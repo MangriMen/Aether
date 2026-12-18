@@ -305,7 +305,58 @@ where
     // override the per-instance settings, so the inherited value never reaches the game.
     command.env_remove("_JAVA_OPTIONS");
 
+    if let Some(appdir) = std::env::var_os("APPDIR").and_then(|v| v.into_string().ok()) {
+        let inherited = std::env::vars_os()
+            .filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?)));
+        for (name, change) in appimage_scrub(&appdir, inherited) {
+            match change {
+                Some(value) => command.env(name, value),
+                None => command.env_remove(name),
+            };
+        }
+    }
+
     command.envs(instance_env);
+}
+
+/// Variables that the `AppImage` runtime sets to describe itself.
+const APPIMAGE_OWN_VARS: [&str; 4] = ["APPDIR", "APPIMAGE", "ARGV0", "OWD"];
+
+/// How to change the environment inherited from a launcher that runs from an `AppImage`, so that
+/// the game does not see the `AppImage`: its own variables go, and so do the entries under
+/// `appdir` in the others (`LD_LIBRARY_PATH`, `PATH`, `GIO_EXTRA_MODULES`, ...), which would make
+/// the game load the libraries bundled with the launcher. `None` removes the variable, `Some`
+/// sets a new value.
+fn appimage_scrub(
+    appdir: &str,
+    inherited: impl IntoIterator<Item = (String, String)>,
+) -> Vec<(String, Option<String>)> {
+    let appdir = appdir.trim_end_matches('/');
+    let under_appdir = |entry: &str| {
+        entry == appdir
+            || entry
+                .strip_prefix(appdir)
+                .is_some_and(|rest| rest.starts_with('/'))
+    };
+
+    let mut changes = Vec::new();
+    for (name, value) in inherited {
+        if APPIMAGE_OWN_VARS.contains(&name.as_str()) {
+            changes.push((name, None));
+            continue;
+        }
+        let entries: Vec<&str> = value.split(':').collect();
+        if !entries.iter().any(|entry| under_appdir(entry)) {
+            continue;
+        }
+        let kept: Vec<&str> = entries
+            .into_iter()
+            .filter(|entry| !under_appdir(entry))
+            .collect();
+        let rest = (!kept.is_empty()).then(|| kept.join(":"));
+        changes.push((name, rest));
+    }
+    changes
 }
 
 #[cfg(test)]
@@ -331,6 +382,62 @@ mod tests {
             Some((_, None)) => EnvChange::Removed,
             Some((_, Some(v))) => EnvChange::Set(v.to_string_lossy().into_owned()),
         }
+    }
+
+    fn vars(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+        pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+            .collect()
+    }
+
+    #[test]
+    fn should_remove_the_variables_of_the_appimage_runtime() {
+        let changes = appimage_scrub(
+            "/tmp/.mount_x",
+            vars(&[
+                ("APPDIR", "/tmp/.mount_x"),
+                ("APPIMAGE", "/a.AppImage"),
+                ("HOME", "/h"),
+            ]),
+        );
+
+        assert_eq!(
+            changes,
+            [("APPDIR".to_owned(), None), ("APPIMAGE".to_owned(), None)]
+        );
+    }
+
+    #[test]
+    fn should_drop_only_the_entries_under_the_appdir_from_a_list() {
+        let changes = appimage_scrub(
+            "/tmp/.mount_x/",
+            vars(&[(
+                "LD_LIBRARY_PATH",
+                "/tmp/.mount_x/usr/lib:/opt/lib:/tmp/.mount_xy/lib:/tmp/.mount_x",
+            )]),
+        );
+
+        assert_eq!(
+            changes,
+            [(
+                "LD_LIBRARY_PATH".to_owned(),
+                Some("/opt/lib:/tmp/.mount_xy/lib".to_owned())
+            )]
+        );
+    }
+
+    #[test]
+    fn should_remove_a_variable_that_holds_nothing_but_the_appdir() {
+        let changes = appimage_scrub(
+            "/tmp/.mount_x",
+            vars(&[
+                ("GTK_EXEC_PREFIX", "/tmp/.mount_x/usr"),
+                ("PATH", "/usr/bin"),
+            ]),
+        );
+
+        assert_eq!(changes, [("GTK_EXEC_PREFIX".to_owned(), None)]);
     }
 
     #[test]
