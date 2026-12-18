@@ -332,6 +332,10 @@ fn appimage_scrub(
     inherited: impl IntoIterator<Item = (String, String)>,
 ) -> Vec<(String, Option<String>)> {
     let appdir = appdir.trim_end_matches('/');
+    if appdir.is_empty() {
+        // An empty or root `APPDIR` would match every path.
+        return Vec::new();
+    }
     let under_appdir = |entry: &str| {
         entry == appdir
             || entry
@@ -425,6 +429,15 @@ mod tests {
                 Some("/opt/lib:/tmp/.mount_xy/lib".to_owned())
             )]
         );
+    }
+
+    #[test]
+    fn should_leave_the_environment_alone_when_the_appdir_is_empty_or_the_root() {
+        for appdir in ["", "/"] {
+            let changes = appimage_scrub(appdir, vars(&[("PATH", "/usr/bin:/bin")]));
+
+            assert!(changes.is_empty(), "appdir {appdir:?}");
+        }
     }
 
     #[test]
