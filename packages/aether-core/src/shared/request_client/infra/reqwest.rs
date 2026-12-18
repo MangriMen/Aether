@@ -423,8 +423,7 @@ mod tests {
     fn bar() -> ProgressBarId {
         ProgressBarId {
             id: uuid::Uuid::new_v4(),
-            progress_storage: None,
-            sequencer: None,
+            owner: None,
         }
     }
 

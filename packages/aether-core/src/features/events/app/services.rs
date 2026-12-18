@@ -10,7 +10,7 @@ use crate::features::events::{
     EventError, ProgressBar, ProgressBarId, ProgressBarStorage, ProgressBarStorageError,
     ProgressEvent, ProgressEventType, ProgressStage, ProgressStatus, SharedDownload,
     SharedEventEmitter, SharedProgressWait,
-    app::{EventSequencer, ports::ProgressService},
+    app::{EventSequencer, ports::ProgressService, progress_bar_handle::BarOwner},
     domain::{BarCancel, Shown, TransferWindow},
 };
 
@@ -158,8 +158,10 @@ impl<PS: ProgressBarStorage + 'static> ProgressServiceImpl<PS> {
         // From here a failure drops the handle, which ends the bar: it is not left running.
         let handle = ProgressBarId {
             id,
-            progress_storage: Some(self.progress_storage.clone()),
-            sequencer: Some(self.sequencer.clone()),
+            owner: Some(BarOwner {
+                storage: self.progress_storage.clone(),
+                sequencer: self.sequencer.clone(),
+            }),
         };
         if shared {
             self.shared_bars
@@ -681,8 +683,7 @@ mod tests {
     fn alias(bar: &ProgressBarId) -> ProgressBarId {
         ProgressBarId {
             id: bar.id,
-            progress_storage: bar.progress_storage.clone(),
-            sequencer: bar.sequencer.clone(),
+            owner: bar.owner.clone(),
         }
     }
 
