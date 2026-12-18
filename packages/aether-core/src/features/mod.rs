@@ -4,6 +4,7 @@ pub mod file_watcher;
 pub mod game_log;
 pub mod instance;
 pub mod java;
+pub mod legacy;
 pub mod minecraft;
 pub mod plugins;
 pub mod process;
