@@ -11,7 +11,8 @@ runs:
 
     - name: Install system dependencies
       shell: bash
-      run: .github/scripts/install-linux-deps.sh --no-install-recommends
+      # a composite step has no timeout-minutes of its own
+      run: timeout 12m .github/scripts/install-linux-deps.sh --no-install-recommends
 
     # same key and workspaces as the rust job in cache-warm.yml; every job restores the cache that
     # main saved and none of them has to save its own

@@ -52,11 +52,12 @@ jobs:
       - name: Does the change touch SQL
         id: sqlx
         run: |
-          files="$(git diff --name-only HEAD^1 HEAD)"
           run=false
-          if echo "$files" | grep -Eq '(^|/)(migrations|\.sqlx)/|^Cargo\.(lock|toml)$|^\.github/(workflows/ci\.yml|actions/)'; then
+          # files that decide the result by their path (a here-string: `grep -q` closing a pipe early fails under pipefail)
+          if grep -Eq '(^|/)(migrations|\.sqlx)/|(^|/)(sqlx|Cargo)\.toml$|^Cargo\.lock$|^\.github/(workflows/ci\.yml|actions/)' <<<"$(git diff --name-only HEAD^1 HEAD)"; then
             run=true
-          elif [ -n "$(echo "$files" | grep '\.rs$' | xargs -r grep -lsE 'query(_as|_scalar|_file|_unchecked)?!')" ]; then
+          # a Rust file where a query macro was added, changed or removed
+          elif [ -n "$(git diff --name-only -G'query[a-z_]*!' HEAD^1 HEAD -- '*.rs')" ]; then
             run=true
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
