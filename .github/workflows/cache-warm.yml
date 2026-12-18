@@ -12,6 +12,7 @@ on:
       - ".cargo/**"
       - "bun.lock"
       - ".github/workflows/cache-warm.yml"
+      - ".github/actions/**"
   workflow_dispatch:
 
 concurrency:
@@ -64,8 +65,12 @@ jobs:
       - name: cargo test (build only)
         run: cargo test --locked --workspace --no-run
 
-      - name: Install sqlx-cli
-        run: cargo install sqlx-cli --version 0.9.0 --locked --no-default-features --features sqlite,rustls,sqlx-toml
+      # the TS bindings check of ci.yml runs this binary
+      - name: cargo build (bindings generator)
+        run: cargo build --locked --bin generate-bindings --features generate-bindings
+
+      # saves the sqlx-cli binaries that the sqlx job of ci.yml restores
+      - uses: ./.github/actions/sqlx-cli
 
       # CI's `sqlx prepare --check` builds the crates per package with its own env, which produces
       # artifacts the steps above do not; run the same commands so they land in the shared cache

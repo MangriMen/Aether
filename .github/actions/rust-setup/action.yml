@@ -1,0 +1,27 @@
+name: Rust setup
+description: Toolchain, system dependencies and the shared Rust cache of the Rust jobs in ci.yml
+
+runs:
+  using: composite
+  steps:
+    # version and components come from rust-toolchain.toml
+    - name: Install Rust
+      shell: bash
+      run: rustup toolchain install
+
+    - name: Install system dependencies
+      shell: bash
+      run: .github/scripts/install-linux-deps.sh --no-install-recommends
+
+    # same key and workspaces as the rust job in cache-warm.yml; every job restores the cache that
+    # main saved and none of them has to save its own
+    - name: Rust cache
+      uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: "aether-ci-cache"
+        workspaces: "./ -> target"
+
+    # tauri's build script only needs the frontend dist directory to exist, not a real build
+    - name: Stub frontend dist
+      shell: bash
+      run: mkdir -p apps/frontend/dist
