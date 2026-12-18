@@ -1,11 +1,10 @@
 use tracing::info;
 
-use crate::{
-    features::settings::{
-        SettingsStorage,
-        infra::{FsSettingsStorage, SqliteSettingsStorage},
-    },
-    shared::archive::infra::{archive_legacy_file, quarantine_unreadable_legacy_file},
+use crate::features::settings::{SettingsStorage, infra::SqliteSettingsStorage};
+
+use super::{
+    archive::{archive_legacy_file, quarantine_unreadable_legacy_file},
+    fs_settings_storage::FsSettingsStorage,
 };
 
 pub async fn migrate_settings_to_sqlite(

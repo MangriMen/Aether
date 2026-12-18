@@ -4,12 +4,13 @@ use std::sync::Arc;
 use aether_core::core::app::{
     AetherContainer, AetherContainerParams, MinecraftParams, PluginParams, StorageParams,
 };
-use aether_core::features::auth::infra::{LegacyCredentialsOutcome, SqliteCredentialsStorage};
+use aether_core::features::auth::infra::SqliteCredentialsStorage;
 use aether_core::features::events::ProgressServiceImpl;
 use aether_core::features::events::SharedEventEmitter;
 use aether_core::features::events::infra::InMemoryProgressBarStorage;
 use aether_core::features::events::{CacheEvent, EventEmitterExt, PluginEvent};
 use aether_core::features::file_watcher::infra::NotifyFileWatcher;
+use aether_core::features::instance;
 use aether_core::features::instance::infra::{
     CONTENT_METADATA_NAMESPACES, EventEmittingInstanceStorage, FsContentFileService,
     FsContentIconCache, FsInstanceFileService, InstanceEventHandler, InstanceWatcherServiceImpl,
@@ -21,6 +22,10 @@ use aether_core::features::instance::{
 };
 use aether_core::features::java::infra::{
     AzulJreProvider, FsJavaInstallationService, MemoryJavaInstallationTracker, SqliteJavaStorage,
+};
+use aether_core::features::legacy::infra::import as legacy_import;
+use aether_core::features::legacy::infra::import::{
+    FsDefaultInstanceSettingsStorage, FsSettingsStorage, LegacyCredentialsOutcome,
 };
 use aether_core::features::minecraft::infra::{
     AssetsService, CachedMetadataStorage, ClientService, ForgeProcessor, LibrariesService,
@@ -43,10 +48,8 @@ use aether_core::features::settings::LocationInfo;
 use aether_core::features::settings::Settings;
 use aether_core::features::settings::SettingsStorage;
 use aether_core::features::settings::infra::{
-    FsDefaultInstanceSettingsStorage, FsSettingsStorage, SqliteDefaultInstanceSettingsStorage,
-    SqliteSettingsStorage,
+    SqliteDefaultInstanceSettingsStorage, SqliteSettingsStorage,
 };
-use aether_core::features::{auth, instance, java, minecraft, settings};
 use aether_core::shared::cache::AssetsStorage;
 use aether_core::shared::cache::infra::{FileCache, FsAssetsStorage, SqliteCache};
 use aether_core::shared::capability::CapabilityRegistry;
@@ -134,7 +137,7 @@ pub async fn build_container(
     // place and is retried on the next start.
     let settings_failed = log_legacy_failure(
         "settings",
-        settings::infra::migrate_settings_to_sqlite(
+        legacy_import::migrate_settings_to_sqlite(
             &FsSettingsStorage::new(config_dir),
             &SqliteSettingsStorage::new(pool.clone()),
             migrated_dir_name,
@@ -144,7 +147,7 @@ pub async fn build_container(
 
     let default_settings_failed = log_legacy_failure(
         "default instance settings",
-        settings::infra::migrate_default_instance_settings_to_sqlite(
+        legacy_import::migrate_default_instance_settings_to_sqlite(
             &FsDefaultInstanceSettingsStorage::new(config_dir),
             &SqliteDefaultInstanceSettingsStorage::new(pool.clone()),
             migrated_dir_name,
@@ -152,8 +155,8 @@ pub async fn build_container(
         .await,
     );
 
-    let credentials_outcome = auth::infra::migrate_credentials_to_sqlite(
-        &aether_core::features::auth::infra::FsCredentialsStorage::new(config_dir),
+    let credentials_outcome = legacy_import::migrate_credentials_to_sqlite(
+        &legacy_import::FsCredentialsStorage::new(config_dir),
         &SqliteCredentialsStorage::new(pool.clone()),
         migrated_dir_name,
     )
@@ -171,8 +174,8 @@ pub async fn build_container(
     // user can still recover them.
     log_legacy_failure(
         "instances",
-        instance::infra::migrate_instances_to_sqlite(
-            &aether_core::features::instance::infra::FsInstanceStorage::new(location_info.clone()),
+        legacy_import::migrate_instances_to_sqlite(
+            &legacy_import::FsInstanceStorage::new(location_info.clone()),
             &SqliteInstanceStorage::new(pool.clone()),
         )
         .await,
@@ -180,9 +183,9 @@ pub async fn build_container(
 
     log_legacy_failure(
         "packs",
-        instance::infra::migrate_packs_to_sqlite(
-            &aether_core::features::instance::infra::FsInstanceStorage::new(location_info.clone()),
-            &aether_core::features::instance::infra::FsPackStorage::new(location_info.clone()),
+        legacy_import::migrate_packs_to_sqlite(
+            &legacy_import::FsInstanceStorage::new(location_info.clone()),
+            &legacy_import::FsPackStorage::new(location_info.clone()),
             &SqlitePackStorage::new(pool.clone()),
         )
         .await,
@@ -191,7 +194,7 @@ pub async fn build_container(
     // Installed Java is found again by the next discovery, so a failure here loses nothing.
     log_legacy_failure(
         "Java installations",
-        java::infra::migrate_java_to_sqlite(
+        legacy_import::migrate_java_to_sqlite(
             &location_info.java_dir(),
             &FsJavaInstallationService,
             &SqliteJavaStorage::new(pool.clone()),
@@ -212,7 +215,7 @@ pub async fn build_container(
     }
     notify_credentials_outcome(&credentials_notice).await;
 
-    minecraft::infra::migrate_minecraft_metadata_to_sqlite(&location_info).await;
+    legacy_import::migrate_minecraft_metadata_to_sqlite(&location_info).await;
 
     // Before any plan runs: what an install interrupted by a crash left in the temp directory.
     instance::remove_plan_leftovers(&location_info.temp_dir()).await;

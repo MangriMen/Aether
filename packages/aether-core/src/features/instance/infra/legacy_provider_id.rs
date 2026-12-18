@@ -39,7 +39,7 @@ pub(super) fn parse_stored_provider_id_parts(
 }
 
 /// Parses the string form of a stored provider id, reading a legacy id as the id it is now.
-pub(super) fn parse_stored_provider_id(value: &str) -> Result<ProviderId, ProviderIdError> {
+pub(crate) fn parse_stored_provider_id(value: &str) -> Result<ProviderId, ProviderIdError> {
     if value == legacy_modrinth_string() {
         return Ok(ModrinthContentProvider::provider_id());
     }
@@ -49,7 +49,7 @@ pub(super) fn parse_stored_provider_id(value: &str) -> Result<ProviderId, Provid
 
 /// [`parse_stored_provider_id`] for V1 pack files, which also wrote the built-in Modrinth
 /// provider as a bare `modrinth`.
-pub(super) fn parse_v1_provider_id(value: &str) -> Result<ProviderId, ProviderIdError> {
+pub(crate) fn parse_v1_provider_id(value: &str) -> Result<ProviderId, ProviderIdError> {
     if value == MODRINTH_V1 {
         return Ok(ModrinthContentProvider::provider_id());
     }

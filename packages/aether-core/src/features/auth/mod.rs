@@ -3,7 +3,7 @@ mod domain;
 pub mod infra;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub use app::{
     Account, ActiveAccountHelper, AuthApplicationError, AuthFeature, CreateOfflineAccountUseCase,

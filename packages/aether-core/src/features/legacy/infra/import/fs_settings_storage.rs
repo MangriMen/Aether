@@ -4,14 +4,14 @@ use async_trait::async_trait;
 use tracing::warn;
 
 use crate::{
-    features::settings::{
-        Settings, SettingsError, SettingsStorage, infra::fs::settings::SettingsV2,
-    },
+    features::settings::{Settings, SettingsError, SettingsStorage},
     shared::{
         io::{domain::IoError, infra::read_json_async},
         json_store::{domain::UpdateAction, infra::JsonValueStore},
     },
 };
+
+use super::settings::{SettingsV1, SettingsV2};
 
 pub struct FsSettingsStorage {
     store: JsonValueStore<SettingsV2>,
@@ -34,15 +34,13 @@ impl FsSettingsStorage {
     async fn load_settings_internal(&self) -> Result<Settings, SettingsError> {
         match self.store.read().await {
             Ok(settings) => Ok(settings.into()),
-            Err(original_err) => {
-                match read_json_async::<super::settings::SettingsV1>(self.path.clone()).await {
-                    Ok(v1) => {
-                        warn!("Reading legacy V1 settings at {:?}", self.path);
-                        Ok(v1.into())
-                    }
-                    Err(_) => Err(SettingsError::Storage(original_err.to_string())),
+            Err(original_err) => match read_json_async::<SettingsV1>(self.path.clone()).await {
+                Ok(v1) => {
+                    warn!("Reading legacy V1 settings at {:?}", self.path);
+                    Ok(v1.into())
                 }
-            }
+                Err(_) => Err(SettingsError::Storage(original_err.to_string())),
+            },
         }
     }
 }

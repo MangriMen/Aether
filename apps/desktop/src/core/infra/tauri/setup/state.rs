@@ -10,13 +10,13 @@ use crate::{
         TauriWindowManager, WindowManagerState,
     },
     features::{
-        events::infra::TauriEventEmitter,
-        settings::infra::migrate_app_settings_to_sqlite,
-        settings::infra::{FsAppSettingsStorage, SqliteAppSettingsStorage},
+        events::infra::TauriEventEmitter, settings::infra::SqliteAppSettingsStorage,
         update::infra::TauriUpdateService,
     },
     shared::IdempotencyManager,
 };
+
+use super::legacy_import::{FsAppSettingsStorage, migrate_app_settings_to_sqlite};
 
 pub fn register_state<R: tauri::Runtime>(
     app_handle: &AppHandle<R>,

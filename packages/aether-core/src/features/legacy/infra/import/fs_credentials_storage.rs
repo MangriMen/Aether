@@ -4,16 +4,14 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use crate::{
-    features::auth::{
-        app::{AuthApplicationError, CredentialsStorage},
-        domain::{AuthDomainError, Credential},
-        infra::fs::CredentialV1,
-    },
+    features::auth::{AuthApplicationError, AuthDomainError, Credential, CredentialsStorage},
     shared::{
         io::domain::IoError,
         json_store::{domain::UpdateAction, infra::JsonEntityStore},
     },
 };
+
+use super::credentials::CredentialV1;
 
 pub struct FsCredentialsStorage {
     store: JsonEntityStore<CredentialV1>,

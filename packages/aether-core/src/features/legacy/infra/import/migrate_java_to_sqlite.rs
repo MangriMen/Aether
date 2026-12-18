@@ -1,6 +1,6 @@
 use crate::{
     features::java::{
-        JavaInstallationService, JavaStorage, app::JavaApplicationError, infra::SqliteJavaStorage,
+        JavaApplicationError, JavaInstallationService, JavaStorage, infra::SqliteJavaStorage,
     },
     shared::io::infra::rename,
 };

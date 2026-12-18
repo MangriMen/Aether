@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::features::auth::{AccountType, Credential};
 
-use super::UsernameV1;
+use super::username::UsernameV1;
 
 #[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CredentialV1 {

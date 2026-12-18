@@ -1,11 +1,12 @@
 use tracing::info;
 
-use crate::{
-    features::settings::{
-        DefaultInstanceSettingsStorage,
-        infra::{FsDefaultInstanceSettingsStorage, SqliteDefaultInstanceSettingsStorage},
-    },
-    shared::archive::infra::{archive_legacy_file, quarantine_unreadable_legacy_file},
+use crate::features::settings::{
+    DefaultInstanceSettingsStorage, infra::SqliteDefaultInstanceSettingsStorage,
+};
+
+use super::{
+    archive::{archive_legacy_file, quarantine_unreadable_legacy_file},
+    fs_default_instance_settings_storage::FsDefaultInstanceSettingsStorage,
 };
 
 pub async fn migrate_default_instance_settings_to_sqlite(

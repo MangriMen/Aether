@@ -5,7 +5,7 @@ use crate::{
 
 /// The hash a pack file is stored with, or the reason it is not one: a record without a valid
 /// hash cannot be told from any other file, so the caller drops the record.
-pub(super) fn parse_stored_hash(
+pub(crate) fn parse_stored_hash(
     file_name: &str,
     stored: &str,
 ) -> Result<FileHash, InvalidFileHash> {

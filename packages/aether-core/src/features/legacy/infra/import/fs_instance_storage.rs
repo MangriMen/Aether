@@ -7,7 +7,7 @@ use crate::{
     features::{
         instance::{
             Instance, InstanceChange, InstanceError, InstanceId, InstanceStorage,
-            infra::fs::instance::InstanceV2,
+            infra::fs::instance::{InstanceV1, InstanceV2},
         },
         settings::LocationInfo,
     },
@@ -51,7 +51,7 @@ impl FsInstanceStorage {
     async fn load_instance_internal(&self, path: &Path) -> Result<Instance, InstanceError> {
         match read_json_async::<InstanceV2>(path).await {
             Ok(instance) => Instance::try_from(instance),
-            Err(original_err) => match read_json_async::<super::instance::InstanceV1>(path).await {
+            Err(original_err) => match read_json_async::<InstanceV1>(path).await {
                 Ok(v1) => {
                     warn!("Migrating instance from V1 at {:?}", path);
                     let migrated = Instance::try_from(v1)?;

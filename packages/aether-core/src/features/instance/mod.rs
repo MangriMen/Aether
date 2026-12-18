@@ -64,6 +64,7 @@ pub use app::{
 
 // Used inside the crate only.
 pub(crate) use app::ContentMetadataService;
+pub(crate) use app::DISABLED_SUFFIX;
 #[cfg(test)]
 pub(crate) use app::{CONTENT_AUTHOR_TTL, CONTENT_METADATA_TTL, CONTENT_VERSION_METADATA_TTL};
 pub use app::{ContentIconHousekeeping, IconAssetGuard, IconAssetReaper};

@@ -5,8 +5,8 @@ use async_trait::async_trait;
 use crate::{
     features::{
         instance::{
-            ContentId, ContentPath, InstanceError, InstanceId, Pack, PackEntry, PackFile,
-            PackStorage, ProviderId, app::DISABLED_SUFFIX,
+            ContentId, ContentPath, DISABLED_SUFFIX, InstanceError, InstanceId, Pack, PackEntry,
+            PackFile, PackStorage, ProviderId,
         },
         settings::LocationInfo,
     },
@@ -19,7 +19,7 @@ use crate::{
     },
 };
 
-use super::pack_file::{PackFileV1, PackFileV2, PackV2};
+use super::pack_file::{PackEntryV2, PackFileV1, PackFileV2, PackV2};
 use crate::features::instance::infra::{
     stored_content_path::parse_stored_content_path, stored_hash::parse_stored_hash,
 };
@@ -179,7 +179,7 @@ impl PackStorage for FsPackStorage {
             files: pack
                 .files
                 .iter()
-                .map(|e| super::pack_file::PackEntryV2 {
+                .map(|e| PackEntryV2 {
                     file: e.file.as_str().to_owned(),
                 })
                 .collect(),

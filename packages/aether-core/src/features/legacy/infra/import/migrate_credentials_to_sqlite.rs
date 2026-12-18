@@ -3,13 +3,13 @@ use std::path::{Path, PathBuf};
 use tracing::info;
 
 use crate::{
-    features::auth::domain::Credential,
     features::auth::{
-        app::{AuthApplicationError, CredentialsStorage},
-        infra::{FsCredentialsStorage, SqliteCredentialsStorage},
+        AuthApplicationError, Credential, CredentialsStorage, infra::SqliteCredentialsStorage,
     },
-    shared::{archive::infra::remove_legacy_file, io::domain::IoError},
+    shared::io::domain::IoError,
 };
+
+use super::{archive::remove_legacy_file, fs_credentials_storage::FsCredentialsStorage};
 
 /// How a migration that did not fail ended.
 #[derive(Clone, Debug, PartialEq, Eq)]

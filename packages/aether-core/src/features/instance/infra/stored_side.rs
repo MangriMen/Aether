@@ -5,7 +5,7 @@ use crate::features::instance::FileSide;
 /// The side a pack file is stored with, or `None` — with a warning — when it is not one (a
 /// hand-edited or damaged pack): nothing reads the side back to decide, so a bad one costs the
 /// value, not the file.
-pub(super) fn parse_stored_side(file_name: &str, side: Option<&str>) -> Option<FileSide> {
+pub(crate) fn parse_stored_side(file_name: &str, side: Option<&str>) -> Option<FileSide> {
     match side?.parse() {
         Ok(side) => Some(side),
         Err(err) => {

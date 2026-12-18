@@ -1,10 +1,9 @@
-use crate::features::instance::{
-    Instance, InstanceStorage,
-    infra::{FsInstanceStorage, SqliteInstanceStorage},
-};
+use crate::features::instance::{Instance, InstanceStorage, infra::SqliteInstanceStorage};
 use std::collections::HashSet;
 
 use tracing::{info, warn};
+
+use super::fs_instance_storage::FsInstanceStorage;
 
 /// Copies the legacy `instance.json` files into SQLite, whichever instances the table holds.
 ///

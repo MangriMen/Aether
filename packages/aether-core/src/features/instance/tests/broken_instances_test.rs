@@ -10,11 +10,9 @@ use crate::features::{
         InstanceId, InstanceName, InstanceStorage, ListBrokenInstancesUseCase,
         ListBrokenInstancesUseCasePort, RemoveBrokenInstanceUseCase,
         RemoveBrokenInstanceUseCasePort, RemoveInstanceUseCasePort,
-        infra::{
-            EventEmittingInstanceStorage, FsInstanceStorage, LegacyInstanceScanner,
-            SqliteInstanceStorage,
-        },
+        infra::{EventEmittingInstanceStorage, LegacyInstanceScanner, SqliteInstanceStorage},
     },
+    legacy::infra::import::FsInstanceStorage,
     minecraft::{GameVersion, ModLoader},
     settings::LocationInfo,
 };

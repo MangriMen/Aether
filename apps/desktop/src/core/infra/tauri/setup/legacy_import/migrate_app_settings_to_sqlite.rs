@@ -1,8 +1,11 @@
-use aether_core::shared::archive::infra::{archive_legacy_file, quarantine_unreadable_legacy_file};
+use aether_core::features::legacy::infra::import::{
+    archive_legacy_file, quarantine_unreadable_legacy_file,
+};
 use log::info;
 
-use crate::features::settings::domain::AppSettingsStorage;
-use crate::features::settings::infra::{FsAppSettingsStorage, SqliteAppSettingsStorage};
+use super::FsAppSettingsStorage;
+use crate::features::settings::AppSettingsStorage;
+use crate::features::settings::infra::SqliteAppSettingsStorage;
 
 pub async fn migrate_app_settings_to_sqlite(
     fs_storage: &FsAppSettingsStorage,

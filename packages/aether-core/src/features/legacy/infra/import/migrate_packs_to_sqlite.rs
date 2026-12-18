@@ -1,8 +1,7 @@
-use crate::features::instance::{
-    InstanceStorage, PackStorage,
-    infra::{FsPackStorage, SqlitePackStorage},
-};
+use crate::features::instance::{InstanceStorage, PackStorage, infra::SqlitePackStorage};
 use tracing::{info, warn};
+
+use super::fs_pack_storage::FsPackStorage;
 
 pub async fn migrate_packs_to_sqlite(
     instance_storage: &dyn InstanceStorage,
