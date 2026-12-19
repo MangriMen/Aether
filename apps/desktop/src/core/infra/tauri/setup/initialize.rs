@@ -18,8 +18,9 @@ use crate::core::{
 use crate::features::settings::{AppSettings, AppSettingsStorage};
 
 use super::{
-    legacy_import, listeners::setup_listeners, migrations::run_migrations, sqlite::create_pool,
-    state::create_location_info, state::register_state, watchdog::run_window_is_visible_watch_dog,
+    legacy, legacy_import, listeners::setup_listeners, migrations::run_migrations,
+    sqlite::create_pool, state::create_location_info, state::register_state,
+    watchdog::run_window_is_visible_watch_dog,
 };
 
 fn migration_error_message(error: &StartupMigrationError) -> String {
@@ -77,6 +78,7 @@ fn post_initialize<R: tauri::Runtime>(
     tauri::async_runtime::spawn(async move {
         // Off the main thread, which runs the event loop the dialogs need, and before the
         // container, which reads what the import writes.
+        legacy::log_legacy_data(&location_info).await;
         legacy_import::run_and_report(location_info.config_dir(), &pool).await;
 
         let container = build_container(location_info, core_event_emitter, pool)

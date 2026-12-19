@@ -1,4 +1,67 @@
-use sqlx::SqlitePool;
+use std::path::Path;
+
+use sqlx::{
+    Connection, SqlitePool,
+    sqlite::{SqliteConnectOptions, SqliteConnection},
+};
+
+/// The mark set once every step of the legacy import is done.
+pub const LEGACY_IMPORT_KEY: &str = "legacy_import";
+
+/// Whether the database says the legacy import is done.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MarkerState {
+    Set,
+    Unset,
+    /// The database could not be read. Not a reason to take files away from the user.
+    Unknown,
+}
+
+/// Reads the mark of the legacy import from the database file with a connection of its own, so it
+/// works before the migrations ran: a file that is missing, or has no `app_meta` table yet, has no
+/// mark. A database that cannot be opened is [`MarkerState::Unknown`], and is logged.
+pub async fn legacy_import_marker_state(db_path: &Path) -> MarkerState {
+    match read_import_mark(db_path).await {
+        Ok(true) => MarkerState::Set,
+        Ok(false) => MarkerState::Unset,
+        Err(err) => {
+            tracing::warn!(
+                "Failed to read the mark of the legacy import from {}: {err}",
+                db_path.display()
+            );
+            MarkerState::Unknown
+        }
+    }
+}
+
+async fn read_import_mark(db_path: &Path) -> Result<bool, sqlx::Error> {
+    if !db_path.is_file() {
+        return Ok(false);
+    }
+    let options = SqliteConnectOptions::new()
+        .filename(db_path)
+        .read_only(true);
+    let mut conn = SqliteConnection::connect_with(&options).await?;
+    // A runtime query: the table may not exist yet, which `query!` cannot express.
+    let tables: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'app_meta'",
+    )
+    .fetch_one(&mut conn)
+    .await?;
+    let marked = if tables == 0 {
+        false
+    } else {
+        sqlx::query!(
+            "SELECT value FROM app_meta WHERE key = ?",
+            LEGACY_IMPORT_KEY
+        )
+        .fetch_optional(&mut conn)
+        .await?
+        .is_some()
+    };
+    conn.close().await?;
+    Ok(marked)
+}
 
 /// Service records of the launcher in the `app_meta` table, such as the legacy import marks.
 #[derive(Clone)]

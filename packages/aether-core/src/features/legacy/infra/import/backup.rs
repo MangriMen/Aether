@@ -13,8 +13,7 @@ use crate::features::{
     settings::INSTANCES_FOLDER_NAME,
 };
 
-/// The folder under the data directory the copies go to, one subfolder per backup.
-pub const BACKUP_DIR_NAME: &str = "legacy-backup";
+pub use super::super::quarantine::BACKUP_DIR_NAME;
 
 /// The legacy files of the data directory the import reads, relative to it. `credentials.json`
 /// is left out on purpose: it holds account tokens in plain text.

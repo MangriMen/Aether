@@ -2,6 +2,7 @@ pub mod events;
 pub mod fatal;
 pub mod initialize;
 pub mod launch_app;
+pub mod legacy;
 pub mod legacy_import;
 pub mod listeners;
 pub mod log;

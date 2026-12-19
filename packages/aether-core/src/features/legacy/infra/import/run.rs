@@ -16,12 +16,12 @@ use tracing::{error, info, warn};
 
 use crate::core::domain::error_chain;
 
-use super::super::LegacyMarker;
+use super::super::{LEGACY_IMPORT_KEY, LegacyMarker};
 use super::backup::BACKUP_DIR_NAME;
 
 /// The mark set once every step is done. Nothing is imported after it, and its absence is what
 /// tells a later release that legacy data was never imported.
-pub const IMPORT_DONE_KEY: &str = "legacy_import";
+pub const IMPORT_DONE_KEY: &str = LEGACY_IMPORT_KEY;
 
 /// Starts in a row on which a step may fail before it is given up on.
 pub const MAX_FAILED_RUNS: u32 = 3;
