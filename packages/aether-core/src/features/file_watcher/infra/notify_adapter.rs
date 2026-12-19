@@ -5,8 +5,10 @@ use futures::{
     SinkExt, StreamExt,
     channel::mpsc::{Receiver, channel},
 };
-use notify::{RecommendedWatcher, RecursiveMode};
-use notify_debouncer_mini::{DebounceEventResult, Debouncer, new_debouncer};
+use notify_debouncer_mini::{
+    DebounceEventResult, DebouncedEventBatch, Debouncer, new_debouncer,
+    notify::{self, RecommendedWatcher, RecursiveMode},
+};
 use tokio::sync::RwLock;
 
 use crate::features::file_watcher::{
@@ -66,17 +68,23 @@ impl<FEH: FileEventHandler + 'static> NotifyFileWatcher<FEH> {
             tracing::debug!(parent: &span, "Starting file watcher event processor");
 
             while let Some(res) = rx.next().await {
-                let events = res
-                    .map(|events| {
-                        events
-                            .into_iter()
-                            .map(|event| FileEvent {
-                                kind: FileEventKind::Modify,
-                                path: event.path,
-                            })
-                            .collect()
-                    })
-                    .map_err(FileWatcherError::from);
+                let events = match res {
+                    Ok(DebouncedEventBatch::Events(events)) => Ok(events
+                        .into_iter()
+                        .map(|event| FileEvent {
+                            kind: FileEventKind::Modify,
+                            path: event.path,
+                        })
+                        .collect()),
+                    // `Rescan`, and any batch kind a later version adds.
+                    Ok(_) => {
+                        // The OS dropped events, so which paths changed is unknown; the next
+                        // change of a watched path brings the state back in step.
+                        tracing::warn!(parent: &span, "File watcher missed events");
+                        continue;
+                    }
+                    Err(e) => Err(FileWatcherError::from(e)),
+                };
 
                 if let Err(e) = event_handler.handle_events(events).await {
                     tracing::error!(parent: &span, "Failed to handle file events: {}", e);
