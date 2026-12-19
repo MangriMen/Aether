@@ -6,12 +6,10 @@ mod fs_app_settings_storage;
 mod migrate_app_settings_to_sqlite;
 mod report;
 
-use std::path::Path;
-
-use aether_core::features::legacy::infra::LegacyMarker;
 use aether_core::features::legacy::infra::import::{
     LegacyImport, LegacyImportReport, LegacyStep, steps,
 };
+use aether_core::features::legacy::infra::{LegacyMarker, LegacyRoots};
 use sqlx::SqlitePool;
 
 use super::fatal::show_warning;
@@ -20,46 +18,57 @@ use migrate_app_settings_to_sqlite::import_app_settings;
 
 const APP_SETTINGS_FILE_NAME: &str = "aether_settings.json";
 
-/// The legacy files of the app, next to those of the core in the data directory.
+/// The legacy files of the app, next to those of the core in the data directory in use (0.8 kept
+/// them there on Linux too).
 const APP_FILES: &[&str] = &[APP_SETTINGS_FILE_NAME];
 
-/// Runs the import over the data directory `root`, then tells the user in one dialog what it
+/// Runs the import over the data directories `roots`, then tells the user in one dialog what it
 /// could not do. Nothing here keeps the launcher from starting.
-pub async fn run_and_report(root: &Path, pool: &SqlitePool) {
-    let report = run(root, pool).await;
+pub async fn run_and_report(roots: &LegacyRoots, pool: &SqlitePool) {
+    let report = run(roots, pool).await;
     if let Some(message) = report::message(&report) {
         let _ = tauri::async_runtime::spawn_blocking(move || show_warning(&message)).await;
     }
 }
 
-async fn run(root: &Path, pool: &SqlitePool) -> LegacyImportReport {
+async fn run(roots: &LegacyRoots, pool: &SqlitePool) -> LegacyImportReport {
     let mut import = LegacyImport::new(LegacyMarker::new(pool.clone()), env!("CARGO_PKG_VERSION"));
     match import.is_done().await {
         // Only the removal of the originals may be left.
         Ok(true) => {}
-        Ok(false) => run_steps(&mut import, root, pool).await,
+        Ok(false) => run_steps(&mut import, roots, pool).await,
         Err(err) => {
             tracing::error!("Failed to read the mark of the legacy import, skipped it: {err}");
             return LegacyImportReport::default();
         }
     }
     import
-        .finish(|| steps::remove_originals(root, pool, APP_FILES))
+        .finish(|| steps::remove_originals(roots, pool, APP_FILES))
         .await;
-    import.into_report(root)
+    import.into_report(&roots.root)
 }
 
 /// The steps, in order. A step that is done is skipped; one that fails does not stop the rest.
-async fn run_steps(import: &mut LegacyImport, root: &Path, pool: &SqlitePool) {
+async fn run_steps(import: &mut LegacyImport, roots: &LegacyRoots, pool: &SqlitePool) {
+    let root = roots.root.as_path();
+    // First: every later step reads the instance folders where this puts them, and the backup
+    // copies their files from there.
     import
-        .run_step(LegacyStep::Backup, || steps::backup(root, APP_FILES))
+        .run_step(LegacyStep::Relocate, || {
+            steps::relocate_instances(roots, pool)
+        })
+        .await;
+    // Until the folders are moved, more instances may still arrive, and the instances wait.
+    let relocated = import.is_marked(LegacyStep::Relocate).await;
+    import
+        .run_step(LegacyStep::Backup, || steps::backup(roots, APP_FILES))
         .await;
     import
-        .run_step(LegacyStep::Settings, || steps::import_settings(root, pool))
+        .run_step(LegacyStep::Settings, || steps::import_settings(roots, pool))
         .await;
     import
         .run_step(LegacyStep::DefaultInstanceSettings, || {
-            steps::import_default_instance_settings(root, pool)
+            steps::import_default_instance_settings(roots, pool)
         })
         .await;
     import
@@ -67,12 +76,12 @@ async fn run_steps(import: &mut LegacyImport, root: &Path, pool: &SqlitePool) {
         .await;
     import
         .run_step(LegacyStep::Credentials, || {
-            steps::import_credentials(root, pool)
+            steps::import_credentials(roots, pool)
         })
         .await;
     import
         .run_step(LegacyStep::Instances, || {
-            steps::import_instances(root, pool)
+            steps::import_instances(root, pool, relocated)
         })
         .await;
     // A pack is imported into the row of its instance: until the instances are done, a folder
@@ -84,7 +93,7 @@ async fn run_steps(import: &mut LegacyImport, root: &Path, pool: &SqlitePool) {
         })
         .await;
     import
-        .run_step(LegacyStep::Java, || steps::import_java(root, pool))
+        .run_step(LegacyStep::Java, || steps::import_java(roots, pool))
         .await;
     import
         .run_step(LegacyStep::MetadataCache, || {
@@ -95,7 +104,7 @@ async fn run_steps(import: &mut LegacyImport, root: &Path, pool: &SqlitePool) {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::sync::Arc;
 
     use aether_core::features::auth::CredentialsStorage;
@@ -144,6 +153,8 @@ mod tests {
     struct Setup {
         _dir: TempDir,
         root: PathBuf,
+        /// The data directory of 0.8 on Linux, when it is not the one in use.
+        old: Option<TempDir>,
         pool: SqlitePool,
     }
 
@@ -163,6 +174,7 @@ mod tests {
             Self {
                 root: dir.path().to_path_buf(),
                 _dir: dir,
+                old: None,
                 pool,
             }
         }
@@ -174,8 +186,31 @@ mod tests {
             setup
         }
 
+        /// 0.8.7 on Linux: its data in the old data directory, but `aether_settings.json` in the
+        /// one in use, and nothing else there.
+        async fn v0_8_7_in_old_root() -> Self {
+            let mut setup = Self::empty().await;
+            let old = TempDir::new().unwrap();
+            copy_dir_all(core_fixture(), old.path()).unwrap();
+            std::fs::copy(app_fixture(), setup.root.join(APP_SETTINGS_FILE_NAME)).unwrap();
+            setup.old = Some(old);
+            setup
+        }
+
+        fn old_root(&self) -> &Path {
+            self.old.as_ref().unwrap().path()
+        }
+
         async fn run(&self) -> LegacyImportReport {
-            run(&self.root, &self.pool).await
+            let roots = LegacyRoots {
+                root: self.root.clone(),
+                old_roots: self
+                    .old
+                    .iter()
+                    .map(|old| old.path().to_path_buf())
+                    .collect(),
+            };
+            run(&roots, &self.pool).await
         }
 
         fn alpha() -> InstanceId {
@@ -329,6 +364,62 @@ mod tests {
                 .join("instances/alpha/.metadata/pack/mods/a.toml")
                 .is_file()
         );
+        assert!(!backup.join("credentials.json").exists());
+    }
+
+    #[tokio::test]
+    async fn should_move_an_old_root_instance_folder_into_the_new_root() {
+        let setup = Setup::v0_8_7_in_old_root().await;
+
+        let report = setup.run().await;
+
+        // Only the note on what of the old data folder stays there.
+        assert!(report.failed.is_empty(), "{report:?}");
+        assert_eq!(report.skipped.len(), 1, "{report:?}");
+        let (step, note) = &report.skipped[0];
+        assert_eq!(*step, LegacyStep::Relocate);
+        assert_eq!(note.path, setup.old_root());
+        assert!(note.reason.contains("cache/"), "{}", note.reason);
+
+        assert!(setup.root.join("instances/alpha/mods/a.jar").is_file());
+        assert!(!setup.old_root().join("instances/alpha").exists());
+        let instance = SqliteInstanceStorage::new(setup.pool.clone())
+            .get(&Setup::alpha())
+            .await
+            .unwrap();
+        assert_eq!(instance.name().as_str(), "Alpha");
+        assert_eq!(setup.pack_rows().await, 1);
+        assert!(setup.marker(IMPORT_DONE_KEY).await.is_some());
+    }
+
+    #[tokio::test]
+    async fn should_import_settings_from_the_old_root_when_the_new_root_has_none() {
+        let setup = Setup::v0_8_7_in_old_root().await;
+
+        setup.run().await;
+
+        let pool = || setup.pool.clone();
+        let settings = SqliteSettingsStorage::new(pool()).get().await.unwrap();
+        assert_eq!(settings.max_concurrent_downloads().get(), 7);
+        let defaults = SqliteDefaultInstanceSettingsStorage::new(pool())
+            .get()
+            .await
+            .unwrap();
+        assert_eq!(defaults.memory().maximum().get(), 4096);
+        let accounts = SqliteCredentialsStorage::new(pool()).list().await.unwrap();
+        assert_eq!(accounts.len(), 2);
+
+        // Copied into the backup, then removed from the old data folder.
+        let backup = report_backup(&setup.root).join("app-data");
+        for file in [
+            "settings.json",
+            "instance_settings.json",
+            "credentials.json",
+        ] {
+            assert!(!setup.old_root().join(file).exists(), "{file}");
+        }
+        assert!(backup.join("settings.json").is_file());
+        assert!(backup.join("instance_settings.json").is_file());
         assert!(!backup.join("credentials.json").exists());
     }
 

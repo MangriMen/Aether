@@ -75,11 +75,13 @@ fn post_initialize<R: tauri::Runtime>(
 
     let core_event_emitter: SharedEventEmitter = event_emitter.clone();
 
+    let legacy_roots = legacy::legacy_roots(&app_handle, &location_info);
+
     tauri::async_runtime::spawn(async move {
         // Off the main thread, which runs the event loop the dialogs need, and before the
         // container, which reads what the import writes.
-        legacy::log_legacy_data(&location_info).await;
-        legacy_import::run_and_report(location_info.config_dir(), &pool).await;
+        legacy::log_legacy_data(&legacy_roots, &location_info).await;
+        legacy_import::run_and_report(&legacy_roots, &pool).await;
 
         let container = build_container(location_info, core_event_emitter, pool)
             .await

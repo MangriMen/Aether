@@ -17,6 +17,7 @@ mod migrate_minecraft_metadata_to_sqlite;
 mod migrate_packs_to_sqlite;
 mod migrate_settings_to_sqlite;
 mod pack_file;
+mod relocate;
 mod run;
 mod settings;
 pub mod steps;

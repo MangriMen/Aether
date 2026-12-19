@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use aether_core::features::settings::LocationInfo;
 use sqlx::SqlitePool;
@@ -55,19 +55,25 @@ pub fn create_location_info<R: tauri::Runtime>(app_handle: &AppHandle<R>) -> Loc
     LocationInfo::new(launcher_dir.clone(), launcher_dir)
 }
 
-/// The directory all of the launcher's data lives in.
-///
-/// A debug build takes `AETHER_DATA_DIR` over the default, to run against data of its own
-/// (tests, trying a change) without touching the user's. A release build ignores it: it is no
-/// way to point the launcher somewhere else.
-fn launcher_dir<R: tauri::Runtime>(app_handle: &AppHandle<R>) -> std::path::PathBuf {
+/// The directory all of the launcher's data lives in: the app config directory, unless
+/// [`data_dir_override`] names another.
+fn launcher_dir<R: tauri::Runtime>(app_handle: &AppHandle<R>) -> PathBuf {
+    data_dir_override().unwrap_or_else(|| {
+        app_handle
+            .path()
+            .app_config_dir()
+            .expect("Failed to resolve app config directory")
+    })
+}
+
+/// The data directory a debug build was pointed at with `AETHER_DATA_DIR`, to run against data of
+/// its own (tests, trying a change) without touching the user's. A release build ignores it: it
+/// is no way to point the launcher somewhere else.
+pub(super) fn data_dir_override() -> Option<PathBuf> {
     #[cfg(debug_assertions)]
     if let Some(dir) = std::env::var_os("AETHER_DATA_DIR").filter(|dir| !dir.is_empty()) {
-        return dir.into();
+        return Some(dir.into());
     }
 
-    app_handle
-        .path()
-        .app_config_dir()
-        .expect("Failed to resolve app config directory")
+    None
 }

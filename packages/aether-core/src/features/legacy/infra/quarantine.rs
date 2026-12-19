@@ -38,11 +38,7 @@ pub fn quarantine_legacy(
 
     let mut moved = Vec::new();
     for (index, root) in roots.all().enumerate() {
-        let prefix = match index {
-            0 => PathBuf::new(),
-            1 => PathBuf::from("app-data"),
-            n => PathBuf::from(format!("app-data-{}", n + 1)),
-        };
+        let prefix = backup_prefix(index);
         let mut sources: Vec<&Path> = found
             .iter()
             .filter(|path| path.starts_with(root))
@@ -71,6 +67,17 @@ pub fn quarantine_legacy(
     Ok(target)
 }
 
+/// The folder of a backup the files of the root at `index` in [`LegacyRoots::all`] go to: the
+/// data directory in use keeps its layout, the old ones go under `app-data`, `app-data-3` and so
+/// on.
+pub(super) fn backup_prefix(index: usize) -> PathBuf {
+    match index {
+        0 => PathBuf::new(),
+        1 => PathBuf::from("app-data"),
+        n => PathBuf::from(format!("app-data-{}", n + 1)),
+    }
+}
+
 fn readme(moved: &[(PathBuf, PathBuf)], bridge_version: &str, bridge_url: &str) -> String {
     let list = moved
         .iter()
@@ -94,31 +101,96 @@ fn readme(moved: &[(PathBuf, PathBuf)], bridge_version: &str, bridge_url: &str) 
     )
 }
 
-/// Renames `from` to `to`. Across file systems a rename is not possible: the data is copied,
-/// checked, and only then removed from its place.
-fn move_path(from: &Path, to: &Path) -> io::Result<()> {
-    if let Some(parent) = to.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    match fs::rename(from, to) {
-        Err(err) if err.kind() == io::ErrorKind::CrossesDevices => {}
-        result => return result,
-    }
-    copy_tree(from, to)?;
-    if fingerprint(from)? != fingerprint(to)? {
-        return Err(io::Error::other(format!(
-            "the copy of {} differs from it",
-            from.display()
-        )));
-    }
-    if from.is_dir() {
-        fs::remove_dir_all(from)
-    } else {
-        fs::remove_file(from)
+/// How a [`move_path`] that did not go through ended.
+#[derive(Debug, thiserror::Error)]
+pub(super) enum MoveError {
+    /// `from` is as it was. `partial_copy`: a copy across file systems failed, and what of it was
+    /// made could not be removed from `to`.
+    #[error("{error}")]
+    NotMoved {
+        error: io::Error,
+        partial_copy: bool,
+    },
+    /// The copy at `to` is complete and checked, but `from` could not be removed, or not all of
+    /// it.
+    #[error("copied, but the original could not be removed: {0}")]
+    OriginalLeft(io::Error),
+}
+
+impl From<MoveError> for io::Error {
+    fn from(err: MoveError) -> Self {
+        match err {
+            MoveError::NotMoved { error, .. } => error,
+            MoveError::OriginalLeft(ref error) => io::Error::new(error.kind(), err.to_string()),
+        }
     }
 }
 
-/// Copies a file or a folder; links are left out.
+/// Renames `from` to `to`, which must not exist yet. Across file systems a rename is not
+/// possible: the data is copied, checked (the same files, folders and links, the files of the
+/// same size), and only then removed from its place. A copy that fails or differs is removed
+/// again, and `from` is left as it was.
+pub(super) fn move_path(from: &Path, to: &Path) -> Result<(), MoveError> {
+    let not_moved = |error| MoveError::NotMoved {
+        error,
+        partial_copy: false,
+    };
+    if fs::symlink_metadata(to).is_ok() {
+        return Err(not_moved(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            format!("{} already exists", to.display()),
+        )));
+    }
+    if let Some(parent) = to.parent() {
+        fs::create_dir_all(parent).map_err(not_moved)?;
+    }
+    match fs::rename(from, to) {
+        Err(err) if err.kind() == io::ErrorKind::CrossesDevices => {}
+        result => return result.map_err(not_moved),
+    }
+
+    if let Err(error) = copy_tree(from, to).and_then(|()| check_copy(from, to)) {
+        // `to` did not exist before: all of it is the copy.
+        let partial_copy = match remove_path(to) {
+            Ok(()) => false,
+            Err(cleanup) if cleanup.kind() == io::ErrorKind::NotFound => false,
+            Err(cleanup) => {
+                tracing::warn!(
+                    "Failed to remove the incomplete copy {}: {cleanup}",
+                    to.display()
+                );
+                true
+            }
+        };
+        return Err(MoveError::NotMoved {
+            error,
+            partial_copy,
+        });
+    }
+    remove_path(from).map_err(MoveError::OriginalLeft)
+}
+
+fn check_copy(from: &Path, to: &Path) -> io::Result<()> {
+    if fingerprint(from)? == fingerprint(to)? {
+        Ok(())
+    } else {
+        Err(io::Error::other(format!(
+            "the copy of {} differs from it",
+            from.display()
+        )))
+    }
+}
+
+fn remove_path(path: &Path) -> io::Result<()> {
+    if fs::symlink_metadata(path)?.is_dir() {
+        fs::remove_dir_all(path)
+    } else {
+        fs::remove_file(path)
+    }
+}
+
+/// Copies a file or a folder. A link is copied as a link where the platform allows it; elsewhere
+/// it is left out, and [`check_copy`] fails.
 fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
     let meta = fs::symlink_metadata(from)?;
     if meta.is_dir() {
@@ -129,28 +201,43 @@ fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
         }
     } else if meta.is_file() {
         fs::copy(from, to)?;
+    } else if meta.is_symlink() {
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(fs::read_link(from)?, to)?;
     }
     Ok(())
 }
 
-/// Every file under `path` (or `path` itself) with its size, relative to it, sorted.
-fn fingerprint(path: &Path) -> io::Result<Vec<(PathBuf, u64)>> {
-    fn walk(path: &Path, relative: PathBuf, out: &mut Vec<(PathBuf, u64)>) -> io::Result<()> {
+/// What [`fingerprint`] records of an entry.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Entry {
+    Dir,
+    File(u64),
+    Link(PathBuf),
+}
+
+/// Every folder, file (with its size) and link under `path`, or `path` itself, relative to it,
+/// sorted.
+fn fingerprint(path: &Path) -> io::Result<Vec<(PathBuf, Entry)>> {
+    fn walk(path: &Path, relative: PathBuf, out: &mut Vec<(PathBuf, Entry)>) -> io::Result<()> {
         let meta = fs::symlink_metadata(path)?;
         if meta.is_dir() {
             for entry in fs::read_dir(path)? {
                 let entry = entry?;
                 walk(&entry.path(), relative.join(entry.file_name()), out)?;
             }
+            out.push((relative, Entry::Dir));
         } else if meta.is_file() {
-            out.push((relative, meta.len()));
+            out.push((relative, Entry::File(meta.len())));
+        } else if meta.is_symlink() {
+            out.push((relative, Entry::Link(fs::read_link(path)?)));
         }
         Ok(())
     }
-    let mut files = Vec::new();
-    walk(path, PathBuf::new(), &mut files)?;
-    files.sort();
-    Ok(files)
+    let mut entries = Vec::new();
+    walk(path, PathBuf::new(), &mut entries)?;
+    entries.sort();
+    Ok(entries)
 }
 
 #[cfg(test)]

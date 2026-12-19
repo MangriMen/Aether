@@ -21,6 +21,7 @@ use crate::{
     },
 };
 
+use super::super::LegacyRoots;
 use super::{
     LegacyCredentialsOutcome, PackSkipReason, SkippedPackEntry,
     backup::{backup_legacy_files, remove_legacy_originals},
@@ -29,86 +30,122 @@ use super::{
     fs_instance_storage::FsInstanceStorage,
     fs_pack_storage::FsPackStorage,
     fs_settings_storage::FsSettingsStorage,
-    migrate_credentials_to_sqlite::migrate_credentials_to_sqlite,
+    migrate_credentials_to_sqlite::{WhenAccountsStored, migrate_credentials_to_sqlite},
     migrate_default_instance_settings_to_sqlite::migrate_default_instance_settings_to_sqlite,
     migrate_instances_to_sqlite::migrate_instances_to_sqlite,
-    migrate_java_to_sqlite::migrate_java_to_sqlite,
+    migrate_java_to_sqlite::{LEGACY_JAVA_INDEX, migrate_java_to_sqlite},
     migrate_minecraft_metadata_to_sqlite::migrate_minecraft_metadata_to_sqlite,
     migrate_packs_to_sqlite::{migrate_packs_to_sqlite, owner_of},
     migrate_settings_to_sqlite::migrate_settings_to_sqlite,
     run::{SkippedItem, StepOutcome},
 };
 
+pub use super::relocate::relocate_instances;
+
 /// Where earlier builds archived the legacy files they had imported.
 const MIGRATED_DIR_NAME: &str = "migrated";
+
+const SETTINGS_FILE_NAME: &str = "settings.json";
+const DEFAULT_INSTANCE_SETTINGS_FILE_NAME: &str = "instance_settings.json";
 
 /// The data directory as 0.8 laid it out: settings, instances and caches under one root.
 fn location(root: &Path) -> Arc<LocationInfo> {
     Arc::new(LocationInfo::new(root.to_path_buf(), root.to_path_buf()))
 }
 
+/// The root the legacy file `file` is read from: the data directory in use when it has the file,
+/// or else the first old one that has it.
+fn source_root<'a>(roots: &'a LegacyRoots, file: &str) -> &'a Path {
+    roots
+        .all()
+        .find(|root| root.join(file).exists())
+        .unwrap_or(&roots.root)
+}
+
 /// Copies the legacy files into the legacy backup; `extra_files` are those of the app, relative
-/// to `root`.
-pub async fn backup(root: &Path, extra_files: &[&str]) -> std::io::Result<StepOutcome> {
+/// to the data directory in use.
+pub async fn backup(roots: &LegacyRoots, extra_files: &[&str]) -> std::io::Result<StepOutcome> {
     Ok(StepOutcome::imported(
-        backup_legacy_files(root, extra_files).await?,
+        backup_legacy_files(roots, extra_files).await?,
     ))
 }
 
-pub async fn import_settings(root: &Path, pool: &SqlitePool) -> crate::Result<StepOutcome> {
+pub async fn import_settings(roots: &LegacyRoots, pool: &SqlitePool) -> crate::Result<StepOutcome> {
     migrate_settings_to_sqlite(
-        &FsSettingsStorage::new(root),
+        &FsSettingsStorage::new(source_root(roots, SETTINGS_FILE_NAME)),
         &SqliteSettingsStorage::new(pool.clone()),
     )
     .await
 }
 
 pub async fn import_default_instance_settings(
-    root: &Path,
+    roots: &LegacyRoots,
     pool: &SqlitePool,
 ) -> crate::Result<StepOutcome> {
     migrate_default_instance_settings_to_sqlite(
-        &FsDefaultInstanceSettingsStorage::new(root),
+        &FsDefaultInstanceSettingsStorage::new(source_root(
+            roots,
+            DEFAULT_INSTANCE_SETTINGS_FILE_NAME,
+        )),
         &SqliteDefaultInstanceSettingsStorage::new(pool.clone()),
     )
     .await
 }
 
-/// The accounts file is not in the backup (it holds tokens in plain text): it is deleted here
-/// once its accounts are in SQLite, or when it cannot be read.
-pub async fn import_credentials(root: &Path, pool: &SqlitePool) -> crate::Result<StepOutcome> {
-    let fs = FsCredentialsStorage::new(root);
-    let outcome = migrate_credentials_to_sqlite(
-        &fs,
-        &SqliteCredentialsStorage::new(pool.clone()),
-        MIGRATED_DIR_NAME,
-    )
-    .await?;
-    Ok(match outcome {
-        LegacyCredentialsOutcome::Done => StepOutcome::default(),
-        LegacyCredentialsOutcome::UnreadableRemoved => StepOutcome::skipped(SkippedItem::new(
-            fs.get_file_path(),
-            "the file could not be read, so it was deleted; sign in again",
-        )),
-        // Deleting it is tried again on the next start.
-        LegacyCredentialsOutcome::PlaintextNotRemoved(path) => StepOutcome {
-            skipped: vec![SkippedItem::new(
-                path,
-                "this file holds your account tokens in plain text and could not be deleted; \
-                 delete it by hand",
-            )],
-            retry: true,
-            ..StepOutcome::default()
-        },
-    })
+/// Takes the accounts file of every root, the data directory in use first. The file is not in
+/// the backup (it holds tokens in plain text): it is deleted here once its accounts are in
+/// SQLite, or when it cannot be read.
+pub async fn import_credentials(
+    roots: &LegacyRoots,
+    pool: &SqlitePool,
+) -> crate::Result<StepOutcome> {
+    let sqlite = SqliteCredentialsStorage::new(pool.clone());
+    let mut step = StepOutcome::default();
+    for (index, root) in roots.all().enumerate() {
+        // A file in the data directory in use is one an earlier build imported when the
+        // database has accounts; no build read the one of an old root.
+        let when_stored = if index == 0 {
+            WhenAccountsStored::Discard
+        } else {
+            WhenAccountsStored::AddMissing
+        };
+        let fs = FsCredentialsStorage::new(root);
+        let outcome =
+            migrate_credentials_to_sqlite(&fs, &sqlite, MIGRATED_DIR_NAME, when_stored).await?;
+        match outcome {
+            LegacyCredentialsOutcome::Done => {}
+            LegacyCredentialsOutcome::UnreadableRemoved => step.skipped.push(SkippedItem::new(
+                fs.get_file_path(),
+                "the file could not be read, so it was deleted; sign in again",
+            )),
+            // Deleting it is tried again on the next start.
+            LegacyCredentialsOutcome::PlaintextNotRemoved(path) => {
+                step.skipped.push(SkippedItem::new(
+                    path,
+                    "this file holds your account tokens in plain text and could not be \
+                     deleted; delete it by hand",
+                ));
+                step.retry = true;
+            }
+        }
+    }
+    Ok(step)
 }
 
-pub async fn import_instances(root: &Path, pool: &SqlitePool) -> crate::Result<StepOutcome> {
-    migrate_instances_to_sqlite(
+/// `relocated`: whether the move of the instance folders of the old roots is done. Until it is,
+/// a folder may still arrive, so the step is left to run again.
+pub async fn import_instances(
+    root: &Path,
+    pool: &SqlitePool,
+    relocated: bool,
+) -> crate::Result<StepOutcome> {
+    let mut outcome = migrate_instances_to_sqlite(
         &FsInstanceStorage::new(location(root)),
         &SqliteInstanceStorage::new(pool.clone()),
     )
-    .await
+    .await?;
+    outcome.retry |= !relocated;
+    Ok(outcome)
 }
 
 /// `instances_done`: whether the instance step is done. Until it is, a pack whose folder has no
@@ -146,9 +183,16 @@ fn describe_pack_entry(skipped: SkippedPackEntry) -> SkippedItem {
     SkippedItem::new(skipped.path, reason)
 }
 
-pub async fn import_java(root: &Path, pool: &SqlitePool) -> crate::Result<StepOutcome> {
+/// The Java installs of an old root stay there: they are found in its Java folder, which is not
+/// moved.
+pub async fn import_java(roots: &LegacyRoots, pool: &SqlitePool) -> crate::Result<StepOutcome> {
+    let java_dir = roots
+        .all()
+        .map(|root| location(root).java_dir())
+        .find(|dir| dir.join(LEGACY_JAVA_INDEX).exists())
+        .unwrap_or_else(|| location(&roots.root).java_dir());
     migrate_java_to_sqlite(
-        &location(root).java_dir(),
+        &java_dir,
         &FsJavaInstallationService,
         &SqliteJavaStorage::new(pool.clone()),
     )
@@ -159,14 +203,17 @@ pub async fn clean_metadata_cache(root: &Path) -> Result<StepOutcome, Infallible
     Ok(migrate_minecraft_metadata_to_sqlite(&location(root).cache_dir()).await)
 }
 
-/// Removes the original legacy files once the import is done: those of `root` and
-/// `extra_files`, and the legacy packs of the instance folders that have a row. A folder without
-/// one keeps everything, as does every `instance.json` the import did not take.
+/// Removes the original legacy files once the import is done: those of every root and
+/// `extra_files` (of the data directory in use), and the legacy packs of the instance folders of
+/// the data directory in use that have a row. A folder without one keeps everything, as does
+/// every `instance.json` the import did not take. The folders left in an old root were not
+/// moved, so not imported: they keep everything too.
 pub async fn remove_originals(
-    root: &Path,
+    roots: &LegacyRoots,
     pool: &SqlitePool,
     extra_files: &[&str],
 ) -> crate::Result<()> {
+    let root = roots.root.as_path();
     // A stored id that is not a valid id names no folder.
     let stored: Vec<InstanceId> = SqliteInstanceStorage::new(pool.clone())
         .stored_ids()
@@ -181,9 +228,12 @@ pub async fn remove_originals(
         .into_iter()
         .filter(|folder| owner_of(folder, &stored).is_some())
         .collect();
-    remove_legacy_originals(root, extra_files, &owned)
-        .await
-        .map_err(InstanceError::storage)?;
+    let mut removed = remove_legacy_originals(root, extra_files, &owned).await;
+    for old_root in &roots.old_roots {
+        let old_removed = remove_legacy_originals(old_root, &[], &[]).await;
+        removed = removed.and(old_removed);
+    }
+    removed.map_err(InstanceError::storage)?;
     Ok(())
 }
 
@@ -230,7 +280,9 @@ mod tests {
             std::fs::write(path, "x").unwrap();
         }
 
-        remove_originals(root, instances.pool(), &[]).await.unwrap();
+        remove_originals(&LegacyRoots::new(root.to_path_buf()), instances.pool(), &[])
+            .await
+            .unwrap();
 
         for removed in &files[..5] {
             assert!(!root.join(removed).exists(), "{removed}");

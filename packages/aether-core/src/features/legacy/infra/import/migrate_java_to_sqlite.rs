@@ -7,7 +7,7 @@ use tracing::{info, warn};
 use super::run::StepOutcome;
 
 /// The Java index of 0.8, in the Java directory.
-const LEGACY_JAVA_INDEX: &str = "java_versions.json";
+pub(super) const LEGACY_JAVA_INDEX: &str = "java_versions.json";
 
 /// Finds the Java installs a 0.8 data directory has and stores them, when the table is empty.
 /// Only a data directory with the 0.8 index is searched: discovery is for its installs, not for

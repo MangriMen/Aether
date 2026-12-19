@@ -13,6 +13,8 @@ use crate::features::{
     settings::INSTANCES_FOLDER_NAME,
 };
 
+use super::super::{LegacyRoots, quarantine::backup_prefix};
+
 pub use super::super::quarantine::BACKUP_DIR_NAME;
 
 /// The legacy files of the data directory the import reads, relative to it. `credentials.json`
@@ -27,20 +29,26 @@ const ROOT_FILES: [&str; 3] = [
 const INSTANCE_FILE: &str = "instance.json";
 const PACK_DIRS: [&str; 2] = ["pack", "pack.migrated"];
 
-/// Copies the legacy files of `root`, and `extra_files` (relative to it), into
-/// `<root>/legacy-backup/<UTC timestamp>/` with the same relative paths, leaving the originals in
-/// place. A file that is not there is not copied. Returns how many files were copied; with none,
-/// no backup folder is made.
-pub async fn backup_legacy_files(root: &Path, extra_files: &[&str]) -> io::Result<usize> {
-    let root = root.to_path_buf();
+/// Copies the legacy files of every root, and `extra_files` (relative to the data directory in
+/// use, the only one that has them), into `<root>/legacy-backup/<UTC timestamp>/` with the same
+/// relative paths, those of an old root under `app-data/`. The originals stay in place. A file
+/// that is not there is not copied. Returns how many files were copied; with none, no backup
+/// folder is made.
+pub async fn backup_legacy_files(roots: &LegacyRoots, extra_files: &[&str]) -> io::Result<usize> {
+    let roots = roots.clone();
     let extra_files: Vec<String> = extra_files.iter().map(|&file| file.to_owned()).collect();
     tokio::task::spawn_blocking(move || {
-        let target = root
+        let target = roots
+            .root
             .join(BACKUP_DIR_NAME)
             .join(Utc::now().format("%Y%m%dT%H%M%SZ").to_string());
         let mut copied = 0;
-        for relative in legacy_paths(&root, &extra_files)? {
-            copied += copy_entry(&root.join(&relative), &target.join(&relative))?;
+        for (index, root) in roots.all().enumerate() {
+            let extra_files: &[String] = if index == 0 { &extra_files } else { &[] };
+            let prefix = backup_prefix(index);
+            for relative in legacy_paths(root, extra_files)? {
+                copied += copy_entry(&root.join(&relative), &target.join(&prefix).join(&relative))?;
+            }
         }
         Ok(copied)
     })
@@ -177,9 +185,12 @@ mod tests {
         write(root, "credentials.json", "[]");
         write(root, "instances/alpha/mods/a.jar", "jar");
 
-        let count = backup_legacy_files(root, &["aether_settings.json"])
-            .await
-            .unwrap();
+        let count = backup_legacy_files(
+            &LegacyRoots::new(root.to_path_buf()),
+            &["aether_settings.json"],
+        )
+        .await
+        .unwrap();
 
         let backups: Vec<_> = std::fs::read_dir(root.join(BACKUP_DIR_NAME))
             .unwrap()

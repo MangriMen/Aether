@@ -85,6 +85,7 @@ fn area_title(area: LegacyArea) -> &'static str {
 
 fn step_title(step: LegacyStep) -> &'static str {
     match step {
+        LegacyStep::Relocate => "Moving the instance folders from the old data folder",
         LegacyStep::Backup => "Copying your old files",
         LegacyStep::Settings => "Moving the launcher settings",
         LegacyStep::DefaultInstanceSettings => "Moving the default game settings",

@@ -29,6 +29,8 @@ pub const MAX_FAILED_RUNS: u32 = 3;
 /// A step of the import. The order they run in is the coordinator's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LegacyStep {
+    /// The move of the instance folders of an old data directory into the one in use.
+    Relocate,
     Backup,
     Settings,
     DefaultInstanceSettings,
@@ -45,6 +47,7 @@ pub enum LegacyStep {
 impl LegacyStep {
     pub fn name(self) -> &'static str {
         match self {
+            Self::Relocate => "relocate",
             Self::Backup => "backup",
             Self::Settings => "settings",
             Self::DefaultInstanceSettings => "default_instance_settings",
@@ -65,7 +68,7 @@ impl LegacyStep {
                 LegacyArea::Settings
             }
             Self::Credentials => LegacyArea::Accounts,
-            Self::Instances => LegacyArea::Instances,
+            Self::Relocate | Self::Instances => LegacyArea::Instances,
             Self::Packs => LegacyArea::Packs,
             Self::Backup | Self::Java | Self::MetadataCache | Self::Finish => LegacyArea::Other,
         }
