@@ -3,7 +3,6 @@ import { makePersisted } from '@solid-primitives/storage';
 import {
   createMemo,
   createEffect,
-  createResource,
   createSignal,
   onMount,
   splitProps,
@@ -67,12 +66,10 @@ export const I18nProvider = (
     },
   );
 
-  const combinedSignal = createMemo(() => [locale(), local.resources] as const);
+  const dict = createMemo(() => i18n.flatten(local.resources[locale()]));
 
-  const [dict] = createResource(combinedSignal, ([locale, resources]) =>
-    i18n.flatten(resources[locale]),
-  );
-
+  // translator reads `dict` lazily on every call, inside the caller's scope
+  // eslint-disable-next-line solid/reactivity
   const t = i18n.translator(dict, i18n.resolveTemplate);
 
   const setLocale = (locale: Locale) => {

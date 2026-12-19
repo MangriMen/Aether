@@ -1,11 +1,16 @@
 import type { Component, ComponentProps } from 'solid-js';
 
-import { createAsync } from '@solidjs/router';
 import { getVersion } from '@tauri-apps/api/app';
+import { createSignal, onMount } from 'solid-js';
 
 export type AppVersionProps = ComponentProps<'span'>;
 
 export const AppVersion: Component<AppVersionProps> = (props) => {
-  const appVersion = createAsync(() => getVersion());
+  const [appVersion, setAppVersion] = createSignal<string>();
+
+  onMount(() => {
+    void getVersion().then(setAppVersion);
+  });
+
   return <span {...props}>Aether {appVersion()}</span>;
 };
