@@ -8,7 +8,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "jsx": "preserve",
-    "jsxImportSource": "solid-js",
+    "jsxImportSource": "@solidjs/web",
     "incremental": true,
     //Paths
     "paths": {
@@ -19,7 +19,7 @@
     },
     "types": [
       "vite/client",
-      "unplugin-icons/types/solid"
+      "unplugin-icons/types/solid2"
     ]
   },
   "include": ["src", ".storybook"],
