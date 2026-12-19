@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-19
+
 This release adds a permission prompt for plugin commands, cancellable installs, a detailed install progress view and an instance log. It also hardens how the launcher handles plugins, downloads and files, and fixes many problems with instances, content, Java and updates.
 
 ### Added
@@ -186,7 +188,8 @@ This release adds a permission prompt for plugin commands, cancellable installs,
 
 - Fixed error handling during content installation (previously, errors were silently ignored).
 
-[Unreleased]: https://github.com/MangriMen/Aether/compare/v0.10.5...HEAD
+[Unreleased]: https://github.com/MangriMen/Aether/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/MangriMen/Aether/compare/v0.10.5...v0.11.0
 [0.10.5]: https://github.com/MangriMen/Aether/compare/v0.10.4...v0.10.5
 [0.10.4]: https://github.com/MangriMen/Aether/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/MangriMen/Aether/compare/v0.10.2...v0.10.3
