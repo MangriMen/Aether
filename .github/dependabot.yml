@@ -4,20 +4,37 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     groups:
+      # Rust crates and their npm twins must move together (tauri-cli checks major.minor), so tauri
+      # is kept out of the general group and bumped by hand.
       cargo-minor-patch:
         update-types: [minor, patch]
+        exclude-patterns: ['tauri', 'tauri-*', 'gtk', 'rfd']
 
   - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+        exclude-patterns: ['@tauri-apps/*']
     ignore:
+      # The Solid 2.0 migration moves these together in one PR (see the deps plan); majors wait for it
+      - dependency-name: 'solid-js'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@solidjs/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@solid-primitives/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@kobalte/core'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@tanstack/solid-query'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'eslint-plugin-solid'
+        update-types: ['version-update:semver-major']
       # Versions that break type checking (makePersisted / Tooltip typings)
       - dependency-name: '@solid-primitives/storage'
         versions: ['4.4.0']
