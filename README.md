@@ -32,6 +32,17 @@ Supported OS: Windows, Linux (macOS is not supported yet).
 
 The Windows installer is not code-signed, so Windows SmartScreen will show a warning.
 
+#### Updating from an older version
+
+<!-- TODO(owner): replace <bridge version> with the real bridge release number (here and in the Russian section) -->
+
+| Installed version | How to update                                                           |
+| ----------------- | ----------------------------------------------------------------------- |
+| 0.8.x or older    | First install `<bridge version>`, start it once, then update to latest. |
+| 0.9 - 0.10.5      | Directly to `<bridge version>` or to the latest version.                |
+
+If Aether shows "found data from version 0.8 or older", it could not import some of your old files. It moved them to the `legacy-backup` folder in its data folder, together with a `README.txt` that lists the files. To restore them by hand: close Aether, move the files back to the paths in the `README.txt`, install `<bridge version>`, start it once, then update to the latest version.
+
 ### Disclaimer
 
 - **Aether** is intended for **educational and experimental purposes only**.
@@ -87,6 +98,15 @@ Aether Launcher - это удобный лаунчер для управлени
 Поддерживаемые ОС: Windows, Linux (macOS пока не поддерживается).
 
 Установщик для Windows не подписан, поэтому Windows SmartScreen покажет предупреждение.
+
+#### Обновление с прежней версии
+
+| Установленная версия | Как обновиться                                                                  |
+| -------------------- | ------------------------------------------------------------------------------- |
+| 0.8.x и старше       | Сначала установите `<bridge version>`, запустите один раз, затем обновитесь.    |
+| 0.9 - 0.10.5         | Сразу на `<bridge version>` или на последнюю версию.                            |
+
+Если Aether показал «found data from version 0.8 or older», часть старых файлов не удалось импортировать. Они перенесены в папку `legacy-backup` в папке данных Aether вместе с `README.txt` со списком файлов. Чтобы вернуть вручную: закройте Aether, верните файлы по путям из `README.txt`, установите `<bridge version>`, запустите один раз, затем обновитесь до последней версии.
 
 ### Отказ от ответственности
 
