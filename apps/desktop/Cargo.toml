@@ -36,8 +36,8 @@ generate-bindings = []
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2.5.5"
-tauri-plugin-updater = "2.10.1"
-tauri-plugin-window-state = "2.4.1"
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-window-state = "2.5.1"
 
 # Must stay on the version tao links: the main-thread check below reads tao's GTK init flag.
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -47,10 +47,10 @@ gtk = "0.19"
 
 # Tauri & Plugins
 tauri.workspace = true
-tauri-plugin-dialog = "2.7.1"
-tauri-plugin-log = { version = "2.9.0", features = ["colored"] }
-tauri-plugin-opener = "2.5.4"
-tauri-plugin-os = "2.3.2"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-log = { version = "2.10.2", features = ["colored"] }
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-os = "2.4.0"
 
 # Workspace Dependencies
 aether-core.workspace = true
@@ -75,7 +75,7 @@ uuid.workspace = true
 
 # External Libraries
 mime_guess = "2.0.5"
-open = { version = "5.4.0", features = ["shellexecute-on-windows"] }
+open = { version = "5.4.5", features = ["shellexecute-on-windows"] }
 percent-encoding = "2.3.2"
 # Native error dialog for failures before the Tauri windows exist (same backend as tauri-plugin-dialog).
 # `gtk3` is required on Linux: rfd's build script panics without a backend, and it must match the one
@@ -84,17 +84,17 @@ rfd = { version = "0.18", default-features = false, features = [
   "common-controls-v6",
   "gtk3",
 ] }
-reqwest = { version = "0.13.4", features = ["json", "stream", "deflate", "gzip", "brotli"] }
+reqwest = { version = "0.13.5", features = ["json", "stream", "deflate", "gzip", "brotli"] }
 reqwest-middleware = "0.5.2"
 reqwest-retry = "0.9.1"
-toml = "1.1.3"
+toml = "1.2.3"
 windows-sys = "0.61.2"
 fontdb = "0.24.0"
 ttf-parser = "0.25.1"
 
 [build-dependencies]
 paste = "1.0.15"
-tauri-build = { version = "2.6.3", features = ["codegen"] }
+tauri-build = { version = "2.8.1", features = ["codegen"] }
 
 [lints]
 workspace = true

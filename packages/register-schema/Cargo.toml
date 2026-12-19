@@ -6,7 +6,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
-inventory = "0.3.24"
+inventory = "0.3.27"
 
 register-schema-derive.workspace = true
 schemars.workspace = true

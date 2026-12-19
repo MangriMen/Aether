@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 aether-core-plugin-api = { path = "../aether-core-plugin-api" }
 anyhow.workspace = true
-extism-convert = "1.30"
+extism-convert = "1.42"
 extism-pdk = "1.4.1"
 serde.workspace = true
 
