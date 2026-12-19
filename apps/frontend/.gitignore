@@ -15,3 +15,4 @@ arch-graph.mmd
 
 # Storybook
 storybook-static
+.storybook/storybook.lock
