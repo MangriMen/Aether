@@ -48,7 +48,7 @@ notify-debouncer-mini = "0.7.0"
 path-slash = "0.2.1"
 # A plugin's `run_command` is stopped as a whole process tree, not only its direct child: a job
 # object on Windows, a process group on Unix.
-process-wrap = { version = "10.0.1", default-features = false, features = [
+process-wrap = { version = "11.1.0", default-features = false, features = [
     "tokio1",
     "job-object",
     "process-group",
@@ -108,9 +108,9 @@ md-5 = "0.11"
 svg-hush = "0.9.7"
 
 [target.'cfg(windows)'.dependencies]
-# `CREATE_NO_WINDOW` for child processes; the same major as `process-wrap`'s, whose `CreationFlags` takes its type.
+# `CREATE_NO_WINDOW` for child processes.
 # A game a previous launcher started is followed and stopped through a handle to its process.
-windows = { version = "0.62.2", features = [
+windows = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_Threading",
@@ -119,8 +119,7 @@ windows = { version = "0.62.2", features = [
 windows-sys = { version = "0.61.2", features = ["Wdk_System_SystemServices", "Win32_System_SystemInformation"] }
 
 [target.'cfg(unix)'.dependencies]
-# Stops a game a previous launcher started, by its pid or process group. The version
-# `process-wrap` uses.
+# Stops a game a previous launcher started, by its pid or process group.
 nix = { version = "0.32.0", default-features = false, features = ["signal"] }
 
 [dev-dependencies]
