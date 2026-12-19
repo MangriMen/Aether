@@ -1,4 +1,4 @@
-import type { Virtualizer } from '@tanstack/solid-virtual';
+import type { Virtualizer } from '@tanstack/virtual-core';
 
 import { createEffect, createSignal, on } from 'solid-js';
 
