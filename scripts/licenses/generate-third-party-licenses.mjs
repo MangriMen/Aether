@@ -51,7 +51,9 @@ const rustSection = readFileSync(rustFile, "utf-8");
 const frontendDir = join(root, "apps", "frontend");
 const checkerOutput = execFileSync(
   "bun",
-  ["x", "license-checker-rseidelsohn", "--production", "--json"],
+  // Pinned here, not in package.json: the checker brings the whole npm client with its
+  // advisories, which would show up in `bun audit` of a tool that is not shipped.
+  ["x", "license-checker-rseidelsohn@5.0.1", "--production", "--json"],
   { cwd: frontendDir, encoding: "utf-8", maxBuffer: 256 * 1024 * 1024 },
 );
 const packages = JSON.parse(checkerOutput);
