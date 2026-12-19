@@ -17,10 +17,6 @@ type BumpContext = Parameters<
 
 const CARGO_LOCK_PATH = path.resolve(MONOREPO_ROOT, 'Cargo.lock');
 const CHANGELOG_PATH = path.resolve(MONOREPO_ROOT, 'CHANGELOG.md');
-const LICENSES_PATH = path.resolve(
-  TAURI_DIR,
-  'licenses/THIRD_PARTY_LICENSES.md',
-);
 
 export default defineConfig({
   push: false,
@@ -29,9 +25,6 @@ export default defineConfig({
 
     const tauriFiles = await syncTauriVersion(ctx);
     await syncCargoLock();
-    // After the lock sync: the file records the hash of Cargo.lock, and the
-    // release build only checks that hash instead of generating the file.
-    await generateLicenses();
 
     await updateChangelog(ctx);
 
@@ -42,7 +35,6 @@ export default defineConfig({
         ...ctx.state.updatedFiles,
         ...tauriFiles,
         CARGO_LOCK_PATH,
-        LICENSES_PATH,
         CHANGELOG_PATH,
       ],
     });
@@ -80,20 +72,6 @@ const syncCargoLock = async () => {
     cwd: MONOREPO_ROOT,
     stdio: 'inherit',
   });
-};
-
-// Needs `cargo-about` installed locally (see the script's header).
-const generateLicenses = async () => {
-  await execa(
-    'node',
-    [
-      path.resolve(
-        MONOREPO_ROOT,
-        'scripts/licenses/generate-third-party-licenses.mjs',
-      ),
-    ],
-    { cwd: MONOREPO_ROOT, stdio: 'inherit' },
-  );
 };
 
 const readChangelog = () => readFile(CHANGELOG_PATH, 'utf-8');
