@@ -9,5 +9,5 @@ publish = false
 proc-macro = true
 
 [dependencies]
-quote = "1.0.46"
-syn = { version = "3.0.8", features = ["full"] }
+quote = "1.0.47"
+syn = { version = "3.0.10", features = ["full"] }
