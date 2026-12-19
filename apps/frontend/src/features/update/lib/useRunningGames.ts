@@ -39,9 +39,8 @@ export const useRunningGames = () => {
 
   const isRunning = () => names().length > 0;
 
-  // Only a fresh answer counts: a failed ask keeps the update blocked, the safe side.
   const keepsGames = () =>
-    isRunning() && !isLaunching() && carryOn.isSuccess && carryOn.data === true;
+    isRunning() && !isLaunching() && loadedData(carryOn) === true;
 
   return {
     names,

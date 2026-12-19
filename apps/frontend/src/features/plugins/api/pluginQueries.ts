@@ -7,9 +7,19 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/solid-query';
-import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  on,
+  onCleanup,
+  untrack,
+} from 'solid-js';
 
-import type { EditPluginSettingsDto } from '@/platform/bindings/plugin';
+import type {
+  EditPluginSettingsDto,
+  PluginUpdateInfoDto,
+} from '@/platform/bindings/plugin';
 
 import { showError, isLauncherError } from '@/features/errors';
 import { pluginsCommands } from '@/platform/ipc';
@@ -387,13 +397,21 @@ export const useUpdatesData = (id: Accessor<PluginId>) => {
   });
 
   const observer = new QueryObserver(queryClient, options(untrack(id)));
-  const [data, setData] = createSignal(observer.getCurrentResult().data);
+  // The observer only reports that the entry changed. The entry itself is read by the current id,
+  // so a new id is followed at once and not after the effect has moved the observer.
+  const [changed, setChanged] = createSignal(undefined, { equals: false });
 
-  onCleanup(observer.subscribe((result) => setData(() => result.data)));
+  onCleanup(observer.subscribe(() => setChanged()));
 
   createEffect(on(id, (pluginId) => observer.setOptions(options(pluginId))));
 
-  return data;
+  return createMemo(() => {
+    changed();
+
+    return queryClient.getQueryData<PluginUpdateInfoDto>(
+      pluginKeys.updates(id()),
+    );
+  });
 };
 
 /** Manually check for updates and cache the result. */

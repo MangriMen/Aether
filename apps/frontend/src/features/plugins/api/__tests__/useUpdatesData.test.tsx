@@ -1,7 +1,7 @@
 import type { Accessor } from 'solid-js';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { createSignal } from 'solid-js';
+import { batch, createSignal } from 'solid-js';
 import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -110,9 +110,16 @@ describe('useUpdatesData', () => {
 
     expect(updates()?.latestTag).toBe('v2.0.0');
 
-    setId('other');
+    // Read before the effects run: the new plugin's entry, not the last one's.
+    batch(() => {
+      setId('other');
 
-    expect(updates()?.latestTag).toBe('v5.0.0');
+      expect(updates()?.latestTag).toBe('v5.0.0');
+    });
+
+    queryClient.setQueryData(pluginKeys.updates('other'), info('v6.0.0'));
+
+    expect(updates()?.latestTag).toBe('v6.0.0');
   });
 
   it('should_stop_observing_the_cache_once_unmounted', () => {
