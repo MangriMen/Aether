@@ -60,7 +60,7 @@
   },
   "devDependencies": {
     "@iconify-json/mdi": "^1.2.3",
-    "@storybook/addon-a11y": "^10.6.7",
+    "@storybook/addon-a11y": "^11.0.7",
     "@storybook/addon-docs": "^10.6.7",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "^4.3.5",
