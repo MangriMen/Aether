@@ -6,7 +6,6 @@ import tailwindcss from '@tailwindcss/vite';
 import Icons from 'unplugin-icons/vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import solid from 'vite-plugin-solid';
-import solidSvg from 'vite-plugin-solid-svg';
 import { defineConfig } from 'vitest/config';
 
 const host = process.env.TAURI_DEV_HOST;
@@ -34,7 +33,6 @@ const plugins = [
   solidPluginConfig,
   tailwindcss(),
   iconsConfig,
-  solidSvg(),
 ];
 
 const srcAliases = {
