@@ -22,11 +22,12 @@ impl SqliteDefaultInstanceSettingsStorage {
         Ok(self.pool.begin_with("BEGIN IMMEDIATE").await?)
     }
 
-    pub async fn exists(&self) -> bool {
-        sqlx::query!("SELECT 1 as exists_flag FROM default_instance_settings WHERE id = 1")
-            .fetch_optional(&self.pool)
-            .await
-            .is_ok_and(|row| row.is_some())
+    pub async fn exists(&self) -> Result<bool, SettingsError> {
+        let row =
+            sqlx::query!("SELECT 1 as exists_flag FROM default_instance_settings WHERE id = 1")
+                .fetch_optional(&self.pool)
+                .await?;
+        Ok(row.is_some())
     }
 }
 

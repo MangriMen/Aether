@@ -89,6 +89,7 @@ Improper re-exports break architectural boundaries and ruin automated linting.
 
 1. **Do not bloat the tree**: Prioritize code encapsulation. Add new DTOs, models, or adapters to existing files unless the high-density threshold or complexity exception in Rule 3 is fully met.
 2. **Respect Encapsulation**: Never reference `infra` types inside `domain` or `app` (except when writing the actual adapter implementations inside `infra/`). Cross-feature communication must happen exclusively by invoking another feature's public Use Cases or accessing explicitly exposed safe domain models.
+   - _Exception_: the `features/legacy` slice (the import of data from version 0.8 and older) reaches into the `infra` of other features: it holds frozen readers of the 0.8 formats and writes through those features' SQLite storages. The slice is removed as a whole in the release after the bridge release.
 3. **UI Boundary DTOs**: DTO conversion for presentation layers (e.g., Tauri Commands delivering data to the frontend) must live at the boundary interface (the Tauri/API layer itself), separating presentation serializability from internal Rust core communication.
 4. **Code Comments**: Follow the rules in [section 8](#8-code-comments).
 5. **Backend errors**: Follow [section 12](#12-the-tauri-boundary), in particular how an error crosses the boundary.
@@ -176,6 +177,10 @@ A path segment that comes from outside (Mojang or Modrinth metadata, a maven coo
 ### 10.3. Files that are read back
 
 A file that the app reads back later (settings, metadata, a cache entry, a manifest, an instance file) is written by replacing it as a whole: through `write_json_async` or `write_toml_async` from `shared::io`, or, inside `aether-core`, `write_replacing_async` for raw bytes. A crash or a full disk then leaves the previous content, not a truncated file that no longer parses. A plain `fs::write` or `File::create` is fine in tests and in a staging directory that is moved into place as a whole. Example: `write_replacing_async` in `shared/io/infra/fs.rs`.
+
+### 10.4. Migration state
+
+Whether a legacy store has been migrated is decided only by an explicit mark: a `*.migrated` file or a record in `app_meta`. It is never inferred from the data: `get()` and `list()` return a default on an empty database, and a row can exist for reasons other than a migration. A migration that needs another migration's data reads it from the new storage, not from the legacy one. Each migration has a test "empty SQLite + legacy data", and one test runs the whole chain in one temp directory in the order the container starts it.
 
 ---
 

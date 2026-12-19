@@ -18,8 +18,9 @@ use crate::core::{
 use crate::features::settings::{AppSettings, AppSettingsStorage};
 
 use super::{
-    listeners::setup_listeners, migrations::run_migrations, sqlite::create_pool,
-    state::create_location_info, state::register_state, watchdog::run_window_is_visible_watch_dog,
+    legacy, legacy_import, listeners::setup_listeners, migrations::run_migrations,
+    sqlite::create_pool, state::create_location_info, state::register_state,
+    watchdog::run_window_is_visible_watch_dog,
 };
 
 fn migration_error_message(error: &StartupMigrationError) -> String {
@@ -46,7 +47,7 @@ pub fn initialize_app<R: tauri::Runtime>(app: &mut App<R>) {
                 ))
             });
 
-        if let Err(error) = run_migrations(app_handle.clone(), pool.clone()).await {
+        if let Err(error) = run_migrations(pool.clone()).await {
             exit_with_error(&migration_error_message(&error));
         }
 
@@ -74,7 +75,14 @@ fn post_initialize<R: tauri::Runtime>(
 
     let core_event_emitter: SharedEventEmitter = event_emitter.clone();
 
+    let legacy_roots = legacy::legacy_roots(&app_handle, &location_info);
+
     tauri::async_runtime::spawn(async move {
+        // Off the main thread, which runs the event loop the dialogs need, and before the
+        // container, which reads what the import writes.
+        legacy::log_legacy_data(&legacy_roots, &location_info).await;
+        legacy_import::run_and_report(&legacy_roots, &pool).await;
+
         let container = build_container(location_info, core_event_emitter, pool)
             .await
             .unwrap_or_else(|err| exit_with_error(&format!("Failed to initialize Aether: {err}")));

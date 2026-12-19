@@ -8,7 +8,7 @@ use crate::features::instance::{ContentVersionId, InvalidContentId};
 /// version is invalid ([`parse_stored_version`]).
 ///
 /// Logged at `debug`: the stored value stays, so a warning would repeat on every listing.
-pub(super) fn parse_stored_content_id<T>(owner: &str, stored: String) -> Option<T>
+pub(crate) fn parse_stored_content_id<T>(owner: &str, stored: String) -> Option<T>
 where
     T: TryFrom<String, Error = InvalidContentId>,
 {
@@ -19,7 +19,7 @@ where
 
 /// A stored version id, or `None` for an empty one (old records have no version) or one that
 /// is not a valid id.
-pub(super) fn parse_stored_version(owner: &str, stored: String) -> Option<ContentVersionId> {
+pub(crate) fn parse_stored_version(owner: &str, stored: String) -> Option<ContentVersionId> {
     if stored.is_empty() {
         return None;
     }

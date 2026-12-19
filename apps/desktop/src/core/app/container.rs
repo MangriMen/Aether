@@ -4,12 +4,13 @@ use std::sync::Arc;
 use aether_core::core::app::{
     AetherContainer, AetherContainerParams, MinecraftParams, PluginParams, StorageParams,
 };
-use aether_core::features::auth::infra::{LegacyCredentialsOutcome, SqliteCredentialsStorage};
+use aether_core::features::auth::infra::SqliteCredentialsStorage;
 use aether_core::features::events::ProgressServiceImpl;
 use aether_core::features::events::SharedEventEmitter;
 use aether_core::features::events::infra::InMemoryProgressBarStorage;
 use aether_core::features::events::{CacheEvent, EventEmitterExt, PluginEvent};
 use aether_core::features::file_watcher::infra::NotifyFileWatcher;
+use aether_core::features::instance;
 use aether_core::features::instance::infra::{
     CONTENT_METADATA_NAMESPACES, EventEmittingInstanceStorage, FsContentFileService,
     FsContentIconCache, FsInstanceFileService, InstanceEventHandler, InstanceWatcherServiceImpl,
@@ -43,10 +44,8 @@ use aether_core::features::settings::LocationInfo;
 use aether_core::features::settings::Settings;
 use aether_core::features::settings::SettingsStorage;
 use aether_core::features::settings::infra::{
-    FsDefaultInstanceSettingsStorage, FsSettingsStorage, SqliteDefaultInstanceSettingsStorage,
-    SqliteSettingsStorage,
+    SqliteDefaultInstanceSettingsStorage, SqliteSettingsStorage,
 };
-use aether_core::features::{auth, instance, java, minecraft, settings};
 use aether_core::shared::cache::AssetsStorage;
 use aether_core::shared::cache::infra::{FileCache, FsAssetsStorage, SqliteCache};
 use aether_core::shared::capability::CapabilityRegistry;
@@ -64,58 +63,16 @@ use sqlx::SqlitePool;
 
 use super::busy_events::spawn_busy_events;
 use super::ordered_events::ordered_sink;
-use crate::core::infra::show_warning;
 
 type PBarStorage = InMemoryProgressBarStorage;
 type ProgressServiceType = ProgressServiceImpl<PBarStorage>;
 
-/// Log a failed legacy migration instead of failing the start. Returns whether it failed.
-fn log_legacy_failure<E: std::fmt::Display>(what: &str, result: Result<(), E>) -> bool {
-    let Err(err) = result else {
-        return false;
-    };
-    tracing::error!("Legacy {what} were not migrated, {err}");
-    true
-}
-
-/// Tell the user that a legacy migration failed. Blocks until the dialog is closed so the
-/// message is not missed; the launcher starts after that.
-async fn notify_legacy_failure(lost: &str) {
-    let message = format!(
-        "Aether could not move your old {lost} to the new storage. Old files are kept where \
-         possible and the move is retried on the next start; a file that cannot be read is set \
-         aside or removed. Until then your {lost} may be missing; set them up or sign in again \
-         if so. See the log for details."
-    );
-    let _ = tauri::async_runtime::spawn_blocking(move || show_warning(&message)).await;
-}
-
-/// Tell the user about a credentials migration that did not fail but left something to know.
-/// The messages carry no text from the file, only its path.
-async fn notify_credentials_outcome(outcome: &LegacyCredentialsOutcome) {
-    let message = match outcome {
-        LegacyCredentialsOutcome::Done => return,
-        LegacyCredentialsOutcome::UnreadableRemoved => {
-            "Aether could not read your old accounts file, so it was removed. Your accounts were not moved to the new storage; sign in again."
-                .to_owned()
-        }
-        LegacyCredentialsOutcome::PlaintextNotRemoved(path) => {
-            tracing::warn!("Legacy credentials file could not be removed: {path:?}");
-            format!(
-                "Your accounts were moved to the new storage, but Aether could not delete the old credentials file, which holds your account tokens in plain text: {}. Please delete it manually.",
-                path.display()
-            )
-        }
-    };
-    let _ = tauri::async_runtime::spawn_blocking(move || show_warning(&message)).await;
-}
-
 /// Build the complete `AetherContainer` with all concrete dependencies wired up.
 ///
 /// This is the Composition Root for the desktop application. It creates every
-/// infrastructure adapter (`SQLite`, filesystem, `HTTP`, etc.), performs data
-/// migrations, and assembles the full dependency graph before returning an
-/// `Arc<AetherContainer>` ready for use.
+/// infrastructure adapter (`SQLite`, filesystem, `HTTP`, etc.) and assembles the
+/// full dependency graph before returning an `Arc<AetherContainer>` ready for use.
+/// The legacy data is imported before it is called.
 #[expect(
     clippy::too_many_lines,
     reason = "the composition root wires every service in one place"
@@ -125,95 +82,6 @@ pub async fn build_container(
     event_emitter: SharedEventEmitter,
     pool: SqlitePool,
 ) -> anyhow::Result<Arc<AetherContainer>> {
-    let config_dir = location_info.config_dir();
-    let migrated_dir_name = "migrated";
-
-    // ── FS → SQLite migrations ──────────────────────────────────────
-    // A legacy migration must not keep the launcher from starting. A legacy file is archived
-    // (credentials: removed) only after a successful write, so a failed migration leaves it in
-    // place and is retried on the next start.
-    let settings_failed = log_legacy_failure(
-        "settings",
-        settings::infra::migrate_settings_to_sqlite(
-            &FsSettingsStorage::new(config_dir),
-            &SqliteSettingsStorage::new(pool.clone()),
-            migrated_dir_name,
-        )
-        .await,
-    );
-
-    let default_settings_failed = log_legacy_failure(
-        "default instance settings",
-        settings::infra::migrate_default_instance_settings_to_sqlite(
-            &FsDefaultInstanceSettingsStorage::new(config_dir),
-            &SqliteDefaultInstanceSettingsStorage::new(pool.clone()),
-            migrated_dir_name,
-        )
-        .await,
-    );
-
-    let credentials_outcome = auth::infra::migrate_credentials_to_sqlite(
-        &aether_core::features::auth::infra::FsCredentialsStorage::new(config_dir),
-        &SqliteCredentialsStorage::new(pool.clone()),
-        migrated_dir_name,
-    )
-    .await;
-    let credentials_failed = credentials_outcome.is_err();
-    let credentials_notice = match credentials_outcome {
-        Ok(outcome) => outcome,
-        Err(err) => {
-            tracing::error!("Legacy credentials were not migrated, {err}");
-            LegacyCredentialsOutcome::Done
-        }
-    };
-
-    // A write that fails as a whole stores nothing and a skipped instance keeps its file, so the
-    // user can still recover them.
-    log_legacy_failure(
-        "instances",
-        instance::infra::migrate_instances_to_sqlite(
-            &aether_core::features::instance::infra::FsInstanceStorage::new(location_info.clone()),
-            &SqliteInstanceStorage::new(pool.clone()),
-        )
-        .await,
-    );
-
-    log_legacy_failure(
-        "packs",
-        instance::infra::migrate_packs_to_sqlite(
-            &aether_core::features::instance::infra::FsInstanceStorage::new(location_info.clone()),
-            &aether_core::features::instance::infra::FsPackStorage::new(location_info.clone()),
-            &SqlitePackStorage::new(pool.clone()),
-        )
-        .await,
-    );
-
-    // Installed Java is found again by the next discovery, so a failure here loses nothing.
-    log_legacy_failure(
-        "Java installations",
-        java::infra::migrate_java_to_sqlite(
-            &location_info.java_dir(),
-            &FsJavaInstallationService,
-            &SqliteJavaStorage::new(pool.clone()),
-        )
-        .await,
-    );
-
-    // The user would otherwise find missing accounts or settings with no explanation.
-    let mut lost = Vec::new();
-    if settings_failed || default_settings_failed {
-        lost.push("settings");
-    }
-    if credentials_failed {
-        lost.push("accounts");
-    }
-    if !lost.is_empty() {
-        notify_legacy_failure(&lost.join(" and ")).await;
-    }
-    notify_credentials_outcome(&credentials_notice).await;
-
-    minecraft::infra::migrate_minecraft_metadata_to_sqlite(&location_info).await;
-
     // Before any plan runs: what an install interrupted by a crash left in the temp directory.
     instance::remove_plan_leftovers(&location_info.temp_dir()).await;
 

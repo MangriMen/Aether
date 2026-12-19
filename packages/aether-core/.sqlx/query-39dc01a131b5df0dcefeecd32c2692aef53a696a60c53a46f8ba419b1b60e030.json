@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO app_meta (key, value) VALUES (?, ?)\n            ON CONFLICT(key) DO UPDATE SET\n                value = excluded.value,\n                updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "39dc01a131b5df0dcefeecd32c2692aef53a696a60c53a46f8ba419b1b60e030"
+}

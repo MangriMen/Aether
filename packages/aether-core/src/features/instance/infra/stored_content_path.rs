@@ -5,7 +5,7 @@ use crate::features::instance::{ContentPath, InstanceId};
 /// or entry is left as it is.
 ///
 /// Logged at `debug`: the stored value stays, so a warning would repeat on every listing.
-pub(super) fn parse_stored_content_path(
+pub(crate) fn parse_stored_content_path(
     instance_id: &InstanceId,
     stored: &str,
 ) -> Option<ContentPath> {
