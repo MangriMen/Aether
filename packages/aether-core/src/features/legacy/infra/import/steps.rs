@@ -125,6 +125,7 @@ pub async fn import_credentials(
                      deleted; delete it by hand",
                 ));
                 step.retry = true;
+                step.retry_always = true;
             }
         }
     }
