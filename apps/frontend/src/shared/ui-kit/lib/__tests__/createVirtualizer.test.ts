@@ -7,9 +7,8 @@ import { createVirtualizer } from '../createVirtualizer';
 const ROW = 20;
 const VIEWPORT = 100;
 
-const viewport = () => ({
-  scroll: document.createElement('div'),
-  // The test viewport has no layout, so its size is given directly.
+// The test viewport has no layout, so its size and offset are given directly.
+const observers = {
   observeElementRect: (
     _instance: unknown,
     cb: (rect: { width: number; height: number }) => void,
@@ -26,43 +25,47 @@ const viewport = () => ({
 
     return () => {};
   },
-});
+};
+
+const inRoot = (test: () => void) =>
+  createRoot((dispose) => {
+    try {
+      test();
+    } finally {
+      dispose();
+    }
+  });
+
+const make = (count: () => number) => {
+  const scroll = document.createElement('div');
+
+  return createVirtualizer({
+    get count() {
+      return count();
+    },
+    overscan: 0,
+    getScrollElement: () => scroll,
+    estimateSize: () => ROW,
+    ...observers,
+  });
+};
 
 describe('createVirtualizer', () => {
   it('lists the rows in view and the total size of all of them', () => {
-    createRoot((dispose) => {
-      const { scroll, observeElementRect, observeElementOffset } = viewport();
-      const virtualizer = createVirtualizer({
-        count: 50,
-        overscan: 0,
-        getScrollElement: () => scroll,
-        estimateSize: () => ROW,
-        observeElementRect,
-        observeElementOffset,
-      });
+    inRoot(() => {
+      const virtualizer = make(() => 50);
 
       expect(virtualizer.getTotalSize()).toBe(50 * ROW);
       expect(virtualizer.getVirtualItems().map((item) => item.index)).toEqual([
         0, 1, 2, 3, 4,
       ]);
-      dispose();
     });
   });
 
   it('follows a reactive count', () => {
-    createRoot((dispose) => {
-      const { scroll, observeElementRect, observeElementOffset } = viewport();
+    inRoot(() => {
       const [count, setCount] = createSignal(2);
-      const virtualizer = createVirtualizer({
-        get count() {
-          return count();
-        },
-        overscan: 0,
-        getScrollElement: () => scroll,
-        estimateSize: () => ROW,
-        observeElementRect,
-        observeElementOffset,
-      });
+      const virtualizer = make(count);
       const total = createMemo(() => virtualizer.getTotalSize());
       const indexes = createMemo(() =>
         virtualizer.getVirtualItems().map((item) => item.index),
@@ -80,30 +83,18 @@ describe('createVirtualizer', () => {
 
       expect(total()).toBe(0);
       expect(indexes()).toEqual([]);
-      dispose();
     });
   });
 
   it('keeps a row that stays in view as the same object', () => {
-    createRoot((dispose) => {
-      const { scroll, observeElementRect, observeElementOffset } = viewport();
+    inRoot(() => {
       const [count, setCount] = createSignal(10);
-      const virtualizer = createVirtualizer({
-        get count() {
-          return count();
-        },
-        overscan: 0,
-        getScrollElement: () => scroll,
-        estimateSize: () => ROW,
-        observeElementRect,
-        observeElementOffset,
-      });
+      const virtualizer = make(count);
       const first = virtualizer.getVirtualItems()[0];
 
       setCount(20);
 
       expect(virtualizer.getVirtualItems()[0]).toBe(first);
-      dispose();
     });
   });
 });
