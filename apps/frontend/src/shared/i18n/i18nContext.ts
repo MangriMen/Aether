@@ -2,7 +2,7 @@ import type {
   BaseRecordDict,
   NullableTranslator,
 } from '@solid-primitives/i18n';
-import type { Accessor, Resource } from 'solid-js';
+import type { Accessor } from 'solid-js';
 
 import { createContext, useContext } from 'solid-js';
 
@@ -10,7 +10,7 @@ import type { Dictionary, Locale } from './locales';
 
 type I18nContextValue<Locale, Dictionary extends BaseRecordDict> = {
   locale: Accessor<Locale>;
-  dict: Resource<Dictionary>;
+  dict: Accessor<Dictionary>;
   t: NullableTranslator<Dictionary>;
 };
 
