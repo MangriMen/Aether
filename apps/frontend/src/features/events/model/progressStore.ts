@@ -1,4 +1,4 @@
-import { type Accessor, createMemo, createRoot } from 'solid-js';
+import { type Accessor, createMemo, createRoot, runWithOwner } from 'solid-js';
 import { createStore, produce } from 'solid-js/store';
 
 import { type ProgressEvent } from './progressEvent';
@@ -41,9 +41,13 @@ export const useProgressStore = () => {
 export const useProgressIndex = (): Accessor<ProgressIndex> => {
   if (!progressIndex) {
     const [store] = getOrCreateProgressStore();
-    progressIndex = createRoot(() =>
-      createMemo(() => buildProgressIndex(Object.values(store.payloads))),
-    );
+    // Detached from the component that asks first: the memo is shared and outlives it.
+    // `runWithOwner` gives undefined only when the callback throws, and then it rethrows.
+    progressIndex = runWithOwner(null, () =>
+      createRoot(() =>
+        createMemo(() => buildProgressIndex(Object.values(store.payloads))),
+      ),
+    )!;
   }
 
   return progressIndex;
@@ -55,10 +59,9 @@ export const clearFinishedProgress = () => {
   const ids = getFinishedIds(useProgressIndex()());
 
   setStore(
-    'payloads',
-    produce((p) => {
+    produce((store) => {
       for (const id of ids) {
-        delete p[id];
+        delete store.payloads[id];
       }
     }),
   );

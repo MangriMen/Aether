@@ -53,7 +53,7 @@ export const createThemeContext = (
     transparencyProperty,
   );
 
-  useReducedMotionSync(state, setPrefersReducedMotion, setDisableAnimations);
+  useReducedMotionSync(setPrefersReducedMotion, setDisableAnimations);
 
   const { colorMode, setColorMode } = useGlobalColorMode();
 

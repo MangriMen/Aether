@@ -53,7 +53,9 @@ export const AppInitializeGuard: Component<AppInitializeGuardProps> = (
     }
   };
 
-  onMount(() => handleSetup());
+  onMount(() => {
+    void handleSetup();
+  });
 
   return (
     <Show when={isReady()}>

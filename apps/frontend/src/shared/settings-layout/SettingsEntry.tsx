@@ -20,8 +20,10 @@ export type SettingsEntryProps = ComponentProps<'div'> & {
   titleId?: string;
 };
 
-export const SettingsEntryTitleContext =
-  createContext<() => string | undefined>();
+// A default value: controls are also used outside any settings entry.
+export const SettingsEntryTitleContext = createContext<
+  () => string | undefined
+>(() => undefined);
 
 /** Props naming a control after the title of the settings entry it sits in. */
 export const useSettingsEntryLabel = (): { 'aria-labelledby'?: string } => {
@@ -29,7 +31,7 @@ export const useSettingsEntryLabel = (): { 'aria-labelledby'?: string } => {
 
   return {
     get 'aria-labelledby'() {
-      return titleId?.();
+      return titleId();
     },
   };
 };

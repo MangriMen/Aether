@@ -119,9 +119,8 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
 
   const setInstalling = (contentId: string, installing: boolean) => {
     setStore(
-      'installingContentIds',
-      produce((ids) => {
-        ids[contentId] = installing;
+      produce((store) => {
+        store.installingContentIds[contentId] = installing;
       }),
     );
   };

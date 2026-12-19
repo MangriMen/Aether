@@ -22,17 +22,17 @@ export const useMaximizeObserver = (
   // `onResized` resolves later; a cleanup that comes first must still remove the listener.
   let disposed = false;
 
+  const handleResize = async () =>
+    updateMaximize(await appWindow.isMaximized());
+
+  // Made in the body, where the owner is: the throttle drops a pending call when it is disposed.
+  const handleResizeThrottle = throttle(handleResize, throttleTimeout);
+
   const initializeResizeObserver = async () => {
-    const handleResize = async () =>
-      updateMaximize(await appWindow.isMaximized());
-
-    const handleResizeThrottle = throttle(handleResize, throttleTimeout);
-
     const unlistenResizeEvent = await appWindow.onResized(handleResizeThrottle);
 
     if (disposed) {
       unlistenResizeEvent();
-      handleResizeThrottle.clear();
       return;
     }
 
@@ -40,10 +40,7 @@ export const useMaximizeObserver = (
       logError('Failed to read the maximize state:', error);
     });
 
-    unlistenResize = () => {
-      unlistenResizeEvent();
-      handleResizeThrottle.clear();
-    };
+    unlistenResize = unlistenResizeEvent;
   };
 
   onMount(() => {

@@ -1,4 +1,4 @@
-import { createEffect, createMemo, on } from 'solid-js';
+import { createEffect, createMemo, getOwner, on } from 'solid-js';
 
 import { useCheckUpdate } from '../api/updateQueries';
 import { checkIsUpdateAvailable } from '../model/checkIsUpdateAvailable';
@@ -9,6 +9,7 @@ import {
 import { showUpdateAvailable } from '../ui/showUpdateAvailable';
 
 export const useUpdateSync = () => {
+  const owner = getOwner();
   const update = useCheckUpdate();
 
   const isUpdateAvailable = createMemo(() =>
@@ -25,7 +26,7 @@ export const useUpdateSync = () => {
       [isUpdateAvailable, isUpdateToastEnabled],
       ([isAvailable, isToastEnabled]) => {
         if (isToastEnabled && isAvailable && update.data) {
-          showUpdateAvailable(update.data);
+          showUpdateAvailable(update.data, owner);
         }
       },
     ),

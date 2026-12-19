@@ -59,7 +59,9 @@ const CommandApprovalBody: Component<{
 
   const [denyButton, setDenyButton] = createSignal<HTMLButtonElement>();
   // Enter must never land on "always": the safe answer holds the focus.
-  onMount(() => setTimeout(() => denyButton()?.focus(), 0));
+  onMount(() => {
+    setTimeout(() => denyButton()?.focus(), 0);
+  });
 
   const onceOnlyText = () => {
     const reason = props.approval.onceOnly;
