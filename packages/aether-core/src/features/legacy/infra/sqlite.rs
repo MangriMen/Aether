@@ -48,6 +48,18 @@ async fn read_import_mark(db_path: &Path) -> Result<bool, sqlx::Error> {
     )
     .fetch_one(&mut conn)
     .await?;
+    // A database that already has the core migrations table belongs to 0.9 or later, whose data
+    // lives in it. The files such a version left behind are not 0.8 data, and its database must
+    // never be set aside.
+    let current: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations_aether_core'",
+    )
+    .fetch_one(&mut conn)
+    .await?;
+    if current > 0 {
+        conn.close().await?;
+        return Ok(true);
+    }
     let marked = if tables == 0 {
         false
     } else {
@@ -126,5 +138,35 @@ mod tests {
             marker.get("legacy_import").await.unwrap().as_deref(),
             Some("0.10.0")
         );
+    }
+
+    async fn database_with(statements: &[&'static str]) -> (tempfile::TempDir, std::path::PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("app.db");
+        let options = SqliteConnectOptions::new()
+            .filename(&path)
+            .create_if_missing(true);
+        let mut conn = SqliteConnection::connect_with(&options).await.unwrap();
+        for statement in statements {
+            sqlx::query(*statement).execute(&mut conn).await.unwrap();
+        }
+        conn.close().await.unwrap();
+        (dir, path)
+    }
+
+    #[tokio::test]
+    async fn should_report_a_set_mark_when_the_database_has_the_core_migrations_table() {
+        let (_dir, path) =
+            database_with(&["CREATE TABLE _sqlx_migrations_aether_core (version INTEGER)"]).await;
+
+        assert_eq!(legacy_import_marker_state(&path).await, MarkerState::Set);
+    }
+
+    #[tokio::test]
+    async fn should_report_an_unset_mark_when_the_database_has_no_core_migrations_table() {
+        let (_dir, path) =
+            database_with(&["CREATE TABLE _sqlx_migrations (version INTEGER)"]).await;
+
+        assert_eq!(legacy_import_marker_state(&path).await, MarkerState::Unset);
     }
 }
