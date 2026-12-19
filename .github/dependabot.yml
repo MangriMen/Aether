@@ -43,8 +43,11 @@ updates:
       # Keep @types/node on the same major as the Node.js we run (24)
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # TypeScript 7 has no JS API yet (typescript-eslint unsupported); revisit at 7.1
+      # `typescript` is the TS 6 compat package for JS API users (typescript-eslint
+      # does not support 7 yet); the TS 7 `tsc` binary comes from `typescript7`
       - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@typescript/typescript6'
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
