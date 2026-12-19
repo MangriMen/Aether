@@ -135,7 +135,7 @@ impl ProcessTree {
         // No console window may flash for a plugin's command.
         #[cfg(windows)]
         wrapped.wrap(process_wrap::tokio::CreationFlags(
-            windows::Win32::System::Threading::CREATE_NO_WINDOW,
+            windows::Win32::System::Threading::CREATE_NO_WINDOW.0,
         ));
         wrap_tree(&mut wrapped);
         // A safety net on Windows too: the job dies with its last handle, even if the launcher does.
