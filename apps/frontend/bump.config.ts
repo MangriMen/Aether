@@ -16,6 +16,7 @@ type BumpContext = Parameters<
 >[0];
 
 const CARGO_LOCK_PATH = path.resolve(MONOREPO_ROOT, 'Cargo.lock');
+const BUN_LOCK_PATH = path.resolve(MONOREPO_ROOT, 'bun.lock');
 const CHANGELOG_PATH = path.resolve(MONOREPO_ROOT, 'CHANGELOG.md');
 
 export default defineConfig({
@@ -25,6 +26,7 @@ export default defineConfig({
 
     const tauriFiles = await syncTauriVersion(ctx);
     await syncCargoLock();
+    await syncBunLock();
 
     await updateChangelog(ctx);
 
@@ -35,6 +37,7 @@ export default defineConfig({
         ...ctx.state.updatedFiles,
         ...tauriFiles,
         CARGO_LOCK_PATH,
+        BUN_LOCK_PATH,
         CHANGELOG_PATH,
       ],
     });
@@ -69,6 +72,14 @@ function escapeRegex(str: string) {
 
 const syncCargoLock = async () => {
   await execa('cargo', ['update', '--workspace', '--offline'], {
+    cwd: MONOREPO_ROOT,
+    stdio: 'inherit',
+  });
+};
+
+// bun.lock records the frontend workspace version; bumpp edits package.json only.
+const syncBunLock = async () => {
+  await execa('bun', ['install', '--lockfile-only'], {
     cwd: MONOREPO_ROOT,
     stdio: 'inherit',
   });
