@@ -18,6 +18,7 @@ export * from './composite/SkeletonList';
 export * from './composite/TitledBlock';
 export * from './composite/TransitionList';
 export { createTable } from './lib/createTable';
+export { createVirtualizer } from './lib/createVirtualizer';
 export * from './lib/useArrowNavigation';
 export * from './lib/useIsOverflow';
 export * from './model/option';

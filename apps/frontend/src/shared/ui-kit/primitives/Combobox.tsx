@@ -1,14 +1,15 @@
 import type { Collection, CollectionNode } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { VirtualItem } from '@tanstack/solid-virtual';
+import type { VirtualItem } from '@tanstack/virtual-core';
 import type { Accessor, Component, JSX, ValidComponent } from 'solid-js';
 
 import * as ComboboxPrimitive from '@kobalte/core/combobox';
-import { createVirtualizer } from '@tanstack/solid-virtual';
 import { For, Show, splitProps } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 
 import { cn } from '@/shared/utils';
+
+import { createVirtualizer } from '../lib/createVirtualizer';
 
 const Combobox = ComboboxPrimitive.Root;
 const ComboboxHiddenSelect = ComboboxPrimitive.HiddenSelect;

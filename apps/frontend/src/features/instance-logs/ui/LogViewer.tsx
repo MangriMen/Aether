@@ -1,4 +1,3 @@
-import { createVirtualizer } from '@tanstack/solid-virtual';
 import IconMdiArrowDown from '~icons/mdi/arrow-down';
 import {
   createEffect,
@@ -10,7 +9,11 @@ import {
 } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
-import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
+import {
+  CombinedTooltip,
+  createVirtualizer,
+  IconButton,
+} from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import type { LogLine } from '../model/logLines';

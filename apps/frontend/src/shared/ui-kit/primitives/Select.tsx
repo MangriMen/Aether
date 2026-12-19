@@ -1,14 +1,15 @@
 import type { Collection, CollectionNode } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { VirtualItem } from '@tanstack/solid-virtual';
+import type { VirtualItem } from '@tanstack/virtual-core';
 import type { Accessor, Component, JSX, ValidComponent } from 'solid-js';
 
 import * as SelectPrimitive from '@kobalte/core/select';
-import { createVirtualizer } from '@tanstack/solid-virtual';
 import { cva } from 'class-variance-authority';
 import { Show, splitProps, For } from 'solid-js';
 
 import { cn } from '@/shared/utils';
+
+import { createVirtualizer } from '../lib/createVirtualizer';
 
 const Select = SelectPrimitive.Root;
 const SelectValue = SelectPrimitive.Value;
