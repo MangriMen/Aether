@@ -67,6 +67,17 @@ describe('createContentTable selection', () => {
     ctx.dispose();
   });
 
+  it('narrows the rows to those matching the name filter', () => {
+    const ctx = setup(files(12));
+
+    ctx.table.getColumn('name')?.setFilterValue('M1');
+
+    expect(
+      ctx.table.getFilteredRowModel().rows.map((row) => row.original.fileName),
+    ).toEqual(['mods/m1.jar', 'mods/m10.jar', 'mods/m11.jar']);
+    ctx.dispose();
+  });
+
   it('drops the selection when a filter changes', () => {
     const ctx = setup(files(5));
     ctx.table.toggleAllRowsSelected(true);
