@@ -35,7 +35,10 @@ type FlexRenderProps<
   | { cell: Cell<TFeatures, TData, TValue>; header?: never }
   | { header: Header<TFeatures, TData, TValue>; cell?: never };
 
-/** Renders a cell or a header through its column definition. */
+/**
+ * Renders a cell or a header through its column definition. Footers and
+ * grouped or aggregated cells are not supported, because no table uses them.
+ */
 export const FlexRender = <
   TFeatures extends TableFeatures,
   TData extends RowData,
