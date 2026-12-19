@@ -41,7 +41,7 @@ tauri-plugin-window-state = "2.4.1"
 
 # Must stay on the version tao links: the main-thread check below reads tao's GTK init flag.
 [target.'cfg(target_os = "linux")'.dependencies]
-gtk = "0.18"
+gtk = "0.19"
 
 [dependencies]
 
@@ -80,7 +80,7 @@ percent-encoding = "2.3.2"
 # Native error dialog for failures before the Tauri windows exist (same backend as tauri-plugin-dialog).
 # `gtk3` is required on Linux: rfd's build script panics without a backend, and it must match the one
 # tauri-plugin-dialog enables (rfd refuses gtk3 + xdg-portal together now that versions unify).
-rfd = { version = "0.17", default-features = false, features = [
+rfd = { version = "0.18", default-features = false, features = [
   "common-controls-v6",
   "gtk3",
 ] }

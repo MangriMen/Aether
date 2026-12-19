@@ -62,7 +62,7 @@ specta = { version = "=2.0.0-rc.25", features = [
     "semver",
 ] }
 specta-typescript = "0.0.12"
-tauri = "2.11.5"
+tauri = "2.13.0"
 tauri-specta = { version = "=2.0.0-rc.25", features = ["derive", "typescript"] }
 
 # Utilities
