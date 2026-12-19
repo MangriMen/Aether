@@ -60,10 +60,12 @@ vi.mock('../UpdateAndRestartWarningDialog', () => ({
 
 const status = { version: '2.0.0', date: null, body: null };
 
-/** A fresh module each time: whether a toast is up is module state. */
+/** A fresh module each time: whether a toast is up is module state. No owner: nothing here reads a context. */
 const load = async () => {
   vi.resetModules();
-  return (await import('../showUpdateAvailable')).showUpdateAvailable;
+  const { showUpdateAvailable } = await import('../showUpdateAvailable');
+  return (update: Parameters<typeof showUpdateAvailable>[0]) =>
+    showUpdateAvailable(update, null);
 };
 
 const lastToast = () => toast.show.mock.lastCall![0];

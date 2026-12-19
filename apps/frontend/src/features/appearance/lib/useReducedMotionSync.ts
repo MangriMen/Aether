@@ -17,8 +17,7 @@ export const useReducedMotionSync = (
   createEffect(
     on(isPrefersReducedMotion, (prefersReducedMotion) => {
       setPrefersReducedMotion(prefersReducedMotion);
-      // Animations follow the preference, so they are off here exactly when it asks for less
-      // motion; the store is not read back, a write is not seen at once everywhere.
+      // Not read back from the store: a write is not seen there at once.
       setDisableAnimations(prefersReducedMotion);
 
       if (prefersReducedMotion) {
