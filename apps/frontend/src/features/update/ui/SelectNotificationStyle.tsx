@@ -19,9 +19,8 @@ import {
 import { cn } from '@/shared/utils';
 
 import {
-  setUpdateNotificationStyle,
   UpdateNotificationStyle,
-  updateNotificationStyle,
+  useUpdateNotificationStyle,
 } from '../model/updateNotificationStyle';
 
 export type SelectNotificationStyleProps = Omit<
@@ -52,6 +51,8 @@ export const SelectNotificationStyle: Component<
   const [local, others] = splitProps(props, ['class']);
 
   const [{ t }] = useTranslation();
+  const [updateNotificationStyle, setUpdateNotificationStyle] =
+    useUpdateNotificationStyle();
 
   const currentOption = createMemo(() =>
     options.find((option) => option.value === updateNotificationStyle()),

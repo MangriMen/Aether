@@ -4,6 +4,5 @@ import { createSignal } from 'solid-js';
 const WRAP_LINES_KEY = 'aether:logs-wrap-lines';
 
 /** Whether long log lines continue on the next row instead of scrolling sideways. */
-export const [wrapLines, setWrapLines] = makePersisted(createSignal(false), {
-  name: WRAP_LINES_KEY,
-});
+export const createWrapLinesPreference = () =>
+  makePersisted(createSignal(false), { name: WRAP_LINES_KEY });

@@ -26,6 +26,9 @@ import {
 } from '@/features/appearance';
 import { RunningInstancesProvider } from '@/features/instance';
 import { CommandApprovalDialog } from '@/features/plugins';
+import { DeveloperModeProvider } from '@/features/settings';
+import { UpdateNotificationStyleProvider } from '@/features/update';
+import { WindowStateProvider } from '@/platform/window';
 import { GlobalDialogRenderer } from '@/shared/dialogs';
 import { LOCALE_RESOURCES, LOCALES, I18nProvider } from '@/shared/i18n';
 import { createQueryClient } from '@/shared/query';
@@ -37,36 +40,44 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
   useSetup();
 
   return (
-    <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-      <RootErrorBoundary>
-        <ColorModeProvider>
-          <UiKitLabelsFromI18n>
-            <ThemeProvider
-              themeStateKey={THEME_STATE_LS_KEY}
-              themeAttribute={THEME_ATTRIBUTE}
-              disableAnimationsAttribute={DISABLE_ANIMATIONS_ATTRIBUTE}
-              transparencyProperty={TRANSPARENCY_PROPERTY}
-            >
-              <AppInitializeGuard>
-                <QueryClientProvider client={queryClient}>
-                  {/* Above the globals: the update toast is made by them and reads the running games. */}
-                  <RunningInstancesProvider>
-                    <AppGlobalsProvider>
-                      <AppLayout titleBar={AppTitleBar}>
-                        <MainLayout>{props.children}</MainLayout>
-                        <GlobalDialogRenderer />
-                        <CommandApprovalDialog />
-                        <DialogUrlBridge />
-                      </AppLayout>
-                      <Toaster />
-                    </AppGlobalsProvider>
-                  </RunningInstancesProvider>
-                </QueryClientProvider>
-              </AppInitializeGuard>
-            </ThemeProvider>
-          </UiKitLabelsFromI18n>
-        </ColorModeProvider>
-      </RootErrorBoundary>
-    </I18nProvider>
+    // Above the error boundary: its fallback shows the window controls too.
+    <WindowStateProvider>
+      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+        <RootErrorBoundary>
+          <ColorModeProvider>
+            <UiKitLabelsFromI18n>
+              <ThemeProvider
+                themeStateKey={THEME_STATE_LS_KEY}
+                themeAttribute={THEME_ATTRIBUTE}
+                disableAnimationsAttribute={DISABLE_ANIMATIONS_ATTRIBUTE}
+                transparencyProperty={TRANSPARENCY_PROPERTY}
+              >
+                <AppInitializeGuard>
+                  <QueryClientProvider client={queryClient}>
+                    {/* Above the globals: the update toast is made by them and reads the running games. */}
+                    <RunningInstancesProvider>
+                      {/* Above the globals: their update sync reads the notification style. */}
+                      <UpdateNotificationStyleProvider>
+                        <DeveloperModeProvider>
+                          <AppGlobalsProvider>
+                            <AppLayout titleBar={AppTitleBar}>
+                              <MainLayout>{props.children}</MainLayout>
+                              <GlobalDialogRenderer />
+                              <CommandApprovalDialog />
+                              <DialogUrlBridge />
+                            </AppLayout>
+                            <Toaster />
+                          </AppGlobalsProvider>
+                        </DeveloperModeProvider>
+                      </UpdateNotificationStyleProvider>
+                    </RunningInstancesProvider>
+                  </QueryClientProvider>
+                </AppInitializeGuard>
+              </ThemeProvider>
+            </UiKitLabelsFromI18n>
+          </ColorModeProvider>
+        </RootErrorBoundary>
+      </I18nProvider>
+    </WindowStateProvider>
   );
 };

@@ -14,7 +14,7 @@ import { createLogSources } from '../lib/createLogSources';
 import { createLogView } from '../lib/createLogView';
 import { filterLogLines } from '../model/logLines';
 import { logFilePath } from '../model/logPath';
-import { setWrapLines, wrapLines } from '../model/logViewPrefs';
+import { createWrapLinesPreference } from '../model/logViewPrefs';
 import { LogSearchField } from './LogSearchField';
 import { LogSourceSelect } from './LogSourceSelect';
 import { LogToolbar } from './LogToolbar';
@@ -42,6 +42,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
   } = createLogSources(instanceId);
   const { levels, setLevels, query, setQuery, lineFilter, searchFilter } =
     createLogFilter();
+  const [wrapLines, setWrapLines] = createWrapLinesPreference();
 
   const view = createLogView({
     instanceId,

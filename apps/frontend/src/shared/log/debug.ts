@@ -1,8 +1,27 @@
-import { makePersisted } from '@solid-primitives/storage';
-import { createSignal } from 'solid-js';
-
 const IS_DEBUG_KEY = 'aether:debug';
 
-export const [isDebug, setIsDebug] = makePersisted(createSignal(false), {
-  name: IS_DEBUG_KEY,
-});
+const readIsDebug = () => {
+  try {
+    return localStorage.getItem(IS_DEBUG_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+
+// A plain value: the loggers read it outside any component, and nothing reacts to it.
+let debug = readIsDebug();
+
+export const isDebug = () => debug;
+
+/** Stored as JSON, as `makePersisted` kept it before. */
+export const setIsDebug = (value: boolean) => {
+  debug = value;
+
+  try {
+    localStorage.setItem(IS_DEBUG_KEY, JSON.stringify(value));
+  } catch {
+    // Storage is unavailable: the value lasts until reload
+  }
+
+  return value;
+};

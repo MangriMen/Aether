@@ -1,3 +1,3 @@
 export * from './showWindow';
-export * from './useMaximizeObserver';
 export * from './window';
+export * from './WindowStateProvider';

@@ -1,10 +1,12 @@
 import { createMemo } from 'solid-js';
 
-import { isDeveloperMode, SettingsTab } from '@/features/settings';
+import { SettingsTab, useDeveloperMode } from '@/features/settings';
 
 import { SETTINGS_TABS_DEFINITION } from './settingsTabs';
 
 export const useSettingsPageTabs = () => {
+  const [isDeveloperMode] = useDeveloperMode();
+
   const availableTabs = createMemo(() => {
     if (isDeveloperMode()) {
       return SETTINGS_TABS_DEFINITION;

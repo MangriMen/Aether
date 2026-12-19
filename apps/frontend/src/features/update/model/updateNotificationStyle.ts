@@ -1,8 +1,9 @@
-import { makePersisted } from '@solid-primitives/storage';
-import { createSignal } from 'solid-js';
+import type { Accessor, Setter } from 'solid-js';
+
+import { createContext, useContext } from 'solid-js';
 import * as v from 'valibot';
 
-const UPDATE_NOTIFICATION_STYLE_KEY = 'aether:update-notification-style';
+export const UPDATE_NOTIFICATION_STYLE_KEY = 'aether:update-notification-style';
 
 export const UpdateNotificationStyle = {
   Toast: 'toast',
@@ -28,11 +29,20 @@ export const deserializeUpdateNotificationStyle = (
   return UpdateNotificationStyle.Toast;
 };
 
-export const [updateNotificationStyle, setUpdateNotificationStyle] =
-  makePersisted(
-    createSignal<UpdateNotificationStyle>(UpdateNotificationStyle.Toast),
-    {
-      name: UPDATE_NOTIFICATION_STYLE_KEY,
-      deserialize: deserializeUpdateNotificationStyle,
-    },
-  );
+export type UpdateNotificationStyleContextValue = [
+  Accessor<UpdateNotificationStyle>,
+  Setter<UpdateNotificationStyle>,
+];
+
+export const UpdateNotificationStyleContext =
+  createContext<UpdateNotificationStyleContextValue>();
+
+export const useUpdateNotificationStyle = () => {
+  const value = useContext(UpdateNotificationStyleContext);
+
+  if (!value) {
+    throw new Error('Missing UpdateNotificationStyleProvider');
+  }
+
+  return value;
+};
