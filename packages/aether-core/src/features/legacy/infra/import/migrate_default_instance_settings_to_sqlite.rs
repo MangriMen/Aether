@@ -21,7 +21,7 @@ pub async fn migrate_default_instance_settings_to_sqlite(
     let old_path = fs_storage.get_file_path();
 
     // No need to migrate
-    if !old_path.exists() || sqlite_storage.exists().await {
+    if !old_path.exists() || sqlite_storage.exists().await? {
         return Ok(StepOutcome::default());
     }
 

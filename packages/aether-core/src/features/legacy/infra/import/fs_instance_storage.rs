@@ -18,6 +18,7 @@ use crate::{
     },
 };
 
+use super::super::quarantine::is_moving_leftover;
 use super::run::SkippedItem;
 
 pub struct FsInstanceStorage {
@@ -84,6 +85,9 @@ impl FsInstanceStorage {
         let mut instances = Vec::new();
         let mut skipped = Vec::new();
         for entry in entries.flatten() {
+            if is_moving_leftover(&entry.file_name()) {
+                continue;
+            }
             let instance_json_path = self
                 .location_info
                 .instance_metadata_file_with_instance_dir(&entry.path());

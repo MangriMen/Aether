@@ -19,7 +19,9 @@ pub async fn migrate_settings_to_sqlite(
     let old_path = fs_storage.get_file_path();
 
     // No need to migrate
-    if !old_path.exists() || sqlite_storage.exists().await {
+    // A row that cannot be told apart from a failed read must not be overwritten: the error
+    // retries the step.
+    if !old_path.exists() || sqlite_storage.exists().await? {
         return Ok(StepOutcome::default());
     }
 
@@ -48,6 +50,10 @@ mod tests {
     use crate::features::settings::{MaxConcurrentDownloads, Settings};
 
     async fn sqlite_storage() -> SqliteSettingsStorage {
+        SqliteSettingsStorage::new(sqlite_pool().await)
+    }
+
+    async fn sqlite_pool() -> sqlx::SqlitePool {
         let options = sqlx::sqlite::SqliteConnectOptions::new()
             .filename(":memory:")
             .create_if_missing(true);
@@ -59,7 +65,7 @@ mod tests {
         crate::core::migrations::run_migrations(&pool)
             .await
             .unwrap();
-        SqliteSettingsStorage::new(pool)
+        pool
     }
 
     async fn legacy_storage(temp: &TempDir, downloads: usize) -> FsSettingsStorage {
@@ -78,7 +84,7 @@ mod tests {
 
         migrate_settings_to_sqlite(&fs, &sqlite).await.unwrap();
 
-        assert!(sqlite.exists().await);
+        assert!(sqlite.exists().await.unwrap());
         assert_eq!(
             sqlite.get().await.unwrap().max_concurrent_downloads().get(),
             7
@@ -87,6 +93,23 @@ mod tests {
             fs.get_file_path().exists(),
             "removed when the import is done"
         );
+    }
+
+    #[tokio::test]
+    async fn should_fail_and_keep_the_file_when_the_settings_row_cannot_be_read() {
+        let temp = TempDir::new().unwrap();
+        let fs = legacy_storage(&temp, 7).await;
+        let pool = sqlite_pool().await;
+        let sqlite = SqliteSettingsStorage::new(pool.clone());
+        sqlx::query("DROP TABLE launcher_settings")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        let result = migrate_settings_to_sqlite(&fs, &sqlite).await;
+
+        assert!(result.is_err());
+        assert!(fs.get_file_path().exists());
     }
 
     #[tokio::test]

@@ -15,11 +15,11 @@ impl SqliteAppSettingsStorage {
         Self { pool }
     }
 
-    pub async fn exists(&self) -> bool {
-        sqlx::query!("SELECT 1 as exists_flag FROM app_settings WHERE id = 1")
+    pub async fn exists(&self) -> Result<bool, AppSettingsError> {
+        let row = sqlx::query!("SELECT 1 as exists_flag FROM app_settings WHERE id = 1")
             .fetch_optional(&self.pool)
-            .await
-            .is_ok_and(|row| row.is_some())
+            .await?;
+        Ok(row.is_some())
     }
 }
 

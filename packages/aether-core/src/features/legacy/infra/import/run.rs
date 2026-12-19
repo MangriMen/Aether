@@ -304,9 +304,12 @@ impl LegacyImport {
     }
 
     /// The report of this run, pointing at the newest backup under `root` when there is
-    /// anything to report.
-    pub fn into_report(mut self, root: &Path) -> LegacyImportReport {
-        if !self.report.is_empty() {
+    /// anything to report, provided the backup step succeeded: a step that failed or was given up
+    /// left no complete copy to point at.
+    pub async fn into_report(mut self, root: &Path) -> LegacyImportReport {
+        let backed_up =
+            self.is_marked(LegacyStep::Backup).await && !self.gave_up(LegacyStep::Backup).await;
+        if backed_up && !self.report.is_empty() {
             self.report.backup_dir = latest_backup_dir(root);
         }
         self.report

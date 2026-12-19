@@ -186,8 +186,7 @@ fn move_folder(source: PathBuf, target: &Path, outcome: &mut StepOutcome) -> boo
             } else {
                 outcome.retry = true;
                 format!(
-                    "could not be moved to {}: {error}. It was left in place; Aether tries again \
-                     on the next start",
+                    "could not be moved to {}: {error}. It was left in place",
                     target.display()
                 )
             };

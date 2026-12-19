@@ -22,6 +22,7 @@ use crate::{
     },
 };
 
+use super::super::quarantine::is_moving_leftover;
 use super::pack_file::{PackEntryV2, PackFileV1, PackFileV2, PackV2};
 use crate::features::instance::infra::{
     stored_content_path::parse_stored_content_path, stored_hash::parse_stored_hash,
@@ -137,6 +138,9 @@ impl FsPackStorage {
             .await
             .map_err(|err| IoError::with_path(err, &dir))?
         {
+            if is_moving_leftover(&entry.file_name()) {
+                continue;
+            }
             // A name that is not a valid id names no instance.
             if let Some(id) = entry
                 .file_name()

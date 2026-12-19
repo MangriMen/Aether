@@ -167,6 +167,12 @@ pub async fn import_packs(
             PackSkipReason::NoInstance if !instances_done => step.retry = true,
             // Left out on purpose: the file on disk is not the one its record describes.
             PackSkipReason::ChangedOnDisk => {}
+            // The database may work on the next start: the step is not marked, so the legacy
+            // pack is not removed.
+            PackSkipReason::Storage(_) => {
+                step.retry = true;
+                step.skipped.push(describe_pack_entry(skipped));
+            }
             _ => step.skipped.push(describe_pack_entry(skipped)),
         }
     }
@@ -296,5 +302,48 @@ mod tests {
         for kept in &files[5..] {
             assert!(root.join(kept).exists(), "{kept}");
         }
+    }
+
+    #[tokio::test]
+    async fn should_retry_the_pack_step_when_the_database_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let instances = SqliteInstanceStorage::in_memory().await;
+        instances
+            .upsert(
+                &InstanceBuilder::new(
+                    InstanceId::try_from("owned").unwrap(),
+                    InstanceName::parse("Owned").unwrap(),
+                    GameVersion::from_static("1.21.1"),
+                    ModLoader::Fabric,
+                )
+                .build(),
+            )
+            .await
+            .unwrap();
+        for (file, text) in [
+            (
+                "instances/owned/.metadata/pack/content.toml",
+                "[[files]]\nfile = \"mods/a.jar\"\n",
+            ),
+            (
+                "instances/owned/.metadata/pack/mods/a.toml",
+                "file-name = \"a.jar\"\nhash = \"f92e777f4341930bad9b2422283c4680d00dbc06\"\n",
+            ),
+            ("instances/owned/mods/a.jar", "jar"),
+        ] {
+            let path = root.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        sqlx::query("DROP TABLE pack_files")
+            .execute(instances.pool())
+            .await
+            .unwrap();
+
+        let outcome = import_packs(root, instances.pool(), true).await.unwrap();
+
+        assert!(outcome.retry);
+        assert_eq!(outcome.skipped.len(), 1);
     }
 }

@@ -17,7 +17,7 @@ pub async fn import_app_settings(root: &Path, pool: &SqlitePool) -> crate::Resul
     let old_path = fs_storage.get_file_path();
 
     // No need to migrate
-    if !old_path.exists() || sqlite_storage.exists().await {
+    if !old_path.exists() || sqlite_storage.exists().await? {
         return Ok(StepOutcome::default());
     }
 

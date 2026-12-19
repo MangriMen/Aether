@@ -23,11 +23,11 @@ impl SqliteSettingsStorage {
     }
 
     /// Whether the settings row is stored, unlike `get`, which fails for any unreadable row too.
-    pub async fn exists(&self) -> bool {
-        sqlx::query!("SELECT 1 as exists_flag FROM launcher_settings WHERE id = 1")
+    pub async fn exists(&self) -> Result<bool, SettingsError> {
+        let row = sqlx::query!("SELECT 1 as exists_flag FROM launcher_settings WHERE id = 1")
             .fetch_optional(&self.pool)
-            .await
-            .is_ok_and(|row| row.is_some())
+            .await?;
+        Ok(row.is_some())
     }
 }
 

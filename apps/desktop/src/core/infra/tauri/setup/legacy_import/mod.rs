@@ -45,7 +45,7 @@ async fn run(roots: &LegacyRoots, pool: &SqlitePool) -> LegacyImportReport {
     import
         .finish(|| steps::remove_originals(roots, pool, APP_FILES))
         .await;
-    import.into_report(&roots.root)
+    import.into_report(&roots.root).await
 }
 
 /// The steps, in order. A step that is done is skipped; one that fails does not stop the rest.
@@ -580,5 +580,25 @@ mod tests {
         assert_eq!(report.backup_dir, Some(report_backup(&setup.root)));
         let text = report::message(&report).unwrap();
         assert!(text.contains("Instances:\n- 1 not moved:"), "{text}");
+    }
+
+    #[tokio::test]
+    async fn should_not_point_at_a_backup_when_the_backup_step_failed() {
+        let setup = Setup::v0_8_7().await;
+        setup.write("instances/broken/.metadata/instance.json", "{ not json");
+        // A file where the backup folder goes: the copy cannot be made.
+        setup.write("legacy-backup", "not a folder");
+
+        let report = setup.run().await;
+
+        assert!(
+            report
+                .failed
+                .iter()
+                .any(|failed| failed.step == LegacyStep::Backup),
+            "{report:?}"
+        );
+        assert!(!report.skipped.is_empty(), "{report:?}");
+        assert_eq!(report.backup_dir, None);
     }
 }

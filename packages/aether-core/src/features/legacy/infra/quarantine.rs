@@ -19,6 +19,10 @@ const DATABASE_DIR_NAME: &str = "data";
 
 const README_FILE_NAME: &str = "README.txt";
 
+/// Added to the name of a folder while it is being copied across file systems; a folder with this
+/// ending is a leftover of a copy that did not finish, never an instance.
+pub(super) const MOVING_SUFFIX: &str = ".moving";
+
 /// Moves `found` (the paths [`detect_legacy`](super::detect_legacy) returned) into
 /// `<root>/legacy-backup/<UTC timestamp>/`, keeping their paths relative to their root; the
 /// roots in `old_roots` go under `app-data`, `app-data-3` and so on. The `data` folder of a root
@@ -153,10 +157,43 @@ pub(super) fn move_path(from: &Path, to: &Path) -> Result<(), MoveError> {
         Err(err) if err.kind() == io::ErrorKind::CrossesDevices => {}
         result => return result.map_err(not_moved),
     }
+    copy_and_remove(from, to)
+}
 
-    if let Err(error) = copy_tree(from, to).and_then(|()| check_copy(from, to)) {
-        // `to` did not exist before: all of it is the copy.
-        let partial_copy = match remove_path(to) {
+/// Whether a folder of this name is a leftover of an unfinished copy ([`MOVING_SUFFIX`]).
+pub(super) fn is_moving_leftover(name: &std::ffi::OsStr) -> bool {
+    name.to_string_lossy().ends_with(MOVING_SUFFIX)
+}
+
+/// The sibling of `to` a copy is made in, so that `to` never holds a partial copy.
+pub(super) fn moving_path(to: &Path) -> PathBuf {
+    let mut name = to.file_name().unwrap_or_default().to_os_string();
+    name.push(MOVING_SUFFIX);
+    to.with_file_name(name)
+}
+
+/// The cross-file-system part of [`move_path`]: copies into [`moving_path`], renames the checked
+/// copy to `to`, then removes `from`.
+fn copy_and_remove(from: &Path, to: &Path) -> Result<(), MoveError> {
+    let moving = moving_path(to);
+    // What an earlier start left of a copy that did not finish.
+    match remove_path(&moving) {
+        Ok(()) => {}
+        Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => {
+            return Err(MoveError::NotMoved {
+                error,
+                partial_copy: true,
+            });
+        }
+    }
+
+    let copied = copy_tree(from, &moving)
+        .and_then(|()| check_copy(from, &moving))
+        .and_then(|()| fs::rename(&moving, to));
+    if let Err(error) = copied {
+        // `moving` did not exist before: all of it is the copy.
+        let partial_copy = match remove_path(&moving) {
             Ok(()) => false,
             Err(cleanup) if cleanup.kind() == io::ErrorKind::NotFound => false,
             Err(cleanup) => {
@@ -300,5 +337,39 @@ mod tests {
             detect_legacy(&roots, MarkerState::Unset),
             LegacyState::Absent
         );
+    }
+
+    #[test]
+    fn should_copy_across_file_systems_through_a_moving_sibling_when_a_stale_one_is_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "from/mods/a.jar", "jar");
+        write(root, "to.moving/stale.txt", "stale");
+        let to = root.join("to");
+
+        copy_and_remove(&root.join("from"), &to).unwrap();
+
+        assert_eq!(fs::read_to_string(to.join("mods/a.jar")).unwrap(), "jar");
+        assert!(!to.join("stale.txt").exists());
+        assert!(!moving_path(&to).exists());
+        assert!(!root.join("from").exists());
+    }
+
+    #[test]
+    fn should_leave_nothing_at_the_target_when_the_copy_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let to = dir.path().join("to");
+
+        let result = copy_and_remove(&dir.path().join("missing"), &to);
+
+        assert!(matches!(
+            result,
+            Err(MoveError::NotMoved {
+                partial_copy: false,
+                ..
+            })
+        ));
+        assert!(!to.exists());
+        assert!(!moving_path(&to).exists());
     }
 }

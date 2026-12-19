@@ -13,7 +13,7 @@ use crate::features::{
 
 use super::super::{
     LegacyRoots,
-    quarantine::{backup_prefix, backup_target_dir},
+    quarantine::{backup_prefix, backup_target_dir, is_moving_leftover},
 };
 
 /// The legacy files of the data directory the import reads, relative to it. `credentials.json`
@@ -114,7 +114,11 @@ fn legacy_paths(root: &Path, extra_files: &[String]) -> io::Result<Vec<PathBuf>>
     };
     for entry in instances {
         let entry = entry?;
-        if !entry.file_type()?.is_dir() {
+        if is_moving_leftover(&entry.file_name()) {
+            continue;
+        }
+        // Follows links, as the pack step and the removal of the originals do.
+        if !std::fs::metadata(entry.path()).is_ok_and(|meta| meta.is_dir()) {
             continue;
         }
         let metadata = Path::new(INSTANCES_FOLDER_NAME)
@@ -206,5 +210,57 @@ mod tests {
         }
         assert!(!backup.join("credentials.json").exists());
         assert!(!backup.join("instances/alpha/mods/a.jar").exists());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn should_copy_the_pack_of_a_linked_instance_folder_when_it_is_a_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("root");
+        let elsewhere = dir.path().join("elsewhere");
+        write(&elsewhere, ".metadata/pack/content.toml", "linked");
+        std::fs::create_dir_all(root.join("instances")).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, root.join("instances/linked")).unwrap();
+
+        let count = backup_legacy_files(&LegacyRoots::new(root.clone()), &[])
+            .await
+            .unwrap();
+
+        assert_eq!(count, 1);
+        let backup = std::fs::read_dir(root.join(BACKUP_DIR_NAME))
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        assert_eq!(
+            std::fs::read_to_string(backup.join("instances/linked/.metadata/pack/content.toml"))
+                .unwrap(),
+            "linked"
+        );
+    }
+
+    #[tokio::test]
+    async fn should_not_list_a_moving_leftover_when_collecting_legacy_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        write(
+            dir.path(),
+            "instances/alpha.moving/.metadata/instance.json",
+            "x",
+        );
+        write(dir.path(), "instances/alpha/.metadata/instance.json", "x");
+
+        let paths = legacy_paths(dir.path(), &[]).unwrap();
+
+        assert!(
+            paths
+                .iter()
+                .any(|path| path.starts_with("instances/alpha/"))
+        );
+        assert!(
+            !paths
+                .iter()
+                .any(|path| path.starts_with("instances/alpha.moving"))
+        );
     }
 }
