@@ -1,4 +1,3 @@
-import { A } from '@solidjs/router';
 import { createMemo } from 'solid-js';
 
 import {
@@ -50,9 +49,9 @@ export const createContentVersionsColumns = () =>
 
         return (
           <div class='flex flex-col'>
-            <A href={href()} class='text-base font-medium hover:underline'>
+            <a href={href()} class='text-base font-medium hover:underline'>
               {versionNumber()}
-            </A>
+            </a>
             <span class='text-muted-foreground'>{props.cell.getValue()}</span>
           </div>
         );

@@ -1,4 +1,8 @@
-import { Route, Router, type RouteSectionProps } from '@solidjs/router';
+import {
+  Router,
+  type RouteDefinition,
+  type RouteSectionProps,
+} from '@solidjs/router';
 import { type Component } from 'solid-js';
 
 import { HomePage } from '@/app/pages/home';
@@ -15,35 +19,46 @@ const InstanceSettingsRoute: Component<RouteSectionProps> = (props) => (
   <InstanceSettingsDialog instanceId={props.params.id} />
 );
 
-export const AppRouter: Component = () => {
-  return (
-    <Router root={AppRoot}>
-      <Route path={ROUTE_PATTERNS.HOME} component={HomePage}>
-        <Route />
-        <Route
-          path={ROUTE_PATTERNS.INSTANCE_DIALOG}
-          component={InstanceSettingsRoute}
-        />
-      </Route>
+const routes: RouteDefinition[] = [
+  {
+    path: ROUTE_PATTERNS.HOME,
+    component: HomePage,
+    children: [
+      {},
+      {
+        path: ROUTE_PATTERNS.INSTANCE_DIALOG,
+        component: InstanceSettingsRoute,
+      },
+    ],
+  },
+  {
+    path: ROUTE_PATTERNS.CONTENT,
+    component: ContentPageLayout,
+    children: [
+      { path: '/', component: ContentBrowserWrapper },
+      {
+        path: ROUTE_PATTERNS.CONTENT_ITEM_REL,
+        component: ContentItemPage,
+        children: [
+          { path: '/' },
+          { path: ROUTE_PATTERNS.CONTENT_ITEM_VERSIONS_REL },
+        ],
+      },
+    ],
+  },
+  {
+    path: ROUTE_PATTERNS.INSTANCE,
+    component: InstancePage,
+    children: [
+      {},
+      {
+        path: ROUTE_PATTERNS.INSTANCE_SETTINGS_REL,
+        component: InstanceSettingsRoute,
+      },
+    ],
+  },
+];
 
-      <Route path={ROUTE_PATTERNS.CONTENT} component={ContentPageLayout}>
-        <Route path='/' component={ContentBrowserWrapper} />
-        <Route
-          path={ROUTE_PATTERNS.CONTENT_ITEM_REL}
-          component={ContentItemPage}
-        >
-          <Route path='/' />
-          <Route path={ROUTE_PATTERNS.CONTENT_ITEM_VERSIONS_REL} />
-        </Route>
-      </Route>
-
-      <Route path={ROUTE_PATTERNS.INSTANCE} component={InstancePage}>
-        <Route />
-        <Route
-          path={ROUTE_PATTERNS.INSTANCE_SETTINGS_REL}
-          component={InstanceSettingsRoute}
-        />
-      </Route>
-    </Router>
-  );
-};
+export const AppRouter: Component = () => (
+  <Router root={AppRoot}>{routes}</Router>
+);

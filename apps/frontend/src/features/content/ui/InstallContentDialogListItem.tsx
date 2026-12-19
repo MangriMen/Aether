@@ -1,6 +1,5 @@
 import type { Component, ComponentProps } from 'solid-js';
 
-import { A } from '@solidjs/router';
 import { createMemo, Show, splitProps } from 'solid-js';
 
 import {
@@ -79,9 +78,9 @@ export const InstallContentDialogListItem: Component<
       })}
       {...others}
     >
-      <A
+      <a
         href={INSTANCE_ROUTES.INSTANCE(local.instance.id)}
-        onClick={local.onCloseDialog}
+        onClick={() => local.onCloseDialog?.()}
       >
         <div
           class='
@@ -95,7 +94,7 @@ export const InstallContentDialogListItem: Component<
           />
           {local.instance.name}
         </div>
-      </A>
+      </a>
 
       <Show when={isFulfilledCompatible()}>
         <ContentInstallButton

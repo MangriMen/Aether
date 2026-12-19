@@ -1,4 +1,3 @@
-import { A } from '@solidjs/router';
 import {
   createMemo,
   splitProps,
@@ -49,12 +48,12 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
       )}
       {...others}
     >
-      <A
+      <a
         href={contentPageHref()}
         class='after:inset-0 after:absolute after:z-10'
       >
         <ContentItemInfo item={local.item} />
-      </A>
+      </a>
       <div
         class='
         relative z-20 mt-auto ml-auto flex size-max flex-col justify-end
