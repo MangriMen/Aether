@@ -114,7 +114,8 @@ mod tests {
         ContentPath, InstanceBuilder, InstanceId, InstanceName, InstanceStorage, PackFile,
         PackStorage,
     };
-    use aether_core::features::legacy::infra::import::{FsInstanceStorage, IMPORT_DONE_KEY};
+    use aether_core::features::legacy::infra::LEGACY_IMPORT_KEY;
+    use aether_core::features::legacy::infra::import::FsInstanceStorage;
     use aether_core::features::minecraft::{GameVersion, ModLoader};
     use aether_core::features::settings::infra::{
         SqliteDefaultInstanceSettingsStorage, SqliteSettingsStorage,
@@ -347,7 +348,7 @@ mod tests {
             Some("aether#modrinth".parse().unwrap())
         );
 
-        assert!(setup.marker(IMPORT_DONE_KEY).await.is_some());
+        assert!(setup.marker(LEGACY_IMPORT_KEY).await.is_some());
         for removed in [
             "settings.json",
             "instance_settings.json",
@@ -389,7 +390,7 @@ mod tests {
             .unwrap();
         assert_eq!(instance.name().as_str(), "Alpha");
         assert_eq!(setup.pack_rows().await, 1);
-        assert!(setup.marker(IMPORT_DONE_KEY).await.is_some());
+        assert!(setup.marker(LEGACY_IMPORT_KEY).await.is_some());
     }
 
     #[tokio::test]
@@ -463,7 +464,7 @@ mod tests {
         assert!(first.skipped.is_empty(), "{first:?}");
         assert_eq!(setup.pack_rows().await, 0);
         assert_eq!(setup.marker("legacy_import.packs").await, None);
-        assert_eq!(setup.marker(IMPORT_DONE_KEY).await, None);
+        assert_eq!(setup.marker(LEGACY_IMPORT_KEY).await, None);
 
         sqlx::query("ALTER TABLE instances RENAME COLUMN broken TO game_version")
             .execute(&setup.pool)
@@ -477,7 +478,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(setup.pack_rows().await, 1);
-        assert!(setup.marker(IMPORT_DONE_KEY).await.is_some());
+        assert!(setup.marker(LEGACY_IMPORT_KEY).await.is_some());
     }
 
     #[tokio::test]

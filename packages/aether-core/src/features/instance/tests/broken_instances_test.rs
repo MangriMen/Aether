@@ -10,12 +10,15 @@ use crate::features::{
         InstanceId, InstanceName, InstanceStorage, ListBrokenInstancesUseCase,
         ListBrokenInstancesUseCasePort, RemoveBrokenInstanceUseCase,
         RemoveBrokenInstanceUseCasePort, RemoveInstanceUseCasePort,
-        infra::{EventEmittingInstanceStorage, LegacyInstanceScanner, SqliteInstanceStorage},
+        infra::{
+            EventEmittingInstanceStorage, LegacyInstanceScanner, SqliteInstanceStorage,
+            fs::instance::InstanceV2,
+        },
     },
-    legacy::infra::import::FsInstanceStorage,
     minecraft::{GameVersion, ModLoader},
     settings::LocationInfo,
 };
+use crate::shared::io::infra::write_json_async;
 
 struct Setup {
     _temp: TempDir,
@@ -79,10 +82,13 @@ fn write_legacy(setup: &Setup, id: &str, content: &[u8]) {
 
 /// A legacy `instance.json` of a readable instance.
 async fn write_readable_legacy(setup: &Setup, id: &str) {
-    FsInstanceStorage::new(setup.location_info.clone())
-        .upsert(&instance(id))
-        .await
-        .unwrap();
+    let instance = instance(id);
+    write_json_async(
+        setup.location_info.instance_metadata_file(instance.id()),
+        InstanceV2::from(&instance),
+    )
+    .await
+    .unwrap();
 }
 
 async fn listed(setup: &Setup) -> Vec<(String, BrokenInstanceOrigin, BrokenInstanceReason)> {

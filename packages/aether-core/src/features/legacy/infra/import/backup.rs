@@ -6,16 +6,15 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use chrono::Utc;
-
 use crate::features::{
     instance::{INSTANCE_METADATA_FOLDER_NAME, InstanceId},
     settings::INSTANCES_FOLDER_NAME,
 };
 
-use super::super::{LegacyRoots, quarantine::backup_prefix};
-
-pub use super::super::quarantine::BACKUP_DIR_NAME;
+use super::super::{
+    LegacyRoots,
+    quarantine::{backup_prefix, backup_target_dir},
+};
 
 /// The legacy files of the data directory the import reads, relative to it. `credentials.json`
 /// is left out on purpose: it holds account tokens in plain text.
@@ -38,10 +37,7 @@ pub async fn backup_legacy_files(roots: &LegacyRoots, extra_files: &[&str]) -> i
     let roots = roots.clone();
     let extra_files: Vec<String> = extra_files.iter().map(|&file| file.to_owned()).collect();
     tokio::task::spawn_blocking(move || {
-        let target = roots
-            .root
-            .join(BACKUP_DIR_NAME)
-            .join(Utc::now().format("%Y%m%dT%H%M%SZ").to_string());
+        let target = backup_target_dir(&roots);
         let mut copied = 0;
         for (index, root) in roots.all().enumerate() {
             let extra_files: &[String] = if index == 0 { &extra_files } else { &[] };
@@ -158,6 +154,7 @@ fn copy_entry(source: &Path, target: &Path) -> io::Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::features::legacy::infra::quarantine::BACKUP_DIR_NAME;
 
     fn write(root: &Path, relative: &str, text: &str) {
         let path = root.join(relative);

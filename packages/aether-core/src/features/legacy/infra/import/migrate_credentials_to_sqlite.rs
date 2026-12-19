@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::{
     features::auth::{
@@ -9,7 +9,10 @@ use crate::{
     shared::io::domain::IoError,
 };
 
-use super::{archive::remove_legacy_file, fs_credentials_storage::FsCredentialsStorage};
+use super::fs_credentials_storage::FsCredentialsStorage;
+
+/// Where earlier builds archived the legacy files they had imported.
+const MIGRATED_DIR_NAME: &str = "migrated";
 
 /// How a migration that did not fail ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,7 +42,6 @@ pub enum WhenAccountsStored {
 pub async fn migrate_credentials_to_sqlite(
     fs_storage: &FsCredentialsStorage,
     sqlite_storage: &SqliteCredentialsStorage,
-    migrated_dir_name: &str,
     when_stored: WhenAccountsStored,
 ) -> crate::Result<LegacyCredentialsOutcome> {
     let old_path = fs_storage.get_file_path();
@@ -49,7 +51,7 @@ pub async fn migrate_credentials_to_sqlite(
     let migrated_path = old_path
         .parent()
         .unwrap_or_else(|| Path::new("."))
-        .join(migrated_dir_name);
+        .join(MIGRATED_DIR_NAME);
     remove(&migrated_path.join("credentials.json"), &mut not_removed).await;
     remove(
         &migrated_path.join("credentials.json.corrupt"),
@@ -112,8 +114,24 @@ pub async fn migrate_credentials_to_sqlite(
 
 /// Remembers the first plaintext file that could not be deleted.
 async fn remove(path: &Path, not_removed: &mut Option<PathBuf>) {
-    if !remove_legacy_file(path, "credentials").await && not_removed.is_none() {
+    if !remove_legacy_file(path).await && not_removed.is_none() {
         *not_removed = Some(path.to_path_buf());
+    }
+}
+
+/// Deletes a legacy credentials file that must not stay on disk. Returns `true` when the file is
+/// gone (a missing file counts), `false` when removal failed; the failure is logged either way.
+async fn remove_legacy_file(path: &Path) -> bool {
+    match tokio::fs::remove_file(path).await {
+        Ok(()) => {
+            info!("Legacy credentials file removed: {path:?}");
+            true
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => true,
+        Err(err) => {
+            warn!("Failed to remove legacy credentials file {path:?}: {err}");
+            false
+        }
     }
 }
 
@@ -188,13 +206,27 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn should_return_false_when_the_file_cannot_be_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        // A directory in place of the file makes the removal fail with a non-NotFound error.
+        let path = dir.path().join("credentials.json");
+        std::fs::create_dir(&path).unwrap();
+
+        let removed = remove_legacy_file(&path).await;
+
+        assert!(!removed);
+        assert!(path.exists());
+        assert!(remove_legacy_file(&dir.path().join("missing.json")).await);
+    }
+
+    #[tokio::test]
     async fn should_delete_the_old_file_without_keeping_a_copy_after_migration() {
         let dir = tempfile::tempdir().unwrap();
         let account = CredentialsBuilder::new("Alice").with_active(true).build();
         let fs = legacy_file(dir.path(), std::slice::from_ref(&account)).await;
         let sqlite = sqlite().await;
 
-        migrate_credentials_to_sqlite(&fs, &sqlite, "migrated", WhenAccountsStored::Discard)
+        migrate_credentials_to_sqlite(&fs, &sqlite, WhenAccountsStored::Discard)
             .await
             .unwrap();
 
@@ -219,14 +251,9 @@ mod tests {
         std::fs::write(migrated.join("credentials.json.corrupt"), "{").unwrap();
         let fs = FsCredentialsStorage::new(dir.path());
 
-        migrate_credentials_to_sqlite(
-            &fs,
-            &sqlite().await,
-            "migrated",
-            WhenAccountsStored::Discard,
-        )
-        .await
-        .unwrap();
+        migrate_credentials_to_sqlite(&fs, &sqlite().await, WhenAccountsStored::Discard)
+            .await
+            .unwrap();
 
         assert!(!migrated.join("credentials.json").exists());
         assert!(!migrated.join("credentials.json.corrupt").exists());
@@ -241,7 +268,7 @@ mod tests {
         let sqlite = sqlite().await;
         sqlite.upsert(stored.clone()).await.unwrap();
 
-        migrate_credentials_to_sqlite(&fs, &sqlite, "migrated", WhenAccountsStored::Discard)
+        migrate_credentials_to_sqlite(&fs, &sqlite, WhenAccountsStored::Discard)
             .await
             .unwrap();
 
@@ -257,14 +284,9 @@ mod tests {
         let fs = FsCredentialsStorage::new(dir.path());
         std::fs::write(fs.get_file_path(), "[]").unwrap();
 
-        migrate_credentials_to_sqlite(
-            &fs,
-            &sqlite().await,
-            "migrated",
-            WhenAccountsStored::Discard,
-        )
-        .await
-        .unwrap();
+        migrate_credentials_to_sqlite(&fs, &sqlite().await, WhenAccountsStored::Discard)
+            .await
+            .unwrap();
 
         assert!(!fs.get_file_path().exists());
     }
@@ -275,13 +297,8 @@ mod tests {
         let fs = FsCredentialsStorage::new(dir.path());
         std::fs::write(fs.get_file_path(), "{ not json").unwrap();
 
-        let result = migrate_credentials_to_sqlite(
-            &fs,
-            &sqlite().await,
-            "migrated",
-            WhenAccountsStored::Discard,
-        )
-        .await;
+        let result =
+            migrate_credentials_to_sqlite(&fs, &sqlite().await, WhenAccountsStored::Discard).await;
 
         assert_eq!(result.unwrap(), LegacyCredentialsOutcome::UnreadableRemoved);
         assert!(!fs.get_file_path().exists());
@@ -303,13 +320,8 @@ mod tests {
         )
         .unwrap();
 
-        let result = migrate_credentials_to_sqlite(
-            &fs,
-            &sqlite().await,
-            "migrated",
-            WhenAccountsStored::Discard,
-        )
-        .await;
+        let result =
+            migrate_credentials_to_sqlite(&fs, &sqlite().await, WhenAccountsStored::Discard).await;
 
         assert!(!fs.get_file_path().exists());
         assert!(!format!("{result:?}").contains("SECRET-TOKEN"));
@@ -325,13 +337,8 @@ mod tests {
         let fs = FsCredentialsStorage::new(dir.path());
         std::fs::write(fs.get_file_path(), r#"[{"username": "Alice"}]"#).unwrap();
 
-        let result = migrate_credentials_to_sqlite(
-            &fs,
-            &sqlite().await,
-            "migrated",
-            WhenAccountsStored::Discard,
-        )
-        .await;
+        let result =
+            migrate_credentials_to_sqlite(&fs, &sqlite().await, WhenAccountsStored::Discard).await;
 
         assert_eq!(result.unwrap(), LegacyCredentialsOutcome::UnreadableRemoved);
         assert!(!fs.get_file_path().exists());
@@ -346,9 +353,7 @@ mod tests {
         std::fs::create_dir_all(&leftover).unwrap();
         let sqlite = sqlite().await;
 
-        let result =
-            migrate_credentials_to_sqlite(&fs, &sqlite, "migrated", WhenAccountsStored::Discard)
-                .await;
+        let result = migrate_credentials_to_sqlite(&fs, &sqlite, WhenAccountsStored::Discard).await;
 
         assert_eq!(
             result.unwrap(),
@@ -366,13 +371,8 @@ mod tests {
         // A directory in place of the file: exists, but reading it is an IO error, not a parse one.
         std::fs::create_dir(fs.get_file_path()).unwrap();
 
-        let result = migrate_credentials_to_sqlite(
-            &fs,
-            &sqlite().await,
-            "migrated",
-            WhenAccountsStored::Discard,
-        )
-        .await;
+        let result =
+            migrate_credentials_to_sqlite(&fs, &sqlite().await, WhenAccountsStored::Discard).await;
 
         assert!(result.is_err());
         assert!(fs.get_file_path().exists());

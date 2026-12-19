@@ -30,10 +30,7 @@ pub fn quarantine_legacy(
     bridge_version: &str,
     bridge_url: &str,
 ) -> io::Result<PathBuf> {
-    let target = roots
-        .root
-        .join(BACKUP_DIR_NAME)
-        .join(Utc::now().format("%Y%m%dT%H%M%SZ").to_string());
+    let target = backup_target_dir(roots);
     fs::create_dir_all(&target)?;
 
     let mut moved = Vec::new();
@@ -65,6 +62,14 @@ pub fn quarantine_legacy(
         readme(&moved, bridge_version, bridge_url),
     )?;
     Ok(target)
+}
+
+/// The folder a backup goes to: `<root>/legacy-backup/<UTC timestamp>`.
+pub(super) fn backup_target_dir(roots: &LegacyRoots) -> PathBuf {
+    roots
+        .root
+        .join(BACKUP_DIR_NAME)
+        .join(Utc::now().format("%Y%m%dT%H%M%SZ").to_string())
 }
 
 /// The folder of a backup the files of the root at `index` in [`LegacyRoots::all`] go to: the

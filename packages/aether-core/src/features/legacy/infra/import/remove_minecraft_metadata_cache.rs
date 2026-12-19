@@ -4,11 +4,9 @@ use tracing::{info, warn};
 
 use crate::shared::io::infra::remove_dir_all;
 
-use super::run::StepOutcome;
-
 /// Removes the Minecraft metadata cache of 0.8 (`cache/minecraft`): the metadata is cached in
 /// SQLite now, and fetched again when needed.
-pub async fn migrate_minecraft_metadata_to_sqlite(cache_dir: &Path) -> StepOutcome {
+pub async fn remove_minecraft_metadata_cache(cache_dir: &Path) {
     let minecraft_metadata_cache = cache_dir.join("minecraft");
 
     if minecraft_metadata_cache.exists() {
@@ -22,6 +20,4 @@ pub async fn migrate_minecraft_metadata_to_sqlite(cache_dir: &Path) -> StepOutco
             }
         }
     }
-
-    StepOutcome::default()
 }

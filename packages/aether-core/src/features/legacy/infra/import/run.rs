@@ -5,7 +5,7 @@
 //! failed, or has more to do on a later start, is left unmarked and runs again on the next start;
 //! after [`MAX_FAILED_RUNS`] such starts in a row it is given up on: reported, and marked, its
 //! files left in the legacy backup. Once every step is marked, the import is marked done
-//! ([`IMPORT_DONE_KEY`]) and the original legacy files are removed.
+//! ([`LEGACY_IMPORT_KEY`]) and the original legacy files are removed.
 
 use std::{
     future::Future,
@@ -16,12 +16,7 @@ use tracing::{error, info, warn};
 
 use crate::core::domain::error_chain;
 
-use super::super::{LEGACY_IMPORT_KEY, LegacyMarker};
-use super::backup::BACKUP_DIR_NAME;
-
-/// The mark set once every step is done. Nothing is imported after it, and its absence is what
-/// tells a later release that legacy data was never imported.
-pub const IMPORT_DONE_KEY: &str = LEGACY_IMPORT_KEY;
+use super::super::{LEGACY_IMPORT_KEY, LegacyMarker, quarantine::BACKUP_DIR_NAME};
 
 /// Starts in a row on which a step may fail before it is given up on.
 pub const MAX_FAILED_RUNS: u32 = 3;
@@ -75,11 +70,11 @@ impl LegacyStep {
     }
 
     fn key(self) -> String {
-        format!("{IMPORT_DONE_KEY}.{}", self.name())
+        format!("{LEGACY_IMPORT_KEY}.{}", self.name())
     }
 
     fn failures_key(self) -> String {
-        format!("{IMPORT_DONE_KEY}.{}.failures", self.name())
+        format!("{LEGACY_IMPORT_KEY}.{}.failures", self.name())
     }
 }
 
@@ -180,7 +175,7 @@ impl LegacyImport {
 
     /// Whether every step was done on an earlier start.
     pub async fn is_done(&self) -> Result<bool, sqlx::Error> {
-        Ok(self.marker.get(IMPORT_DONE_KEY).await?.is_some())
+        Ok(self.marker.get(LEGACY_IMPORT_KEY).await?.is_some())
     }
 
     /// Whether `step` is done. A mark that cannot be read counts as missing: the step then runs
@@ -281,7 +276,7 @@ impl LegacyImport {
         match self.is_done().await {
             Ok(true) => {}
             Ok(false) => {
-                if let Err(err) = self.marker.set(IMPORT_DONE_KEY, &self.version).await {
+                if let Err(err) = self.marker.set(LEGACY_IMPORT_KEY, &self.version).await {
                     error!("Failed to mark the legacy import done: {err}");
                     return;
                 }

@@ -23,27 +23,27 @@ use crate::{
 
 use super::super::LegacyRoots;
 use super::{
-    LegacyCredentialsOutcome, PackSkipReason, SkippedPackEntry,
     backup::{backup_legacy_files, remove_legacy_originals},
     fs_credentials_storage::FsCredentialsStorage,
     fs_default_instance_settings_storage::FsDefaultInstanceSettingsStorage,
     fs_instance_storage::FsInstanceStorage,
     fs_pack_storage::FsPackStorage,
     fs_settings_storage::FsSettingsStorage,
-    migrate_credentials_to_sqlite::{WhenAccountsStored, migrate_credentials_to_sqlite},
+    migrate_credentials_to_sqlite::{
+        LegacyCredentialsOutcome, WhenAccountsStored, migrate_credentials_to_sqlite,
+    },
     migrate_default_instance_settings_to_sqlite::migrate_default_instance_settings_to_sqlite,
     migrate_instances_to_sqlite::migrate_instances_to_sqlite,
     migrate_java_to_sqlite::{LEGACY_JAVA_INDEX, migrate_java_to_sqlite},
-    migrate_minecraft_metadata_to_sqlite::migrate_minecraft_metadata_to_sqlite,
-    migrate_packs_to_sqlite::{migrate_packs_to_sqlite, owner_of},
+    migrate_packs_to_sqlite::{
+        PackSkipReason, SkippedPackEntry, migrate_packs_to_sqlite, owner_of,
+    },
     migrate_settings_to_sqlite::migrate_settings_to_sqlite,
+    remove_minecraft_metadata_cache::remove_minecraft_metadata_cache,
     run::{SkippedItem, StepOutcome},
 };
 
 pub use super::relocate::relocate_instances;
-
-/// Where earlier builds archived the legacy files they had imported.
-const MIGRATED_DIR_NAME: &str = "migrated";
 
 const SETTINGS_FILE_NAME: &str = "settings.json";
 const DEFAULT_INSTANCE_SETTINGS_FILE_NAME: &str = "instance_settings.json";
@@ -110,8 +110,7 @@ pub async fn import_credentials(
             WhenAccountsStored::AddMissing
         };
         let fs = FsCredentialsStorage::new(root);
-        let outcome =
-            migrate_credentials_to_sqlite(&fs, &sqlite, MIGRATED_DIR_NAME, when_stored).await?;
+        let outcome = migrate_credentials_to_sqlite(&fs, &sqlite, when_stored).await?;
         match outcome {
             LegacyCredentialsOutcome::Done => {}
             LegacyCredentialsOutcome::UnreadableRemoved => step.skipped.push(SkippedItem::new(
@@ -200,7 +199,8 @@ pub async fn import_java(roots: &LegacyRoots, pool: &SqlitePool) -> crate::Resul
 }
 
 pub async fn clean_metadata_cache(root: &Path) -> Result<StepOutcome, Infallible> {
-    Ok(migrate_minecraft_metadata_to_sqlite(&location(root).cache_dir()).await)
+    remove_minecraft_metadata_cache(&location(root).cache_dir()).await;
+    Ok(StepOutcome::default())
 }
 
 /// Removes the original legacy files once the import is done: those of every root and
