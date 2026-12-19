@@ -4,11 +4,10 @@ import type {
   HeaderGroup,
   Row,
   RowData,
-  SolidTable,
-} from '@tanstack/solid-table';
+  Table as SolidTable,
+} from '@tanstack/table-core';
 import type { Accessor, ComponentProps, JSX } from 'solid-js';
 
-import { createTable, FlexRender } from '@tanstack/solid-table';
 import {
   createMemo,
   For,
@@ -23,6 +22,8 @@ import { cn } from '@/shared/utils';
 
 import type { AppTableFeatures } from '../model/tableFeatures';
 
+import { FlexRender } from '../composite/FlexRender';
+import { createTable } from '../lib/createTable';
 import { appTableFeatures } from '../model/tableFeatures';
 import { Skeleton } from './Skeleton';
 import {

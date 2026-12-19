@@ -3,15 +3,14 @@ import type {
   SortingState,
   RowSelectionState,
   PaginationState,
-} from '@tanstack/solid-table';
+} from '@tanstack/table-core';
 import type { Accessor, Component } from 'solid-js';
 
-import { createTable } from '@tanstack/solid-table';
 import { createEffect, createMemo, createSignal, on } from 'solid-js';
 
 import type { ContentFile } from '@/features/content';
 
-import { appTableFeatures } from '@/shared/ui-kit';
+import { appTableFeatures, createTable } from '@/shared/ui-kit';
 
 import { contentTableColumnHelper } from '../model/contentTableColumnHelper';
 import { createContentTableColumns } from '../ui/createContentTableColumns';

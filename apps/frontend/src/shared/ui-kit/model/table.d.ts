@@ -1,6 +1,6 @@
-import type { RowData, TableFeatures } from '@tanstack/solid-table';
+import type { RowData, TableFeatures } from '@tanstack/table-core';
 
-declare module '@tanstack/solid-table' {
+declare module '@tanstack/table-core' {
   /* oxlint-disable @typescript-eslint/no-unused-vars */
   interface ColumnMeta<
     TFeatures extends TableFeatures,

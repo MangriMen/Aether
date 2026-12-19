@@ -13,7 +13,7 @@ import {
   sortFn_datetime,
   sortFn_text,
   tableFeatures,
-} from '@tanstack/solid-table';
+} from '@tanstack/table-core';
 
 /**
  * Single feature set shared by every table so that all of them satisfy the

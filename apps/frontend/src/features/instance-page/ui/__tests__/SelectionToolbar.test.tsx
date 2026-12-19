@@ -1,4 +1,4 @@
-import type { RowModel } from '@tanstack/solid-table';
+import type { RowModel } from '@tanstack/table-core';
 
 import { render } from 'solid-js/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,4 +1,4 @@
-import type { RowModel } from '@tanstack/solid-table';
+import type { RowModel } from '@tanstack/table-core';
 
 import IconMdiCancel from '~icons/mdi/cancel';
 import IconMdiCheck from '~icons/mdi/check';
