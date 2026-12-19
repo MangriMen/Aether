@@ -1,9 +1,9 @@
 import type { Component, ComponentProps } from 'solid-js';
 
-import { For, splitProps } from 'solid-js';
-import { TransitionGroup } from 'solid-transition-group';
+import { splitProps } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
+import { TransitionList } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import type { Account } from '../model/account';
@@ -31,30 +31,30 @@ export const AccountsList: Component<AccountsListProps> = (props) => {
       class={cn('gap-2 relative flex flex-col overflow-x-hidden', local.class)}
       {...others}
     >
-      <TransitionGroup name='animate-list-item'>
-        <For
-          each={local.accounts}
-          fallback={
-            <span
-              class={cn('h-12 inline-flex w-full items-center justify-center')}
-            >
-              {t('account.notFound')}
-            </span>
-          }
-        >
-          {(account) => (
-            <AccountCard
-              class='animate-list-item'
-              as='li'
-              username={account.username}
-              active={account.active}
-              accountType={account.accountType}
-              onActivate={() => local.onActivate(account.id)}
-              onRemove={() => local.onRemove(account.id)}
-            />
-          )}
-        </For>
-      </TransitionGroup>
+      <TransitionList
+        each={local.accounts}
+        getKey={(account) => account.id}
+        name='animate-list-item'
+        fallback={
+          <span
+            class={cn('h-12 inline-flex w-full items-center justify-center')}
+          >
+            {t('account.notFound')}
+          </span>
+        }
+      >
+        {(account) => (
+          <AccountCard
+            class='animate-list-item'
+            as='li'
+            username={account().username}
+            active={account().active}
+            accountType={account().accountType}
+            onActivate={() => local.onActivate(account().id)}
+            onRemove={() => local.onRemove(account().id)}
+          />
+        )}
+      </TransitionList>
     </ul>
   );
 };

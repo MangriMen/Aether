@@ -15,6 +15,7 @@ export * from './composite/LoadError';
 export * from './composite/ResponsiveIcon';
 export * from './composite/SkeletonList';
 export * from './composite/TitledBlock';
+export * from './composite/TransitionList';
 export * from './lib/useArrowNavigation';
 export * from './lib/useIsOverflow';
 export * from './model/option';
