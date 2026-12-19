@@ -42,9 +42,11 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
   const [updateTag, setUpdateTag] = createSignal<string | null>(null);
 
   const hasChecked = createMemo(() => updates() != null);
-  const latestTag = createMemo(() =>
-    updates()?.hasUpdate ? (updates()?.latestTag ?? null) : null,
-  );
+  const latestTag = createMemo(() => {
+    const found = updates();
+
+    return found?.hasUpdate ? (found.latestTag ?? null) : null;
+  });
 
   const handleCheckUpdates = () => {
     checkUpdates.mutate(pluginId());

@@ -1,19 +1,11 @@
-import {
-  createMemo,
-  type Component,
-  Show,
-  splitProps,
-  mergeProps,
-} from 'solid-js';
+import { type Component, Show, splitProps, mergeProps } from 'solid-js';
 
 import type { BadgeProps } from '@/shared/ui-kit';
 
-import { loadedData } from '@/shared/query';
 import { Badge } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { useCheckUpdate } from '../api/updateQueries';
-import { checkIsUpdateAvailable } from '../model/checkIsUpdateAvailable';
+import { useAvailableUpdate } from '../lib/useAvailableUpdate';
 
 export type UpdateBadgeProps = BadgeProps & {
   isAbleToShow?: boolean;
@@ -24,13 +16,7 @@ export const UpdateBadge: Component<UpdateBadgeProps> = (props) => {
 
   const [local, others] = splitProps(merged, ['isAbleToShow', 'class']);
 
-  const update = useCheckUpdate();
-
-  const isUpdateAvailable = createMemo(() => {
-    const data = loadedData(update);
-
-    return data ? checkIsUpdateAvailable(data) : false;
-  });
+  const { isUpdateAvailable } = useAvailableUpdate();
 
   return (
     <Show when={local.isAbleToShow && isUpdateAvailable()}>

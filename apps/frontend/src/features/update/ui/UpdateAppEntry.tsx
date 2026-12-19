@@ -1,19 +1,17 @@
 import type { Component } from 'solid-js';
 
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
 import { showError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 import { SettingsEntry } from '@/shared/settings-layout';
 import { Button } from '@/shared/ui-kit';
 
-import { useCheckUpdate } from '../api/updateQueries';
+import { useAvailableUpdate } from '../lib/useAvailableUpdate';
 import { useRunningGames } from '../lib/useRunningGames';
 import { useUpdate } from '../lib/useUpdate';
-import { checkIsUpdateAvailable } from '../model/checkIsUpdateAvailable';
 import { RunningGamesHint } from './RunningGamesHint';
 import { UpdateAndRestartWarningDialog } from './UpdateAndRestartWarningDialog';
 import { UpdateDescription } from './UpdateDescription';
@@ -24,15 +22,7 @@ export type UpdateAppEntryProps = SettingsEntryProps;
 export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
   const [{ t }] = useTranslation();
 
-  const update = useCheckUpdate();
-
-  const updateData = () => loadedData(update);
-
-  const isUpdateAvailable = createMemo(() => {
-    const data = updateData();
-
-    return data ? checkIsUpdateAvailable(data) : false;
-  });
+  const { update, data: updateData, isUpdateAvailable } = useAvailableUpdate();
 
   const handleCheckUpdates = async () => {
     const result = await update.refetch();

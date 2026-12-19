@@ -15,7 +15,7 @@ import type {
 } from '../model/themeContext';
 import type { UiFont } from '../model/uiFont';
 
-import { migrateThemeContext } from '../model/migrateThemeContext';
+import { deserializeThemeContext } from '../model/migrateThemeContext';
 import { isSystemTheme, THEME_TO_COLOR_MODE } from '../model/theme';
 import {
   COLOR_MODE_CHANGE_DEBOUNCE_DELAY,
@@ -141,15 +141,6 @@ export const createThemeContext = (
   };
 
   return [state, actions];
-};
-
-const deserializeThemeContext = (data: string): ThemeContextValue => {
-  try {
-    return migrateThemeContext(JSON.parse(data));
-  } catch (err) {
-    logError('Failed to read the stored theme', err);
-    return { ...DEFAULT_THEME_CONTEXT_VALUE };
-  }
 };
 
 const createContext = (themeStateKey: Accessor<string>) => {
