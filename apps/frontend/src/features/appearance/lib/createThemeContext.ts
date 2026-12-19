@@ -3,7 +3,7 @@ import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
 import { createEffect, on, onCleanup, onMount } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore, produce } from 'solid-js/store';
 
 import { logError } from '@/shared/log';
 
@@ -155,47 +155,73 @@ const createContext = (themeStateKey: Accessor<string>) => {
   );
 
   // Before anything reads the state: an entry stored by an older version lacks the new keys.
-  setState(migrateThemeContext(state));
+  const update = (change: (draft: ThemeContextValue) => void) => {
+    setState(produce(change));
+  };
+
+  update((draft) => {
+    Object.assign(draft, migrateThemeContext(state));
+  });
 
   const setRawTheme = (theme: ThemeConfig) => {
-    setState('rawTheme', theme);
+    update((draft) => {
+      draft.rawTheme = theme;
+    });
   };
 
   const setTheme = (theme: Theme) => {
-    setState('theme', theme);
+    update((draft) => {
+      draft.theme = theme;
+    });
   };
 
   const setThemeByColorMode = (colorMode: ColorMode, theme: Theme) => {
-    setState(COLOR_MODE_TO_THEME_KEY[colorMode], theme);
+    update((draft) => {
+      draft[COLOR_MODE_TO_THEME_KEY[colorMode]] = theme;
+    });
   };
 
   const setIsActualTransparent = (isActualTransparent: boolean) => {
-    setState('isActualTransparent', isActualTransparent);
+    update((draft) => {
+      draft.isActualTransparent = isActualTransparent;
+    });
   };
 
   const setTransparencyEnabled = (isEnabled: boolean) => {
-    setState('transparencyEnabled', isEnabled);
+    update((draft) => {
+      draft.transparencyEnabled = isEnabled;
+    });
   };
 
   const setTransparency = (transparency: number) => {
     const clampedTransparency = Math.max(Math.min(transparency, 1), 0);
-    setState('transparency', clampedTransparency);
+    update((draft) => {
+      draft.transparency = clampedTransparency;
+    });
   };
 
   const setDisableAnimations = (disableAnimations: boolean) => {
-    setState('disableAnimations', disableAnimations);
+    update((draft) => {
+      draft.disableAnimations = disableAnimations;
+    });
   };
 
   const setPrefersReducedMotion = (prefersReducedMotion: boolean) => {
-    setState('prefersReducedMotion', prefersReducedMotion);
+    update((draft) => {
+      draft.prefersReducedMotion = prefersReducedMotion;
+    });
   };
 
   const setUiFont = (uiFont: UiFont) => {
-    setState('uiFont', uiFont);
+    update((draft) => {
+      draft.uiFont = uiFont;
+    });
   };
 
   const setCustomFontFamily = (customFontFamily: string) => {
-    setState('customFontFamily', customFontFamily);
+    update((draft) => {
+      draft.customFontFamily = customFontFamily;
+    });
   };
 
   return {

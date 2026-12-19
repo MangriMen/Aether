@@ -54,11 +54,25 @@ export const useProgressEventsListener = () => {
       progressStore.payloads[id]?.status.type === 'running'
     ) {
       const { status: _, ...step } = payload;
-      setProgressStore('payloads', id, step);
+      setProgressStore(
+        'payloads',
+        produce((payloads) => {
+          const current = payloads[id];
+
+          if (current) {
+            Object.assign(current, step);
+          }
+        }),
+      );
       return;
     }
 
-    setProgressStore('payloads', id, payload);
+    setProgressStore(
+      'payloads',
+      produce((payloads) => {
+        payloads[id] = payload;
+      }),
+    );
   };
 
   // Events come in bursts, one message each; they are applied together a frame later, in the
