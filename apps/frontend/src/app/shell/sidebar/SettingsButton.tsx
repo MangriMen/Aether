@@ -13,6 +13,7 @@ import {
   UpdateBadge,
 } from '@/features/update';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
 type SettingsButtonProps<T extends ValidComponent = 'button'> =
@@ -23,9 +24,11 @@ const SettingsButton: Component<SettingsButtonProps> = (props) => {
 
   const update = useCheckUpdate();
 
-  const isUpdateAvailable = createMemo(() =>
-    update.data ? checkIsUpdateAvailable(update.data) : false,
-  );
+  const isUpdateAvailable = createMemo(() => {
+    const data = loadedData(update);
+
+    return data ? checkIsUpdateAvailable(data) : false;
+  });
 
   const { open: openSettings } = useSettingsSearchParams();
 

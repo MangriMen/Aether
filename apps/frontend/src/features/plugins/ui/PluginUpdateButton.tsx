@@ -41,9 +41,9 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
   // The release the dialog shows; null while it is closed.
   const [updateTag, setUpdateTag] = createSignal<string | null>(null);
 
-  const hasChecked = createMemo(() => updates.data != null);
+  const hasChecked = createMemo(() => updates() != null);
   const latestTag = createMemo(() =>
-    updates.data?.hasUpdate ? (updates.data.latestTag ?? null) : null,
+    updates()?.hasUpdate ? (updates()?.latestTag ?? null) : null,
   );
 
   const handleCheckUpdates = () => {

@@ -1,6 +1,7 @@
 import { createEffect, on } from 'solid-js';
 
 import { useAppSettings } from '@/features/settings';
+import { loadedData } from '@/shared/query';
 
 import { useThemeContext } from '../model/themeContext';
 
@@ -13,12 +14,18 @@ export const useTransparencyUpdateListener = () => {
   createEffect(
     on(
       [
-        () => appSettings.data?.isActualTransparent,
-        () => appSettings.data?.transparent,
+        () => loadedData(appSettings)?.isActualTransparent,
+        () => loadedData(appSettings)?.transparent,
       ],
       ([isActualTransparent, transparent]) => {
-        setIsActualTransparent(isActualTransparent ?? false);
-        setTransparencyEnabled(transparent ?? false);
+        // Until the settings load the stored theme keeps its values: writing false meanwhile would
+        // flash an opaque window on start.
+        if (isActualTransparent === undefined || transparent === undefined) {
+          return;
+        }
+
+        setIsActualTransparent(isActualTransparent);
+        setTransparencyEnabled(transparent);
       },
     ),
   );

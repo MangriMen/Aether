@@ -54,7 +54,7 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
   };
 
   const updates = useUpdatesData(pluginId);
-  const hasChecked = createMemo(() => updates.data != null);
+  const hasChecked = createMemo(() => updates() != null);
 
   return (
     <div class={cn('gap-2 flex items-center', local.class)} {...others}>

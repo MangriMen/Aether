@@ -1,5 +1,7 @@
 import { createEffect, createMemo, getOwner, on } from 'solid-js';
 
+import { loadedData } from '@/shared/query';
+
 import { useCheckUpdate } from '../api/updateQueries';
 import { checkIsUpdateAvailable } from '../model/checkIsUpdateAvailable';
 import {
@@ -12,9 +14,13 @@ export const useUpdateSync = () => {
   const owner = getOwner();
   const update = useCheckUpdate();
 
-  const isUpdateAvailable = createMemo(() =>
-    update.data ? checkIsUpdateAvailable(update.data) : false,
-  );
+  const updateData = () => loadedData(update);
+
+  const isUpdateAvailable = createMemo(() => {
+    const data = updateData();
+
+    return data ? checkIsUpdateAvailable(data) : false;
+  });
 
   const isUpdateToastEnabled = createMemo(
     () => updateNotificationStyle() === UpdateNotificationStyle.Toast,
@@ -25,8 +31,10 @@ export const useUpdateSync = () => {
     on(
       [isUpdateAvailable, isUpdateToastEnabled],
       ([isAvailable, isToastEnabled]) => {
-        if (isToastEnabled && isAvailable && update.data) {
-          showUpdateAvailable(update.data, owner);
+        const data = updateData();
+
+        if (isToastEnabled && isAvailable && data) {
+          showUpdateAvailable(data, owner);
         }
       },
     ),

@@ -8,6 +8,7 @@ import {
 
 import type { BadgeProps } from '@/shared/ui-kit';
 
+import { loadedData } from '@/shared/query';
 import { Badge } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -25,9 +26,11 @@ export const UpdateBadge: Component<UpdateBadgeProps> = (props) => {
 
   const update = useCheckUpdate();
 
-  const isUpdateAvailable = createMemo(() =>
-    update.data ? checkIsUpdateAvailable(update.data) : false,
-  );
+  const isUpdateAvailable = createMemo(() => {
+    const data = loadedData(update);
+
+    return data ? checkIsUpdateAvailable(data) : false;
+  });
 
   return (
     <Show when={local.isAbleToShow && isUpdateAvailable()}>

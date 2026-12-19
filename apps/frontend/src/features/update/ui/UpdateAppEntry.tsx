@@ -6,6 +6,7 @@ import type { SettingsEntryProps } from '@/shared/settings-layout';
 
 import { showError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { SettingsEntry } from '@/shared/settings-layout';
 import { Button } from '@/shared/ui-kit';
 
@@ -25,9 +26,13 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
 
   const update = useCheckUpdate();
 
-  const isUpdateAvailable = createMemo(() =>
-    update.data ? checkIsUpdateAvailable(update.data) : false,
-  );
+  const updateData = () => loadedData(update);
+
+  const isUpdateAvailable = createMemo(() => {
+    const data = updateData();
+
+    return data ? checkIsUpdateAvailable(data) : false;
+  });
 
   const handleCheckUpdates = async () => {
     const result = await update.refetch();
@@ -46,11 +51,13 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
   const handleInstallUpdate = async () => {
     setIsDialogOpen(false);
 
-    if (!update.data) {
+    const data = updateData();
+
+    if (!data) {
       return;
     }
 
-    await updateAndRestart(update.data, runningGames.keepsGames());
+    await updateAndRestart(data, runningGames.keepsGames());
   };
 
   return (
@@ -62,7 +69,7 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
             isUpdateAvailable={isUpdateAvailable()}
             isChecking={update.isPending}
             isFailed={update.isError}
-            update={update.data}
+            update={updateData()}
           />
         }
         {...props}
@@ -88,7 +95,7 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
         onOk={handleInstallUpdate}
         onCancel={() => setIsDialogOpen(false)}
       />
-      <Show when={update.data?.body}>
+      <Show when={updateData()?.body}>
         {(body) => <WhatsNew changelogBody={body()} />}
       </Show>
     </div>
