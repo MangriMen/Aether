@@ -1,4 +1,3 @@
-import { A } from '@solidjs/router';
 import { Show, type Component } from 'solid-js';
 
 import type { ContentVersion } from '@/features/content';
@@ -53,9 +52,9 @@ export const ContentVersionDependencyItem: Component<
         fallback={<span class='min-w-0 truncate'>{label()}</span>}
       >
         {(link) => (
-          <A href={link()} class='min-w-0 truncate hover:underline'>
+          <a href={link()} class='min-w-0 truncate hover:underline'>
             {label()}
-          </A>
+          </a>
         )}
       </Show>
       <Badge variant='secondary'>

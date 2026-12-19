@@ -1,4 +1,3 @@
-import { A } from '@solidjs/router';
 import IconMdiChevronRight from '~icons/mdi/chevron-right';
 import IconMdiOpenInNew from '~icons/mdi/open-in-new';
 import {
@@ -70,9 +69,9 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
   return (
     <div class={cn('gap-4 p-0.5 flex flex-col', local.class)} {...others}>
       <nav class='gap-1 text-muted-foreground flex items-center'>
-        <A href={versionsHref()} class='hover:text-foreground hover:underline'>
+        <a href={versionsHref()} class='hover:text-foreground hover:underline'>
           {t('content.item.versions')}
-        </A>
+        </a>
         <IconMdiChevronRight />
         <Show
           when={version.data}

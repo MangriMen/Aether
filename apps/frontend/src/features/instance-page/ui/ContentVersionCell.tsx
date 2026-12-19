@@ -1,4 +1,4 @@
-import { A, useParams } from '@solidjs/router';
+import { useParams } from '@solidjs/router';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 
 import type { ContentFile } from '@/features/content';
@@ -34,9 +34,9 @@ export const ContentVersionCell = (props: ContentVersionCellProps) => {
         <Match when={state() === 'known'}>
           <Show when={href()} fallback={<span>{versionNumber()}</span>}>
             {(link) => (
-              <A href={link()} class='hover:underline'>
+              <a href={link()} class='hover:underline'>
                 {versionNumber()}
-              </A>
+              </a>
             )}
           </Show>
         </Match>
