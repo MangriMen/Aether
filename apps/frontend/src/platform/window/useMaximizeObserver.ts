@@ -1,8 +1,8 @@
-import { throttle } from '@solid-primitives/scheduled';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { onCleanup, onMount } from 'solid-js';
 
 import { logError } from '@/shared/log';
+import { throttle } from '@/shared/utils';
 
 import { updateMaximize } from './window';
 

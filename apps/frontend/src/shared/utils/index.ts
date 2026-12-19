@@ -6,4 +6,5 @@ export * from './jsonify';
 export * from './mergeDefined';
 export * from './noop';
 export * from './stopPropagation';
+export * from './throttle';
 export * from './typescript';
