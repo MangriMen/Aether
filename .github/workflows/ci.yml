@@ -19,8 +19,12 @@ jobs:
     outputs:
       frontend: ${{ steps.filter.outputs.frontend }}
       rust: ${{ steps.filter.outputs.rust }}
+      sqlx: ${{ steps.sqlx.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the merge commit and its base, for the sqlx step below
+          fetch-depth: 2
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
@@ -40,6 +44,23 @@ jobs:
               - '.cargo/**'
               - 'rust-toolchain.toml'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+
+      # `sqlx prepare --check` only fails when a query, a migration or sqlx itself changed, so the
+      # job runs for those: migrations, the `.sqlx` files, a Rust file that has a query macro, the
+      # lock file and this workflow
+      - name: Does the change touch SQL
+        id: sqlx
+        run: |
+          run=false
+          # files that decide the result by their path (a here-string: `grep -q` closing a pipe early fails under pipefail)
+          if grep -Eq '(^|/)(migrations|\.sqlx)/|(^|/)(sqlx|Cargo)\.toml$|^Cargo\.lock$|^\.github/(workflows/ci\.yml|actions/)' <<<"$(git diff --name-only HEAD^1 HEAD)"; then
+            run=true
+          # a Rust file where a query macro was added, changed or removed
+          elif [ -n "$(git diff --name-only -G'query[a-z_]*!' HEAD^1 HEAD -- '*.rs')" ]; then
+            run=true
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
   frontend:
     needs: changes
@@ -48,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -64,7 +85,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # frontend checks only; the root `bun run lint` also runs clippy, which the rust job covers
+      # frontend checks only; the root `bun run lint` also runs clippy, which the rust jobs cover
       - name: Types
         working-directory: apps/frontend
         run: bun run lint:types
@@ -97,37 +118,24 @@ jobs:
         working-directory: apps/frontend
         run: bun x vitest run
 
-      # the rust job only stubs dist, so this is the only place `vite build` runs before a release
+      # the rust jobs only stub dist, so this is the only place `vite build` runs before a release
       - name: Build
         working-directory: apps/frontend
         run: bun run build
 
-  rust:
+  # The Rust checks are separate jobs so they run side by side: they share no build artifacts
+  # (clippy only checks, test builds), so splitting costs nothing but the setup of each job.
+  rust-lint:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     env:
       SQLX_OFFLINE: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # version and components come from rust-toolchain.toml
-      - name: Install Rust
-        run: rustup toolchain install
-
-      - name: Install system dependencies
-        timeout-minutes: 12
-        run: .github/scripts/install-linux-deps.sh --no-install-recommends
-
-      - name: Rust cache
-        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          shared-key: "aether-ci-cache"
-          workspaces: "./ -> target"
-
-      # tauri's build script only needs the frontend dist directory to exist, not a real build
-      - name: Stub frontend dist
-        run: mkdir -p apps/frontend/dist
+      - uses: ./.github/actions/rust-setup
 
       - name: cargo fmt
         run: cargo fmt --all --check
@@ -135,8 +143,32 @@ jobs:
       - name: cargo clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
 
+  rust-test:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/rust-setup
+
       - name: cargo test
         run: cargo test --locked --workspace
+
+  rust-bindings:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/rust-setup
 
       # a DTO change without regenerated bindings would pass here and break the frontend at runtime
       # dev profile on purpose: the `cargo bindgen` alias is a release build, which would recompile the whole tree here
@@ -149,8 +181,17 @@ jobs:
             exit 1
           fi
 
-      - name: Install sqlx-cli
-        run: cargo install sqlx-cli --version 0.9.0 --locked --no-default-features --features sqlite,rustls,sqlx-toml
+  rust-sqlx:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true' && needs.changes.outputs.sqlx == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/rust-setup
+
+      - uses: ./.github/actions/sqlx-cli
 
       - name: Create database and run migrations
         run: |
@@ -170,7 +211,7 @@ jobs:
   # single required check for branch protection: skipped jobs count as success, failed ones do not
   ci-ok:
     if: always()
-    needs: [changes, frontend, rust]
+    needs: [changes, frontend, rust-lint, rust-test, rust-bindings, rust-sqlx]
     runs-on: ubuntu-22.04
     steps:
       - name: Check results

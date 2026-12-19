@@ -12,4 +12,4 @@ pub use discovery_paths::get_default_discovery_paths;
 pub use fs_java_installation_service::FsJavaInstallationService;
 pub use memory_java_installation_tracker::MemoryJavaInstallationTracker;
 pub use properties::{JavaProperties, get_java_properties};
-pub use sqlite::{SqliteJavaStorage, migrate_java_to_sqlite};
+pub use sqlite::SqliteJavaStorage;

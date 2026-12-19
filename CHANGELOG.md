@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-19
+
 This release adds a permission prompt for plugin commands, cancellable installs, a detailed install progress view and an instance log. It also hardens how the launcher handles plugins, downloads and files, and fixes many problems with instances, content, Java and updates.
 
 ### Added
@@ -23,6 +25,7 @@ This release adds a permission prompt for plugin commands, cancellable installs,
 - **Interface font:** Choose the interface font in the settings: the system font, Inter, an installed font or any font by name.
 - **Storage:** A Storage tab in the settings shows disk usage by kind and the size of the cache, with a button to clear the cache. Only data the launcher can download again is removed.
 - **Modpacks:** Modpacks can be installed from the content search, which now opens on the Modpack type. A modpack update replaces its files and the overrides and paths of the new version without keeping your edits to them, so back up changed configs before updating.
+- **Bridge release, import of 0.8 data:** Settings, accounts, instances and installed content from version 0.8 are imported on first start, including the 0.8 settings and account formats and the 0.8 data folder on Linux. The old files are copied to a `legacy-backup` folder first, and removed once the import is done. To update from 0.8 or older, install this release first and start it once; 0.9 and later can update directly.
 
 ### Changed
 
@@ -185,7 +188,8 @@ This release adds a permission prompt for plugin commands, cancellable installs,
 
 - Fixed error handling during content installation (previously, errors were silently ignored).
 
-[Unreleased]: https://github.com/MangriMen/Aether/compare/v0.10.5...HEAD
+[Unreleased]: https://github.com/MangriMen/Aether/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/MangriMen/Aether/compare/v0.10.5...v0.11.0
 [0.10.5]: https://github.com/MangriMen/Aether/compare/v0.10.4...v0.10.5
 [0.10.4]: https://github.com/MangriMen/Aether/compare/v0.10.3...v0.10.4
 [0.10.3]: https://github.com/MangriMen/Aether/compare/v0.10.2...v0.10.3

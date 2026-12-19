@@ -30,6 +30,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the build needs no git credentials; tauri-action uses GITHUB_TOKEN from the env
+          persist-credentials: false
 
       - name: Extract version
         id: get_version
@@ -63,7 +66,7 @@ jobs:
           path: ./CHANGELOG.md
 
       - name: setup node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -76,19 +79,22 @@ jobs:
       - name: install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-22.04'
         timeout-minutes: 12
-        run: .github/scripts/install-linux-deps.sh
+        run: .github/scripts/install-linux-deps.sh --no-install-recommends
 
       - name: Rust cache
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: "aether-tauri-cache"
           workspaces: "./ -> target"
+          # A run for a tag reads only the caches of its own tag and of main, so what a tag saves is never
+          # read again: it only takes 1.5-1.7 GB of the repository's cache quota and 20-50 s of the job.
+          save-if: ${{ github.ref_type != 'tag' }}
 
       - name: install frontend dependencies
         run: bun install --frozen-lockfile
 
       - name: install cargo-about
-        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: cargo-about
 

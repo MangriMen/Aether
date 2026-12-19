@@ -464,11 +464,7 @@ impl ProgressService for RecordingProgress {
         *self.bar.lock().unwrap() = Some((total, Vec::new()));
         let id = uuid::Uuid::new_v4();
         *self.bar_id.lock().unwrap() = Some(id);
-        Ok(ProgressBarId {
-            id,
-            progress_storage: None,
-            sequencer: None,
-        })
+        Ok(ProgressBarId { id, owner: None })
     }
     async fn init_child_progress(
         &self,
@@ -480,8 +476,7 @@ impl ProgressService for RecordingProgress {
         self.children.lock().unwrap().push((parent_id, event_type));
         Ok(ProgressBarId {
             id: uuid::Uuid::new_v4(),
-            progress_storage: None,
-            sequencer: None,
+            owner: None,
         })
     }
     async fn init_or_edit_progress(

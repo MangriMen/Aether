@@ -13,8 +13,16 @@ use crate::features::events::{
 /// The handle of a bar: dropping it ends the bar, so there is one, and it is not `Clone`.
 pub struct ProgressBarId {
     pub id: Uuid,
-    pub(crate) progress_storage: Option<Arc<dyn ProgressBarStorage>>,
-    pub(crate) sequencer: Option<Arc<EventSequencer>>,
+    /// `None` for a handle that is attached to nothing: it ends nothing.
+    pub(crate) owner: Option<BarOwner>,
+}
+
+/// What a handle ends its bar in: the storage that holds the bar and the sequencer that
+/// orders the events of its end. Both or neither, so they are one value.
+#[derive(Clone)]
+pub(crate) struct BarOwner {
+    pub(crate) storage: Arc<dyn ProgressBarStorage>,
+    pub(crate) sequencer: Arc<EventSequencer>,
 }
 
 impl fmt::Debug for ProgressBarId {
@@ -47,10 +55,11 @@ impl ProgressBarId {
 
     /// Note how the bar is to end; the drop of the handle tells listeners.
     async fn end_as(&self, status: ProgressStatus) {
-        let Some(storage) = &self.progress_storage else {
+        let Some(owner) = &self.owner else {
             return;
         };
-        let changed = storage
+        let changed = owner
+            .storage
             .update(self.id, Box::new(move |bar| bar.status = status))
             .await;
         if let Err(e) = changed {
@@ -166,9 +175,7 @@ impl ProgressBarId {
 /// it end with it.
 impl Drop for ProgressBarId {
     fn drop(&mut self) {
-        let (Some(storage), Some(sequencer)) =
-            (self.progress_storage.take(), self.sequencer.take())
-        else {
+        let Some(BarOwner { storage, sequencer }) = self.owner.take() else {
             return;
         };
         sequencer.queue_end(self.id, storage);
@@ -268,8 +275,10 @@ mod tests {
     ) -> ProgressBarId {
         ProgressBarId {
             id,
-            progress_storage: Some(storage.clone()),
-            sequencer: Some(Arc::new(EventSequencer::new(Arc::new(ChannelEmitter(tx))))),
+            owner: Some(BarOwner {
+                storage: storage.clone(),
+                sequencer: Arc::new(EventSequencer::new(Arc::new(ChannelEmitter(tx)))),
+            }),
         }
     }
 
@@ -298,11 +307,7 @@ mod tests {
         let storage = Arc::new(MapStorage::default());
         let id = Uuid::new_v4();
         storage.insert(id, bar(id)).await.unwrap();
-        let bar_id = ProgressBarId {
-            id,
-            progress_storage: Some(storage.clone()),
-            sequencer: Some(Arc::new(EventSequencer::new(Arc::new(ChannelEmitter(tx))))),
-        };
+        let bar_id = attached(id, &storage, tx);
         assert_eq!(storage.list().await.len(), 1);
 
         drop(bar_id);
@@ -457,8 +462,10 @@ mod tests {
             }
             let handle = |id| ProgressBarId {
                 id,
-                progress_storage: Some(storage.clone()),
-                sequencer: Some(sequencer.clone()),
+                owner: Some(BarOwner {
+                    storage: storage.clone(),
+                    sequencer: sequencer.clone(),
+                }),
             };
             let (parent_handle, child_handle) = (handle(parent), handle(child));
 
@@ -553,19 +560,15 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn failing_detached_progress_bar_id_emits_nothing() {
-        let (tx, mut rx) = mpsc::unbounded_channel();
+    async fn failing_and_dropping_a_detached_progress_bar_id_does_nothing() {
         let id = ProgressBarId {
             id: Uuid::new_v4(),
-            progress_storage: None,
-            sequencer: Some(Arc::new(EventSequencer::new(Arc::new(ChannelEmitter(tx))))),
+            owner: None,
         };
 
         id.fail(failure("ignored")).await;
+        id.cancel().await;
         drop(id);
-        settle().await;
-
-        assert!(rx.try_recv().is_err());
     }
 
     #[tokio::test]
@@ -573,8 +576,10 @@ mod tests {
         let (tx, mut rx) = mpsc::unbounded_channel();
         let bar_id = ProgressBarId {
             id: Uuid::new_v4(),
-            progress_storage: Some(Arc::new(MapStorage::default())),
-            sequencer: Some(Arc::new(EventSequencer::new(Arc::new(ChannelEmitter(tx))))),
+            owner: Some(BarOwner {
+                storage: Arc::new(MapStorage::default()),
+                sequencer: Arc::new(EventSequencer::new(Arc::new(ChannelEmitter(tx)))),
+            }),
         };
 
         drop(bar_id);

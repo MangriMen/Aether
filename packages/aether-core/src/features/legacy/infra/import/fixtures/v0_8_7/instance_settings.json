@@ -1,0 +1,1 @@
+{"launchArgs":["-XX:+UseG1GC"],"envVars":[["KEY","value"]],"memory":{"maximum":4096},"gameResolution":[1280,720],"hooks":{"preLaunch":"echo pre","wrapper":null,"postExit":null}}
