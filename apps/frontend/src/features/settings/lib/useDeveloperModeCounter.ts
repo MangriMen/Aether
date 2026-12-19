@@ -2,9 +2,10 @@ import type { Accessor } from 'solid-js';
 
 import { createSignal } from 'solid-js';
 
-import { isDeveloperMode, setIsDeveloperMode } from '../model/developerMode';
+import { useDeveloperMode } from '../model/developerMode';
 
 export const useDeveloperModeCounter = (): [Accessor<number>, () => void] => {
+  const [isDeveloperMode, setIsDeveloperMode] = useDeveloperMode();
   const [count, setCount] = createSignal(0);
 
   const increase = () => {

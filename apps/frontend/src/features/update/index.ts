@@ -5,4 +5,5 @@ export * from './model/checkIsUpdateAvailable';
 export * from './model/updateNotificationStyle';
 export * from './ui/UpdateBadge';
 export * from './ui/UpdateBanner';
+export * from './ui/UpdateNotificationStyleProvider';
 export * from './ui/UpdatePane';

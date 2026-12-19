@@ -2,13 +2,14 @@ import { createEffect, createMemo, getOwner, on } from 'solid-js';
 
 import {
   UpdateNotificationStyle,
-  updateNotificationStyle,
+  useUpdateNotificationStyle,
 } from '../model/updateNotificationStyle';
 import { showUpdateAvailable } from '../ui/showUpdateAvailable';
 import { useAvailableUpdate } from './useAvailableUpdate';
 
 export const useUpdateSync = () => {
   const owner = getOwner();
+  const [updateNotificationStyle] = useUpdateNotificationStyle();
   const { data: updateData, isUpdateAvailable } = useAvailableUpdate();
 
   const isUpdateToastEnabled = createMemo(

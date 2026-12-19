@@ -1,3 +1,5 @@
+import type { Accessor } from 'solid-js';
+
 import { createRoot } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -5,12 +7,13 @@ const mocks = vi.hoisted(() => ({
   onResize: undefined as (() => void) | undefined,
   resolveListen: undefined as (() => void) | undefined,
   unlisten: vi.fn(),
-  updateMaximize: vi.fn(),
+  maximized: true,
+  isMaximized: vi.fn(),
 }));
 
 vi.mock('@tauri-apps/api/webviewWindow', () => ({
   getCurrentWebviewWindow: () => ({
-    isMaximized: () => Promise.resolve(true),
+    isMaximized: mocks.isMaximized,
     onResized: (handler: () => void) =>
       new Promise<() => void>((resolve) => {
         mocks.onResize = handler;
@@ -19,24 +22,27 @@ vi.mock('@tauri-apps/api/webviewWindow', () => ({
   }),
 }));
 
-vi.mock('../window', () => ({ updateMaximize: mocks.updateMaximize }));
-
 import { useMaximizeObserver } from '../useMaximizeObserver';
 
 const THROTTLE_MS = 400;
 
 const mount = () =>
   createRoot((dispose) => {
-    useMaximizeObserver(THROTTLE_MS);
-    return dispose;
+    const isMaximized = useMaximizeObserver(THROTTLE_MS);
+    return { dispose, isMaximized } as {
+      dispose: () => void;
+      isMaximized: Accessor<boolean>;
+    };
   });
 
 beforeEach(() => {
   vi.useFakeTimers();
   mocks.onResize = undefined;
   mocks.resolveListen = undefined;
+  mocks.maximized = true;
   mocks.unlisten.mockClear();
-  mocks.updateMaximize.mockClear();
+  mocks.isMaximized.mockReset();
+  mocks.isMaximized.mockImplementation(() => Promise.resolve(mocks.maximized));
 });
 
 afterEach(() => {
@@ -44,27 +50,43 @@ afterEach(() => {
 });
 
 describe('useMaximizeObserver', () => {
-  it('should_drop_a_pending_resize_and_stop_listening_when_unmounted', async () => {
-    const dispose = mount();
+  it('should_follow_the_window_when_it_is_maximized_and_restored', async () => {
+    const { dispose, isMaximized } = mount();
+    expect(isMaximized()).toBe(false);
+
     mocks.resolveListen!();
     await vi.runAllTimersAsync();
-    mocks.updateMaximize.mockClear();
+    expect(isMaximized()).toBe(true);
+
+    mocks.maximized = false;
+    mocks.onResize!();
+    await vi.runAllTimersAsync();
+    expect(isMaximized()).toBe(false);
+
+    dispose();
+  });
+
+  it('should_drop_a_pending_resize_and_stop_listening_when_unmounted', async () => {
+    const { dispose } = mount();
+    mocks.resolveListen!();
+    await vi.runAllTimersAsync();
+    mocks.isMaximized.mockClear();
 
     mocks.onResize!();
     dispose();
     await vi.advanceTimersByTimeAsync(THROTTLE_MS);
 
     expect(mocks.unlisten).toHaveBeenCalledOnce();
-    expect(mocks.updateMaximize).not.toHaveBeenCalled();
+    expect(mocks.isMaximized).not.toHaveBeenCalled();
   });
 
   it('should_stop_listening_when_unmounted_before_the_listener_is_set', async () => {
-    const dispose = mount();
+    const { dispose } = mount();
     dispose();
     mocks.resolveListen!();
     await vi.runAllTimersAsync();
 
     expect(mocks.unlisten).toHaveBeenCalledOnce();
-    expect(mocks.updateMaximize).not.toHaveBeenCalled();
+    expect(mocks.isMaximized).not.toHaveBeenCalled();
   });
 });

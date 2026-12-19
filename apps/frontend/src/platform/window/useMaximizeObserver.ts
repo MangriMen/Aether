@@ -1,29 +1,33 @@
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { onCleanup, onMount } from 'solid-js';
+import { createSignal, onCleanup, onMount, type Accessor } from 'solid-js';
 
 import { logError } from '@/shared/log';
 import { throttle } from '@/shared/utils';
 
-import { updateMaximize } from './window';
-
 const RESIZE_MAXIMIZE_THROTTLE_TIMEOUT = 400;
 
 /**
- * Observes window maximize state and notifies about it.
+ * Observes whether the window is maximized.
  *
- * @param {number} [throttleTimeout] - Debounce timeout in ms.
- * @returns {void}
+ * @param throttleTimeout - Throttle timeout of resize events, in ms.
+ * @returns Whether the window is maximized; `false` until the first read.
  */
 export const useMaximizeObserver = (
   throttleTimeout = RESIZE_MAXIMIZE_THROTTLE_TIMEOUT,
-) => {
+): Accessor<boolean> => {
   const appWindow = getCurrentWebviewWindow();
+  const [isMaximized, setIsMaximized] = createSignal(false);
   let unlistenResize: VoidFunction | undefined;
   // `onResized` resolves later; a cleanup that comes first must still remove the listener.
   let disposed = false;
 
-  const handleResize = async () =>
-    updateMaximize(await appWindow.isMaximized());
+  const handleResize = async () => {
+    const maximized = await appWindow.isMaximized();
+
+    if (!disposed) {
+      setIsMaximized(maximized);
+    }
+  };
 
   // Made in the body, where the owner is: the throttle drops a pending call when it is disposed.
   const handleResizeThrottle = throttle(handleResize, throttleTimeout);
@@ -53,4 +57,6 @@ export const useMaximizeObserver = (
     disposed = true;
     unlistenResize?.();
   });
+
+  return isMaximized;
 };

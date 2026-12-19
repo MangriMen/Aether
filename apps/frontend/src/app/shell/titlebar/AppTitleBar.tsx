@@ -4,7 +4,7 @@ import { ProgressMenuButton, ProgressPopover } from '@/features/events';
 import {
   UpdateBanner,
   UpdateNotificationStyle,
-  updateNotificationStyle,
+  useUpdateNotificationStyle,
 } from '@/features/update';
 
 import type { TitleBarProps } from './TitleBar';
@@ -15,6 +15,8 @@ import { BaseTitleBar } from './BaseTitleBar';
 export type AppTitleBarProps = TitleBarProps;
 
 export const AppTitleBar: Component<AppTitleBarProps> = (props) => {
+  const [updateNotificationStyle] = useUpdateNotificationStyle();
+
   const isUpdateBannerEnabled = createMemo(
     () => updateNotificationStyle() === UpdateNotificationStyle.Banner,
   );

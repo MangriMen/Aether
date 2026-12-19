@@ -1,9 +1,19 @@
-import { makePersisted } from '@solid-primitives/storage';
-import { createSignal } from 'solid-js';
+import type { Accessor, Setter } from 'solid-js';
 
-const IS_DEVELOPER_MODE_KEY = 'aether:developer-mode';
+import { createContext, useContext } from 'solid-js';
 
-export const [isDeveloperMode, setIsDeveloperMode] = makePersisted(
-  createSignal(false),
-  { name: IS_DEVELOPER_MODE_KEY },
-);
+export const IS_DEVELOPER_MODE_KEY = 'aether:developer-mode';
+
+export type DeveloperModeContextValue = [Accessor<boolean>, Setter<boolean>];
+
+export const DeveloperModeContext = createContext<DeveloperModeContextValue>();
+
+export const useDeveloperMode = () => {
+  const value = useContext(DeveloperModeContext);
+
+  if (!value) {
+    throw new Error('Missing DeveloperModeProvider');
+  }
+
+  return value;
+};

@@ -7,7 +7,7 @@ import IconMdiSquareRounded from '~icons/mdi/square-rounded';
 import IconMdiSquareRoundedOutline from '~icons/mdi/square-rounded-outline';
 import { Show, splitProps } from 'solid-js';
 
-import { isMaximized, toggleMaximize } from '@/platform/window';
+import { toggleMaximize, useIsWindowMaximized } from '@/platform/window';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { cn } from '@/shared/utils';
@@ -21,6 +21,7 @@ const iconClass = 'pointer-events-none fill-current text-sm';
 export const WindowControls: Component<WindowControlsProps> = (props) => {
   const [{ t }] = useTranslation();
   const [local, others] = splitProps(props, ['class']);
+  const isMaximized = useIsWindowMaximized();
 
   const appWindow = getCurrentWebviewWindow();
 
