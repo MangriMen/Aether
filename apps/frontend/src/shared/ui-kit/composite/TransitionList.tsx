@@ -59,6 +59,59 @@ const getTransitionTime = (element: Element): number => {
   );
 };
 
+const exitClasses = (name: string) => [
+  `${name}-exit-active`,
+  `${name}-exit-to`,
+];
+
+const playEnter = (element: HTMLElement, name: string) => {
+  const enterClass = `${name}-enter`;
+
+  element.classList.add(enterClass);
+  // Commit the start state so removing the class runs the transition.
+  element.getBoundingClientRect();
+  element.classList.remove(enterClass);
+};
+
+/** Starts the exit; `finish` runs once. Returns a cleanup that cancels the wait. */
+const playExit = (
+  element: HTMLElement,
+  name: string,
+  finish: () => void,
+): (() => void) => {
+  element.classList.add(...exitClasses(name));
+
+  const time = getTransitionTime(element);
+
+  if (time === 0) {
+    finish();
+    return () => undefined;
+  }
+
+  let done = false;
+
+  const finishOnce = () => {
+    if (!done) {
+      done = true;
+      finish();
+    }
+  };
+
+  const onEnd = (event: Event) => {
+    if (event.target === element) {
+      finishOnce();
+    }
+  };
+
+  element.addEventListener('transitionend', onEnd);
+  const timer = setTimeout(finishOnce, time + EXIT_FALLBACK_MARGIN_MS);
+
+  return () => {
+    element.removeEventListener('transitionend', onEnd);
+    clearTimeout(timer);
+  };
+};
+
 /**
  * Animates items entering and leaving a list: a removed item stays in the DOM
  * until its exit transition ends.
@@ -136,15 +189,9 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
     onMount(() => {
       const element = getElement();
 
-      if (!entry.animateIn || !element) {
-        return;
+      if (entry.animateIn && element) {
+        playEnter(element, props.name);
       }
-
-      const enterClass = `${props.name}-enter`;
-      element.classList.add(enterClass);
-      // Commit the start state so removing the class runs the transition.
-      element.getBoundingClientRect();
-      element.classList.remove(enterClass);
     });
 
     createEffect(
@@ -159,49 +206,16 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
 
           if (!exiting) {
             // The item came back while it was leaving.
-            element.classList.remove(
-              `${props.name}-exit-active`,
-              `${props.name}-exit-to`,
-            );
+            element.classList.remove(...exitClasses(props.name));
             return;
           }
 
-          let done = false;
-
           const finish = () => {
-            if (done) {
-              return;
-            }
-
-            done = true;
             finished.add(entry);
             setFinishedVersion((version) => version + 1);
           };
 
-          element.classList.add(
-            `${props.name}-exit-active`,
-            `${props.name}-exit-to`,
-          );
-
-          const time = getTransitionTime(element);
-
-          if (time === 0) {
-            finish();
-            return;
-          }
-
-          const onEnd = (event: Event) => {
-            if (event.target === element) {
-              finish();
-            }
-          };
-
-          element.addEventListener('transitionend', onEnd);
-          const timer = setTimeout(finish, time + EXIT_FALLBACK_MARGIN_MS);
-          onCleanup(() => {
-            element.removeEventListener('transitionend', onEnd);
-            clearTimeout(timer);
-          });
+          onCleanup(playExit(element, props.name, finish));
         },
         { defer: true },
       ),
