@@ -111,6 +111,9 @@ pub struct StepOutcome {
     /// The step has more to do on a later start: what it needs was not there yet, or a file it
     /// had to delete is still there. It is not marked.
     pub retry: bool,
+    /// With `retry`: the step is tried again on every start and never given up on, because what
+    /// is left is a file that must not stay (the account tokens in plain text).
+    pub retry_always: bool,
 }
 
 impl StepOutcome {
@@ -204,6 +207,7 @@ impl LegacyImport {
             return;
         }
 
+        let mut retry_always = false;
         let (finished, error) = match run().await {
             Ok(outcome) => {
                 if outcome.imported > 0 {
@@ -222,6 +226,7 @@ impl LegacyImport {
                     );
                     self.report.skipped.push((step, item));
                 }
+                retry_always = outcome.retry && outcome.retry_always;
                 (!outcome.retry, None)
             }
             Err(err) => {
@@ -233,6 +238,11 @@ impl LegacyImport {
 
         if finished {
             self.mark(step).await;
+            return;
+        }
+
+        if retry_always {
+            self.unfinished = true;
             return;
         }
 
@@ -359,4 +369,60 @@ fn latest_backup_dir(root: &Path) -> Option<PathBuf> {
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
         .map(|entry| entry.path())
         .max()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::convert::Infallible;
+
+    use super::*;
+
+    async fn marker() -> LegacyMarker {
+        // One connection: every connection to an in-memory database gets its own copy.
+        let pool = sqlx::pool::PoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        crate::core::migrations::run_migrations(&pool)
+            .await
+            .unwrap();
+        LegacyMarker::new(pool)
+    }
+
+    /// One start of the app on which the credentials step has to retry. Returns whether the step
+    /// is marked afterwards.
+    async fn start_with_retrying_step(marker: &LegacyMarker, retry_always: bool) -> bool {
+        let mut import = LegacyImport::new(marker.clone(), "0.11.0");
+        import
+            .run_step(LegacyStep::Credentials, || async move {
+                Ok::<_, Infallible>(StepOutcome {
+                    retry: true,
+                    retry_always,
+                    ..StepOutcome::default()
+                })
+            })
+            .await;
+        import.is_marked(LegacyStep::Credentials).await
+    }
+
+    #[tokio::test]
+    async fn should_give_up_a_retrying_step_when_it_retries_too_many_starts_in_a_row() {
+        let marker = marker().await;
+
+        for _ in 1..MAX_FAILED_RUNS {
+            assert!(!start_with_retrying_step(&marker, false).await);
+        }
+
+        assert!(start_with_retrying_step(&marker, false).await);
+    }
+
+    #[tokio::test]
+    async fn should_never_give_up_a_step_when_it_must_retry_always() {
+        let marker = marker().await;
+
+        for _ in 0..=MAX_FAILED_RUNS * 2 {
+            assert!(!start_with_retrying_step(&marker, true).await);
+        }
+    }
 }
