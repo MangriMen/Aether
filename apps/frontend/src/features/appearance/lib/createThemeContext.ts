@@ -2,7 +2,7 @@ import type { ColorMode, ConfigColorMode } from '@kobalte/core';
 import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
-import { batch, createEffect, on, onCleanup, onMount } from 'solid-js';
+import { createEffect, on, onCleanup, onMount } from 'solid-js';
 import { createStore } from 'solid-js/store';
 
 import { logError } from '@/shared/log';
@@ -73,18 +73,16 @@ export const createThemeContext = (
     on(
       [() => state.rawTheme, () => state.lightTheme, () => state.darkTheme],
       ([rawTheme]) => {
-        batch(() => {
-          const newColorMode = resolveColorMode(rawTheme);
-          const newTheme = resolveTheme(rawTheme);
+        const newColorMode = resolveColorMode(rawTheme);
+        const newTheme = resolveTheme(rawTheme);
 
-          if (newColorMode === undefined) {
-            logError(`Can't resolve color mode ${rawTheme}`);
-            return;
-          }
+        if (newColorMode === undefined) {
+          logError(`Can't resolve color mode ${rawTheme}`);
+          return;
+        }
 
-          setColorMode(newColorMode);
-          setTheme(newTheme);
-        });
+        setColorMode(newColorMode);
+        setTheme(newTheme);
       },
     ),
   );

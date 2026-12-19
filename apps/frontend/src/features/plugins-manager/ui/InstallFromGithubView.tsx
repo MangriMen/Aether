@@ -1,5 +1,4 @@
 import {
-  batch,
   createEffect,
   createMemo,
   createSignal,
@@ -49,10 +48,8 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   // Reset the picked tag together with the URL, so a new URL is never previewed with the old tag.
   const applyUrl = (value: string) => {
-    batch(() => {
-      setPickedTag(null);
-      setDebouncedUrl(value);
-    });
+    setPickedTag(null);
+    setDebouncedUrl(value);
   };
 
   const debounceUrl = debounce(applyUrl, DEBOUNCE_MS);

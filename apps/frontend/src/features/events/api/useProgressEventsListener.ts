@@ -1,4 +1,4 @@
-import { batch, onCleanup, onMount } from 'solid-js';
+import { onCleanup, onMount } from 'solid-js';
 import { produce } from 'solid-js/store';
 
 import { useEventListener, eventsCommands, eventsEvents } from '@/platform/ipc';
@@ -70,7 +70,7 @@ export const useProgressEventsListener = () => {
     flushTimer = undefined;
     const events = pending;
     pending = [];
-    batch(() => events.forEach(addEvent));
+    events.forEach(addEvent);
   };
 
   onCleanup(() => clearTimeout(flushTimer));

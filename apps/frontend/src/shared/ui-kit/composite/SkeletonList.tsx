@@ -1,4 +1,4 @@
-import { createMemo, Index, splitProps, type Component } from 'solid-js';
+import { createMemo, For, splitProps, type Component } from 'solid-js';
 
 import type { SkeletonRootProps } from '../primitives/Skeleton';
 
@@ -11,11 +11,13 @@ export type SkeletonListProps = SkeletonRootProps & {
 export const SkeletonList: Component<SkeletonListProps> = (props) => {
   const [local, others] = splitProps(props, ['itemsCount']);
 
-  const items = createMemo(() => Array.from({ length: local.itemsCount }));
+  const items = createMemo(() =>
+    Array.from({ length: local.itemsCount }, (_, index) => index),
+  );
 
   return (
     <>
-      <Index each={items()}>{(_) => <Skeleton visible {...others} />}</Index>
+      <For each={items()}>{() => <Skeleton visible {...others} />}</For>
     </>
   );
 };

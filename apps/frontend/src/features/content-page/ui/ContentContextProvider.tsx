@@ -1,6 +1,6 @@
 import type { JSX } from 'solid-js';
 
-import { createComputed, splitProps, type Component } from 'solid-js';
+import { createMemo, splitProps, type Component } from 'solid-js';
 import { createStore } from 'solid-js/store';
 
 import type {
@@ -10,6 +10,7 @@ import type {
   ContentFilters,
   ContentFiltersLock,
   ContentItem,
+  InstalledContentIndexStore,
   InstallContentParams,
   ProviderId,
 } from '@/features/content';
@@ -17,7 +18,6 @@ import type { Instance } from '@/features/instance';
 
 import {
   ContentContext,
-  createInstalledContentIndexStore,
   getContentIdFromUpdateInfo,
   isAtomicContentType,
   useInstallContent,
@@ -47,54 +47,26 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     'onFiltersChange',
   ]);
 
-  const [installedContentIndex, setInstalledContentIndex] =
-    createInstalledContentIndexStore();
-
-  const [store, setStore] = createStore<ContentContextValue>({
-    installedContentIndex,
-    installingContentIds: {},
-    get instanceId() {
-      return local.instanceId;
-    },
-    get providerId() {
-      return local.providerId;
-    },
-    get filters() {
-      return local.filters;
-    },
-    get filtersLock() {
-      return local.filtersLock;
-    },
-  });
-
   const instances = useInstances();
 
   const instancesContents = useInstancesContents(() =>
     (instances.data ?? []).map((instance) => instance.id),
   );
 
-  createComputed(() => {
-    const providerId = store.providerId;
+  const installedContentIndex = createMemo<InstalledContentIndexStore>(() => {
+    const newContentMap: InstalledContentIndexStore['content'] = {};
+    const providerId = local.providerId;
 
-    if (!providerId) {
-      return;
+    if (!providerId || !instances.data) {
+      return { content: newContentMap };
     }
-
-    if (!instances.data) {
-      return;
-    }
-
-    const newContentMap: Record<
-      string,
-      Record<string, string | undefined>
-    > = {};
 
     instancesContents.forEach((contents, index) => {
       if (!contents.data) {
         return;
       }
 
-      const instance = instances.data[index];
+      const instance = instances.data?.[index];
 
       if (!instance) {
         return;
@@ -123,7 +95,26 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       }
     });
 
-    setInstalledContentIndex('content', newContentMap);
+    return { content: newContentMap };
+  });
+
+  const [store, setStore] = createStore<ContentContextValue>({
+    get installedContentIndex() {
+      return installedContentIndex();
+    },
+    installingContentIds: {},
+    get instanceId() {
+      return local.instanceId;
+    },
+    get providerId() {
+      return local.providerId;
+    },
+    get filters() {
+      return local.filters;
+    },
+    get filtersLock() {
+      return local.filtersLock;
+    },
   });
 
   const { mutateAsync: installContent } = useInstallContent();
@@ -272,13 +263,13 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
           return false;
         }
 
-        const instances = installedContentIndex.content[contentId_];
+        const installedIn = installedContentIndex().content[contentId_];
 
-        if (!instances) {
+        if (!installedIn) {
           return false;
         }
 
-        return instances[instanceId_] !== undefined;
+        return installedIn[instanceId_] !== undefined;
       };
     },
     createInstalledVersion: (contentId, instanceId) => {
@@ -296,7 +287,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
         }
 
         const version =
-          installedContentIndex.content[contentId_]?.[instanceId_];
+          installedContentIndex().content[contentId_]?.[instanceId_];
 
         return version;
       };
