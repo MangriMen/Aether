@@ -1,9 +1,15 @@
-use crate::features::instance::{Instance, InstanceStorage, infra::SqliteInstanceStorage};
-use std::collections::HashSet;
+use crate::{
+    core::domain::error_chain,
+    features::instance::{Instance, InstanceError, InstanceStorage, infra::SqliteInstanceStorage},
+};
+use std::{collections::HashSet, path::Path};
 
 use tracing::{info, warn};
 
-use super::fs_instance_storage::FsInstanceStorage;
+use super::{
+    fs_instance_storage::FsInstanceStorage,
+    run::{SkippedItem, StepOutcome},
+};
 
 /// Copies the legacy `instance.json` files into SQLite, whichever instances the table holds.
 ///
@@ -15,26 +21,46 @@ use super::fs_instance_storage::FsInstanceStorage;
 ///
 /// An instance the table already holds is not copied over. Its file is set aside only when the
 /// stored copy can be read: a record that cannot is left a file to be recovered from.
+///
+/// A file that cannot be read, or cannot be stored, is reported as skipped.
 pub async fn migrate_instances_to_sqlite(
     fs_storage: &FsInstanceStorage,
     sqlite_storage: &SqliteInstanceStorage,
-) -> crate::Result<()> {
-    let old_instances = match fs_storage.list().await {
-        Ok(instances) if !instances.is_empty() => instances,
-        _ => return Ok(()),
+) -> crate::Result<StepOutcome> {
+    let (old_instances, skipped) = fs_storage
+        .list_for_import()
+        .await
+        .map_err(InstanceError::storage)?;
+    if old_instances.is_empty() && skipped.is_empty() {
+        return Ok(StepOutcome::default());
+    }
+
+    let stored: HashSet<String> = sqlite_storage
+        .stored_ids()
+        .await?
+        .into_iter()
+        .map(|id| id.to_lowercase())
+        .collect();
+    // A file SQLite has the instance of its folder for is one an earlier build left: nothing of
+    // it is lost.
+    let mut outcome = StepOutcome {
+        skipped: skipped
+            .into_iter()
+            .filter(|item| {
+                !instance_folder(&item.path).is_some_and(|folder| stored.contains(&folder))
+            })
+            .collect(),
+        ..StepOutcome::default()
     };
+    if old_instances.is_empty() {
+        return Ok(outcome);
+    }
 
     let readable: HashSet<_> = sqlite_storage
         .list()
         .await?
         .iter()
         .map(|kept| kept.id().clone())
-        .collect();
-    let stored: HashSet<String> = sqlite_storage
-        .stored_ids()
-        .await?
-        .into_iter()
-        .map(|id| id.to_lowercase())
         .collect();
 
     // Files left by a build that kept them: SQLite holds those instances already.
@@ -49,7 +75,7 @@ pub async fn migrate_instances_to_sqlite(
         .filter(|old| !stored.contains(&old.id().as_str().to_lowercase()))
         .collect();
     if to_copy.is_empty() {
-        return Ok(());
+        return Ok(outcome);
     }
 
     info!(
@@ -64,17 +90,28 @@ pub async fn migrate_instances_to_sqlite(
 
     // An instance that could not be stored keeps its file, so it can be recovered by hand.
     for (instance, e) in &failed {
-        warn!("Skipped instance {}: {}", instance.id(), e);
+        outcome.skipped.push(SkippedItem::new(
+            fs_storage.file_path(instance.id()),
+            error_chain(e),
+        ));
     }
-    let saved = to_copy
+    let saved: Vec<_> = to_copy
         .iter()
         .filter(|old| !failed.iter().any(|(bad, _)| bad.id() == old.id()))
         .collect();
+    outcome.imported = saved.len();
     mark_migrated(fs_storage, saved).await;
 
     info!("Migration of instances to SQLite completed successfully.");
 
-    Ok(())
+    Ok(outcome)
+}
+
+/// The folder of `<instances>/<folder>/.metadata/instance.json`, lowercased as the stored ids are
+/// compared.
+fn instance_folder(instance_file: &Path) -> Option<String> {
+    let folder = instance_file.parent()?.parent()?.file_name()?;
+    Some(folder.to_string_lossy().to_lowercase())
 }
 
 async fn mark_migrated(fs_storage: &FsInstanceStorage, instances: Vec<&Instance>) {

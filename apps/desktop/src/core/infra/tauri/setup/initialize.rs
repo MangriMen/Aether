@@ -18,7 +18,7 @@ use crate::core::{
 use crate::features::settings::{AppSettings, AppSettingsStorage};
 
 use super::{
-    listeners::setup_listeners, migrations::run_migrations, sqlite::create_pool,
+    legacy_import, listeners::setup_listeners, migrations::run_migrations, sqlite::create_pool,
     state::create_location_info, state::register_state, watchdog::run_window_is_visible_watch_dog,
 };
 
@@ -46,7 +46,7 @@ pub fn initialize_app<R: tauri::Runtime>(app: &mut App<R>) {
                 ))
             });
 
-        if let Err(error) = run_migrations(app_handle.clone(), pool.clone()).await {
+        if let Err(error) = run_migrations(pool.clone()).await {
             exit_with_error(&migration_error_message(&error));
         }
 
@@ -75,6 +75,10 @@ fn post_initialize<R: tauri::Runtime>(
     let core_event_emitter: SharedEventEmitter = event_emitter.clone();
 
     tauri::async_runtime::spawn(async move {
+        // Off the main thread, which runs the event loop the dialogs need, and before the
+        // container, which reads what the import writes.
+        legacy_import::run_and_report(location_info.config_dir(), &pool).await;
+
         let container = build_container(location_info, core_event_emitter, pool)
             .await
             .unwrap_or_else(|err| exit_with_error(&format!("Failed to initialize Aether: {err}")));

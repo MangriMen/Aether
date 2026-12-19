@@ -16,8 +16,6 @@ use crate::{
     shared::IdempotencyManager,
 };
 
-use super::legacy_import::{FsAppSettingsStorage, migrate_app_settings_to_sqlite};
-
 pub fn register_state<R: tauri::Runtime>(
     app_handle: &AppHandle<R>,
     location_info: Arc<LocationInfo>,
@@ -49,26 +47,6 @@ pub fn register_state<R: tauri::Runtime>(
     app_handle.manage(prevent_exit_state);
     app_handle.manage(CloseConfirmationState::default());
     app_handle.manage(idempotency_manager);
-}
-
-pub async fn migrate<R: tauri::Runtime>(
-    app_handle: AppHandle<R>,
-    pool: SqlitePool,
-) -> crate::Result<()> {
-    let app_settings_path = get_settings_path(&app_handle);
-
-    migrate_app_settings_to_sqlite(
-        &FsAppSettingsStorage::new(app_settings_path),
-        &SqliteAppSettingsStorage::new(pool.clone()),
-        "migrated",
-    )
-    .await?;
-
-    Ok(())
-}
-
-fn get_settings_path<R: tauri::Runtime>(app_handle: &AppHandle<R>) -> std::path::PathBuf {
-    launcher_dir(app_handle).join("aether_settings.json")
 }
 
 pub fn create_location_info<R: tauri::Runtime>(app_handle: &AppHandle<R>) -> LocationInfo {

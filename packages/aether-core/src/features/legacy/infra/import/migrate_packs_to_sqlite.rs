@@ -124,7 +124,10 @@ pub async fn migrate_packs_to_sqlite(
 /// The stored instance whose folder `folder` is: the same name, or, where the file system takes
 /// no notice of case, the same [`folder_key`]. Elsewhere a folder spelled otherwise is another
 /// folder, and its records would describe files the instance does not have.
-fn owner_of<'a>(folder: &InstanceId, stored: &'a [InstanceId]) -> Option<&'a InstanceId> {
+pub(super) fn owner_of<'a>(
+    folder: &InstanceId,
+    stored: &'a [InstanceId],
+) -> Option<&'a InstanceId> {
     if let Some(exact) = stored.iter().find(|id| *id == folder) {
         return Some(exact);
     }

@@ -1,33 +1,35 @@
 use tracing::info;
 
-use crate::features::settings::{SettingsStorage, infra::SqliteSettingsStorage};
-
-use super::{
-    archive::{archive_legacy_file, quarantine_unreadable_legacy_file},
-    fs_settings_storage::FsSettingsStorage,
+use crate::{
+    core::domain::error_chain,
+    features::settings::{SettingsStorage, infra::SqliteSettingsStorage},
 };
 
+use super::{
+    fs_settings_storage::FsSettingsStorage,
+    run::{SkippedItem, StepOutcome},
+};
+
+/// Copies the legacy `settings.json` into SQLite unless SQLite has the settings row. The file
+/// stays: it is removed once the whole import is done.
 pub async fn migrate_settings_to_sqlite(
     fs_storage: &FsSettingsStorage,
     sqlite_storage: &SqliteSettingsStorage,
-    migrated_dir_name: &str,
-) -> crate::Result<()> {
+) -> crate::Result<StepOutcome> {
     let old_path = fs_storage.get_file_path();
 
     // No need to migrate
-    if !old_path.exists() {
-        return Ok(());
-    }
-
-    if sqlite_storage.exists().await {
-        return Ok(());
+    if !old_path.exists() || sqlite_storage.exists().await {
+        return Ok(StepOutcome::default());
     }
 
     let old_settings = match fs_storage.get().await {
         Ok(value) => value,
         Err(err) => {
-            quarantine_unreadable_legacy_file(&old_path, migrated_dir_name, "settings").await;
-            return Err(err.into());
+            return Ok(StepOutcome::skipped(SkippedItem::new(
+                old_path,
+                error_chain(&err),
+            )));
         }
     };
 
@@ -35,9 +37,7 @@ pub async fn migrate_settings_to_sqlite(
 
     sqlite_storage.upsert(old_settings).await?;
 
-    archive_legacy_file(&old_path, migrated_dir_name, "settings").await;
-
-    Ok(())
+    Ok(StepOutcome::imported(1))
 }
 
 #[cfg(test)]
@@ -76,16 +76,17 @@ mod tests {
         let fs = legacy_storage(&temp, 7).await;
         let sqlite = sqlite_storage().await;
 
-        migrate_settings_to_sqlite(&fs, &sqlite, "migrated")
-            .await
-            .unwrap();
+        migrate_settings_to_sqlite(&fs, &sqlite).await.unwrap();
 
         assert!(sqlite.exists().await);
         assert_eq!(
             sqlite.get().await.unwrap().max_concurrent_downloads().get(),
             7
         );
-        assert!(!fs.get_file_path().exists());
+        assert!(
+            fs.get_file_path().exists(),
+            "removed when the import is done"
+        );
     }
 
     #[tokio::test]
@@ -97,9 +98,7 @@ mod tests {
         stored.set_max_concurrent_downloads(MaxConcurrentDownloads::new(3).unwrap());
         sqlite.upsert(stored).await.unwrap();
 
-        migrate_settings_to_sqlite(&fs, &sqlite, "migrated")
-            .await
-            .unwrap();
+        migrate_settings_to_sqlite(&fs, &sqlite).await.unwrap();
 
         assert_eq!(
             sqlite.get().await.unwrap().max_concurrent_downloads().get(),

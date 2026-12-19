@@ -4,6 +4,7 @@ use async_trait::async_trait;
 use tracing::warn;
 
 use crate::{
+    core::domain::error_chain,
     features::{
         instance::{
             Instance, InstanceChange, InstanceError, InstanceId, InstanceStorage,
@@ -11,8 +12,13 @@ use crate::{
         },
         settings::LocationInfo,
     },
-    shared::io::infra::{read_json_async, remove_dir_all, rename, write_json_async},
+    shared::io::{
+        IoError,
+        infra::{read_json_async, remove_dir_all, rename, write_json_async},
+    },
 };
+
+use super::run::SkippedItem;
 
 pub struct FsInstanceStorage {
     location_info: Arc<LocationInfo>,
@@ -36,6 +42,11 @@ impl FsInstanceStorage {
         Ok(())
     }
 
+    /// The `instance.json` of `id`.
+    pub fn file_path(&self, id: &InstanceId) -> std::path::PathBuf {
+        self.location_info.instance_metadata_file(id)
+    }
+
     /// Sets the legacy `instance.json` aside as `instance.json.migrated`, so that it is read once
     /// and a later start does not bring the instance back from it.
     pub async fn mark_migrated(&self, id: &InstanceId) -> Result<(), InstanceError> {
@@ -48,68 +59,72 @@ impl FsInstanceStorage {
         rename(&path, renamed).await.map_err(InstanceError::storage)
     }
 
+    /// Reads an instance file as 0.8 (V1) or a later build (V2) wrote it, without writing it
+    /// back: the import leaves the legacy files as they are.
     async fn load_instance_internal(&self, path: &Path) -> Result<Instance, InstanceError> {
         match read_json_async::<InstanceV2>(path).await {
             Ok(instance) => Instance::try_from(instance),
             Err(original_err) => match read_json_async::<InstanceV1>(path).await {
-                Ok(v1) => {
-                    warn!("Migrating instance from V1 at {:?}", path);
-                    let migrated = Instance::try_from(v1)?;
-                    let v2 = InstanceV2::from(&migrated);
-
-                    if let Err(e) = write_json_async(path, &v2).await {
-                        warn!("Failed to save migrated instance: {:?}", e);
-                    }
-
-                    Ok(migrated)
-                }
+                Ok(v1) => Instance::try_from(v1),
                 Err(_) => Err(InstanceError::storage(original_err)),
             },
         }
+    }
+
+    /// The instances of the folders that have an `instance.json`, and the files that could not
+    /// be taken, with why. A folder without the file (set aside by an earlier import) is not one.
+    pub async fn list_for_import(&self) -> Result<(Vec<Instance>, Vec<SkippedItem>), IoError> {
+        let instances_dir = self.location_info.instances_dir();
+        let entries = match std::fs::read_dir(&instances_dir) {
+            Ok(entries) => entries,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Default::default()),
+            Err(err) => return Err(IoError::with_path(err, &instances_dir)),
+        };
+
+        let mut instances = Vec::new();
+        let mut skipped = Vec::new();
+        for entry in entries.flatten() {
+            let instance_json_path = self
+                .location_info
+                .instance_metadata_file_with_instance_dir(&entry.path());
+            if !instance_json_path.is_file() {
+                continue;
+            }
+
+            match self.load_instance_internal(&instance_json_path).await {
+                // The id is the folder: a file that names another instance is a copy of it, and
+                // taking it in would bring back (or overwrite) that one.
+                Ok(instance) if instance.id().as_str() != entry.file_name() => {
+                    skipped.push(SkippedItem::new(
+                        instance_json_path,
+                        format!(
+                            "the file names instance {} but is in another folder",
+                            instance.id()
+                        ),
+                    ));
+                }
+                Ok(instance) => instances.push(instance),
+                Err(err) => {
+                    skipped.push(SkippedItem::new(instance_json_path, error_chain(&err)));
+                }
+            }
+        }
+
+        Ok((instances, skipped))
     }
 }
 
 #[async_trait]
 impl InstanceStorage for FsInstanceStorage {
     async fn list(&self) -> Result<Vec<Instance>, InstanceError> {
-        let instances_dir = self.location_info.instances_dir();
-
-        if !instances_dir.exists() {
-            return Ok(Vec::default());
+        let (instances, skipped) = self
+            .list_for_import()
+            .await
+            .map_err(InstanceError::storage)?;
+        for item in skipped {
+            warn!(path = %item.path.display(), "Skipped a legacy instance: {}", item.reason);
         }
-
-        let Ok(entries) = instances_dir.read_dir() else {
-            return Ok(Vec::default());
-        };
-
-        let mut instances = Vec::new();
-
-        for entry in entries.flatten() {
-            let instance_json_path = self
-                .location_info
-                .instance_metadata_file_with_instance_dir(&entry.path());
-
-            match self.load_instance_internal(&instance_json_path).await {
-                // The id is the folder: a file that names another instance is a copy of it, and
-                // taking it in would bring back (or overwrite) that one.
-                Ok(instance) if instance.id().as_str() != entry.file_name() => {
-                    warn!(
-                        "Skipped the file of instance {} found in folder {:?}",
-                        instance.id(),
-                        entry.file_name()
-                    );
-                }
-                Ok(instance) => instances.push(instance),
-                Err(err) => {
-                    warn!(
-                        "Failed to read instance at {:?}: {:?}",
-                        instance_json_path, err
-                    );
-                }
-            }
-        }
-
-        return Ok(instances);
+        Ok(instances)
     }
 
     async fn get(&self, id: &InstanceId) -> Result<Instance, InstanceError> {

@@ -6,12 +6,12 @@ use uuid::Uuid;
 use crate::{
     features::auth::{AuthApplicationError, AuthDomainError, Credential, CredentialsStorage},
     shared::{
-        io::domain::IoError,
+        io::{domain::IoError, infra::read_json_async},
         json_store::{domain::UpdateAction, infra::JsonEntityStore},
     },
 };
 
-use super::credentials::CredentialV1;
+use super::credentials::{CredentialV0, CredentialV1};
 
 pub struct FsCredentialsStorage {
     store: JsonEntityStore<CredentialV1>,
@@ -32,8 +32,12 @@ impl FsCredentialsStorage {
     }
 
     /// Reads the legacy file keeping the IO error, so a migration can tell an unparsable file
-    /// from a transient read failure (`list` flattens the error into a string).
+    /// from a transient read failure (`list` flattens the error into a string). The file is read
+    /// as 0.8 wrote it first, then as a later build did.
     pub async fn read_legacy(&self) -> Result<Vec<Credential>, IoError> {
+        if let Ok(v0) = read_json_async::<Vec<CredentialV0>>(&self.path).await {
+            return Ok(v0.into_iter().map(Into::into).collect());
+        }
         Ok(self
             .store
             .read_all()

@@ -1,0 +1,26 @@
+{
+  "id": "alpha",
+  "name": "Alpha",
+  "iconPath": null,
+  "installStage": "installed",
+  "gameVersion": "1.20.1",
+  "loader": "fabric",
+  "loaderVersion": "0.16.5",
+  "javaPath": null,
+  "launchArgs": null,
+  "envVars": null,
+  "memory": null,
+  "forceFullscreen": null,
+  "gameResolution": null,
+  "created": "2025-03-01T10:00:00Z",
+  "modified": "2025-03-02T10:00:00Z",
+  "lastPlayed": null,
+  "timePlayed": 0,
+  "recentTimePlayed": 0,
+  "hooks": {
+    "preLaunch": null,
+    "wrapper": null,
+    "postExit": null
+  },
+  "packInfo": null
+}

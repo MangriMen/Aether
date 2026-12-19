@@ -32,6 +32,44 @@ impl std::fmt::Debug for CredentialV1 {
     }
 }
 
+/// A credential as 0.8 wrote it to `credentials.json`: camelCase fields, `active`, the account
+/// type in snake case. Read-only, frozen; no `Debug`, as it holds tokens.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CredentialV0 {
+    id: Uuid,
+    username: UsernameV1,
+    account_type: AccountTypeV0,
+    active: bool,
+    access_token: String,
+    refresh_token: String,
+    expires: DateTime<Utc>,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum AccountTypeV0 {
+    Offline,
+    Microsoft,
+}
+
+impl From<CredentialV0> for Credential {
+    fn from(value: CredentialV0) -> Self {
+        Self::new(
+            value.id,
+            value.username.into(),
+            match value.account_type {
+                AccountTypeV0::Offline => AccountType::Offline,
+                AccountTypeV0::Microsoft => AccountType::Microsoft,
+            },
+            value.active,
+            value.access_token,
+            value.refresh_token,
+            value.expires,
+        )
+    }
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum AccountTypeV1 {
     Offline,

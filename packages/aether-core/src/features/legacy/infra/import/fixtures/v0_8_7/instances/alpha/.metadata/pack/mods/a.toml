@@ -1,0 +1,8 @@
+file-name = "a.jar"
+name = "A 1.0.0"
+hash = "f92e777f4341930bad9b2422283c4680d00dbc06"
+update-provider = "modrinth"
+
+[update.modrinth]
+project_id = "AABBCCDD"
+version = "EEFFGGHH"
