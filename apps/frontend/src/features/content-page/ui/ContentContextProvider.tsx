@@ -117,6 +117,15 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     },
   });
 
+  const setInstalling = (contentId: string, installing: boolean) => {
+    setStore(
+      'installingContentIds',
+      produce((ids) => {
+        ids[contentId] = installing;
+      }),
+    );
+  };
+
   const { mutateAsync: installContent } = useInstallContent();
 
   const handleInstallAtomicContent = async (
@@ -166,24 +175,14 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    setStore(
-      'installingContentIds',
-      produce((ids) => {
-        ids[contentId] = true;
-      }),
-    );
+    setInstalling(contentId, true);
 
     try {
       await installContent(payload);
     } catch {
       /* empty */
     } finally {
-      setStore(
-        'installingContentIds',
-        produce((ids) => {
-          ids[contentId] = false;
-        }),
-      );
+      setInstalling(contentId, false);
     }
   };
 
@@ -212,24 +211,14 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    setStore(
-      'installingContentIds',
-      produce((ids) => {
-        ids[contentId] = true;
-      }),
-    );
+    setInstalling(contentId, true);
 
     try {
       await installContent(payload);
     } catch {
       // empty
     } finally {
-      setStore(
-        'installingContentIds',
-        produce((ids) => {
-          ids[contentId] = false;
-        }),
-      );
+      setInstalling(contentId, false);
     }
   };
 

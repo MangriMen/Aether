@@ -155,74 +155,49 @@ const createContext = (themeStateKey: Accessor<string>) => {
   );
 
   // Before anything reads the state: an entry stored by an older version lacks the new keys.
-  const update = (change: (draft: ThemeContextValue) => void) => {
-    setState(produce(change));
+  setState(
+    produce((draft) => {
+      Object.assign(draft, migrateThemeContext(state));
+    }),
+  );
+
+  const set = <K extends keyof ThemeContextValue>(
+    key: K,
+    value: ThemeContextValue[K],
+  ) => {
+    setState(
+      produce((draft) => {
+        draft[key] = value;
+      }),
+    );
   };
 
-  update((draft) => {
-    Object.assign(draft, migrateThemeContext(state));
-  });
+  const setRawTheme = (theme: ThemeConfig) => set('rawTheme', theme);
 
-  const setRawTheme = (theme: ThemeConfig) => {
-    update((draft) => {
-      draft.rawTheme = theme;
-    });
-  };
+  const setTheme = (theme: Theme) => set('theme', theme);
 
-  const setTheme = (theme: Theme) => {
-    update((draft) => {
-      draft.theme = theme;
-    });
-  };
+  const setThemeByColorMode = (colorMode: ColorMode, theme: Theme) =>
+    set(COLOR_MODE_TO_THEME_KEY[colorMode], theme);
 
-  const setThemeByColorMode = (colorMode: ColorMode, theme: Theme) => {
-    update((draft) => {
-      draft[COLOR_MODE_TO_THEME_KEY[colorMode]] = theme;
-    });
-  };
+  const setIsActualTransparent = (isActualTransparent: boolean) =>
+    set('isActualTransparent', isActualTransparent);
 
-  const setIsActualTransparent = (isActualTransparent: boolean) => {
-    update((draft) => {
-      draft.isActualTransparent = isActualTransparent;
-    });
-  };
+  const setTransparencyEnabled = (isEnabled: boolean) =>
+    set('transparencyEnabled', isEnabled);
 
-  const setTransparencyEnabled = (isEnabled: boolean) => {
-    update((draft) => {
-      draft.transparencyEnabled = isEnabled;
-    });
-  };
+  const setTransparency = (transparency: number) =>
+    set('transparency', Math.max(Math.min(transparency, 1), 0));
 
-  const setTransparency = (transparency: number) => {
-    const clampedTransparency = Math.max(Math.min(transparency, 1), 0);
-    update((draft) => {
-      draft.transparency = clampedTransparency;
-    });
-  };
+  const setDisableAnimations = (disableAnimations: boolean) =>
+    set('disableAnimations', disableAnimations);
 
-  const setDisableAnimations = (disableAnimations: boolean) => {
-    update((draft) => {
-      draft.disableAnimations = disableAnimations;
-    });
-  };
+  const setPrefersReducedMotion = (prefersReducedMotion: boolean) =>
+    set('prefersReducedMotion', prefersReducedMotion);
 
-  const setPrefersReducedMotion = (prefersReducedMotion: boolean) => {
-    update((draft) => {
-      draft.prefersReducedMotion = prefersReducedMotion;
-    });
-  };
+  const setUiFont = (uiFont: UiFont) => set('uiFont', uiFont);
 
-  const setUiFont = (uiFont: UiFont) => {
-    update((draft) => {
-      draft.uiFont = uiFont;
-    });
-  };
-
-  const setCustomFontFamily = (customFontFamily: string) => {
-    update((draft) => {
-      draft.customFontFamily = customFontFamily;
-    });
-  };
+  const setCustomFontFamily = (customFontFamily: string) =>
+    set('customFontFamily', customFontFamily);
 
   return {
     state,
