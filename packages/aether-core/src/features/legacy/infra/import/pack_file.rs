@@ -20,6 +20,8 @@ use crate::shared::{
 #[derive(Serialize, Deserialize, Debug, Clone, Default)]
 #[serde(rename_all = "kebab-case")]
 pub(super) struct PackV2 {
+    /// An index without the list lists nothing, like an empty one.
+    #[serde(default)]
     pub files: Vec<PackEntryV2>,
 }
 

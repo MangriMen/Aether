@@ -11,10 +11,13 @@ use crate::{
         settings::LocationInfo,
     },
     shared::{
-        hash::{FileHash, InvalidFileHash, infra::sha1_hash_async},
-        io::infra::{
-            ensure_read_toml_async, read_async, read_toml_async, remove_dir_all, remove_file,
-            rename, write_toml_async,
+        hash::{FileHash, InvalidFileHash},
+        io::{
+            IoError,
+            infra::{
+                ensure_read_toml_async, read_async, read_toml_async, remove_dir_all, remove_file,
+                rename, write_toml_async,
+            },
         },
     },
 };
@@ -24,8 +27,94 @@ use crate::features::instance::infra::{
     stored_content_path::parse_stored_content_path, stored_hash::parse_stored_hash,
 };
 
+const PACK_INDEX_FILE_NAME: &str = "content.toml";
+const SET_ASIDE_PACK_DIR_NAME: &str = "pack.migrated";
+
 pub struct FsPackStorage {
     location_info: Arc<LocationInfo>,
+}
+
+/// The directory a legacy pack is read from for the import.
+pub struct LegacyPackDir {
+    dir: PathBuf,
+    /// `pack/` itself, as opposed to `pack.migrated/`, where a build since 0.10.5 set it aside
+    /// without importing it.
+    pub in_place: bool,
+}
+
+impl LegacyPackDir {
+    pub fn index(&self) -> PathBuf {
+        self.dir.join(PACK_INDEX_FILE_NAME)
+    }
+
+    /// The record of `content_path`: the path with its extension replaced by `.toml`, built from
+    /// the normalized segments, so an entry written with `\` finds its record on any system.
+    pub fn record(&self, content_path: &ContentPath) -> PathBuf {
+        self.dir
+            .join(content_path.to_path_buf())
+            .with_extension("toml")
+    }
+
+    /// The entries as written: a 0.8 build on Windows wrote them with `\`. A missing index lists
+    /// nothing.
+    pub async fn read_entries(&self) -> Result<Vec<String>, IoError> {
+        let index = self.index();
+        if !index.is_file() {
+            return Ok(Vec::new());
+        }
+        let pack: PackV2 = read_toml_async(&index).await?;
+        Ok(pack.files.into_iter().map(|entry| entry.file).collect())
+    }
+
+    /// Reads the record of `content_path` (at [`Self::record`]) without writing it back: the
+    /// import leaves the legacy files as they are.
+    pub async fn read_record(
+        &self,
+        content_path: &ContentPath,
+    ) -> Result<LegacyPackRecord, IoError> {
+        let bytes = read_async(self.record(content_path)).await?;
+        let text = std::str::from_utf8(&bytes)
+            .map_err(|e| IoError::DeserializationError(e.to_string()))?;
+        let parse_error = |e: toml::de::Error| IoError::DeserializationError(e.to_string());
+
+        let table: toml::Table = toml::from_str(text).map_err(parse_error)?;
+        // `PackFileV2` ignores the `update-provider` of a 0.8 record, so without an `update`
+        // table for its parse to fail on, the record would lose its provider link.
+        if table.contains_key("update-provider") && !table.contains_key("update-provider-id") {
+            return toml::from_str(text)
+                .map(LegacyPackRecord::V1)
+                .map_err(parse_error);
+        }
+        match toml::from_str(text) {
+            Ok(v2) => Ok(LegacyPackRecord::V2(v2)),
+            Err(_) => toml::from_str(text)
+                .map(LegacyPackRecord::V1)
+                .map_err(parse_error),
+        }
+    }
+}
+
+/// A legacy record as written: 0.8 wrote `PackFileV1`; a later build may have rewritten it as
+/// `PackFileV2` when it read it.
+pub enum LegacyPackRecord {
+    V1(PackFileV1),
+    V2(PackFileV2),
+}
+
+impl LegacyPackRecord {
+    pub fn stored_hash(&self) -> &str {
+        match self {
+            Self::V1(record) => &record.hash,
+            Self::V2(record) => &record.hash,
+        }
+    }
+
+    pub fn into_pack_file(self, hash: FileHash) -> PackFile {
+        match self {
+            Self::V1(record) => record.into_pack_file(hash),
+            Self::V2(record) => record.into_pack_file(hash),
+        }
+    }
 }
 
 impl FsPackStorage {
@@ -33,46 +122,99 @@ impl FsPackStorage {
         Self { location_info }
     }
 
-    /// Whether a legacy pack file is there. `get_pack` would create an empty one.
-    pub fn has_legacy_pack(&self, instance_id: &InstanceId) -> bool {
-        self.get_pack_path(instance_id).exists()
+    /// The folders under `instances/` whose names are instance ids, whether or not they still
+    /// have an `instance.json`: the import of that file sets it aside.
+    pub async fn instance_folders(&self) -> Result<Vec<InstanceId>, IoError> {
+        let dir = self.location_info.instances_dir();
+        let mut entries = match tokio::fs::read_dir(&dir).await {
+            Ok(entries) => entries,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(err) => return Err(IoError::with_path(err, &dir)),
+        };
+        let mut folders = Vec::new();
+        while let Some(entry) = entries
+            .next_entry()
+            .await
+            .map_err(|err| IoError::with_path(err, &dir))?
+        {
+            // A name that is not a valid id names no instance.
+            if let Some(id) = entry
+                .file_name()
+                .to_str()
+                .and_then(|name| InstanceId::try_from(name).ok())
+            {
+                folders.push(id);
+            }
+        }
+        folders.sort();
+        Ok(folders)
     }
 
-    /// Sets the legacy pack directory aside as `pack.migrated`, so that it is read once and a
-    /// later start does not bring the pack back from it.
-    pub async fn mark_migrated(&self, instance_id: &InstanceId) -> Result<(), InstanceError> {
-        let dir = self.location_info.instance_pack_dir(instance_id);
+    /// The legacy pack of an instance folder: `pack/`, or `pack.migrated/` when there is no
+    /// `pack/`.
+    pub fn find_legacy_pack(&self, folder: &InstanceId) -> Option<LegacyPackDir> {
+        let dir = self.location_info.instance_pack_dir(folder);
+        if dir.is_dir() {
+            return Some(LegacyPackDir {
+                dir,
+                in_place: true,
+            });
+        }
+        let set_aside = dir.with_file_name(SET_ASIDE_PACK_DIR_NAME);
+        set_aside.is_dir().then_some(LegacyPackDir {
+            dir: set_aside,
+            in_place: false,
+        })
+    }
+
+    /// The content file of a legacy entry on disk: the path itself, else its disabled copy.
+    pub async fn find_content_file(
+        &self,
+        folder: &InstanceId,
+        content_path: &ContentPath,
+    ) -> Option<PathBuf> {
+        let enabled = self
+            .location_info
+            .instance_dir(folder)
+            .join(content_path.to_path_buf());
+        let mut disabled = enabled.clone().into_os_string();
+        disabled.push(DISABLED_SUFFIX);
+
+        for path in [enabled, PathBuf::from(disabled)] {
+            if tokio::fs::metadata(&path)
+                .await
+                .is_ok_and(|meta| meta.is_file())
+            {
+                return Some(path);
+            }
+        }
+        None
+    }
+
+    /// Sets the legacy pack directory aside as `pack.migrated`. An existing `pack.migrated` is
+    /// never replaced: a build since 0.10.5 set it aside without importing it, so it may hold
+    /// records found nowhere else. `pack/` then stays where it is.
+    pub async fn mark_migrated(&self, folder: &InstanceId) -> Result<(), InstanceError> {
+        let dir = self.location_info.instance_pack_dir(folder);
+        let target = dir.with_file_name(SET_ASIDE_PACK_DIR_NAME);
         if !dir.exists() {
             return Ok(());
         }
-        let target = dir.with_file_name("pack.migrated");
         if target.exists() {
-            remove_dir_all(&target)
-                .await
-                .map_err(InstanceError::storage)?;
+            tracing::debug!(
+                "Kept the legacy pack of {folder} in place: {} is already there",
+                target.display()
+            );
+            return Ok(());
         }
         rename(&dir, &target).await.map_err(InstanceError::storage)
     }
 
-    /// Reads a legacy record for migration: one with an invalid hash keeps its other fields (the
-    /// provider link, update info, owner) and gets the sha1 of the file on disk, if it is there.
-    pub async fn get_legacy_pack_file(
-        &self,
-        instance_id: &InstanceId,
-        content_path: &ContentPath,
-    ) -> Result<PackFile, InstanceError> {
-        self.read_pack_file(instance_id, content_path, true)
-            .await?
-            .map_err(InstanceError::storage)
-    }
-
-    /// The record, or why its hash is not one. With `rehash`, an invalid hash is replaced by the
-    /// sha1 of the file on disk.
+    /// The record, or why its hash is not one.
     async fn read_pack_file(
         &self,
         instance_id: &InstanceId,
         content_path: &ContentPath,
-        rehash: bool,
     ) -> Result<Result<PackFile, InvalidFileHash>, InstanceError> {
         let path = self.get_pack_file_path(instance_id, content_path);
 
@@ -88,10 +230,6 @@ impl FsPackStorage {
 
         let hash = match parse_stored_hash(&file_name, &stored_hash) {
             Ok(hash) => hash,
-            Err(err) if rehash => match self.sha1_on_disk(instance_id, content_path).await {
-                Some(hash) => hash,
-                None => return Ok(Err(err)),
-            },
             Err(err) => return Ok(Err(err)),
         };
 
@@ -107,35 +245,6 @@ impl FsPackStorage {
             .update_pack_file(instance_id, content_path, &migrated)
             .await;
         Ok(Ok(migrated))
-    }
-
-    async fn sha1_on_disk(
-        &self,
-        instance_id: &InstanceId,
-        content_path: &ContentPath,
-    ) -> Option<FileHash> {
-        let enabled = self
-            .location_info
-            .instance_dir(instance_id)
-            .join(content_path.to_path_buf());
-        let mut disabled = enabled.clone().into_os_string();
-        disabled.push(DISABLED_SUFFIX);
-
-        for path in [enabled, PathBuf::from(disabled)] {
-            let Ok(content) = read_async(&path).await else {
-                continue;
-            };
-            match sha1_hash_async(content).await {
-                Ok(hash) => {
-                    tracing::warn!(
-                        "Rehashed \"{content_path}\" of \"{instance_id}\": its stored hash is invalid"
-                    );
-                    return Some(hash);
-                }
-                Err(err) => tracing::warn!("Failed to hash \"{content_path}\": {err}"),
-            }
-        }
-        None
     }
 
     fn get_pack_path(&self, instance_id: &InstanceId) -> PathBuf {
@@ -195,7 +304,7 @@ impl PackStorage for FsPackStorage {
         instance_id: &InstanceId,
         content_path: &ContentPath,
     ) -> Result<PackFile, InstanceError> {
-        self.read_pack_file(instance_id, content_path, false)
+        self.read_pack_file(instance_id, content_path)
             .await?
             .map_err(InstanceError::storage)
     }
@@ -233,10 +342,7 @@ impl PackStorage for FsPackStorage {
         instance_id: &InstanceId,
         content_path: &ContentPath,
     ) -> Result<Option<PackFile>, InstanceError> {
-        Ok(self
-            .read_pack_file(instance_id, content_path, false)
-            .await?
-            .ok())
+        Ok(self.read_pack_file(instance_id, content_path).await?.ok())
     }
 
     async fn get_pack_files(
@@ -247,7 +353,7 @@ impl PackStorage for FsPackStorage {
 
         for entry in self.get_pack(instance_id).await?.files {
             // A record with an invalid hash is left out, like a file nothing recorded.
-            if let Ok(pack_file) = self.read_pack_file(instance_id, &entry.file, false).await? {
+            if let Ok(pack_file) = self.read_pack_file(instance_id, &entry.file).await? {
                 files.insert(entry.file, pack_file);
             }
         }

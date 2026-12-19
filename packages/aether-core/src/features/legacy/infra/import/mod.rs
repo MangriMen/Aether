@@ -27,5 +27,7 @@ pub use migrate_default_instance_settings_to_sqlite::migrate_default_instance_se
 pub use migrate_instances_to_sqlite::migrate_instances_to_sqlite;
 pub use migrate_java_to_sqlite::migrate_java_to_sqlite;
 pub use migrate_minecraft_metadata_to_sqlite::migrate_minecraft_metadata_to_sqlite;
-pub use migrate_packs_to_sqlite::migrate_packs_to_sqlite;
+pub use migrate_packs_to_sqlite::{
+    LegacyPacksOutcome, PackSkipReason, SkippedPackEntry, migrate_packs_to_sqlite,
+};
 pub use migrate_settings_to_sqlite::migrate_settings_to_sqlite;

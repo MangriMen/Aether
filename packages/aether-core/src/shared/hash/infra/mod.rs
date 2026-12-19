@@ -21,15 +21,6 @@ where
         .map_err(task_failed)
 }
 
-/// The sha1 of `input` as a validated hash.
-pub(crate) async fn sha1_hash_async<T>(input: T) -> std::io::Result<FileHash>
-where
-    T: AsRef<[u8]> + Send + 'static,
-{
-    let hex = sha1_async(input).await?;
-    FileHash::new(HashAlgorithm::Sha1, hex).map_err(std::io::Error::other)
-}
-
 /// The sha1 of the file at `path` as a validated hash, read in chunks rather than all at once.
 pub(crate) async fn sha1_file_hash_async(path: impl AsRef<Path>) -> std::io::Result<FileHash> {
     let hex = hash_file_hex_async(HashAlgorithm::Sha1, path).await?;

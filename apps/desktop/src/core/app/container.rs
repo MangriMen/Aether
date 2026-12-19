@@ -181,14 +181,17 @@ pub async fn build_container(
         .await,
     );
 
+    // After the instances: a pack is imported only for an instance that has a row. What is
+    // skipped is logged where it is found, and its legacy files stay.
     log_legacy_failure(
         "packs",
         legacy_import::migrate_packs_to_sqlite(
-            &legacy_import::FsInstanceStorage::new(location_info.clone()),
+            &SqliteInstanceStorage::new(pool.clone()),
             &legacy_import::FsPackStorage::new(location_info.clone()),
             &SqlitePackStorage::new(pool.clone()),
         )
-        .await,
+        .await
+        .map(drop),
     );
 
     // Installed Java is found again by the next discovery, so a failure here loses nothing.
