@@ -1,4 +1,5 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { createMemo, createSignal, splitProps } from 'solid-js';

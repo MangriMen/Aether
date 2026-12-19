@@ -1,7 +1,12 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
-import { createMemo, splitProps, type Component } from 'solid-js';
-import { createStore, produce } from 'solid-js/store';
+import {
+  createMemo,
+  splitProps,
+  type Component,
+  createStore,
+  produce,
+} from 'solid-js';
 
 import type {
   ContentContextActions,

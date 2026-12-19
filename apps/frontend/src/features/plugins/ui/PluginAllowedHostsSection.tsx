@@ -1,10 +1,6 @@
-import {
-  For,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { For, Show, splitProps, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Badge, FieldLabel } from '@/shared/ui-kit';

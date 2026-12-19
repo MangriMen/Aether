@@ -1,6 +1,8 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiContentCopy from '~icons/mdi/content-copy';
 import IconMdiTranslate from '~icons/mdi/translate';
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import { splitProps, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { MarkdownRenderer } from '@/shared/markdown';

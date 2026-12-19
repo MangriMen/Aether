@@ -1,4 +1,6 @@
-import { createMemo, type Component, type ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, type Component } from 'solid-js';
 
 import { useContentContext, useContentProviders } from '@/features/content';
 import { useInstance } from '@/features/instance';

@@ -1,8 +1,8 @@
 import type { Accessor } from 'solid-js';
 
+import { render } from '@solidjs/web';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { batch, createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { PluginUpdateInfoDto } from '@/platform/bindings/plugin';

@@ -1,6 +1,7 @@
-import type { ValidComponent } from 'solid-js';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
-import { Polymorphic, type PolymorphicProps } from '@kobalte/core';
+import { Polymorphic } from '@kobalte/core/polymorphic';
 import IconMdiDelete from '~icons/mdi/delete';
 import { splitProps } from 'solid-js';
 

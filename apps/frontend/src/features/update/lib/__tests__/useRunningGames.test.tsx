@@ -1,5 +1,4 @@
-import { createRoot } from 'solid-js';
-import { createStore, produce } from 'solid-js/store';
+import { createRoot, createStore, produce } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 const carryOn = vi.hoisted(() => ({

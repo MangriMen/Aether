@@ -1,14 +1,9 @@
+import type { ComponentProps } from '@solidjs/web';
+
+import { Dynamic } from '@solidjs/web';
 import IconMdiChevronRight from '~icons/mdi/chevron-right';
 import IconMdiOpenInNew from '~icons/mdi/open-in-new';
-import {
-  Match,
-  Show,
-  splitProps,
-  Switch,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { Match, Show, splitProps, Switch, type Component } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 

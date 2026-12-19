@@ -1,6 +1,7 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { Component, JSX, ValidComponent } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import * as ProgressPrimitive from '@kobalte/core/progress';
 import { cva } from 'class-variance-authority';

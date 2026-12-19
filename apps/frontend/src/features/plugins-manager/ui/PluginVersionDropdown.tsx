@@ -1,3 +1,5 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
 import IconMdiLoading from '~icons/mdi/loading';
 import {
@@ -7,7 +9,6 @@ import {
   Show,
   splitProps,
   type Component,
-  type ComponentProps,
 } from 'solid-js';
 
 import {

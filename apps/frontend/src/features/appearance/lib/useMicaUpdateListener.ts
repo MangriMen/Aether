@@ -1,6 +1,6 @@
-import type { ColorMode } from '@kobalte/core';
+import type { ColorMode } from '@kobalte/core/color-mode';
 
-import { useColorMode } from '@kobalte/core';
+import { useColorMode } from '@kobalte/core/color-mode';
 import { createEffect, on } from 'solid-js';
 
 import {

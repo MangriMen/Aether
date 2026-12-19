@@ -1,5 +1,5 @@
 import { makePersisted } from '@solid-primitives/storage';
-import { createStore, type SetStoreFunction, type Store } from 'solid-js/store';
+import { createStore, type StoreSetter, type Store } from 'solid-js';
 import * as v from 'valibot';
 
 // Narrow to a union of flag names when the first flag is added.
@@ -8,7 +8,7 @@ export type FeatureFlagsStore = Partial<Record<string, boolean>>;
 // Simplified type definition
 type FeatureFlagsStoreTuple = [
   Store<FeatureFlagsStore>,
-  SetStoreFunction<FeatureFlagsStore>,
+  StoreSetter<FeatureFlagsStore>,
 ];
 
 const FeatureFlagsSchema = v.record(v.string(), v.boolean());

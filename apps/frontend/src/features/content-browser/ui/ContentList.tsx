@@ -1,11 +1,6 @@
-import {
-  For,
-  splitProps,
-  type Component,
-  type ComponentProps,
-  Switch,
-  Match,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { For, splitProps, type Component, Switch, Match } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 

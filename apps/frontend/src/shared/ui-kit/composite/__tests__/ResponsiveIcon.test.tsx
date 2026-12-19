@@ -1,6 +1,6 @@
-import type { ComponentProps, JSX } from 'solid-js';
+import type { ComponentProps, JSX } from '@solidjs/web';
 
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { ResponsiveIcon } from '../ResponsiveIcon';

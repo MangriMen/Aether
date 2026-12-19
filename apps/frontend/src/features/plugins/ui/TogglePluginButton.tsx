@@ -1,10 +1,6 @@
-import {
-  Match,
-  splitProps,
-  Switch,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { Match, splitProps, Switch, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';

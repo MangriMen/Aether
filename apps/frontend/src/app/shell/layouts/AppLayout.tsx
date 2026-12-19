@@ -1,5 +1,7 @@
-import { ErrorBoundary, type Component, type JSX } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import type { JSX } from '@solidjs/web';
+
+import { Dynamic } from '@solidjs/web';
+import { ErrorBoundary, type Component } from 'solid-js';
 
 import { logError } from '@/shared/log';
 

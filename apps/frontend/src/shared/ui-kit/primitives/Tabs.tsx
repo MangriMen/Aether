@@ -1,5 +1,5 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { ValidComponent } from 'solid-js';
+import type { ValidComponent } from '@solidjs/web';
 
 import * as TabsPrimitive from '@kobalte/core/tabs';
 import { splitProps } from 'solid-js';

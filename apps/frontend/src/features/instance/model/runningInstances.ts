@@ -1,4 +1,4 @@
-import { createStore, reconcile, unwrap } from 'solid-js/store';
+import { createStore, reconcile, snapshot } from 'solid-js';
 
 import type { RunningProcessUpdate } from '@/features/process';
 
@@ -165,7 +165,7 @@ export const createRunningInstancesStore = () => {
   const apply = (
     change: (instances: RunningInstancesState) => RunningInstancesState,
   ) => {
-    setState('instances', reconcile(change(unwrap(state.instances))));
+    setState('instances', reconcile(change(snapshot(state.instances))));
   };
 
   return {

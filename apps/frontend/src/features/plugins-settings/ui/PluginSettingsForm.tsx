@@ -1,6 +1,6 @@
 import type { Accessor } from 'solid-js';
 
-import { Form } from '@formisch/solid';
+import { Form } from '@formisch/solid/v2';
 import { splitProps, type Component } from 'solid-js';
 
 import type { RuntimeConfig } from '@/features/plugins';

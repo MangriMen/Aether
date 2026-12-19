@@ -1,5 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiGamepadSquare from '~icons/mdi/gamepad-square';
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import { splitProps, type Component } from 'solid-js';
 
 import type { ModLoader } from '@/features/minecraft';
 

@@ -1,4 +1,6 @@
-import { createContext, mergeProps, useContext, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+
+import { createContext, mergeProps, useContext } from 'solid-js';
 
 /**
  * Texts that ui-kit components render on their own (close buttons, empty

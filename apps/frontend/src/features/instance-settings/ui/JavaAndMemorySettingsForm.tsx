@@ -1,6 +1,7 @@
-import type { Accessor, Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Accessor, Component } from 'solid-js';
 
-import { Form } from '@formisch/solid';
+import { Form } from '@formisch/solid/v2';
 import { splitProps } from 'solid-js';
 
 import { cn, noop } from '@/shared/utils';

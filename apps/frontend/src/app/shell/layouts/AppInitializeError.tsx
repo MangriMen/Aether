@@ -1,10 +1,11 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import {
   createSignal,
   onCleanup,
   Show,
   splitProps,
   type Component,
-  type ComponentProps,
 } from 'solid-js';
 
 import { ErrorDetails } from '@/features/errors';

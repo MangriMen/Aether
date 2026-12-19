@@ -1,6 +1,7 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { SliderRootProps } from '@kobalte/core/slider';
-import type { Component, ValidComponent } from 'solid-js';
+import type { ValidComponent } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { createMemo, splitProps } from 'solid-js';
 

@@ -1,5 +1,6 @@
-import type { PolymorphicProps } from '@kobalte/core';
-import type { Component, ValidComponent } from 'solid-js';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import IconMdiCog from '~icons/mdi/cog';
 

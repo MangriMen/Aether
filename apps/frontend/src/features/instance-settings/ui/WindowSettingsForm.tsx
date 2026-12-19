@@ -1,6 +1,13 @@
-import { setInput, Form, Field } from '@formisch/solid';
-import { createMemo, Show, splitProps } from 'solid-js';
-import { type Accessor, type Component, type ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { setInput, Form, Field } from '@formisch/solid/v2';
+import {
+  createMemo,
+  Show,
+  splitProps,
+  type Accessor,
+  type Component,
+} from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';

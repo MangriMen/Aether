@@ -1,5 +1,6 @@
-import type { PolymorphicProps } from '@kobalte/core';
-import type { Component, JSX } from 'solid-js';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { createMemo, Show, splitProps } from 'solid-js';
 

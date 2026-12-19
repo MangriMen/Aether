@@ -1,5 +1,5 @@
-import type { PolymorphicProps } from '@kobalte/core';
-import type { ValidComponent, JSX } from 'solid-js';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent, JSX } from '@solidjs/web';
 
 import { children, splitProps } from 'solid-js';
 

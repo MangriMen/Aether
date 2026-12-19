@@ -1,9 +1,6 @@
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { Show, splitProps, type Component } from 'solid-js';
 
 import { usePluginReadme } from '@/features/plugins';
 import { MarkdownRenderer } from '@/shared/markdown';

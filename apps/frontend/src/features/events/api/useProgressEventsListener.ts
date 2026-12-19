@@ -1,5 +1,4 @@
-import { onCleanup, onMount } from 'solid-js';
-import { produce } from 'solid-js/store';
+import { onCleanup, onMount, produce } from 'solid-js';
 
 import { useEventListener, eventsCommands, eventsEvents } from '@/platform/ipc';
 import { logDebug, logError } from '@/shared/log';

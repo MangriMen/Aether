@@ -1,7 +1,8 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
 import IconMdiFolder from '~icons/mdi/folder';
-import { splitProps, type Component, type ValidComponent } from 'solid-js';
+import { splitProps, type Component } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
 

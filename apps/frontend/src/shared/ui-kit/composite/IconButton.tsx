@@ -1,12 +1,13 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { Component, JSX, ValidComponent } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import * as ButtonPrimitive from '@kobalte/core/button';
+import { Dynamic } from '@solidjs/web';
 import IconMdiLoading from '~icons/mdi/loading';
 import { cva } from 'class-variance-authority';
 import { Match, splitProps, Switch } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 
 import { cn } from '@/shared/utils';
 

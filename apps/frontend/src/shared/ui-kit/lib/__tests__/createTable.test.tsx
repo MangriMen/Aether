@@ -1,7 +1,9 @@
+import type { JSX } from '@solidjs/web';
+
+import { render } from '@solidjs/web';
 /* eslint-disable solid/reactivity -- memos are read outside a tracked scope on purpose */
 import { createColumnHelper } from '@tanstack/table-core';
-import { createMemo, createRoot, createSignal, type JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { createMemo, createRoot, createSignal } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { FlexRender } from '../../composite/FlexRender';

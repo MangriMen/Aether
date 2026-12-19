@@ -1,11 +1,12 @@
 import type { Collection, CollectionNode } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VirtualItem } from '@tanstack/virtual-core';
-import type { Accessor, Component, JSX, ValidComponent } from 'solid-js';
+import type { Accessor, Component } from 'solid-js';
 
 import * as ComboboxPrimitive from '@kobalte/core/combobox';
+import { Dynamic } from '@solidjs/web';
 import { For, Show, splitProps } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 
 import { cn } from '@/shared/utils';
 

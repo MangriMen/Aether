@@ -1,5 +1,4 @@
-import type { Accessor } from 'solid-js';
-import type { Store } from 'solid-js/store';
+import type { Accessor, Store } from 'solid-js';
 
 import { createContext, useContext } from 'solid-js';
 

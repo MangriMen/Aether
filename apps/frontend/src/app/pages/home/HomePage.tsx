@@ -1,5 +1,6 @@
 import type { RouteSectionProps } from '@solidjs/router';
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { splitProps } from 'solid-js';
 

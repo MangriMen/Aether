@@ -1,13 +1,10 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiMore from '~icons/mdi/dots-vertical';
 import IconMdiDownload from '~icons/mdi/download';
 import IconMdiFileFindOutline from '~icons/mdi/file-find-outline';
 import IconMdiMagnify from '~icons/mdi/magnify';
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { Show, splitProps, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -18,6 +15,7 @@ import {
   DropdownMenuTrigger,
   IconButton,
 } from '@/shared/ui-kit';
+
 export type JavaVersionActionsProps = ComponentProps<'div'> & {
   majorVersion: number;
   isInstalling?: boolean;

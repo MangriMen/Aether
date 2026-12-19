@@ -1,11 +1,12 @@
-import { createForm, setInput, Form, Field } from '@formisch/solid';
+import type { JSX } from '@solidjs/web';
+
+import { createForm, setInput, Form, Field } from '@formisch/solid/v2';
 import { open } from '@tauri-apps/plugin-dialog';
 import {
   createSignal,
   splitProps,
   type Accessor,
   type Component,
-  type JSX,
 } from 'solid-js';
 
 import type { ImportInstance } from '@/features/instance';

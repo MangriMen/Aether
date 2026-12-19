@@ -1,4 +1,6 @@
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { splitProps, type Component } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 

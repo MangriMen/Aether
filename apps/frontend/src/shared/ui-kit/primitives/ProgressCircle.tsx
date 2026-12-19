@@ -1,4 +1,5 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { mergeProps, splitProps } from 'solid-js';
 

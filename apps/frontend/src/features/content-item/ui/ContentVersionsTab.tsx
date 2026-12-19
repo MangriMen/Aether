@@ -1,11 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { useParams } from '@solidjs/router';
-import {
-  createMemo,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, Show, splitProps, type Component } from 'solid-js';
 
 import { useContentContext, useContentVersions } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';

@@ -1,3 +1,5 @@
+import type { JSX } from '@solidjs/web';
+
 import { platform as getOsPlatform } from '@tauri-apps/plugin-os';
 import {
   createEffect,
@@ -6,7 +8,6 @@ import {
   splitProps,
   untrack,
   type Component,
-  type JSX,
 } from 'solid-js';
 
 import type { CombinedTextFieldProps } from '@/shared/ui-kit';

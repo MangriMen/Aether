@@ -1,3 +1,5 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiHammer from '~icons/mdi/hammer';
 import {
   createMemo,
@@ -5,7 +7,6 @@ import {
   Show,
   splitProps,
   type Component,
-  type ComponentProps,
 } from 'solid-js';
 
 import {

@@ -1,5 +1,4 @@
-import { createMemo } from 'solid-js';
-import { produce } from 'solid-js/store';
+import { createMemo, produce } from 'solid-js';
 
 import type { UpdateStatus } from '../model/update';
 

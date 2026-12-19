@@ -1,11 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { open } from '@tauri-apps/plugin-dialog';
-import {
-  untrack,
-  createSignal,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { untrack, createSignal, splitProps, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {

@@ -1,11 +1,6 @@
-import {
-  createMemo,
-  For,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, For, Show, splitProps, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { FieldLabel } from '@/shared/ui-kit';

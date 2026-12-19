@@ -1,7 +1,7 @@
-import type { FormStore } from '@formisch/solid';
+import type { FormStore } from '@formisch/solid/v2';
 import type { Accessor } from 'solid-js';
 
-import { createForm, setInput } from '@formisch/solid';
+import { createForm, setInput } from '@formisch/solid/v2';
 import { createEffect, createMemo } from 'solid-js';
 
 import {

@@ -1,5 +1,5 @@
+import { render } from '@solidjs/web';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Settings from '@/features/settings';

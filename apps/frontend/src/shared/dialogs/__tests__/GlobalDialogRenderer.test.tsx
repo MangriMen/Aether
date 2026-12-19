@@ -1,7 +1,7 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import { produce } from 'solid-js/store';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { produce } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { closeDialog, showDialog, useGlobalDialog } from '../globalDialog';

@@ -1,4 +1,6 @@
-import { splitProps, type Component, type ComponentProps, For } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { splitProps, type Component, For } from 'solid-js';
 
 import type { Plugin, PluginMetadata } from '@/features/plugins';
 

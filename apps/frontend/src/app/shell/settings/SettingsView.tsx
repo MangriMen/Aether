@@ -1,12 +1,7 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent, ComponentProps } from '@solidjs/web';
 
-import {
-  type ValidComponent,
-  For,
-  splitProps,
-  type ComponentProps,
-  createMemo,
-} from 'solid-js';
+import { For, splitProps, createMemo } from 'solid-js';
 
 import type { TabsProps } from '@/shared/ui-kit';
 

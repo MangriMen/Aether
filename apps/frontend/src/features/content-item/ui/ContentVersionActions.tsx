@@ -1,10 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiOpenInNew from '~icons/mdi/open-in-new';
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { Show, splitProps, type Component } from 'solid-js';
 
 import type { ContentType, ContentVersion } from '@/features/content';
 

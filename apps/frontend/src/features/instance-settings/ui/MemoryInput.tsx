@@ -1,4 +1,5 @@
-import type { Component, ComponentProps, ValidComponent } from 'solid-js';
+import type { ComponentProps, ValidComponent } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import {
   createEffect,

@@ -1,7 +1,7 @@
+import { render } from '@solidjs/web';
 /* eslint-disable sonarjs/no-hardcoded-ip, sonarjs/no-clear-text-protocols -- a local address,
    and the URL the grant names it by, are what is under test */
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { LauncherError } from '@/features/errors';

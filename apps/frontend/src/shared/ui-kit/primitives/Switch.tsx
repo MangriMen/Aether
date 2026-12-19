@@ -1,5 +1,5 @@
-import type { PolymorphicProps } from '@kobalte/core';
-import type { JSX, ValidComponent } from 'solid-js';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 
 import * as SwitchPrimitive from '@kobalte/core/switch';
 import { splitProps } from 'solid-js';

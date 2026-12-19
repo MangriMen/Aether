@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 import type {
   Cell,
   CellData,
@@ -5,7 +6,7 @@ import type {
   RowData,
   TableFeatures,
 } from '@tanstack/table-core';
-import type { Component, JSX } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import { createComponent, Match, Switch } from 'solid-js';
 

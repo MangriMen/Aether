@@ -1,11 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiDelete from '~icons/mdi/delete';
-import {
-  createMemo,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, Show, splitProps, type Component } from 'solid-js';
 
 import {
   PluginUpdateButton,

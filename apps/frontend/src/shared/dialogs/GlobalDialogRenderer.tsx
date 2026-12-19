@@ -1,5 +1,5 @@
+import { Dynamic } from '@solidjs/web';
 import { createMemo, For, mergeProps } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 
 import { closeDialog, useGlobalDialog } from './globalDialog';
 

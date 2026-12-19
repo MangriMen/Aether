@@ -1,4 +1,4 @@
-import { createForm, getInput, setInput } from '@formisch/solid';
+import { createForm, getInput, setInput } from '@formisch/solid/v2';
 import { createRoot, createSignal } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 

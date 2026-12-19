@@ -1,5 +1,4 @@
-import { createRoot } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createRoot, createStore } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({

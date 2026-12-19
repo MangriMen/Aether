@@ -1,6 +1,7 @@
 import type { CollectionNode } from '@kobalte/core';
+import type { JSX } from '@solidjs/web';
 
-import { createMemo, createSignal, type Component, type JSX } from 'solid-js';
+import { createMemo, createSignal, type Component } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 

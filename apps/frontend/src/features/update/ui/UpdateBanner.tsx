@@ -1,9 +1,6 @@
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { Show, splitProps, type Component } from 'solid-js';
 
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';

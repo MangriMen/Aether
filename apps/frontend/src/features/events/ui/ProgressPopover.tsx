@@ -1,4 +1,5 @@
-import type { Accessor, Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Accessor, Component } from 'solid-js';
 
 import IconDeleteSweep from '~icons/mdi/delete-sweep';
 import IconOpenInNew from '~icons/mdi/open-in-new';

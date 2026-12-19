@@ -1,11 +1,8 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiFolderOutline from '~icons/mdi/folder-outline';
 import IconMdiGithub from '~icons/mdi/github';
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { Show, splitProps, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';

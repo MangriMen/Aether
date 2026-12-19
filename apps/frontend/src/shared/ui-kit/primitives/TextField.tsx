@@ -1,7 +1,8 @@
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { JSX, ValidComponent } from 'solid-js';
 
-import { Polymorphic, type PolymorphicProps } from '@kobalte/core';
+import { Polymorphic } from '@kobalte/core/polymorphic';
 import * as TextFieldPrimitive from '@kobalte/core/text-field';
 import { cva } from 'class-variance-authority';
 import { splitProps, Show } from 'solid-js';

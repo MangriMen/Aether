@@ -1,11 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { type RouteSectionProps } from '@solidjs/router';
-import {
-  createMemo,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, Show, splitProps, type Component } from 'solid-js';
 
 import type { ContentFilters } from '@/features/content';
 

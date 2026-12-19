@@ -1,3 +1,4 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { RowModel } from '@tanstack/table-core';
 
 import IconMdiCancel from '~icons/mdi/cancel';
@@ -9,7 +10,6 @@ import {
   Show,
   splitProps,
   type Component,
-  type ComponentProps,
 } from 'solid-js';
 
 import type { AppTableFeatures } from '@/shared/ui-kit';

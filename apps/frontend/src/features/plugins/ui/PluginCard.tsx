@@ -1,6 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, splitProps, type ComponentProps } from 'solid-js';
+import { createMemo, splitProps } from 'solid-js';
 
 import { Image } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';

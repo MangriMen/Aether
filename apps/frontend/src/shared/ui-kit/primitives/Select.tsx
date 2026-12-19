@@ -1,7 +1,8 @@
 import type { Collection, CollectionNode } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VirtualItem } from '@tanstack/virtual-core';
-import type { Accessor, Component, JSX, ValidComponent } from 'solid-js';
+import type { Accessor, Component } from 'solid-js';
 
 import * as SelectPrimitive from '@kobalte/core/select';
 import { cva } from 'class-variance-authority';

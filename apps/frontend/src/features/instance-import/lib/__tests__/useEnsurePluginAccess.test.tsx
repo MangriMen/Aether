@@ -1,7 +1,7 @@
+import { render } from '@solidjs/web';
 /* eslint-disable sonarjs/no-hardcoded-ip, sonarjs/no-clear-text-protocols -- packs on a local
    address, over http, are what is under test */
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Dialogs from '@/shared/dialogs';

@@ -1,12 +1,8 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { useMatch, useNavigate, useParams } from '@solidjs/router';
-import {
-  For,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { Dynamic } from '@solidjs/web';
+import { For, Show, splitProps, type Component } from 'solid-js';
 
 import {
   CONTENT_ROUTES,

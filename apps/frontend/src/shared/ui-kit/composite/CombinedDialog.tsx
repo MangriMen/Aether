@@ -1,5 +1,6 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
-import type { Component, ComponentProps, JSX } from 'solid-js';
+import type { ComponentProps, JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { mergeProps, Show, splitProps } from 'solid-js';
 

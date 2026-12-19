@@ -1,5 +1,5 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { JSX, ValidComponent } from 'solid-js';
+import type { JSX, ValidComponent } from '@solidjs/web';
 
 import * as PaginationPrimitive from '@kobalte/core/pagination';
 import { splitProps } from 'solid-js';

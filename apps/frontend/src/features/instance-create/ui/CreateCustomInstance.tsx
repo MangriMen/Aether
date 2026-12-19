@@ -8,7 +8,7 @@ import {
   reset,
   Form,
   Field,
-} from '@formisch/solid';
+} from '@formisch/solid/v2';
 import {
   createEffect,
   createMemo,

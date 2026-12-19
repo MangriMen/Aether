@@ -1,5 +1,6 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { Component, ComponentProps } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import { cva } from 'class-variance-authority';
 import { splitProps } from 'solid-js';

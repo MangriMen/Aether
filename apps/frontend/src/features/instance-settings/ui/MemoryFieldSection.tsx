@@ -1,6 +1,6 @@
-import type { FormStore } from '@formisch/solid';
+import type { FormStore } from '@formisch/solid/v2';
 
-import { setInput, Field } from '@formisch/solid';
+import { setInput, Field } from '@formisch/solid/v2';
 import { type Accessor, type Component, createMemo, onCleanup } from 'solid-js';
 
 import { debounce } from '@/shared/utils';

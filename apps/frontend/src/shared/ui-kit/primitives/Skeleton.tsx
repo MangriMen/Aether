@@ -1,5 +1,5 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { ValidComponent } from 'solid-js';
+import type { ValidComponent } from '@solidjs/web';
 
 import * as SkeletonPrimitive from '@kobalte/core/skeleton';
 import { splitProps } from 'solid-js';

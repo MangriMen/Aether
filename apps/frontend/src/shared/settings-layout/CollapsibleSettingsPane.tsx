@@ -1,4 +1,5 @@
-import type { Component, ComponentProps, JSX } from 'solid-js';
+import type { ComponentProps, JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
 import { createEffect, createSignal, splitProps } from 'solid-js';

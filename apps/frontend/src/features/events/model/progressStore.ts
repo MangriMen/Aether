@@ -1,5 +1,11 @@
-import { type Accessor, createMemo, createRoot, runWithOwner } from 'solid-js';
-import { createStore, produce } from 'solid-js/store';
+import {
+  type Accessor,
+  createMemo,
+  createRoot,
+  runWithOwner,
+  createStore,
+  produce,
+} from 'solid-js';
 
 import { type ProgressEvent } from './progressEvent';
 import {

@@ -1,9 +1,6 @@
-import {
-  createMemo,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, splitProps, type Component } from 'solid-js';
 
 import { PluginInfoHeader, type Plugin } from '@/features/plugins';
 import { cn } from '@/shared/utils';

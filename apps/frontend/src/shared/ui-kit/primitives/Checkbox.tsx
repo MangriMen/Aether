@@ -1,5 +1,5 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { JSX, ValidComponent } from 'solid-js';
+import type { JSX, ValidComponent } from '@solidjs/web';
 
 import * as CheckboxPrimitive from '@kobalte/core/checkbox';
 import { Show, splitProps } from 'solid-js';

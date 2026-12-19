@@ -1,10 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { useQueryClient } from '@tanstack/solid-query';
-import {
-  onMount,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { onMount, splitProps, type Component } from 'solid-js';
 
 import { pluginsCache, type Plugin } from '@/features/plugins';
 import { Image, Separator } from '@/shared/ui-kit';

@@ -1,9 +1,10 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import {
   createEffect,
   createSignal,
   splitProps,
   type Component,
-  type ComponentProps,
 } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';

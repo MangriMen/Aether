@@ -1,10 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiArrowLeft from '~icons/mdi/arrow-left';
-import {
-  createMemo,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, splitProps, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedSelect, CombinedTooltip, IconButton } from '@/shared/ui-kit';

@@ -1,3 +1,4 @@
+import { Dynamic } from '@solidjs/web';
 import {
   splitProps,
   type Component,
@@ -7,7 +8,6 @@ import {
   on,
   createSignal,
 } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 
 import type { Plugin } from '@/features/plugins';
 import type { TabsProps } from '@/shared/ui-kit';

@@ -1,12 +1,9 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiDelete from '~icons/mdi/delete';
 import IconMdiDownload from '~icons/mdi/download';
 import IconMdiImageEditOutline from '~icons/mdi/image-edit-outline';
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { Show, splitProps, type Component } from 'solid-js';
 
 import { InstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';

@@ -1,13 +1,10 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiAlert from '~icons/mdi/alert';
 import IconMdiArrowRightBold from '~icons/mdi/arrow-right-bold';
 import IconMdiMonitor from '~icons/mdi/monitor';
 import IconMdiPuzzle from '~icons/mdi/puzzle';
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { Show, splitProps, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Badge, CombinedTooltip } from '@/shared/ui-kit';

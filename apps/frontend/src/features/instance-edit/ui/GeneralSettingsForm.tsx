@@ -1,13 +1,9 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
 
-import { setInput, getInput, Form, Field } from '@formisch/solid';
+import { setInput, getInput, Form, Field } from '@formisch/solid/v2';
 import { open } from '@tauri-apps/plugin-dialog';
-import {
-  createSignal,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createSignal, splitProps, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';

@@ -1,3 +1,4 @@
+import type { ComponentProps, JSX } from '@solidjs/web';
 import type {
   Column,
   ColumnDef,
@@ -6,7 +7,7 @@ import type {
   RowData,
   Table as SolidTable,
 } from '@tanstack/table-core';
-import type { Accessor, ComponentProps, JSX } from 'solid-js';
+import type { Accessor } from 'solid-js';
 
 import {
   createMemo,

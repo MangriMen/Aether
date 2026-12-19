@@ -1,7 +1,8 @@
-import type { PolymorphicProps } from '@kobalte/core';
 import type { DialogRootProps } from '@kobalte/core/dialog';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
-import { createMemo, Show, type ValidComponent } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {

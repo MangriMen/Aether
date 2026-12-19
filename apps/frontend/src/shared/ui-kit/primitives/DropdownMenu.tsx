@@ -1,5 +1,6 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { Component, ComponentProps, JSX, ValidComponent } from 'solid-js';
+import type { ComponentProps, JSX, ValidComponent } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import * as DropdownMenuPrimitive from '@kobalte/core/dropdown-menu';
 import { splitProps } from 'solid-js';

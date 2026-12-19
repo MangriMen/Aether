@@ -1,7 +1,8 @@
 import type { PointerDownOutsideEvent } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ComponentProps, JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { Component, ComponentProps, JSX, ValidComponent } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import * as DialogPrimitive from '@kobalte/core/dialog';
 import { cva } from 'class-variance-authority';

@@ -1,4 +1,4 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 
 import { Show, splitProps } from 'solid-js';
 

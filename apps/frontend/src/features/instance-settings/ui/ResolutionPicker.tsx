@@ -1,7 +1,8 @@
-import type { FormStore } from '@formisch/solid';
+import type { FormStore } from '@formisch/solid/v2';
+import type { ComponentProps } from '@solidjs/web';
 
-import { Field, setInput, isDirty, validate } from '@formisch/solid';
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import { Field, setInput, isDirty, validate } from '@formisch/solid/v2';
+import { splitProps, type Component } from 'solid-js';
 
 import type { TFunction } from '@/shared/i18n';
 

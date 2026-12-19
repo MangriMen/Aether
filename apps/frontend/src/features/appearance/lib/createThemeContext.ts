@@ -1,9 +1,8 @@
-import type { ColorMode, ConfigColorMode } from '@kobalte/core';
+import type { ColorMode, ConfigColorMode } from '@kobalte/core/color-mode';
 import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
-import { createEffect, on, onCleanup } from 'solid-js';
-import { createStore, produce } from 'solid-js/store';
+import { createEffect, on, onCleanup, createStore, produce } from 'solid-js';
 
 import { logError } from '@/shared/log';
 

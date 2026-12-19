@@ -1,3 +1,5 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import {
   createEffect,
   createMemo,
@@ -5,7 +7,6 @@ import {
   mergeProps,
   splitProps,
   type Component,
-  type ComponentProps,
 } from 'solid-js';
 
 import type { ContentSearchParams, ContentType } from '@/features/content';

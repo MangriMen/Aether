@@ -1,6 +1,7 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { createForm, reset, setErrors, Form, Field } from '@formisch/solid';
+import { createForm, reset, setErrors, Form, Field } from '@formisch/solid/v2';
 import { createEffect, splitProps, untrack } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';

@@ -1,5 +1,5 @@
+import type { JSX } from '@solidjs/web';
 import type { Column, RowData } from '@tanstack/table-core';
-import type { JSX } from 'solid-js';
 
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
 

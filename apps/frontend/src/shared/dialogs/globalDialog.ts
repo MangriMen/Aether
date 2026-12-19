@@ -1,7 +1,7 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { Component } from 'solid-js';
 
-import { createStore, produce } from 'solid-js/store';
+import { createStore, produce } from 'solid-js';
 
 export type DialogComponentProps = DialogRootProps;
 

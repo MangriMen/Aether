@@ -3,11 +3,11 @@ import type {
   FormStore,
   RequiredPath,
   ValidArrayPath,
-} from '@formisch/solid';
-import type { JSX } from 'solid-js';
+} from '@formisch/solid/v2';
+import type { JSX } from '@solidjs/web';
 import type { InferInput } from 'valibot';
 
-import { FieldArray } from '@formisch/solid';
+import { FieldArray } from '@formisch/solid/v2';
 import { For } from 'solid-js';
 
 export interface FieldArrayForProps<TSchema extends FormSchema> {

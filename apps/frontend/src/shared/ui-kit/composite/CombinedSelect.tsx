@@ -1,6 +1,8 @@
-import type { CollectionNode, PolymorphicProps } from '@kobalte/core';
+import type { CollectionNode } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { SelectValueOptions } from '@kobalte/core/select';
-import type { Component, JSX, ValidComponent } from 'solid-js';
+import type { JSX, ValidComponent } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { Show, splitProps } from 'solid-js';
 

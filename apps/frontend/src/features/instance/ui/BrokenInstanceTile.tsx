@@ -1,5 +1,5 @@
-import type { PolymorphicProps } from '@kobalte/core';
-import type { ValidComponent } from 'solid-js';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
 import IconMdiAlertCircle from '~icons/mdi/alert-circle';
 import { mergeProps, splitProps } from 'solid-js';

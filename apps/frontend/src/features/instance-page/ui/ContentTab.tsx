@@ -1,11 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { useNavigate } from '@solidjs/router';
-import {
-  createMemo,
-  createSignal,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, createSignal, splitProps, type Component } from 'solid-js';
 
 import {
   ContentType,

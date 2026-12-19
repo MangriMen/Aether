@@ -1,9 +1,6 @@
-import {
-  createMemo,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, splitProps, type Component } from 'solid-js';
 
 import { useThemeContext } from '@/features/appearance';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';

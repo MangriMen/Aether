@@ -16,9 +16,9 @@ import {
   mergeProps,
   onCleanup,
   onMount,
+  createStore,
+  reconcile,
 } from 'solid-js';
-import { createStore, reconcile } from 'solid-js/store';
-
 type CreateVirtualizerOptions<
   TScrollElement extends Element,
   TItemElement extends Element,

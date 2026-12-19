@@ -1,4 +1,5 @@
-import type { Accessor, Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Accessor, Component } from 'solid-js';
 
 import IconChevronDown from '~icons/mdi/chevron-down';
 import IconDownloadOutline from '~icons/mdi/download-outline';

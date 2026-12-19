@@ -1,5 +1,6 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import IconMdiAccount from '~icons/mdi/account';
 import { createSignal, splitProps } from 'solid-js';

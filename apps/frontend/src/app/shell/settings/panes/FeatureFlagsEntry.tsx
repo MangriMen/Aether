@@ -1,4 +1,6 @@
-import { For, type Component, type ComponentProps, splitProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { For, type Component, splitProps } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 

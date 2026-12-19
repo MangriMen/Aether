@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 
-import { createMemo, onCleanup } from 'solid-js';
-import { createStore, produce } from 'solid-js/store';
+import { createMemo, onCleanup, createStore, produce } from 'solid-js';
 
 import type { LauncherError } from '@/features/errors';
 

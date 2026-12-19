@@ -1,10 +1,6 @@
-import {
-  createMemo,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, Show, splitProps, type Component } from 'solid-js';
 
 import type { CombinedTextFieldProps } from '@/shared/ui-kit';
 

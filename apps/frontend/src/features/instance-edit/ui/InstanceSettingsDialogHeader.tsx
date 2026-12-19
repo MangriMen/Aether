@@ -1,6 +1,8 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiChevronRight from '~icons/mdi/chevron-right';
 // import IconMdiMenu from '~icons/mdi/menu';
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import { splitProps, type Component } from 'solid-js';
 
 import { type Instance, InstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';

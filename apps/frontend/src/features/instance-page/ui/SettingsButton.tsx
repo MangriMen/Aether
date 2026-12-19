@@ -1,8 +1,9 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
 import { useNavigate } from '@solidjs/router';
 import IconMdiSettings from '~icons/mdi/cog';
-import { splitProps, type Component, type ValidComponent } from 'solid-js';
+import { splitProps, type Component } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 

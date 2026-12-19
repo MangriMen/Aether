@@ -1,6 +1,7 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
-import { type Accessor, Show, splitProps, type ValidComponent } from 'solid-js';
+import { type Accessor, Show, splitProps } from 'solid-js';
 
 import { Checkbox, type CheckboxRootProps } from '@/shared/ui-kit';
 

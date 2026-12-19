@@ -1,5 +1,6 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { RowModel } from '@tanstack/table-core';
-import type { Component, ComponentProps } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import { Show, splitProps } from 'solid-js';
 

@@ -1,4 +1,4 @@
-import type { ColorMode } from '@kobalte/core';
+import type { ColorMode } from '@kobalte/core/color-mode';
 
 import { createContext, useContext } from 'solid-js';
 

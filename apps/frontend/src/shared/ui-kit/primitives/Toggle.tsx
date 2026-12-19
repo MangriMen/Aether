@@ -1,6 +1,6 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { ValidComponent } from 'solid-js';
 
 import * as ToggleButtonPrimitive from '@kobalte/core/toggle-button';
 import { cva } from 'class-variance-authority';

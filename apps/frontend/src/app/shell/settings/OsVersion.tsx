@@ -1,5 +1,6 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { Platform } from '@tauri-apps/plugin-os';
-import type { Component, ComponentProps } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import {
   version as getOsVersion,

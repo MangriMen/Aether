@@ -1,11 +1,6 @@
-import {
-  For,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-  type JSX,
-} from 'solid-js';
+import type { ComponentProps, JSX } from '@solidjs/web';
+
+import { For, Show, splitProps, type Component } from 'solid-js';
 
 import type { ContentVersion } from '@/features/content';
 

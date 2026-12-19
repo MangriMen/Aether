@@ -1,4 +1,5 @@
-import type { Component, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { createSignal, onMount, Show } from 'solid-js';
 

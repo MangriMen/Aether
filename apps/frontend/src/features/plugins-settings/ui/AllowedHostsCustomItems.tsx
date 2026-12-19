@@ -1,6 +1,7 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { Field, validate, type FormStore } from '@formisch/solid';
+import { Field, validate, type FormStore } from '@formisch/solid/v2';
 import { splitProps } from 'solid-js';
 import * as v from 'valibot';
 

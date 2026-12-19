@@ -1,5 +1,5 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
-import type { ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
 
 export const TABS = {
   Custom: 'custom',

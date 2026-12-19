@@ -1,4 +1,5 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import IconClose from '~icons/mdi/close';
 import { createMemo, Show, splitProps } from 'solid-js';

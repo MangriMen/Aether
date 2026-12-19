@@ -1,4 +1,5 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { open } from '@tauri-apps/plugin-dialog';
 import IconMdiChevronDown from '~icons/mdi/chevron-down';

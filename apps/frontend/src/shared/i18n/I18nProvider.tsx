@@ -1,3 +1,5 @@
+import type { JSX } from '@solidjs/web';
+
 import * as i18n from '@solid-primitives/i18n';
 import { makePersisted } from '@solid-primitives/storage';
 import {
@@ -6,7 +8,6 @@ import {
   createSignal,
   onMount,
   splitProps,
-  type JSX,
 } from 'solid-js';
 
 import { dayjs } from '@/shared/format';

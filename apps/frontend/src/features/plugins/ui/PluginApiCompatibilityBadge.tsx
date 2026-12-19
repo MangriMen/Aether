@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiAlertOutline from '~icons/mdi/alert-outline';
 import { createMemo, Show, splitProps, type Component } from 'solid-js';
