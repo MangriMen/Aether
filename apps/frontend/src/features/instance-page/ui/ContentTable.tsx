@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createEffect } from 'solid-js';
+import { createEffect, on } from 'solid-js';
 
 import { type ContentFile } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
@@ -42,13 +42,18 @@ export const ContentTable: Component<ContentTableProps> = (props) => {
   const handleSearch = (query: string) =>
     table.getColumn('name')?.setFilterValue(query);
 
-  createEffect(() => {
-    if (props.searchQuery === undefined) {
-      return;
-    }
-
-    handleSearch(props.searchQuery);
-  });
+  // `on` keeps the filter state that setFilterValue reads out of the tracking,
+  // otherwise this effect re-runs on its own write.
+  createEffect(
+    on(
+      () => props.searchQuery,
+      (query) => {
+        if (query !== undefined) {
+          handleSearch(query);
+        }
+      },
+    ),
+  );
 
   let tableElement: HTMLDivElement | undefined;
 
