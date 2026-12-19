@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 
-import { batch, createMemo, onCleanup } from 'solid-js';
+import { createMemo, onCleanup } from 'solid-js';
 import { createStore } from 'solid-js/store';
 
 import type { LauncherError } from '@/features/errors';
@@ -155,41 +155,39 @@ export const Live: Story = {
       Object.values(bars).filter((bar) => bar.parentId === 'pack');
 
     const tick = () => {
-      batch(() => {
-        for (const bar of files()) {
-          if (bar.status.type !== 'running') {
-            continue;
-          }
-
-          const fraction = Math.min(
-            1,
-            bar.fraction! + 0.04 + (bar.progressBarId.charCodeAt(5) % 5) * 0.02,
-          );
-          setBars(
-            bar.progressBarId,
-            fraction >= 1
-              ? done(bar.progressBarId, 'pack')
-              : { fraction, bytesDone: Math.round(fraction * 10 * MB) },
-          );
+      for (const bar of files()) {
+        if (bar.status.type !== 'running') {
+          continue;
         }
 
-        const running = files().filter((bar) => bar.status.type === 'running');
+        const fraction = Math.min(
+          1,
+          bar.fraction! + 0.04 + (bar.progressBarId.charCodeAt(5) % 5) * 0.02,
+        );
+        setBars(
+          bar.progressBarId,
+          fraction >= 1
+            ? done(bar.progressBarId, 'pack')
+            : { fraction, bytesDone: Math.round(fraction * 10 * MB) },
+        );
+      }
 
-        if (running.length < 4 && started < FILES) {
-          started += 1;
-          setBars(
-            `file-${started}.jar`,
-            make(`file-${started}.jar`, 'pack', { fraction: 0 }),
-          );
-        }
+      const running = files().filter((bar) => bar.status.type === 'running');
 
-        const finished = files().filter(
-          (bar) => bar.status.type === 'done',
-        ).length;
-        setBars('pack', {
-          fraction: finished / FILES,
-          status: finished === FILES ? { type: 'done' } : { type: 'running' },
-        });
+      if (running.length < 4 && started < FILES) {
+        started += 1;
+        setBars(
+          `file-${started}.jar`,
+          make(`file-${started}.jar`, 'pack', { fraction: 0 }),
+        );
+      }
+
+      const finished = files().filter(
+        (bar) => bar.status.type === 'done',
+      ).length;
+      setBars('pack', {
+        fraction: finished / FILES,
+        status: finished === FILES ? { type: 'done' } : { type: 'running' },
       });
     };
 

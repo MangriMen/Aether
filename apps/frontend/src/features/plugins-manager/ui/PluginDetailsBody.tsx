@@ -2,7 +2,6 @@ import {
   splitProps,
   type Component,
   For,
-  createComputed,
   createEffect,
   createMemo,
   on,
@@ -58,7 +57,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
   const [hasChosenTab, setHasChosenTab] = createSignal(false);
 
   // The body is reused when another plugin is selected: its choice starts over.
-  createComputed(
+  createEffect(
     on(
       () => local.plugin.manifest.metadata.id,
       () => {

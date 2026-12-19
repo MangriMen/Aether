@@ -1,4 +1,4 @@
-import { batch, createEffect, on } from 'solid-js';
+import { createEffect, on } from 'solid-js';
 
 import type { ThemeContextValue } from '../model/themeContext';
 
@@ -18,10 +18,8 @@ export const useReducedMotionSync = (
 
   createEffect(
     on(isPrefersReducedMotion, (prefersReducedMotion) => {
-      batch(() => {
-        setPrefersReducedMotion(prefersReducedMotion);
-        setDisableAnimations(prefersReducedMotion);
-      });
+      setPrefersReducedMotion(prefersReducedMotion);
+      setDisableAnimations(prefersReducedMotion);
 
       if (prefersReducedMotion && state.disableAnimations) {
         showPrefersReducedMotionInfo(handleEnableAnimations);
