@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use aether_core::shared::json_store::infra::JsonValueStore;
+use aether_core::shared::{io::infra::read_json_async, json_store::infra::JsonValueStore};
 use async_trait::async_trait;
 use log::warn;
 use serde::{Deserialize, Serialize};
@@ -46,6 +46,30 @@ pub enum WindowEffectV1 {
     MicaDark,
     Mica,
     Acrylic,
+}
+
+/// The `aether_settings.json` of 0.8: read-only, frozen. Same as V1 without `isActualTransparent`
+/// (the enums are spelled the same). `deny_unknown_fields` keeps a V1 file from being read as
+/// this and losing that field.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct AppSettingsV0 {
+    action_on_instance_launch: ActionOnInstanceLaunchV1,
+    transparent: bool,
+    window_effect: WindowEffectV1,
+}
+
+impl From<AppSettingsV0> for AppSettingsV1 {
+    fn from(v: AppSettingsV0) -> Self {
+        Self {
+            action_on_instance_launch: v.action_on_instance_launch,
+            // 0.8 had no such field: the transparency the window was created with is what
+            // the user had set, so take it from `transparent`.
+            is_actual_transparent: v.transparent,
+            transparent: v.transparent,
+            window_effect: v.window_effect,
+        }
+    }
 }
 
 impl From<AppSettings> for AppSettingsV1 {
@@ -110,6 +134,9 @@ impl FsAppSettingsStorage {
 
     /// Reads the file as it is, where `get` falls back to the defaults for a file it cannot parse.
     pub async fn read_strict(&self) -> Result<AppSettings, AppSettingsError> {
+        if let Ok(v0) = read_json_async::<AppSettingsV0>(&self.path).await {
+            return Ok(AppSettingsV1::from(v0).into());
+        }
         let dto: AppSettingsV1 = self.store.read().await.map_err(AppSettingsError::from)?;
         Ok(dto.into())
     }
@@ -286,6 +313,27 @@ mod tests {
         );
         assert!(dto.transparent);
         assert_eq!(dto.window_effect, WindowEffectV1::Mica);
+    }
+
+    #[tokio::test]
+    async fn should_read_a_v0_8_app_settings_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let storage = FsAppSettingsStorage::new(dir.path().join("aether_settings.json"));
+        std::fs::write(
+            storage.get_file_path(),
+            r#"{"actionOnInstanceLaunch":"hide","transparent":true,"windowEffect":"mica_dark"}"#,
+        )
+        .unwrap();
+
+        let settings = storage.read_strict().await.unwrap();
+
+        assert_eq!(
+            settings.action_on_instance_launch,
+            ActionOnInstanceLaunch::Hide
+        );
+        assert!(settings.transparent);
+        assert!(settings.is_actual_transparent);
+        assert_eq!(settings.window_effect, WindowEffect::MicaDark);
     }
 
     // ── Enum serialization ──

@@ -19,7 +19,7 @@ pub async fn migrate_settings_to_sqlite(
         return Ok(());
     }
 
-    if sqlite_storage.get().await.is_ok() {
+    if sqlite_storage.exists().await {
         return Ok(());
     }
 
@@ -38,4 +38,73 @@ pub async fn migrate_settings_to_sqlite(
     archive_legacy_file(&old_path, migrated_dir_name, "settings").await;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use tempfile::TempDir;
+
+    use super::*;
+    use crate::features::settings::{MaxConcurrentDownloads, Settings};
+
+    async fn sqlite_storage() -> SqliteSettingsStorage {
+        let options = sqlx::sqlite::SqliteConnectOptions::new()
+            .filename(":memory:")
+            .create_if_missing(true);
+        let pool = sqlx::pool::PoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap();
+        crate::core::migrations::run_migrations(&pool)
+            .await
+            .unwrap();
+        SqliteSettingsStorage::new(pool)
+    }
+
+    async fn legacy_storage(temp: &TempDir, downloads: usize) -> FsSettingsStorage {
+        let fs = FsSettingsStorage::new(temp.path());
+        let mut settings = Settings::default();
+        settings.set_max_concurrent_downloads(MaxConcurrentDownloads::new(downloads).unwrap());
+        fs.upsert(settings).await.unwrap();
+        fs
+    }
+
+    #[tokio::test]
+    async fn should_import_legacy_settings_when_sqlite_has_no_row() {
+        let temp = TempDir::new().unwrap();
+        let fs = legacy_storage(&temp, 7).await;
+        let sqlite = sqlite_storage().await;
+
+        migrate_settings_to_sqlite(&fs, &sqlite, "migrated")
+            .await
+            .unwrap();
+
+        assert!(sqlite.exists().await);
+        assert_eq!(
+            sqlite.get().await.unwrap().max_concurrent_downloads().get(),
+            7
+        );
+        assert!(!fs.get_file_path().exists());
+    }
+
+    #[tokio::test]
+    async fn should_skip_legacy_settings_when_sqlite_row_exists() {
+        let temp = TempDir::new().unwrap();
+        let fs = legacy_storage(&temp, 7).await;
+        let sqlite = sqlite_storage().await;
+        let mut stored = Settings::default();
+        stored.set_max_concurrent_downloads(MaxConcurrentDownloads::new(3).unwrap());
+        sqlite.upsert(stored).await.unwrap();
+
+        migrate_settings_to_sqlite(&fs, &sqlite, "migrated")
+            .await
+            .unwrap();
+
+        assert_eq!(
+            sqlite.get().await.unwrap().max_concurrent_downloads().get(),
+            3
+        );
+        assert!(fs.get_file_path().exists());
+    }
 }
