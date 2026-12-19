@@ -42,14 +42,14 @@ export const createSolidReactivity = (
       subscriptions.forEach((subscription) => subscription.unsubscribe());
       subscriptions.clear();
     },
-    schedule: (fn) => queueMicrotask(fn),
+    schedule: queueMicrotask,
     createReadonlyAtom: ((fn: () => unknown, options?: AtomOptions) => {
-      const memo = createMemo(() => fn(), undefined, {
+      const memo = createMemo(fn, undefined, {
         equals: options?.compare,
         name: options?.debugName,
       });
       return Object.assign(memo, {
-        get: () => memo(),
+        get: memo,
         subscribe: subscribe(memo),
       });
     }) as unknown as TableReactivityBindings['createReadonlyAtom'],
@@ -62,7 +62,7 @@ export const createSolidReactivity = (
         set: (updater: unknown) => {
           (write as (value: unknown) => void)(updater);
         },
-        get: () => read(),
+        get: read,
         subscribe: subscribe(read),
       });
     }) as unknown as TableReactivityBindings['createWritableAtom'],

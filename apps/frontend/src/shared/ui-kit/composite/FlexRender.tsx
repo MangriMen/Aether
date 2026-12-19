@@ -27,28 +27,15 @@ const flexRender = <TProps,>(
   return Comp;
 };
 
-export type FlexRenderProps<
+type FlexRenderProps<
   TFeatures extends TableFeatures,
   TData extends RowData,
   TValue extends CellData = CellData,
 > =
-  | {
-      cell: Cell<TFeatures, TData, TValue>;
-      header?: never;
-      footer?: never;
-    }
-  | {
-      header: Header<TFeatures, TData, TValue>;
-      cell?: never;
-      footer?: never;
-    }
-  | {
-      footer: Header<TFeatures, TData, TValue>;
-      cell?: never;
-      header?: never;
-    };
+  | { cell: Cell<TFeatures, TData, TValue>; header?: never }
+  | { header: Header<TFeatures, TData, TValue>; cell?: never };
 
-/** Renders a cell, header or footer through its column definition. */
+/** Renders a cell or a header through its column definition. */
 export const FlexRender = <
   TFeatures extends TableFeatures,
   TData extends RowData,
@@ -63,11 +50,6 @@ export const FlexRender = <
     <Match when={'header' in props && props.header} keyed>
       {(header) =>
         flexRender(header.column.columnDef.header, header.getContext())
-      }
-    </Match>
-    <Match when={'footer' in props && props.footer} keyed>
-      {(footer) =>
-        flexRender(footer.column.columnDef.footer, footer.getContext())
       }
     </Match>
   </Switch>
