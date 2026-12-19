@@ -8,7 +8,7 @@ import {
   useEditAppSettings,
   type WindowEffect,
 } from '@/features/settings';
-import { logError } from '@/shared/log';
+import { loadedData } from '@/shared/query';
 import { debounce } from '@/shared/utils';
 
 import { isSystemTheme } from '../model/theme';
@@ -24,7 +24,7 @@ export const useMicaUpdateListener = () => {
 
   const updateMicaDebounced = debounce(
     (rawTheme: string, colorMode: ColorMode) => {
-      const window_effect = appSettings.data?.windowEffect;
+      const window_effect = loadedData(appSettings)?.windowEffect;
 
       if (
         window_effect !== 'mica' &&
@@ -43,10 +43,7 @@ export const useMicaUpdateListener = () => {
         return;
       }
 
-      updateAppSettings.mutate(
-        { windowEffect: next },
-        { onError: (err) => logError('Failed to update mica', err) },
-      );
+      updateAppSettings.mutate({ windowEffect: next });
     },
     50,
   );

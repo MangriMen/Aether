@@ -1,13 +1,25 @@
 import type { Accessor } from 'solid-js';
 
 import {
+  QueryObserver,
   useMutation,
   useMutationState,
   useQuery,
   useQueryClient,
 } from '@tanstack/solid-query';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  on,
+  onCleanup,
+  untrack,
+} from 'solid-js';
 
-import type { EditPluginSettingsDto } from '@/platform/bindings/plugin';
+import type {
+  EditPluginSettingsDto,
+  PluginUpdateInfoDto,
+} from '@/platform/bindings/plugin';
 
 import { showError, isLauncherError } from '@/features/errors';
 import { pluginsCommands } from '@/platform/ipc';
@@ -372,12 +384,35 @@ export const useRemovePlugin = () => {
 
 // ── GitHub / Remote source hooks ──
 
-/** Read previously fetched updates data from cache (does NOT auto-fetch). */
-export const useUpdatesData = (id: Accessor<PluginId>) =>
-  useQuery(() => ({
-    ...pluginsQueries.updates(id()),
+/**
+ * The updates found by the last check of the plugin, from the cache: never fetched here. A plain
+ * observer and not `useQuery`: a disabled query with no data would hold a loading boundary forever.
+ * Observing keeps the entry in the cache while it is shown.
+ */
+export const useUpdatesData = (id: Accessor<PluginId>) => {
+  const queryClient = useQueryClient();
+  const options = (pluginId: PluginId) => ({
+    ...pluginsQueries.updates(pluginId),
     enabled: false,
-  }));
+  });
+
+  const observer = new QueryObserver(queryClient, options(untrack(id)));
+  // The observer only reports that the entry changed. The entry itself is read by the current id,
+  // so a new id is followed at once and not after the effect has moved the observer.
+  const [changed, setChanged] = createSignal(undefined, { equals: false });
+
+  onCleanup(observer.subscribe(() => setChanged()));
+
+  createEffect(on(id, (pluginId) => observer.setOptions(options(pluginId))));
+
+  return createMemo(() => {
+    changed();
+
+    return queryClient.getQueryData<PluginUpdateInfoDto>(
+      pluginKeys.updates(id()),
+    );
+  });
+};
 
 /** Manually check for updates and cache the result. */
 export const useCheckPluginUpdates = () => {

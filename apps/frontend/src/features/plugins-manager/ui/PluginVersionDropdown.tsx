@@ -50,7 +50,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
   const [switchTag, setSwitchTag] = createSignal<string | null>(null);
 
   // Show dropdown for any plugin that has cached updates
-  const hasChecked = createMemo(() => updates.data != null);
+  const hasChecked = createMemo(() => updates() != null);
 
   const isUpdating = useIsUpdatingPlugin(pluginId);
 
@@ -59,7 +59,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
   );
 
   const filteredVersions = createMemo(() => {
-    const all = updates.data?.allReleases ?? [];
+    const all = updates()?.allReleases ?? [];
     const query = searchQuery().toLowerCase();
 
     if (!query) {
@@ -116,7 +116,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
               </div>
             }
           >
-            <Show when={updates.data && updates.data.allReleases.length > 0}>
+            <Show when={(updates()?.allReleases.length ?? 0) > 0}>
               <CombinedTextField
                 class='p-1'
                 value={searchQuery()}
@@ -136,11 +136,11 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
                       onSelect={() => handleSwitchVersion(release.tagName)}
                       disabled={
                         isDisabled() ||
-                        release.tagName === updates.data?.currentTag
+                        release.tagName === updates()?.currentTag
                       }
                     >
                       <span>{release.tagName}</span>
-                      <Show when={release.tagName === updates.data?.currentTag}>
+                      <Show when={release.tagName === updates()?.currentTag}>
                         <span class='text-xs text-muted-foreground ml-auto'>
                           {t('common.current')}
                         </span>

@@ -2,7 +2,7 @@ import type { ColorMode, ConfigColorMode } from '@kobalte/core';
 import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
-import { createEffect, on, onCleanup, onMount } from 'solid-js';
+import { createEffect, on, onCleanup } from 'solid-js';
 import { createStore, produce } from 'solid-js/store';
 
 import { logError } from '@/shared/log';
@@ -15,7 +15,7 @@ import type {
 } from '../model/themeContext';
 import type { UiFont } from '../model/uiFont';
 
-import { migrateThemeContext } from '../model/migrateThemeContext';
+import { deserializeThemeContext } from '../model/migrateThemeContext';
 import { isSystemTheme, THEME_TO_COLOR_MODE } from '../model/theme';
 import {
   COLOR_MODE_CHANGE_DEBOUNCE_DELAY,
@@ -129,10 +129,6 @@ export const createThemeContext = (
     }),
   );
 
-  onMount(() => {
-    setRawTheme(state.rawTheme);
-  });
-
   const actions: ThemeContextActions = {
     setTheme: setRawTheme,
     setThemeByColorMode,
@@ -149,16 +145,15 @@ export const createThemeContext = (
 
 const createContext = (themeStateKey: Accessor<string>) => {
   const [state, setState] = makePersisted(
-    // A copy: loading the stored entry reconciles the store in place and would strip the keys it lacks from the defaults
+    // A copy: the store writes into the object it is given.
     createStore<ThemeContextValue>({ ...DEFAULT_THEME_CONTEXT_VALUE }),
-    { name: themeStateKey() },
-  );
-
-  // Before anything reads the state: an entry stored by an older version lacks the new keys.
-  setState(
-    produce((draft) => {
-      Object.assign(draft, migrateThemeContext(state));
-    }),
+    {
+      name: themeStateKey(),
+      // The entry is migrated as it is read: an entry stored by an older version lacks the new
+      // keys. A migration written into the store afterwards could read the defaults before the
+      // stored entry lands and persist them over it.
+      deserialize: deserializeThemeContext,
+    },
   );
 
   const set = <K extends keyof ThemeContextValue>(

@@ -1,5 +1,4 @@
 import {
-  createMemo,
   Show,
   splitProps,
   type Component,
@@ -11,8 +10,7 @@ import { useTranslation } from '@/shared/i18n';
 import { Button, CombinedTooltip } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { useCheckUpdate } from '../api/updateQueries';
-import { checkIsUpdateAvailable } from '../model/checkIsUpdateAvailable';
+import { useAvailableUpdate } from '../lib/useAvailableUpdate';
 
 export type UpdateBannerProps = ComponentProps<'button'>;
 
@@ -21,11 +19,7 @@ export const UpdateBanner: Component<UpdateBannerProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
-  const update = useCheckUpdate();
-
-  const isUpdateAvailable = createMemo(() =>
-    update.data ? checkIsUpdateAvailable(update.data) : false,
-  );
+  const { isUpdateAvailable } = useAvailableUpdate();
 
   const { open } = useSettingsSearchParams();
 

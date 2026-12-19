@@ -1,3 +1,5 @@
+import { logError } from '@/shared/log';
+
 import type { ThemeContextValue } from './themeContext';
 
 import { DEFAULT_THEME_CONTEXT_VALUE } from './themeConstants';
@@ -34,4 +36,14 @@ export const migrateThemeContext = (value: unknown): ThemeContextValue => {
     uiFont: isUiFont(stored.uiFont) ? stored.uiFont : defaults.uiFont,
     customFontFamily: pick('customFontFamily'),
   };
+};
+
+/** The stored entry, migrated as it is read; one that cannot be read gives the defaults. */
+export const deserializeThemeContext = (data: string): ThemeContextValue => {
+  try {
+    return migrateThemeContext(JSON.parse(data));
+  } catch (err) {
+    logError('Failed to read the stored theme', err);
+    return { ...DEFAULT_THEME_CONTEXT_VALUE };
+  }
 };

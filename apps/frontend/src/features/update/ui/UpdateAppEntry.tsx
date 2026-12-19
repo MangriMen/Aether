@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
@@ -9,10 +9,9 @@ import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry } from '@/shared/settings-layout';
 import { Button } from '@/shared/ui-kit';
 
-import { useCheckUpdate } from '../api/updateQueries';
+import { useAvailableUpdate } from '../lib/useAvailableUpdate';
 import { useRunningGames } from '../lib/useRunningGames';
 import { useUpdate } from '../lib/useUpdate';
-import { checkIsUpdateAvailable } from '../model/checkIsUpdateAvailable';
 import { RunningGamesHint } from './RunningGamesHint';
 import { UpdateAndRestartWarningDialog } from './UpdateAndRestartWarningDialog';
 import { UpdateDescription } from './UpdateDescription';
@@ -23,11 +22,7 @@ export type UpdateAppEntryProps = SettingsEntryProps;
 export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
   const [{ t }] = useTranslation();
 
-  const update = useCheckUpdate();
-
-  const isUpdateAvailable = createMemo(() =>
-    update.data ? checkIsUpdateAvailable(update.data) : false,
-  );
+  const { update, data: updateData, isUpdateAvailable } = useAvailableUpdate();
 
   const handleCheckUpdates = async () => {
     const result = await update.refetch();
@@ -46,11 +41,13 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
   const handleInstallUpdate = async () => {
     setIsDialogOpen(false);
 
-    if (!update.data) {
+    const data = updateData();
+
+    if (!data) {
       return;
     }
 
-    await updateAndRestart(update.data, runningGames.keepsGames());
+    await updateAndRestart(data, runningGames.keepsGames());
   };
 
   return (
@@ -62,7 +59,7 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
             isUpdateAvailable={isUpdateAvailable()}
             isChecking={update.isPending}
             isFailed={update.isError}
-            update={update.data}
+            update={updateData()}
           />
         }
         {...props}
@@ -88,7 +85,7 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
         onOk={handleInstallUpdate}
         onCancel={() => setIsDialogOpen(false)}
       />
-      <Show when={update.data?.body}>
+      <Show when={updateData()?.body}>
         {(body) => <WhatsNew changelogBody={body()} />}
       </Show>
     </div>

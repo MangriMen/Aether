@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   windowEffect: 'mica_dark' as string | undefined,
+  isLoaded: true,
   mutate: vi.fn(),
 }));
 
@@ -11,7 +12,17 @@ vi.mock('@kobalte/core', () => ({
 }));
 
 vi.mock('@/features/settings', () => ({
-  useAppSettings: () => ({ data: { windowEffect: mocks.windowEffect } }),
+  useAppSettings: () => ({
+    isSuccess: mocks.isLoaded,
+    isRefetchError: false,
+    get data() {
+      if (!mocks.isLoaded) {
+        throw new Error('The data of a query that has not loaded was read');
+      }
+
+      return { windowEffect: mocks.windowEffect };
+    },
+  }),
   useEditAppSettings: () => ({ mutate: mocks.mutate }),
 }));
 
@@ -33,6 +44,7 @@ const run = () => {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  mocks.isLoaded = true;
   mocks.mutate.mockClear();
 });
 
@@ -56,9 +68,16 @@ describe('useMicaUpdateListener', () => {
 
     run();
 
-    expect(mocks.mutate).toHaveBeenCalledWith(
-      { windowEffect: 'mica_dark' },
-      expect.anything(),
-    );
+    // No per-call callbacks: the hook's options log a failure.
+    expect(mocks.mutate).toHaveBeenCalledWith({ windowEffect: 'mica_dark' });
+  });
+
+  it('should not read or mutate settings that have not loaded yet', () => {
+    mocks.isLoaded = false;
+    mocks.windowEffect = 'mica_light';
+
+    run();
+
+    expect(mocks.mutate).not.toHaveBeenCalled();
   });
 });
