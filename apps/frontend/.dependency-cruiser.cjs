@@ -14,7 +14,7 @@ const MODULE_INDEX =
 const APP_ROOT = '^src/app/[^/]+$';
 // Anything in src/ that is not part of the layout (see src-layout).
 const OUTSIDE_LAYOUT = [
-  '^src/(?!index\\.tsx$|app/|platform/[^/]+/|features/[^/]+/|shared/[^/]+/)',
+  '^src/(?!index\\.tsx$|app/|platform/[^/]+/|features/[^/]+/|shared/[^/]+/|test/)',
   '^src/app/(?![^/]+$|shell/|runtime/|pages/[^/]+/)',
 ];
 
@@ -32,7 +32,7 @@ module.exports = {
     {
       name: 'src-layout',
       comment:
-        'src/ holds index.tsx, app/ (shell/, runtime/, pages/<page>/ and the composition root), platform/<module>/, features/<feature>/ and shared/<module>/; nothing else.',
+        'src/ holds index.tsx, app/ (shell/, runtime/, pages/<page>/ and the composition root), platform/<module>/, features/<feature>/ and shared/<module>/, and test/ (test setup and helpers); nothing else.',
       severity: 'error',
       from: { path: OUTSIDE_LAYOUT },
       to: {},
