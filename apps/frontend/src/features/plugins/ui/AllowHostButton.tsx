@@ -36,7 +36,7 @@ export const AllowHostButton: Component<AllowHostButtonProps> = (props) => {
       size='sm'
       class='w-fit'
       loading={state() === 'pending'}
-      aria-busy={state() === 'pending'}
+      aria-busy={state() === 'pending' ? 'true' : 'false'}
       disabled={state() === 'allowed'}
       onClick={() => void allow()}
     >

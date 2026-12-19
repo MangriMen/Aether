@@ -25,7 +25,9 @@ export const PluginDetails: Component<PluginDetailsProps> = (props) => {
 
   const pluginId = () => local.plugin.manifest.metadata.id;
 
-  onMount(() => pluginsCache.prefetch.settings(queryClient, pluginId()));
+  onMount(() => {
+    void pluginsCache.prefetch.settings(queryClient, pluginId());
+  });
 
   return (
     <div class={cn('gap-4 flex flex-col', local.class)} {...others}>

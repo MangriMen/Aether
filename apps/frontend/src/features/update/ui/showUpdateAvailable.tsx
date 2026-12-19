@@ -1,8 +1,9 @@
-import { createRoot, createSignal } from 'solid-js';
+import { createSignal, type Owner } from 'solid-js';
 
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { Button, closeToast, showToast } from '@/shared/ui-kit';
+import { createRootUnder } from '@/shared/utils';
 
 import type { UpdateStatus } from '../model/update';
 
@@ -13,14 +14,18 @@ import { UpdateAndRestartWarningDialog } from './UpdateAndRestartWarningDialog';
 
 let isAlreadyOpened = false;
 
-export const showUpdateAvailable = (update: UpdateStatus) => {
+/** @param owner - What the toast lives under: see `createRootUnder`. */
+export const showUpdateAvailable = (
+  update: UpdateStatus,
+  owner: Owner | null,
+) => {
   if (isAlreadyOpened) {
     return;
   }
 
   isAlreadyOpened = true;
 
-  createRoot((dispose) => {
+  createRootUnder(owner, (dispose) => {
     const { open } = useSettingsSearchParams();
 
     // The toast is gone: another one may come up for the next update.

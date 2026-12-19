@@ -41,9 +41,8 @@ const getOrCreateDialogStore = () => {
 const setDialogVisibility = (id: string, open: boolean) => {
   const [, setStore] = getOrCreateDialogStore();
   setStore(
-    'dialogs',
-    produce((dialogs) => {
-      const dialog = dialogs[id];
+    produce((store) => {
+      const dialog = store.dialogs[id];
 
       if (dialog) {
         dialog.open = open;
@@ -55,17 +54,17 @@ const setDialogVisibility = (id: string, open: boolean) => {
 const deleteDialogFromStore = (id: string) => {
   const [, setStore] = getOrCreateDialogStore();
   setStore(
-    'dialogs',
-    produce((dialogs) => delete dialogs[id]),
+    produce((store) => {
+      delete store.dialogs[id];
+    }),
   );
 };
 
 const saveTimeoutRef = (id: string, timeoutId: number) => {
   const [, setStore] = getOrCreateDialogStore();
   setStore(
-    'activeTimeouts',
-    produce((activeTimeouts) => {
-      activeTimeouts[id] = timeoutId;
+    produce((store) => {
+      store.activeTimeouts[id] = timeoutId;
     }),
   );
 };
@@ -73,8 +72,9 @@ const saveTimeoutRef = (id: string, timeoutId: number) => {
 const removeTimeoutRef = (id: string) => {
   const [, setStore] = getOrCreateDialogStore();
   setStore(
-    'activeTimeouts',
-    produce((activeTimeouts) => delete activeTimeouts[id]),
+    produce((store) => {
+      delete store.activeTimeouts[id];
+    }),
   );
 };
 
@@ -92,9 +92,8 @@ export const showDialog = <T extends DialogComponentProps>(
   }
 
   setStore(
-    'dialogs',
-    produce((dialogs) => {
-      dialogs[id] = {
+    produce((store) => {
+      store.dialogs[id] = {
         dialog: dialog as Component<DialogComponentProps>,
         props,
         open: true,

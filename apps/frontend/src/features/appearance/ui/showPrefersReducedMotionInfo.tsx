@@ -1,12 +1,15 @@
-import { createRoot } from 'solid-js';
+import type { Owner } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, closeToast, showToast } from '@/shared/ui-kit';
+import { createRootUnder } from '@/shared/utils';
 
+/** @param owner - What the toast lives under: see `createRootUnder`. */
 export const showPrefersReducedMotionInfo = (
   onEnableAnimations: () => void,
+  owner: Owner | null,
 ) => {
-  createRoot((dispose) => {
+  createRootUnder(owner, (dispose) => {
     const handleEnableAnimations = () => {
       closeToast(number);
       onEnableAnimations();

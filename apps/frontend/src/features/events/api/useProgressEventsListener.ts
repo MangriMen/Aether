@@ -39,9 +39,8 @@ export const useProgressEventsListener = () => {
     // so a cancelled one is no part of what the user sees.
     if (payload.mirrorOf !== null && payload.status.type === 'cancelled') {
       setProgressStore(
-        'payloads',
-        produce((payloads) => {
-          delete payloads[id];
+        produce((store) => {
+          delete store.payloads[id];
         }),
       );
       return;
@@ -55,9 +54,8 @@ export const useProgressEventsListener = () => {
     ) {
       const { status: _, ...step } = payload;
       setProgressStore(
-        'payloads',
-        produce((payloads) => {
-          const current = payloads[id];
+        produce((store) => {
+          const current = store.payloads[id];
 
           if (current) {
             Object.assign(current, step);
@@ -68,9 +66,8 @@ export const useProgressEventsListener = () => {
     }
 
     setProgressStore(
-      'payloads',
-      produce((payloads) => {
-        payloads[id] = payload;
+      produce((store) => {
+        store.payloads[id] = payload;
       }),
     );
   };
@@ -128,7 +125,9 @@ export const useProgressEventsListener = () => {
     }
   };
 
-  onMount(fetchEvents);
+  onMount(() => {
+    void fetchEvents();
+  });
 
   useEventListener(eventsEvents.progressEventDto, (e) => {
     logDebug('[EVENT][DEBUG]', e);

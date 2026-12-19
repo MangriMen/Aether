@@ -67,7 +67,7 @@ export const CollapsibleSettingsEntry: Component<
           <CollapsibleIcon
             open={isOpened()}
             aria-labelledby={labelId()}
-            aria-expanded={isOpened()}
+            aria-expanded={isOpened() ? 'true' : 'false'}
           />
         </div>
       </CollapsibleTrigger>

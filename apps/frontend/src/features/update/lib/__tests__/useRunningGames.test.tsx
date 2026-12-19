@@ -1,5 +1,5 @@
 import { createRoot } from 'solid-js';
-import { createStore, reconcile } from 'solid-js/store';
+import { createStore, produce } from 'solid-js/store';
 import { describe, expect, it, vi } from 'vitest';
 
 const carryOn = vi.hoisted(() => ({
@@ -70,10 +70,18 @@ describe('useRunningGames', () => {
 
       expect(games.isRunning()).toBe(false);
 
-      setState('instances', 'a', { isLoading: false, isRunning: true });
+      setState(
+        produce((s) => {
+          s.instances.a = { isLoading: false, isRunning: true };
+        }),
+      );
       expect(games.names()).toEqual(['Alpha']);
 
-      setState('instances', reconcile({}));
+      setState(
+        produce((s) => {
+          delete s.instances.a;
+        }),
+      );
       expect(games.isRunning()).toBe(false);
 
       dispose();

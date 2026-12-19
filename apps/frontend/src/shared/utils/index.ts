@@ -1,5 +1,6 @@
 export * from './cn';
 export * from './createDelayedFlag';
+export * from './createRootUnder';
 export * from './debounce';
 export * from './isNil';
 export * from './jsonify';

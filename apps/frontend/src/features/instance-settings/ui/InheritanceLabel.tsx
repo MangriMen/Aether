@@ -25,12 +25,18 @@ export const InheritanceLabel: Component<InheritanceLabelProps> = (props) => {
 
   const [isReady, setIsReady] = createSignal(false);
 
+  let timerId: number | undefined;
+
   onMount(() => {
-    const timerId = requestAnimationFrame(() => {
+    timerId = requestAnimationFrame(() => {
       setIsReady(true);
     });
+  });
 
-    onCleanup(() => cancelAnimationFrame(timerId));
+  onCleanup(() => {
+    if (timerId !== undefined) {
+      cancelAnimationFrame(timerId);
+    }
   });
 
   return (

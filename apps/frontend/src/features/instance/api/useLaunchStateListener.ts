@@ -29,7 +29,7 @@ export const useLaunchStateListener = (
     callback(instanceId, event === 'launch_started');
   });
 
-  onMount(async () => {
+  const loadLaunching = async () => {
     try {
       for (const instanceId of await instanceCommands.listLaunching()) {
         if (!liveInstanceIds?.has(instanceId)) {
@@ -43,5 +43,9 @@ export const useLaunchStateListener = (
     } finally {
       liveInstanceIds = undefined;
     }
+  };
+
+  onMount(() => {
+    void loadLaunching();
   });
 };
