@@ -1,7 +1,7 @@
 import type { JSX } from 'solid-js';
 
 import { createMemo, splitProps, type Component } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore, produce } from 'solid-js/store';
 
 import type {
   ContentContextActions,
@@ -117,6 +117,15 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     },
   });
 
+  const setInstalling = (contentId: string, installing: boolean) => {
+    setStore(
+      'installingContentIds',
+      produce((ids) => {
+        ids[contentId] = installing;
+      }),
+    );
+  };
+
   const { mutateAsync: installContent } = useInstallContent();
 
   const handleInstallAtomicContent = async (
@@ -166,14 +175,14 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    setStore('installingContentIds', contentId, true);
+    setInstalling(contentId, true);
 
     try {
       await installContent(payload);
     } catch {
       /* empty */
     } finally {
-      setStore('installingContentIds', contentId, false);
+      setInstalling(contentId, false);
     }
   };
 
@@ -202,14 +211,14 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    setStore('installingContentIds', contentId, true);
+    setInstalling(contentId, true);
 
     try {
       await installContent(payload);
     } catch {
       // empty
     } finally {
-      setStore('installingContentIds', contentId, false);
+      setInstalling(contentId, false);
     }
   };
 

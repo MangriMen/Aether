@@ -40,7 +40,16 @@ const getOrCreateDialogStore = () => {
 
 const setDialogVisibility = (id: string, open: boolean) => {
   const [, setStore] = getOrCreateDialogStore();
-  setStore('dialogs', id, 'open', open);
+  setStore(
+    'dialogs',
+    produce((dialogs) => {
+      const dialog = dialogs[id];
+
+      if (dialog) {
+        dialog.open = open;
+      }
+    }),
+  );
 };
 
 const deleteDialogFromStore = (id: string) => {
@@ -53,7 +62,12 @@ const deleteDialogFromStore = (id: string) => {
 
 const saveTimeoutRef = (id: string, timeoutId: number) => {
   const [, setStore] = getOrCreateDialogStore();
-  setStore('activeTimeouts', id, timeoutId);
+  setStore(
+    'activeTimeouts',
+    produce((activeTimeouts) => {
+      activeTimeouts[id] = timeoutId;
+    }),
+  );
 };
 
 const removeTimeoutRef = (id: string) => {
@@ -77,12 +91,17 @@ export const showDialog = <T extends DialogComponentProps>(
     removeTimeoutRef(id);
   }
 
-  setStore('dialogs', id, {
-    dialog: dialog as Component<DialogComponentProps>,
-    props,
-    open: true,
-    preventRemove,
-  });
+  setStore(
+    'dialogs',
+    produce((dialogs) => {
+      dialogs[id] = {
+        dialog: dialog as Component<DialogComponentProps>,
+        props,
+        open: true,
+        preventRemove,
+      };
+    }),
+  );
 };
 
 export const closeDialog = (

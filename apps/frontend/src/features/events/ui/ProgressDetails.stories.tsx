@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 
 import { createMemo, onCleanup } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore, produce } from 'solid-js/store';
 
 import type { LauncherError } from '@/features/errors';
 
@@ -165,10 +165,18 @@ export const Live: Story = {
           bar.fraction! + 0.04 + (bar.progressBarId.charCodeAt(5) % 5) * 0.02,
         );
         setBars(
-          bar.progressBarId,
-          fraction >= 1
-            ? done(bar.progressBarId, 'pack')
-            : { fraction, bytesDone: Math.round(fraction * 10 * MB) },
+          produce((draft) => {
+            const current = draft[bar.progressBarId];
+
+            if (fraction >= 1) {
+              draft[bar.progressBarId] = done(bar.progressBarId, 'pack');
+            } else if (current) {
+              Object.assign(current, {
+                fraction,
+                bytesDone: Math.round(fraction * 10 * MB),
+              });
+            }
+          }),
         );
       }
 
@@ -176,19 +184,30 @@ export const Live: Story = {
 
       if (running.length < 4 && started < FILES) {
         started += 1;
+        const name = `file-${started}.jar`;
         setBars(
-          `file-${started}.jar`,
-          make(`file-${started}.jar`, 'pack', { fraction: 0 }),
+          produce((draft) => {
+            draft[name] = make(name, 'pack', { fraction: 0 });
+          }),
         );
       }
 
       const finished = files().filter(
         (bar) => bar.status.type === 'done',
       ).length;
-      setBars('pack', {
-        fraction: finished / FILES,
-        status: finished === FILES ? { type: 'done' } : { type: 'running' },
-      });
+      setBars(
+        produce((draft) => {
+          const pack = draft['pack'];
+
+          if (pack) {
+            Object.assign(pack, {
+              fraction: finished / FILES,
+              status:
+                finished === FILES ? { type: 'done' } : { type: 'running' },
+            });
+          }
+        }),
+      );
     };
 
     const timer = setInterval(tick, 150);

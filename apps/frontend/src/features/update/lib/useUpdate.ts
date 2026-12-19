@@ -1,4 +1,5 @@
 import { createMemo } from 'solid-js';
+import { produce } from 'solid-js/store';
 
 import type { UpdateStatus } from '../model/update';
 
@@ -23,7 +24,11 @@ export const useUpdate = () => {
       return false;
     }
 
-    setStore('isUpdating', true);
+    setStore(
+      produce((draft) => {
+        draft.isUpdating = true;
+      }),
+    );
 
     try {
       await installUpdate(allowRunningGames);
@@ -31,7 +36,11 @@ export const useUpdate = () => {
     } catch {
       return false;
     } finally {
-      setStore('isUpdating', false);
+      setStore(
+        produce((draft) => {
+          draft.isUpdating = false;
+        }),
+      );
     }
   };
 

@@ -3,7 +3,7 @@ import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
 import { createEffect, on, onCleanup, onMount } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createStore, produce } from 'solid-js/store';
 
 import { logError } from '@/shared/log';
 
@@ -155,48 +155,49 @@ const createContext = (themeStateKey: Accessor<string>) => {
   );
 
   // Before anything reads the state: an entry stored by an older version lacks the new keys.
-  setState(migrateThemeContext(state));
+  setState(
+    produce((draft) => {
+      Object.assign(draft, migrateThemeContext(state));
+    }),
+  );
 
-  const setRawTheme = (theme: ThemeConfig) => {
-    setState('rawTheme', theme);
+  const set = <K extends keyof ThemeContextValue>(
+    key: K,
+    value: ThemeContextValue[K],
+  ) => {
+    setState(
+      produce((draft) => {
+        draft[key] = value;
+      }),
+    );
   };
 
-  const setTheme = (theme: Theme) => {
-    setState('theme', theme);
-  };
+  const setRawTheme = (theme: ThemeConfig) => set('rawTheme', theme);
 
-  const setThemeByColorMode = (colorMode: ColorMode, theme: Theme) => {
-    setState(COLOR_MODE_TO_THEME_KEY[colorMode], theme);
-  };
+  const setTheme = (theme: Theme) => set('theme', theme);
 
-  const setIsActualTransparent = (isActualTransparent: boolean) => {
-    setState('isActualTransparent', isActualTransparent);
-  };
+  const setThemeByColorMode = (colorMode: ColorMode, theme: Theme) =>
+    set(COLOR_MODE_TO_THEME_KEY[colorMode], theme);
 
-  const setTransparencyEnabled = (isEnabled: boolean) => {
-    setState('transparencyEnabled', isEnabled);
-  };
+  const setIsActualTransparent = (isActualTransparent: boolean) =>
+    set('isActualTransparent', isActualTransparent);
 
-  const setTransparency = (transparency: number) => {
-    const clampedTransparency = Math.max(Math.min(transparency, 1), 0);
-    setState('transparency', clampedTransparency);
-  };
+  const setTransparencyEnabled = (isEnabled: boolean) =>
+    set('transparencyEnabled', isEnabled);
 
-  const setDisableAnimations = (disableAnimations: boolean) => {
-    setState('disableAnimations', disableAnimations);
-  };
+  const setTransparency = (transparency: number) =>
+    set('transparency', Math.max(Math.min(transparency, 1), 0));
 
-  const setPrefersReducedMotion = (prefersReducedMotion: boolean) => {
-    setState('prefersReducedMotion', prefersReducedMotion);
-  };
+  const setDisableAnimations = (disableAnimations: boolean) =>
+    set('disableAnimations', disableAnimations);
 
-  const setUiFont = (uiFont: UiFont) => {
-    setState('uiFont', uiFont);
-  };
+  const setPrefersReducedMotion = (prefersReducedMotion: boolean) =>
+    set('prefersReducedMotion', prefersReducedMotion);
 
-  const setCustomFontFamily = (customFontFamily: string) => {
-    setState('customFontFamily', customFontFamily);
-  };
+  const setUiFont = (uiFont: UiFont) => set('uiFont', uiFont);
+
+  const setCustomFontFamily = (customFontFamily: string) =>
+    set('customFontFamily', customFontFamily);
 
   return {
     state,
