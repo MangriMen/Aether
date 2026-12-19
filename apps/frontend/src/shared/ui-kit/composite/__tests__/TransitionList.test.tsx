@@ -158,6 +158,35 @@ describe('TransitionList', () => {
     expect(element.classList.contains('row-exit-to')).toBe(false);
   });
 
+  it('should_not_restart_the_exit_timer_when_the_list_changes_while_an_item_leaves', () => {
+    const setRows = mount([
+      { id: 1, label: 'a' },
+      { id: 2, label: 'b' },
+    ]);
+
+    setRows([{ id: 2, label: 'b' }]);
+    vi.advanceTimersByTime(150);
+    setRows([
+      { id: 2, label: 'b' },
+      { id: 3, label: 'c' },
+    ]);
+    vi.advanceTimersByTime(150);
+
+    expect(ids()).toEqual(['2', '3']);
+  });
+
+  it('should_animate_an_item_out_again_after_it_left_and_came_back', () => {
+    const setRows = mount([{ id: 1, label: 'a' }]);
+
+    setRows([]);
+    vi.advanceTimersByTime(300);
+    setRows([{ id: 1, label: 'a' }]);
+    setRows([]);
+
+    expect(ids()).toEqual(['1']);
+    expect(find(1).classList.contains('row-exit-to')).toBe(true);
+  });
+
   it('should_update_a_kept_item_in_place_when_its_data_changes', () => {
     const setRows = mount([{ id: 1, label: 'a' }]);
     const element = find(1);

@@ -163,6 +163,8 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
 
     for (const entry of prev) {
       if (kept.has(entry)) {
+        // A returned item must be able to leave again.
+        finished.delete(entry);
         anchor = result.indexOf(entry);
       } else if (!finished.has(entry)) {
         result.splice(anchor + 1, 0, entry);
@@ -194,9 +196,12 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
       }
     });
 
+    // A memo, so the effect reruns only when the flag flips, not on each list change.
+    const exiting = createMemo(entry.exiting);
+
     createEffect(
       on(
-        entry.exiting,
+        exiting,
         (exiting) => {
           const element = getElement();
 
