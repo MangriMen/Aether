@@ -19,7 +19,6 @@
     },
     "types": [
       "vite/client",
-      "vite-plugin-solid-svg/types-component-solid",
       "unplugin-icons/types/solid"
     ]
   },
