@@ -1,4 +1,4 @@
-import { createColumnHelper } from '@tanstack/solid-table';
+import { createColumnHelper } from '@tanstack/table-core';
 import IconMdiCheck from '~icons/mdi/check';
 import { createMemo, Show, type Accessor } from 'solid-js';
 

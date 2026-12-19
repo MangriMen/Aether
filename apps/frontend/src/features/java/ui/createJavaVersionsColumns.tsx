@@ -1,4 +1,4 @@
-import { createColumnHelper } from '@tanstack/solid-table';
+import { createColumnHelper } from '@tanstack/table-core';
 
 import type { TFunction } from '@/shared/i18n';
 import type { appTableFeatures } from '@/shared/ui-kit';
