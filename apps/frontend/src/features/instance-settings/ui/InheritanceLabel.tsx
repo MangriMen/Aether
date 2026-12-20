@@ -3,7 +3,7 @@ import type { ComponentProps } from '@solidjs/web';
 import {
   createSignal,
   onCleanup,
-  onMount,
+  onSettled,
   type Component,
   omit,
 } from 'solid-js';
@@ -29,7 +29,7 @@ export const InheritanceLabel: Component<InheritanceLabelProps> = (props) => {
 
   let timerId: number | undefined;
 
-  onMount(() => {
+  onSettled(() => {
     timerId = requestAnimationFrame(() => {
       setIsReady(true);
     });

@@ -1,6 +1,6 @@
 import type { Virtualizer } from '@tanstack/virtual-core';
 
-import { createEffect, createSignal, on } from 'solid-js';
+import { createEffect, createSignal } from 'solid-js';
 
 import type { LogLine } from '../model/logLines';
 
@@ -112,27 +112,25 @@ export const createLogScroll = ({
   };
 
   createEffect(
-    on(
-      () => props.lines(),
-      (lines) => {
-        const following = stick() && props.tailLoaded();
+    () => props.lines(),
+    (lines) => {
+      const following = stick() && props.tailLoaded();
 
-        if (following) {
-          queueMicrotask(scrollToEnd);
+      if (following) {
+        queueMicrotask(scrollToEnd);
+      }
+
+      const index = !following && anchor ? lines.indexOf(anchor) : -1;
+
+      requestAnimationFrame(() => {
+        if (index >= 0) {
+          restoreAnchor(index);
         }
 
-        const index = !following && anchor ? lines.indexOf(anchor) : -1;
-
-        requestAnimationFrame(() => {
-          if (index >= 0) {
-            restoreAnchor(index);
-          }
-
-          // A filter can leave too few lines to scroll, and then no scroll event would ever ask.
-          loadMoreIfNearEdge();
-        });
-      },
-    ),
+        // A filter can leave too few lines to scroll, and then no scroll event would ever ask.
+        loadMoreIfNearEdge();
+      });
+    },
   );
 
   const handleScroll = () => {

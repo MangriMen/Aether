@@ -1,4 +1,4 @@
-import { onMount } from 'solid-js';
+import { onSettled } from 'solid-js';
 
 import type { WarningDto } from '@/platform/bindings/events';
 
@@ -74,7 +74,7 @@ export const useWarningEventsListener = () => {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     void takeNotices();
   });
 };

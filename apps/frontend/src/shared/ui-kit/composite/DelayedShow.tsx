@@ -5,7 +5,6 @@ import {
   createEffect,
   createSignal,
   merge,
-  onCleanup,
   Show,
   untrack,
   omit,
@@ -43,18 +42,21 @@ export const DelayedShow = <
     T | undefined | null | false
   >(untrack(() => merged.when));
 
-  createEffect(() => {
-    const currentWhen = merged.when;
+  createEffect(
+    () => [merged.when, merged.delay] as const,
+    ([currentWhen, delay]) => {
+      if (currentWhen) {
+        setDelayedWhen(() => currentWhen);
+        return undefined;
+      }
 
-    if (currentWhen) {
-      setDelayedWhen(() => currentWhen);
-    } else {
       const timeout = setTimeout(() => {
         setDelayedWhen(() => currentWhen);
-      }, merged.delay);
-      onCleanup(() => clearTimeout(timeout));
-    }
-  });
+      }, delay);
+
+      return () => clearTimeout(timeout);
+    },
+  );
 
   return (
     <Show when={delayedWhen()} fallback={merged.fallback} {...others}>

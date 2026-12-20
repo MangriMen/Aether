@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { createForm, reset, setErrors, Form, Field } from '@formisch/solid/v2';
-import { createEffect, untrack, omit } from 'solid-js';
+import { createEffect, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, CombinedTextField, DialogFooter } from '@/shared/ui-kit';
@@ -48,14 +48,14 @@ export const CreateOfflineAccountForm: Component<
     props.onCancel();
   };
 
-  createEffect(() => {
-    const errors = props.externalErrors;
-    untrack(() => {
+  createEffect(
+    () => props.externalErrors,
+    (errors) => {
       if (errors?.username) {
         setErrors(form, { path: ['username'], errors: [errors.username] });
       }
-    });
-  });
+    },
+  );
 
   const formatError = (error: string | undefined) => {
     if (!error) {

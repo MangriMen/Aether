@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { useQueryClient } from '@tanstack/solid-query';
-import { onMount, type Component, omit } from 'solid-js';
+import { onSettled, type Component, omit } from 'solid-js';
 
 import { pluginsCache, type Plugin } from '@/features/plugins';
 import { Image, Separator } from '@/shared/ui-kit';
@@ -22,7 +22,7 @@ export const PluginDetails: Component<PluginDetailsProps> = (props) => {
 
   const pluginId = () => props.plugin.manifest.metadata.id;
 
-  onMount(() => {
+  onSettled(() => {
     void pluginsCache.prefetch.settings(queryClient, pluginId());
   });
 

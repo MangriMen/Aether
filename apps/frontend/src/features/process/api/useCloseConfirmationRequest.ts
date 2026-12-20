@@ -1,5 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
-import { createSignal, onCleanup, onMount } from 'solid-js';
+import { createSignal, onSettled } from 'solid-js';
 
 import { applicationCommands } from '@/platform/ipc';
 import { logError } from '@/shared/log';
@@ -14,7 +14,7 @@ const CLOSE_CONFIRMATION_EVENT = 'aether://close-confirmation-requested';
 export const useCloseConfirmationRequest = () => {
   const [isRequested, setIsRequested] = createSignal(false);
 
-  onMount(() => {
+  onSettled(() => {
     let disposed = false;
     let unlisten: (() => void) | undefined;
 
@@ -33,11 +33,11 @@ export const useCloseConfirmationRequest = () => {
         logError('Failed to listen for close requests:', err);
       });
 
-    onCleanup(() => {
+    return () => {
       disposed = true;
       unlisten?.();
       applicationCommands.setCloseConfirmationReady(false).catch(logError);
-    });
+    };
   });
 
   const confirm = () => {

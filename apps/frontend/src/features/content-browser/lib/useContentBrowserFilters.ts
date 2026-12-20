@@ -75,15 +75,15 @@ export const useContentBrowserFilters = (
     }
   };
 
-  createEffect(() => {
-    const currentProviders = providers();
-    const firstProvider = currentProviders[0];
-
-    // No provider chosen yet, or the chosen one is gone (a stale id in the URL).
-    if (firstProvider !== undefined && !currentProvider()) {
-      setProvider(firstProvider);
-    }
-  });
+  createEffect(
+    () => ({ firstProvider: providers()[0], current: currentProvider() }),
+    ({ firstProvider, current }) => {
+      // No provider chosen yet, or the chosen one is gone (a stale id in the URL).
+      if (firstProvider !== undefined && !current) {
+        setProvider(firstProvider);
+      }
+    },
+  );
 
   return {
     state: {

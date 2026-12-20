@@ -1,7 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import {
-  createEffect,
   createMemo,
   createSignal,
   merge,
@@ -53,8 +52,8 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
     () => merged.types,
   );
 
-  const [localQuery, setLocalQuery] = createSignal('');
-  createEffect(() => setLocalQuery(state.query()));
+  // Follows the query from the URL; typing overrides it until the URL query changes.
+  const [localQuery, setLocalQuery] = createSignal(() => state.query());
 
   const debounceSetQuery = debounce(
     (query: string) => actions.setQuery(query),

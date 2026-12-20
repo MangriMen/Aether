@@ -1,4 +1,4 @@
-import { onMount } from 'solid-js';
+import { onSettled } from 'solid-js';
 
 import {
   instanceCommands,
@@ -45,7 +45,7 @@ export const useLaunchStateListener = (
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     void loadLaunching();
   });
 };

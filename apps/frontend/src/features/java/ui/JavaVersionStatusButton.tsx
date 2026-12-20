@@ -69,8 +69,8 @@ export const JavaVersionStatusButton: Component<
 
   const isPathEmpty = createMemo(() => !props.path);
 
-  createEffect(() => {
-    if (isPathEmpty()) {
+  createEffect(isPathEmpty, (isEmpty) => {
+    if (isEmpty) {
       resetStatus();
     }
   });

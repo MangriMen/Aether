@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 
 import { currentMonitor } from '@tauri-apps/api/window';
 import IconMdiMonitor from '~icons/mdi/monitor-screenshot';
-import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
@@ -59,7 +59,7 @@ export const ResolutionSelectButton: Component<ResolutionSelectButtonProps> = (
     return width === 960 && height === 540;
   };
 
-  onMount(() => {
+  onSettled(() => {
     updateMaxResolution().catch(logError);
   });
 

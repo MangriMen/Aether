@@ -1,7 +1,7 @@
 import type { ComponentProps, ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createEffect, createMemo, createSignal, omit } from 'solid-js';
+import { createMemo, createSignal, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTextField } from '@/shared/ui-kit';
@@ -60,16 +60,15 @@ export const MemoryInput: Component<MemoryInputProps> = (props) => {
     isNil(props.value) ? sliderDefaultValue() : props.value,
   );
 
-  const [textFieldValue, setTextFieldValue] = createSignal('0');
-
   const textFieldDefaultValue = createMemo(() => String(defaultValue()));
 
   const controlledText = () =>
     isNil(props.value) ? textFieldDefaultValue() : String(props.value);
 
-  createEffect(() => {
-    setTextFieldValue(controlledText());
-  });
+  // Resets to the controlled text whenever it changes; typing overwrites it in between.
+  const [textFieldValue, setTextFieldValue] = createSignal(() =>
+    controlledText(),
+  );
 
   const handleChangeTextField = (e: Event) => {
     if (
@@ -88,8 +87,8 @@ export const MemoryInput: Component<MemoryInputProps> = (props) => {
     }
 
     props.onChange?.([value]);
-    // The owner may clamp the value to what it already had, which would not re-run the
-    // effect above and would leave the rejected text in the field.
+    // The owner may clamp the value to what it already had, which would not reset the
+    // derived value above and would leave the rejected text in the field.
     setTextFieldValue(controlledText());
   };
 

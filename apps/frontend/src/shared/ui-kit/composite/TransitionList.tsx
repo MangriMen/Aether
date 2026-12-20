@@ -7,9 +7,7 @@ import {
   createMemo,
   createSignal,
   For,
-  on,
-  onCleanup,
-  onMount,
+  onSettled,
 } from 'solid-js';
 
 export type TransitionListProps<T> = {
@@ -127,7 +125,7 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
   const finished = new Set<Entry<T>>();
   const [finishedVersion, setFinishedVersion] = createSignal(0);
   let initial = true;
-  onMount(() => {
+  onSettled(() => {
     initial = false;
   });
 
@@ -189,7 +187,7 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
     const getElement = () =>
       resolved.toArray().find((node) => node instanceof HTMLElement);
 
-    onMount(() => {
+    onSettled(() => {
       const element = getElement();
 
       if (entry.animateIn && element) {
@@ -201,30 +199,28 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
     const exiting = createMemo(entry.exiting);
 
     createEffect(
-      on(
-        exiting,
-        (exiting) => {
-          const element = getElement();
+      exiting,
+      (isExiting) => {
+        const element = getElement();
 
-          if (!element) {
-            return;
-          }
+        if (!element) {
+          return undefined;
+        }
 
-          if (!exiting) {
-            // The item came back while it was leaving.
-            element.classList.remove(...exitClasses(props.name));
-            return;
-          }
+        if (!isExiting) {
+          // The item came back while it was leaving.
+          element.classList.remove(...exitClasses(props.name));
+          return undefined;
+        }
 
-          const finish = () => {
-            finished.add(entry);
-            setFinishedVersion((version) => version + 1);
-          };
+        const finish = () => {
+          finished.add(entry);
+          setFinishedVersion((version) => version + 1);
+        };
 
-          onCleanup(playExit(element, props.name, finish));
-        },
-        { defer: true },
-      ),
+        return playExit(element, props.name, finish);
+      },
+      { defer: true },
     );
 
     return resolved();

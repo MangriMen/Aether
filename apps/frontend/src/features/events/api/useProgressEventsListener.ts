@@ -1,4 +1,4 @@
-import { onCleanup, onMount } from 'solid-js';
+import { onCleanup, onSettled } from 'solid-js';
 
 import { useEventListener, eventsCommands, eventsEvents } from '@/platform/ipc';
 import { logDebug, logError } from '@/shared/log';
@@ -118,7 +118,7 @@ export const useProgressEventsListener = () => {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     void fetchEvents();
   });
 

@@ -12,16 +12,19 @@ export const useSettingsDialogUrlBridge = () => {
   const [searchParams] = useSearchParams();
   const { close } = useSettingsSearchParams();
 
-  createEffect(() => {
-    if (searchParams.modal === 'settings') {
-      showDialog(
-        modalId,
-        SettingsDialog,
-        { onOpenChange: () => close() },
-        true,
-      );
-    } else {
-      closeDialog(modalId);
-    }
-  });
+  createEffect(
+    () => searchParams.modal,
+    (modal) => {
+      if (modal === 'settings') {
+        showDialog(
+          modalId,
+          SettingsDialog,
+          { onOpenChange: () => close() },
+          true,
+        );
+      } else {
+        closeDialog(modalId);
+      }
+    },
+  );
 };

@@ -6,7 +6,7 @@ import {
   createMemo,
   createEffect,
   createSignal,
-  onMount,
+  onSettled,
   omit,
 } from 'solid-js';
 
@@ -90,12 +90,12 @@ export const I18nProvider = (
     },
   ];
 
-  onMount(() => {
+  onSettled(() => {
     dayjs.locale(locale());
   });
 
-  createEffect(() => {
-    document.documentElement.lang = locale();
+  createEffect(locale, (current) => {
+    document.documentElement.lang = current;
   });
 
   return <I18nContext value={context}>{others.children}</I18nContext>;

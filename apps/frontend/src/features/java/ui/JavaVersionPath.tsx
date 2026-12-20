@@ -5,7 +5,6 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  untrack,
   type Component,
   omit,
 } from 'solid-js';
@@ -75,14 +74,14 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
     }
   };
 
-  createEffect(() => {
-    const remoteValue = props.value ?? '';
-    untrack(() => {
+  createEffect(
+    () => props.value ?? '',
+    (remoteValue) => {
       if (remoteValue !== value()) {
         setValue(remoteValue);
       }
-    });
-  });
+    },
+  );
 
   const pathPlaceholder = createMemo(() => {
     const platform = getOsPlatform();

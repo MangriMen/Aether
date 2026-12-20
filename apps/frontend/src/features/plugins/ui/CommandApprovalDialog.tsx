@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createSignal, onCleanup, onSettled, Show } from 'solid-js';
 
 import { formatBytes } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
@@ -60,7 +60,7 @@ const CommandApprovalBody: Component<{
 
   const [denyButton, setDenyButton] = createSignal<HTMLButtonElement>();
   // Enter must never land on "always": the safe answer holds the focus.
-  onMount(() => {
+  onSettled(() => {
     setTimeout(() => denyButton()?.focus(), 0);
   });
 

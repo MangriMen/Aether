@@ -169,23 +169,35 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   // The selected version is gone from the list once the loader or the snapshot filter
   // changes; keeping it would submit a pair the select no longer shows. The list is empty
   // while a manifest loads, so nothing is judged until it has.
-  createEffect(() => {
-    if (isLoadingManifests() || hasLoadError()) {
-      return;
-    }
+  createEffect(
+    () => {
+      if (isLoadingManifests() || hasLoadError()) {
+        return undefined;
+      }
 
-    const selected = getInput(form, { path: ['gameVersion'] });
-    const next = reconcileGameVersion(
-      selected,
-      getInput(form, { path: ['loaderVersion'] }),
-      filteredGameVersions(),
-    );
+      return {
+        selected: getInput(form, { path: ['gameVersion'] }),
+        loaderVersion: getInput(form, { path: ['loaderVersion'] }),
+        versions: filteredGameVersions(),
+      };
+    },
+    (state) => {
+      if (!state) {
+        return;
+      }
 
-    if (next.gameVersion !== selected) {
-      reset(form, { path: ['gameVersion'] });
-      setInput(form, { path: ['loaderVersion'], input: next.loaderVersion });
-    }
-  });
+      const next = reconcileGameVersion(
+        state.selected,
+        state.loaderVersion,
+        state.versions,
+      );
+
+      if (next.gameVersion !== state.selected) {
+        reset(form, { path: ['gameVersion'] });
+        setInput(form, { path: ['loaderVersion'], input: next.loaderVersion });
+      }
+    },
+  );
 
   const handleAdvancedToggle = () => {
     if (isAdvanced()) {

@@ -7,7 +7,7 @@ import {
   createMemo,
   createSignal,
   Match,
-  onMount,
+  onSettled,
   Switch,
   omit,
 } from 'solid-js';
@@ -46,8 +46,10 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
 
   const navigate = useNavigate();
 
-  const instanceId = createMemo(() =>
-    props.instanceId ? decodeURIComponent(props.instanceId) : undefined,
+  const instanceId = createMemo(
+    () =>
+      // router 2 hands out decoded params
+      props.instanceId || undefined,
   );
 
   const queryClient = useQueryClient();
@@ -65,7 +67,7 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     void settingsCache.prefetch.maxRam(queryClient);
   });
 

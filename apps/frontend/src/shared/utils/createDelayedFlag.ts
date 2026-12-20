@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, type Accessor } from 'solid-js';
+import { createEffect, createSignal, type Accessor } from 'solid-js';
 
 /**
  * Turns on `delay` ms after `source` does and off right away, so a state that resolves quickly
@@ -10,14 +10,15 @@ export const createDelayedFlag = (
 ): Accessor<boolean> => {
   const [flag, setFlag] = createSignal(false);
 
-  createEffect(() => {
-    if (!source()) {
+  createEffect(source, (isOn) => {
+    if (!isOn) {
       setFlag(false);
-      return;
+      return undefined;
     }
 
     const timeout = setTimeout(() => setFlag(true), delay);
-    onCleanup(() => clearTimeout(timeout));
+
+    return () => clearTimeout(timeout);
   });
 
   return flag;

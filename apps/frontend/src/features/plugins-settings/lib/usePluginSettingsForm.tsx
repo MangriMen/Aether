@@ -2,7 +2,7 @@ import type { FormStore } from '@formisch/solid/v2';
 import type { Accessor } from 'solid-js';
 
 import { createForm, setInput } from '@formisch/solid/v2';
-import { createEffect, on, untrack } from 'solid-js';
+import { createEffect } from 'solid-js';
 
 import {
   PluginSettingsSchema,
@@ -26,12 +26,11 @@ export const useResetPluginSettingsFormValues = (
   initialValues: Accessor<Partial<PluginSettingsSchemaInput> | undefined>,
 ) => {
   createEffect(
-    on([() => form, initialValues], ([_formInstance, initial]) => {
+    () => [form, initialValues()] as const,
+    ([_formInstance, initial]) => {
       if (initial) {
-        untrack(() => {
-          setInput(form, { input: initial });
-        });
+        setInput(form, { input: initial });
       }
-    }),
+    },
   );
 };

@@ -5,15 +5,11 @@ export const useProgressMenuShowActions = (
   onZeroCount: () => void,
   onPrevWasZeroCount: () => void,
 ) => {
-  createEffect((prevCount) => {
-    const currCount = payloadsCount();
-
+  createEffect(payloadsCount, (currCount, prevCount = 0) => {
     if (!currCount) {
       onZeroCount();
     } else if (prevCount === 0 && currCount) {
       onPrevWasZeroCount();
     }
-
-    return currCount;
-  }, 0);
+  });
 };

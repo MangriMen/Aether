@@ -6,7 +6,7 @@ import type {
 } from '@tanstack/table-core';
 import type { Accessor, Component } from 'solid-js';
 
-import { createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createEffect, createMemo, createSignal } from 'solid-js';
 
 import type { ContentFile } from '@/features/content';
 
@@ -69,11 +69,11 @@ export const createContentTable = (props: CreateContentTableProps) => {
   };
 
   createEffect(
-    on(
-      () => props.instanceId?.(),
-      () => clearSelection(),
-      { defer: true },
-    ),
+    () => props.instanceId?.(),
+    () => {
+      clearSelection();
+    },
+    { defer: true },
   );
 
   const table = createTable({

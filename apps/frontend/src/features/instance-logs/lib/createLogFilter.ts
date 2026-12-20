@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createEffect, createMemo, createSignal } from 'solid-js';
 
 import { debounce } from '@/shared/utils';
 
@@ -28,9 +28,9 @@ export const createLogFilter = () => {
     setSearchFilter(() => filter);
   }, SEARCH_DEBOUNCE_MS);
 
-  createEffect(
-    on(lineFilter, (filter) => updateSearchFilter(filter), { defer: true }),
-  );
+  createEffect(lineFilter, (filter) => updateSearchFilter(filter), {
+    defer: true,
+  });
 
   return { levels, setLevels, query, setQuery, lineFilter, searchFilter };
 };

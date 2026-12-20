@@ -22,9 +22,7 @@ export const useResetGeneralSettingsFormValues = (
   // field, or a refresh would overwrite what the user is typing.
   const name = createMemo(() => initialValues()?.name);
 
-  createEffect(() => {
-    const value = name();
-
+  createEffect(name, (value) => {
     if (value !== undefined) {
       setInput(form, { path: ['name'], input: value });
     }

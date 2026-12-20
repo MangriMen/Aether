@@ -1,6 +1,6 @@
 import type { EventCallback, UnlistenFn } from '@tauri-apps/api/event';
 
-import { onCleanup, onMount } from 'solid-js';
+import { onCleanup, onSettled } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
@@ -40,7 +40,7 @@ export const useReadyEventListener = <T extends { seq: number }>(
     callback(e);
   };
 
-  onMount(() => {
+  onSettled(() => {
     event
       .listen(onEvent)
       .then((fn) => {

@@ -32,10 +32,14 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
     props.onSave?.(value());
   };
 
-  createEffect(() => {
-    setValue(props.value ?? '');
-    inputRef?.focus();
-  });
+  // Kept as an effect and not a writable derived signal: the focus moves along with the reset.
+  createEffect(
+    () => props.value ?? '',
+    (remoteValue) => {
+      setValue(remoteValue);
+      inputRef?.focus();
+    },
+  );
 
   return (
     <div class={cn('flex flex-col', props.class)} {...others}>

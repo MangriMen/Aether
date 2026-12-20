@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createEffect, createMemo, createSignal } from 'solid-js';
 
 import type { Option } from '@/shared/ui-kit';
 
@@ -23,13 +23,11 @@ export const createLogSources = (instanceId: () => string) => {
 
   // A run starting or ending adds or finishes a console log.
   createEffect(
-    on(
-      isRunning,
-      () => {
-        void sources.refetch();
-      },
-      { defer: true },
-    ),
+    isRunning,
+    () => {
+      void sources.refetch();
+    },
+    { defer: true },
   );
 
   const [chosen, setChosen] = createSignal<string>();
@@ -44,13 +42,14 @@ export const createLogSources = (instanceId: () => string) => {
   // jump to the console log on its own.
   const [adoptedDefault, setAdoptedDefault] = createSignal<string>();
 
-  createEffect(() => {
-    const gameLog = adoptedGameLog();
-
-    if (isAdopted() && gameLog && adoptedDefault() === undefined) {
-      setAdoptedDefault(gameLog.id);
-    }
-  });
+  createEffect(
+    () => ({ adopted: isAdopted(), gameLog: adoptedGameLog() }),
+    ({ adopted, gameLog }) => {
+      if (adopted && gameLog && adoptedDefault() === undefined) {
+        setAdoptedDefault(gameLog.id);
+      }
+    },
+  );
 
   const selected = () => chosen() ?? adoptedDefault() ?? LIVE;
 

@@ -77,13 +77,14 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   // The tag to preview is pinned once the list arrives, so a refreshed list does not change the
   // release the user is looking at.
-  createEffect(() => {
-    const data = listing();
-
-    if (data && pickedTag() === null) {
-      setPickedTag(data.defaultTag);
-    }
-  });
+  createEffect(
+    () => ({ data: listing(), picked: pickedTag() }),
+    ({ data, picked }) => {
+      if (data && picked === null) {
+        setPickedTag(data.defaultTag);
+      }
+    },
+  );
 
   // A pinned tag the list no longer has falls back to the default one.
   const selectedTag = createMemo(() => {

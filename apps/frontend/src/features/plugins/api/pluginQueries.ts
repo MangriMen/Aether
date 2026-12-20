@@ -11,7 +11,6 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  on,
   onCleanup,
   untrack,
 } from 'solid-js';
@@ -403,7 +402,7 @@ export const useUpdatesData = (id: Accessor<PluginId>) => {
 
   onCleanup(observer.subscribe(() => setChanged()));
 
-  createEffect(on(id, (pluginId) => observer.setOptions(options(pluginId))));
+  createEffect(id, (pluginId) => observer.setOptions(options(pluginId)));
 
   return createMemo(() => {
     changed();

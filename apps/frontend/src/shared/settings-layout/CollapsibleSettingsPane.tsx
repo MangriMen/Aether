@@ -2,7 +2,7 @@ import type { ComponentProps, JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
-import { createEffect, createSignal, omit } from 'solid-js';
+import { createSignal, omit } from 'solid-js';
 
 import {
   Collapsible,
@@ -21,11 +21,8 @@ export const CollapsibleSettingsPane: Component<
 > = (props) => {
   const others = omit(props, 'label', 'defaultOpened', 'class', 'children');
 
-  const [isOpened, setIsOpened] = createSignal(true);
-
-  createEffect(() => {
-    setIsOpened(!!props.defaultOpened);
-  });
+  // Follows `defaultOpened`; the user's toggling overwrites it in between.
+  const [isOpened, setIsOpened] = createSignal(() => !!props.defaultOpened);
 
   return (
     <Collapsible

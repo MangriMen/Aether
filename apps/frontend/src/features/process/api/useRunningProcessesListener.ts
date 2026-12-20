@@ -1,4 +1,4 @@
-import { onMount } from 'solid-js';
+import { onSettled } from 'solid-js';
 
 import { processCommands } from '@/platform/ipc';
 import { logError } from '@/shared/log';
@@ -72,7 +72,7 @@ export const useRunningProcessesListener = (
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     void fetchProcesses();
   });
 };

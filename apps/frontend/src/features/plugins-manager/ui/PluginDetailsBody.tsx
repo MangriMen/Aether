@@ -4,7 +4,6 @@ import {
   For,
   createEffect,
   createMemo,
-  on,
   createSignal,
   omit,
 } from 'solid-js';
@@ -58,21 +57,22 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
 
   // The body is reused when another plugin is selected: its choice starts over.
   createEffect(
-    on(
-      () => props.plugin.manifest.metadata.id,
-      () => {
-        setHasChosenTab(false);
-        setSelectedTab(PluginDetailsTabs.Capabilities);
-      },
-      { defer: true },
-    ),
+    () => props.plugin.manifest.metadata.id,
+    () => {
+      setHasChosenTab(false);
+      setSelectedTab(PluginDetailsTabs.Capabilities);
+    },
+    { defer: true },
   );
 
-  createEffect(() => {
-    if (readme.data && !hasChosenTab()) {
-      setSelectedTab(PluginDetailsTabs.Description);
-    }
-  });
+  createEffect(
+    () => ({ data: readme.data, chosen: hasChosenTab() }),
+    ({ data, chosen }) => {
+      if (data && !chosen) {
+        setSelectedTab(PluginDetailsTabs.Description);
+      }
+    },
+  );
 
   // Not in `onChange`: the tabs report a change on their own too, when the selected one is gone.
   const markChosen = () => setHasChosenTab(true);

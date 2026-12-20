@@ -51,11 +51,14 @@ export const CreateOfflineAccountDialog: Component<
     setExternalErrors(undefined);
   };
 
-  createEffect(() => {
-    if (!props.open) {
-      resetExternalErrors();
-    }
-  });
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (!open) {
+        resetExternalErrors();
+      }
+    },
+  );
 
   return (
     <Dialog {...props}>

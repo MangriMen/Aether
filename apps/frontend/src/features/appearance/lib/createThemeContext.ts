@@ -2,7 +2,7 @@ import type { ColorMode, ConfigColorMode } from '@kobalte/core/color-mode';
 import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
-import { createEffect, on, onCleanup, createStore } from 'solid-js';
+import { createEffect, onCleanup, createStore } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
@@ -69,21 +69,19 @@ export const createThemeContext = (
   };
 
   createEffect(
-    on(
-      [() => state.rawTheme, () => state.lightTheme, () => state.darkTheme],
-      ([rawTheme]) => {
-        const newColorMode = resolveColorMode(rawTheme);
-        const newTheme = resolveTheme(rawTheme);
+    () => [state.rawTheme, state.lightTheme, state.darkTheme] as const,
+    ([rawTheme]) => {
+      const newColorMode = resolveColorMode(rawTheme);
+      const newTheme = resolveTheme(rawTheme);
 
-        if (newColorMode === undefined) {
-          logError(`Can't resolve color mode ${rawTheme}`);
-          return;
-        }
+      if (newColorMode === undefined) {
+        logError(`Can't resolve color mode ${rawTheme}`);
+        return;
+      }
 
-        setColorMode(newColorMode);
-        setTheme(newTheme);
-      },
-    ),
+      setColorMode(newColorMode);
+      setTheme(newTheme);
+    },
   );
 
   let prevThemeSet = 0;
@@ -118,15 +116,13 @@ export const createThemeContext = (
     );
   };
 
-  createEffect(
-    on([colorMode], () => {
-      if (!isSystemTheme(state.rawTheme)) {
-        return;
-      }
+  createEffect(colorMode, () => {
+    if (!isSystemTheme(state.rawTheme)) {
+      return;
+    }
 
-      setSystemThemeThrottled();
-    }),
-  );
+    setSystemThemeThrottled();
+  });
 
   const actions: ThemeContextActions = {
     setTheme: setRawTheme,

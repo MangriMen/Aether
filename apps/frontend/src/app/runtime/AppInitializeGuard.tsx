@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createSignal, onMount, Show } from 'solid-js';
+import { createSignal, onSettled, Show } from 'solid-js';
 
 import { AppInitializeError, AppLayout, BaseTitleBar } from '@/app/shell';
 import {
@@ -54,7 +54,7 @@ export const AppInitializeGuard: Component<AppInitializeGuardProps> = (
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     void handleSetup();
   });
 

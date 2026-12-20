@@ -20,16 +20,18 @@ export const useJavaVersionStatusUi = (props: JavaVersionStatusUiProps) => {
   let spinTimer: ReturnType<typeof setTimeout>;
   let collDownTimer: ReturnType<typeof setTimeout>;
 
-  createEffect(() => {
-    const current = props.testingStatus();
-    clearTimeout(loaderTimer);
+  createEffect(
+    () => props.testingStatus(),
+    (current) => {
+      clearTimeout(loaderTimer);
 
-    if (current === 'testing') {
-      loaderTimer = setTimeout(() => setUiStatus('testing'), LOADER_DELAY);
-    } else {
-      setUiStatus(current || 'idle');
-    }
-  });
+      if (current === 'testing') {
+        loaderTimer = setTimeout(() => setUiStatus('testing'), LOADER_DELAY);
+      } else {
+        setUiStatus(current || 'idle');
+      }
+    },
+  );
 
   const handleTriggerTest = async () => {
     const previousStatus = props.testingStatus();
