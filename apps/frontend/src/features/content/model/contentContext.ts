@@ -41,7 +41,8 @@ export type ContentContextActions = {
 
 export type ContentContextType = [ContentContextValue, ContentContextActions];
 
-export const ContentContext = createContext<ContentContextType>();
+// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
+export const ContentContext = createContext<ContentContextType | null>(null);
 
 export const useContentContext = () => {
   const value = useContext(ContentContext);

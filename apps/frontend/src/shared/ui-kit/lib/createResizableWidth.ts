@@ -64,15 +64,20 @@ export const createResizableWidth = (options: ResizableWidthOptions) => {
       handle.setPointerCapture(e.pointerId);
       setIsResizing(true);
 
-      const onMove = (move: PointerEvent) =>
-        setWidth(clamp(initialWidth + side * (move.clientX - startX) * 2));
+      // Kept apart from the signal: a write is not readable back until the next flush.
+      let latest = width();
+
+      const onMove = (move: PointerEvent) => {
+        latest = clamp(initialWidth + side * (move.clientX - startX) * 2);
+        setWidth(latest);
+      };
 
       const onEnd = () => {
         handle.removeEventListener('pointermove', onMove);
         handle.removeEventListener('pointerup', onEnd);
         handle.removeEventListener('pointercancel', onEnd);
         setIsResizing(false);
-        writeWidth(options.storageKey, width());
+        writeWidth(options.storageKey, latest);
       };
 
       handle.addEventListener('pointermove', onMove);
@@ -80,8 +85,9 @@ export const createResizableWidth = (options: ResizableWidthOptions) => {
       handle.addEventListener('pointercancel', onEnd);
     },
     onDblClick: () => {
-      setWidth(clamp(options.defaultWidth));
-      writeWidth(options.storageKey, width());
+      const next = clamp(options.defaultWidth);
+      setWidth(next);
+      writeWidth(options.storageKey, next);
     },
   });
 

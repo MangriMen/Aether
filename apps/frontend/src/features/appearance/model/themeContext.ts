@@ -32,7 +32,8 @@ export type ThemeContextActions = {
 
 export type ThemeContextType = [ThemeContextValue, ThemeContextActions];
 
-export const ThemeContext = createContext<ThemeContextType>();
+// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
+export const ThemeContext = createContext<ThemeContextType | null>(null);
 
 export const useThemeContext = () => {
   const value = useContext(ThemeContext);

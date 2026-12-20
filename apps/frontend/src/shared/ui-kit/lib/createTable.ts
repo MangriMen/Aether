@@ -6,7 +6,10 @@ import type {
 } from '@tanstack/table-core';
 
 import { constructTable } from '@tanstack/table-core';
-import { table_syncExternalStateToBaseAtoms } from '@tanstack/table-core/static-functions';
+import {
+  table_setOptions,
+  table_syncExternalStateToBaseAtoms,
+} from '@tanstack/table-core/static-functions';
 import {
   $PROXY,
   createMemo,
@@ -79,7 +82,15 @@ export const createTable = <
     const { data: _data, ...options } = tableOptions;
     for (const slices of [options.state, options.initialState, options.atoms])
       if (slices) void { ...slices };
-    return (built = runWithOwner(owner, () => constructTable(resolvedOptions)));
+    return (built = runWithOwner(owner, () => {
+      const table = constructTable(resolvedOptions);
+      // Published table-core spreads the options into a plain object, which
+      // reads each getter once, so `data` and `state` would never change.
+      // Swap in an object merged through `mergeOptions`, which keeps the
+      // getters live (upstream's table-core merges this way at construction).
+      table_setOptions(table, resolvedOptions, { syncExternalState: false });
+      return table;
+    }));
   });
 
   // The table forwards to the built instance. Once built (synchronously,

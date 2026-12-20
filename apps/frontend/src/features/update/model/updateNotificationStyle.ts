@@ -34,8 +34,9 @@ export type UpdateNotificationStyleContextValue = [
   Setter<UpdateNotificationStyle>,
 ];
 
+// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
 export const UpdateNotificationStyleContext =
-  createContext<UpdateNotificationStyleContextValue>();
+  createContext<UpdateNotificationStyleContextValue | null>(null);
 
 export const useUpdateNotificationStyle = () => {
   const value = useContext(UpdateNotificationStyleContext);

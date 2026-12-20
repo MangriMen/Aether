@@ -79,10 +79,14 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
   // The tag to preview is pinned once the list arrives, so a refreshed list does not change the
   // release the user is looking at.
   createEffect(
-    () => ({ data: listing(), picked: pickedTag() }),
-    ({ data, picked }) => {
-      if (data && picked === null) {
-        setPickedTag(data.defaultTag);
+    () => {
+      const data = listing();
+
+      return data && pickedTag() === null ? data.defaultTag : undefined;
+    },
+    (defaultTag) => {
+      if (defaultTag !== undefined) {
+        setPickedTag(defaultTag);
       }
     },
   );
@@ -113,13 +117,18 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   const isUrlPending = () => url() !== debouncedUrl();
 
+  // `isFetching` of a disabled query suspends in query 6 (nothing to wait for), so ask only an
+  // enabled one.
+  const isPreviewFetching = () =>
+    previewQuery.isEnabled && previewQuery.isFetching;
+
   // Installable only when the preview matches the selected tag and the URL shown.
   const readyPreview = createMemo(() => {
     const data = loadedData(previewQuery);
 
     return data &&
       data.tag === selectedTag() &&
-      !previewQuery.isFetching &&
+      !isPreviewFetching() &&
       !isUrlPending()
       ? data
       : undefined;
@@ -179,7 +188,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
       />
 
       {/* Loading indicator */}
-      <Show when={releasesQuery.isLoading}>
+      <Show when={releasesQuery.isEnabled && releasesQuery.isLoading}>
         <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
       </Show>
 
@@ -206,7 +215,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
           <PluginPreviewCard
             repo={data().repo}
             preview={readyPreview()}
-            isPreviewLoading={previewQuery.isFetching || isUrlPending()}
+            isPreviewLoading={isPreviewFetching() || isUrlPending()}
             releaseOptions={releaseOptions()}
             selectedTag={selectedTag()}
             onReleaseChange={handleReleaseChange}

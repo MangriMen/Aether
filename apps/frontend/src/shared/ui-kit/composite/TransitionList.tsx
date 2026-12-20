@@ -8,6 +8,7 @@ import {
   createSignal,
   For,
   onSettled,
+  untrack,
 } from 'solid-js';
 
 export type TransitionListProps<T> = {
@@ -184,14 +185,20 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
 
   const renderEntry = (entry: Entry<T>) => {
     const resolved = children(() => props.children(entry.item));
-    const getElement = () =>
-      resolved.toArray().find((node) => node instanceof HTMLElement);
+    // `children` is lazy: read only untracked, it is disposed on the next
+    // flush and a later read renders a new, detached element. This eager memo
+    // keeps it observed, so the element stays the one in the DOM.
+    const element = createMemo(() =>
+      resolved
+        .toArray()
+        .find((node): node is HTMLElement => node instanceof HTMLElement),
+    );
 
     onSettled(() => {
-      const element = getElement();
+      const current = untrack(element);
 
-      if (entry.animateIn && element) {
-        playEnter(element, props.name);
+      if (entry.animateIn && current) {
+        playEnter(current, props.name);
       }
     });
 
@@ -199,10 +206,8 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
     const exiting = createMemo(entry.exiting);
 
     createEffect(
-      exiting,
-      (isExiting) => {
-        const element = getElement();
-
+      () => ({ isExiting: exiting(), element: element() }),
+      ({ isExiting, element }) => {
         if (!element) {
           return undefined;
         }
@@ -223,7 +228,7 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
       { defer: true },
     );
 
-    return resolved();
+    return <>{resolved()}</>;
   };
 
   return (
