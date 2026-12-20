@@ -63,6 +63,7 @@ beforeEach(() => {
   mocks.refetchItem.mockReset();
   mocks.refetchVersions.mockReset();
   mocks.item = {
+    isEnabled: true,
     data: undefined,
     isError: false,
     isLoading: false,
@@ -70,6 +71,7 @@ beforeEach(() => {
     refetch: mocks.refetchItem,
   };
   mocks.versions = {
+    isEnabled: true,
     data: [],
     isError: false,
     isLoading: false,

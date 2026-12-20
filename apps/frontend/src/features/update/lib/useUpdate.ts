@@ -1,4 +1,4 @@
-import { createMemo } from 'solid-js';
+import { createMemo, onFlush } from 'solid-js';
 
 import type { UpdateStatus } from '../model/update';
 
@@ -23,9 +23,12 @@ export const useUpdate = () => {
       return false;
     }
 
-    setStore((draft) => {
-      draft.isUpdating = true;
-    });
+    // `mutate` holds writes queued before it: without onFlush the flag shows only once the install ends.
+    onFlush(() =>
+      setStore((draft) => {
+        draft.isUpdating = true;
+      }),
+    );
 
     try {
       await installUpdate(allowRunningGames);

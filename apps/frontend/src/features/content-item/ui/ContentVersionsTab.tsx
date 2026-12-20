@@ -5,7 +5,7 @@ import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import { useContentContext, useContentVersions } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
+import { isQueryLoading, loadedData } from '@/shared/query';
 import { LoadError } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -61,7 +61,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
           class={cn({ hidden: Boolean(params.versionId) })}
           data={versionsData()}
           contentType={props.item?.contentType}
-          isLoading={versions.isLoading}
+          isLoading={isQueryLoading(versions)}
         />
       </Show>
       <Show when={params.versionId}>

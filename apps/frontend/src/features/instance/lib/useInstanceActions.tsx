@@ -1,4 +1,4 @@
-import { useContext } from 'solid-js';
+import { onFlush, useContext } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, closeToast, showToast } from '@/shared/ui-kit';
@@ -149,7 +149,8 @@ export const useInstanceActions = () => {
       return;
     }
 
-    setIsLoading(instance.id, true);
+    // `mutate` holds writes queued before it: without onFlush the card shows loading only once the removal ends.
+    onFlush(() => setIsLoading(instance.id, true));
 
     try {
       await removeInstance(instance.id);

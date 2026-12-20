@@ -1,6 +1,12 @@
 import type { JSX } from '@solidjs/web';
 
-import { createMemo, type Component, createStore, omit } from 'solid-js';
+import {
+  createMemo,
+  type Component,
+  createStore,
+  omit,
+  onFlush,
+} from 'solid-js';
 
 import type {
   ContentContextActions,
@@ -172,7 +178,8 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    setInstalling(contentId, true);
+    // `mutate` holds writes queued before it: without onFlush the flag shows only once the install ends.
+    onFlush(() => setInstalling(contentId, true));
 
     try {
       await installContent(payload);
@@ -208,7 +215,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    setInstalling(contentId, true);
+    onFlush(() => setInstalling(contentId, true));
 
     try {
       await installContent(payload);

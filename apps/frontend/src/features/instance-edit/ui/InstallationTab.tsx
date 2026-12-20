@@ -1,7 +1,14 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiHammer from '~icons/mdi/hammer';
-import { createMemo, createSignal, Show, type Component, omit } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  onFlush,
+  Show,
+  type Component,
+  omit,
+} from 'solid-js';
 
 import {
   instanceToContentGetParams,
@@ -12,7 +19,7 @@ import { isCancelledError } from '@/features/errors';
 import { useInstallInstance, useUpdateInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { loadedData } from '@/shared/query';
+import { isQueryLoading, loadedData } from '@/shared/query';
 import {
   Button,
   CombinedDialog,
@@ -47,7 +54,8 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   const [showRepairDialog, setShowRepairDialog] = createSignal(false);
 
   const handleRepair = async () => {
-    setShowRepairDialog(false);
+    // `mutate` holds writes queued before it: without onFlush the dialog stays until the install ends.
+    onFlush(() => setShowRepairDialog(false));
 
     // The dialog stays mounted while it closes: a second click must not start another install.
     if (isRepairBlocked()) {
@@ -161,7 +169,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
               <div class='flex flex-col'>
                 <span class='text-base font-medium capitalize'>
                   <Show
-                    when={!content.isLoading}
+                    when={!isQueryLoading(content)}
                     fallback={
                       <Skeleton
                         class='rounded-sm w-full'

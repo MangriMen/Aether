@@ -28,6 +28,7 @@ vi.mock('../../api/pluginQueries', () => ({
     state.previewArgs.push([id(), tag()]);
 
     return {
+      isEnabled: true,
       get data() {
         return state.preview.data;
       },

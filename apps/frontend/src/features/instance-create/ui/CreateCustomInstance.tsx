@@ -14,6 +14,7 @@ import {
   createMemo,
   createSignal,
   Match,
+  onFlush,
   Show,
   Switch,
   omit,
@@ -214,7 +215,9 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   };
 
   const handleSubmit = async (values: CreateCustomInstanceSchemaOutput) => {
-    setIsCreating(true);
+    // `mutate` holds writes queued before it: without onFlush the flag and the dialog close would
+    // show only once the creation ends.
+    onFlush(() => setIsCreating(true));
 
     const payload: NewInstance = {
       name: values.name,
@@ -225,7 +228,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
         values.loaderVersionType === 'other' ? values.loaderVersion : undefined,
     };
 
-    props.onOpenChange?.(false);
+    onFlush(() => props.onOpenChange?.(false));
 
     try {
       await createInstance.mutate(payload);

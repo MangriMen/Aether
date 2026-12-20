@@ -12,7 +12,7 @@ import {
   useContentContext,
 } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
+import { isQueryLoading, loadedData } from '@/shared/query';
 import {
   LoadError,
   Separator,
@@ -101,7 +101,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
       >
         <ContentItemPageInfo
           item={loadedData(item)}
-          isLoading={item.isLoading}
+          isLoading={isQueryLoading(item)}
         />
         <Separator />
 

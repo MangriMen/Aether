@@ -2,7 +2,13 @@ import type { JSX } from '@solidjs/web';
 
 import { createForm, setInput, Form, Field } from '@formisch/solid/v2';
 import { open } from '@tauri-apps/plugin-dialog';
-import { createSignal, type Accessor, type Component, omit } from 'solid-js';
+import {
+  createSignal,
+  onFlush,
+  type Accessor,
+  type Component,
+  omit,
+} from 'solid-js';
 
 import type { ImportInstance } from '@/features/instance';
 import type {
@@ -82,7 +88,8 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
       path: values.path,
     };
 
-    props.onSubmit?.();
+    // `mutate` holds writes queued before it: without onFlush the form closes only once the import ends.
+    onFlush(() => props.onSubmit?.());
 
     try {
       await importInstance.mutate(dto);

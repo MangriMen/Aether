@@ -4,7 +4,14 @@ import type { RowModel } from '@tanstack/table-core';
 import IconMdiCancel from '~icons/mdi/cancel';
 import IconMdiCheck from '~icons/mdi/check';
 import IconMdiDelete from '~icons/mdi/delete';
-import { createMemo, createSignal, Show, type Component, omit } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  onFlush,
+  Show,
+  type Component,
+  omit,
+} from 'solid-js';
 
 import type { AppTableFeatures } from '@/shared/ui-kit';
 
@@ -80,7 +87,8 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
   const [confirmingRemove, setConfirmingRemove] = createSignal(false);
 
   const handleDeleteContents = () => {
-    setConfirmingRemove(false);
+    // `mutate` holds writes queued before it: without onFlush the dialog stays until the removal ends.
+    onFlush(() => setConfirmingRemove(false));
     removeInstanceContents({
       id: props.instanceId,
       paths: getContentIds(),

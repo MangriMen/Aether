@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 
 import IconMdiDelete from '~icons/mdi/delete';
 import IconMdiMore from '~icons/mdi/dots-vertical';
-import { createSignal, omit } from 'solid-js';
+import { createSignal, omit, onFlush } from 'solid-js';
 
 import {
   getContentFileTitle,
@@ -64,7 +64,8 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
   const [confirmingRemove, setConfirmingRemove] = createSignal(false);
 
   const handleRemove = () => {
-    setConfirmingRemove(false);
+    // `mutate` holds writes queued before it: without onFlush the dialog stays until the removal ends.
+    onFlush(() => setConfirmingRemove(false));
     removeInstanceContents({
       id: props.instanceId,
       paths: [props.content.contentPath],

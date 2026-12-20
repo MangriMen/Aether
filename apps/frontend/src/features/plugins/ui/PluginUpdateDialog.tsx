@@ -8,6 +8,7 @@ import {
   isLauncherError,
 } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
+import { isQueryFetching } from '@/shared/query';
 import {
   Badge,
   Button,
@@ -157,7 +158,7 @@ const PluginUpdateBody: Component<{
 
     return data &&
       data.release.tag === props.tag &&
-      !preview.isFetching &&
+      !isQueryFetching(preview) &&
       !preview.error
       ? data
       : undefined;
@@ -213,7 +214,7 @@ const PluginUpdateBody: Component<{
         when={ready()}
         fallback={
           <Show
-            when={!preview.isFetching && preview.error}
+            when={!isQueryFetching(preview) && preview.error}
             fallback={
               <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
             }

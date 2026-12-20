@@ -19,7 +19,7 @@ import {
   usePluginReleases,
 } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
+import { isQueryFetching, isQueryLoading, loadedData } from '@/shared/query';
 import { CombinedTextField } from '@/shared/ui-kit';
 import { debounce } from '@/shared/utils';
 
@@ -117,10 +117,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   const isUrlPending = () => url() !== debouncedUrl();
 
-  // `isFetching` of a disabled query suspends in query 6 (nothing to wait for), so ask only an
-  // enabled one.
-  const isPreviewFetching = () =>
-    previewQuery.isEnabled && previewQuery.isFetching;
+  const isPreviewFetching = () => isQueryFetching(previewQuery);
 
   // Installable only when the preview matches the selected tag and the URL shown.
   const readyPreview = createMemo(() => {
@@ -188,7 +185,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
       />
 
       {/* Loading indicator */}
-      <Show when={releasesQuery.isEnabled && releasesQuery.isLoading}>
+      <Show when={isQueryLoading(releasesQuery)}>
         <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
       </Show>
 
