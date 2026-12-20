@@ -1,7 +1,6 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
 import { render } from '@solidjs/web';
-import { produce } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { closeDialog, showDialog, useGlobalDialog } from '../globalDialog';
@@ -26,12 +25,10 @@ afterEach(() => {
 
   // The dialogs are a module-level store: empty it, so what one test leaves the next does not see.
   const [, setStore] = useGlobalDialog();
-  setStore(
-    produce((store) => {
-      store.dialogs = {};
-      store.activeTimeouts = {};
-    }),
-  );
+  setStore((store) => {
+    store.dialogs = {};
+    store.activeTimeouts = {};
+  });
 });
 
 const mount = () => {

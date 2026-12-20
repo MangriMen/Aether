@@ -61,9 +61,9 @@ export const CollapsibleSettingsEntry: Component<
         {...others}
       >
         <div class='gap-1 flex items-center'>
-          <SettingsEntryTitleContext.Provider value={labelId}>
+          <SettingsEntryTitleContext value={labelId}>
             {props.children}
-          </SettingsEntryTitleContext.Provider>
+          </SettingsEntryTitleContext>
 
           <CollapsibleIcon
             open={isOpened()}

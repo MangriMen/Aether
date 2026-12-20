@@ -1,4 +1,4 @@
-import { onCleanup, onMount, produce } from 'solid-js';
+import { onCleanup, onMount } from 'solid-js';
 
 import { useEventListener, eventsCommands, eventsEvents } from '@/platform/ipc';
 import { logDebug, logError } from '@/shared/log';
@@ -37,11 +37,9 @@ export const useProgressEventsListener = () => {
     // The install of a waiting bar goes on and takes the download up itself, under a new mirror,
     // so a cancelled one is no part of what the user sees.
     if (payload.mirrorOf !== null && payload.status.type === 'cancelled') {
-      setProgressStore(
-        produce((store) => {
-          delete store.payloads[id];
-        }),
-      );
+      setProgressStore((store) => {
+        delete store.payloads[id];
+      });
       return;
     }
 
@@ -52,23 +50,19 @@ export const useProgressEventsListener = () => {
       progressStore.payloads[id]?.status.type === 'running'
     ) {
       const { status: _, ...step } = payload;
-      setProgressStore(
-        produce((store) => {
-          const current = store.payloads[id];
+      setProgressStore((store) => {
+        const current = store.payloads[id];
 
-          if (current) {
-            Object.assign(current, step);
-          }
-        }),
-      );
+        if (current) {
+          Object.assign(current, step);
+        }
+      });
       return;
     }
 
-    setProgressStore(
-      produce((store) => {
-        store.payloads[id] = payload;
-      }),
-    );
+    setProgressStore((store) => {
+      store.payloads[id] = payload;
+    });
   };
 
   // Events come in bursts, one message each; they are applied together a frame later, in the

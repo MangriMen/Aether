@@ -24,8 +24,8 @@ export const UpdateNotificationStyleProvider = (
   );
 
   return (
-    <UpdateNotificationStyleContext.Provider value={[style, setStyle]}>
+    <UpdateNotificationStyleContext value={[style, setStyle]}>
       {props.children}
-    </UpdateNotificationStyleContext.Provider>
+    </UpdateNotificationStyleContext>
   );
 };

@@ -4,7 +4,6 @@ import {
   createRoot,
   runWithOwner,
   createStore,
-  produce,
 } from 'solid-js';
 
 import { type ProgressEvent } from './progressEvent';
@@ -64,11 +63,9 @@ export const clearFinishedProgress = () => {
   const [, setStore] = getOrCreateProgressStore();
   const ids = getFinishedIds(useProgressIndex()());
 
-  setStore(
-    produce((store) => {
-      for (const id of ids) {
-        delete store.payloads[id];
-      }
-    }),
-  );
+  setStore((store) => {
+    for (const id of ids) {
+      delete store.payloads[id];
+    }
+  });
 };

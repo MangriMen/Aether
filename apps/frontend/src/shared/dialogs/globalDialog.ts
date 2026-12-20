@@ -1,7 +1,7 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { Component } from 'solid-js';
 
-import { createStore, produce } from 'solid-js';
+import { createStore } from 'solid-js';
 
 export type DialogComponentProps = DialogRootProps;
 
@@ -40,42 +40,34 @@ const getOrCreateDialogStore = () => {
 
 const setDialogVisibility = (id: string, open: boolean) => {
   const [, setStore] = getOrCreateDialogStore();
-  setStore(
-    produce((store) => {
-      const dialog = store.dialogs[id];
+  setStore((store) => {
+    const dialog = store.dialogs[id];
 
-      if (dialog) {
-        dialog.open = open;
-      }
-    }),
-  );
+    if (dialog) {
+      dialog.open = open;
+    }
+  });
 };
 
 const deleteDialogFromStore = (id: string) => {
   const [, setStore] = getOrCreateDialogStore();
-  setStore(
-    produce((store) => {
-      delete store.dialogs[id];
-    }),
-  );
+  setStore((store) => {
+    delete store.dialogs[id];
+  });
 };
 
 const saveTimeoutRef = (id: string, timeoutId: number) => {
   const [, setStore] = getOrCreateDialogStore();
-  setStore(
-    produce((store) => {
-      store.activeTimeouts[id] = timeoutId;
-    }),
-  );
+  setStore((store) => {
+    store.activeTimeouts[id] = timeoutId;
+  });
 };
 
 const removeTimeoutRef = (id: string) => {
   const [, setStore] = getOrCreateDialogStore();
-  setStore(
-    produce((store) => {
-      delete store.activeTimeouts[id];
-    }),
-  );
+  setStore((store) => {
+    delete store.activeTimeouts[id];
+  });
 };
 
 export const showDialog = <T extends DialogComponentProps>(
@@ -91,16 +83,14 @@ export const showDialog = <T extends DialogComponentProps>(
     removeTimeoutRef(id);
   }
 
-  setStore(
-    produce((store) => {
-      store.dialogs[id] = {
-        dialog: dialog as Component<DialogComponentProps>,
-        props,
-        open: true,
-        preventRemove,
-      };
-    }),
-  );
+  setStore((store) => {
+    store.dialogs[id] = {
+      dialog: dialog as Component<DialogComponentProps>,
+      props,
+      open: true,
+      preventRemove,
+    };
+  });
 };
 
 export const closeDialog = (

@@ -4,7 +4,7 @@ import type { Accessor } from 'solid-js';
 import {
   createEffect,
   createSignal,
-  mergeProps,
+  merge,
   onCleanup,
   Show,
   untrack,
@@ -36,7 +36,7 @@ export const DelayedShow = <
 >(
   props: DelayedShowProps<T, TRenderFunction>,
 ) => {
-  const merged = mergeProps({ delay: 200 }, props);
+  const merged = merge({ delay: 200 }, props);
   const others = omit(merged, 'when', 'fallback', 'delay', 'children');
 
   const [delayedWhen, setDelayedWhen] = createSignal<

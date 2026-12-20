@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { mergeProps, omit } from 'solid-js';
+import { merge, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -24,10 +24,7 @@ type ProgressCircleProps = ComponentProps<'div'> & {
 };
 
 const ProgressCircle: Component<ProgressCircleProps> = (rawProps) => {
-  const props = mergeProps(
-    { size: 'md' as Size, showAnimation: true },
-    rawProps,
-  );
+  const props = merge({ size: 'md' as Size, showAnimation: true }, rawProps);
   const others = omit(
     props,
     'class',

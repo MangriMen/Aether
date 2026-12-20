@@ -98,9 +98,5 @@ export const I18nProvider = (
     document.documentElement.lang = locale();
   });
 
-  return (
-    <I18nContext.Provider value={context}>
-      {others.children}
-    </I18nContext.Provider>
-  );
+  return <I18nContext value={context}>{others.children}</I18nContext>;
 };

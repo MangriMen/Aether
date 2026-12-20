@@ -1,12 +1,6 @@
 import type { JSX } from '@solidjs/web';
 
-import {
-  createMemo,
-  type Component,
-  createStore,
-  produce,
-  omit,
-} from 'solid-js';
+import { createMemo, type Component, createStore, omit } from 'solid-js';
 
 import type {
   ContentContextActions,
@@ -124,11 +118,9 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
   });
 
   const setInstalling = (contentId: string, installing: boolean) => {
-    setStore(
-      produce((store) => {
-        store.installingContentIds[contentId] = installing;
-      }),
-    );
+    setStore((store) => {
+      store.installingContentIds[contentId] = installing;
+    });
   };
 
   const { mutateAsync: installContent } = useInstallContent();
@@ -313,5 +305,5 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
 
   const context: ContentContextType = [store, actions];
 
-  return <ContentContext.Provider value={context} {...others} />;
+  return <ContentContext value={context} {...others} />;
 };

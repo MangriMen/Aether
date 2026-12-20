@@ -2,7 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 
 import IconMdiAlertCircle from '~icons/mdi/alert-circle';
-import { mergeProps, omit } from 'solid-js';
+import { merge, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
@@ -28,7 +28,7 @@ export type BrokenInstanceTileProps = {
 export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, BrokenInstanceTileProps>,
 ) => {
-  const merged = mergeProps({ as: 'button' }, props);
+  const merged = merge({ as: 'button' }, props);
 
   const others = omit(merged, 'instance', 'class');
 

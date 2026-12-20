@@ -6,13 +6,7 @@ import type {
 } from '@tanstack/table-core';
 
 import { constructTable } from '@tanstack/table-core';
-import {
-  createComputed,
-  getOwner,
-  mergeProps,
-  onCleanup,
-  untrack,
-} from 'solid-js';
+import { createComputed, getOwner, merge, onCleanup, untrack } from 'solid-js';
 
 import { createSolidReactivity } from './createSolidReactivity';
 
@@ -28,19 +22,19 @@ export const createTable = <
 ): Table<TFeatures, TData> => {
   const reactivity = createSolidReactivity(getOwner());
 
-  const mergedOptions = mergeProps(tableOptions, {
+  const mergedOptions = merge(tableOptions, {
     features: {
       coreReactivityFeature: reactivity,
       ...tableOptions.features,
     },
   }) as TableOptions<TFeatures, TData>;
 
-  const resolvedOptions = mergeProps(
+  const resolvedOptions = merge(
     {
       mergeOptions: (
         defaultOptions: object,
         options: object,
-      ): Record<string, unknown> => mergeProps(defaultOptions, options),
+      ): Record<string, unknown> => merge(defaultOptions, options),
     },
     mergedOptions,
   ) as TableOptions<TFeatures, TData>;
@@ -59,7 +53,7 @@ export const createTable = <
     untrack(() => {
       table.setOptions(
         // eslint-disable-next-line solid/reactivity
-        (prev) => mergeProps(prev, mergedOptions) as typeof prev,
+        (prev) => merge(prev, mergedOptions) as typeof prev,
       );
     });
   });

@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 
 import { Dynamic } from '@solidjs/web';
-import { ErrorBoundary, type Component } from 'solid-js';
+import { Errored, type Component } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
@@ -19,14 +19,14 @@ export const AppLayout: Component<AppLayoutProps> = (props) => {
     <>
       <Dynamic component={props.titleBar} />
       <div class='mt-titlebar flex size-full flex-col overflow-hidden'>
-        <ErrorBoundary
+        <Errored
           fallback={(err, reset) => {
-            logError(err);
+            logError(err());
             return <AppErrorBoundary reset={reset} />;
           }}
         >
           {props.children}
-        </ErrorBoundary>
+        </Errored>
       </div>
     </>
   );

@@ -2,7 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 
 import { Polymorphic } from '@kobalte/core/polymorphic';
-import { Match, mergeProps, Switch, omit } from 'solid-js';
+import { Match, merge, Switch, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -22,7 +22,7 @@ export type InstanceCardProps = {
 export const InstanceCard = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, InstanceCardProps>,
 ) => {
-  const merged = mergeProps({ as: 'button' }, props);
+  const merged = merge({ as: 'button' }, props);
 
   const others = omit(
     merged,

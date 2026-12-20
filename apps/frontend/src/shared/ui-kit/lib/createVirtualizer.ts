@@ -13,7 +13,7 @@ import {
 import {
   createComputed,
   createSignal,
-  mergeProps,
+  merge,
   onCleanup,
   onMount,
   createStore,
@@ -40,7 +40,7 @@ export const createVirtualizer = <
 >(
   options: CreateVirtualizerOptions<TScrollElement, TItemElement, TKey>,
 ): Virtualizer<TScrollElement, TItemElement, TKey> => {
-  const baseOptions = mergeProps(
+  const baseOptions = merge(
     {
       observeElementRect,
       observeElementOffset,
@@ -87,7 +87,7 @@ export const createVirtualizer = <
   createComputed(() => {
     virtualizer.setOptions(
       // eslint-disable-next-line solid/reactivity
-      mergeProps(baseOptions, options, {
+      merge(baseOptions, options, {
         onChange: (
           changed: Virtualizer<TScrollElement, TItemElement, TKey>,
           sync: boolean,

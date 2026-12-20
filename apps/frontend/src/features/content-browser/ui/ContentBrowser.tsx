@@ -4,7 +4,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  mergeProps,
+  merge,
   type Component,
   omit,
 } from 'solid-js';
@@ -37,7 +37,7 @@ export type ContentBrowserProps = ComponentProps<'div'> & {
 };
 
 export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
-  const merged = mergeProps({ types: CONTENT_TYPES }, props);
+  const merged = merge({ types: CONTENT_TYPES }, props);
 
   const others = omit(
     merged,

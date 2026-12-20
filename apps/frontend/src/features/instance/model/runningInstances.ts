@@ -165,7 +165,10 @@ export const createRunningInstancesStore = () => {
   const apply = (
     change: (instances: RunningInstancesState) => RunningInstancesState,
   ) => {
-    setState('instances', reconcile(change(snapshot(state.instances))));
+    setState((draft) => {
+      // The draft already holds writes queued earlier in this tick.
+      reconcile(change(snapshot(draft.instances)))(draft.instances);
+    });
   };
 
   return {

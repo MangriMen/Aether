@@ -2,7 +2,7 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { ComponentProps, JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { mergeProps, Show, omit } from 'solid-js';
+import { merge, Show, omit } from 'solid-js';
 
 import type { ButtonProps } from '../primitives/Button';
 import type { DialogContentProps } from '../primitives/Dialog';
@@ -33,7 +33,7 @@ export type CombinedDialogProps = DialogRootProps &
 export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
   const labels = useUiKitLabels();
 
-  const mergedProps = mergeProps(
+  const mergedProps = merge(
     {
       // Getters keep the defaults reactive, so they follow locale changes.
       get buttonOkText() {

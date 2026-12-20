@@ -37,7 +37,7 @@ const ToggleGroup = <T extends ValidComponent = 'div'>(
       class={cn('gap-1 flex items-center justify-center', props.class)}
       {...others}
     >
-      <ToggleGroupContext.Provider
+      <ToggleGroupContext
         value={{
           get size() {
             return props.size;
@@ -48,7 +48,7 @@ const ToggleGroup = <T extends ValidComponent = 'div'>(
         }}
       >
         {props.children}
-      </ToggleGroupContext.Provider>
+      </ToggleGroupContext>
     </ToggleGroupPrimitive.Root>
   );
 };

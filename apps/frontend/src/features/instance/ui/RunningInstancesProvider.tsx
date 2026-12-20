@@ -49,8 +49,8 @@ export const RunningInstancesProvider: Component<
   useLaunchStateListener(store.applyLaunchChange);
 
   return (
-    <RunningInstancesContext.Provider value={context}>
+    <RunningInstancesContext value={context}>
       {props.children}
-    </RunningInstancesContext.Provider>
+    </RunningInstancesContext>
   );
 };

@@ -30,5 +30,5 @@ export const ThemeProvider: Component<ThemeProviderProps> = (props) => {
     () => props.transparencyProperty,
   );
 
-  return <ThemeContext.Provider value={context} {...others} />;
+  return <ThemeContext value={context} {...others} />;
 };

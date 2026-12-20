@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 
-import { createContext, mergeProps, useContext } from 'solid-js';
+import { createContext, merge, useContext } from 'solid-js';
 
 /**
  * Texts that ui-kit components render on their own (close buttons, empty
@@ -41,15 +41,10 @@ export type UiKitLabelsProviderProps = {
 export const UiKitLabelsProvider = (props: UiKitLabelsProviderProps) => {
   // mergeProps reads its sources on access, so the labels follow the locale
   // whether they come as getters or as a new object.
-  const value = mergeProps(
-    DEFAULT_UI_KIT_LABELS,
-    () => props.labels,
-  ) as UiKitLabels;
+  const value = merge(DEFAULT_UI_KIT_LABELS, () => props.labels) as UiKitLabels;
 
   return (
-    <UiKitLabelsContext.Provider value={value}>
-      {props.children}
-    </UiKitLabelsContext.Provider>
+    <UiKitLabelsContext value={value}>{props.children}</UiKitLabelsContext>
   );
 };
 

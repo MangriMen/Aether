@@ -17,10 +17,8 @@ export const DeveloperModeProvider = (props: DeveloperModeProviderProps) => {
   );
 
   return (
-    <DeveloperModeContext.Provider
-      value={[isDeveloperMode, setIsDeveloperMode]}
-    >
+    <DeveloperModeContext value={[isDeveloperMode, setIsDeveloperMode]}>
       {props.children}
-    </DeveloperModeContext.Provider>
+    </DeveloperModeContext>
   );
 };

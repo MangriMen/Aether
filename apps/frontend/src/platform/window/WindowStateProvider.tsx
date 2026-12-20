@@ -10,8 +10,8 @@ export const WindowStateProvider = (props: WindowStateProviderProps) => {
   const isMaximized = useMaximizeObserver();
 
   return (
-    <WindowMaximizedContext.Provider value={isMaximized}>
+    <WindowMaximizedContext value={isMaximized}>
       {props.children}
-    </WindowMaximizedContext.Provider>
+    </WindowMaximizedContext>
   );
 };

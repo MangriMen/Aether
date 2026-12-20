@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 
-import { createMemo, onCleanup, createStore, produce } from 'solid-js';
+import { createMemo, onCleanup, createStore } from 'solid-js';
 
 import type { LauncherError } from '@/features/errors';
 
@@ -163,20 +163,18 @@ export const Live: Story = {
           1,
           bar.fraction! + 0.04 + (bar.progressBarId.charCodeAt(5) % 5) * 0.02,
         );
-        setBars(
-          produce((draft) => {
-            const current = draft[bar.progressBarId];
+        setBars((draft) => {
+          const current = draft[bar.progressBarId];
 
-            if (fraction >= 1) {
-              draft[bar.progressBarId] = done(bar.progressBarId, 'pack');
-            } else if (current) {
-              Object.assign(current, {
-                fraction,
-                bytesDone: Math.round(fraction * 10 * MB),
-              });
-            }
-          }),
-        );
+          if (fraction >= 1) {
+            draft[bar.progressBarId] = done(bar.progressBarId, 'pack');
+          } else if (current) {
+            Object.assign(current, {
+              fraction,
+              bytesDone: Math.round(fraction * 10 * MB),
+            });
+          }
+        });
       }
 
       const running = files().filter((bar) => bar.status.type === 'running');
@@ -184,29 +182,24 @@ export const Live: Story = {
       if (running.length < 4 && started < FILES) {
         started += 1;
         const name = `file-${started}.jar`;
-        setBars(
-          produce((draft) => {
-            draft[name] = make(name, 'pack', { fraction: 0 });
-          }),
-        );
+        setBars((draft) => {
+          draft[name] = make(name, 'pack', { fraction: 0 });
+        });
       }
 
       const finished = files().filter(
         (bar) => bar.status.type === 'done',
       ).length;
-      setBars(
-        produce((draft) => {
-          const pack = draft['pack'];
+      setBars((draft) => {
+        const pack = draft['pack'];
 
-          if (pack) {
-            Object.assign(pack, {
-              fraction: finished / FILES,
-              status:
-                finished === FILES ? { type: 'done' } : { type: 'running' },
-            });
-          }
-        }),
-      );
+        if (pack) {
+          Object.assign(pack, {
+            fraction: finished / FILES,
+            status: finished === FILES ? { type: 'done' } : { type: 'running' },
+          });
+        }
+      });
     };
 
     const timer = setInterval(tick, 150);

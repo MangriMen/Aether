@@ -2,7 +2,7 @@ import type { ColorMode, ConfigColorMode } from '@kobalte/core/color-mode';
 import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
-import { createEffect, on, onCleanup, createStore, produce } from 'solid-js';
+import { createEffect, on, onCleanup, createStore } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
@@ -159,11 +159,9 @@ const createContext = (themeStateKey: Accessor<string>) => {
     key: K,
     value: ThemeContextValue[K],
   ) => {
-    setState(
-      produce((draft) => {
-        draft[key] = value;
-      }),
-    );
+    setState((draft) => {
+      draft[key] = value;
+    });
   };
 
   const setRawTheme = (theme: ThemeConfig) => set('rawTheme', theme);

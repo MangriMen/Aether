@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { mergeProps, Show, omit } from 'solid-js';
+import { merge, Show, omit } from 'solid-js';
 
 import { CombinedTooltip, DelayedShow, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -19,7 +19,7 @@ export type InstanceHeaderInfoProps = ComponentProps<'div'> & {
 export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
   props,
 ) => {
-  const merged = mergeProps({ showTimePlayed: true }, props);
+  const merged = merge({ showTimePlayed: true }, props);
 
   const others = omit(merged, 'instance', 'showTimePlayed', 'class');
 

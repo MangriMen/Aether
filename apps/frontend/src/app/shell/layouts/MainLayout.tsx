@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { useLocation, useNavigate } from '@solidjs/router';
-import { ErrorBoundary, omit } from 'solid-js';
+import { Errored, omit } from 'solid-js';
 
 import { CreateOfflineAccountDialog } from '@/features/account';
 import { CreateInstanceDialog } from '@/features/instance-create';
@@ -40,15 +40,15 @@ export const MainLayout: Component<MainLayoutProps> = (props) => {
       />
       <div class='size-full overflow-hidden'>
         {/* A render error in a page keeps the sidebar; leaving the route clears it. */}
-        <ErrorBoundary
+        <Errored
           fallback={(err, reset) => {
-            logError(err);
+            logError(err());
             resetBoundary = reset;
             return <AppErrorBoundary reset={handleReset} />;
           }}
         >
           {props.children}
-        </ErrorBoundary>
+        </Errored>
       </div>
     </div>
   );

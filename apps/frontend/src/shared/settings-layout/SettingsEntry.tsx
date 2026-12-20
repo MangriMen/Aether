@@ -53,14 +53,14 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
   const labelId = createMemo(() => (props.title ? titleId() : undefined));
 
   return (
-    <SettingsEntryTitleContext.Provider value={labelId}>
+    <SettingsEntryTitleContext value={labelId}>
       <div
         class={cn(
           `
-          gap-8
-          @sm/settings-pane:flex-row @sm/settings-pane:items-center
-          flex w-full flex-col justify-between
-        `,
+        gap-8
+        @sm/settings-pane:flex-row @sm/settings-pane:items-center
+        flex w-full flex-col justify-between
+      `,
           props.class,
           {
             'bg-card/card p-4 rounded-md border': props.variant === 'card',
@@ -82,6 +82,6 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
         </div>
         {props.children}
       </div>
-    </SettingsEntryTitleContext.Provider>
+    </SettingsEntryTitleContext>
   );
 };

@@ -1,4 +1,4 @@
-import { type Component, Show, mergeProps, omit } from 'solid-js';
+import { type Component, Show, merge, omit } from 'solid-js';
 
 import type { BadgeProps } from '@/shared/ui-kit';
 
@@ -12,7 +12,7 @@ export type UpdateBadgeProps = BadgeProps & {
 };
 
 export const UpdateBadge: Component<UpdateBadgeProps> = (props) => {
-  const merged = mergeProps({ isAbleToShow: true }, props);
+  const merged = merge({ isAbleToShow: true }, props);
 
   const others = omit(merged, 'isAbleToShow', 'class');
 
