@@ -6,6 +6,7 @@ import { createMemo, Match, Switch, omit } from 'solid-js';
 
 import { useInstance, useInstanceDir } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { DelayedShow, Separator, Skeleton } from '@/shared/ui-kit';
 
 import { Body } from './Body';
@@ -52,9 +53,15 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
       >
         {(instance) => (
           <>
-            <Header instance={instance()} instancePath={instancePath.data} />
+            <Header
+              instance={instance()}
+              instancePath={loadedData(instancePath)}
+            />
             <Separator />
-            <Body instance={instance()} instancePath={instancePath.data} />
+            <Body
+              instance={instance()}
+              instancePath={loadedData(instancePath)}
+            />
           </>
         )}
       </DelayedShow>

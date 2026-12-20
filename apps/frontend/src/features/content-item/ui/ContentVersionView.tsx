@@ -15,6 +15,7 @@ import {
 import { isUnsupportedOperationError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import { MarkdownRenderer } from '@/shared/markdown';
+import { loadedData } from '@/shared/query';
 import { Button, CombinedTooltip, IconButton, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -40,12 +41,10 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
       ? { versionId: props.versionId, providerId: context.providerId }
       : undefined,
   );
+  const versionData = () => loadedData(version);
 
   const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
-    useContentVersionInstall(
-      () => version.data,
-      () => props.item?.contentType,
-    );
+    useContentVersionInstall(versionData, () => props.item?.contentType);
 
   const versionsHref = () =>
     createContentVersionsHref(props.item?.id ?? '', {
@@ -69,7 +68,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
         </a>
         <IconMdiChevronRight />
         <Show
-          when={version.data}
+          when={versionData()}
           fallback={
             <Show when={!version.isError}>
               <Skeleton width={96} height={16} />
@@ -93,7 +92,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
         <Match when={version.isError}>
           <p class='text-destructive'>{t('contentVersion.loadFailed')}</p>
         </Match>
-        <Match when={version.data}>
+        <Match when={versionData()}>
           {(data) => (
             <>
               <div class='gap-3 flex flex-wrap items-center justify-between'>

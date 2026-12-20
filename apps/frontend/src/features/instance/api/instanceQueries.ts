@@ -10,6 +10,7 @@ import {
 } from '@/features/errors';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 
 import { instanceDtoToInstance } from '../model/instanceMappers';
 import { invalidateInstanceData } from './instanceCache';
@@ -112,7 +113,9 @@ export const useInstance = (id: Accessor<string | undefined>) => {
   }));
 
   // Combine query data and save reactivity
-  const data = createMemo(() => instanceFromCache() ?? instanceQuery.data);
+  const data = createMemo(
+    () => instanceFromCache() ?? loadedData(instanceQuery),
+  );
   const isLoading = createMemo(
     () => instances.isLoading || (shouldFetch() && instanceQuery.isLoading),
   );

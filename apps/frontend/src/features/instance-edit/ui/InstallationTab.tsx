@@ -12,6 +12,7 @@ import { isCancelledError } from '@/features/errors';
 import { useInstallInstance, useUpdateInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
+import { loadedData } from '@/shared/query';
 import {
   Button,
   CombinedDialog,
@@ -85,7 +86,9 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   });
 
   const currentVersion = createMemo(() =>
-    versions.data?.find((v) => props.instance.packInfo?.version === v.id),
+    loadedData(versions)?.find(
+      (v) => props.instance.packInfo?.version === v.id,
+    ),
   );
 
   return (
@@ -153,7 +156,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
                 items-center
               '
             >
-              <Image class='size-12 p-1' src={content.data?.iconUrl} />
+              <Image class='size-12 p-1' src={loadedData(content)?.iconUrl} />
 
               <div class='flex flex-col'>
                 <span class='text-base font-medium capitalize'>
@@ -167,7 +170,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
                       />
                     }
                   >
-                    {content.data?.name ?? packInfo().modpackId}
+                    {loadedData(content)?.name ?? packInfo().modpackId}
                   </Show>
                 </span>
                 <span>

@@ -16,6 +16,7 @@ import type { PartialBy } from '@/shared/utils';
 
 import { useInstances } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import {
   CombinedTextField,
   Dialog,
@@ -121,7 +122,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                       item={props.item}
                       instance={instance}
                       manager={props.manager}
-                      checkCompatibilityData={checkCompatibility.data}
+                      checkCompatibilityData={loadedData(checkCompatibility)}
                       isLoadingCheckCompatibilityData={
                         checkCompatibility.isLoading
                       }

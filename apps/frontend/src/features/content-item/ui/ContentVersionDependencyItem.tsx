@@ -8,6 +8,7 @@ import {
   useContentContext,
 } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { Badge } from '@/shared/ui-kit';
 
 export type ContentVersionDependencyItemProps = {
@@ -31,7 +32,7 @@ export const ContentVersionDependencyItem: Component<
   );
 
   const label = () =>
-    project.data?.name ??
+    loadedData(project)?.name ??
     props.dependency.fileName ??
     props.dependency.contentId ??
     props.dependency.versionId ??

@@ -4,6 +4,7 @@ import { Show, type Component, omit } from 'solid-js';
 
 import { useIsWideAllowedHost } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { cn } from '@/shared/utils';
 
 import type { AllowedItemProps } from '../model/allowedItem';
@@ -34,7 +35,7 @@ export const AllowedHost: Component<AllowedHostProps> = (props) => {
       <span class='text-destructive'>
         {props.error ? t('validation.hostRequired') : undefined}
       </span>
-      <Show when={isWide.data}>
+      <Show when={loadedData(isWide)}>
         <span class='px-2 text-sm text-warning'>
           {t('plugin.allowedHostsWide')}
         </span>

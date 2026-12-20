@@ -5,6 +5,7 @@ import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import { useContentContext, useContentVersions } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { LoadError } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -34,8 +35,8 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
       : undefined,
   );
 
-  const versionsData = createMemo(() => versions.data ?? []);
-  const hasLoadError = () => versions.isError && !versions.data;
+  const versionsData = createMemo(() => loadedData(versions) ?? []);
+  const hasLoadError = () => versions.isError && !loadedData(versions);
 
   return (
     <div class={cn('flex flex-col', props.class)} {...others}>

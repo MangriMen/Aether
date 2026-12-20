@@ -1,7 +1,7 @@
 import type { RouteSectionProps } from '@solidjs/router';
 
 import { QueryClientProvider } from '@tanstack/solid-query';
-import { type Component } from 'solid-js';
+import { Loading, type Component } from 'solid-js';
 
 import {
   AppGlobalsProvider,
@@ -61,9 +61,15 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                         <DeveloperModeProvider>
                           <AppGlobalsProvider>
                             <AppLayout titleBar={AppTitleBar}>
-                              <MainLayout>{props.children}</MainLayout>
+                              {/* Data reads suspend into the nearest boundary; the title bar stays outside it, so the window can be moved and closed while the first data loads. */}
+                              <Loading>
+                                <MainLayout>{props.children}</MainLayout>
+                              </Loading>
+                              {/* Each dialog has its own boundary, inside the renderer. */}
                               <GlobalDialogRenderer />
-                              <CommandApprovalDialog />
+                              <Loading>
+                                <CommandApprovalDialog />
+                              </Loading>
                               <DialogUrlBridge />
                             </AppLayout>
                             <Toaster />

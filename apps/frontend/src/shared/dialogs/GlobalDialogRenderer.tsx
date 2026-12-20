@@ -1,5 +1,5 @@
 import { Dynamic } from '@solidjs/web';
-import { createMemo, For, merge } from 'solid-js';
+import { createMemo, For, Loading, merge } from 'solid-js';
 
 import { closeDialog, useGlobalDialog } from './globalDialog';
 
@@ -27,7 +27,12 @@ export const GlobalDialogRenderer = () => {
           },
         });
 
-        return <Dynamic component={item()?.dialog} {...finalProps} />;
+        // Its own boundary: a dialog waiting on data neither holds the others nor the page.
+        return (
+          <Loading>
+            <Dynamic component={item()?.dialog} {...finalProps} />
+          </Loading>
+        );
       }}
     </For>
   );

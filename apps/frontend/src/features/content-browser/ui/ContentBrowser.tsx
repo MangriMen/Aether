@@ -17,6 +17,7 @@ import {
   useSearchContent,
 } from '@/features/content';
 import { isModLoader } from '@/features/minecraft';
+import { loadedData } from '@/shared/query';
 import { cn, debounce } from '@/shared/utils';
 
 import type { ContentProviderEntry } from '../model/contentProviderMapper';
@@ -131,7 +132,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
         <ContentSearchCard
           page={state.page()}
           pageSize={state.pageSize()}
-          pageCount={content.data?.pageCount}
+          pageCount={loadedData(content)?.pageCount}
           contentType={state.contentType()}
           searchQuery={localQuery()}
           isLoading={content.isFetching || merged.isProvidersLoading}
@@ -148,7 +149,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           merged.isProvidersError && merged.providers.length === 0
         }
         hasNoProviders={merged.providers.length === 0}
-        items={content.data?.items}
+        items={loadedData(content)?.items}
       />
     </div>
   );
