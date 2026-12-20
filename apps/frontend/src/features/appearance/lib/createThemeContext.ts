@@ -2,7 +2,7 @@ import type { ColorMode, ConfigColorMode } from '@kobalte/core/color-mode';
 import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
-import { createEffect, onCleanup, createStore } from 'solid-js';
+import { createEffect, onCleanup, createStore, untrack } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
@@ -72,7 +72,8 @@ export const createThemeContext = (
     () => [state.rawTheme, state.lightTheme, state.darkTheme] as const,
     ([rawTheme]) => {
       const newColorMode = resolveColorMode(rawTheme);
-      const newTheme = resolveTheme(rawTheme);
+      // The color mode is read, not followed: its changes are applied below, throttled.
+      const newTheme = untrack(() => resolveTheme(rawTheme));
 
       if (newColorMode === undefined) {
         logError(`Can't resolve color mode ${rawTheme}`);
@@ -89,14 +90,16 @@ export const createThemeContext = (
 
   onCleanup(() => clearTimeout(trailingTimeout));
 
-  const setSystemTheme = () => {
-    const rawTheme = state.rawTheme;
+  // Runs in the effect below and in a timer: reads the theme of the moment, follows nothing.
+  const setSystemTheme = () =>
+    untrack(() => {
+      const rawTheme = state.rawTheme;
 
-    if (isSystemTheme(rawTheme)) {
-      setTheme(resolveTheme(rawTheme));
-      prevThemeSet = performance.now();
-    }
-  };
+      if (isSystemTheme(rawTheme)) {
+        setTheme(resolveTheme(rawTheme));
+        prevThemeSet = performance.now();
+      }
+    });
 
   // Applies the first change at once and the last one of a burst after the delay,
   // so a quick back-and-forth of the system color mode still ends on the right theme.
@@ -116,13 +119,17 @@ export const createThemeContext = (
     );
   };
 
-  createEffect(colorMode, () => {
-    if (!isSystemTheme(state.rawTheme)) {
-      return;
-    }
-
-    setSystemThemeThrottled();
-  });
+  createEffect(
+    () => {
+      colorMode();
+      return untrack(() => isSystemTheme(state.rawTheme));
+    },
+    (isSystem) => {
+      if (isSystem) {
+        setSystemThemeThrottled();
+      }
+    },
+  );
 
   const actions: ThemeContextActions = {
     setTheme: setRawTheme,

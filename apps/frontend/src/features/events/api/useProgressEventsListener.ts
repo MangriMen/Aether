@@ -12,7 +12,7 @@ const FLUSH_DELAY_MS = 16;
 export const useProgressEventsListener = () => {
   // A failed bar is shown by the panel; the toast of the failure is the initiator's
   // (`showError`), so none comes from here.
-  const [progressStore, setProgressStore] = useProgressStore();
+  const [, setProgressStore] = useProgressStore();
 
   // Bars updated by live events while the initial snapshot is loading;
   // the snapshot must not overwrite them. Not needed once it is applied.
@@ -45,22 +45,20 @@ export const useProgressEventsListener = () => {
 
     // A bar that goes on running keeps its status object, so what reads the status of the
     // bars (the failure of a subtree, say) is not woken by every step of every download.
-    if (
-      payload.status.type === 'running' &&
-      progressStore.payloads[id]?.status.type === 'running'
-    ) {
-      const { status: _, ...step } = payload;
-      setProgressStore((store) => {
-        const current = store.payloads[id];
-
-        if (current) {
-          Object.assign(current, step);
-        }
-      });
-      return;
-    }
-
+    // Decided on the draft: a burst applies several events of one bar in the same tick, and
+    // the store reads as it was before all of them.
     setProgressStore((store) => {
+      const current = store.payloads[id];
+
+      if (
+        payload.status.type === 'running' &&
+        current?.status.type === 'running'
+      ) {
+        const { status: _, ...step } = payload;
+        Object.assign(current, step);
+        return;
+      }
+
       store.payloads[id] = payload;
     });
   };

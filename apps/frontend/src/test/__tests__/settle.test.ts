@@ -31,6 +31,7 @@ describe('settle', () => {
       });
       return { setValue, dispose };
     });
+    settle();
     expect(runs).toBe(1);
 
     setValue(2);

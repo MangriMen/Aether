@@ -168,7 +168,7 @@ export const createLogView = ({
   createEffect(
     lineFilter,
     () => {
-      if (loaded() && !holdsWholeFile(untrack(window))) {
+      if (untrack(() => loaded() && !holdsWholeFile(window()))) {
         void reloadTail();
       }
     },
