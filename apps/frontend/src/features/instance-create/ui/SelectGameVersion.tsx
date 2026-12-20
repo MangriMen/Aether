@@ -1,4 +1,4 @@
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import type { Version } from '@/features/minecraft';
 import type { SelectRootProps } from '@/shared/ui-kit';
@@ -22,21 +22,21 @@ export type SelectGameVersionProps<Option extends Version = Version> =
 export function SelectGameVersion<T extends Version = Version>(
   props: SelectGameVersionProps<T>,
 ) {
-  const [local, others] = splitProps(props, ['value', 'errorMessage', 'class']);
+  const others = omit(props, 'value', 'errorMessage', 'class');
 
   return (
     <Select
-      class={cn('gap-2 flex w-full flex-col', local.class)}
+      class={cn('gap-2 flex w-full flex-col', props.class)}
       virtualized
-      value={local.value}
-      validationState={local.errorMessage ? 'invalid' : 'valid'}
+      value={props.value}
+      validationState={props.errorMessage ? 'invalid' : 'valid'}
       optionValue='id'
       optionTextValue='id'
       {...others}
     >
       <SelectTrigger>
         <SelectValue<T>>
-          {(state) => state.selectedOption()?.id ?? local.value?.id}
+          {(state) => state.selectedOption()?.id ?? props.value?.id}
         </SelectValue>
       </SelectTrigger>
       <SelectContent
@@ -50,7 +50,7 @@ export function SelectGameVersion<T extends Version = Version>(
           </SelectItem>
         )}
       />
-      <SelectErrorMessage>{local.errorMessage}</SelectErrorMessage>
+      <SelectErrorMessage>{props.errorMessage}</SelectErrorMessage>
     </Select>
   );
 }

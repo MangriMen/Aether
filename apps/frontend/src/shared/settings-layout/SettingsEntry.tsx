@@ -6,8 +6,8 @@ import {
   createMemo,
   createUniqueId,
   Show,
-  splitProps,
   useContext,
+  omit,
 } from 'solid-js';
 
 import { FieldLabel } from '@/shared/ui-kit';
@@ -38,18 +38,19 @@ export const useSettingsEntryLabel = (): { 'aria-labelledby'?: string } => {
 };
 
 export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'title',
     'description',
     'variant',
     'titleId',
     'class',
     'children',
-  ]);
+  );
 
   const generatedTitleId = createUniqueId();
-  const titleId = createMemo(() => local.titleId ?? generatedTitleId);
-  const labelId = createMemo(() => (local.title ? titleId() : undefined));
+  const titleId = createMemo(() => props.titleId ?? generatedTitleId);
+  const labelId = createMemo(() => (props.title ? titleId() : undefined));
 
   return (
     <SettingsEntryTitleContext.Provider value={labelId}>
@@ -60,26 +61,26 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
           @sm/settings-pane:flex-row @sm/settings-pane:items-center
           flex w-full flex-col justify-between
         `,
-          local.class,
+          props.class,
           {
-            'bg-card/card p-4 rounded-md border': local.variant === 'card',
+            'bg-card/card p-4 rounded-md border': props.variant === 'card',
           },
         )}
         {...others}
       >
         <div class='text-pretty'>
-          <Show when={local.title}>
+          <Show when={props.title}>
             <FieldLabel id={titleId()} class='text-lg font-medium'>
-              {local.title}
+              {props.title}
             </FieldLabel>
           </Show>
-          <Show when={local.description}>
+          <Show when={props.description}>
             <p class='text-sm text-muted-foreground whitespace-pre-line'>
-              {local.description}
+              {props.description}
             </p>
           </Show>
         </div>
-        {local.children}
+        {props.children}
       </div>
     </SettingsEntryTitleContext.Provider>
   );

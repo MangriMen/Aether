@@ -1,4 +1,4 @@
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 import type { TabsProps } from '@/shared/ui-kit';
@@ -17,11 +17,7 @@ export type BodyProps = TabsProps & {
 };
 
 export const Body: Component<BodyProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'instance',
-    'instancePath',
-    'class',
-  ]);
+  const others = omit(props, 'instance', 'instancePath', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -29,7 +25,7 @@ export const Body: Component<BodyProps> = (props) => {
     <Tabs
       class={cn(
         'p-0.5 flex min-h-0 flex-1 flex-col overflow-hidden',
-        local.class,
+        props.class,
       )}
       defaultValue={InstanceContentTabs.Content}
       {...others}
@@ -46,15 +42,15 @@ export const Body: Component<BodyProps> = (props) => {
         value={InstanceContentTabs.Content}
         as={ContentTab}
         class='flex-1 overflow-y-auto'
-        instance={local.instance}
-        instancePath={local.instancePath}
+        instance={props.instance}
+        instancePath={props.instancePath}
       />
       <TabsContent
         value={InstanceContentTabs.Logs}
         as={InstanceLogsTab}
         class='min-h-0 flex-1'
-        instance={local.instance}
-        instancePath={local.instancePath}
+        instance={props.instance}
+        instancePath={props.instancePath}
       />
     </Tabs>
   );

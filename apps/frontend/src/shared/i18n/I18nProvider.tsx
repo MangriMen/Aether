@@ -7,7 +7,7 @@ import {
   createEffect,
   createSignal,
   onMount,
-  splitProps,
+  omit,
 } from 'solid-js';
 
 import { dayjs } from '@/shared/format';
@@ -31,13 +31,13 @@ export type I18nProviderProps<
 export const I18nProvider = (
   props: I18nProviderProps<Locale, RawDictionary>,
 ) => {
-  const [local, others] = splitProps(props, ['resources', 'fallbackLocale']);
+  const others = omit(props, 'resources', 'fallbackLocale');
 
   const getLocale = (): Locale => {
     const locale = getSystemLocale();
 
-    if (!locale || !(locale in local.resources)) {
-      return local.fallbackLocale;
+    if (!locale || !(locale in props.resources)) {
+      return props.fallbackLocale;
     }
 
     return locale as Locale;
@@ -54,7 +54,7 @@ export const I18nProvider = (
 
           if (
             typeof stored === 'string' &&
-            Object.hasOwn(local.resources, stored)
+            Object.hasOwn(props.resources, stored)
           ) {
             return stored as Locale;
           }
@@ -67,7 +67,7 @@ export const I18nProvider = (
     },
   );
 
-  const dict = createMemo(() => i18n.flatten(local.resources[locale()]));
+  const dict = createMemo(() => i18n.flatten(props.resources[locale()]));
 
   // translator reads `dict` lazily on every call, inside the caller's scope
   // eslint-disable-next-line solid/reactivity

@@ -1,7 +1,7 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 
-import { type Accessor, Show, splitProps } from 'solid-js';
+import { type Accessor, Show, omit } from 'solid-js';
 
 import { Checkbox, type CheckboxRootProps } from '@/shared/ui-kit';
 
@@ -27,30 +27,31 @@ export const OverrideCheckbox = <
     OverrideCheckboxProps<T, TEnabledValue, TDisabledValue>
   >,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'enabledValue',
     'disabledValue',
     'onOverrideChange',
     'label',
     'onChange',
-  ]);
+  );
 
   const handleOverrideChange = createOverrideHandler(
-    () => local.enabledValue?.() ?? true,
-    () => local.disabledValue?.() ?? false,
-    (value) => local.onOverrideChange?.(value),
+    () => props.enabledValue?.() ?? true,
+    () => props.disabledValue?.() ?? false,
+    (value) => props.onOverrideChange?.(value),
   );
 
   const handleChange = (isChecked: boolean) => {
-    local.onChange?.(isChecked);
+    props.onChange?.(isChecked);
     handleOverrideChange(isChecked);
   };
 
   return (
     <Checkbox
       label={
-        <Show when={typeof local.label === 'string'} fallback={local.label}>
-          <span class='text-muted-foreground'>{local.label}</span>
+        <Show when={typeof props.label === 'string'} fallback={props.label}>
+          <span class='text-muted-foreground'>{props.label}</span>
         </Show>
       }
       onChange={handleChange}

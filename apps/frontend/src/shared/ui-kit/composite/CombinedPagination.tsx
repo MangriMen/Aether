@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createMemo, splitProps } from 'solid-js';
+import { createMemo, omit } from 'solid-js';
 
 import type { PartialBy } from '@/shared/utils';
 
@@ -23,21 +23,18 @@ export type CombinedPaginationProps = PartialBy<
 export const CombinedPagination: Component<CombinedPaginationProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
-    'itemComponent',
-    'ellipsisComponent',
-  ]);
+  const others = omit(props, 'itemComponent', 'ellipsisComponent');
 
   const itemComponent = createMemo(
     () =>
-      local.itemComponent ??
+      props.itemComponent ??
       ((props: { page: number }) => (
         <PaginationItem page={props.page}>{props.page}</PaginationItem>
       )),
   );
 
   const ellipsisComponent = createMemo(
-    () => local.ellipsisComponent ?? (() => <PaginationEllipsis />),
+    () => props.ellipsisComponent ?? (() => <PaginationEllipsis />),
   );
 
   return (

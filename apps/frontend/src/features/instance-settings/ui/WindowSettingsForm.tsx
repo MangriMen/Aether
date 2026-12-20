@@ -4,9 +4,9 @@ import { setInput, Form, Field } from '@formisch/solid/v2';
 import {
   createMemo,
   Show,
-  splitProps,
   type Accessor,
   type Component,
+  omit,
 } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
@@ -41,21 +41,22 @@ export type WindowSettingsFormProps = Omit<
 export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'overridable',
     'initialValues',
     'defaultValues',
     'onChangePartial',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const form = useWindowSettingsForm();
-  const revert = useResetWindowSettingsFormValues(form, local.initialValues);
+  const revert = useResetWindowSettingsFormValues(form, props.initialValues);
 
   const save = (values: Partial<WindowSettingsSchemaOutput>) =>
-    revertOnFailure(local.onChangePartial?.(values), () => revert(values));
+    revertOnFailure(props.onChangePartial?.(values), () => revert(values));
 
   const handleResolutionSubmit = (width: number, height: number) => {
     save({
@@ -75,21 +76,21 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
   return (
     <Form
       of={form}
-      class={cn('gap-2 flex flex-col', local.class)}
+      class={cn('gap-2 flex flex-col', props.class)}
       onSubmit={noop}
       {...others}
     >
       <Field of={form} path={['overrideWindowSettings']}>
         {(overrideWindowSettings) => {
           const isDisabled = createMemo(
-            () => local.overridable && !overrideWindowSettings.input,
+            () => props.overridable && !overrideWindowSettings.input,
           );
 
           return (
             <>
               <Show
                 when={
-                  local.overridable &&
+                  props.overridable &&
                   overrideWindowSettings.input !== undefined
                 }
               >
@@ -110,8 +111,8 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
               <ResolutionPicker
                 form={form}
                 disabled={isDisabled()}
-                defaultWidth={local.defaultValues?.()?.resolution?.width}
-                defaultHeight={local.defaultValues?.()?.resolution?.height}
+                defaultWidth={props.defaultValues?.()?.resolution?.width}
+                defaultHeight={props.defaultValues?.()?.resolution?.height}
                 forceDefaultValuesOnDisabled
                 onSubmit={handleResolutionSubmit}
               />

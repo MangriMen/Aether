@@ -2,10 +2,10 @@ import type { JSX } from '@solidjs/web';
 
 import {
   createMemo,
-  splitProps,
   type Component,
   createStore,
   produce,
+  omit,
 } from 'solid-js';
 
 import type {
@@ -44,13 +44,14 @@ export type ContentContextProviderProps = {
 export const ContentContextProvider: Component<ContentContextProviderProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'instanceId',
     'providerId',
     'filters',
     'filtersLock',
     'onFiltersChange',
-  ]);
+  );
 
   const instances = useInstances();
 
@@ -60,7 +61,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
 
   const installedContentIndex = createMemo<InstalledContentIndexStore>(() => {
     const newContentMap: InstalledContentIndexStore['content'] = {};
-    const providerId = local.providerId;
+    const providerId = props.providerId;
 
     if (!providerId || !instances.data) {
       return { content: newContentMap };
@@ -109,16 +110,16 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     },
     installingContentIds: {},
     get instanceId() {
-      return local.instanceId;
+      return props.instanceId;
     },
     get providerId() {
-      return local.providerId;
+      return props.providerId;
     },
     get filters() {
-      return local.filters;
+      return props.filters;
     },
     get filtersLock() {
-      return local.filtersLock;
+      return props.filtersLock;
     },
   });
 
@@ -143,7 +144,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       return;
     }
 
-    const finalInstanceId = instanceId ?? local.instanceId;
+    const finalInstanceId = instanceId ?? props.instanceId;
 
     const instance = finalInstanceId
       ? instances.data?.find((instance) => instance.id === finalInstanceId)
@@ -152,7 +153,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     const providerId = store.providerId;
 
     const gameVersion =
-      instance?.gameVersion ?? local.filters?.gameVersions?.[0];
+      instance?.gameVersion ?? props.filters?.gameVersions?.[0];
 
     if (!providerId || !finalInstanceId || !gameVersion) {
       return;
@@ -170,7 +171,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
         loader: getInstallLoader(
           item.contentType,
           instance?.loader,
-          local.filters?.loaders?.[0],
+          props.filters?.loaders?.[0],
         ),
         contentId: item.id,
         contentType: item.contentType,
@@ -306,7 +307,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       };
     },
     setFilters: (filters) => {
-      local.onFiltersChange?.(filters);
+      props.onFiltersChange?.(filters);
     },
   };
 

@@ -6,7 +6,7 @@ import type { Component } from 'solid-js';
 
 import * as DialogPrimitive from '@kobalte/core/dialog';
 import { cva } from 'class-variance-authority';
-import { Show, splitProps } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -18,7 +18,7 @@ const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 
 const DialogPortal: Component<DialogPrimitive.DialogPortalProps> = (props) => {
-  const [, rest] = splitProps(props, ['children']);
+  const rest = omit(props, 'children');
   return (
     <DialogPrimitive.Portal {...rest}>
       <div
@@ -63,13 +63,10 @@ type DialogOverlayProps<T extends ValidComponent = 'div'> =
 const DialogOverlay = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DialogOverlayProps<T>>,
 ) => {
-  const [local, rest] = splitProps(props as DialogOverlayProps, [
-    'variant',
-    'class',
-  ]);
+  const rest = omit(props as DialogOverlayProps, 'variant', 'class');
   return (
     <DialogPrimitive.Overlay
-      class={cn(dialogOverlayVariants({ variant: local.variant }), local.class)}
+      class={cn(dialogOverlayVariants({ variant: props.variant }), props.class)}
       {...rest}
     />
   );
@@ -100,7 +97,8 @@ const edgeClass = 'w-1.5 cursor-ew-resize touch-none absolute inset-y-0 z-10';
 const DialogContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DialogContentProps<T>>,
 ) => {
-  const [local, rest] = splitProps(props as DialogContentProps, [
+  const rest = omit(
+    props as DialogContentProps,
     'variant',
     'actions',
     'showActions',
@@ -112,16 +110,16 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     'minWidth',
     'onOpenAutoFocus',
     'onCloseAutoFocus',
-  ]);
+  );
 
   const resize = createResizableWidth({
-    defaultWidth: local.defaultWidth ?? 512,
+    defaultWidth: props.defaultWidth ?? 512,
     // Read once as the starting value; the dialog does not follow later changes.
     // eslint-disable-next-line solid/reactivity
-    minWidth: local.minWidth ?? 320,
+    minWidth: props.minWidth ?? 320,
     // Read once as the starting value; the dialog does not follow later changes.
     // eslint-disable-next-line solid/reactivity
-    storageKey: local.resizeStorageKey,
+    storageKey: props.resizeStorageKey,
   });
 
   const onPointerDownOutsideGuard = (e: PointerDownOutsideEvent) =>
@@ -142,11 +140,11 @@ const DialogContent = <T extends ValidComponent = 'div'>(
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : undefined;
-    local.onOpenAutoFocus?.(e);
+    props.onOpenAutoFocus?.(e);
   };
 
   const handleCloseAutoFocus = (e: Event) => {
-    local.onCloseAutoFocus?.(e);
+    props.onCloseAutoFocus?.(e);
 
     if (e.defaultPrevented || !previouslyFocused?.isConnected) {
       return;
@@ -158,13 +156,13 @@ const DialogContent = <T extends ValidComponent = 'div'>(
 
   return (
     <DialogPortal>
-      <DialogOverlay variant={local.variant} />
+      <DialogOverlay variant={props.variant} />
       <DialogPrimitive.Content
         onPointerDownOutside={onPointerDownOutsideGuard}
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
         class={cn(
-          local.variant !== 'unstyled' &&
+          props.variant !== 'unstyled' &&
             `
               max-w-lg gap-2 bg-popover/hard p-6 shadow-lg
               data-closed:animate-out data-closed:fade-out-0
@@ -175,13 +173,13 @@ const DialogContent = <T extends ValidComponent = 'div'>(
               fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100vh-80px)] w-full
               -translate-1/2 overflow-y-auto border duration-200
             `,
-          local.resizable && 'max-w-[calc(100vw-32px)] transition-none',
-          local.class,
+          props.resizable && 'max-w-[calc(100vw-32px)] transition-none',
+          props.class,
         )}
-        style={local.resizable ? { width: `${resize.width()}px` } : undefined}
+        style={props.resizable ? { width: `${resize.width()}px` } : undefined}
         {...rest}
       >
-        <Show when={local.resizable}>
+        <Show when={props.resizable}>
           <div
             class={cn(edgeClass, 'left-0')}
             role='separator'
@@ -195,10 +193,10 @@ const DialogContent = <T extends ValidComponent = 'div'>(
             {...resize.edgeHandlers(1)}
           />
         </Show>
-        {local.children}
-        <Show when={local.showActions ?? true}>
+        {props.children}
+        <Show when={props.showActions ?? true}>
           <div class='top-5.5 right-6 absolute flex'>
-            {local.actions}
+            {props.actions}
             <DialogPrimitive.CloseButton
               as={IconButton}
               size='sm'
@@ -233,7 +231,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
 };
 
 const DialogHeader: Component<ComponentProps<'div'>> = (props) => {
-  const [, rest] = splitProps(props, ['class']);
+  const rest = omit(props, 'class');
   return (
     <div
       class={cn(
@@ -250,7 +248,7 @@ const DialogHeader: Component<ComponentProps<'div'>> = (props) => {
 };
 
 const DialogFooter: Component<ComponentProps<'div'>> = (props) => {
-  const [, rest] = splitProps(props, ['class']);
+  const rest = omit(props, 'class');
   return (
     <div
       class={cn(
@@ -274,7 +272,7 @@ type DialogTitleProps<T extends ValidComponent = 'h2'> =
 const DialogTitle = <T extends ValidComponent = 'h2'>(
   props: PolymorphicProps<T, DialogTitleProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DialogTitleProps, ['class']);
+  const rest = omit(props as DialogTitleProps, 'class');
   return (
     <DialogPrimitive.Title
       class={cn(
@@ -294,7 +292,7 @@ type DialogDescriptionProps<T extends ValidComponent = 'p'> =
 const DialogDescription = <T extends ValidComponent = 'p'>(
   props: PolymorphicProps<T, DialogDescriptionProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DialogDescriptionProps, ['class']);
+  const rest = omit(props as DialogDescriptionProps, 'class');
   return (
     <DialogPrimitive.Description
       class={cn('text-sm text-muted-foreground', props.class)}

@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { For, splitProps } from 'solid-js';
+import { For, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -15,17 +15,17 @@ export type FixedItemsListProps<TValue, TError> = ComponentProps<'ul'> & {
 export const FixedItemsList = <TValue, TError>(
   props: FixedItemsListProps<TValue, TError>,
 ) => {
-  const [local, others] = splitProps(props, ['items', 'item', 'class']);
+  const others = omit(props, 'items', 'item', 'class');
 
   return (
     <ul
-      class={cn('rounded-sm bg-black/20 flex flex-col', local.class)}
+      class={cn('rounded-sm bg-black/20 flex flex-col', props.class)}
       {...others}
     >
-      <For each={local.items}>
+      <For each={props.items}>
         {(item) => (
           <li>
-            <local.item value={item} />
+            <props.item value={item} />
           </li>
         )}
       </For>

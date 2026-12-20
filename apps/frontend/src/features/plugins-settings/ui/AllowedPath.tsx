@@ -4,7 +4,7 @@ import IconMdiAlert from '~icons/mdi/alert';
 import IconMdiArrowRightBold from '~icons/mdi/arrow-right-bold';
 import IconMdiMonitor from '~icons/mdi/monitor';
 import IconMdiPuzzle from '~icons/mdi/puzzle';
-import { Show, splitProps, type Component } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Badge, CombinedTooltip } from '@/shared/ui-kit';
@@ -23,22 +23,17 @@ export type AllowedPathProps = ComponentProps<'div'> &
   AllowedItemProps<AllowedPathValue, AllowedPathErrors>;
 
 export const AllowedPath: Component<AllowedPathProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'value',
-    'error',
-    'leadingItems',
-    'class',
-  ]);
+  const others = omit(props, 'value', 'error', 'leadingItems', 'class');
 
   const [{ t }] = useTranslation();
 
   const accessLabel = () =>
-    local.value?.readOnly === false
+    props.value?.readOnly === false
       ? t('pluginSettings.readWrite')
       : t('pluginSettings.readOnly');
 
   const ignoredLabel = () => {
-    const reason = local.value?.ignoredReason;
+    const reason = props.value?.ignoredReason;
     return reason === undefined
       ? undefined
       : t(`pluginSettings.ignoredPath.${reason}`);
@@ -52,7 +47,7 @@ export const AllowedPath: Component<AllowedPathProps> = (props) => {
           hover:bg-secondary/hover
           flex items-start justify-between select-none
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -73,9 +68,9 @@ export const AllowedPath: Component<AllowedPathProps> = (props) => {
             class='grow'
             label={t('pluginSettings.host')}
             icon={IconMdiMonitor}
-            value={local.value?.hostPath}
+            value={props.value?.hostPath}
           />
-          <span class='text-destructive'>{local.error?.hostPath}</span>
+          <span class='text-destructive'>{props.error?.hostPath}</span>
         </div>
         <IconMdiArrowRightBold class='mx-2 my-auto shrink-0' />
         <div class='gap-2 flex h-full min-w-0 grow items-center'>
@@ -83,15 +78,15 @@ export const AllowedPath: Component<AllowedPathProps> = (props) => {
             class='grow'
             label={t('pluginSettings.plugin')}
             icon={IconMdiPuzzle}
-            value={local.value?.pluginPath}
+            value={props.value?.pluginPath}
           />
           <Badge variant='outline' class='shrink-0'>
             {accessLabel()}
           </Badge>
-          <span class='text-destructive'>{local.error?.pluginPath}</span>
+          <span class='text-destructive'>{props.error?.pluginPath}</span>
         </div>
       </div>
-      <AllowedItemLeadingItems items={local.leadingItems} />
+      <AllowedItemLeadingItems items={props.leadingItems} />
     </div>
   );
 };

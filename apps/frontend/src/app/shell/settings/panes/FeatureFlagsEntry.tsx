@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { For, type Component, splitProps } from 'solid-js';
+import { For, type Component, omit } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
@@ -33,15 +33,15 @@ type BooleanFlagSwitchProps = {
 };
 
 const BooleanFlagSwitch: Component<BooleanFlagSwitchProps> = (props) => {
-  const [local, others] = splitProps(props, ['name']);
+  const others = omit(props, 'name');
 
   const [ff, setFf] = useFeatureFlagsStore();
   const labelProps = useSettingsEntryLabel();
 
-  const value = () => ff[local.name] ?? false;
+  const value = () => ff[props.name] ?? false;
 
   const handleChange = (isChecked: boolean) => {
-    setFf(local.name, isChecked);
+    setFf(props.name, isChecked);
   };
 
   return (

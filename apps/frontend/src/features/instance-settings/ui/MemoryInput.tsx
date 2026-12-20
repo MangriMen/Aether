@@ -1,13 +1,7 @@
 import type { ComponentProps, ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  mergeProps,
-  splitProps,
-} from 'solid-js';
+import { createEffect, createMemo, createSignal, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTextField } from '@/shared/ui-kit';
@@ -41,24 +35,29 @@ const DEFAULT_PROPS = {
 } as const;
 
 export const MemoryInput: Component<MemoryInputProps> = (props) => {
-  const [local, memorySliderProps, others] = splitProps(
+  const others = omit(
     props,
-    ['minValue', 'maxValue', 'defaultValue', 'value', 'disabled', 'class'],
-    ['warningValue', 'onChange'],
+    'minValue',
+    'maxValue',
+    'defaultValue',
+    'value',
+    'disabled',
+    'class',
+    'warningValue',
+    'onChange',
   );
   const [{ t }] = useTranslation();
-  const merged = mergeProps(DEFAULT_PROPS, local);
 
   const minValue = createMemo(() =>
-    Math.max(merged.minValue, DEFAULT_PROPS.minValue),
+    Math.max(props.minValue ?? DEFAULT_PROPS.minValue, DEFAULT_PROPS.minValue),
   );
-  const maxValue = createMemo(() => merged.maxValue);
-  const defaultValue = createMemo(() => merged.defaultValue?.[0] ?? minValue());
+  const maxValue = createMemo(() => props.maxValue ?? DEFAULT_PROPS.maxValue);
+  const defaultValue = createMemo(() => props.defaultValue?.[0] ?? minValue());
 
   const sliderDefaultValue = createMemo(() => [defaultValue()]);
 
   const sliderValue = createMemo(() =>
-    isNil(merged.value) ? sliderDefaultValue() : merged.value,
+    isNil(props.value) ? sliderDefaultValue() : props.value,
   );
 
   const [textFieldValue, setTextFieldValue] = createSignal('0');
@@ -66,7 +65,7 @@ export const MemoryInput: Component<MemoryInputProps> = (props) => {
   const textFieldDefaultValue = createMemo(() => String(defaultValue()));
 
   const controlledText = () =>
-    isNil(merged.value) ? textFieldDefaultValue() : String(merged.value);
+    isNil(props.value) ? textFieldDefaultValue() : String(props.value);
 
   createEffect(() => {
     setTextFieldValue(controlledText());
@@ -88,24 +87,25 @@ export const MemoryInput: Component<MemoryInputProps> = (props) => {
       return;
     }
 
-    memorySliderProps.onChange?.([value]);
+    props.onChange?.([value]);
     // The owner may clamp the value to what it already had, which would not re-run the
     // effect above and would leave the rejected text in the field.
     setTextFieldValue(controlledText());
   };
 
   return (
-    <div class={cn('gap-4 flex items-start', merged.class)} {...others}>
+    <div class={cn('gap-4 flex items-start', props.class)} {...others}>
       <MemorySlider
-        disabled={merged.disabled}
+        disabled={props.disabled}
         minValue={minValue()}
         maxValue={maxValue()}
         value={sliderValue()}
-        {...memorySliderProps}
+        warningValue={props.warningValue}
+        onChange={props.onChange}
       />
       <CombinedTextField
         class='w-[9ch]'
-        disabled={merged.disabled}
+        disabled={props.disabled}
         value={textFieldValue()}
         onChange={setTextFieldValue}
         inputProps={{

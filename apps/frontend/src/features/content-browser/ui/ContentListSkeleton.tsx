@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, For, splitProps } from 'solid-js';
+import { createMemo, For, omit } from 'solid-js';
 
 import { Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -11,7 +11,7 @@ export type ContentListSkeletonProps = ComponentProps<'div'>;
 export const ContentListSkeleton: Component<ContentListSkeletonProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const items = createMemo(() => {
     return Array.from({ length: 3 }, () => 0);
@@ -19,7 +19,7 @@ export const ContentListSkeleton: Component<ContentListSkeletonProps> = (
 
   return (
     <div
-      class={cn('gap-3 flex flex-col overflow-y-auto', local.class)}
+      class={cn('gap-3 flex flex-col overflow-y-auto', props.class)}
       {...others}
     >
       <For each={items()}>{() => <ContentListItemSkeleton />}</For>
@@ -28,11 +28,11 @@ export const ContentListSkeleton: Component<ContentListSkeletonProps> = (
 };
 
 const ContentListItemSkeleton: Component<ComponentProps<'div'>> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   return (
     <div
-      class={cn('gap-2 rounded-md bg-card/card p-3 flex border', local.class)}
+      class={cn('gap-2 rounded-md bg-card/card p-3 flex border', props.class)}
       {...others}
     >
       <Skeleton class='border' radius={8} width={96} height={96} />

@@ -3,7 +3,7 @@ import type { ComponentProps } from '@solidjs/web';
 import { Dynamic } from '@solidjs/web';
 import IconMdiChevronRight from '~icons/mdi/chevron-right';
 import IconMdiOpenInNew from '~icons/mdi/open-in-new';
-import { Match, Show, splitProps, Switch, type Component } from 'solid-js';
+import { Match, Show, Switch, type Component, omit } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
@@ -31,24 +31,24 @@ export type ContentVersionViewProps = ComponentProps<'div'> & {
 export const ContentVersionView: Component<ContentVersionViewProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['class', 'versionId', 'item']);
+  const others = omit(props, 'class', 'versionId', 'item');
 
   const [{ t }] = useTranslation();
   const [context] = useContentContext();
   const version = useContentVersion(() =>
     context.providerId
-      ? { versionId: local.versionId, providerId: context.providerId }
+      ? { versionId: props.versionId, providerId: context.providerId }
       : undefined,
   );
 
   const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
     useContentVersionInstall(
       () => version.data,
-      () => local.item?.contentType,
+      () => props.item?.contentType,
     );
 
   const versionsHref = () =>
-    createContentVersionsHref(local.item?.id ?? '', {
+    createContentVersionsHref(props.item?.id ?? '', {
       instanceId: context.instanceId,
       providerId: context.providerId,
     });
@@ -62,7 +62,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
   };
 
   return (
-    <div class={cn('gap-4 p-0.5 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-4 p-0.5 flex flex-col', props.class)} {...others}>
       <nav class='gap-1 text-muted-foreground flex items-center'>
         <a href={versionsHref()} class='hover:text-foreground hover:underline'>
           {t('content.item.versions')}
@@ -120,7 +120,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
                   <Button
                     onClick={install}
                     loading={isInstalling()}
-                    disabled={isCurrentVersionInstalled() || !local.item}
+                    disabled={isCurrentVersionInstalled() || !props.item}
                   >
                     <Dynamic component={icon()} />
                     {installLabel()}

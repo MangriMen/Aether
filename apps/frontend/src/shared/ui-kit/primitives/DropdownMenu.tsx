@@ -3,7 +3,7 @@ import type { ComponentProps, JSX, ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import * as DropdownMenuPrimitive from '@kobalte/core/dropdown-menu';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -27,7 +27,7 @@ type DropdownMenuContentProps<T extends ValidComponent = 'div'> =
 const DropdownMenuContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuContentProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DropdownMenuContentProps, ['class']);
+  const rest = omit(props as DropdownMenuContentProps, 'class');
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -59,7 +59,7 @@ type DropdownMenuItemProps<T extends ValidComponent = 'div'> = Omit<
 const DropdownMenuItem = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuItemProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DropdownMenuItemProps, ['class']);
+  const rest = omit(props as DropdownMenuItemProps, 'class');
   return (
     <DropdownMenuPrimitive.Item
       class={cn(
@@ -78,7 +78,7 @@ const DropdownMenuItem = <T extends ValidComponent = 'div'>(
 };
 
 const DropdownMenuShortcut: Component<ComponentProps<'span'>> = (props) => {
-  const [, rest] = splitProps(props, ['class']);
+  const rest = omit(props, 'class');
   return (
     <span
       class={cn('text-xs tracking-widest ml-auto opacity-60', props.class)}
@@ -90,7 +90,7 @@ const DropdownMenuShortcut: Component<ComponentProps<'span'>> = (props) => {
 const DropdownMenuLabel: Component<
   ComponentProps<'div'> & { inset?: boolean }
 > = (props) => {
-  const [, rest] = splitProps(props, ['class', 'inset']);
+  const rest = omit(props, 'class', 'inset');
   return (
     <div
       class={cn(
@@ -111,7 +111,7 @@ type DropdownMenuSeparatorProps<T extends ValidComponent = 'hr'> =
 const DropdownMenuSeparator = <T extends ValidComponent = 'hr'>(
   props: PolymorphicProps<T, DropdownMenuSeparatorProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DropdownMenuSeparatorProps, ['class']);
+  const rest = omit(props as DropdownMenuSeparatorProps, 'class');
   return (
     <DropdownMenuPrimitive.Separator
       class={cn('-mx-1 my-1 bg-border h-px', props.class)}
@@ -129,10 +129,7 @@ type DropdownMenuSubTriggerProps<T extends ValidComponent = 'div'> =
 const DropdownMenuSubTrigger = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuSubTriggerProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DropdownMenuSubTriggerProps, [
-    'class',
-    'children',
-  ]);
+  const rest = omit(props as DropdownMenuSubTriggerProps, 'class', 'children');
   return (
     <DropdownMenuPrimitive.SubTrigger
       class={cn(
@@ -171,7 +168,7 @@ type DropdownMenuSubContentProps<T extends ValidComponent = 'div'> =
 const DropdownMenuSubContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuSubContentProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DropdownMenuSubContentProps, ['class']);
+  const rest = omit(props as DropdownMenuSubContentProps, 'class');
   return (
     <DropdownMenuPrimitive.SubContent
       class={cn(
@@ -200,10 +197,11 @@ type DropdownMenuCheckboxItemProps<T extends ValidComponent = 'div'> = Omit<
 const DropdownMenuCheckboxItem = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuCheckboxItemProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DropdownMenuCheckboxItemProps, [
+  const rest = omit(
+    props as DropdownMenuCheckboxItemProps,
     'class',
     'children',
-  ]);
+  );
   return (
     <DropdownMenuPrimitive.CheckboxItem
       class={cn(
@@ -247,7 +245,7 @@ type DropdownMenuGroupLabelProps<T extends ValidComponent = 'span'> =
 const DropdownMenuGroupLabel = <T extends ValidComponent = 'span'>(
   props: PolymorphicProps<T, DropdownMenuGroupLabelProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DropdownMenuGroupLabelProps, ['class']);
+  const rest = omit(props as DropdownMenuGroupLabelProps, 'class');
   return (
     <DropdownMenuPrimitive.GroupLabel
       class={cn('px-2 py-1.5 text-sm font-semibold', props.class)}
@@ -269,10 +267,7 @@ type DropdownMenuRadioItemProps<T extends ValidComponent = 'div'> = Omit<
 const DropdownMenuRadioItem = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuRadioItemProps<T>>,
 ) => {
-  const [, rest] = splitProps(props as DropdownMenuRadioItemProps, [
-    'class',
-    'children',
-  ]);
+  const rest = omit(props as DropdownMenuRadioItemProps, 'class', 'children');
   return (
     <DropdownMenuPrimitive.RadioItem
       class={cn(

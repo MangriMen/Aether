@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiGamepadSquare from '~icons/mdi/gamepad-square';
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import type { ModLoader } from '@/features/minecraft';
 
@@ -17,7 +17,7 @@ export type InstanceGameVersionProps = ComponentProps<'div'> & {
 export const InstanceGameVersion: Component<InstanceGameVersionProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['loader', 'gameVersion', 'class']);
+  const others = omit(props, 'loader', 'gameVersion', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -27,12 +27,12 @@ export const InstanceGameVersion: Component<InstanceGameVersionProps> = (
       as='span'
       class={cn(
         'gap-1 inline-flex max-w-max items-center capitalize',
-        local.class,
+        props.class,
       )}
       {...others}
     >
       <IconMdiGamepadSquare />
-      {local.loader} {local.gameVersion}
+      {props.loader} {props.gameVersion}
     </CombinedTooltip>
   );
 };

@@ -1,7 +1,7 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 
-import { For, splitProps } from 'solid-js';
+import { For, omit } from 'solid-js';
 
 import type { TabsProps } from '@/shared/ui-kit';
 
@@ -30,7 +30,7 @@ type InstanceSettingsDialogBodyProps<T extends ValidComponent = 'div'> =
 const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, InstanceSettingsDialogBodyProps<T>>,
 ) => {
-  const [local, others] = splitProps(props, ['instance', 'onChange', 'class']);
+  const others = omit(props, 'instance', 'onChange', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -39,12 +39,12 @@ const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
   const editInstance = useEditInstance();
 
   const handleOnTabChange = (value: string) => {
-    local.onChange?.(value);
+    props.onChange?.(value);
   };
 
   return (
     <Tabs
-      class={cn('h-98 p-0.5 flex overflow-hidden', local.class)}
+      class={cn('h-98 p-0.5 flex overflow-hidden', props.class)}
       defaultValue={InstanceSettingsDialogTabs.General}
       orientation='vertical'
       onChange={handleOnTabChange}
@@ -71,7 +71,7 @@ const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
             value={tabContent.value}
             as={tabContent.component}
             class='pb-6 pr-0.5'
-            instance={local.instance}
+            instance={props.instance}
             editInstance={editInstance.mutateAsync}
             defaultSettings={globalSettings.data}
           />

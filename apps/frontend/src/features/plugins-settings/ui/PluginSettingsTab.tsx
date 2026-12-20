@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { Show, splitProps, type Component } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import {
   useEditPluginSettings,
@@ -20,29 +20,29 @@ export type PluginSettingsTabProps = ComponentProps<'div'> & {
 };
 
 export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
-  const [local, others] = splitProps(props, ['plugin', 'class']);
+  const others = omit(props, 'plugin', 'class');
 
   const pluginSettings = usePluginSettings(
-    () => local.plugin.manifest.metadata.id,
+    () => props.plugin.manifest.metadata.id,
   );
   const editPluginSettings = useEditPluginSettings();
   const commandApprovals = () => pluginSettings.data?.commandApprovals ?? [];
   const localHosts = () => pluginSettings.data?.localHosts ?? [];
 
   const { initialValues, onChangePartial } = usePluginSettingsHandler({
-    pluginId: () => local.plugin.manifest.metadata.id,
+    pluginId: () => props.plugin.manifest.metadata.id,
     pluginSettings: () => pluginSettings.data,
     editPluginSettings: () => editPluginSettings.mutateAsync,
   });
 
   return (
     <div
-      class={cn('gap-2 flex grow flex-col overflow-y-auto', local.class)}
+      class={cn('gap-2 flex grow flex-col overflow-y-auto', props.class)}
       {...others}
     >
-      <PluginRestartNotice plugin={local.plugin} />
+      <PluginRestartNotice plugin={props.plugin} />
       <PluginSettingsForm
-        runtimeConfig={local.plugin.manifest.runtime}
+        runtimeConfig={props.plugin.manifest.runtime}
         initialValues={initialValues}
         onChangePartial={onChangePartial}
       />
@@ -52,7 +52,7 @@ export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
           disabled={editPluginSettings.isPending}
           onRevoke={(localHost) =>
             editPluginSettings.mutate({
-              id: local.plugin.manifest.metadata.id,
+              id: props.plugin.manifest.metadata.id,
               editSettings: { revokeLocalHosts: [localHost] },
             })
           }
@@ -64,7 +64,7 @@ export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
           disabled={editPluginSettings.isPending}
           onRevoke={(approval) =>
             editPluginSettings.mutate({
-              id: local.plugin.manifest.metadata.id,
+              id: props.plugin.manifest.metadata.id,
               editSettings: {
                 revokeCommandApprovals: [
                   {

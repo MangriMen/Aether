@@ -1,13 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiHammer from '~icons/mdi/hammer';
-import {
-  createMemo,
-  createSignal,
-  Show,
-  splitProps,
-  type Component,
-} from 'solid-js';
+import { createMemo, createSignal, Show, type Component, omit } from 'solid-js';
 
 import {
   instanceToContentGetParams,
@@ -33,7 +27,7 @@ export type InstallationTabProps = ComponentProps<'div'> &
   InstanceSettingsTabProps;
 
 export const InstallationTab: Component<InstallationTabProps> = (props) => {
-  const [local, others] = splitProps(props, ['instance', 'class']);
+  const others = omit(props, 'instance', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -41,7 +35,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   const { mutateAsync: updateInstance } = useUpdateInstance();
 
   const handleUpdate = async () => {
-    await updateInstance(local.instance.id).catch((error: unknown) => {
+    await updateInstance(props.instance.id).catch((error: unknown) => {
       // Called off by the user: nothing failed.
       if (!isCancelledError(error)) {
         logError(error);
@@ -59,26 +53,26 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
       return;
     }
 
-    await installInstance({ id: local.instance.id, force: true }).catch(
+    await installInstance({ id: props.instance.id, force: true }).catch(
       logError,
     );
   };
 
   const isInstalling = createMemo(
-    () => local.instance.installStage !== 'installed',
+    () => props.instance.installStage !== 'installed',
   );
 
   // A not installed instance is what repair is for; only a running install blocks it.
   const isRepairBlocked = createMemo(
     () =>
-      local.instance.installStage === 'installing' ||
-      local.instance.installStage === 'pack_installing',
+      props.instance.installStage === 'installing' ||
+      props.instance.installStage === 'pack_installing',
   );
 
-  const content = useContent(() => instanceToContentGetParams(local.instance));
+  const content = useContent(() => instanceToContentGetParams(props.instance));
 
   const versions = useContentVersions(() => {
-    const packInfo = local.instance.packInfo;
+    const packInfo = props.instance.packInfo;
 
     if (!packInfo) {
       return;
@@ -91,11 +85,11 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   });
 
   const currentVersion = createMemo(() =>
-    versions.data?.find((v) => local.instance.packInfo?.version === v.id),
+    versions.data?.find((v) => props.instance.packInfo?.version === v.id),
   );
 
   return (
-    <div class={cn('gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <LabeledField
         label={
           <span class='text-lg font-medium'>
@@ -112,10 +106,10 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
           <Image class='size-12 p-1' />
           <div class='flex flex-col'>
             <div class='text-base font-medium'>
-              Minecraft {local.instance.gameVersion}
+              Minecraft {props.instance.gameVersion}
             </div>
             <div class='capitalize'>
-              {local.instance.loader}&nbsp;{local.instance.loaderVersion}
+              {props.instance.loader}&nbsp;{props.instance.loaderVersion}
             </div>
           </div>
           <div class='gap-1 ml-auto flex items-center'>
@@ -144,7 +138,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
         onCancel={() => setShowRepairDialog(false)}
       />
 
-      <Show when={local.instance.packInfo}>
+      <Show when={props.instance.packInfo}>
         {(packInfo) => (
           <LabeledField
             label={

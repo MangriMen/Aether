@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { AccountsMenu, useAccounts } from '@/features/account';
 import { Separator } from '@/shared/ui-kit';
@@ -22,17 +22,18 @@ export type AppSidebarProps = SidebarProps &
   Pick<AccountSelectButtonProps, 'createOfflineAccountDialog'>;
 
 export const AppSidebar: Component<AppSidebarProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'createInstanceDialog',
     'createOfflineAccountDialog',
     'class',
-  ]);
+  );
 
   const accounts = useAccounts();
 
   return (
     <Sidebar
-      class={cn('pr-1 pb-4 pl-4 justify-between pt-px', local.class)}
+      class={cn('pr-1 pb-4 pl-4 justify-between pt-px', props.class)}
       {...others}
     >
       <div class='gap-2 flex flex-col items-center'>
@@ -40,14 +41,14 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
         <ContentButton />
         <Separator />
         <CreateInstanceButton
-          createInstanceDialog={local.createInstanceDialog}
+          createInstanceDialog={props.createInstanceDialog}
         />
       </div>
       <div class='gap-2 flex flex-col items-center'>
         <AccountSelectButton
           accounts={accounts.data ?? []}
           accountsMenu={AccountsMenu}
-          createOfflineAccountDialog={local.createOfflineAccountDialog}
+          createOfflineAccountDialog={props.createOfflineAccountDialog}
         />
         <SettingsButton />
       </div>

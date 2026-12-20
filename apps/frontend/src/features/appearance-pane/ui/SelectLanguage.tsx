@@ -1,4 +1,4 @@
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import type { Locale } from '@/shared/i18n';
 import type { SelectRootProps, Option } from '@/shared/ui-kit';
@@ -23,16 +23,12 @@ type SelectLanguageProps<Opt extends Option<Locale> = Option<Locale>> =
 const SelectLanguage = <T extends Option<Locale> = Option<Locale>>(
   props: SelectLanguageProps<T>,
 ) => {
-  const [local, others] = splitProps(props, [
-    'errorMessage',
-    'class',
-    'triggerProps',
-  ]);
+  const others = omit(props, 'errorMessage', 'class', 'triggerProps');
 
   return (
     <Select
-      class={cn('gap-2 flex flex-col', local.class)}
-      validationState={local.errorMessage ? 'invalid' : 'valid'}
+      class={cn('gap-2 flex flex-col', props.class)}
+      validationState={props.errorMessage ? 'invalid' : 'valid'}
       optionTextValue='name'
       optionValue='value'
       itemComponent={(props) => (
@@ -40,11 +36,11 @@ const SelectLanguage = <T extends Option<Locale> = Option<Locale>>(
       )}
       {...others}
     >
-      <SelectTrigger {...local.triggerProps}>
+      <SelectTrigger {...props.triggerProps}>
         <SelectValue<T>>{(state) => state.selectedOption()?.name}</SelectValue>
       </SelectTrigger>
       <SelectContent />
-      <SelectErrorMessage>{local.errorMessage}</SelectErrorMessage>
+      <SelectErrorMessage>{props.errorMessage}</SelectErrorMessage>
     </Select>
   );
 };

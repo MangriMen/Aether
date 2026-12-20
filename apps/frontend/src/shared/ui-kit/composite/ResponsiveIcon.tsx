@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { createElementSize } from '@solid-primitives/resize-observer';
-import { createMemo, createSignal, splitProps } from 'solid-js';
+import { createMemo, createSignal, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -12,7 +12,7 @@ export type ResponsiveIconProps = {
 };
 
 export const ResponsiveIcon: Component<ResponsiveIconProps> = (props) => {
-  const [local, others] = splitProps(props, ['icon', 'class']);
+  const others = omit(props, 'icon', 'class');
   const [target, setTarget] = createSignal<HTMLElement>();
 
   const size = createElementSize(target);
@@ -26,11 +26,11 @@ export const ResponsiveIcon: Component<ResponsiveIconProps> = (props) => {
   }));
 
   return (
-    <local.icon
+    <props.icon
       ref={setTarget}
       class={cn(
         'inline-flex size-full items-center justify-center',
-        local.class,
+        props.class,
       )}
       style={style()}
       {...others}

@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiAlertOutline from '~icons/mdi/alert-outline';
-import { createMemo, Show, splitProps, type Component } from 'solid-js';
+import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
@@ -18,7 +18,7 @@ export type PluginApiCompatibilityBadgeProps = {
 export const PluginApiCompatibilityBadge: Component<
   ComponentProps<'span'> & PluginApiCompatibilityBadgeProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const [{ t }] = useTranslation();
 
@@ -37,7 +37,7 @@ export const PluginApiCompatibilityBadge: Component<
       <CombinedTooltip
         label={t('plugin.incompatibleApiVersion')}
         as='div'
-        class={cn('text-warning flex', local.class)}
+        class={cn('text-warning flex', props.class)}
         {...others}
       >
         <IconMdiAlertOutline />

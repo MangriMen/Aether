@@ -7,9 +7,9 @@ import {
   For,
   Match,
   Show,
-  splitProps,
   Switch,
   type Component,
+  omit,
 } from 'solid-js';
 
 import type { PartialBy } from '@/shared/utils';
@@ -42,7 +42,7 @@ export type InstallContentDialogProps = DialogRootProps & {
 export const InstallContentDialog: Component<InstallContentDialogProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['item', 'manager']);
+  const others = omit(props, 'item', 'manager');
 
   const [{ t }] = useTranslation();
   const instances = useInstances();
@@ -56,7 +56,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
     ContentCompatibilityCheckParams,
     'providerId'
   > => ({
-    providerId: local.manager.providerId(),
+    providerId: props.manager.providerId(),
     contentItem: props.item,
   });
 
@@ -120,7 +120,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                     <InstallContentDialogListItem
                       item={props.item}
                       instance={instance}
-                      manager={local.manager}
+                      manager={props.manager}
                       checkCompatibilityData={checkCompatibility.data}
                       isLoadingCheckCompatibilityData={
                         checkCompatibility.isLoading

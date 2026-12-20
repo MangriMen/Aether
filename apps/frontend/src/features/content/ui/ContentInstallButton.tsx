@@ -2,7 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 
 import IconMdiCheck from '~icons/mdi/check';
 import IconMdiDownload from '~icons/mdi/download';
-import { createMemo, Show, splitProps, type Component } from 'solid-js';
+import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import type { ButtonProps } from '@/shared/ui-kit';
 
@@ -20,33 +20,34 @@ export const ContentInstallButton: Component<
 > = (props) => {
   const [{ t }] = useTranslation();
 
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'isInstalling',
     'isInstalled',
     'isLoading',
     'class',
-  ]);
+  );
 
   const installButtonText = createMemo(() => {
-    if (local.isInstalling) {
+    if (props.isInstalling) {
       return t('common.installing');
     }
 
-    if (local.isInstalled) {
+    if (props.isInstalled) {
       return t('common.installed');
     }
 
     return t('common.install');
   });
 
-  const isLoading = createMemo(() => local.isInstalling || local.isLoading);
-  const isDisabled = createMemo(() => local.isInstalled || local.isLoading);
+  const isLoading = createMemo(() => props.isInstalling || props.isLoading);
+  const isDisabled = createMemo(() => props.isInstalled || props.isLoading);
 
   return (
     <Button
       class='px-3'
       leadingIcon={() => (
-        <Show when={local.isInstalled} fallback={<IconMdiDownload />}>
+        <Show when={props.isInstalled} fallback={<IconMdiDownload />}>
           <IconMdiCheck />
         </Show>
       )}

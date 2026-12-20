@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { Form, Field } from '@formisch/solid/v2';
-import { For, Show, splitProps, type Accessor, type Component } from 'solid-js';
+import { For, Show, type Accessor, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';
@@ -42,23 +42,24 @@ export type HooksSettingsFormProps = Omit<
 };
 
 export const HooksSettingsForm: Component<HooksSettingsFormProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'overridable',
     'initialValues',
     'defaultValues',
     'onChangePartial',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const form = useHooksSettingsForm();
   const revert = useResetHooksSettingsFormValues(form, () =>
-    local.initialValues(),
+    props.initialValues(),
   );
 
   const save = (values: Partial<HooksSettingsSchemaOutput>) =>
-    revertOnFailure(local.onChangePartial?.(values), () => revert(values));
+    revertOnFailure(props.onChangePartial?.(values), () => revert(values));
 
   const handleOverrideChange = (value: boolean) => {
     save({ overrideHooks: value });
@@ -67,24 +68,24 @@ export const HooksSettingsForm: Component<HooksSettingsFormProps> = (props) => {
   return (
     <Form
       of={form}
-      class={cn('gap-2 flex flex-col', local.class)}
+      class={cn('gap-2 flex flex-col', props.class)}
       onSubmit={noop}
       {...others}
     >
       <Field of={form} path={['overrideHooks']}>
         {(overrideHooks) => {
           const isOverridden = () => !!overrideHooks.input;
-          const isDisabled = () => !!(local.overridable && !isOverridden());
+          const isDisabled = () => !!(props.overridable && !isOverridden());
 
           return (
             <>
               <InheritanceLabel
                 label={t('instanceSettings.hookSettings.title')}
                 inheritanceLabel={t('settings.usedFromDefaultSettings')}
-                isInheritance={local.overridable && !isOverridden()}
+                isInheritance={props.overridable && !isOverridden()}
               />
               <Show
-                when={local.overridable && overrideHooks.input !== undefined}
+                when={props.overridable && overrideHooks.input !== undefined}
               >
                 <OverrideCheckbox
                   class='mb-1'
@@ -106,8 +107,8 @@ export const HooksSettingsForm: Component<HooksSettingsFormProps> = (props) => {
                     isDisabled={isDisabled}
                     overrideHooksInput={overrideHooks.input}
                     onChangePartial={save}
-                    defaultValues={local.defaultValues}
-                    overridable={local.overridable}
+                    defaultValues={props.defaultValues}
+                    overridable={props.overridable}
                   />
                 )}
               </For>

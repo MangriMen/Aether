@@ -6,7 +6,7 @@ import type { Accessor, Component } from 'solid-js';
 
 import * as SelectPrimitive from '@kobalte/core/select';
 import { cva } from 'class-variance-authority';
-import { Show, splitProps, For } from 'solid-js';
+import { Show, For, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -34,10 +34,7 @@ type SelectTriggerProps<T extends ValidComponent = 'button'> =
 const SelectTrigger = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, SelectTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SelectTriggerProps, [
-    'class',
-    'children',
-  ]);
+  const others = omit(props as SelectTriggerProps, 'class', 'children');
   return (
     <SelectPrimitive.Trigger
       class={cn(
@@ -51,11 +48,11 @@ const SelectTrigger = <T extends ValidComponent = 'button'>(
           focus:ring-2 focus:outline-none
           disabled:cursor-not-allowed disabled:opacity-50
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      {local.children}
+      {props.children}
       <SelectPrimitive.Icon
         as='svg'
         xmlns='http://www.w3.org/2000/svg'
@@ -116,9 +113,13 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
     SelectContentVirtualizedProps<Option, OptGroup, T>
   >,
 ) => {
-  const [local, others] = splitProps(
+  const others = omit(
     props as SelectContentVirtualizedProps<Option, OptGroup, T>,
-    ['virtualized', 'options', 'optionValue', 'itemComponent', 'class'],
+    'virtualized',
+    'options',
+    'optionValue',
+    'itemComponent',
+    'class',
   );
 
   return (
@@ -135,22 +136,22 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
             relative z-50 origin-(--kb-select-content-transform-origin)
             overflow-hidden border
           `,
-          local.class,
+          props.class,
           {
-            'py-1': local.virtualized,
+            'py-1': props.virtualized,
           },
         )}
         {...(others as SelectContentProps)}
       >
         <Show
-          when={local.virtualized && !!local.options}
+          when={props.virtualized && !!props.options}
           fallback={<SelectPrimitive.Listbox class='m-0 p-1 max-h-full' />}
         >
           <SelectListboxVirtualized
             class='px-1 max-h-full'
-            options={local.options ?? []}
-            optionValue={local.optionValue}
-            itemComponent={local.itemComponent}
+            options={props.options ?? []}
+            optionValue={props.optionValue}
+            itemComponent={props.itemComponent}
           />
         </Show>
       </SelectPrimitive.Content>
@@ -184,8 +185,6 @@ const SelectListboxVirtualized = <
     SelectListboxVirtualizedProps<Option, OptGroup, T>
   >,
 ) => {
-  const [local, _] = splitProps(props, ['optionValue', 'class']);
-
   // oxlint-disable-next-line no-unassigned-vars
   let listboxRef: HTMLUListElement | undefined;
 
@@ -196,7 +195,7 @@ const SelectListboxVirtualized = <
       return String(option);
     }
 
-    const optionValue = local.optionValue ?? null;
+    const optionValue = props.optionValue ?? null;
 
     if (optionValue == null) {
       return String(option);
@@ -275,7 +274,7 @@ const SelectListboxVirtualized = <
 
   return (
     <SelectPrimitive.Listbox
-      class={cn('overflow-x-hidden overflow-y-auto', local.class)}
+      class={cn('overflow-x-hidden overflow-y-auto', props.class)}
       ref={listboxRef}
       scrollToItem={scrollToItem}
     >
@@ -305,10 +304,7 @@ type SelectItemProps<T extends ValidComponent = 'li'> =
 const SelectItem = <T extends ValidComponent = 'li'>(
   props: PolymorphicProps<T, SelectItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SelectItemProps, [
-    'class',
-    'children',
-  ]);
+  const others = omit(props as SelectItemProps, 'class', 'children');
   return (
     <SelectPrimitive.Item
       class={cn(
@@ -320,7 +316,7 @@ const SelectItem = <T extends ValidComponent = 'li'>(
           select-none
           data-disabled:pointer-events-none data-disabled:opacity-50
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -343,7 +339,7 @@ const SelectItem = <T extends ValidComponent = 'li'>(
           <path d='M5 12l5 5l10 -10' />
         </svg>
       </SelectPrimitive.ItemIndicator>
-      <SelectPrimitive.ItemLabel>{local.children}</SelectPrimitive.ItemLabel>
+      <SelectPrimitive.ItemLabel>{props.children}</SelectPrimitive.ItemLabel>
     </SelectPrimitive.Item>
   );
 };
@@ -376,13 +372,11 @@ type SelectErrorMessageProps<T extends ValidComponent = 'div'> =
 const SelectErrorMessage = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SelectErrorMessageProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SelectErrorMessageProps, [
-    'class',
-  ]);
+  const others = omit(props as SelectErrorMessageProps, 'class');
 
   return (
     <SelectPrimitive.ErrorMessage
-      class={cn(labelVariants({ variant: 'error' }), local.class)}
+      class={cn(labelVariants({ variant: 'error' }), props.class)}
       {...others}
     />
   );

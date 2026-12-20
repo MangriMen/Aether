@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, splitProps, Show } from 'solid-js';
+import { createMemo, Show, omit } from 'solid-js';
 
 import { dayjs, formatTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
@@ -19,36 +19,37 @@ export interface UpdateDescriptionProps extends ComponentProps<'div'> {
 }
 
 export const UpdateDescription: Component<UpdateDescriptionProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'isUpdateAvailable',
     'isChecking',
     'isFailed',
     'update',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
-  const version = createMemo(() => local.update?.version);
+  const version = createMemo(() => props.update?.version);
   const date = createMemo(() =>
-    local.update?.date ? formatTime(dayjs(local.update.date)) : undefined,
+    props.update?.date ? formatTime(dayjs(props.update.date)) : undefined,
   );
 
   return (
     <Show
-      when={local.isUpdateAvailable}
+      when={props.isUpdateAvailable}
       fallback={
         <Show
-          when={!local.isChecking}
+          when={!props.isChecking}
           fallback={t('settings.checkForUpdatesDescriptionChecking')}
         >
-          {local.isFailed
+          {props.isFailed
             ? t('settings.checkForUpdatesDescriptionFailed')
             : t('settings.checkForUpdatesDescriptionNoUpdates')}
         </Show>
       }
     >
-      <div class={cn('gap-0.5 flex flex-col', local.class)} {...others}>
+      <div class={cn('gap-0.5 flex flex-col', props.class)} {...others}>
         {t('settings.checkForUpdatesDescription')}
         <Show when={version()}>
           {(version) => (

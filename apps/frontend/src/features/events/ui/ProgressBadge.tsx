@@ -1,14 +1,14 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
 export type ProgressBadgeProps = ComponentProps<'div'>;
 
 export const ProgressBadge: Component<ProgressBadgeProps> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   return (
     <div
@@ -17,7 +17,7 @@ export const ProgressBadge: Component<ProgressBadgeProps> = (props) => {
           relative h-2 w-full overflow-hidden rounded-md border
           border-secondary-foreground/5
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >

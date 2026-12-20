@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, splitProps, type Component } from 'solid-js';
+import { createMemo, type Component, omit } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 
@@ -22,7 +22,8 @@ export type ContentControlsProps = ComponentProps<'div'> &
   };
 
 export const ContentControls: Component<ContentControlsProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'instanceId',
     'contentsCount',
     'isInstalling',
@@ -30,27 +31,27 @@ export const ContentControls: Component<ContentControlsProps> = (props) => {
     'onInstallContentClick',
     'contentTypes',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const searchPlaceholder = createMemo(() =>
-    t('content.searchCount', { count: local.contentsCount }),
+    t('content.searchCount', { count: props.contentsCount }),
   );
 
   return (
-    <div class={cn('gap-2 flex items-center', local.class)} {...others}>
+    <div class={cn('gap-2 flex items-center', props.class)} {...others}>
       <CombinedTextField
         class='w-full'
         name='search'
         inputProps={{ type: 'text', placeholder: searchPlaceholder() }}
-        onChange={local.onSearch}
+        onChange={props.onSearch}
       />
       <InstallContentButton
-        instanceId={local.instanceId}
-        onInstallContentClick={local.onInstallContentClick}
-        contentTypes={local.contentTypes}
-        disabled={local.isInstalling}
+        instanceId={props.instanceId}
+        onInstallContentClick={props.onInstallContentClick}
+        contentTypes={props.contentTypes}
+        disabled={props.isInstalling}
       />
     </div>
   );

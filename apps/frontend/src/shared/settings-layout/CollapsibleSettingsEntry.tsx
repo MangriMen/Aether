@@ -4,8 +4,8 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
-  splitProps,
   type Component,
+  omit,
 } from 'solid-js';
 
 import {
@@ -29,12 +29,13 @@ export type CollapsibleSettingsEntryProps = SettingsEntryProps & {
 export const CollapsibleSettingsEntry: Component<
   CollapsibleSettingsEntryProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'collapsibleContent',
     'variant',
     'class',
     'children',
-  ]);
+  );
 
   const [isOpened, setIsOpened] = createSignal(false);
   // The trigger renders its children outside the entry's own context, so provide it here.
@@ -43,9 +44,9 @@ export const CollapsibleSettingsEntry: Component<
 
   return (
     <Collapsible
-      class={cn('flex flex-col', local.class, {
+      class={cn('flex flex-col', props.class, {
         'bg-card/card rounded-md hover:bg-card/hover border':
-          local.variant === 'card',
+          props.variant === 'card',
       })}
       open={isOpened()}
       onOpenChange={setIsOpened}
@@ -61,7 +62,7 @@ export const CollapsibleSettingsEntry: Component<
       >
         <div class='gap-1 flex items-center'>
           <SettingsEntryTitleContext.Provider value={labelId}>
-            {local.children}
+            {props.children}
           </SettingsEntryTitleContext.Provider>
 
           <CollapsibleIcon
@@ -72,7 +73,7 @@ export const CollapsibleSettingsEntry: Component<
         </div>
       </CollapsibleTrigger>
       <CollapsibleContent class='gap-4 pb-4 flex flex-col'>
-        {local.collapsibleContent}
+        {props.collapsibleContent}
       </CollapsibleContent>
     </Collapsible>
   );

@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { useQueryClient } from '@tanstack/solid-query';
-import { onMount, splitProps, type Component } from 'solid-js';
+import { onMount, type Component, omit } from 'solid-js';
 
 import { pluginsCache, type Plugin } from '@/features/plugins';
 import { Image, Separator } from '@/shared/ui-kit';
@@ -16,29 +16,29 @@ export type PluginDetailsProps = ComponentProps<'div'> & {
 };
 
 export const PluginDetails: Component<PluginDetailsProps> = (props) => {
-  const [local, others] = splitProps(props, ['plugin', 'class']);
+  const others = omit(props, 'plugin', 'class');
 
   const queryClient = useQueryClient();
 
-  const pluginId = () => local.plugin.manifest.metadata.id;
+  const pluginId = () => props.plugin.manifest.metadata.id;
 
   onMount(() => {
     void pluginsCache.prefetch.settings(queryClient, pluginId());
   });
 
   return (
-    <div class={cn('gap-4 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
       <div class='ml-4 gap-4 flex items-center'>
         <Image class='h-31 w-max' />
         <div class='gap-2 flex flex-col'>
-          <PluginDetailsInfo plugin={local.plugin} />
-          <PluginDetailsActions plugin={local.plugin} />
+          <PluginDetailsInfo plugin={props.plugin} />
+          <PluginDetailsActions plugin={props.plugin} />
         </div>
       </div>
 
       <Separator />
 
-      <PluginDetailsBody class='ml-4' plugin={local.plugin} />
+      <PluginDetailsBody class='ml-4' plugin={props.plugin} />
     </div>
   );
 };

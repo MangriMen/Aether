@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { useNavigate } from '@solidjs/router';
 import IconMdiArrowLeft from '~icons/mdi/arrow-left';
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 
@@ -22,31 +22,31 @@ export type ContentPageInstanceInfoProps = ComponentProps<'div'> & {
 export const ContentPageInstanceInfo: Component<
   ContentPageInstanceInfoProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['instance', 'class']);
+  const others = omit(props, 'instance', 'class');
 
   const navigate = useNavigate();
 
   const [{ t }] = useTranslation();
 
   const handleBackToInstance = () => {
-    if (!local.instance?.id) {
+    if (!props.instance?.id) {
       return;
     }
 
-    navigate(INSTANCE_ROUTES.INSTANCE(local.instance.id));
+    navigate(INSTANCE_ROUTES.INSTANCE(props.instance.id));
   };
 
   return (
-    <div class={cn('gap-3 flex', local.class)} {...others}>
-      <InstanceIcon src={local.instance?.iconPath ?? undefined} />
-      <InstanceHeaderInfo instance={local.instance} showTimePlayed={false} />
+    <div class={cn('gap-3 flex', props.class)} {...others}>
+      <InstanceIcon src={props.instance?.iconPath ?? undefined} />
+      <InstanceHeaderInfo instance={props.instance} showTimePlayed={false} />
       <div class='ml-auto flex items-center'>
         <Button
           class='ml-auto min-w-max'
           leadingIcon={IconMdiArrowLeft}
           variant='secondary'
           onClick={handleBackToInstance}
-          loading={!local.instance}
+          loading={!props.instance}
         >
           {t('content.backToInstance')}
         </Button>

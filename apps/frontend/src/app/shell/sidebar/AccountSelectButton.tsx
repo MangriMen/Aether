@@ -3,7 +3,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import IconMdiAccount from '~icons/mdi/account';
-import { createSignal, splitProps } from 'solid-js';
+import { createSignal, omit } from 'solid-js';
 
 import type { Account, AccountType } from '@/features/account';
 import type { CombinedTooltipProps, IconButtonProps } from '@/shared/ui-kit';
@@ -37,11 +37,12 @@ export type AccountSelectButtonProps = IconButtonProps & {
 export const AccountSelectButton: Component<AccountSelectButtonProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'accounts',
     'accountsMenu',
     'createOfflineAccountDialog',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
@@ -95,8 +96,8 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
           )}
         />
         <PopoverContent class='p-0 w-max'>
-          <local.accountsMenu
-            accounts={local.accounts}
+          <props.accountsMenu
+            accounts={props.accounts}
             onCreate={handleCreate}
             onActivate={handleSelect}
             onLogout={handleLogout}
@@ -104,7 +105,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
         </PopoverContent>
       </Popover>
 
-      <local.createOfflineAccountDialog
+      <props.createOfflineAccountDialog
         open={accountCreationType() === 'offline'}
         onOpenChange={closeAccountCreationDialog}
       />

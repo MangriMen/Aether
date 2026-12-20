@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 import { fn } from 'storybook/test';
 
 import { createArgSignal } from '../model/storyArgs';
@@ -40,7 +40,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   render: (args) => {
-    const [local, rest] = splitProps(args, ['label', 'placeholder', 'type']);
+    const rest = omit(args, 'label', 'placeholder', 'type');
     const [value, setValue] = createArgSignal(
       () => String(args['value'] ?? ''),
       '',
@@ -56,11 +56,8 @@ export const Default: Story = {
         }}
         class='max-w-sm gap-1.5 grid w-full items-center'
       >
-        <TextFieldLabel>{local['label']}</TextFieldLabel>
-        <TextFieldInput
-          type={local['type']}
-          placeholder={local['placeholder']}
-        />
+        <TextFieldLabel>{args['label']}</TextFieldLabel>
+        <TextFieldInput type={args['type']} placeholder={args['placeholder']} />
       </TextField>
     );
   },

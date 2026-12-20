@@ -3,7 +3,7 @@ import type { ComponentProps } from '@solidjs/web';
 import IconMdiDelete from '~icons/mdi/delete';
 import IconMdiDownload from '~icons/mdi/download';
 import IconMdiImageEditOutline from '~icons/mdi/image-edit-outline';
-import { Show, splitProps, type Component } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import { InstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -25,12 +25,7 @@ export type InstanceIconDropdownButtonProps = ComponentProps<'div'> & {
 export const InstanceIconDropdownButton: Component<
   InstanceIconDropdownButtonProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
-    'src',
-    'onSelectIcon',
-    'onRemoveIcon',
-    'class',
-  ]);
+  const others = omit(props, 'src', 'onSelectIcon', 'onRemoveIcon', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -51,7 +46,7 @@ export const InstanceIconDropdownButton: Component<
         placement='top'
         {...others}
       >
-        <InstanceIcon src={local.src} alt={t('instance.icon')} />
+        <InstanceIcon src={props.src} alt={t('instance.icon')} />
         <div
           class='
               inset-0
@@ -71,16 +66,16 @@ export const InstanceIconDropdownButton: Component<
           class='w-full justify-start'
           variant='ghost'
           leadingIcon={IconMdiDownload}
-          onSelect={local.onSelectIcon}
+          onSelect={props.onSelectIcon}
         >
           <Show
-            when={local.src === undefined}
+            when={props.src === undefined}
             fallback={t('instance.changeIcon')}
           >
             {t('instance.selectIcon')}
           </Show>
         </DropdownMenuItem>
-        <Show when={local.src !== undefined}>
+        <Show when={props.src !== undefined}>
           <DropdownMenuItem
             as={Button}
             class='
@@ -90,7 +85,7 @@ export const InstanceIconDropdownButton: Component<
             '
             variant='ghost'
             leadingIcon={IconMdiDelete}
-            onSelect={local.onRemoveIcon}
+            onSelect={props.onRemoveIcon}
           >
             {t('instance.removeIcon')}
           </DropdownMenuItem>

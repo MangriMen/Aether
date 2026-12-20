@@ -3,7 +3,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import IconMdiPlus from '~icons/mdi/plus';
-import { createSignal, splitProps } from 'solid-js';
+import { createSignal, omit } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
 
@@ -15,7 +15,7 @@ export type CreateInstanceButtonProps = IconButtonProps & {
 };
 
 const CreateInstanceButton: Component<CreateInstanceButtonProps> = (props) => {
-  const [local, others] = splitProps(props, ['createInstanceDialog']);
+  const others = omit(props, 'createInstanceDialog');
   const [{ t }] = useTranslation();
 
   const [isCreateInstanceDialogOpen, setIsCreateInstanceDialogOpen] =
@@ -34,7 +34,7 @@ const CreateInstanceButton: Component<CreateInstanceButtonProps> = (props) => {
         icon={IconMdiPlus}
         {...others}
       />
-      <local.createInstanceDialog
+      <props.createInstanceDialog
         open={isCreateInstanceDialogOpen()}
         onOpenChange={setIsCreateInstanceDialogOpen}
       />

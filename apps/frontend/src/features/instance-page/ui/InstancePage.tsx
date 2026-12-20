@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { type RouteSectionProps } from '@solidjs/router';
-import { createMemo, Match, splitProps, Switch } from 'solid-js';
+import { createMemo, Match, Switch, omit } from 'solid-js';
 
 import { useInstance, useInstanceDir } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -14,12 +14,7 @@ import { Header } from './Header';
 export type InstancePageProps = ComponentProps<'div'> & RouteSectionProps;
 
 export const InstancePage: Component<InstancePageProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'params',
-    'location',
-    'data',
-    'children',
-  ]);
+  const others = omit(props, 'params', 'location', 'data', 'children');
 
   const id = createMemo(() =>
     props.params.id ? decodeURIComponent(props.params.id) : undefined,
@@ -61,7 +56,7 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
           </>
         )}
       </DelayedShow>
-      {local.children}
+      {props.children}
     </div>
   );
 };

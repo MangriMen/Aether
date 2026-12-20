@@ -1,7 +1,7 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { Accessor } from 'solid-js';
 
-import { createMemo, splitProps, type Component } from 'solid-js';
+import { createMemo, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -25,18 +25,19 @@ export type DetectJavaDialogProps = DialogRootProps & {
 };
 
 export const DetectJavaDialog: Component<DetectJavaDialogProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'versions',
     'majorVersion',
     'selectedVersionPath',
     'onSelect',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const mappedVersions = createMemo(
     () =>
-      local.versions?.map<StrictJavaVersion>((v) => ({
+      props.versions?.map<StrictJavaVersion>((v) => ({
         majorVersion: v.majorVersion,
         version: v.version,
         path: v.path,
@@ -44,13 +45,13 @@ export const DetectJavaDialog: Component<DetectJavaDialogProps> = (props) => {
   );
 
   const majorVersion = createMemo(
-    () => local.majorVersion ?? local.versions?.[0]?.majorVersion ?? '?',
+    () => props.majorVersion ?? props.versions?.[0]?.majorVersion ?? '?',
   );
 
   const table = createDetectedJavaVersionsTable({
     data: () => mappedVersions(),
-    selectedVersionPath: () => local.selectedVersionPath?.(),
-    onSelect: (version) => local.onSelect?.(version),
+    selectedVersionPath: () => props.selectedVersionPath?.(),
+    onSelect: (version) => props.onSelect?.(version),
   });
 
   return (

@@ -1,12 +1,12 @@
 import { Dynamic } from '@solidjs/web';
 import {
-  splitProps,
   type Component,
   For,
   createEffect,
   createMemo,
   on,
   createSignal,
+  omit,
 } from 'solid-js';
 
 import type { Plugin } from '@/features/plugins';
@@ -27,13 +27,13 @@ export type PluginDetailsBodyProps = TabsProps & {
 };
 
 export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
-  const [local, others] = splitProps(props, ['plugin', 'class']);
+  const others = omit(props, 'plugin', 'class');
 
   const [{ t }] = useTranslation();
 
   const readme = usePluginReadme(
-    () => local.plugin.manifest.metadata.id,
-    () => local.plugin.manifest.metadata.version,
+    () => props.plugin.manifest.metadata.id,
+    () => props.plugin.manifest.metadata.version,
   );
 
   const tabs = createMemo(() =>
@@ -42,7 +42,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
         case PluginDetailsTabs.Description:
           return Boolean(readme.data);
         case PluginDetailsTabs.Capabilities:
-          return Boolean(local.plugin.capabilities);
+          return Boolean(props.plugin.capabilities);
         default:
           return true;
       }
@@ -59,7 +59,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
   // The body is reused when another plugin is selected: its choice starts over.
   createEffect(
     on(
-      () => local.plugin.manifest.metadata.id,
+      () => props.plugin.manifest.metadata.id,
       () => {
         setHasChosenTab(false);
         setSelectedTab(PluginDetailsTabs.Capabilities);
@@ -79,7 +79,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
 
   return (
     <Tabs
-      class={cn('flex flex-1 flex-col overflow-hidden', local.class)}
+      class={cn('flex flex-1 flex-col overflow-hidden', props.class)}
       value={selectedTab()}
       onChange={setSelectedTab}
       orientation='horizontal'
@@ -104,7 +104,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
             class='pl-1 flex flex-col overflow-hidden'
             value={tab.value}
           >
-            <Dynamic component={tab.component} plugin={local.plugin} />
+            <Dynamic component={tab.component} plugin={props.plugin} />
           </TabsContent>
         )}
       </For>

@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { For, splitProps, type Component } from 'solid-js';
+import { For, type Component, omit } from 'solid-js';
 
 import type { CommandApproval } from '@/features/plugins';
 
@@ -22,22 +22,17 @@ export type PluginCommandApprovalsSectionProps = ComponentProps<'div'> & {
 export const PluginCommandApprovalsSection: Component<
   PluginCommandApprovalsSectionProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
-    'approvals',
-    'onRevoke',
-    'disabled',
-    'class',
-  ]);
+  const others = omit(props, 'approvals', 'onRevoke', 'disabled', 'class');
   const [{ t }] = useTranslation();
 
   return (
-    <div class={cn('gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <FieldLabel>{t('pluginSettings.commandApprovals.title')}</FieldLabel>
       <span class='text-sm text-muted-foreground'>
         {t('pluginSettings.commandApprovals.description')}
       </span>
       <ul class='gap-2 flex flex-col'>
-        <For each={local.approvals}>
+        <For each={props.approvals}>
           {(approval) => (
             <li class='gap-3 flex items-center justify-between'>
               <div class='min-w-0 flex flex-col'>
@@ -55,8 +50,8 @@ export const PluginCommandApprovalsSection: Component<
               <Button
                 size='sm'
                 variant='outline'
-                disabled={local.disabled}
-                onClick={() => local.onRevoke(approval)}
+                disabled={props.disabled}
+                onClick={() => props.onRevoke(approval)}
               >
                 {t('pluginSettings.commandApprovals.revoke')}
               </Button>

@@ -5,8 +5,8 @@ import {
   createMemo,
   createSignal,
   mergeProps,
-  splitProps,
   type Component,
+  omit,
 } from 'solid-js';
 
 import type { ContentSearchParams, ContentType } from '@/features/content';
@@ -39,17 +39,18 @@ export type ContentBrowserProps = ComponentProps<'div'> & {
 export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
   const merged = mergeProps({ types: CONTENT_TYPES }, props);
 
-  const [local, others] = splitProps(merged, [
+  const others = omit(
+    merged,
     'providers',
     'isProvidersLoading',
     'isProvidersError',
     'types',
     'class',
-  ]);
+  );
 
   const { state, actions } = useContentBrowserFilters(
-    () => local.providers,
-    () => local.types,
+    () => merged.providers,
+    () => merged.types,
   );
 
   const [localQuery, setLocalQuery] = createSignal('');
@@ -108,23 +109,23 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-3 p-0.5 flex grow flex-col overflow-hidden', local.class)}
+      class={cn('gap-3 p-0.5 flex grow flex-col overflow-hidden', merged.class)}
       {...others}
     >
       <div class='gap-2 flex flex-col'>
         <div class='gap-2 flex justify-between'>
           <ContentTypeTabs
-            items={local.types}
+            items={merged.types}
             value={state.contentType()}
             onChange={actions.setContentType}
-            disabled={local.isProvidersLoading}
-            isLoading={local.types.length === 0 || local.isProvidersLoading}
+            disabled={merged.isProvidersLoading}
+            isLoading={merged.types.length === 0 || merged.isProvidersLoading}
           />
           <ContentProviderSelect
-            options={local.providers}
+            options={merged.providers}
             value={state.provider()}
             onChange={actions.setProvider}
-            isLoading={local.isProvidersLoading}
+            isLoading={merged.isProvidersLoading}
           />
         </div>
 
@@ -134,7 +135,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           pageCount={content.data?.pageCount}
           contentType={state.contentType()}
           searchQuery={localQuery()}
-          isLoading={content.isFetching || local.isProvidersLoading}
+          isLoading={content.isFetching || merged.isProvidersLoading}
           onSearch={handleSearch}
           onPageChange={actions.setPage}
           onPageSizeChange={actions.setPageSize}
@@ -142,12 +143,12 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
       </div>
 
       <ContentList
-        isLoading={content.isFetching || local.isProvidersLoading}
+        isLoading={content.isFetching || merged.isProvidersLoading}
         isError={content.isError}
         isProvidersError={
-          local.isProvidersError && local.providers.length === 0
+          merged.isProvidersError && merged.providers.length === 0
         }
-        hasNoProviders={local.providers.length === 0}
+        hasNoProviders={merged.providers.length === 0}
         items={content.data?.items}
       />
     </div>

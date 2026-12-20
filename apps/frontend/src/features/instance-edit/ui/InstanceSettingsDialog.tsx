@@ -8,8 +8,8 @@ import {
   createSignal,
   Match,
   onMount,
-  splitProps,
   Switch,
+  omit,
 } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
@@ -38,7 +38,7 @@ export type InstanceSettingsDialogProps = DialogRootProps & {
 export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['instanceId', 'onOpenChange']);
+  const others = omit(props, 'instanceId', 'onOpenChange');
 
   const [{ t }] = useTranslation();
 
@@ -47,7 +47,7 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
   const navigate = useNavigate();
 
   const instanceId = createMemo(() =>
-    local.instanceId ? decodeURIComponent(local.instanceId) : undefined,
+    props.instanceId ? decodeURIComponent(props.instanceId) : undefined,
   );
 
   const queryClient = useQueryClient();
@@ -55,8 +55,8 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
   const instance = useInstance(() => instanceId());
 
   const onOpenChange = (open: boolean) => {
-    if (local.onOpenChange) {
-      local.onOpenChange(open);
+    if (props.onOpenChange) {
+      props.onOpenChange(open);
     } else {
       setIsOpen(false);
       setTimeout(() => {

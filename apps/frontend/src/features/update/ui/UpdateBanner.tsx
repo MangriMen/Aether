@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { Show, splitProps, type Component } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
@@ -12,7 +12,7 @@ import { useAvailableUpdate } from '../lib/useAvailableUpdate';
 export type UpdateBannerProps = ComponentProps<'button'>;
 
 export const UpdateBanner: Component<UpdateBannerProps> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const [{ t }] = useTranslation();
 
@@ -29,7 +29,7 @@ export const UpdateBanner: Component<UpdateBannerProps> = (props) => {
       <CombinedTooltip
         label={t('settings.goToUpdatePage')}
         as={Button}
-        class={cn('border-primary bg-primary/40 mt-auto border', local.class)}
+        class={cn('border-primary bg-primary/40 mt-auto border', props.class)}
         onClick={handleGoToUpdate}
         size='sm'
         {...others}

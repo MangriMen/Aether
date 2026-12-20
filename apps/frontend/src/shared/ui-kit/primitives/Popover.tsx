@@ -3,7 +3,7 @@ import type { ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import * as PopoverPrimitive from '@kobalte/core/popover';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -19,7 +19,7 @@ type PopoverContentProps<T extends ValidComponent = 'div'> =
 const PopoverContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, PopoverContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as PopoverContentProps, ['class']);
+  const others = omit(props as PopoverContentProps, 'class');
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
@@ -33,7 +33,7 @@ const PopoverContent = <T extends ValidComponent = 'div'>(
             z-50 origin-(--kb-popover-content-transform-origin) border
             outline-none
           `,
-          local.class,
+          props.class,
         )}
         {...others}
       />

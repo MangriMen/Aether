@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Accessor, Component } from 'solid-js';
 
 import { Form } from '@formisch/solid/v2';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn, noop } from '@/shared/utils';
 
@@ -40,43 +40,44 @@ export type JavaAndMemorySettingsFormProps = Omit<
 export const JavaAndMemorySettingsForm: Component<
   JavaAndMemorySettingsFormProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'overridable',
     'initialValues',
     'defaultValues',
     'onChangePartial',
     'class',
-  ]);
+  );
 
   const form = useJavaAndMemorySettingsForm();
-  const revert = useResetJavaAndMemorySettingsForm(form, local.initialValues);
+  const revert = useResetJavaAndMemorySettingsForm(form, props.initialValues);
 
   const save = (values: Partial<JavaAndMemorySettingsSchemaOutput>) =>
-    revertOnFailure(local.onChangePartial(values), () => revert(values));
+    revertOnFailure(props.onChangePartial(values), () => revert(values));
 
   return (
     <Form
       of={form}
-      class={cn('gap-4 flex flex-col', local.class)}
+      class={cn('gap-4 flex flex-col', props.class)}
       onSubmit={noop}
       {...others}
     >
       <MemoryFieldSection
         form={form}
-        overridable={local.overridable}
-        defaultValues={local.defaultValues}
+        overridable={props.overridable}
+        defaultValues={props.defaultValues}
         onChangePartial={save}
       />
       <LaunchArgsFieldSection
         form={form}
-        overridable={local.overridable}
-        defaultValues={local.defaultValues}
+        overridable={props.overridable}
+        defaultValues={props.defaultValues}
         onChangePartial={save}
       />
       <EnvVarsFieldSection
         form={form}
-        overridable={local.overridable}
-        defaultValues={local.defaultValues}
+        overridable={props.overridable}
+        defaultValues={props.defaultValues}
         onChangePartial={save}
       />
     </Form>

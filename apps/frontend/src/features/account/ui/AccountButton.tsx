@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import type { ButtonProps } from '@/shared/ui-kit';
 
@@ -19,30 +19,25 @@ export type AccountButtonProps = ButtonProps & {
 export const AccountButton = (
   props: ComponentProps<'button'> & AccountButtonProps,
 ) => {
-  const [local, others] = splitProps(props, [
-    'username',
-    'accountType',
-    'active',
-    'class',
-  ]);
+  const others = omit(props, 'username', 'accountType', 'active', 'class');
 
   const [{ t }] = useTranslation();
 
   return (
     <CombinedTooltip
       label={t('account.activate')}
-      disableTooltip={local.active}
+      disableTooltip={props.active}
       as={Button}
-      class={cn('px-2 size-full justify-start rounded-r-none', local.class, {
-        'bg-secondary/secondary pointer-events-none': local.active,
+      class={cn('px-2 size-full justify-start rounded-r-none', props.class, {
+        'bg-secondary/secondary pointer-events-none': props.active,
       })}
       variant='ghost'
       {...others}
     >
       <div class='flex flex-col items-start'>
-        <span class='font-bold'>{local.username}</span>
+        <span class='font-bold'>{props.username}</span>
         <span class='text-muted-foreground capitalize'>
-          {t(`account.${local.accountType}`)}
+          {t(`account.${props.accountType}`)}
         </span>
       </div>
     </CombinedTooltip>

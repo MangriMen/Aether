@@ -2,7 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { JSX, ValidComponent } from '@solidjs/web';
 
 import * as PaginationPrimitive from '@kobalte/core/pagination';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -17,10 +17,10 @@ type PaginationRootProps<T extends ValidComponent = 'nav'> =
 const Pagination = <T extends ValidComponent = 'nav'>(
   props: PolymorphicProps<T, PaginationRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as PaginationRootProps, ['class']);
+  const others = omit(props as PaginationRootProps, 'class');
   return (
     <PaginationPrimitive.Root
-      class={cn('*:gap-1 *:flex *:flex-row *:items-center', local.class)}
+      class={cn('*:gap-1 *:flex *:flex-row *:items-center', props.class)}
       {...others}
     />
   );
@@ -32,7 +32,7 @@ type PaginationItemProps<T extends ValidComponent = 'button'> =
 const PaginationItem = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, PaginationItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as PaginationItemProps, ['class']);
+  const others = omit(props as PaginationItemProps, 'class');
   return (
     <PaginationPrimitive.Item
       class={cn(
@@ -44,7 +44,7 @@ const PaginationItem = <T extends ValidComponent = 'button'>(
           data-current:bg-secondary/secondary
           border
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -59,15 +59,13 @@ type PaginationEllipsisProps<T extends ValidComponent = 'div'> =
 const PaginationEllipsis = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, PaginationEllipsisProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as PaginationEllipsisProps, [
-    'class',
-  ]);
+  const others = omit(props as PaginationEllipsisProps, 'class');
 
   const labels = useUiKitLabels();
 
   return (
     <PaginationPrimitive.Ellipsis
-      class={cn('size-9 flex items-center justify-center', local.class)}
+      class={cn('size-9 flex items-center justify-center', props.class)}
       {...others}
     >
       <svg
@@ -98,10 +96,7 @@ type PaginationPreviousProps<T extends ValidComponent = 'button'> =
 const PaginationPrevious = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, PaginationPreviousProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as PaginationPreviousProps, [
-    'class',
-    'children',
-  ]);
+  const others = omit(props as PaginationPreviousProps, 'class', 'children');
 
   const labels = useUiKitLabels();
 
@@ -112,11 +107,11 @@ const PaginationPrevious = <T extends ValidComponent = 'button'>(
           variant: 'ghost',
         }),
         'size-9 gap-1 p-0',
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      {local.children ?? (
+      {props.children ?? (
         <>
           <svg
             xmlns='http://www.w3.org/2000/svg'
@@ -146,10 +141,7 @@ type PaginationNextProps<T extends ValidComponent = 'button'> =
 const PaginationNext = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, PaginationNextProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as PaginationNextProps, [
-    'class',
-    'children',
-  ]);
+  const others = omit(props as PaginationNextProps, 'class', 'children');
 
   const labels = useUiKitLabels();
 
@@ -160,11 +152,11 @@ const PaginationNext = <T extends ValidComponent = 'button'>(
           variant: 'ghost',
         }),
         'size-9 gap-1 p-0',
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      {local.children ?? (
+      {props.children ?? (
         <>
           <span class='sr-only'>{labels.next}</span>
           <svg

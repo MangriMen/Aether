@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { Match, splitProps, Switch, type Component } from 'solid-js';
+import { Match, Switch, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { DataTable, LoadError } from '@/shared/ui-kit';
@@ -13,7 +13,7 @@ import { useJavaVersionsTableData } from '../lib/useJavaVersionsTableData';
 export type JavaVersionsTableProps = ComponentProps<'div'>;
 
 export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const [{ t }] = useTranslation();
 
@@ -25,7 +25,7 @@ export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
   });
 
   return (
-    <div class={cn('gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <Switch
         fallback={
           <DataTable

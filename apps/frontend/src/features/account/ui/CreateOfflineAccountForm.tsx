@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { createForm, reset, setErrors, Form, Field } from '@formisch/solid/v2';
-import { createEffect, splitProps, untrack } from 'solid-js';
+import { createEffect, untrack, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, CombinedTextField, DialogFooter } from '@/shared/ui-kit';
@@ -26,29 +26,30 @@ export type CreateOfflineAccountFormProps = ComponentProps<'div'> & {
 export const CreateOfflineAccountForm: Component<
   CreateOfflineAccountFormProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'onCreate',
     'onCancel',
     'isLoading',
     'externalErrors',
     'onClearErrors',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const form = createForm({ schema: CreateOfflineAccountFormSchema });
 
   const handleSubmit = (values: CreateOfflineAccountFormValues) => {
-    local.onCreate(values.username);
+    props.onCreate(values.username);
   };
 
   const handleCancel = () => {
     reset(form);
-    local.onCancel();
+    props.onCancel();
   };
 
   createEffect(() => {
-    const errors = local.externalErrors;
+    const errors = props.externalErrors;
     untrack(() => {
       if (errors?.username) {
         setErrors(form, { path: ['username'], errors: [errors.username] });
@@ -87,7 +88,7 @@ export const CreateOfflineAccountForm: Component<
             type='submit'
             // Save focus on input element if it's invalid
             onMouseDown={(e) => e.preventDefault()}
-            loading={local.isLoading}
+            loading={props.isLoading}
           >
             {t('common.create')}
           </Button>

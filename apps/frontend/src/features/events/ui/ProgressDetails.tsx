@@ -3,7 +3,7 @@ import type { Accessor, Component } from 'solid-js';
 
 import IconChevronDown from '~icons/mdi/chevron-down';
 import IconDownloadOutline from '~icons/mdi/download-outline';
-import { createMemo, createSignal, For, Show, splitProps } from 'solid-js';
+import { createMemo, createSignal, For, Show, omit } from 'solid-js';
 
 import {
   ErrorDetails,
@@ -220,7 +220,7 @@ const FinishedGroup: Component<FinishedGroupProps> = (props) => {
 };
 
 export const ProgressDetails: Component<ProgressDetailsProps> = (props) => {
-  const [local, others] = splitProps(props, ['index', 'class']);
+  const others = omit(props, 'index', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -228,12 +228,12 @@ export const ProgressDetails: Component<ProgressDetailsProps> = (props) => {
     <div
       class={cn(
         'gap-3 flex flex-col overflow-x-hidden overflow-y-auto',
-        local.class,
+        props.class,
       )}
       {...others}
     >
       <For
-        each={local.index().roots}
+        each={props.index().roots}
         fallback={
           <div class='gap-2 py-10 text-muted-foreground flex flex-col items-center text-center'>
             <IconDownloadOutline class='size-10 opacity-50' />
@@ -242,7 +242,7 @@ export const ProgressDetails: Component<ProgressDetailsProps> = (props) => {
           </div>
         }
       >
-        {(payload) => <ProgressNode payload={payload} index={local.index} />}
+        {(payload) => <ProgressNode payload={payload} index={props.index} />}
       </For>
     </div>
   );

@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { Match, Show, splitProps, Switch } from 'solid-js';
+import { Match, Show, Switch, omit } from 'solid-js';
 
 import { ImportInstanceView } from '@/features/instance-import';
 import { useImporters } from '@/features/plugins';
@@ -14,14 +14,14 @@ import type { TabContentProps } from '../model/tabs';
 export type ImportInstanceProps = TabContentProps & ComponentProps<'div'>;
 
 export const ImportInstance: Component<ImportInstanceProps> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const pluginsImporters = useImporters();
 
   const [{ t }] = useTranslation();
 
   return (
-    <div class={cn('flex flex-col', local.class)} {...others}>
+    <div class={cn('flex flex-col', props.class)} {...others}>
       <Show
         when={pluginsImporters.data?.length ? pluginsImporters.data : undefined}
         fallback={

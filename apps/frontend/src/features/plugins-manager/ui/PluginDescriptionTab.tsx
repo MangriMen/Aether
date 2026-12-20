@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { Show, splitProps, type Component } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import { usePluginReadme } from '@/features/plugins';
 import { MarkdownRenderer } from '@/shared/markdown';
@@ -15,15 +15,15 @@ export type PluginDescriptionTabProps = ComponentProps<'div'> &
 export const PluginDescriptionTab: Component<PluginDescriptionTabProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['plugin', 'class']);
+  const others = omit(props, 'plugin', 'class');
 
   const readme = usePluginReadme(
-    () => local.plugin.manifest.metadata.id,
-    () => local.plugin.manifest.metadata.version,
+    () => props.plugin.manifest.metadata.id,
+    () => props.plugin.manifest.metadata.version,
   );
 
   return (
-    <div class={cn('overflow-y-auto', local.class)} {...others}>
+    <div class={cn('overflow-y-auto', props.class)} {...others}>
       <Show when={readme.data}>
         {(text) => (
           <div class='rounded-md bg-card/card max-w-full overflow-auto border'>

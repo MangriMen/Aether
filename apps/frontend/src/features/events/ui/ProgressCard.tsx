@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import IconClose from '~icons/mdi/close';
-import { createMemo, Show, splitProps } from 'solid-js';
+import { createMemo, Show, omit } from 'solid-js';
 
 import { getTranslatedError } from '@/features/errors';
 import { formatBytes } from '@/shared/format';
@@ -27,44 +27,44 @@ export type ProgressCardProps = ComponentProps<'div'> & {
 };
 
 export const ProgressCard: Component<ProgressCardProps> = (props) => {
-  const [local, others] = splitProps(props, ['payload', 'size', 'class']);
+  const others = omit(props, 'payload', 'size', 'class');
 
   const [{ t, locale }] = useTranslation();
 
-  const clampedValue = createMemo(() => local.payload.fraction ?? 1);
+  const clampedValue = createMemo(() => props.payload.fraction ?? 1);
 
   const ownTitle = createMemo(() => {
-    switch (local.payload.event.type) {
+    switch (props.payload.event.type) {
       case 'java_download':
         return t('events.javaDownloading', {
-          version: local.payload.event.version,
+          version: props.payload.event.version,
         });
       case 'minecraft_version_download':
         return t('events.minecraftDownloading', {
-          version: local.payload.event.version,
+          version: props.payload.event.version,
         });
       case 'minecraft_assets_download':
         return t('events.minecraftAssets', {
-          count: local.payload.event.fileCount,
+          count: props.payload.event.fileCount,
         });
       case 'file_download':
-        return local.payload.event.fileName;
+        return props.payload.event.fileName;
       case 'minecraft_download':
         return t('events.gameInstalling');
       case 'instance_update':
       case 'zip_extract':
-        return local.payload.event.instanceName;
+        return props.payload.event.instanceName;
       case 'pack_download':
-        return t('events.installing', { name: local.payload.event.packName });
+        return t('events.installing', { name: props.payload.event.packName });
       case 'pack_file_download':
-        return local.payload.event.packName;
+        return props.payload.event.packName;
       case 'plugin_download':
         return t('events.pluginDownload', {
-          name: local.payload.event.pluginName,
+          name: props.payload.event.pluginName,
         });
       case 'launcher_update':
         return t('events.launcherUpdating', {
-          version: local.payload.event.version,
+          version: props.payload.event.version,
         });
       // default: {
       //   const _exhaustiveCheck: never = local.payload.event.type;
@@ -75,13 +75,13 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
 
   // A mirror shows a shared download its install waits on.
   const title = createMemo(() =>
-    local.payload.mirrorOf === null
+    props.payload.mirrorOf === null
       ? ownTitle()
       : t('events.waitingFor', { name: ownTitle() ?? '' }),
   );
 
   const message = createMemo(() => {
-    const { status, stage, event } = local.payload;
+    const { status, stage, event } = props.payload;
 
     if (status.type === 'failed') {
       return getTranslatedError(status.error, t);
@@ -95,7 +95,7 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
       return t('events.cancelled');
     }
 
-    if (local.payload.cancel === 'requested') {
+    if (props.payload.cancel === 'requested') {
       return t('events.cancelling');
     }
 
@@ -103,14 +103,14 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
       return t(`update.events.phase.${event.phase}`);
     }
 
-    return stage ? t(`events.stage.${stage}`) : local.payload.message;
+    return stage ? t(`events.stage.${stage}`) : props.payload.message;
   });
 
   const isError = createMemo(
     () =>
-      local.payload.status.type === 'failed' ||
-      (local.payload.event.type === 'launcher_update' &&
-        local.payload.event.phase === 'error'),
+      props.payload.status.type === 'failed' ||
+      (props.payload.event.type === 'launcher_update' &&
+        props.payload.event.phase === 'error'),
   );
 
   const [isTitleOverflowed, titleRef, updateTitleOverflow] = useIsOverflow();
@@ -121,12 +121,12 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
   // (a pack's archive downloads) the bar has none to count yet.
   const showsPercent = createMemo(
     () =>
-      local.payload.stage !== 'by_plugin' &&
-      local.payload.stage !== 'preparing',
+      props.payload.stage !== 'by_plugin' &&
+      props.payload.stage !== 'preparing',
   );
 
   const bytesStr = createMemo(() =>
-    formatProgressBytes(local.payload, {
+    formatProgressBytes(props.payload, {
       formatSize: (bytes) => formatBytes(bytes, locale()),
       // A fixed fraction keeps the speed from jumping between "3 MB/s" and "3.1 MB/s".
       formatSpeed: (speed) =>
@@ -136,11 +136,11 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
     }),
   );
 
-  const isSmall = () => local.size === 'sm';
+  const isSmall = () => props.size === 'sm';
 
   // Shown while the work runs; it stays, disabled, once the work can no longer stop.
   const cancelState = createMemo(() =>
-    local.payload.status.type === 'running' ? local.payload.cancel : null,
+    props.payload.status.type === 'running' ? props.payload.cancel : null,
   );
 
   const cancelLabel = createMemo(() => {
@@ -158,8 +158,8 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
   const isSettled = createMemo(
     () =>
       isSmall() &&
-      (local.payload.status.type === 'done' ||
-        local.payload.status.type === 'cancelled'),
+      (props.payload.status.type === 'done' ||
+        props.payload.status.type === 'cancelled'),
   );
 
   // Compact cards only spend a line on what needs attention.
@@ -167,8 +167,8 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
     () =>
       !isSmall() ||
       isError() ||
-      local.payload.status.type === 'cancelled' ||
-      local.payload.mirrorOf !== null,
+      props.payload.status.type === 'cancelled' ||
+      props.payload.mirrorOf !== null,
   );
 
   return (
@@ -177,7 +177,7 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
         'flex flex-col',
         isSmall() ? 'gap-1' : 'gap-2',
         { 'opacity-60': isSettled() },
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -213,7 +213,7 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
                 icon={IconClose}
                 loading={state() === 'requested'}
                 disabled={state() !== 'open'}
-                onClick={() => cancelProgress(local.payload.progressBarId)}
+                onClick={() => cancelProgress(props.payload.progressBarId)}
               />
             )}
           </Show>
@@ -234,8 +234,8 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
         <div class='gap-4 flex items-center justify-between'>
           <span
             class={cn('text-sm min-w-0 truncate', {
-              'text-destructive': local.payload.status.type === 'failed',
-              'text-muted-foreground': local.payload.status.type !== 'failed',
+              'text-destructive': props.payload.status.type === 'failed',
+              'text-muted-foreground': props.payload.status.type !== 'failed',
             })}
           >
             <Show when={showMessage()}>{message()}</Show>

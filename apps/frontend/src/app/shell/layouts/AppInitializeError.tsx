@@ -1,12 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import {
-  createSignal,
-  onCleanup,
-  Show,
-  splitProps,
-  type Component,
-} from 'solid-js';
+import { createSignal, onCleanup, Show, type Component, omit } from 'solid-js';
 
 import { ErrorDetails } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
@@ -21,19 +15,19 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
   props,
 ) => {
   const [{ t }] = useTranslation();
-  const [local, others] = splitProps(props, ['error', 'details', 'class']);
+  const others = omit(props, 'error', 'details', 'class');
 
   const [errorHasBeenCopied, setErrorHasBeenCopied] = createSignal(false);
 
   let errorHasBeenCopiedTimer: ReturnType<typeof setTimeout> | undefined;
 
   const handleCopyError = async () => {
-    if (!local.error || typeof navigator === 'undefined') {
+    if (!props.error || typeof navigator === 'undefined') {
       return;
     }
 
     try {
-      await navigator.clipboard.writeText(local.error);
+      await navigator.clipboard.writeText(props.error);
     } catch {
       return;
     }
@@ -56,7 +50,7 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
           gap-8 px-8 pb-8 flex grow flex-col items-center justify-center
           overflow-hidden
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -73,7 +67,7 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
         </div>
       </div>
 
-      <Show when={local.error}>
+      <Show when={props.error}>
         {(error) => (
           <div
             class='
@@ -112,7 +106,7 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
             >
               {error()}
             </p>
-            <Show when={local.details}>
+            <Show when={props.details}>
               {(details) => (
                 <ErrorDetails
                   details={details().text}

@@ -2,7 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 
 import * as CollapsiblePrimitive from '@kobalte/core/collapsible';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -18,9 +18,7 @@ type CollapsibleContentProps<T extends ValidComponent = 'div'> =
 const CollapsibleContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, CollapsibleContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as CollapsibleContentProps, [
-    'class',
-  ]);
+  const others = omit(props as CollapsibleContentProps, 'class');
   return (
     <CollapsiblePrimitive.Content
       class={cn(
@@ -29,7 +27,7 @@ const CollapsibleContent = <T extends ValidComponent = 'div'>(
           data-expanded:animate-slide-down
           overflow-hidden
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     />

@@ -5,9 +5,9 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  splitProps,
   untrack,
   type Component,
+  omit,
 } from 'solid-js';
 
 import type { CombinedTextFieldProps } from '@/shared/ui-kit';
@@ -27,7 +27,7 @@ const JAVA_PATH_EXAMPLES = {
 } as const;
 
 export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
-  const [local, others] = splitProps(props, ['value', 'majorVersion']);
+  const others = omit(props, 'value', 'majorVersion');
 
   const [{ t }] = useTranslation();
   const editJava = useEditJava();
@@ -37,27 +37,27 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
 
   const applyPathChange = async (path: string) => {
     const trimmedPath = path.trim();
-    const currentValue = (local.value ?? '').trim();
+    const currentValue = (props.value ?? '').trim();
 
     if (trimmedPath === currentValue) {
       return;
     }
 
-    if (Number.isNaN(local.majorVersion)) {
+    if (Number.isNaN(props.majorVersion)) {
       return;
     }
 
     try {
       if (!trimmedPath) {
-        await removeJava.mutateAsync(local.majorVersion);
+        await removeJava.mutateAsync(props.majorVersion);
       } else {
         await editJava.mutateAsync({
-          majorVersion: local.majorVersion,
+          majorVersion: props.majorVersion,
           path: trimmedPath,
         });
       }
     } catch {
-      setValue(local.value ?? '');
+      setValue(props.value ?? '');
     }
   };
 
@@ -76,7 +76,7 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
   };
 
   createEffect(() => {
-    const remoteValue = local.value ?? '';
+    const remoteValue = props.value ?? '';
     untrack(() => {
       if (remoteValue !== value()) {
         setValue(remoteValue);
@@ -99,7 +99,7 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
       inputProps={{
         type: 'text',
         'aria-label': t('javaVersion.pathLabel', {
-          majorVersion: local.majorVersion,
+          majorVersion: props.majorVersion,
         }),
         placeholder: pathPlaceholder(),
         onKeyDown: handleKeyDown,

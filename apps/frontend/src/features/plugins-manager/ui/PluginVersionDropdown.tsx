@@ -2,14 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
 import IconMdiLoading from '~icons/mdi/loading';
-import {
-  createMemo,
-  createSignal,
-  For,
-  Show,
-  splitProps,
-  type Component,
-} from 'solid-js';
+import { createMemo, createSignal, For, Show, type Component } from 'solid-js';
 
 import {
   PluginUpdateDialog,
@@ -38,10 +31,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
   props,
 ) => {
   const [{ t }] = useTranslation();
-
-  const [local] = splitProps(props, ['plugin', 'class', 'disabled']);
-
-  const pluginId = () => local.plugin.manifest.metadata.id;
+  const pluginId = () => props.plugin.manifest.metadata.id;
   const updates = useUpdatesData(pluginId);
   const checkUpdates = useCheckPluginUpdates();
 
@@ -56,7 +46,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
   const isUpdating = useIsUpdatingPlugin(pluginId);
 
   const isDisabled = createMemo(
-    () => local.disabled || isUpdating() || checkUpdates.isPending,
+    () => props.disabled || isUpdating() || checkUpdates.isPending,
   );
 
   const filteredVersions = createMemo(() => {
@@ -82,7 +72,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
   return (
     <Show when={hasChecked() || checkUpdates.isPending}>
       <PluginUpdateDialog
-        plugin={local.plugin}
+        plugin={props.plugin}
         tag={switchTag()}
         onClose={() => setSwitchTag(null)}
       />

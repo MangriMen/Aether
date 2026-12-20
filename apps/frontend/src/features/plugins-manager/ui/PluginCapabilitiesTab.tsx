@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import {
   PluginCapabilitiesSection,
@@ -16,19 +16,19 @@ export type PluginCapabilitiesTabProps = ComponentProps<'div'> &
 export const PluginCapabilitiesTab: Component<PluginCapabilitiesTabProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['plugin', 'class']);
+  const others = omit(props, 'plugin', 'class');
 
   return (
     <div
-      class={cn('gap-4 flex flex-col overflow-y-auto', local.class)}
+      class={cn('gap-4 flex flex-col overflow-y-auto', props.class)}
       {...others}
     >
       <PluginCapabilitiesSection
-        capabilities={local.plugin.capabilities ?? null}
+        capabilities={props.plugin.capabilities ?? null}
       />
       <PluginHostFunctionsSection
-        hostFunctions={local.plugin.manifest.api.hostFunctions}
-        risks={local.plugin.hostFunctionRisks}
+        hostFunctions={props.plugin.manifest.api.hostFunctions}
+        risks={props.plugin.hostFunctionRisks}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createMemo, splitProps } from 'solid-js';
+import { createMemo, omit } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
@@ -16,7 +16,7 @@ export type SelectThemeForColorModeEntryProps = SettingsEntryProps;
 export const SelectThemeForColorModeEntry: Component<
   SelectThemeForColorModeEntryProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
   const [{ t }] = useTranslation();
   const [themeContext] = useThemeContext();
 
@@ -26,7 +26,7 @@ export const SelectThemeForColorModeEntry: Component<
 
   return (
     <SettingsEntry
-      class={cn(local.class, {
+      class={cn(props.class, {
         'text-muted-foreground': !isSystemColorMode(),
       })}
       title={t('settings.systemColorMode')}

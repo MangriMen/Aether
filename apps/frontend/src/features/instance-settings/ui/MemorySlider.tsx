@@ -3,7 +3,7 @@ import type { SliderRootProps } from '@kobalte/core/slider';
 import type { ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, splitProps } from 'solid-js';
+import { createMemo, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -21,7 +21,7 @@ export type MemorySliderProps<T extends ValidComponent = 'div'> =
   };
 
 export const MemorySlider: Component<MemorySliderProps> = (props) => {
-  const [local, others] = splitProps(props, ['warningValue', 'class']);
+  const others = omit(props, 'warningValue', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -30,17 +30,17 @@ export const MemorySlider: Component<MemorySliderProps> = (props) => {
   );
 
   const isWarningLimitPassed = createMemo(() => {
-    if (local.warningValue === undefined) {
+    if (props.warningValue === undefined) {
       return false;
     }
 
     const firstValue = value()[0];
 
-    return firstValue !== undefined ? firstValue >= local.warningValue : false;
+    return firstValue !== undefined ? firstValue >= props.warningValue : false;
   });
 
   return (
-    <Slider class={cn('flex flex-col', local.class)} {...others}>
+    <Slider class={cn('flex flex-col', props.class)} {...others}>
       <SliderLabel class='sr-only'>
         {t('instanceSettings.memoryAllocation')}
       </SliderLabel>

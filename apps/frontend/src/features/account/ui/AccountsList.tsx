@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { TransitionList } from '@/shared/ui-kit';
@@ -18,22 +18,17 @@ export type AccountsListProps = ComponentProps<'ul'> & {
 };
 
 export const AccountsList: Component<AccountsListProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'accounts',
-    'onActivate',
-    'onRemove',
-    'class',
-  ]);
+  const others = omit(props, 'accounts', 'onActivate', 'onRemove', 'class');
 
   const [{ t }] = useTranslation();
 
   return (
     <ul
-      class={cn('gap-2 relative flex flex-col overflow-x-hidden', local.class)}
+      class={cn('gap-2 relative flex flex-col overflow-x-hidden', props.class)}
       {...others}
     >
       <TransitionList
-        each={local.accounts}
+        each={props.accounts}
         getKey={(account) => account.id}
         name='animate-list-item'
         fallback={
@@ -51,8 +46,8 @@ export const AccountsList: Component<AccountsListProps> = (props) => {
             username={account().username}
             active={account().active}
             accountType={account().accountType}
-            onActivate={() => local.onActivate(account().id)}
-            onRemove={() => local.onRemove(account().id)}
+            onActivate={() => props.onActivate(account().id)}
+            onRemove={() => props.onRemove(account().id)}
           />
         )}
       </TransitionList>

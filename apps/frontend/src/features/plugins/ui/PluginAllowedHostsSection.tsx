@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { For, Show, splitProps, type Component } from 'solid-js';
+import { For, Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Badge, FieldLabel } from '@/shared/ui-kit';
@@ -16,25 +16,21 @@ export type PluginAllowedHostsSectionProps = ComponentProps<'div'> & {
 export const PluginAllowedHostsSection: Component<
   PluginAllowedHostsSectionProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
-    'allowedHosts',
-    'wideHosts',
-    'class',
-  ]);
+  const others = omit(props, 'allowedHosts', 'wideHosts', 'class');
   const [{ t }] = useTranslation();
 
   return (
-    <div class={cn('gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <FieldLabel>{t('plugin.allowedHosts')}</FieldLabel>
       <span class='text-sm text-muted-foreground'>
         {t('plugin.allowedHostsDescription')}
       </span>
       <Show
-        when={local.allowedHosts.length > 0}
+        when={props.allowedHosts.length > 0}
         fallback={<span class='text-sm'>{t('plugin.allowedHostsNone')}</span>}
       >
         <div class='gap-1.5 flex flex-wrap'>
-          <For each={local.allowedHosts}>
+          <For each={props.allowedHosts}>
             {(host) => (
               <Badge variant='outline' class='font-mono'>
                 {host}
@@ -43,7 +39,7 @@ export const PluginAllowedHostsSection: Component<
           </For>
         </div>
       </Show>
-      <Show when={local.wideHosts.length > 0}>
+      <Show when={props.wideHosts.length > 0}>
         <span class='text-sm text-warning'>{t('plugin.allowedHostsWide')}</span>
       </Show>
     </div>

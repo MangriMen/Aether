@@ -1,6 +1,6 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 
-import { Show, splitProps } from 'solid-js';
+import { omit, Show } from 'solid-js';
 
 import type { CombinedSelectProps, Option } from '@/shared/ui-kit';
 
@@ -21,19 +21,22 @@ export const ContentProviderSelect = <
   props: ContentProviderSelectProps &
     PolymorphicProps<'div', CombinedSelectProps<Opt, OptGroup, 'div'>>,
 ) => {
-  const [local, selectProps, others] = splitProps(
+  const others = omit(
     props,
-    ['isLoading', 'class'],
-    ['options', 'value', 'onChange'],
+    'isLoading',
+    'class',
+    'options',
+    'value',
+    'onChange',
   );
 
   const [{ t }] = useTranslation();
 
   return (
-    <div class={cn('gap-2 flex items-center', local.class)} {...others}>
+    <div class={cn('gap-2 flex items-center', props.class)} {...others}>
       <span class='text-muted-foreground'>{t('content.provider')}:</span>
       <Show
-        when={!local.isLoading}
+        when={!props.isLoading}
         fallback={
           <div class='h-9 w-32 flex size-full'>
             <Skeleton radius={6} />
@@ -44,7 +47,9 @@ export const ContentProviderSelect = <
           title={t('content.provider')}
           optionValue='value'
           optionTextValue='name'
-          {...selectProps}
+          options={props.options}
+          value={props.value}
+          onChange={props.onChange}
         />
       </Show>
     </div>

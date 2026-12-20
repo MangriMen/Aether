@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, Show, splitProps, type Component } from 'solid-js';
+import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import type { CombinedTextFieldProps } from '@/shared/ui-kit';
 
@@ -28,7 +28,8 @@ export type OverridableEnvVarsFieldProps = Omit<
 export const OverridableEnvVarsField: Component<
   OverridableEnvVarsFieldProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'value',
     'defaultValue',
     'onChange',
@@ -38,43 +39,43 @@ export const OverridableEnvVarsField: Component<
     'onOverrideChange',
     'isOverridden',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
-  const value = createMemo(() => local.value ?? local.defaultValue ?? '');
+  const value = createMemo(() => props.value ?? props.defaultValue ?? '');
 
   const isInheritance = createMemo(
-    () => local.overridable && !local.isOverridden,
+    () => props.overridable && !props.isOverridden,
   );
 
   return (
-    <div class={cn('gap-1 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
       <InheritanceLabel
         label={t('instanceSettings.environmentVariables')}
         inheritanceLabel={t('settings.usedFromDefaultSettings')}
         isInheritance={isInheritance()}
       />
 
-      <Show when={local.overridable && local.isOverridden !== undefined}>
+      <Show when={props.overridable && props.isOverridden !== undefined}>
         <OverrideCheckbox
           class='mb-1'
           label={t('instanceSettings.customEnvironmentVariables')}
-          checked={local.isOverridden}
-          onOverrideChange={local.onOverrideChange}
+          checked={props.isOverridden}
+          onOverrideChange={props.onOverrideChange}
         />
       </Show>
 
       <CombinedTextField
         disabled={isInheritance()}
         value={value()}
-        onChange={local.onChange}
-        errorMessage={local.errorMessage}
+        onChange={props.onChange}
+        errorMessage={props.errorMessage}
         inputProps={{
           type: 'text',
           'aria-label': t('instanceSettings.environmentVariables'),
           placeholder: t('instanceSettings.enterVariables'),
-          ...local.inputProps,
+          ...props.inputProps,
         }}
       />
     </div>

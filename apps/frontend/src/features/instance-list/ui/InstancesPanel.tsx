@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { For, Match, Show, splitProps, Switch } from 'solid-js';
+import { For, Match, Show, Switch, omit } from 'solid-js';
 
 import { useBrokenInstances, useInstances } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -14,7 +14,7 @@ import { InstanceControlledCard } from './InstanceControlledCard';
 export type InstancesPanelProps = ComponentProps<'div'>;
 
 export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const [{ t }] = useTranslation();
 
@@ -35,7 +35,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
       role='presentation'
       ref={setRef}
       onKeyDown={onKeyDown}
-      class={cn('gap-4 flex flex-wrap', local.class)}
+      class={cn('gap-4 flex flex-wrap', props.class)}
       {...others}
     >
       <Switch>

@@ -7,7 +7,7 @@ import * as ButtonPrimitive from '@kobalte/core/button';
 import { Dynamic } from '@solidjs/web';
 import IconMdiLoading from '~icons/mdi/loading';
 import { cva } from 'class-variance-authority';
-import { Match, splitProps, Switch } from 'solid-js';
+import { Match, Switch, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -55,7 +55,8 @@ type IconButtonProps<T extends ValidComponent = 'button'> =
 const IconButton = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, IconButtonProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as IconButtonProps, [
+  const others = omit(
+    props as IconButtonProps,
     'class',
     'variant',
     'size',
@@ -63,23 +64,23 @@ const IconButton = <T extends ValidComponent = 'button'>(
     'loading',
     'disabled',
     'children',
-  ]);
+  );
 
   return (
     <ButtonPrimitive.Root
       class={cn(
-        buttonVariants({ variant: local.variant, size: local.size }),
-        iconButtonVariants({ variant: local.variant, size: local.size }),
-        local.class,
+        buttonVariants({ variant: props.variant, size: props.size }),
+        iconButtonVariants({ variant: props.variant, size: props.size }),
+        props.class,
       )}
-      disabled={local.disabled || local.loading}
+      disabled={props.disabled || props.loading}
       {...others}
     >
-      <Switch fallback={local.children}>
-        <Match when={local.loading}>
+      <Switch fallback={props.children}>
+        <Match when={props.loading}>
           <IconMdiLoading class='animate-spin text-xl' />
         </Match>
-        <Match when={local.icon}>
+        <Match when={props.icon}>
           {(icon) => <Dynamic component={icon()} />}
         </Match>
       </Switch>

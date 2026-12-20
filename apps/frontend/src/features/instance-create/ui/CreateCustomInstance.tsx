@@ -15,8 +15,8 @@ import {
   createSignal,
   Match,
   Show,
-  splitProps,
   Switch,
+  omit,
 } from 'solid-js';
 
 import type { NewInstance } from '@/features/instance';
@@ -66,7 +66,7 @@ export type CreateCustomInstanceProps = { class?: string } & Pick<
 export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['class', 'onOpenChange']);
+  const others = omit(props, 'class', 'onOpenChange');
 
   const [{ t }] = useTranslation();
 
@@ -227,7 +227,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   return (
     <Form
       of={form}
-      class={cn('gap-4 flex flex-col', local.class)}
+      class={cn('gap-4 flex flex-col', props.class)}
       onSubmit={handleSubmit}
       {...others}
     >

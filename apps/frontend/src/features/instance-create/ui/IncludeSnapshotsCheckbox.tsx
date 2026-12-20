@@ -2,7 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import type { CheckboxRootProps } from '@/shared/ui-kit';
 
@@ -19,7 +19,7 @@ export type IncludeSnapshotsCheckboxProps<
 export const IncludeSnapshotsCheckbox: Component<
   IncludeSnapshotsCheckboxProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['show', 'class']);
+  const others = omit(props, 'show', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -28,9 +28,9 @@ export const IncludeSnapshotsCheckbox: Component<
       class={cn(
         'gap-2 animate-in fade-in-0 flex min-w-max items-center duration-300',
         {
-          'animate-out fade-out-0 invisible': !local.show,
+          'animate-out fade-out-0 invisible': !props.show,
         },
-        local.class,
+        props.class,
       )}
     >
       <Checkbox

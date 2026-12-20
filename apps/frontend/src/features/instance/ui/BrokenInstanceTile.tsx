@@ -2,7 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 
 import IconMdiAlertCircle from '~icons/mdi/alert-circle';
-import { mergeProps, splitProps } from 'solid-js';
+import { mergeProps, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
@@ -30,19 +30,19 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
 ) => {
   const merged = mergeProps({ as: 'button' }, props);
 
-  const [local, others] = splitProps(merged, ['instance', 'class']);
+  const others = omit(merged, 'instance', 'class');
 
   const [{ t }] = useTranslation();
 
   return (
     <CombinedTooltip
-      class={cn(local.class, INSTANCE_CARD_CLASS)}
+      class={cn(merged.class, INSTANCE_CARD_CLASS)}
       placement='bottom'
       label={
         <div class='max-w-64 gap-0.5 flex flex-col'>
-          <span class='font-medium break-all'>{local.instance.id}</span>
+          <span class='font-medium break-all'>{merged.instance.id}</span>
           <span class='wrap-break-word line-clamp-4'>
-            {getBrokenReasonText(local.instance.reason, t)}
+            {getBrokenReasonText(merged.instance.reason, t)}
           </span>
         </div>
       }
@@ -52,7 +52,7 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
         <InstanceIcon class='size-28 opacity-50 grayscale' alt='' />
       </div>
       <div class='flex flex-col select-none'>
-        <div class='truncate'>{local.instance.id}</div>
+        <div class='truncate'>{merged.instance.id}</div>
         <div class='text-sm text-muted-foreground'>
           {t('instance.broken.label')}
         </div>

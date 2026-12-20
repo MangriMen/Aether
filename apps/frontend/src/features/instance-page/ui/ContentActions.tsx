@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 
 import IconMdiDelete from '~icons/mdi/delete';
 import IconMdiMore from '~icons/mdi/dots-vertical';
-import { createSignal, splitProps } from 'solid-js';
+import { createSignal, omit } from 'solid-js';
 
 import {
   getContentFileTitle,
@@ -37,12 +37,7 @@ export type ContentActionsProps = ComponentProps<'div'> & {
 };
 
 export const ContentActions: Component<ContentActionsProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'instanceId',
-    'instancePath',
-    'content',
-    'class',
-  ]);
+  const others = omit(props, 'instanceId', 'instancePath', 'content', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -53,15 +48,15 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
   const { mutateAsync: revealInExplorer } = useRevealInExplorer();
 
   const handleToggleDisable = () => {
-    if (local.content.disabled) {
+    if (props.content.disabled) {
       enableContents({
-        id: local.instanceId,
-        paths: [local.content.contentPath],
+        id: props.instanceId,
+        paths: [props.content.contentPath],
       }).catch(logError);
     } else {
       disableContents({
-        id: local.instanceId,
-        paths: [local.content.contentPath],
+        id: props.instanceId,
+        paths: [props.content.contentPath],
       }).catch(logError);
     }
   };
@@ -71,25 +66,25 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
   const handleRemove = () => {
     setConfirmingRemove(false);
     removeInstanceContents({
-      id: local.instanceId,
-      paths: [local.content.contentPath],
+      id: props.instanceId,
+      paths: [props.content.contentPath],
     }).catch(logError);
   };
 
   const handleShowFile = () => {
     revealInExplorer({
-      path: `${local.instancePath}/${local.content.contentPath}${local.content.disabled ? '.disabled' : ''}`,
+      path: `${props.instancePath}/${props.content.contentPath}${props.content.disabled ? '.disabled' : ''}`,
       exact: false,
     }).catch(logError);
   };
 
   return (
-    <div class={cn('gap-2 flex items-center', local.class)} {...others}>
+    <div class={cn('gap-2 flex items-center', props.class)} {...others}>
       <Switch
-        checked={!local.content.disabled}
+        checked={!props.content.disabled}
         onChange={handleToggleDisable}
         aria-label={
-          getContentFileTitle(local.content) ?? local.content.contentPath
+          getContentFileTitle(props.content) ?? props.content.contentPath
         }
       >
         <SwitchControl>
@@ -111,7 +106,7 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
       <RemoveContentsDialog
         open={confirmingRemove()}
         onOpenChange={setConfirmingRemove}
-        files={[local.content]}
+        files={[props.content]}
         onConfirm={handleRemove}
       />
       <DropdownMenu>
@@ -125,7 +120,7 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
         <DropdownMenuContent>
           <DropdownMenuItem
             onSelect={handleShowFile}
-            disabled={!local.instancePath}
+            disabled={!props.instancePath}
           >
             {t('instance.showFile')}
           </DropdownMenuItem>

@@ -4,13 +4,7 @@ import type { RowModel } from '@tanstack/table-core';
 import IconMdiCancel from '~icons/mdi/cancel';
 import IconMdiCheck from '~icons/mdi/check';
 import IconMdiDelete from '~icons/mdi/delete';
-import {
-  createMemo,
-  createSignal,
-  Show,
-  splitProps,
-  type Component,
-} from 'solid-js';
+import { createMemo, createSignal, Show, type Component, omit } from 'solid-js';
 
 import type { AppTableFeatures } from '@/shared/ui-kit';
 
@@ -38,17 +32,18 @@ export type SelectedRowsActionsProps = ComponentProps<'div'> & {
 export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'instanceId',
     'selectedRows',
     'onRemoved',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const selectedContents = createMemo(() =>
-    local.selectedRows.rows.map((row) => row.original),
+    props.selectedRows.rows.map((row) => row.original),
   );
 
   const selectionDisableStatus = createMemo(() =>
@@ -70,14 +65,14 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
 
   const handleEnableContents = () => {
     enableInstanceContents({
-      id: local.instanceId,
+      id: props.instanceId,
       paths: getContentIds(),
     }).catch(logError);
   };
 
   const handleDisableContents = () => {
     disableInstanceContents({
-      id: local.instanceId,
+      id: props.instanceId,
       paths: getContentIds(),
     }).catch(logError);
   };
@@ -87,16 +82,16 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
   const handleDeleteContents = () => {
     setConfirmingRemove(false);
     removeInstanceContents({
-      id: local.instanceId,
+      id: props.instanceId,
       paths: getContentIds(),
     })
-      .then(() => local.onRemoved?.())
+      .then(() => props.onRemoved?.())
       .catch(logError);
   };
 
   return (
     <div
-      class={cn('gap-2 text-foreground flex items-center', local.class)}
+      class={cn('gap-2 text-foreground flex items-center', props.class)}
       {...others}
     >
       <Show when={selectionDisableStatus().enabled > 0}>

@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiChevronRight from '~icons/mdi/chevron-right';
 // import IconMdiMenu from '~icons/mdi/menu';
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import { type Instance, InstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -17,11 +17,12 @@ type InstanceSettingsDialogHeaderProps = ComponentProps<'div'> & {
 const InstanceSettingsDialogHeader: Component<
   InstanceSettingsDialogHeaderProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'instance',
     'isTabListOpen',
     'onTabListOpenChange',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
@@ -38,10 +39,10 @@ const InstanceSettingsDialogHeader: Component<
           <div class='gap-2 flex items-center'>
             <InstanceIcon
               class='size-8'
-              src={local.instance.iconPath ?? undefined}
+              src={props.instance.iconPath ?? undefined}
             />
             <span class='leading-8 line-clamp-1 [word-break:break-word]'>
-              {local.instance.name}
+              {props.instance.name}
             </span>
           </div>
           <IconMdiChevronRight />

@@ -1,4 +1,4 @@
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import { HooksSettingsForm } from '@/features/instance-settings';
 
@@ -9,16 +9,12 @@ import { useHooksSettingsHandler } from '../lib/useHooksSettingsHandler';
 export type HooksTabProps = InstanceSettingsTabProps & { class?: string };
 
 export const HooksTab: Component<HooksTabProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'instance',
-    'editInstance',
-    'defaultSettings',
-  ]);
+  const others = omit(props, 'instance', 'editInstance', 'defaultSettings');
 
   const { initialValues, defaultValues, onChange } = useHooksSettingsHandler({
-    instance: () => local.instance,
-    editInstance: () => local.editInstance,
-    defaultSettings: () => local.defaultSettings,
+    instance: () => props.instance,
+    editInstance: () => props.editInstance,
+    defaultSettings: () => props.defaultSettings,
   });
 
   return (

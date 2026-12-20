@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { For, Match, splitProps, Switch, type Component } from 'solid-js';
+import { For, Match, Switch, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Badge, FieldLabel } from '@/shared/ui-kit';
@@ -19,20 +19,16 @@ export type PluginHostFunctionsSectionProps = ComponentProps<'div'> & {
 export const PluginHostFunctionsSection: Component<
   PluginHostFunctionsSectionProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
-    'hostFunctions',
-    'risks',
-    'class',
-  ]);
+  const others = omit(props, 'hostFunctions', 'risks', 'class');
   const [{ t }] = useTranslation();
 
   return (
-    <div class={cn('gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <FieldLabel>{t('plugin.hostFunctions')}</FieldLabel>
       <span class='text-sm text-muted-foreground'>
         {t('plugin.hostFunctionsDescription')}
       </span>
-      <For each={local.risks}>
+      <For each={props.risks}>
         {(risk) => (
           <span class='text-sm text-warning'>
             {t(`plugin.hostRisk.${risk}`)}
@@ -40,15 +36,15 @@ export const PluginHostFunctionsSection: Component<
         )}
       </For>
       <Switch>
-        <Match when={local.hostFunctions == null}>
+        <Match when={props.hostFunctions == null}>
           <span class='text-sm text-warning'>
             {t('plugin.hostFunctionsNotDeclared')}
           </span>
         </Match>
-        <Match when={local.hostFunctions?.length === 0}>
+        <Match when={props.hostFunctions?.length === 0}>
           <span class='text-sm'>{t('plugin.hostFunctionsNone')}</span>
         </Match>
-        <Match when={local.hostFunctions}>
+        <Match when={props.hostFunctions}>
           {(hostFunctions) => (
             <div class='gap-1.5 flex flex-wrap'>
               <For each={hostFunctions()}>

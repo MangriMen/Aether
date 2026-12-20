@@ -2,7 +2,7 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { ComponentProps, JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { mergeProps, Show, splitProps } from 'solid-js';
+import { mergeProps, Show, omit } from 'solid-js';
 
 import type { ButtonProps } from '../primitives/Button';
 import type { DialogContentProps } from '../primitives/Dialog';
@@ -46,7 +46,8 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
     props,
   );
 
-  const [local, others] = splitProps(mergedProps, [
+  const others = omit(
+    mergedProps,
     'variant',
     'header',
     'description',
@@ -56,30 +57,33 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
     'onOk',
     'onCancel',
     'onCloseAutoFocus',
-  ]);
+  );
 
   return (
     <Dialog {...others}>
       <DialogContent
-        variant={local.variant}
-        onCloseAutoFocus={local.onCloseAutoFocus}
+        variant={mergedProps.variant}
+        onCloseAutoFocus={mergedProps.onCloseAutoFocus}
       >
-        <Show when={local.header}>
+        <Show when={mergedProps.header}>
           <DialogHeader class='text-lg'>
-            <DialogTitle class='text-lg'>{local.header}</DialogTitle>
+            <DialogTitle class='text-lg'>{mergedProps.header}</DialogTitle>
           </DialogHeader>
         </Show>
-        <Show when={local.description}>
+        <Show when={mergedProps.description}>
           <DialogDescription class='text-base'>
-            {local.description}
+            {mergedProps.description}
           </DialogDescription>
         </Show>
         <DialogFooter>
-          <Button variant={local.buttonOkVariant} onClick={local.onOk}>
-            {local.buttonOkText}
+          <Button
+            variant={mergedProps.buttonOkVariant}
+            onClick={mergedProps.onOk}
+          >
+            {mergedProps.buttonOkText}
           </Button>
-          <Button variant='secondary' onClick={local.onCancel}>
-            {local.buttonCancelText}
+          <Button variant='secondary' onClick={mergedProps.onCancel}>
+            {mergedProps.buttonCancelText}
           </Button>
         </DialogFooter>
       </DialogContent>

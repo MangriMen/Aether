@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, Show, splitProps } from 'solid-js';
+import { createMemo, Show, omit } from 'solid-js';
 
 import { useMaxRam } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
@@ -30,7 +30,8 @@ export type OverridableMemoryFieldProps = Omit<
 export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'value',
     'defaultValue',
     'overridable',
@@ -38,7 +39,7 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
     'onChange',
     'onOverrideChange',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
@@ -57,7 +58,7 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
       : undefined;
   });
   const sliderMaxMemory = createMemo(
-    () => ramMemory() ?? Math.max(FALLBACK_SLIDER_MAX, local.value ?? 0),
+    () => ramMemory() ?? Math.max(FALLBACK_SLIDER_MAX, props.value ?? 0),
   );
   const warningMemory = createMemo(() => {
     const ram = ramMemory();
@@ -65,15 +66,15 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
   });
 
   const value = createMemo(() =>
-    local.value != null ? [local.value] : undefined,
+    props.value != null ? [props.value] : undefined,
   );
 
   const defaultMemory = createMemo(() => {
-    if (local.defaultValue === undefined) {
+    if (props.defaultValue === undefined) {
       return [minMemory()];
     }
 
-    return [local.defaultValue];
+    return [props.defaultValue];
   });
 
   const getClampedMemory = (value: number) => {
@@ -87,26 +88,26 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
       return;
     }
 
-    local.onChange?.(getClampedMemory(firstValue));
+    props.onChange?.(getClampedMemory(firstValue));
   };
 
   const isInheritance = createMemo(
-    () => local.overridable && !local.isOverridden,
+    () => props.overridable && !props.isOverridden,
   );
 
   return (
-    <div class={cn('gap-1 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
       <InheritanceLabel
         label={t('instanceSettings.memoryAllocation')}
         inheritanceLabel={t('settings.usedFromDefaultSettings')}
         isInheritance={isInheritance()}
       />
 
-      <Show when={local.overridable && local.isOverridden !== undefined}>
+      <Show when={props.overridable && props.isOverridden !== undefined}>
         <OverrideCheckbox
           label={t('instanceSettings.customMemorySettings')}
-          checked={local.isOverridden}
-          onOverrideChange={local.onOverrideChange}
+          checked={props.isOverridden}
+          onOverrideChange={props.onOverrideChange}
         />
       </Show>
 

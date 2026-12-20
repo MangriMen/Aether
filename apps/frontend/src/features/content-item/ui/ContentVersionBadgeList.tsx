@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { For, splitProps } from 'solid-js';
+import { For, omit } from 'solid-js';
 
 import type { BadgeProps } from '@/shared/ui-kit';
 
@@ -15,13 +15,13 @@ export interface ContentVersionBadgeListProps {
 export const ContentVersionBadgeList = (
   props: ComponentProps<'div'> & ContentVersionBadgeListProps,
 ) => {
-  const [local, others] = splitProps(props, ['badgeProps', 'class']);
+  const others = omit(props, 'badgeProps', 'class');
 
   return (
-    <div class={cn('gap-1 flex flex-wrap', local.class)} {...others}>
+    <div class={cn('gap-1 flex flex-wrap', props.class)} {...others}>
       <For each={props.items}>
         {(item) => (
-          <Badge variant='secondary' {...local.badgeProps}>
+          <Badge variant='secondary' {...props.badgeProps}>
             {item}
           </Badge>
         )}

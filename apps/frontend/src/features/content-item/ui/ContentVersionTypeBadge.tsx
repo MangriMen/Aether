@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, splitProps, type Component } from 'solid-js';
+import { createMemo, type Component, omit } from 'solid-js';
 
 import type { ContentVersion } from '@/features/content';
 
@@ -28,11 +28,11 @@ const isVariant = (value: unknown): value is Variant =>
 export const ContentVersionTypeBadge: Component<
   ComponentProps<'div'> & ContentVersionTypeBadgeProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['type', 'label', 'class']);
+  const others = omit(props, 'type', 'label', 'class');
 
   const data = createMemo(() => {
-    const firstLetter = local.type.charAt(0).toUpperCase();
-    const typeKey = local.type.toLowerCase();
+    const firstLetter = props.type.charAt(0).toUpperCase();
+    const typeKey = props.type.toLowerCase();
 
     return {
       firstLetter,
@@ -53,7 +53,7 @@ export const ContentVersionTypeBadge: Component<
   return (
     <div
       class={cn(
-        local.label
+        props.label
           ? `
             h-6 px-2.5 text-sm font-medium text-muted-foreground flex w-fit
             items-center rounded-full bg-muted
@@ -63,14 +63,14 @@ export const ContentVersionTypeBadge: Component<
             text-muted-foreground
             flex items-center justify-center
           `,
-        local.class,
+        props.class,
         {
           [variantClass() ?? '']: Boolean(variantClass()),
         },
       )}
       {...others}
     >
-      {local.label ?? data().firstLetter}
+      {props.label ?? data().firstLetter}
     </div>
   );
 };

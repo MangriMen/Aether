@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { useMatch, useNavigate, useParams } from '@solidjs/router';
 import { Dynamic } from '@solidjs/web';
-import { For, Show, splitProps, type Component } from 'solid-js';
+import { For, Show, type Component, omit } from 'solid-js';
 
 import {
   CONTENT_ROUTES,
@@ -31,7 +31,7 @@ import { ContentItemPageInfo } from './ContentItemPageInfo';
 export type ContentItemPageProps = ComponentProps<'div'>;
 
 export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const [{ t }] = useTranslation();
 
@@ -83,7 +83,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-4 p-0.5 flex grow flex-col overflow-hidden', local.class)}
+      class={cn('gap-4 p-0.5 flex grow flex-col overflow-hidden', props.class)}
       {...others}
     >
       <Show

@@ -1,7 +1,9 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent, JSX } from '@solidjs/web';
 
-import { children, splitProps } from 'solid-js';
+import { children, omit } from 'solid-js';
+
+import { pick } from '@/shared/utils';
 
 import type {
   TooltipTriggerProps,
@@ -47,13 +49,15 @@ const TOOLTIP_ROOT_KEYS = [
 export const CombinedTooltip = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, CombinedTooltipProps<T>>,
 ) => {
-  const [local, tooltipRoot, others] = splitProps(
+  const tooltipRoot = pick(props, TOOLTIP_ROOT_KEYS);
+  const rest = omit(
     props,
-    ['label', 'disableTooltip'],
-    TOOLTIP_ROOT_KEYS,
+    'label',
+    'disableTooltip',
+    'children',
+    ...TOOLTIP_ROOT_KEYS,
   );
-  const [content, rest] = splitProps(others, ['children']);
-  const resolved = children(() => content.children);
+  const resolved = children(() => props.children);
   // A trigger with its own text already has a name; overriding it would hide that text from screen readers.
   const hasText = () =>
     resolved
@@ -62,22 +66,22 @@ export const CombinedTooltip = <T extends ValidComponent = 'button'>(
   return (
     <Tooltip
       {...tooltipRoot}
-      disabled={local.disableTooltip}
+      disabled={props.disableTooltip}
       // A controlled `open` would otherwise keep the content visible while disabled.
-      open={local.disableTooltip ? false : tooltipRoot.open}
+      open={props.disableTooltip ? false : props.open}
     >
       <TooltipTrigger
         // Kobalte sets aria-describedby only while the tooltip is open, so an icon-only trigger needs its own name.
         aria-label={
-          typeof local.label === 'string' && !hasText()
-            ? local.label
+          typeof props.label === 'string' && !hasText()
+            ? props.label
             : undefined
         }
         {...(rest as PolymorphicProps<T, TooltipTriggerProps<T>>)}
       >
         {resolved()}
       </TooltipTrigger>
-      <TooltipContent class='max-w-[90vw]'>{local.label}</TooltipContent>
+      <TooltipContent class='max-w-[90vw]'>{props.label}</TooltipContent>
     </Tooltip>
   );
 };

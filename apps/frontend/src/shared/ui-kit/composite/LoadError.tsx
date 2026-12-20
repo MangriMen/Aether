@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiAlertCircleOutline from '~icons/mdi/alert-circle-outline';
-import { Show, splitProps, type Component } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -17,40 +17,41 @@ export type LoadErrorProps = Omit<ComponentProps<'div'>, 'children'> & {
 
 /** Replacement for content that failed to load, with an optional retry. */
 export const LoadError: Component<LoadErrorProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'message',
     'retryLabel',
     'onRetry',
     'variant',
     'class',
-  ]);
+  );
 
   const retry = () => (
-    <Show when={local.onRetry && local.retryLabel}>
+    <Show when={props.onRetry && props.retryLabel}>
       <Button
         variant='secondary'
-        size={local.variant === 'inline' ? 'sm' : 'default'}
-        class={local.variant === 'inline' ? 'shrink-0' : undefined}
-        onClick={() => local.onRetry?.()}
+        size={props.variant === 'inline' ? 'sm' : 'default'}
+        class={props.variant === 'inline' ? 'shrink-0' : undefined}
+        onClick={() => props.onRetry?.()}
       >
-        {local.retryLabel}
+        {props.retryLabel}
       </Button>
     </Show>
   );
 
   return (
     <Show
-      when={local.variant === 'inline'}
+      when={props.variant === 'inline'}
       fallback={
         <div
           role='alert'
           class={cn(
             'gap-2 flex flex-col items-center text-center',
-            local.class,
+            props.class,
           )}
           {...others}
         >
-          <p class='text-sm text-destructive'>{local.message}</p>
+          <p class='text-sm text-destructive'>{props.message}</p>
           {retry()}
         </div>
       }
@@ -62,12 +63,12 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
             gap-3 rounded-md border-destructive/40 bg-destructive/10 px-3 py-2
             flex items-center border
           `,
-          local.class,
+          props.class,
         )}
         {...others}
       >
         <IconMdiAlertCircleOutline class='size-5 text-destructive shrink-0' />
-        <p class='text-sm grow'>{local.message}</p>
+        <p class='text-sm grow'>{props.message}</p>
         {retry()}
       </div>
     </Show>

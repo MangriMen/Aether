@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { Show, splitProps, type Component } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import { useIsWideAllowedHost } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
@@ -15,17 +15,12 @@ export type AllowedHostProps = ComponentProps<'div'> &
   AllowedItemProps<string, string>;
 
 export const AllowedHost: Component<AllowedHostProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'value',
-    'error',
-    'leadingItems',
-    'class',
-  ]);
+  const others = omit(props, 'value', 'error', 'leadingItems', 'class');
   const [{ t }] = useTranslation();
-  const isWide = useIsWideAllowedHost(() => local.value ?? '');
+  const isWide = useIsWideAllowedHost(() => props.value ?? '');
 
   return (
-    <div class={cn('flex flex-col', local.class)} {...others}>
+    <div class={cn('flex flex-col', props.class)} {...others}>
       <div
         class='
           group gap-2 rounded-sm px-2 py-1
@@ -33,11 +28,11 @@ export const AllowedHost: Component<AllowedHostProps> = (props) => {
           flex items-center justify-between select-none
         '
       >
-        <AllowedTruncatedText value={local.value} />
-        <AllowedItemLeadingItems items={local.leadingItems} />
+        <AllowedTruncatedText value={props.value} />
+        <AllowedItemLeadingItems items={props.leadingItems} />
       </div>
       <span class='text-destructive'>
-        {local.error ? t('validation.hostRequired') : undefined}
+        {props.error ? t('validation.hostRequired') : undefined}
       </span>
       <Show when={isWide.data}>
         <span class='px-2 text-sm text-warning'>

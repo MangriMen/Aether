@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 import { fn } from 'storybook/test';
 
 import { createArgSignal } from '../model/storyArgs';
@@ -24,7 +24,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   render: (args) => {
-    const [local, rest] = splitProps(args, ['label']);
+    const rest = omit(args, 'label');
     const [checked, setChecked] = createArgSignal(
       () => Boolean(args['checked']),
       false,
@@ -43,7 +43,7 @@ export const Default: Story = {
         <SwitchControl>
           <SwitchThumb />
         </SwitchControl>
-        <SwitchLabel>{local['label']}</SwitchLabel>
+        <SwitchLabel>{args['label']}</SwitchLabel>
       </Switch>
     );
   },

@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiOpenInNew from '~icons/mdi/open-in-new';
-import { Show, splitProps, type Component } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import type { ContentType, ContentVersion } from '@/features/content';
 
@@ -19,18 +19,14 @@ export type ContentVersionActionsProps = ComponentProps<'div'> & {
 export const ContentVersionActions: Component<ContentVersionActionsProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
-    'version',
-    'contentType',
-    'class',
-  ]);
+  const others = omit(props, 'version', 'contentType', 'class');
 
   const [{ t }] = useTranslation();
 
   const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
     useContentVersionInstall(
-      () => local.version,
-      () => local.contentType,
+      () => props.version,
+      () => props.contentType,
     );
 
   const installLabel = () => {
@@ -42,7 +38,7 @@ export const ContentVersionActions: Component<ContentVersionActionsProps> = (
   };
 
   return (
-    <div class={cn('gap-1 flex', local.class)} {...others}>
+    <div class={cn('gap-1 flex', props.class)} {...others}>
       <IconButton
         class='
           enabled:group-hover:bg-primary
@@ -55,7 +51,7 @@ export const ContentVersionActions: Component<ContentVersionActionsProps> = (
         loading={isInstalling()}
         disabled={isCurrentVersionInstalled()}
       />
-      <Show when={local.version.webUrl}>
+      <Show when={props.version.webUrl}>
         {(href) => (
           <IconButton
             as='a'

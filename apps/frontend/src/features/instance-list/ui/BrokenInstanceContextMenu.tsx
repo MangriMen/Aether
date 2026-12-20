@@ -1,7 +1,7 @@
 import type { ContextMenuRootProps } from '@kobalte/core/context-menu';
 import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -21,23 +21,24 @@ export type BrokenInstanceContextMenuProps = ContextMenuRootProps & {
 export const BrokenInstanceContextMenu: Component<
   BrokenInstanceContextMenuProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'onOpenFolder',
     'onRemove',
     'disableOpenFolder',
     'children',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   return (
     <ContextMenu {...others}>
-      {local.children}
+      {props.children}
       <ContextMenuContent>
         <ContextMenuItem
           class='w-full'
-          onSelect={local.onOpenFolder}
-          disabled={local.disableOpenFolder}
+          onSelect={props.onOpenFolder}
+          disabled={props.disableOpenFolder}
         >
           {t('instance.openFolder')}
         </ContextMenuItem>
@@ -47,7 +48,7 @@ export const BrokenInstanceContextMenu: Component<
             hover:bg-destructive! hover:text-destructive-foreground
             w-full
           '
-          onSelect={local.onRemove}
+          onSelect={props.onRemove}
         >
           {t('common.remove')}
         </ContextMenuItem>

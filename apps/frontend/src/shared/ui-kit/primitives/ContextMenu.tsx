@@ -3,7 +3,7 @@ import type { ComponentProps, JSX, ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import * as ContextMenuPrimitive from '@kobalte/core/context-menu';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -27,9 +27,7 @@ type ContextMenuContentProps<T extends ValidComponent = 'div'> =
 const ContextMenuContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ContextMenuContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ContextMenuContentProps, [
-    'class',
-  ]);
+  const others = omit(props as ContextMenuContentProps, 'class');
   return (
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Content
@@ -39,7 +37,7 @@ const ContextMenuContent = <T extends ValidComponent = 'div'>(
             animate-in z-50 origin-(--kb-menu-content-transform-origin)
             overflow-hidden border
           `,
-          local.class,
+          props.class,
         )}
         {...others}
       />
@@ -59,7 +57,7 @@ type ContextMenuItemProps<T extends ValidComponent = 'div'> = Omit<
 const ContextMenuItem = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ContextMenuItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ContextMenuItemProps, ['class']);
+  const others = omit(props as ContextMenuItemProps, 'class');
   return (
     <ContextMenuPrimitive.Item
       class={cn(
@@ -70,7 +68,7 @@ const ContextMenuItem = <T extends ValidComponent = 'div'>(
           outline-none select-none
           data-disabled:pointer-events-none data-disabled:opacity-50
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -78,10 +76,10 @@ const ContextMenuItem = <T extends ValidComponent = 'div'>(
 };
 
 const ContextMenuShortcut: Component<ComponentProps<'span'>> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
   return (
     <span
-      class={cn('text-xs tracking-widest ml-auto opacity-60', local.class)}
+      class={cn('text-xs tracking-widest ml-auto opacity-60', props.class)}
       {...others}
     />
   );
@@ -95,12 +93,10 @@ type ContextMenuSeparatorProps<T extends ValidComponent = 'hr'> =
 const ContextMenuSeparator = <T extends ValidComponent = 'hr'>(
   props: PolymorphicProps<T, ContextMenuSeparatorProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ContextMenuSeparatorProps, [
-    'class',
-  ]);
+  const others = omit(props as ContextMenuSeparatorProps, 'class');
   return (
     <ContextMenuPrimitive.Separator
-      class={cn('-mx-1 my-1 bg-border h-px', local.class)}
+      class={cn('-mx-1 my-1 bg-border h-px', props.class)}
       {...others}
     />
   );
@@ -115,10 +111,7 @@ type ContextMenuSubTriggerProps<T extends ValidComponent = 'div'> =
 const ContextMenuSubTrigger = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ContextMenuSubTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ContextMenuSubTriggerProps, [
-    'class',
-    'children',
-  ]);
+  const others = omit(props as ContextMenuSubTriggerProps, 'class', 'children');
   return (
     <ContextMenuPrimitive.SubTrigger
       class={cn(
@@ -128,11 +121,11 @@ const ContextMenuSubTrigger = <T extends ValidComponent = 'div'>(
           data-[state=open]:bg-secondary/active
           flex cursor-default items-center outline-none select-none
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      {local.children}
+      {props.children}
       <svg
         xmlns='http://www.w3.org/2000/svg'
         viewBox='0 0 24 24'
@@ -157,9 +150,7 @@ type ContextMenuSubContentProps<T extends ValidComponent = 'div'> =
 const ContextMenuSubContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ContextMenuSubContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ContextMenuSubContentProps, [
-    'class',
-  ]);
+  const others = omit(props as ContextMenuSubContentProps, 'class');
   return (
     <ContextMenuPrimitive.SubContent
       class={cn(
@@ -168,7 +159,7 @@ const ContextMenuSubContent = <T extends ValidComponent = 'div'>(
           animate-in z-50 origin-(--kb-menu-content-transform-origin)
           overflow-hidden border
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -188,10 +179,11 @@ type ContextMenuCheckboxItemProps<T extends ValidComponent = 'div'> = Omit<
 const ContextMenuCheckboxItem = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ContextMenuCheckboxItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ContextMenuCheckboxItemProps, [
+  const others = omit(
+    props as ContextMenuCheckboxItemProps,
     'class',
     'children',
-  ]);
+  );
   return (
     <ContextMenuPrimitive.CheckboxItem
       class={cn(
@@ -202,7 +194,7 @@ const ContextMenuCheckboxItem = <T extends ValidComponent = 'div'>(
           outline-none select-none
           data-disabled:pointer-events-none data-disabled:opacity-50
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -222,7 +214,7 @@ const ContextMenuCheckboxItem = <T extends ValidComponent = 'div'>(
           </svg>
         </ContextMenuPrimitive.ItemIndicator>
       </span>
-      {local.children}
+      {props.children}
     </ContextMenuPrimitive.CheckboxItem>
   );
 };
@@ -235,12 +227,10 @@ type ContextMenuGroupLabelProps<T extends ValidComponent = 'span'> =
 const ContextMenuGroupLabel = <T extends ValidComponent = 'span'>(
   props: PolymorphicProps<T, ContextMenuGroupLabelProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ContextMenuGroupLabelProps, [
-    'class',
-  ]);
+  const others = omit(props as ContextMenuGroupLabelProps, 'class');
   return (
     <ContextMenuPrimitive.GroupLabel
-      class={cn('px-2 py-1.5 text-sm font-semibold', local.class)}
+      class={cn('px-2 py-1.5 text-sm font-semibold', props.class)}
       {...others}
     />
   );
@@ -259,10 +249,7 @@ type ContextMenuRadioItemProps<T extends ValidComponent = 'div'> = Omit<
 const ContextMenuRadioItem = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ContextMenuRadioItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ContextMenuRadioItemProps, [
-    'class',
-    'children',
-  ]);
+  const others = omit(props as ContextMenuRadioItemProps, 'class', 'children');
   return (
     <ContextMenuPrimitive.RadioItem
       class={cn(
@@ -273,7 +260,7 @@ const ContextMenuRadioItem = <T extends ValidComponent = 'div'>(
           outline-none select-none
           data-disabled:pointer-events-none data-disabled:opacity-50
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -293,7 +280,7 @@ const ContextMenuRadioItem = <T extends ValidComponent = 'div'>(
           </svg>
         </ContextMenuPrimitive.ItemIndicator>
       </span>
-      {local.children}
+      {props.children}
     </ContextMenuPrimitive.RadioItem>
   );
 };

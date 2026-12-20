@@ -7,8 +7,8 @@ import {
   mergeProps,
   onCleanup,
   Show,
-  splitProps,
   untrack,
+  omit,
 } from 'solid-js';
 
 type RequiredParameter<T> = T extends () => unknown ? never : T;
@@ -37,19 +37,14 @@ export const DelayedShow = <
   props: DelayedShowProps<T, TRenderFunction>,
 ) => {
   const merged = mergeProps({ delay: 200 }, props);
-  const [local, others] = splitProps(merged, [
-    'when',
-    'fallback',
-    'delay',
-    'children',
-  ]);
+  const others = omit(merged, 'when', 'fallback', 'delay', 'children');
 
   const [delayedWhen, setDelayedWhen] = createSignal<
     T | undefined | null | false
-  >(untrack(() => local.when));
+  >(untrack(() => merged.when));
 
   createEffect(() => {
-    const currentWhen = local.when;
+    const currentWhen = merged.when;
 
     if (currentWhen) {
       setDelayedWhen(() => currentWhen);
@@ -62,8 +57,8 @@ export const DelayedShow = <
   });
 
   return (
-    <Show when={delayedWhen()} fallback={local.fallback} {...others}>
-      {local.children}
+    <Show when={delayedWhen()} fallback={merged.fallback} {...others}>
+      {merged.children}
     </Show>
   );
 };

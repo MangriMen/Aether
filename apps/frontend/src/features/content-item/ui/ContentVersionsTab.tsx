@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { useParams } from '@solidjs/router';
-import { createMemo, Show, splitProps, type Component } from 'solid-js';
+import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import { useContentContext, useContentVersions } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
@@ -19,16 +19,16 @@ export type ContentVersionsTabProps = ComponentProps<'div'> &
 export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['item', 'class']);
+  const others = omit(props, 'item', 'class');
 
   const [{ t }] = useTranslation();
   const [context] = useContentContext();
   const params = useParams();
 
   const versions = useContentVersions(() =>
-    local.item?.id && context.providerId
+    props.item?.id && context.providerId
       ? {
-          contentId: local.item?.id,
+          contentId: props.item?.id,
           providerId: context.providerId,
         }
       : undefined,
@@ -38,7 +38,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
   const hasLoadError = () => versions.isError && !versions.data;
 
   return (
-    <div class={cn('flex flex-col', local.class)} {...others}>
+    <div class={cn('flex flex-col', props.class)} {...others}>
       {/* Hidden, not unmounted, while a version is open: Back keeps the page and the sort. */}
       <Show
         when={!hasLoadError()}
@@ -59,7 +59,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
         <ContentVersionsTable
           class={cn({ hidden: Boolean(params.versionId) })}
           data={versionsData()}
-          contentType={local.item?.contentType}
+          contentType={props.item?.contentType}
           isLoading={versions.isLoading}
         />
       </Show>
@@ -68,7 +68,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
           <ContentVersionView
             class='min-h-0 flex-1 overflow-auto'
             versionId={versionId()}
-            item={local.item}
+            item={props.item}
           />
         )}
       </Show>

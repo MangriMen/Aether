@@ -1,11 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import {
-  createEffect,
-  createSignal,
-  splitProps,
-  type Component,
-} from 'solid-js';
+import { createEffect, createSignal, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, CombinedTextField } from '@/shared/ui-kit';
@@ -17,14 +12,15 @@ export type EditAllowedHostProps = ComponentProps<'div'> &
   EditAllowedItemProps<string, string>;
 
 export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'name',
     'value',
     'error',
     'onSave',
     'onCancel',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
@@ -33,20 +29,20 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
   const [value, setValue] = createSignal('');
 
   const handleSubmit = () => {
-    local.onSave?.(value());
+    props.onSave?.(value());
   };
 
   createEffect(() => {
-    setValue(local.value ?? '');
+    setValue(props.value ?? '');
     inputRef?.focus();
   });
 
   return (
-    <div class={cn('flex flex-col', local.class)} {...others}>
+    <div class={cn('flex flex-col', props.class)} {...others}>
       <div class='gap-2 flex size-full items-center'>
         <CombinedTextField
           class='w-full'
-          name={local.name}
+          name={props.name}
           inputProps={{
             ref: (el) => {
               inputRef = el;
@@ -58,7 +54,7 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
           }}
           value={value()}
           onChange={setValue}
-          errorMessage={local.error ? t('validation.hostRequired') : undefined}
+          errorMessage={props.error ? t('validation.hostRequired') : undefined}
         />
         <Button class='h-full' size='sm' onClick={handleSubmit}>
           {t('common.ok')}
@@ -67,7 +63,7 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
           class='h-full'
           variant='secondary'
           size='sm'
-          onClick={local.onCancel}
+          onClick={props.onCancel}
         >
           {t('common.cancel')}
         </Button>

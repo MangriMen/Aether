@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { RowModel } from '@tanstack/table-core';
 import type { Component } from 'solid-js';
 
-import { Show, splitProps } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import type { ContentFile } from '@/features/content';
 import type { Instance } from '@/features/instance';
@@ -25,47 +25,48 @@ export type SelectionToolbarProps = ComponentProps<'div'> & {
 
 /** Takes the place of the table header's column cells while rows are selected. */
 export const SelectionToolbar: Component<SelectionToolbarProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'instanceId',
     'selectedRows',
     'totalCount',
     'onSelectAll',
     'onClear',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
-  const selectedCount = () => local.selectedRows.rows.length;
+  const selectedCount = () => props.selectedRows.rows.length;
 
   return (
     // `contain` keeps the toolbar's own width out of the table's column sizing.
     <div
       class={cn(
         'w-full min-w-0 gap-1 text-sm font-normal contain-[inline-size] flex items-center',
-        local.class,
+        props.class,
       )}
       {...others}
     >
       <span class='mr-1 truncate text-foreground'>
         {t('instance.selectedContents', {
           selected: selectedCount(),
-          total: local.totalCount,
+          total: props.totalCount,
         })}
       </span>
-      <Show when={selectedCount() < local.totalCount}>
-        <Button variant='ghost' size='sm' onClick={local.onSelectAll}>
-          {t('instance.selectAllContents', { total: local.totalCount })}
+      <Show when={selectedCount() < props.totalCount}>
+        <Button variant='ghost' size='sm' onClick={props.onSelectAll}>
+          {t('instance.selectAllContents', { total: props.totalCount })}
         </Button>
       </Show>
-      <Button variant='ghost' size='sm' onClick={local.onClear}>
+      <Button variant='ghost' size='sm' onClick={props.onClear}>
         {t('instance.clearSelection')}
       </Button>
       <SelectedRowsActions
         class='ml-auto'
-        instanceId={local.instanceId}
-        selectedRows={local.selectedRows}
-        onRemoved={local.onClear}
+        instanceId={props.instanceId}
+        selectedRows={props.selectedRows}
+        onRemoved={props.onClear}
       />
     </div>
   );

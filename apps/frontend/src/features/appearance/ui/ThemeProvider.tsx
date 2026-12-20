@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { createThemeContext } from '../lib/createThemeContext';
 import { ThemeContext } from '../model/themeContext';
@@ -15,18 +15,19 @@ export type ThemeProviderProps = {
 };
 
 export const ThemeProvider: Component<ThemeProviderProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'themeStateKey',
     'themeAttribute',
     'disableAnimationsAttribute',
     'transparencyProperty',
-  ]);
+  );
 
   const context = createThemeContext(
-    () => local.themeStateKey,
-    () => local.themeAttribute,
-    () => local.disableAnimationsAttribute,
-    () => local.transparencyProperty,
+    () => props.themeStateKey,
+    () => props.themeAttribute,
+    () => props.disableAnimationsAttribute,
+    () => props.transparencyProperty,
   );
 
   return <ThemeContext.Provider value={context} {...others} />;
