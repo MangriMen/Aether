@@ -12,9 +12,11 @@ export const PluginDetailsTabs = {
   Settings: 'settings',
 } as const;
 
-export interface PluginDetailsTabProps {
+// A type alias, not an interface: only an alias is assignable to the `data-*` index signature
+// of Solid 2's DOM attributes, which the tab components' own props extend.
+export type PluginDetailsTabProps = {
   plugin: Plugin;
-}
+};
 
 export const PLUGIN_DETAILS_TABS = [
   {

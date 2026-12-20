@@ -18,7 +18,7 @@ export const GeneralTab: Component<GeneralTabProps> = (props) => {
   const { initialValues, onChange } = useGeneralSettingsHandler({
     instance: () => props.instance,
     editInstance: () => props.editInstance,
-    editInstanceIcon: () => editInstanceIcon.mutateAsync,
+    editInstanceIcon: () => editInstanceIcon.mutate,
   });
 
   return (

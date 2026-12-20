@@ -26,7 +26,7 @@ export const useJavaVersionTesting = () => {
     setTestingStatus('testing');
 
     try {
-      const java = await testJava.mutateAsync(path);
+      const java = await testJava.mutate(path);
 
       if (majorVersion !== java.majorVersion) {
         setTestingStatus('version-mismatch');

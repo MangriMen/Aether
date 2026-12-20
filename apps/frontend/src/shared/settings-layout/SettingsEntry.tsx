@@ -1,4 +1,4 @@
-import type { ComponentProps, JSX } from '@solidjs/web';
+import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import {
@@ -10,10 +10,12 @@ import {
   omit,
 } from 'solid-js';
 
+import type { KobalteDomProps } from '@/shared/ui-kit';
+
 import { FieldLabel } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-export type SettingsEntryProps = ComponentProps<'div'> & {
+export type SettingsEntryProps = KobalteDomProps<'div'> & {
   title?: string | JSX.Element;
   description?: string | JSX.Element;
   variant?: 'card';

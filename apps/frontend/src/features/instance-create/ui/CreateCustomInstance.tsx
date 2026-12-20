@@ -228,7 +228,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
     props.onOpenChange?.(false);
 
     try {
-      await createInstance.mutateAsync(payload);
+      await createInstance.mutate(payload);
     } catch {
       // The mutation shows the error.
     }
@@ -260,7 +260,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
             errorMessage={formatError(field.errors?.[0])}
             inputProps={{
               class: 'max-w-[36ch]',
-              maxLength: 64,
+              maxlength: 64,
               type: 'text',
               ...field.props,
             }}

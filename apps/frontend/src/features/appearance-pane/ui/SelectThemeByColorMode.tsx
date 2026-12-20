@@ -23,7 +23,7 @@ import {
 } from '@/shared/ui-kit';
 
 type SelectThemeByColorModeProps<T extends ValidComponent = 'div'> =
-  PolymorphicProps<T, { disabled?: boolean; onChange?: never }> & {
+  PolymorphicProps<T, { id?: string; disabled?: boolean; onChange?: never }> & {
     colorMode: ColorMode;
   };
 

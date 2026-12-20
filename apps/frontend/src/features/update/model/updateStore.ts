@@ -1,10 +1,10 @@
-import { createStore } from 'solid-js';
+import { createStore, type StoreReturn } from 'solid-js';
 
 interface UpdateStore {
   isUpdating: boolean;
 }
 
-let updateStore: ReturnType<typeof createStore<UpdateStore>> | undefined;
+let updateStore: StoreReturn<UpdateStore> | undefined;
 
 const getOrCreateUpdateStore = () => {
   if (!updateStore) {

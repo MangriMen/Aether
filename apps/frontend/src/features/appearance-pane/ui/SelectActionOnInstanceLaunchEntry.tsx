@@ -58,7 +58,7 @@ export const SelectActionOnInstanceLaunchEntry: Component<
     }
 
     try {
-      await updateAppSettings.mutateAsync({
+      await updateAppSettings.mutate({
         actionOnInstanceLaunch: value.value,
       });
     } catch (error) {

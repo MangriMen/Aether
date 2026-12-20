@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/features/instance', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useRemoveBrokenInstance: () => ({ mutateAsync: mocks.removeBroken }),
-  useRevealInExplorer: () => ({ mutateAsync: mocks.revealInExplorer }),
+  useRemoveBrokenInstance: () => ({ mutate: mocks.removeBroken }),
+  useRevealInExplorer: () => ({ mutate: mocks.revealInExplorer }),
 }));
 
 import { BrokenInstanceCard } from '../BrokenInstanceCard';

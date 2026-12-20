@@ -32,7 +32,7 @@ export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
   const { initialValues, onChangePartial } = usePluginSettingsHandler({
     pluginId: () => props.plugin.manifest.metadata.id,
     pluginSettings: () => pluginSettings.data,
-    editPluginSettings: () => editPluginSettings.mutateAsync,
+    editPluginSettings: () => editPluginSettings.mutate,
   });
 
   return (

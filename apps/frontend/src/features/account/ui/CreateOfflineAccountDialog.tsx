@@ -30,7 +30,7 @@ export const CreateOfflineAccountDialog: Component<
 
   const handleCreate = async (username: string) => {
     try {
-      await createOfflineAccount.mutateAsync(username);
+      await createOfflineAccount.mutate(username);
       closeDialog();
     } catch (err) {
       if (

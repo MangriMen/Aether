@@ -39,11 +39,11 @@ const inProvider = (
     instances,
   });
   const value = [state, {}] as unknown as Parameters<
-    typeof RunningInstancesContext.Provider
+    typeof RunningInstancesContext
   >[0]['value'];
 
   createRoot((dispose) => {
-    RunningInstancesContext.Provider({
+    RunningInstancesContext({
       value,
       get children() {
         check(useRunningGames());
@@ -60,12 +60,12 @@ describe('useRunningGames', () => {
       instances: Record<string, State>;
     }>({ instances: {} });
     const value = [state, {}] as unknown as Parameters<
-      typeof RunningInstancesContext.Provider
+      typeof RunningInstancesContext
     >[0]['value'];
 
     createRoot((dispose) => {
       let games!: ReturnType<typeof useRunningGames>;
-      RunningInstancesContext.Provider({
+      RunningInstancesContext({
         value,
         get children() {
           games = useRunningGames();

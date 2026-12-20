@@ -1,7 +1,8 @@
-import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { For, Show, omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import {
   CONTENT_TYPE_TO_TITLE,
@@ -12,7 +13,7 @@ import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { Skeleton, Tabs, TabsList, TabsTrigger } from '@/shared/ui-kit';
 
-export type ContentTypeTabsProps = Omit<ComponentProps<'div'>, 'onChange'> & {
+export type ContentTypeTabsProps = Omit<KobalteDomProps<'div'>, 'onChange'> & {
   items: readonly ContentType[];
   value?: ContentType;
   defaultValue?: ContentType;

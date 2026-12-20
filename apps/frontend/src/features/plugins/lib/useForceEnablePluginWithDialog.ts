@@ -38,7 +38,7 @@ const forceEnableAndResolve = (
   reject: (err: unknown) => void,
 ) => {
   forceEnablePlugin
-    .mutateAsync(pluginId)
+    .mutate(pluginId)
     .then(() => resolve())
     .catch(reject);
 };
@@ -54,7 +54,7 @@ export const useForceEnablePluginWithDialog = () => {
     const id = plugin.manifest.metadata.id;
 
     try {
-      await enablePlugin.mutateAsync(id);
+      await enablePlugin.mutate(id);
     } catch (err: unknown) {
       if (isIncompatibleApiVersionError(err)) {
         return new Promise<void>((resolve, reject) => {

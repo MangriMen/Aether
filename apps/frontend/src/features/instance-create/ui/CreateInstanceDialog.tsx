@@ -58,7 +58,7 @@ export const CreateInstanceDialog: Component<DialogRootProps> = (props) => {
                   forceMount
                   class='animate-tab-content flex flex-col'
                   value={tabValue}
-                  tabIndex={-1}
+                  tabindex={-1}
                 >
                   <Dynamic
                     class='grow'

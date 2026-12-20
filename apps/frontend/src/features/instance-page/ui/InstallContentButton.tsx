@@ -53,7 +53,7 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
     () => props.contentTypes || ATOMIC_CONTENT_TYPES,
   );
 
-  const { mutateAsync: importContents } = useImportContents();
+  const { mutate: importContents } = useImportContents();
 
   const handleAddContents = async (contentType: AtomicContentType) => {
     let paths: string[] | null;

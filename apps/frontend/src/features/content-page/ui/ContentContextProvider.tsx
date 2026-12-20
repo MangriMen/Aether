@@ -123,7 +123,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     });
   };
 
-  const { mutateAsync: installContent } = useInstallContent();
+  const { mutate: installContent } = useInstallContent();
 
   const handleInstallAtomicContent = async (
     item: Pick<ContentItem, 'id' | 'contentType'>,

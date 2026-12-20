@@ -59,9 +59,9 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
   const getContentIds = () =>
     selectedContents().map((content) => content.contentPath);
 
-  const { mutateAsync: enableInstanceContents } = useEnableContents();
-  const { mutateAsync: disableInstanceContents } = useDisableContents();
-  const { mutateAsync: removeInstanceContents } = useRemoveContents();
+  const { mutate: enableInstanceContents } = useEnableContents();
+  const { mutate: disableInstanceContents } = useDisableContents();
+  const { mutate: removeInstanceContents } = useRemoveContents();
 
   const handleEnableContents = () => {
     enableInstanceContents({

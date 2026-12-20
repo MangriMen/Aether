@@ -147,7 +147,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
     }
 
     try {
-      await installMutation.mutateAsync({
+      await installMutation.mutate({
         sourceType: PROVIDER,
         identifier: debouncedUrl(),
         tagName: p.tag,

@@ -1,14 +1,15 @@
-import type { Collection, CollectionNode } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VirtualItem } from '@tanstack/virtual-core';
-import type { Accessor, Component } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import * as ComboboxPrimitive from '@kobalte/core/combobox';
 import { Dynamic } from '@solidjs/web';
 import { For, Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
+
+import type { CollectionAccessor } from '../model/collection';
 
 import { createVirtualizer } from '../lib/createVirtualizer';
 
@@ -218,7 +219,7 @@ const ComboboxListboxVirtualized = <Option,>(
       ref={listboxRef}
       scrollToItem={(key) => scrollToKey?.(key)}
     >
-      {(items: Accessor<Collection<CollectionNode<Option>>>) => {
+      {(items: CollectionAccessor<Option>) => {
         const keys = () => [...items()].map((node) => node.key);
 
         const virtualizer = createVirtualizer({

@@ -33,7 +33,7 @@ export const PluginStateBadge: Component<PluginStateBadgeProps> = (props) => {
       <CombinedTooltip
         label={getTranslatedStateReason(props.plugin.stateReason, t)}
         as='span'
-        tabIndex={0}
+        tabindex={0}
         class={cn('text-xs font-medium text-destructive', props.class)}
         {...others}
       >

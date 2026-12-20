@@ -79,7 +79,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
     }
 
     reveal
-      .mutateAsync({ path: logFilePath(props.instancePath, source) })
+      .mutate({ path: logFilePath(props.instancePath, source) })
       .catch(logError);
   };
 

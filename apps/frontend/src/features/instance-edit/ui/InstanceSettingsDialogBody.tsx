@@ -72,7 +72,7 @@ const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
             as={tabContent.component}
             class='pb-6 pr-0.5'
             instance={props.instance}
-            editInstance={editInstance.mutateAsync}
+            editInstance={editInstance.mutate}
             defaultSettings={globalSettings.data}
           />
         )}

@@ -149,7 +149,7 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
     };
   };
 
-  const entries = createMemo<Entry<T>[]>((prev) => {
+  const entries = createMemo<Entry<T>[]>((prev = []) => {
     finishedVersion();
     const byKey = new Map(prev.map((entry) => [entry.key, entry]));
     const result = props.each.map(
@@ -180,7 +180,7 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
     }
 
     return result;
-  }, []);
+  });
 
   const renderEntry = (entry: Entry<T>) => {
     const resolved = children(() => props.children(entry.item));

@@ -31,8 +31,8 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
-  const { mutateAsync: installInstance } = useInstallInstance();
-  const { mutateAsync: updateInstance } = useUpdateInstance();
+  const { mutate: installInstance } = useInstallInstance();
+  const { mutate: updateInstance } = useUpdateInstance();
 
   const handleUpdate = async () => {
     await updateInstance(props.instance.id).catch((error: unknown) => {

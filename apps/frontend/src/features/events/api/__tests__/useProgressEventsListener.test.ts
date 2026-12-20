@@ -50,7 +50,9 @@ const flushed = () => new Promise((r) => setTimeout(r, 50));
 describe('useProgressEventsListener', () => {
   beforeEach(() => {
     const [, set] = useProgressStore();
-    set('payloads', {});
+    set((draft) => {
+      draft.payloads = {};
+    });
   });
 
   it('should_leave_a_cancelled_mirror_out_when_the_shared_download_is_called_off', async () => {

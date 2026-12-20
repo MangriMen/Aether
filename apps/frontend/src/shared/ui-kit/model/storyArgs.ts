@@ -33,7 +33,9 @@ export const orientationArgType: ArgType = {
 
 /** A signal that follows a story arg but can also be changed by interaction. */
 export const createArgSignal = <T>(read: () => T, fallback: T) => {
-  const [value, setValue] = createSignal<T>(fallback);
+  // Seeded through a compute: `T` may be a function, which as a plain initial value would make a
+  // derived signal.
+  const [value, setValue] = createSignal<T>(() => fallback);
   createEffect(read, (arg) => {
     setValue(() => arg);
   });

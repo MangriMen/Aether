@@ -1,6 +1,6 @@
-import type { ComponentProps } from '@solidjs/web';
-
 import { Show, type Component, omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
@@ -9,7 +9,7 @@ import { cn } from '@/shared/utils';
 
 import { useAvailableUpdate } from '../lib/useAvailableUpdate';
 
-export type UpdateBannerProps = ComponentProps<'button'>;
+export type UpdateBannerProps = KobalteDomProps<'button'>;
 
 export const UpdateBanner: Component<UpdateBannerProps> = (props) => {
   const others = omit(props, 'class');

@@ -1,6 +1,6 @@
-import type { ComponentProps } from '@solidjs/web';
-
 import { createSignal } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useAppSettings, useEditAppSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
@@ -16,7 +16,7 @@ import {
 import { useRecreateWindow } from '../api/useRecreateWindow';
 
 export const WindowTransparencySwitch = (
-  props: Omit<ComponentProps<'div'>, 'onChange'>,
+  props: Omit<KobalteDomProps<'div'>, 'onChange'>,
 ) => {
   const [isOpen, setIsOpen] = createSignal(false);
 
@@ -31,7 +31,7 @@ export const WindowTransparencySwitch = (
     const isActualTransparent = appSettings.data?.isActualTransparent;
 
     try {
-      await updateSettings.mutateAsync({
+      await updateSettings.mutate({
         transparent: enabled,
       });
     } catch (error) {
@@ -47,7 +47,7 @@ export const WindowTransparencySwitch = (
 
   const handleOk = (e: MouseEvent) => {
     e.stopPropagation();
-    recreateWindow.mutateAsync().catch(logError);
+    recreateWindow.mutate().catch(logError);
   };
 
   const handleCancel = (e: MouseEvent) => {

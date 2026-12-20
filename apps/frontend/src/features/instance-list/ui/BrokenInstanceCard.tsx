@@ -34,8 +34,8 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
 
   let wrapper: HTMLDivElement | undefined;
 
-  const { mutateAsync: removeBroken } = useRemoveBrokenInstance();
-  const { mutateAsync: revealInExplorer } = useRevealInExplorer();
+  const { mutate: removeBroken } = useRemoveBrokenInstance();
+  const { mutate: revealInExplorer } = useRevealInExplorer();
 
   const handleOpenFolder = () => {
     const dir = props.instance.dir;

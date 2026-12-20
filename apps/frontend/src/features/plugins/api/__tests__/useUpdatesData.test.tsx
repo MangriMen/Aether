@@ -2,7 +2,7 @@ import type { Accessor } from 'solid-js';
 
 import { render } from '@solidjs/web';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { batch, createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { PluginUpdateInfoDto } from '@/platform/bindings/plugin';
@@ -110,12 +110,11 @@ describe('useUpdatesData', () => {
 
     expect(updates()?.latestTag).toBe('v2.0.0');
 
-    // Read before the effects run: the new plugin's entry, not the last one's.
-    batch(() => {
-      setId('other');
+    // Once the change settles: the new plugin's entry, not the last one's.
+    setId('other');
+    flush();
 
-      expect(updates()?.latestTag).toBe('v5.0.0');
-    });
+    expect(updates()?.latestTag).toBe('v5.0.0');
 
     queryClient.setQueryData(pluginKeys.updates('other'), info('v6.0.0'));
 

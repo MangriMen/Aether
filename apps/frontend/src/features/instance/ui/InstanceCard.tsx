@@ -34,36 +34,36 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
   );
 
   return (
-    <Polymorphic class={cn(merged.class, INSTANCE_CARD_CLASS)} {...others}>
+    <Polymorphic class={cn(props.class, INSTANCE_CARD_CLASS)} {...others}>
       <div class='flex items-center justify-center'>
         <InstanceIcon
           class='size-28'
-          src={merged.overrideIcon ?? merged.instance.iconPath ?? undefined}
+          src={props.overrideIcon ?? props.instance.iconPath ?? undefined}
         />
       </div>
       <InstanceTitle
         class='select-none'
-        name={merged.instance.name}
-        loader={merged.instance.loader}
-        gameVersion={merged.instance.gameVersion}
+        name={props.instance.name}
+        loader={props.instance.loader}
+        gameVersion={props.instance.gameVersion}
       />
       <Switch>
-        <Match when={merged.isLoading}>
+        <Match when={props.isLoading}>
           <div
             class={cn(
               `
                 top-2 right-2 size-2.5 animate-pulse bg-warning fade-in-0
                 absolute rounded-full
               `,
-              merged.class,
+              props.class,
             )}
           />
         </Match>
-        <Match when={merged.isRunning}>
+        <Match when={props.isRunning}>
           <div
             class={cn(
               'top-2 right-2 size-2.5 bg-success absolute rounded-full',
-              merged.class,
+              props.class,
             )}
           />
         </Match>

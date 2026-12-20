@@ -38,7 +38,7 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
       const id = props.plugin.manifest.metadata.id;
 
       if (isEnabled()) {
-        await disablePlugin.mutateAsync(id);
+        await disablePlugin.mutate(id);
       } else {
         await tryEnable(props.plugin);
       }
@@ -51,7 +51,7 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
 
   const handleRemove = async () => {
     try {
-      await removePlugin.mutateAsync(props.plugin.manifest.metadata.id);
+      await removePlugin.mutate(props.plugin.manifest.metadata.id);
     } catch (error) {
       logError('Failed to remove the plugin:', error);
     }

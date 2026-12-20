@@ -137,7 +137,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
               errorMessage={nameErrorKey() ? t(nameErrorKey()!) : undefined}
               inputProps={{
                 type: 'text',
-                maxLength: 64,
+                maxlength: 64,
                 ...field.props,
                 onInput: (e) => {
                   field.props.onInput?.(e);

@@ -1,10 +1,10 @@
-import type { ComponentProps } from '@solidjs/web';
-
 import IconMdiMore from '~icons/mdi/dots-vertical';
 import IconMdiDownload from '~icons/mdi/download';
 import IconMdiFileFindOutline from '~icons/mdi/file-find-outline';
 import IconMdiMagnify from '~icons/mdi/magnify';
 import { Show, type Component, omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -16,7 +16,7 @@ import {
   IconButton,
 } from '@/shared/ui-kit';
 
-export type JavaVersionActionsProps = ComponentProps<'div'> & {
+export type JavaVersionActionsProps = KobalteDomProps<'div'> & {
   majorVersion: number;
   isInstalling?: boolean;
   onInstallRecommended?: () => void;

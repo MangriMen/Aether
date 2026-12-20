@@ -1,4 +1,4 @@
-import type { ComponentProps } from '@solidjs/web';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 
 import { omit } from 'solid-js';
 
@@ -17,7 +17,7 @@ export type AccountButtonProps = ButtonProps & {
 };
 
 export const AccountButton = (
-  props: ComponentProps<'button'> & AccountButtonProps,
+  props: PolymorphicProps<'button', AccountButtonProps>,
 ) => {
   const others = omit(props, 'username', 'accountType', 'active', 'class');
 

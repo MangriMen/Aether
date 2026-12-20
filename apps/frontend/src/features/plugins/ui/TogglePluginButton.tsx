@@ -1,6 +1,6 @@
-import type { ComponentProps } from '@solidjs/web';
-
 import { Match, Switch, type Component, omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
@@ -10,7 +10,7 @@ import { useForceEnablePluginWithDialog } from '../lib/useForceEnablePluginWithD
 import { usePluginStates } from '../lib/usePluginStates';
 import { type Plugin } from '../model/plugin';
 
-export type TogglePluginButtonProps = ComponentProps<'div'> & {
+export type TogglePluginButtonProps = KobalteDomProps<'div'> & {
   plugin: Plugin;
   disabled?: boolean;
 };
@@ -27,7 +27,7 @@ export const TogglePluginButton: Component<TogglePluginButtonProps> = (
   );
 
   const { tryEnable } = useForceEnablePluginWithDialog();
-  const { mutateAsync: disablePlugin } = useDisablePlugin();
+  const { mutate: disablePlugin } = useDisablePlugin();
 
   const togglePluginEnabled = async () => {
     if (isLoading()) {

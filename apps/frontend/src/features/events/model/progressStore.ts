@@ -4,6 +4,7 @@ import {
   createRoot,
   runWithOwner,
   createStore,
+  type StoreReturn,
 } from 'solid-js';
 
 import { type ProgressEvent } from './progressEvent';
@@ -17,7 +18,7 @@ interface ProgressStore {
   payloads: Record<string, ProgressEvent>;
 }
 
-let progressStore: ReturnType<typeof createStore<ProgressStore>> | undefined;
+let progressStore: StoreReturn<ProgressStore> | undefined;
 let progressIndex: Accessor<ProgressIndex> | undefined;
 
 const getOrCreateProgressStore = () => {

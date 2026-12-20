@@ -39,7 +39,9 @@ export const OverrideCheckbox = <
   const handleOverrideChange = createOverrideHandler(
     () => props.enabledValue?.() ?? true,
     () => props.disabledValue?.() ?? false,
-    (value) => props.onOverrideChange?.(value),
+    // The `true`/`false` fallbacks stand in only when the value types are the default `boolean`.
+    (value) =>
+      props.onOverrideChange?.(value as TEnabledValue | TDisabledValue),
   );
 
   const handleChange = (isChecked: boolean) => {

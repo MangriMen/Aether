@@ -85,7 +85,7 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
     props.onSubmit?.();
 
     try {
-      await importInstance.mutateAsync(dto);
+      await importInstance.mutate(dto);
     } catch (error) {
       // The mutation shows the error.
       logError('Failed to import the instance:', error);

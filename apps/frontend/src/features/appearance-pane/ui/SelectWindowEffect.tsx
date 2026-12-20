@@ -79,7 +79,7 @@ export const SelectWindowEffect = () => {
     }
 
     updateSettings
-      .mutateAsync({
+      .mutate({
         windowEffect: newValue,
       })
       .catch(logError);

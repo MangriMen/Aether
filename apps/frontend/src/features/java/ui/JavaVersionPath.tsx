@@ -48,9 +48,9 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
 
     try {
       if (!trimmedPath) {
-        await removeJava.mutateAsync(props.majorVersion);
+        await removeJava.mutate(props.majorVersion);
       } else {
-        await editJava.mutateAsync({
+        await editJava.mutate({
           majorVersion: props.majorVersion,
           path: trimmedPath,
         });

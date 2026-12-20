@@ -1,5 +1,5 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
-import type { Component } from 'solid-js';
+import type { Component, StoreReturn } from 'solid-js';
 
 import { createStore } from 'solid-js';
 
@@ -19,9 +19,7 @@ type GlobalDialogType<T extends DialogComponentProps = DialogComponentProps> = {
   activeTimeouts: Record<string, number>;
 };
 
-let globalDialogStore:
-  | ReturnType<typeof createStore<GlobalDialogType>>
-  | undefined;
+let globalDialogStore: StoreReturn<GlobalDialogType> | undefined;
 
 const getOrCreateDialogStore = () => {
   if (!globalDialogStore) {

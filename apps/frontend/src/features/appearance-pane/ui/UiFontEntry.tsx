@@ -1,4 +1,3 @@
-import type { CollectionNode } from '@kobalte/core';
 import type { JSX } from '@solidjs/web';
 
 import { createMemo, createSignal, type Component } from 'solid-js';
@@ -22,6 +21,7 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxTrigger,
+  type CollectionNode,
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -210,7 +210,7 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
         <ComboboxControl<FontOption>>
           <ComboboxInput
             {...useSettingsEntryLabel()}
-            maxLength={MAX_CUSTOM_FONT_FAMILY_LENGTH}
+            maxlength={MAX_CUSTOM_FONT_FAMILY_LENGTH}
             onKeyDown={(
               e: KeyboardEvent & { currentTarget: HTMLInputElement },
             ) => {

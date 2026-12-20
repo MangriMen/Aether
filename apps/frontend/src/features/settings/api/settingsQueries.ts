@@ -43,7 +43,7 @@ export const useSetPlatformProvider = () => {
     }) => {
       const current = await settingsCommands.get();
 
-      return edit.mutateAsync({
+      return edit.mutate({
         maxConcurrentDownloads: current.maxConcurrentDownloads,
         platformProvider,
       });

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
 }));
 
-vi.mock('@kobalte/core', () => ({
+vi.mock('@kobalte/core/color-mode', () => ({
   useColorMode: () => ({ colorMode: () => 'dark' }),
 }));
 

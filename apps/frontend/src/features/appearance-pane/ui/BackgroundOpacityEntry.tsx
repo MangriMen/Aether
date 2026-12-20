@@ -1,13 +1,13 @@
-import type { ComponentProps } from '@solidjs/web';
-
 import { type Component } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry } from '@/shared/settings-layout';
 
 import { BackgroundOpacitySlider } from './BackgroundOpacitySlider';
 
-export type BackgroundOpacityEntryProps = ComponentProps<'div'>;
+export type BackgroundOpacityEntryProps = KobalteDomProps<'div'>;
 
 export const BackgroundOpacityEntry: Component<BackgroundOpacityEntryProps> = (
   props,

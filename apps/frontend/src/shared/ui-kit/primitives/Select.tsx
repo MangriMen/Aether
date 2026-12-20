@@ -1,14 +1,15 @@
-import type { Collection, CollectionNode } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VirtualItem } from '@tanstack/virtual-core';
-import type { Accessor, Component } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import * as SelectPrimitive from '@kobalte/core/select';
 import { cva } from 'class-variance-authority';
 import { Show, For, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
+
+import type { CollectionAccessor } from '../model/collection';
 
 import { createVirtualizer } from '../lib/createVirtualizer';
 
@@ -201,10 +202,13 @@ const SelectListboxVirtualized = <
       return String(option);
     }
 
+    // Kobalte keys its options by `Exclude<Option, null>`, which TS does not see in a narrowed generic.
+    const present = option as Exclude<Option, null>;
+
     return String(
       typeof optionValue === 'function'
-        ? optionValue(option)
-        : option[optionValue],
+        ? optionValue(present)
+        : present[optionValue],
     );
   };
 
@@ -246,7 +250,7 @@ const SelectListboxVirtualized = <
   });
 
   const renderVirtualItem = (
-    items: Accessor<Collection<CollectionNode<Option>>>,
+    items: CollectionAccessor<Option>,
     virtualRow: VirtualItem,
   ) => {
     if (typeof virtualRow.key !== 'string') {

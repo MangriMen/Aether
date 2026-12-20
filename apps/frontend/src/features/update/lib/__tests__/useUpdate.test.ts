@@ -1,7 +1,7 @@
 import { createRoot } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const install = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
+const install = vi.hoisted(() => ({ mutate: vi.fn() }));
 
 vi.mock('../../api/updateQueries', () => ({
   useInstallUpdate: () => install,
@@ -26,12 +26,12 @@ const updateAndRestart = (
   });
 
 beforeEach(() => {
-  install.mutateAsync.mockReset();
+  install.mutate.mockReset();
 });
 
 describe('useUpdate', () => {
   it('should_say_the_update_was_installed_when_the_install_succeeds', async () => {
-    install.mutateAsync.mockResolvedValue(undefined);
+    install.mutate.mockResolvedValue(undefined);
 
     expect(await updateAndRestart(update)).toEqual({
       installed: true,
@@ -40,16 +40,16 @@ describe('useUpdate', () => {
   });
 
   it('should_ask_to_leave_the_running_games_only_when_told_to', async () => {
-    install.mutateAsync.mockResolvedValue(undefined);
+    install.mutate.mockResolvedValue(undefined);
 
     await updateAndRestart(update);
     await updateAndRestart(update, true);
 
-    expect(install.mutateAsync.mock.calls).toEqual([[false], [true]]);
+    expect(install.mutate.mock.calls).toEqual([[false], [true]]);
   });
 
   it('should_say_the_update_was_not_installed_when_the_install_fails', async () => {
-    install.mutateAsync.mockRejectedValue(new Error('offline'));
+    install.mutate.mockRejectedValue(new Error('offline'));
 
     expect(await updateAndRestart(update)).toEqual({
       installed: false,
@@ -59,6 +59,6 @@ describe('useUpdate', () => {
 
   it('should_install_nothing_when_no_update_is_available', async () => {
     expect((await updateAndRestart(null)).installed).toBe(false);
-    expect(install.mutateAsync).not.toHaveBeenCalled();
+    expect(install.mutate).not.toHaveBeenCalled();
   });
 });

@@ -35,7 +35,7 @@ export const PluginSourceBadge: Component<
       }
       as='span'
       role='img'
-      tabIndex={0}
+      tabindex={0}
       class={cn('flex text-muted-foreground', props.class)}
       aria-label={
         props.verified ? t('plugin.sourceGithub') : t('plugin.sourceLocal')

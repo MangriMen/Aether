@@ -19,7 +19,7 @@ const state = vi.hoisted(() => ({
   },
   previewArgs: [] as [string, string][],
   refetch: vi.fn(),
-  mutateAsync: vi.fn(),
+  mutate: vi.fn(),
   pending: false,
 }));
 
@@ -41,7 +41,7 @@ vi.mock('../../api/pluginQueries', () => ({
     };
   },
   useUpdatePlugin: () => ({
-    mutateAsync: state.mutateAsync,
+    mutate: state.mutate,
     get isPending() {
       return state.pending;
     },
@@ -119,8 +119,8 @@ describe('PluginUpdateDialog', () => {
     state.preview = { data: undefined, isFetching: false, error: null };
     state.previewArgs = [];
     state.refetch.mockReset();
-    state.mutateAsync.mockReset();
-    state.mutateAsync.mockResolvedValue(null);
+    state.mutate.mockReset();
+    state.mutate.mockResolvedValue(null);
     state.pending = false;
   });
 
@@ -142,7 +142,7 @@ describe('PluginUpdateDialog', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(state.mutateAsync).toHaveBeenCalledWith({
+    expect(state.mutate).toHaveBeenCalledWith({
       id: 'packwiz',
       tag: 'v2',
       archiveSha256: 'abc123',
@@ -170,7 +170,7 @@ describe('PluginUpdateDialog', () => {
     confirmButton()?.click();
 
     expect(confirmButton()?.disabled).toBe(true);
-    expect(state.mutateAsync).not.toHaveBeenCalled();
+    expect(state.mutate).not.toHaveBeenCalled();
   });
 
   it('should keep the update out of reach when the preview is of another tag', () => {
@@ -239,7 +239,7 @@ describe('PluginUpdateDialog', () => {
 
   it('should read the preview again and stay open when the update fails', async () => {
     state.preview.data = preview();
-    state.mutateAsync.mockRejectedValue(new Error('changed'));
+    state.mutate.mockRejectedValue(new Error('changed'));
     const onClose = vi.fn();
     mount(() => (
       <PluginUpdateDialog plugin={plugin} tag='v2' onClose={onClose} />
@@ -264,7 +264,7 @@ describe('PluginUpdateDialog', () => {
     expect(document.body.textContent).toContain(
       'Could not read the new version',
     );
-    expect(state.mutateAsync).not.toHaveBeenCalled();
+    expect(state.mutate).not.toHaveBeenCalled();
   });
 
   it('should stay open and keep cancel out of reach while the update runs', () => {

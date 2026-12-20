@@ -41,11 +41,11 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
-  const { mutateAsync: disableContents } = useDisableContents();
-  const { mutateAsync: enableContents } = useEnableContents();
+  const { mutate: disableContents } = useDisableContents();
+  const { mutate: enableContents } = useEnableContents();
 
-  const { mutateAsync: removeInstanceContents } = useRemoveContents();
-  const { mutateAsync: revealInExplorer } = useRevealInExplorer();
+  const { mutate: removeInstanceContents } = useRemoveContents();
+  const { mutate: revealInExplorer } = useRevealInExplorer();
 
   const handleToggleDisable = () => {
     if (props.content.disabled) {

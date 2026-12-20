@@ -55,7 +55,7 @@ export const CollapsibleSettingsEntry: Component<
       <CollapsibleTrigger
         class='p-4'
         as={SettingsEntry}
-        tabIndex={-1}
+        tabindex={-1}
         titleId={titleId}
         aria-labelledby={labelId()}
         {...others}

@@ -1,12 +1,13 @@
-import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { omit } from 'solid-js';
 
+import type { KobalteDomProps } from '@/shared/ui-kit';
+
 import { IconButton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-export type TitleBarButtonProps = ComponentProps<'div'>;
+export type TitleBarButtonProps = KobalteDomProps<'div'>;
 
 export const TitleBarButton: Component<TitleBarButtonProps> = (props) => {
   const others = omit(props, 'class');

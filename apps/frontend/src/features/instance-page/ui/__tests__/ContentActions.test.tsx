@@ -11,14 +11,14 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/features/content', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useRemoveContents: () => ({ mutateAsync: mocks.remove }),
-  useEnableContents: () => ({ mutateAsync: vi.fn() }),
-  useDisableContents: () => ({ mutateAsync: vi.fn() }),
+  useRemoveContents: () => ({ mutate: mocks.remove }),
+  useEnableContents: () => ({ mutate: vi.fn() }),
+  useDisableContents: () => ({ mutate: vi.fn() }),
 }));
 
 vi.mock('@/features/instance', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useRevealInExplorer: () => ({ mutateAsync: vi.fn() }),
+  useRevealInExplorer: () => ({ mutate: vi.fn() }),
 }));
 
 import { ContentActions } from '../ContentActions';

@@ -1,4 +1,3 @@
-import type { CollectionNode } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { SelectValueOptions } from '@kobalte/core/select';
 import type { JSX, ValidComponent } from '@solidjs/web';
@@ -8,6 +7,7 @@ import { Show, omit } from 'solid-js';
 
 import type { PartialBy } from '@/shared/utils';
 
+import type { CollectionNode } from '../model/collection';
 import type { SelectRootProps } from '../primitives/Select';
 
 import {
@@ -89,9 +89,10 @@ export const CombinedSelect = <
   };
 
   return (
-    <Select
+    // Explicit type arguments: inferring them from the spread props runs too deep.
+    <Select<Option, OptGroup, T>
       class={props.class}
-      itemComponent={props.itemComponent ?? DefaultItem}
+      itemComponent={props.itemComponent ?? DefaultItem<Option>}
       {...others}
     >
       <Show

@@ -171,7 +171,7 @@ const PluginUpdateBody: Component<{
     }
 
     try {
-      await updatePlugin.mutateAsync({
+      await updatePlugin.mutate({
         id: pluginId(),
         tag: data.release.tag,
         archiveSha256: data.release.archiveSha256,

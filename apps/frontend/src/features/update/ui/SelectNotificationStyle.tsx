@@ -1,8 +1,6 @@
-import type { ComponentProps } from '@solidjs/web';
-
 import { createMemo, type Component, omit } from 'solid-js';
 
-import type { Option } from '@/shared/ui-kit';
+import type { Option, KobalteDomProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
@@ -21,7 +19,7 @@ import {
 } from '../model/updateNotificationStyle';
 
 export type SelectNotificationStyleProps = Omit<
-  ComponentProps<'div'>,
+  KobalteDomProps<'div'>,
   'onChange'
 >;
 

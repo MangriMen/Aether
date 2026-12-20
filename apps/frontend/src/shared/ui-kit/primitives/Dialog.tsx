@@ -1,4 +1,3 @@
-import type { PointerDownOutsideEvent } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ComponentProps, JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
@@ -122,7 +121,11 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     storageKey: props.resizeStorageKey,
   });
 
-  const onPointerDownOutsideGuard = (e: PointerDownOutsideEvent) =>
+  const onPointerDownOutsideGuard = (
+    e: Parameters<
+      NonNullable<DialogPrimitive.DialogContentOptions['onPointerDownOutside']>
+    >[0],
+  ) =>
     e.target &&
     e.target instanceof HTMLElement &&
     e.target.dataset['ignoreOutsideClick']

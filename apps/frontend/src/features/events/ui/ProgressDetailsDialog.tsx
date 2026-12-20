@@ -1,6 +1,4 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
-import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { ValidComponent } from '@solidjs/web';
 
 import { createMemo, Show } from 'solid-js';
 
@@ -24,9 +22,7 @@ export type ProgressDetailsDialogProps = DialogRootProps;
 
 const WIDTH_KEY = 'aether:progress-dialog-width';
 
-export const ProgressDetailsDialog = <T extends ValidComponent = 'div'>(
-  props: PolymorphicProps<T, ProgressDetailsDialogProps>,
-) => {
+export const ProgressDetailsDialog = (props: ProgressDetailsDialogProps) => {
   const [{ t }] = useTranslation();
 
   const index = useProgressIndex();

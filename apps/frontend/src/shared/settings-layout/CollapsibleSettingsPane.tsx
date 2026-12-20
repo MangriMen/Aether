@@ -1,8 +1,10 @@
-import type { ComponentProps, JSX } from '@solidjs/web';
+import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
 import { createSignal, omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import {
   Collapsible,
@@ -11,7 +13,7 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-export type CollapsibleSettingsPaneProps = ComponentProps<'div'> & {
+export type CollapsibleSettingsPaneProps = KobalteDomProps<'div'> & {
   label?: JSX.Element;
   defaultOpened?: boolean;
 };

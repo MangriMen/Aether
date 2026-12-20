@@ -9,7 +9,7 @@ import { useUpdateStore } from '../model/updateStore';
 export const useUpdate = () => {
   const [store, setStore] = useUpdateStore();
 
-  const { mutateAsync: installUpdate } = useInstallUpdate();
+  const { mutate: installUpdate } = useInstallUpdate();
 
   /**
    * Whether the update was installed; a failure is shown by the mutation itself. With

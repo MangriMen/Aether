@@ -36,13 +36,13 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
 
   return (
     <CombinedTooltip
-      class={cn(merged.class, INSTANCE_CARD_CLASS)}
+      class={cn(props.class, INSTANCE_CARD_CLASS)}
       placement='bottom'
       label={
         <div class='max-w-64 gap-0.5 flex flex-col'>
-          <span class='font-medium break-all'>{merged.instance.id}</span>
+          <span class='font-medium break-all'>{props.instance.id}</span>
           <span class='wrap-break-word line-clamp-4'>
-            {getBrokenReasonText(merged.instance.reason, t)}
+            {getBrokenReasonText(props.instance.reason, t)}
           </span>
         </div>
       }
@@ -52,7 +52,7 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
         <InstanceIcon class='size-28 opacity-50 grayscale' alt='' />
       </div>
       <div class='flex flex-col select-none'>
-        <div class='truncate'>{merged.instance.id}</div>
+        <div class='truncate'>{props.instance.id}</div>
         <div class='text-sm text-muted-foreground'>
           {t('instance.broken.label')}
         </div>

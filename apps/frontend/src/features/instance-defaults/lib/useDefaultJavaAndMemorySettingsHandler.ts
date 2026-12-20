@@ -31,7 +31,7 @@ export const useDefaultJavaAndMemorySettingsHandler = () => {
       return;
     }
 
-    await editSettings.mutateAsync(dto);
+    await editSettings.mutate(dto);
   };
 
   return { initialValues, onChange };

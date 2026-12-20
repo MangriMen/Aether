@@ -60,7 +60,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
       .then(() => closeRemoveModal())
       .catch(logError);
 
-  const { mutateAsync: revealInstanceDir } = useRevealInstanceDir();
+  const { mutate: revealInstanceDir } = useRevealInstanceDir();
 
   const handleOpenFolder = () => {
     revealInstanceDir(props.instance.id).catch(logError);

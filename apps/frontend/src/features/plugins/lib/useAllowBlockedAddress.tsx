@@ -104,7 +104,7 @@ export const useAllowBlockedAddress = () => {
           throw new Error('The user did not allow the local address');
         }
 
-        return grantLocalHostAccess.mutateAsync({ id, url, dryRun: false });
+        return grantLocalHostAccess.mutate({ id, url, dryRun: false });
       };
 
       return () => (

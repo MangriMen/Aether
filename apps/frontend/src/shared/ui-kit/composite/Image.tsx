@@ -21,7 +21,7 @@ export const Image: Component<ImageProps> = (props) => {
   const [failedSrc, setFailedSrc] = createSignal<string>();
 
   const handleError = () => {
-    setFailedSrc(props.src);
+    setFailedSrc(props.src || undefined);
   };
 
   return (

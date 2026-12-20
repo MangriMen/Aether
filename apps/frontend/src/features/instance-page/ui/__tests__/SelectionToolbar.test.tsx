@@ -12,9 +12,9 @@ const mocks = vi.hoisted(() => ({ remove: vi.fn() }));
 
 vi.mock('@/features/content', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useRemoveContents: () => ({ mutateAsync: mocks.remove }),
-  useEnableContents: () => ({ mutateAsync: vi.fn() }),
-  useDisableContents: () => ({ mutateAsync: vi.fn() }),
+  useRemoveContents: () => ({ mutate: mocks.remove }),
+  useEnableContents: () => ({ mutate: vi.fn() }),
+  useDisableContents: () => ({ mutate: vi.fn() }),
 }));
 
 import { SelectionToolbar } from '../SelectionToolbar';

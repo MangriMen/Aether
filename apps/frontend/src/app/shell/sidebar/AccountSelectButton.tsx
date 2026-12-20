@@ -50,7 +50,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
     setAccountCreationType(type);
   };
 
-  const { mutateAsync: changeAccount } = useChangeAccount();
+  const { mutate: changeAccount } = useChangeAccount();
 
   // The mutations show their own errors; this keeps the rejection from escaping.
   const handleSelect = async (id: Account['id']) => {
@@ -61,7 +61,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
     }
   };
 
-  const { mutateAsync: logout } = useLogout();
+  const { mutate: logout } = useLogout();
 
   const handleLogout = async (uuid: string) => {
     try {

@@ -68,7 +68,7 @@ describe('useInstallContent', () => {
       },
     } as const;
 
-    await mountInstall().mutateAsync(payload);
+    await mountInstall().mutate(payload);
 
     expect(installContent).toHaveBeenCalledWith(payload);
     expect(showToast).toHaveBeenCalledWith(

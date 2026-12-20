@@ -12,12 +12,16 @@ import type {
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '../primitives/Tooltip';
 
-export type CombinedTooltipProps<T extends ValidComponent = 'button'> =
-  TooltipRootProps &
-    TooltipTriggerProps<T> & {
-      label?: string | JSX.Element;
-      disableTooltip?: boolean;
-    };
+export type CombinedTooltipProps<T extends ValidComponent = 'button'> = Omit<
+  TooltipRootProps,
+  'id'
+> &
+  TooltipTriggerProps<T> & {
+    // Widened to the DOM `id` (`string | false`) so DOM props spread straight in.
+    id?: JSX.HTMLAttributes<HTMLElement>['id'];
+    label?: string | JSX.Element;
+    disableTooltip?: boolean;
+  };
 
 // Typed against the root props so a Kobalte rename fails compilation instead of leaking into the trigger.
 const TOOLTIP_ROOT_KEYS = [
@@ -66,6 +70,7 @@ export const CombinedTooltip = <T extends ValidComponent = 'button'>(
   return (
     <Tooltip
       {...tooltipRoot}
+      id={props.id || undefined}
       disabled={props.disableTooltip}
       // A controlled `open` would otherwise keep the content visible while disabled.
       open={props.disableTooltip ? false : props.open}
