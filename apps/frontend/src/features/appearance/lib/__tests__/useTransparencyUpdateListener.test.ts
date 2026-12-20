@@ -12,11 +12,13 @@ type Settings = {
   data: { isActualTransparent: boolean; transparent: boolean } | undefined;
 };
 
-const [settings, setSettings] = createStore<Settings>({
-  isSuccess: false,
-  isRefetchError: false,
-  data: undefined,
-});
+const [settings, setSettings] = createRoot(() =>
+  createStore<Settings>({
+    isSuccess: false,
+    isRefetchError: false,
+    data: undefined,
+  }),
+);
 
 vi.mock('@/features/settings', () => ({ useAppSettings: () => settings }));
 vi.mock('../../model/themeContext', () => ({

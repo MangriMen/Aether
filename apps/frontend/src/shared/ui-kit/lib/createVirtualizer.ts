@@ -100,6 +100,7 @@ export const createVirtualizer = <
             return () => virtualItems;
           case 'getTotalSize':
             return () => totalSize();
+
           default: {
             // Solid checks whether a computed value is a promise with an
             // untracked read, which gives no virtualizer while it is pending.

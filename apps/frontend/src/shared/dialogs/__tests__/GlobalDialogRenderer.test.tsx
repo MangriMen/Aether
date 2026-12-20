@@ -36,6 +36,7 @@ const mount = () => {
   const container = document.createElement('div');
   document.body.append(container);
   dispose = render(() => <GlobalDialogRenderer />, container);
+
   return () => {
     settle();
     return container.querySelector('[data-testid="stub"]')?.textContent;

@@ -61,7 +61,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
   });
 
   const handleCheckUpdates = () => {
-    checkUpdates.mutate(pluginId());
+    void checkUpdates.mutate(pluginId());
   };
 
   // Any version, older ones too, goes through the dialog that shows what it asks for.

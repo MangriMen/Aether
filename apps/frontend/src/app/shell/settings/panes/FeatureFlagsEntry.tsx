@@ -41,8 +41,9 @@ const BooleanFlagSwitch: Component<BooleanFlagSwitchProps> = (props) => {
   const value = () => ff[props.name] ?? false;
 
   const handleChange = (isChecked: boolean) => {
+    const name = props.name;
     setFf((draft) => {
-      draft[props.name] = isChecked;
+      draft[name] = isChecked;
     });
   };
 

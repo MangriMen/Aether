@@ -1,7 +1,7 @@
 import tsParser from '@typescript-eslint/parser';
 import tailwind from 'eslint-plugin-better-tailwindcss';
 import perfectionist from 'eslint-plugin-perfectionist';
-import solid from 'eslint-plugin-solid/configs/recommended';
+import solid from 'eslint-plugin-solid/configs/v2-strict';
 import sonarjs from 'eslint-plugin-sonarjs';
 
 // Oxlint (.oxlintrc.json) and Oxfmt (.oxfmtrc.json) own everything they can express natively.

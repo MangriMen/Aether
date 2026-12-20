@@ -76,13 +76,22 @@ export const createTable = <
   // the memo. Once built it returns the table without reading anything.
   let built: Table<TFeatures, TData> | undefined;
   const instance = createMemo(() => {
-    if (built) return built;
+    if (built) {
+      return built;
+    }
+
     // Every option but `data`, which construction doesn't read (row models
     // read it later, in their own tracked scopes).
     const { data: _data, ...options } = tableOptions;
-    for (const slices of [options.state, options.initialState, options.atoms])
-      if (slices) void { ...slices };
-    return (built = runWithOwner(owner, () => {
+
+    for (const slices of [options.state, options.initialState, options.atoms]) {
+      if (slices) {
+        // Reads every slice, so the memo tracks them.
+        Object.values(slices);
+      }
+    }
+
+    built = runWithOwner(owner, () => {
       const table = constructTable(resolvedOptions);
       // Published table-core spreads the options into a plain object, which
       // reads each getter once, so `data` and `state` would never change.
@@ -90,7 +99,8 @@ export const createTable = <
       // getters live (upstream's table-core merges this way at construction).
       table_setOptions(table, resolvedOptions, { syncExternalState: false });
       return table;
-    }));
+    });
+    return built;
   });
 
   // The table forwards to the built instance. Once built (synchronously,
@@ -131,7 +141,11 @@ export const createTable = <
     ownKeys: () => Reflect.ownKeys(current()),
     getOwnPropertyDescriptor: (_, key) => {
       const descriptor = Reflect.getOwnPropertyDescriptor(current(), key);
-      if (descriptor) descriptor.configurable = true;
+
+      if (descriptor) {
+        descriptor.configurable = true;
+      }
+
       return descriptor;
     },
   });

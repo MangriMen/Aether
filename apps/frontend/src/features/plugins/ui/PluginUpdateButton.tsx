@@ -45,7 +45,7 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
   });
 
   const handleCheckUpdates = () => {
-    checkUpdates.mutate(pluginId());
+    void checkUpdates.mutate(pluginId());
   };
 
   const handleUpdate = () => {

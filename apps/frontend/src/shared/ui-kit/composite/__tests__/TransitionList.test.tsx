@@ -33,6 +33,7 @@ const mount = (
     document.body,
   );
   flush();
+
   // Solid 2 queues writes: apply each one before the test looks at the DOM.
   return (next: Row[]) => {
     setRows(next);

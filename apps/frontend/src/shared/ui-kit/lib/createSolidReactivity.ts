@@ -38,9 +38,16 @@ const subscribeToSignal = <T>(
       let started = false;
       let last: T;
       createEffect(signal, (value) => {
-        if (started && value === last) return;
+        if (started && value === last) {
+          return;
+        }
+
         last = value;
-        if (started) next(value);
+
+        if (started) {
+          next(value);
+        }
+
         started = true;
       });
     }),
@@ -84,6 +91,7 @@ export const createSolidReactivity = (
         equals: options?.compare,
         name: options?.debugName,
       });
+      // eslint-disable-next-line solid/reactivity -- table-core reads its atoms inside tracked scopes
       return signalToReadonlyAtom(memo, owner);
     }) as TableReactivityBindings['createReadonlyAtom'],
     createWritableAtom: (<T>(value: T, options?: TableAtomOptions<T>) => {
@@ -99,6 +107,7 @@ export const createSolidReactivity = (
           ownedWrite: true,
         },
       );
+      // eslint-disable-next-line solid/reactivity -- table-core reads its atoms inside tracked scopes
       return Object.assign(signalToReadonlyAtom(signal, owner), {
         set: (updater: T | ((prevVal: T) => T)) => {
           setSignal(

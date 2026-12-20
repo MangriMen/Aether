@@ -43,7 +43,7 @@ export const useMicaUpdateListener = () => {
         return;
       }
 
-      updateAppSettings.mutate({ windowEffect: next });
+      void updateAppSettings.mutate({ windowEffect: next });
     },
     50,
   );

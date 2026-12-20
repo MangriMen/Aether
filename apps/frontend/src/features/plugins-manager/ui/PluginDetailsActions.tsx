@@ -46,7 +46,7 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
   );
 
   const handleRemove = () => {
-    removePlugin.mutate(props.plugin.manifest.metadata.id);
+    void removePlugin.mutate(props.plugin.manifest.metadata.id);
   };
 
   const updates = useUpdatesData(pluginId);

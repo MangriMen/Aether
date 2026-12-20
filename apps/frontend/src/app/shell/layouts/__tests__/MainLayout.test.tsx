@@ -37,6 +37,7 @@ describe('MainLayout', () => {
 
       return <div data-testid='page'>ok</div>;
     };
+
     const Router = createRouter({
       history: memoryHistory('/'),
       routes: [{ path: '/', component: Page }],

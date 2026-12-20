@@ -9,12 +9,17 @@ export function pick<T extends object, K extends keyof T>(
   keys: readonly K[],
 ): Pick<T, K> {
   const view = {} as Pick<T, K>;
+
   for (const key of keys) {
-    if (!(key in props)) continue;
+    if (!(key in props)) {
+      continue;
+    }
+
     Object.defineProperty(view, key, {
       enumerable: true,
       get: () => props[key],
     });
   }
+
   return view;
 }

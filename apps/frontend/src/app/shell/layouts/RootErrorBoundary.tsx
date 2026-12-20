@@ -33,6 +33,7 @@ export const RootErrorBoundary: Component<RootErrorBoundaryProps> = (props) => {
 
         const error = () => {
           const err = errorAccessor();
+
           if (err instanceof Error) {
             return err.message;
           } else if (isLauncherError(err)) {

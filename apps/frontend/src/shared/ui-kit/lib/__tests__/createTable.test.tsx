@@ -1,7 +1,6 @@
 import type { JSX } from '@solidjs/web';
 
 import { render } from '@solidjs/web';
-/* eslint-disable solid/reactivity -- memos are read outside a tracked scope on purpose */
 import { createColumnHelper } from '@tanstack/table-core';
 import { createMemo, createRoot, createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';

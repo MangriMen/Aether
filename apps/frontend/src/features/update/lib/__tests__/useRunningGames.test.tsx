@@ -65,8 +65,7 @@ const inProvider = (
   instances: Record<string, State>,
   check: (games: ReturnType<typeof useRunningGames>) => void,
 ) => {
-  const [state] = createStore<RunningState>({ instances });
-  const { games, dispose } = mountGames(state);
+  const { games, dispose } = mountGames({ instances });
 
   check(games);
   dispose();

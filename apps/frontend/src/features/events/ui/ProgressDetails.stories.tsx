@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 
-import { createMemo, onCleanup, createStore } from 'solid-js';
+import { createMemo, createStore, onSettled } from 'solid-js';
 
 import type { LauncherError } from '@/features/errors';
 
@@ -202,8 +202,10 @@ export const Live: Story = {
       });
     };
 
-    const timer = setInterval(tick, 150);
-    onCleanup(() => clearInterval(timer));
+    onSettled(() => {
+      const timer = setInterval(tick, 150);
+      return () => clearInterval(timer);
+    });
 
     return (
       <div class='w-xl'>
