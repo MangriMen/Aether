@@ -16,8 +16,10 @@ export type InstancePageProps = ComponentProps<'div'> & RouteSectionProps;
 export const InstancePage: Component<InstancePageProps> = (props) => {
   const others = omit(props, 'params', 'location', 'data', 'children');
 
-  const id = createMemo(() =>
-    props.params.id ? decodeURIComponent(props.params.id) : undefined,
+  const id = createMemo(
+    () =>
+      // router 2 hands out decoded params
+      props.params.id || undefined,
   );
 
   const [{ t }] = useTranslation();
