@@ -29,6 +29,7 @@ import {
   useMinecraftVersionManifest,
 } from '@/features/minecraft';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import {
   Button,
   Collapsible,
@@ -93,22 +94,19 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   const quiltVersions = useLoaderVersionManifest(() => 'quilt');
   const neoforgeVersions = useLoaderVersionManifest(() => 'neoforge');
 
-  const forgeVersionsMapped = createMemo(() =>
-    forgeVersions.data ? loaderManifestToMapped(forgeVersions.data) : undefined,
-  );
-  const fabricVersionsMapped = createMemo(() =>
-    fabricVersions.data
-      ? loaderManifestToMapped(fabricVersions.data)
-      : undefined,
-  );
-  const quiltVersionsMapped = createMemo(() =>
-    quiltVersions.data ? loaderManifestToMapped(quiltVersions.data) : undefined,
-  );
-  const neoforgeVersionsMapped = createMemo(() =>
-    neoforgeVersions.data
-      ? loaderManifestToMapped(neoforgeVersions.data)
-      : undefined,
-  );
+  // The manifests are read only once loaded: a read while they load would hold the dialog
+  // closed until they arrive, instead of opening it with the loading state of the selects.
+  const mapLoaded = (query: typeof forgeVersions) =>
+    createMemo(() => {
+      const data = loadedData(query);
+
+      return data ? loaderManifestToMapped(data) : undefined;
+    });
+
+  const forgeVersionsMapped = mapLoaded(forgeVersions);
+  const fabricVersionsMapped = mapLoaded(fabricVersions);
+  const quiltVersionsMapped = mapLoaded(quiltVersions);
+  const neoforgeVersionsMapped = mapLoaded(neoforgeVersions);
 
   const mappedLoaderVersions = () => ({
     fabric: fabricVersionsMapped(),
@@ -128,7 +126,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   const loaderGameVersions = createMemo(() =>
     filterGameVersionsForLoader(
       getInput(form, { path: ['loader'] }),
-      versionManifest.data?.versions ?? [],
+      loadedData(versionManifest)?.versions ?? [],
       mappedLoaderVersions(),
     ),
   );
@@ -176,27 +174,22 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
         return undefined;
       }
 
-      return {
-        selected: getInput(form, { path: ['gameVersion'] }),
-        loaderVersion: getInput(form, { path: ['loaderVersion'] }),
-        versions: filteredGameVersions(),
-      };
+      const selected = getInput(form, { path: ['gameVersion'] });
+      const next = reconcileGameVersion(
+        selected,
+        getInput(form, { path: ['loaderVersion'] }),
+        filteredGameVersions(),
+      );
+
+      return next.gameVersion === selected ? undefined : next;
     },
-    (state) => {
-      if (!state) {
+    (next) => {
+      if (!next) {
         return;
       }
 
-      const next = reconcileGameVersion(
-        state.selected,
-        state.loaderVersion,
-        state.versions,
-      );
-
-      if (next.gameVersion !== state.selected) {
-        reset(form, { path: ['gameVersion'] });
-        setInput(form, { path: ['loaderVersion'], input: next.loaderVersion });
-      }
+      reset(form, { path: ['gameVersion'] });
+      setInput(form, { path: ['loaderVersion'], input: next.loaderVersion });
     },
   );
 

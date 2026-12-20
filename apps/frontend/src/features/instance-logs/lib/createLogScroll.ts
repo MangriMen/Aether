@@ -1,6 +1,6 @@
 import type { Virtualizer } from '@tanstack/virtual-core';
 
-import { createEffect, createSignal } from 'solid-js';
+import { createEffect, createSignal, untrack } from 'solid-js';
 
 import type { LogLine } from '../model/logLines';
 
@@ -114,7 +114,8 @@ export const createLogScroll = ({
   createEffect(
     () => props.lines(),
     (lines) => {
-      const following = stick() && props.tailLoaded();
+      // As things are when the lines come: a change of either alone moves nothing.
+      const following = untrack(() => stick() && props.tailLoaded());
 
       if (following) {
         queueMicrotask(scrollToEnd);

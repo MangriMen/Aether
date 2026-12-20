@@ -1,12 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import {
-  createMemo,
-  createSignal,
-  merge,
-  type Component,
-  omit,
-} from 'solid-js';
+import { createMemo, createSignal, type Component, omit } from 'solid-js';
 
 import type { ContentSearchParams, ContentType } from '@/features/content';
 import type { Option } from '@/shared/ui-kit';
@@ -37,10 +31,11 @@ export type ContentBrowserProps = ComponentProps<'div'> & {
 };
 
 export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
-  const merged = merge({ types: CONTENT_TYPES }, props);
+  // Not a `merge` default: an explicit `undefined` (all types) would override it in Solid 2.
+  const types = () => props.types ?? CONTENT_TYPES;
 
   const others = omit(
-    merged,
+    props,
     'providers',
     'isProvidersLoading',
     'isProvidersError',
@@ -49,8 +44,8 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
   );
 
   const { state, actions } = useContentBrowserFilters(
-    () => merged.providers,
-    () => merged.types,
+    () => props.providers,
+    types,
   );
 
   // Follows the query from the URL; typing overrides it until the URL query changes.
@@ -109,23 +104,23 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-3 p-0.5 flex grow flex-col overflow-hidden', merged.class)}
+      class={cn('gap-3 p-0.5 flex grow flex-col overflow-hidden', props.class)}
       {...others}
     >
       <div class='gap-2 flex flex-col'>
         <div class='gap-2 flex justify-between'>
           <ContentTypeTabs
-            items={merged.types}
+            items={types()}
             value={state.contentType()}
             onChange={actions.setContentType}
-            disabled={merged.isProvidersLoading}
-            isLoading={merged.types.length === 0 || merged.isProvidersLoading}
+            disabled={props.isProvidersLoading}
+            isLoading={types().length === 0 || props.isProvidersLoading}
           />
           <ContentProviderSelect
-            options={merged.providers}
+            options={props.providers}
             value={state.provider()}
             onChange={actions.setProvider}
-            isLoading={merged.isProvidersLoading}
+            isLoading={props.isProvidersLoading}
           />
         </div>
 
@@ -135,7 +130,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           pageCount={loadedData(content)?.pageCount}
           contentType={state.contentType()}
           searchQuery={localQuery()}
-          isLoading={isQueryFetching(content) || merged.isProvidersLoading}
+          isLoading={isQueryFetching(content) || props.isProvidersLoading}
           onSearch={handleSearch}
           onPageChange={actions.setPage}
           onPageSizeChange={actions.setPageSize}
@@ -143,12 +138,12 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
       </div>
 
       <ContentList
-        isLoading={isQueryFetching(content) || merged.isProvidersLoading}
+        isLoading={isQueryFetching(content) || props.isProvidersLoading}
         isError={content.isError}
         isProvidersError={
-          merged.isProvidersError && merged.providers.length === 0
+          props.isProvidersError && props.providers.length === 0
         }
-        hasNoProviders={merged.providers.length === 0}
+        hasNoProviders={props.providers.length === 0}
         items={loadedData(content)?.items}
       />
     </div>

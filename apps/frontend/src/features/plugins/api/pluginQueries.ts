@@ -200,7 +200,8 @@ const useGrantPluginAccess = <
     id: PluginId,
     queryClient: ReturnType<typeof useQueryClient>,
   ) => Parameters<typeof showToast>[0];
-  failedTitle: string | undefined;
+  /** Read on failure, so the title follows a locale switched after the hook was set up. */
+  failedTitle: () => string | undefined;
 }) => {
   const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
@@ -221,7 +222,7 @@ const useGrantPluginAccess = <
       );
     },
     onError: (err) => {
-      showError({ title: options.failedTitle, err, t });
+      showError({ title: options.failedTitle(), err, t });
     },
   }));
 };
@@ -253,7 +254,7 @@ export const useGrantPluginFolderAccess = () => {
         description: access.folder,
       };
     },
-    failedTitle: t('pluginSettings.folderAccessFailed'),
+    failedTitle: () => t('pluginSettings.folderAccessFailed'),
   });
 };
 
@@ -283,7 +284,7 @@ export const useGrantPluginHostAccess = () => {
         description: access.host,
       };
     },
-    failedTitle: t('pluginSettings.hostAccessFailed'),
+    failedTitle: () => t('pluginSettings.hostAccessFailed'),
   });
 };
 
@@ -313,7 +314,7 @@ export const useGrantPluginLocalHostAccess = () => {
         description: access.host,
       };
     },
-    failedTitle: t('pluginSettings.localHostAccessFailed'),
+    failedTitle: () => t('pluginSettings.localHostAccessFailed'),
   });
 };
 

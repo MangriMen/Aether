@@ -4,8 +4,9 @@ import type { VirtualItem } from '@tanstack/virtual-core';
 import type { Component } from 'solid-js';
 
 import * as SelectPrimitive from '@kobalte/core/select';
+import { Dynamic } from '@solidjs/web';
 import { cva } from 'class-variance-authority';
-import { Show, For, omit } from 'solid-js';
+import { Show, For, omit, untrack } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -222,9 +223,12 @@ const SelectListboxVirtualized = <
     estimateSize: () => 32,
   });
 
+  // Kobalte calls it from an effect: the options are read once, where they are now.
   const scrollToItem = (key: string) => {
-    const index = props.options.findIndex(
-      (option: Option) => getOptionValue(option) === key,
+    const index = untrack(() =>
+      props.options.findIndex(
+        (option: Option) => getOptionValue(option) === key,
+      ),
     );
 
     if (index === -1) {
@@ -249,30 +253,38 @@ const SelectListboxVirtualized = <
     transform: `translateY(${virtualRow.start}px)`,
   });
 
+  // A row is reconciled by index, so the same row object takes another key and position when the
+  // options change: everything read from it stays in JSX, where it follows.
   const renderVirtualItem = (
     items: CollectionAccessor<Option>,
     virtualRow: VirtualItem,
   ) => {
-    if (typeof virtualRow.key !== 'string') {
-      return;
-    }
-
-    const item = items().getItem(virtualRow.key);
-
-    if (!item) {
-      return;
-    }
-
-    const style = getItemStyle(virtualRow);
-
-    if (props.itemComponent) {
-      return <props.itemComponent item={item} style={style} />;
-    }
+    const item = () =>
+      typeof virtualRow.key === 'string'
+        ? items().getItem(virtualRow.key)
+        : undefined;
 
     return (
-      <SelectItem item={item} style={style}>
-        {getOptionValue(item.rawValue)}
-      </SelectItem>
+      <Show when={item()}>
+        {(node) => (
+          <Show
+            when={props.itemComponent}
+            fallback={
+              <SelectItem item={node()} style={getItemStyle(virtualRow)}>
+                {getOptionValue(node().rawValue)}
+              </SelectItem>
+            }
+          >
+            {(Row) => (
+              <Dynamic
+                component={Row()}
+                item={node()}
+                style={getItemStyle(virtualRow)}
+              />
+            )}
+          </Show>
+        )}
+      </Show>
     );
   };
 

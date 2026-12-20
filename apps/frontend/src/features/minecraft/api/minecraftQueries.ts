@@ -15,7 +15,11 @@ export const useMinecraftVersionManifest = () =>
   }));
 
 export const useLoaderVersionManifest = (loader: Accessor<ModLoader>) =>
-  useQuery(() => ({
-    queryKey: minecraftKeys.minecraft.loaderVersionManifest(loader()),
-    queryFn: () => minecraftCommands.getLoaderVersionManifest(loader()),
-  }));
+  useQuery(() => {
+    const current = loader();
+
+    return {
+      queryKey: minecraftKeys.minecraft.loaderVersionManifest(current),
+      queryFn: () => minecraftCommands.getLoaderVersionManifest(current),
+    };
+  });

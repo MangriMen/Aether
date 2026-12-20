@@ -1,4 +1,4 @@
-import { createEffect, createMemo, getOwner } from 'solid-js';
+import { createEffect, createMemo, getOwner, untrack } from 'solid-js';
 
 import {
   UpdateNotificationStyle,
@@ -20,7 +20,8 @@ export const useUpdateSync = () => {
   createEffect(
     () => [isUpdateAvailable(), isUpdateToastEnabled()] as const,
     ([isAvailable, isToastEnabled]) => {
-      const data = updateData();
+      // The data as it is when the toast is due: a refetch alone does not show the toast again.
+      const data = untrack(updateData);
 
       if (isToastEnabled && isAvailable && data) {
         showUpdateAvailable(data, owner);

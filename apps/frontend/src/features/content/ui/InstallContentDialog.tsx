@@ -50,7 +50,8 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
   const showSkeleton = createDelayedFlag(() => instances.isLoading);
 
   const instanceIds = createMemo(
-    () => instances.data?.map((instance) => instance.id) ?? [],
+    // Feeds the options of the compatibility query: a pending read there throws.
+    () => loadedData(instances)?.map((instance) => instance.id) ?? [],
   );
 
   const contentCheckParams = (): PartialBy<

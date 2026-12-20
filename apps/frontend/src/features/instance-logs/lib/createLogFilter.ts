@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import { createEffect, createMemo, createSignal, untrack } from 'solid-js';
 
 import { debounce } from '@/shared/utils';
 
@@ -26,7 +26,7 @@ export const createLogFilter = () => {
   // to set it would be called as an updater.
   const [searchFilterBox, setSearchFilterBox] = createSignal<{
     filter: LineFilter | undefined;
-  }>({ filter: lineFilter() });
+  }>({ filter: untrack(lineFilter) });
   const searchFilter = () => searchFilterBox().filter;
   const updateSearchFilter = debounce((filter: LineFilter | undefined) => {
     setSearchFilterBox({ filter });

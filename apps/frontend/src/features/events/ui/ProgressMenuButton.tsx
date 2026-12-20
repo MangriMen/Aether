@@ -2,6 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
+import { Dynamic } from '@solidjs/web';
 import { createMemo, createSignal, omit } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
@@ -56,12 +57,13 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
       >
         <ProgressBadge class='pointer-events-none' />
       </PopoverTrigger>
+      {/* A child, not `as`: in Kobalte 2 the content is a plain `div` that ignores `as`. */}
       <PopoverContent
         class='w-80 px-1 py-3'
         onOpenAutoFocus={(e) => e.preventDefault()}
-        as={props.popoverComponent}
-        payloads={payloadValues}
-      />
+      >
+        <Dynamic component={props.popoverComponent} payloads={payloadValues} />
+      </PopoverContent>
     </Popover>
   );
 };
