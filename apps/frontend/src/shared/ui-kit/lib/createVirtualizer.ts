@@ -11,14 +11,17 @@ import {
   observeElementRect,
 } from '@tanstack/virtual-core';
 import {
-  createComputed,
+  createMemo,
+  createRenderEffect,
   createSignal,
-  merge,
-  onCleanup,
-  onMount,
   createStore,
-  reconcile,
+  merge,
+  onSettled,
 } from 'solid-js';
+
+// Port of the Solid 2 adapter in TanStack/virtual#1350 (ryansolid/virtual@solid-virtual-solid-2),
+// element scrolling only.
+
 type CreateVirtualizerOptions<
   TScrollElement extends Element,
   TItemElement extends Element,
@@ -40,7 +43,7 @@ export const createVirtualizer = <
 >(
   options: CreateVirtualizerOptions<TScrollElement, TItemElement, TKey>,
 ): Virtualizer<TScrollElement, TItemElement, TKey> => {
-  const baseOptions = merge(
+  const resolvedOptions = merge(
     {
       observeElementRect,
       observeElementOffset,
@@ -49,57 +52,91 @@ export const createVirtualizer = <
     options,
   ) as VirtualizerOptions<TScrollElement, TItemElement, TKey>;
 
-  const instance = new Virtualizer<TScrollElement, TItemElement, TKey>(
-    baseOptions,
+  // Built in a memo, so it waits under `Loading` while an option (such as a
+  // `count` from a query) is still loading, instead of throwing. Once built
+  // the memo returns it without reading; the options effect below applies
+  // later changes.
+  let built: Virtualizer<TScrollElement, TItemElement, TKey> | undefined;
+  const core = createMemo(
+    () =>
+      (built ??= new Virtualizer<TScrollElement, TItemElement, TKey>(
+        resolvedOptions,
+      )),
   );
 
-  const [virtualItems, setVirtualItems] = createStore(
-    instance.getVirtualItems(),
-  );
-  const [totalSize, setTotalSize] = createSignal(instance.getTotalSize());
-
-  // The two reads that the views make go to the signals; everything else to the instance.
-  const virtualizer = new Proxy(instance, {
-    get(target, prop) {
-      switch (prop) {
-        case 'getVirtualItems':
-          return () => virtualItems;
-        case 'getTotalSize':
-          return () => totalSize();
-        default:
-          return Reflect.get(target, prop);
-      }
+  // The virtualizer reports changes from scroll and resize observers and from
+  // inside the options effect below; each report bumps `version`, which the
+  // item projection (reconciled by index) and the total size re-read.
+  const [version, setVersion] = createSignal(0, {
+    equals: false,
+    ownedWrite: true,
+  });
+  const [virtualItems] = createStore(
+    () => {
+      version();
+      return core().getVirtualItems();
     },
+    [],
+    { key: 'index' },
+  );
+  const totalSize = createMemo(() => {
+    version();
+    return core().getTotalSize();
   });
 
-  const publish = () => {
-    setVirtualItems(reconcile(instance.getVirtualItems(), { key: 'index' }));
-    setTotalSize(instance.getTotalSize());
-  };
+  const sync = () => setVersion(0);
 
-  onMount(() => {
-    const cleanup = virtualizer._didMount();
+  // Once built the virtualizer is read directly, so `ref={v.measureElement}`
+  // and other reads in a component body stay plain; before that a read goes
+  // through the memo and waits like any other pending value.
+  const current = () => built ?? core();
 
-    virtualizer._willUpdate();
-    onCleanup(cleanup);
-  });
+  const virtualizer = new Proxy(
+    {},
+    {
+      get(_, prop) {
+        switch (prop) {
+          case 'getVirtualItems':
+            return () => virtualItems;
+          case 'getTotalSize':
+            return () => totalSize();
+          default: {
+            // Solid checks whether a computed value is a promise with an
+            // untracked read, which gives no virtualizer while it is pending.
+            const instance = current() as object | undefined;
+            return instance && Reflect.get(instance, prop);
+          }
+        }
+      },
+      set: (_, prop, value) => Reflect.set(current(), prop, value),
+    },
+  ) as Virtualizer<TScrollElement, TItemElement, TKey>;
 
-  createComputed(() => {
-    virtualizer.setOptions(
-      // eslint-disable-next-line solid/reactivity
-      merge(baseOptions, options, {
+  // Reading every option here tracks them; the effect half then applies the
+  // snapshot to the core virtualizer.
+  createRenderEffect(
+    () => ({ ...resolvedOptions }),
+    (snapshot) => {
+      virtualizer.setOptions({
+        ...snapshot,
         onChange: (
-          changed: Virtualizer<TScrollElement, TItemElement, TKey>,
-          sync: boolean,
+          instance: Virtualizer<TScrollElement, TItemElement, TKey>,
+          isSync: boolean,
         ) => {
-          changed._willUpdate();
-          publish();
-          options.onChange?.(changed, sync);
+          instance._willUpdate();
+          sync();
+          snapshot.onChange?.(instance, isSync);
         },
-      }) as VirtualizerOptions<TScrollElement, TItemElement, TKey>,
-    );
+      });
+      virtualizer._willUpdate();
+      sync();
+    },
+  );
+
+  onSettled(() => {
+    const cleanup = virtualizer._didMount();
     virtualizer._willUpdate();
-    publish();
+    return cleanup;
   });
 
   return virtualizer;

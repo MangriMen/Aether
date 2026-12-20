@@ -6,9 +6,18 @@ import type {
   RowData,
   TableFeatures,
 } from '@tanstack/table-core';
-import type { Component } from 'solid-js';
 
-import { createComponent, Match, Switch } from 'solid-js';
+import { Match, Switch } from 'solid-js';
+
+// Port of the Solid 2 adapter in TanStack/table#6648 (ryansolid/table@solid-table-solid-2).
+
+/**
+ * Returns `render` as a reactive child. Solid calls it inside the effect that
+ * inserts the child, so the reads in a template are tracked without creating
+ * another computation per cell.
+ */
+const reactiveChild = (render: () => JSX.Element) =>
+  render as unknown as JSX.Element;
 
 const flexRender = <TProps,>(
   Comp: ((props: TProps) => JSX.Element) | JSX.Element | undefined,
@@ -18,11 +27,9 @@ const flexRender = <TProps,>(
     return null;
   }
 
+  // A template is a render function: calling it where it is rendered tracks its reads.
   if (typeof Comp === 'function') {
-    return createComponent(
-      Comp as Component<Record<string, unknown>>,
-      props as Record<string, unknown>,
-    );
+    return (Comp as (props: TProps) => JSX.Element)(props);
   }
 
   return Comp;
@@ -48,12 +55,19 @@ export const FlexRender = <
   props: FlexRenderProps<TFeatures, TData, TValue>,
 ): JSX.Element => (
   <Switch>
+    {/* Keyed, so a new cell or header instance under the same slot re-renders. */}
     <Match when={'cell' in props && props.cell} keyed>
-      {(cell) => flexRender(cell.column.columnDef.cell, cell.getContext())}
+      {(cell) =>
+        reactiveChild(() =>
+          flexRender(cell.column.columnDef.cell, cell.getContext()),
+        )
+      }
     </Match>
     <Match when={'header' in props && props.header} keyed>
       {(header) =>
-        flexRender(header.column.columnDef.header, header.getContext())
+        reactiveChild(() =>
+          flexRender(header.column.columnDef.header, header.getContext()),
+        )
       }
     </Match>
   </Switch>

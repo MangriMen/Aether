@@ -6,13 +6,26 @@ import type {
 } from '@tanstack/table-core';
 
 import { constructTable } from '@tanstack/table-core';
-import { createComputed, getOwner, merge, onCleanup, untrack } from 'solid-js';
+import { table_syncExternalStateToBaseAtoms } from '@tanstack/table-core/static-functions';
+import {
+  $PROXY,
+  createMemo,
+  createRenderEffect,
+  getOwner,
+  merge,
+  onCleanup,
+  runWithOwner,
+} from 'solid-js';
 
 import { createSolidReactivity } from './createSolidReactivity';
+
+// Port of the Solid 2 adapter in TanStack/table#6648 (ryansolid/table@solid-table-solid-2),
+// without the `Subscribe` and `FlexRender` members (FlexRender lives in `composite/`).
 
 /**
  * Creates a table whose state is backed by Solid signals. Options may be
  * reactive: getters on `tableOptions` are read again when their signals change.
+ * Read table APIs inside JSX, `createMemo` or `createEffect` to track updates.
  */
 export const createTable = <
   TFeatures extends TableFeatures,
@@ -20,45 +33,95 @@ export const createTable = <
 >(
   tableOptions: TableOptions<TFeatures, TData>,
 ): Table<TFeatures, TData> => {
-  const reactivity = createSolidReactivity(getOwner());
+  const owner = getOwner()!;
+  const reactivity = createSolidReactivity(owner);
+
+  // A Solid store keeps its identity when it changes in place, like the data
+  // of a Solid Query query, but table-core memoizes row models by reference.
+  // So a store array is passed on as a fresh copy each time its items change.
+  const data = createMemo(() => {
+    const value = tableOptions.data as unknown as
+      | (TData[] & { [$PROXY]?: unknown })
+      | undefined;
+    return value?.[$PROXY] ? [...value] : value;
+  });
 
   const mergedOptions = merge(tableOptions, {
+    get data() {
+      return data();
+    },
     features: {
       coreReactivityFeature: reactivity,
       ...tableOptions.features,
     },
-  }) as TableOptions<TFeatures, TData>;
+  }) as unknown as TableOptions<TFeatures, TData>;
 
   const resolvedOptions = merge(
     {
       mergeOptions: (
-        defaultOptions: object,
-        options: object,
-      ): Record<string, unknown> => merge(defaultOptions, options),
+        defaultOptions: TableOptions<TFeatures, TData>,
+        options: TableOptions<TFeatures, TData>,
+      ) => merge(defaultOptions, options),
     },
     mergedOptions,
-  ) as TableOptions<TFeatures, TData>;
+  ) as unknown as TableOptions<TFeatures, TData>;
 
-  const table = constructTable(resolvedOptions);
-
-  // Keeps the table in step with the options, including controlled `state`.
-  createComputed(() => {
-    const userState = tableOptions.state;
-
-    if (userState) {
-      // Reading every value subscribes this computation to each of them.
-      Object.values(userState);
-    }
-
-    untrack(() => {
-      table.setOptions(
-        // eslint-disable-next-line solid/reactivity
-        (prev) => merge(prev, mergedOptions) as typeof prev,
-      );
-    });
+  // Built in a memo, so construction waits under `Loading` while an option it
+  // reads is still loading, instead of throwing. The memo first reads those
+  // options (tracked, so it re-runs when they resolve), then builds under the
+  // component's owner, so the atoms and memos construction creates outlive
+  // the memo. Once built it returns the table without reading anything.
+  let built: Table<TFeatures, TData> | undefined;
+  const instance = createMemo(() => {
+    if (built) return built;
+    // Every option but `data`, which construction doesn't read (row models
+    // read it later, in their own tracked scopes).
+    const { data: _data, ...options } = tableOptions;
+    for (const slices of [options.state, options.initialState, options.atoms])
+      if (slices) void { ...slices };
+    return (built = runWithOwner(owner, () => constructTable(resolvedOptions)));
   });
+
+  // The table forwards to the built instance. Once built (synchronously,
+  // unless an option was loading) it is read directly; before that a read goes
+  // through the memo, so it waits like any other pending value.
+  const current = () => built ?? instance();
+
+  // Keep the table's base atoms in step with controlled `state`. The state
+  // atoms already read controlled values through the merged options proxy,
+  // so this doesn't rewrite the options, which would make every row model
+  // recompute a second time.
+  createRenderEffect(
+    // A fresh snapshot each run, so a change to any slice reaches the apply.
+    () =>
+      [
+        current(),
+        tableOptions.state ? { ...tableOptions.state } : undefined,
+      ] as const,
+    ([table, state]) => {
+      table_syncExternalStateToBaseAtoms(table as never, state ?? null);
+    },
+  );
 
   onCleanup(() => reactivity.unmount?.());
 
-  return table;
+  return new Proxy({} as Table<TFeatures, TData>, {
+    // Solid checks whether a computed value is a promise or an async iterable
+    // with an untracked read, which gives no table while it is pending.
+    get: (_, key) => {
+      const table = current() as object | undefined;
+      return table && Reflect.get(table, key);
+    },
+    set: (_, key, value) => Reflect.set(current(), key, value),
+    has: (_, key) => {
+      const table = current() as object | undefined;
+      return !!table && key in table;
+    },
+    ownKeys: () => Reflect.ownKeys(current()),
+    getOwnPropertyDescriptor: (_, key) => {
+      const descriptor = Reflect.getOwnPropertyDescriptor(current(), key);
+      if (descriptor) descriptor.configurable = true;
+      return descriptor;
+    },
+  });
 };
