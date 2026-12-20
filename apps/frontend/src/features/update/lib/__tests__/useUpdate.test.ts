@@ -1,4 +1,4 @@
-import { createRoot } from 'solid-js';
+import { createRoot, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const install = vi.hoisted(() => ({ mutate: vi.fn() }));
@@ -11,19 +11,19 @@ import { useUpdate } from '../useUpdate';
 
 const update = { version: '2.0.0', date: null, body: null };
 
-const updateAndRestart = (
+const updateAndRestart = async (
   status: typeof update | null,
   allowRunningGames?: boolean,
-) =>
-  createRoot((dispose) => {
-    const { isUpdating, updateAndRestart } = useUpdate();
+) => {
+  const root = createRoot((dispose) => ({ dispose, ...useUpdate() }));
 
-    return updateAndRestart(status, allowRunningGames).then((installed) => {
-      const updating = isUpdating();
-      dispose();
-      return { installed, updating };
-    });
-  });
+  // The store is written outside the root, as a click handler would
+  const installed = await root.updateAndRestart(status, allowRunningGames);
+  flush();
+  const updating = root.isUpdating();
+  root.dispose();
+  return { installed, updating };
+};
 
 beforeEach(() => {
   install.mutate.mockReset();

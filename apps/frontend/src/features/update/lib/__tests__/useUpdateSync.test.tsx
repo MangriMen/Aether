@@ -1,4 +1,5 @@
-import { createRoot } from 'solid-js';
+import { render } from '@solidjs/web';
+import { createRoot, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const shown = vi.hoisted(() => vi.fn());
@@ -45,18 +46,21 @@ describe('useUpdateSync', () => {
       return null;
     };
 
-    createRoot((d) => {
-      dispose = d;
-      return (
+    // Rendered for real: the provider creates its children only when mounted
+    dispose = render(
+      () => (
         <UpdateNotificationStyleProvider>
           <Probe />
         </UpdateNotificationStyleProvider>
-      );
-    });
+      ),
+      document.createElement('div'),
+    );
+    flush();
     expect(style![0]()).toBe(UpdateNotificationStyle.Banner);
     expect(shown).not.toHaveBeenCalled();
 
     style![1](UpdateNotificationStyle.Toast);
+    flush();
 
     expect(shown).toHaveBeenCalledTimes(1);
   });

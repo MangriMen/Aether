@@ -1,6 +1,7 @@
 import type { JSX } from '@solidjs/web';
 
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
@@ -84,6 +85,7 @@ describe('CommandApprovalDialog', () => {
     expect(button('Deny')?.disabled).toBe(false);
 
     vi.advanceTimersByTime(800);
+    flush();
 
     expect(button('Allow once')?.disabled).toBe(false);
     expect(button('Always allow')?.disabled).toBe(false);
@@ -92,6 +94,7 @@ describe('CommandApprovalDialog', () => {
   it('should_send_the_answer_of_the_button_for_the_question_shown', () => {
     mount(() => <CommandApprovalDialog />);
     vi.advanceTimersByTime(800);
+    flush();
 
     button('Allow once')!.click();
 
@@ -105,6 +108,7 @@ describe('CommandApprovalDialog', () => {
     state.pending = true;
     mount(() => <CommandApprovalDialog />);
     vi.advanceTimersByTime(800);
+    flush();
 
     expect(button('Deny')?.disabled).toBe(true);
     expect(button('Allow once')?.disabled).toBe(true);
@@ -114,6 +118,7 @@ describe('CommandApprovalDialog', () => {
     state.approvals = [approval({ onceOnly: { code: 'JAR_HAS_CLASS_PATH' } })];
     mount(() => <CommandApprovalDialog />);
     vi.advanceTimersByTime(800);
+    flush();
 
     expect(button('Always allow')?.disabled).toBe(true);
     expect(button('Allow once')?.disabled).toBe(false);

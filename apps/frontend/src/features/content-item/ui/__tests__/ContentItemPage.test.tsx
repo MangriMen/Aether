@@ -103,6 +103,8 @@ describe('ContentItemPage', () => {
     mocks.item = {
       ...mocks.item,
       isError: true,
+      // A query that loaded once and failed on a refetch (status is read before data).
+      isRefetchError: true,
       data: { id: 'c1', title: 'Item', contentType: 'mod' },
     };
 

@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 
 import { render } from '@solidjs/web';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PaginationItem } from '../../primitives/Pagination';
@@ -11,6 +11,7 @@ let dispose: (() => void) | undefined;
 
 const mount = (ui: () => JSX.Element) => {
   dispose = render(ui, document.body);
+  flush();
 };
 
 const buttons = () => [...document.querySelectorAll('button')];
@@ -76,6 +77,7 @@ describe('CombinedPagination', () => {
     expect(pageButtons()[0]!.getAttribute('data-current')).not.toBeNull();
 
     setPage(2);
+    flush();
 
     expect(pageButtons()[1]!.getAttribute('data-current')).not.toBeNull();
   });

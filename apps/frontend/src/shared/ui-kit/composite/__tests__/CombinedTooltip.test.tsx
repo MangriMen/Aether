@@ -1,6 +1,7 @@
 import type { JSX } from '@solidjs/web';
 
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CombinedTooltip } from '../CombinedTooltip';
@@ -9,6 +10,7 @@ let dispose: (() => void) | undefined;
 
 const mount = (ui: () => JSX.Element) => {
   dispose = render(ui, document.body);
+  flush();
 };
 
 const trigger = () => document.querySelector<HTMLButtonElement>('button')!;
@@ -21,6 +23,7 @@ const hover = () => {
     new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }),
   );
   vi.advanceTimersByTime(1000);
+  flush();
 };
 
 beforeEach(() => {

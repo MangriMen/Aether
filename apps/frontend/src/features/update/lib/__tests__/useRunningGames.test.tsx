@@ -1,4 +1,5 @@
-import { createRoot, createStore } from 'solid-js';
+import { render } from '@solidjs/web';
+import { createStore, flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 const carryOn = vi.hoisted(() => ({
@@ -31,62 +32,67 @@ import { useRunningGames } from '../useRunningGames';
 
 type State = { isLoading: boolean; isRunning: boolean };
 
+type RunningState = { instances: Record<string, State> };
+
+// The provider renders its children only when it is mounted, so it is rendered for real
+const mountGames = (state: RunningState) => {
+  const value = [state, {}] as unknown as Parameters<
+    typeof RunningInstancesContext
+  >[0]['value'];
+  let games: ReturnType<typeof useRunningGames> | undefined;
+
+  const Probe = () => {
+    games = useRunningGames();
+    return null;
+  };
+
+  const dispose = render(
+    () => (
+      <RunningInstancesContext value={value}>
+        <Probe />
+      </RunningInstancesContext>
+    ),
+    document.createElement('div'),
+  );
+  flush();
+  // A check that never ran would pass silently
+  expect(games).toBeDefined();
+
+  return { games: games!, dispose };
+};
+
 const inProvider = (
   instances: Record<string, State>,
   check: (games: ReturnType<typeof useRunningGames>) => void,
 ) => {
-  const [state] = createStore<{ instances: Record<string, State> }>({
-    instances,
-  });
-  const value = [state, {}] as unknown as Parameters<
-    typeof RunningInstancesContext
-  >[0]['value'];
+  const [state] = createStore<RunningState>({ instances });
+  const { games, dispose } = mountGames(state);
 
-  createRoot((dispose) => {
-    RunningInstancesContext({
-      value,
-      get children() {
-        check(useRunningGames());
-        return undefined;
-      },
-    });
-    dispose();
-  });
+  check(games);
+  dispose();
 };
 
 describe('useRunningGames', () => {
   it('should_follow_the_provider_when_a_game_starts_and_finishes', () => {
-    const [state, setState] = createStore<{
-      instances: Record<string, State>;
-    }>({ instances: {} });
-    const value = [state, {}] as unknown as Parameters<
-      typeof RunningInstancesContext
-    >[0]['value'];
+    const [state, setState] = createStore<RunningState>({ instances: {} });
+    const { games, dispose } = mountGames(state);
 
-    createRoot((dispose) => {
-      let games!: ReturnType<typeof useRunningGames>;
-      RunningInstancesContext({
-        value,
-        get children() {
-          games = useRunningGames();
-          return undefined;
-        },
-      });
+    expect(games.isRunning()).toBe(false);
 
-      expect(games.isRunning()).toBe(false);
-
-      setState((s) => {
-        s.instances.a = { isLoading: false, isRunning: true };
-      });
-      expect(games.names()).toEqual(['Alpha']);
-
-      setState((s) => {
-        delete s.instances.a;
-      });
-      expect(games.isRunning()).toBe(false);
-
-      dispose();
+    // Writes are made outside the root, as an event would
+    setState((s) => {
+      s.instances.a = { isLoading: false, isRunning: true };
     });
+    flush();
+    expect(games.names()).toEqual(['Alpha']);
+
+    setState((s) => {
+      delete s.instances.a;
+    });
+    flush();
+    expect(games.isRunning()).toBe(false);
+
+    dispose();
   });
 
   it('should_not_block_the_update_when_no_game_runs', () => {

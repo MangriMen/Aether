@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 
 import { render } from '@solidjs/web';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DelayedShow } from '../DelayedShow';
@@ -10,6 +10,13 @@ let dispose: (() => void) | undefined;
 
 const mount = (ui: () => JSX.Element) => {
   dispose = render(ui, document.body);
+  flush();
+};
+
+// Writes and timers queue their updates until the next flush.
+const advance = (ms: number) => {
+  vi.advanceTimersByTime(ms);
+  flush();
 };
 
 beforeEach(() => {
@@ -54,10 +61,11 @@ describe('DelayedShow', () => {
     ));
 
     setWhen(false);
+    flush();
 
     expect(document.querySelector('span')!.textContent).toBe('content');
 
-    vi.advanceTimersByTime(99);
+    advance(99);
 
     expect(document.querySelector('span')!.textContent).toBe('content');
   });
@@ -72,7 +80,8 @@ describe('DelayedShow', () => {
     ));
 
     setWhen(false);
-    vi.advanceTimersByTime(100);
+    flush();
+    advance(100);
 
     expect(document.querySelector('span')!.textContent).toBe('fallback');
   });
@@ -87,9 +96,11 @@ describe('DelayedShow', () => {
     ));
 
     setWhen(false);
-    vi.advanceTimersByTime(50);
+    flush();
+    advance(50);
     setWhen(true);
-    vi.advanceTimersByTime(100);
+    flush();
+    advance(100);
 
     expect(document.querySelector('span')!.textContent).toBe('content');
   });
@@ -104,11 +115,12 @@ describe('DelayedShow', () => {
     ));
 
     setWhen(false);
-    vi.advanceTimersByTime(199);
+    flush();
+    advance(199);
 
     expect(document.querySelector('span')!.textContent).toBe('content');
 
-    vi.advanceTimersByTime(1);
+    advance(1);
 
     expect(document.querySelector('span')!.textContent).toBe('fallback');
   });

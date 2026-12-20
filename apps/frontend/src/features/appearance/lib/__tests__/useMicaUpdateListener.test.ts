@@ -1,4 +1,4 @@
-import { createRoot } from 'solid-js';
+import { createRoot, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -39,6 +39,8 @@ const run = () => {
     dispose = d;
     useMicaUpdateListener();
   });
+  // Effects run on flush, not inside createRoot.
+  flush();
   vi.advanceTimersByTime(100);
 };
 

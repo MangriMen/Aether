@@ -1,4 +1,5 @@
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
@@ -52,6 +53,7 @@ describe('MemoryInput', () => {
     input.value = '999999';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new FocusEvent('blur'));
+    flush();
 
     expect(onChange).toHaveBeenCalledWith([999999]);
     expect(input.value).toBe('2048');

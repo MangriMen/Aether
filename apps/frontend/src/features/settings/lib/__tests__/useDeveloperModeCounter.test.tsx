@@ -1,4 +1,5 @@
-import { createRoot, type Accessor } from 'solid-js';
+import { render } from '@solidjs/web';
+import { flush, type Accessor } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { useDeveloperMode } from '../../model/developerMode';
@@ -13,24 +14,27 @@ type Mounted = {
 };
 
 const mount = (): Mounted => {
-  let mounted: Mounted | undefined;
+  let mounted: Omit<Mounted, 'dispose'> | undefined;
 
-  createRoot((dispose) => {
-    const Probe = () => {
-      const [isDeveloperMode] = useDeveloperMode();
-      const [count, increase] = useDeveloperModeCounter();
-      mounted = { dispose, isDeveloperMode, count, increase };
-      return null;
-    };
+  const Probe = () => {
+    const [isDeveloperMode] = useDeveloperMode();
+    const [count, increase] = useDeveloperModeCounter();
+    mounted = { isDeveloperMode, count, increase };
+    return null;
+  };
 
-    return (
+  // Rendered for real: the provider creates its children only when mounted
+  const dispose = render(
+    () => (
       <DeveloperModeProvider>
         <Probe />
       </DeveloperModeProvider>
-    );
-  });
+    ),
+    document.createElement('div'),
+  );
+  flush();
 
-  return mounted!;
+  return { ...mounted!, dispose };
 };
 
 describe('useDeveloperModeCounter', () => {
@@ -43,12 +47,14 @@ describe('useDeveloperModeCounter', () => {
 
     for (let i = 0; i < 4; i++) {
       increase();
+      flush();
     }
 
     expect(count()).toBe(4);
     expect(isDeveloperMode()).toBe(false);
 
     increase();
+    flush();
     expect(isDeveloperMode()).toBe(true);
     expect(count()).toBe(0);
 
@@ -61,6 +67,7 @@ describe('useDeveloperModeCounter', () => {
 
     for (let i = 0; i < 5; i++) {
       first.increase();
+      flush();
     }
 
     expect(first.isDeveloperMode()).toBe(true);

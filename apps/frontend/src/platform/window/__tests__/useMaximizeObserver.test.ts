@@ -1,6 +1,6 @@
 import type { Accessor } from 'solid-js';
 
-import { createRoot } from 'solid-js';
+import { createRoot, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -26,14 +26,19 @@ import { useMaximizeObserver } from '../useMaximizeObserver';
 
 const THROTTLE_MS = 400;
 
-const mount = () =>
-  createRoot((dispose) => {
+const mount = () => {
+  const result = createRoot((dispose) => {
     const isMaximized = useMaximizeObserver(THROTTLE_MS);
     return { dispose, isMaximized } as {
       dispose: () => void;
       isMaximized: Accessor<boolean>;
     };
   });
+  // The listener starts on flush, not inside the root.
+  flush();
+
+  return result;
+};
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -1,3 +1,4 @@
+import { flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -188,9 +189,11 @@ describe('createRunningInstancesStore', () => {
     const store = createRunningInstancesStore();
 
     store.applyLoadingChange('a', true);
+    flush();
     expect(store.state.instances['a']?.isLoading).toBe(true);
 
     store.applyLoadingChange('a', false);
+    flush();
     expect(store.state.instances['a']).toBeUndefined();
   });
 
@@ -198,9 +201,11 @@ describe('createRunningInstancesStore', () => {
     const store = createRunningInstancesStore();
 
     store.applyProcessUpdate(launched);
+    flush();
     expect(store.state.instances['a']?.isRunning).toBe(true);
 
     store.applyProcessUpdate(finished);
+    flush();
     expect(store.state.instances['a']).toBeUndefined();
   });
 
@@ -211,6 +216,7 @@ describe('createRunningInstancesStore', () => {
     store.applyLoadingChange('a', true);
     store.applyProcessUpdate(finished);
     store.applyLoadingChange('a', false);
+    flush();
 
     expect(store.state.instances['a']).toBeUndefined();
   });
@@ -220,7 +226,9 @@ describe('createRunningInstancesStore', () => {
 
     store.applyProcessUpdate(launched);
     store.applyProcessUpdate(finished);
+    flush();
     store.applyProcessUpdate({ ...launched, processId: 'p2' });
+    flush();
 
     expect(store.state.instances['a']).toEqual({
       processId: 'p2',

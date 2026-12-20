@@ -1,6 +1,8 @@
 /* eslint-disable solid/reactivity -- reads happen outside a tracked scope on purpose */
-import { createMemo, createRoot, createSignal } from 'solid-js';
-import { describe, expect, it } from 'vitest';
+import type { Virtualizer } from '@tanstack/virtual-core';
+
+import { createMemo, createRoot, createSignal, flush } from 'solid-js';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { createVirtualizer } from '../createVirtualizer';
 
@@ -27,74 +29,84 @@ const observers = {
   },
 };
 
-const inRoot = (test: () => void) =>
-  createRoot((dispose) => {
-    try {
-      test();
-    } finally {
-      dispose();
-    }
-  });
+let dispose: (() => void) | undefined;
 
-const make = (count: () => number) => {
+afterEach(() => {
+  dispose?.();
+  dispose = undefined;
+});
+
+// Solid 2 forbids writes inside the root body (an owned scope), and the
+// virtualizer mounts in `onSettled`, so build under a root, then flush.
+const make = <T>(
+  count: () => number,
+  read: (v: Virtualizer<HTMLDivElement, Element>) => T,
+): T => {
   const scroll = document.createElement('div');
-
-  return createVirtualizer({
-    get count() {
-      return count();
-    },
-    overscan: 0,
-    getScrollElement: () => scroll,
-    estimateSize: () => ROW,
-    ...observers,
+  const result = createRoot((d) => {
+    dispose = d;
+    const virtualizer = createVirtualizer({
+      get count() {
+        return count();
+      },
+      overscan: 0,
+      getScrollElement: () => scroll,
+      estimateSize: () => ROW,
+      ...observers,
+    });
+    return read(virtualizer);
   });
+  flush();
+  return result;
 };
 
 describe('createVirtualizer', () => {
   it('lists the rows in view and the total size of all of them', () => {
-    inRoot(() => {
-      const virtualizer = make(() => 50);
+    const virtualizer = make(
+      () => 50,
+      (v) => v,
+    );
 
-      expect(virtualizer.getTotalSize()).toBe(50 * ROW);
-      expect(virtualizer.getVirtualItems().map((item) => item.index)).toEqual([
-        0, 1, 2, 3, 4,
-      ]);
-    });
+    expect(virtualizer.getTotalSize()).toBe(50 * ROW);
+    expect(virtualizer.getVirtualItems().map((item) => item.index)).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
   });
 
   it('follows a reactive count', () => {
-    inRoot(() => {
-      const [count, setCount] = createSignal(2);
-      const virtualizer = make(count);
-      const total = createMemo(() => virtualizer.getTotalSize());
-      const indexes = createMemo(() =>
+    const [count, setCount] = createSignal(2);
+    const { total, indexes } = make(count, (virtualizer) => ({
+      total: createMemo(() => virtualizer.getTotalSize()),
+      indexes: createMemo(() =>
         virtualizer.getVirtualItems().map((item) => item.index),
-      );
+      ),
+    }));
 
-      expect(total()).toBe(2 * ROW);
-      expect(indexes()).toEqual([0, 1]);
+    expect(total()).toBe(2 * ROW);
+    expect(indexes()).toEqual([0, 1]);
 
-      setCount(40);
+    setCount(40);
+    flush();
 
-      expect(total()).toBe(40 * ROW);
-      expect(indexes()).toHaveLength(VIEWPORT / ROW);
+    expect(total()).toBe(40 * ROW);
+    expect(indexes()).toHaveLength(VIEWPORT / ROW);
 
-      setCount(0);
+    setCount(0);
+    flush();
 
-      expect(total()).toBe(0);
-      expect(indexes()).toEqual([]);
-    });
+    expect(total()).toBe(0);
+    expect(indexes()).toEqual([]);
   });
 
   it('keeps a row that stays in view as the same object', () => {
-    inRoot(() => {
-      const [count, setCount] = createSignal(10);
-      const virtualizer = make(count);
-      const first = virtualizer.getVirtualItems()[0];
+    const [count, setCount] = createSignal(10);
+    const virtualizer = make(count, (v) => v);
+    const first = virtualizer.getVirtualItems()[0];
 
-      setCount(20);
+    setCount(20);
+    flush();
 
-      expect(virtualizer.getVirtualItems()[0]).toBe(first);
-    });
+    expect(first).toBeDefined();
+    expect(virtualizer.getVirtualItems()[0]).toBe(first);
   });
 });

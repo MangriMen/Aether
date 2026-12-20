@@ -1,4 +1,5 @@
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BrokenInstance } from '@/features/instance';
@@ -52,7 +53,13 @@ const buttonByText = (text: string) =>
 const card = (container: HTMLElement) =>
   container.querySelector<HTMLButtonElement>('button');
 
-const openDetails = (container: HTMLElement) => card(container)?.click();
+// Dialogs open and portal their content on flush, so every click is followed by one.
+const click = (element: HTMLElement | null | undefined) => {
+  element?.click();
+  flush();
+};
+
+const openDetails = (container: HTMLElement) => click(card(container));
 
 const openMenu = (container: HTMLElement) =>
   card(container)?.dispatchEvent(
@@ -108,7 +115,7 @@ describe('BrokenInstanceCard', () => {
     const container = mount(make());
     openDetails(container);
 
-    buttonByText('Open folder')?.click();
+    click(buttonByText('Open folder'));
 
     expect(mocks.revealInExplorer).toHaveBeenCalledWith({
       path: '/instances/old',
@@ -130,7 +137,7 @@ describe('BrokenInstanceCard', () => {
     const container = mount(make());
     openDetails(container);
 
-    buttonByText('Remove')?.click();
+    click(buttonByText('Remove'));
 
     expect(mocks.removeBroken).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain(
@@ -144,7 +151,7 @@ describe('BrokenInstanceCard', () => {
     );
     openDetails(container);
 
-    buttonByText('Remove')?.click();
+    click(buttonByText('Remove'));
 
     expect(document.body.textContent).toContain('no files are touched');
   });
@@ -152,12 +159,12 @@ describe('BrokenInstanceCard', () => {
   it('should_delete_by_the_id_when_the_deletion_is_confirmed', async () => {
     const container = mount(make());
     openDetails(container);
-    buttonByText('Remove')?.click();
+    click(buttonByText('Remove'));
 
     const confirm = [...document.querySelectorAll('button')]
       .filter((b) => b.textContent.includes('Remove'))
       .at(-1);
-    confirm?.click();
+    click(confirm);
     await Promise.resolve();
 
     expect(mocks.removeBroken).toHaveBeenCalledWith('old');
@@ -166,9 +173,9 @@ describe('BrokenInstanceCard', () => {
   it('should_return_the_focus_to_the_card_when_the_confirmation_is_cancelled', async () => {
     const container = mount(make());
     openDetails(container);
-    buttonByText('Remove')?.click();
+    click(buttonByText('Remove'));
 
-    buttonByText('Cancel')?.click();
+    click(buttonByText('Cancel'));
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(document.activeElement).toBe(card(container));

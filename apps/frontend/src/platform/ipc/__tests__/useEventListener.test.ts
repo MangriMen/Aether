@@ -1,6 +1,6 @@
 import type { Event, EventCallback, UnlistenFn } from '@tauri-apps/api/event';
 
-import { createRoot } from 'solid-js';
+import { createRoot, flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useEventListener, useReadyEventListener } from '../useEventListener';
@@ -35,6 +35,7 @@ describe('useEventListener', () => {
       useEventListener(event, () => {});
       return dispose;
     });
+    flush();
 
     expect(event.listen).toHaveBeenCalledOnce();
     resolve();
@@ -50,6 +51,8 @@ describe('useEventListener', () => {
       useEventListener(event, () => {});
       return dispose;
     });
+    // The listener starts on flush; a dispose before that never listens at all.
+    flush();
 
     dispose();
     expect(unlisten).not.toHaveBeenCalled();
@@ -67,6 +70,7 @@ describe('useEventListener', () => {
     createRoot(() => {
       useEventListener(event, () => {});
     });
+    flush();
     await new Promise((r) => setTimeout(r, 0));
     process.off('unhandledRejection', unhandled);
 
@@ -79,6 +83,7 @@ describe('useEventListener', () => {
     createRoot(() => {
       useEventListener(event, (e) => heard.push(e.payload.seq));
     });
+    flush();
 
     // Numbers may skip: other events of the backend have their own.
     for (const seq of [1, 2, 5, 3, 5, 6, 2]) {
@@ -94,6 +99,7 @@ describe('useEventListener', () => {
     createRoot(() => {
       useEventListener(first.event, (e) => heardFirst.push(e.payload.seq));
     });
+    flush();
     first.send(7);
 
     // A listener that comes later hears what follows, not what it missed.
@@ -102,6 +108,7 @@ describe('useEventListener', () => {
     createRoot(() => {
       useEventListener(second.event, (e) => heardSecond.push(e.payload.seq));
     });
+    flush();
     second.send(3);
     second.send(8);
 
@@ -119,6 +126,7 @@ describe('useEventListener readiness', () => {
     createRoot(() => {
       ready = useReadyEventListener(event, () => {});
     });
+    flush();
     void ready?.then(() => {
       settled = true;
     });
@@ -139,6 +147,7 @@ describe('useEventListener readiness', () => {
       ready = useReadyEventListener(event, () => {});
       return dispose;
     });
+    flush();
 
     dispose();
     resolve();
@@ -154,6 +163,7 @@ describe('useEventListener readiness', () => {
     createRoot(() => {
       ready = useReadyEventListener(event, () => {});
     });
+    flush();
 
     await expect(ready).resolves.toBe(false);
   });

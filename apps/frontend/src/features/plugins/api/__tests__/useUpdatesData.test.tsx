@@ -76,6 +76,7 @@ describe('useUpdatesData', () => {
     const updates = useMountedUpdatesData(queryClient, () => 'packwiz');
 
     queryClient.setQueryData(pluginKeys.updates('packwiz'), info('v2.0.0'));
+    flush();
 
     expect(updates()?.latestTag).toBe('v2.0.0');
   });
@@ -117,6 +118,7 @@ describe('useUpdatesData', () => {
     expect(updates()?.latestTag).toBe('v5.0.0');
 
     queryClient.setQueryData(pluginKeys.updates('other'), info('v6.0.0'));
+    flush();
 
     expect(updates()?.latestTag).toBe('v6.0.0');
   });

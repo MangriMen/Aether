@@ -1,4 +1,5 @@
 import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentFile } from '@/features/content';
@@ -65,10 +66,13 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const clickRemoveIcon = () =>
+const clickRemoveIcon = () => {
   document
     .querySelector<HTMLButtonElement>('button[class*="destructive"]')!
     .click();
+  // The dialog opens and portals its content on flush.
+  flush();
+};
 
 describe('ContentActions remove', () => {
   it('asks before removing and does not call the mutation yet', () => {

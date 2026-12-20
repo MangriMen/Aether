@@ -1,6 +1,6 @@
 import { render } from '@solidjs/web';
-import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createSignal, flush } from 'solid-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Dialog, DialogContent } from '../Dialog';
 
@@ -24,6 +24,7 @@ const mount = () => {
     ),
     document.body,
   );
+  flush();
 };
 
 const edges = () =>
@@ -39,6 +40,7 @@ const drag = (edge: HTMLElement, from: number, to: number) => {
   edge.dispatchEvent(new MouseEvent('pointerdown', { ...init, clientX: from }));
   edge.dispatchEvent(new MouseEvent('pointermove', { ...init, clientX: to }));
   edge.dispatchEvent(new MouseEvent('pointerup', { ...init, clientX: to }));
+  flush();
 };
 
 beforeEach(() => {
@@ -86,6 +88,7 @@ describe('resizable DialogContent', () => {
     expect(localStorage.getItem(KEY)).toBe('600');
 
     right.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    flush();
     expect(content().style.width).toBe('500px');
     expect(localStorage.getItem(KEY)).toBe('500');
   });
@@ -133,14 +136,13 @@ describe('DialogContent focus', () => {
   it('should_return_focus_to_the_opener_when_the_dialog_is_closed', async () => {
     const { opener, setOpen } = mountControlled();
 
+    // Focus moves after the open and close settle, later under load than any fixed wait.
     setOpen(true);
-    await tick();
-    expect(document.activeElement).not.toBe(opener);
+    await vi.waitFor(() => expect(document.activeElement).not.toBe(opener));
 
     setOpen(false);
-    await tick();
 
-    expect(document.activeElement).toBe(opener);
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
   it('should_leave_focus_alone_when_the_caller_prevents_close_autofocus', async () => {

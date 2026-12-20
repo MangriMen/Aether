@@ -1,5 +1,5 @@
 import { createForm, getInput, isDirty, setInput } from '@formisch/solid/v2';
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 
 import type { JavaAndMemorySettingsSchemaInput } from '../../model/javaAndMemorySettingsSchema';
@@ -17,8 +17,8 @@ const saved: Partial<JavaAndMemorySettingsSchemaInput> = {
 };
 
 // Effects start after the root callback returns, so the scenario runs outside of it.
-const mount = () =>
-  createRoot((dispose) => {
+const mount = () => {
+  const mounted = createRoot((dispose) => {
     const form = createForm({ schema: JavaAndMemorySettingsSchema });
     const [values, setValues] = createSignal(saved);
 
@@ -27,12 +27,18 @@ const mount = () =>
     return { form, setValues, revert, dispose };
   });
 
+  flush();
+
+  return mounted;
+};
+
 describe('useResetJavaAndMemorySettingsForm', () => {
   it('should_keep_typed_launch_args_when_the_memory_is_saved', () => {
     const { form, setValues, dispose } = mount();
 
     setInput(form, { path: ['launchArgs'], input: '-Xss2M -Dtyping' });
     setValues({ ...saved, memory: { maximum: 4096 } });
+    flush();
 
     expect(getInput(form, { path: ['launchArgs'] })).toBe('-Xss2M -Dtyping');
     expect(getInput(form, { path: ['memory', 'maximum'] })).toBe(4096);
@@ -45,6 +51,7 @@ describe('useResetJavaAndMemorySettingsForm', () => {
 
     setInput(form, { path: ['launchArgs'], input: '-Xss2M' });
     setValues({ ...saved, launchArgs: '-Xss4M' });
+    flush();
 
     expect(getInput(form, { path: ['launchArgs'] })).toBe('-Xss4M');
     expect(isDirty(form, { path: ['launchArgs'] })).toBe(false);
@@ -59,6 +66,7 @@ describe('useResetJavaAndMemorySettingsForm', () => {
     setInput(form, { path: ['envVars'], input: 'B=typing' });
     // The refresh after the failed save brings the same stored values.
     setValues({ ...saved });
+    flush();
 
     revert({ launchArgs: '-Xss2M' });
 
