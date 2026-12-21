@@ -13,6 +13,7 @@ import type { TabsProps } from '@/shared/ui-kit';
 
 import { usePluginReadme } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -39,7 +40,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
     PLUGIN_DETAILS_TABS.filter((tab) => {
       switch (tab.value) {
         case PluginDetailsTabs.Description:
-          return Boolean(readme.data);
+          return Boolean(loadedData(readme));
         case PluginDetailsTabs.Capabilities:
           return Boolean(props.plugin.capabilities);
         default:
@@ -66,7 +67,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
   );
 
   createEffect(
-    () => ({ data: readme.data, chosen: hasChosenTab() }),
+    () => ({ data: loadedData(readme), chosen: hasChosenTab() }),
     ({ data, chosen }) => {
       if (data && !chosen) {
         setSelectedTab(PluginDetailsTabs.Description);

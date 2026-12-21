@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js';
+import { createSignal, onFlush } from 'solid-js';
 
 import { isLauncherError } from '@/features/errors';
 
@@ -23,7 +23,9 @@ export const useJavaVersionTesting = () => {
       return;
     }
 
-    setTestingStatus('testing');
+    // `mutate` holds writes queued before it: without onFlush the status reads 'testing' only
+    // once the test ends, so the loader never shows and the button is not disabled.
+    onFlush(() => setTestingStatus('testing'));
 
     try {
       const java = await testJava.mutate(path);

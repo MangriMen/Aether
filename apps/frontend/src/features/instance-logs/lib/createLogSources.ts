@@ -5,6 +5,7 @@ import type { Option } from '@/shared/ui-kit';
 import { useRunningInstancesContext } from '@/features/instance';
 import { dayjs } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 
 import { useGameLogSources } from '../api/gameLogApi';
 import { LIVE_SOURCE as LIVE } from '../model/constants';
@@ -14,6 +15,7 @@ export const createLogSources = (instanceId: () => string) => {
   const [{ t }] = useTranslation();
 
   const sources = useGameLogSources(instanceId);
+  const sourcesData = () => loadedData(sources);
   const [running] = useRunningInstancesContext();
   const isRunning = () => running.instances[instanceId()]?.isRunning ?? false;
   // The launcher restarted while the game ran: its console log stops where the old launcher
@@ -33,7 +35,7 @@ export const createLogSources = (instanceId: () => string) => {
   const [chosen, setChosen] = createSignal<string>();
 
   const adoptedGameLog = createMemo(() =>
-    sources.data?.find(
+    sourcesData()?.find(
       (source) => source.kind === 'game' && source.name === 'latest.log',
     ),
   );
@@ -54,7 +56,7 @@ export const createLogSources = (instanceId: () => string) => {
   const selected = () => chosen() ?? adoptedDefault() ?? LIVE;
 
   const newestConsole = createMemo(() =>
-    sources.data?.find((source) => source.kind === 'console'),
+    sourcesData()?.find((source) => source.kind === 'console'),
   );
 
   const liveName = () => {
@@ -68,7 +70,7 @@ export const createLogSources = (instanceId: () => string) => {
   const options = createMemo((): Option<string>[] => {
     const live = newestConsole();
 
-    return (sources.data ?? []).map((source) => {
+    return (sourcesData() ?? []).map((source) => {
       if (source === live) {
         return {
           value: LIVE,
@@ -103,7 +105,7 @@ export const createLogSources = (instanceId: () => string) => {
   });
 
   const currentSource = createMemo(() =>
-    sources.data?.find((source) => source.id === sourceId()),
+    sourcesData()?.find((source) => source.id === sourceId()),
   );
 
   return {

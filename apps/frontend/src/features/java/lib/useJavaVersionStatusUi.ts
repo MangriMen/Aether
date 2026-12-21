@@ -1,4 +1,10 @@
-import { createEffect, createSignal, onCleanup, type Accessor } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  onCleanup,
+  onFlush,
+  type Accessor,
+} from 'solid-js';
 
 import type { JavaTestStatus } from '../model/javaVersion';
 
@@ -38,7 +44,9 @@ export const useJavaVersionStatusUi = (props: JavaVersionStatusUiProps) => {
 
     clearTimeout(spinTimer);
     clearTimeout(collDownTimer);
-    setIsSuccessSpinning(false);
+    // The test is a mutation, which holds writes queued before it: without onFlush a spin left
+    // from the last test would go on until this one ends.
+    onFlush(() => setIsSuccessSpinning(false));
 
     await props.onTest();
 

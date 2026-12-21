@@ -3,6 +3,7 @@ import type { Component } from 'solid-js';
 import { omit } from 'solid-js';
 
 import { AccountsMenu, useAccounts } from '@/features/account';
+import { loadedData } from '@/shared/query';
 import { Separator } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -46,7 +47,7 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
       </div>
       <div class='gap-2 flex flex-col items-center'>
         <AccountSelectButton
-          accounts={accounts.data ?? []}
+          accounts={loadedData(accounts) ?? []}
           accountsMenu={AccountsMenu}
           createOfflineAccountDialog={props.createOfflineAccountDialog}
         />

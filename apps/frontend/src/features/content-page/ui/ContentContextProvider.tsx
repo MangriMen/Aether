@@ -153,7 +153,9 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     const finalInstanceId = instanceId ?? props.instanceId;
 
     const instance = finalInstanceId
-      ? instances.data?.find((instance) => instance.id === finalInstanceId)
+      ? loadedData(instances)?.find(
+          (instance) => instance.id === finalInstanceId,
+        )
       : undefined;
 
     const providerId = store.providerId;

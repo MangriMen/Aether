@@ -2,6 +2,8 @@ import { createMemo } from 'solid-js';
 
 import type { HooksSettingsSchemaOutput } from '@/features/instance-settings';
 
+import { loadedData } from '@/shared/query';
+
 import {
   useDefaultInstanceSettings,
   useEditDefaultInstanceSettings,
@@ -17,7 +19,7 @@ export const useDefaultHooksSettingsHandler = () => {
   const editSettings = useEditDefaultInstanceSettings();
 
   const initialValues = createMemo(() =>
-    defaultInstanceSettingsToHooksSettingsValues(settings.data),
+    defaultInstanceSettingsToHooksSettingsValues(loadedData(settings)),
   );
 
   // The form handles a failed save: it logs it and puts the stored values back.

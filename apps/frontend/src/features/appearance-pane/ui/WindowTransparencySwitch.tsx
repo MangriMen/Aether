@@ -5,6 +5,7 @@ import type { KobalteDomProps } from '@/shared/ui-kit';
 import { useAppSettings, useEditAppSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
+import { loadedData } from '@/shared/query';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
 import {
   CombinedDialog,
@@ -28,7 +29,7 @@ export const WindowTransparencySwitch = (
   const recreateWindow = useRecreateWindow();
 
   const handleSetTransparency = async (enabled: boolean) => {
-    const isActualTransparent = appSettings.data?.isActualTransparent;
+    const isActualTransparent = loadedData(appSettings)?.isActualTransparent;
 
     try {
       await updateSettings.mutate({
@@ -58,7 +59,7 @@ export const WindowTransparencySwitch = (
   return (
     <>
       <Switch
-        checked={appSettings.data?.transparent ?? false}
+        checked={loadedData(appSettings)?.transparent ?? false}
         onChange={handleSetTransparency}
         {...props}
       >

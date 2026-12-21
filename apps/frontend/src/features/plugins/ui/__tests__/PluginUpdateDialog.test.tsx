@@ -32,6 +32,10 @@ vi.mock('../../api/pluginQueries', () => ({
       get data() {
         return state.preview.data;
       },
+      get isSuccess() {
+        return state.preview.data !== undefined;
+      },
+      isRefetchError: false,
       get isFetching() {
         return state.preview.isFetching;
       },

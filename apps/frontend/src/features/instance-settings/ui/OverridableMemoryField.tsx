@@ -5,6 +5,7 @@ import { createMemo, Show, omit } from 'solid-js';
 
 import { useMaxRam } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { cn } from '@/shared/utils';
 
 import { bytesToMegabytes, MIN_JRE_MEMORY } from '../model/memory';
@@ -49,9 +50,8 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
   // Without RAM data (loading or failed) the value is not limited from above:
   // a guessed cap would silently lower a saved allocation.
   const ramMemory = createMemo(() => {
-    const total = maxRam.data
-      ? Number.parseInt(maxRam.data.totalMemory)
-      : Number.NaN;
+    const ram = loadedData(maxRam);
+    const total = ram ? Number.parseInt(ram.totalMemory) : Number.NaN;
 
     return Number.isFinite(total) && total > 0
       ? Math.floor(bytesToMegabytes(total))

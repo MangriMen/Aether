@@ -4,6 +4,7 @@ import IconMdiAlertOutline from '~icons/mdi/alert-outline';
 import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { CombinedTooltip } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -25,11 +26,13 @@ export const PluginApiCompatibilityBadge: Component<
   const launcherApiVersion = useApiVersion();
 
   const isApiCompatible = createMemo(() => {
-    if (!launcherApiVersion.data) {
+    const launcherVersion = loadedData(launcherApiVersion);
+
+    if (!launcherVersion) {
       return true;
     }
 
-    return checkIsApiCompatible(launcherApiVersion.data, props.apiVersion);
+    return checkIsApiCompatible(launcherVersion, props.apiVersion);
   });
 
   return (

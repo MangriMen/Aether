@@ -65,7 +65,9 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
       return;
     }
 
-    setIsSubmitting(true);
+    // The access check runs a mutation in this same tick, and a mutation holds writes queued
+    // before it: without onFlush the guard above would not see a second click while it runs.
+    onFlush(() => setIsSubmitting(true));
 
     try {
       await submit(values);

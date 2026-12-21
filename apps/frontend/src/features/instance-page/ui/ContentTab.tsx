@@ -10,6 +10,7 @@ import {
 } from '@/features/content';
 import { type Instance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { DelayedShow } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -34,9 +35,11 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
   );
 
   const instanceContent = useInstanceContents(() => props.instance.id);
-  const instanceContentArray = createMemo(() =>
-    instanceContent.data ? Object.values(instanceContent.data) : undefined,
-  );
+  const instanceContentArray = createMemo(() => {
+    const content = loadedData(instanceContent);
+
+    return content ? Object.values(content) : undefined;
+  });
 
   const [search, setSearch] = createSignal<string | undefined>();
 

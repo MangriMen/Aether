@@ -70,7 +70,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
   const [searchQuery, setSearchQuery] = createSignal('');
 
   const filteredInstances = createMemo(() =>
-    instances.data?.filter((instance) =>
+    loadedData(instances)?.filter((instance) =>
       instance.name.toLowerCase().includes(searchQuery().toLowerCase()),
     ),
   );
@@ -108,7 +108,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                   <SkeletonList itemsCount={3} height={60} radius={6} />
                 </Show>
               </Match>
-              <Match when={instances.isError && !instances.data}>
+              <Match when={instances.isError && !loadedData(instances)}>
                 <LoadError
                   variant='inline'
                   message={t('common.loadFailed')}

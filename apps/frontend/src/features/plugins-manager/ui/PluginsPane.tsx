@@ -11,6 +11,7 @@ import type { SettingsPaneProps } from '@/shared/settings-layout';
 
 import { usePluginProviders, usePlugins } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { SettingsPane } from '@/shared/settings-layout';
 import { LoadError } from '@/shared/ui-kit';
 
@@ -48,11 +49,13 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
     createSignal<PluginSourceType | null>(null);
 
   const providers = usePluginProviders();
+  const providersData = () => loadedData(providers);
+  const pluginsData = () => loadedData(plugins);
 
   // The pick only counts while the backend still offers it; else the first provider is shown.
   const addProvider = createMemo(() =>
     resolvePluginProvider(
-      providers.data?.map((provider) => provider.sourceType) ?? [],
+      providersData()?.map((provider) => provider.sourceType) ?? [],
       pluginAddProvider(),
     ),
   );
@@ -61,7 +64,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
     pluginsPaneState({
       isError: providers.isError,
       isLoading: providers.isLoading,
-      count: providers.data?.length,
+      count: providersData()?.length,
     }),
   );
 
@@ -69,7 +72,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
     pluginsPaneState({
       isError: plugins.isError,
       isLoading: plugins.isLoading,
-      count: plugins.data?.length,
+      count: pluginsData()?.length,
     }),
   );
 
@@ -80,7 +83,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
           when={tab() === 'view'}
           fallback={
             <PluginsPaneAddTitle
-              providers={providers.data ?? []}
+              providers={providersData() ?? []}
               provider={addProvider()}
               onProviderChange={setPluginAddProvider}
               onBackClick={handleBack}
@@ -129,7 +132,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
           fallback={
             <PluginsView
               class='size-full'
-              plugins={plugins.data}
+              plugins={pluginsData()}
               isLoading={plugins.isLoading}
               pluginDetails={PluginDetails}
             />

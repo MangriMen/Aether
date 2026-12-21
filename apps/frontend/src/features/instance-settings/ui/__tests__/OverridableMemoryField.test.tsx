@@ -69,6 +69,7 @@ describe('OverridableMemoryField', () => {
   it('should cap the value at the total RAM when it is known', () => {
     mocks.maxRam = {
       data: { totalMemory: String(8192 * 1024 * 1024) },
+      isSuccess: true,
       isError: false,
       isLoading: false,
     };

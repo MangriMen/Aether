@@ -5,6 +5,7 @@ import type { SettingsPaneProps } from '@/shared/settings-layout';
 import { useContentProviders } from '@/features/content';
 import { useSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { SettingsPane } from '@/shared/settings-layout';
 
 import { groupProvidersByPlatform } from '../model/groupProvidersByPlatform';
@@ -25,8 +26,8 @@ export const ContentProvidersPane: Component<ContentProvidersPaneProps> = (
   // choice is stored for it, which has to stay visible to be changed.
   const contested = createMemo(() =>
     platformsToChooseFor(
-      groupProvidersByPlatform(providers.data ?? []),
-      settings.data?.platformProviders,
+      groupProvidersByPlatform(loadedData(providers) ?? []),
+      loadedData(settings)?.platformProviders,
     ),
   );
 
@@ -46,7 +47,7 @@ export const ContentProvidersPane: Component<ContentProvidersPaneProps> = (
         <Match when>
           <ContentProvidersView
             groups={contested()}
-            selected={settings.data?.platformProviders}
+            selected={loadedData(settings)?.platformProviders}
           />
         </Match>
       </Switch>
