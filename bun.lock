@@ -29,7 +29,7 @@
         "@solid-primitives/storage": "5.0.2",
         "@solidjs/router": "^2.0.1",
         "@solidjs/web": "2.0.5",
-        "@tanstack/solid-query": "6.0.0-rc.6",
+        "@tanstack/solid-query": "6.0.0-rc.7",
         "@tanstack/table-core": "9.3.1",
         "@tanstack/virtual-core": "3.22.1",
         "@tauri-apps/api": "^2.13.0",
@@ -571,7 +571,7 @@
 
     "@tanstack/query-core": ["@tanstack/query-core@5.107.1", "", {}, "sha512-PSyAik11oQBEVOiVy5hjZWHmoUqOXqK1WYy4v55mcxozEfKaQgpUMsgnXhWjuESzSht8JfzqMS1m6M/9CpNgvg=="],
 
-    "@tanstack/solid-query": ["@tanstack/solid-query@6.0.0-rc.6", "", { "dependencies": { "@tanstack/query-core": "5.107.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-fz0LCD4douutprI6ASNR6BftNw1+yrrISSC4teDUpS7ZmsPi3BJ9sDJSNrikljPrikH0fvAUcxUWEKGM5925bA=="],
+    "@tanstack/solid-query": ["@tanstack/solid-query@6.0.0-rc.7", "", { "dependencies": { "@tanstack/query-core": "5.107.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-vHYXoqSeys8V8l7JVqBV/BynMBJ8+Hwd+2s3in0QPYYsW3wlJ7jPiZLllkexuXBaPLPZ3oKgkeMdwcZ74StPUw=="],
 
     "@tanstack/store": ["@tanstack/store@0.11.3", "", {}, "sha512-/Mt3h2Qe67HmRMc5SJ+8jM2Fp7O4fBbwOlS0ujUvx34KgAvkvdLSHrJatv0PJG5fbvlDsACTawMMY4ptCpVI8w=="],
 

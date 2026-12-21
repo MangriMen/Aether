@@ -1,9 +1,9 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { Match, Switch, type Component, omit } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
-import { DataTable, LoadError } from '@/shared/ui-kit';
+import { DataTable, QueryBoundary } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { useJavaList } from '../api/javaQueries';
@@ -26,23 +26,15 @@ export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
 
   return (
     <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
-      <Switch
-        fallback={
-          <DataTable
-            table={table}
-            isLoading={javaVersions.isLoading && !javaVersions.isError}
-          />
-        }
+      <QueryBoundary
+        query={javaVersions}
+        fallback={<DataTable table={table} isLoading />}
+        errorVariant='inline'
+        errorMessage={t('java.loadFailed')}
+        retryLabel={t('common.retry')}
       >
-        <Match when={javaVersions.isError && !javaVersions.data}>
-          <LoadError
-            variant='inline'
-            message={t('java.loadFailed')}
-            retryLabel={t('common.retry')}
-            onRetry={() => void javaVersions.refetch()}
-          />
-        </Match>
-      </Switch>
+        <DataTable table={table} />
+      </QueryBoundary>
     </div>
   );
 };

@@ -91,7 +91,7 @@ export default [
                 'QueriesObserver',
               ],
               message:
-                'Use useQuery/useQueries from @/shared/query: their reads never wait, throw or hold an update.',
+                'Use useQuery/useQueries from @/shared/query: their reads never wait, throw or hold an update. Under a <Loading>/<Errored> boundary, use useSuspendingQuery from @/shared/query.',
             },
           ],
         },

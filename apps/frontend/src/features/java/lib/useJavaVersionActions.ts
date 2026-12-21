@@ -53,8 +53,11 @@ export const useJavaVersionActions = (
       return;
     }
 
-    const selectedVersionPath = () =>
-      javaVersions().find((java) => java.majorVersion === majorVersion)?.path;
+    // The path as of the click: a live read would hold the dialog back while the list refetches.
+    const path = javaVersions().find(
+      (java) => java.majorVersion === majorVersion,
+    )?.path;
+    const selectedVersionPath = () => path;
 
     let versions: Awaited<ReturnType<typeof discoverJava.mutate>>;
 

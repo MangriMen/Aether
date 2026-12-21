@@ -12,6 +12,7 @@ import { createEffect, createSignal, flush, Loading } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deferred, type Deferred } from '../../../test/deferred';
+import { waitForText } from '../../../test/waitUntil';
 import { useQueries, useQuery, type QueryResult } from '../useQuery';
 
 /** One answer per key, settled by the test. */
@@ -83,13 +84,6 @@ const Status = (props: { query: QueryResult<unknown> }) => (
     {String(props.query.isPlaceholderData)}
   </p>
 );
-
-/** Waits for the text, flushing the pending updates on each try. */
-const waitForText = (container: HTMLElement, text: string) =>
-  vi.waitFor(() => {
-    flush();
-    expect(container.textContent).toContain(text);
-  });
 
 /** A query keyed by a signal, the key drawn next to the query to see whether its write is held. */
 const mountKeyed = (
