@@ -4,6 +4,7 @@ import { flush, Loading } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { deferred, type Deferred } from '../../../test/deferred';
+import { waitForText } from '../../../test/waitUntil';
 import { useSuspendingQuery } from '../useSuspendingQuery';
 
 const disposers: (() => void)[] = [];
@@ -12,13 +13,6 @@ afterEach(() => {
   disposers.splice(0).forEach((dispose) => dispose());
   document.body.innerHTML = '';
 });
-
-/** Waits for the text, flushing the pending updates on each try. */
-const waitForText = (container: HTMLElement, text: string) =>
-  vi.waitFor(() => {
-    flush();
-    expect(container.textContent).toContain(text);
-  });
 
 describe('useSuspendingQuery', () => {
   it('shows a cache write made while a refetch is in flight', async () => {

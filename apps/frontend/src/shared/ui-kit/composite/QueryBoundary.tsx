@@ -18,7 +18,6 @@ export type QueryBoundaryProps = {
   errorMessage?: string;
   retryLabel?: string;
   errorVariant?: LoadErrorProps['variant'];
-  errorClass?: string;
   /** Rendered once the query has data; they may read it. */
   children: JSX.Element;
 };
@@ -33,7 +32,6 @@ export const QueryBoundary = (props: QueryBoundaryProps) => (
     fallback={(_, reset) => (
       <LoadError
         variant={props.errorVariant}
-        class={props.errorClass}
         message={props.errorMessage}
         retryLabel={props.retryLabel}
         retrying={props.query.isFetching}

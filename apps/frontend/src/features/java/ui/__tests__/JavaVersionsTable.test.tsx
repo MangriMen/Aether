@@ -10,6 +10,7 @@ import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import type { Java } from '../../model/java';
 
 import { deferred, type Deferred } from '../../../../test/deferred';
+import { waitUntil } from '../../../../test/waitUntil';
 
 const list = vi.hoisted(() => vi.fn<() => Promise<Java[]>>());
 
@@ -126,13 +127,6 @@ const fail = async (index: number) => {
   await vi.waitFor(() => expect(answers.length).toBeGreaterThan(index));
   answers[index]!.reject(new Error('list failed'));
 };
-
-/** Waits for the condition, flushing the pending updates on each try. */
-const waitUntil = (check: () => void) =>
-  vi.waitFor(() => {
-    flush();
-    check();
-  });
 
 const showsRows = (container: HTMLElement, expected: string[]) =>
   waitUntil(() => expect(paths(container)).toEqual(expected));
