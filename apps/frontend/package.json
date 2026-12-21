@@ -38,7 +38,7 @@
     "@solid-primitives/storage": "5.0.2",
     "@solidjs/router": "^2.0.1",
     "@solidjs/web": "2.0.5",
-    "@tanstack/solid-query": "6.0.0-rc.6",
+    "@tanstack/solid-query": "6.0.0-rc.7",
     "@tanstack/table-core": "9.3.1",
     "@tanstack/virtual-core": "3.22.1",
     "@tauri-apps/api": "^2.13.0",
