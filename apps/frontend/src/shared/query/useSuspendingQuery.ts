@@ -12,5 +12,11 @@ import { useQuery } from '@tanstack/solid-query';
  * under `<Show when={query.data}>`: components that read props untracked
  * (Kobalte) fail on a pending read instead of waiting. `QueryBoundary` from
  * the ui-kit puts the three together.
+ *
+ * A status always on screen, with no boundary of its own, takes `initialData`
+ * (dated 0, so it is asked at once): then it neither waits nor throws. Its
+ * refetch still holds every write read together with `data`, so read `data`
+ * only inside `latest()`, and an object as a `snapshot` of it: a field of the
+ * live store read in an effect during a refetch throws.
  */
 export const useSuspendingQuery = useQuery;
