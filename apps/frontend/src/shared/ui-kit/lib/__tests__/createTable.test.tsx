@@ -135,4 +135,69 @@ describe('FlexRender', () => {
       'cell:a',
     );
   });
+
+  it('keeps a cell component when what it renders changes', () => {
+    const [open, setOpen] = createSignal(false);
+    let created = 0;
+
+    // Like a menu root: the component runs once and returns what follows its state.
+    const Toggle = () => {
+      created++;
+      const state = createMemo(() => (open() ? 'open' : 'closed'));
+
+      return state as unknown as JSX.Element;
+    };
+
+    const toggleColumns = helper.columns([
+      helper.display({ id: 'toggle', cell: () => <Toggle /> }),
+    ]);
+    const host = document.createElement('div');
+
+    dispose = render(() => {
+      const table = createTable({
+        features: appTableFeatures,
+        columns: toggleColumns,
+        data: rows('a'),
+      });
+
+      return (
+        <FlexRender cell={table.getRowModel().rows[0]!.getAllCells()[0]!} />
+      );
+    }, host);
+
+    expect(host.textContent).toBe('closed');
+
+    setOpen(true);
+    flush();
+
+    expect(host.textContent).toBe('open');
+    expect(created).toBe(1);
+  });
+
+  it('renders a cell again when a value its template reads changes', () => {
+    const [label, setLabel] = createSignal('one');
+    const labelColumns = helper.columns([
+      helper.display({ id: 'label', cell: () => label() }),
+    ]);
+    const host = document.createElement('div');
+
+    dispose = render(() => {
+      const table = createTable({
+        features: appTableFeatures,
+        columns: labelColumns,
+        data: rows('a'),
+      });
+
+      return (
+        <FlexRender cell={table.getRowModel().rows[0]!.getAllCells()[0]!} />
+      );
+    }, host);
+
+    expect(host.textContent).toBe('one');
+
+    setLabel('two');
+    flush();
+
+    expect(host.textContent).toBe('two');
+  });
 });

@@ -7,17 +7,21 @@ import type {
   TableFeatures,
 } from '@tanstack/table-core';
 
-import { Match, Switch } from 'solid-js';
+import { createMemo, Match, Switch } from 'solid-js';
 
 // Port of the Solid 2 adapter in TanStack/table#6648 (ryansolid/table@solid-table-solid-2).
 
 /**
- * Returns `render` as a reactive child. Solid calls it inside the effect that
- * inserts the child, so the reads in a template are tracked without creating
- * another computation per cell.
+ * Renders in a memo of its own, so a template runs again only when what it
+ * reads changes. Called straight from the effect that inserts the child, it
+ * would also track what the effect unwraps from the components it returns
+ * (a menu's open state), and each such change would build them anew.
  */
-const reactiveChild = (render: () => JSX.Element) =>
-  render as unknown as JSX.Element;
+const reactiveChild = (render: () => JSX.Element) => {
+  const rendered = createMemo(render);
+
+  return rendered as unknown as JSX.Element;
+};
 
 const flexRender = <TProps,>(
   Comp: ((props: TProps) => JSX.Element) | JSX.Element | undefined,
@@ -27,7 +31,7 @@ const flexRender = <TProps,>(
     return null;
   }
 
-  // A template is a render function: calling it where it is rendered tracks its reads.
+  // A template is a render function: calling it inside the memo tracks its reads.
   if (typeof Comp === 'function') {
     return (Comp as (props: TProps) => JSX.Element)(props);
   }
