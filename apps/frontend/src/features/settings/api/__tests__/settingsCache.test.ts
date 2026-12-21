@@ -1,6 +1,7 @@
 import { QueryClient } from '@tanstack/solid-query';
 import { describe, expect, it } from 'vitest';
 
+import { deferred } from '../../../../test/deferred';
 import { settingsCache } from '../settingsCache';
 import { settingsKeys } from '../settingsQueryKeys';
 
@@ -15,19 +16,16 @@ describe('settingsCache.setCacheBusy', () => {
 
   it('is not overwritten by an answer that was already on its way', async () => {
     const queryClient = new QueryClient();
-    let answer: (busy: boolean) => void = () => {};
+    const answer = deferred<boolean>();
     const inFlight = queryClient
       .fetchQuery({
         queryKey: settingsKeys.cacheBusy(),
-        queryFn: () =>
-          new Promise<boolean>((resolve) => {
-            answer = resolve;
-          }),
+        queryFn: () => answer.promise,
       })
       .catch(() => undefined);
 
     await settingsCache.setCacheBusy(queryClient, true);
-    answer(false);
+    answer.resolve(false);
     await inFlight;
     // A macrotask runs only after every pending promise callback, the late answer's included.
     await new Promise((resolve) => setTimeout(resolve, 0));

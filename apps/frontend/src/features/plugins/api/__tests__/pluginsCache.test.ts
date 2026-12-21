@@ -15,6 +15,7 @@ vi.mock('@/platform/ipc', () => ({
   importersCommands: {},
 }));
 
+import { deferred } from '../../../../test/deferred';
 import { pluginKeys } from '../pluginKeys';
 import { pluginsCache, pluginsQueries } from '../pluginsCache';
 
@@ -24,15 +25,6 @@ const plugin = (id: string, restartNeeded = false): Plugin =>
     state: { type: 'loaded' },
     restartNeeded,
   }) as unknown as Plugin;
-
-const deferred = <T>() => {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((r) => {
-    resolve = r;
-  });
-
-  return { promise, resolve };
-};
 
 // The cache orders answers by when they began; the clock moves only where a test moves it.
 const moveClockOn = () => vi.setSystemTime(Date.now() + 1);
