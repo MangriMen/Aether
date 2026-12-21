@@ -14,7 +14,7 @@ import type {
 import { showError, isLauncherError } from '@/features/errors';
 import { pluginsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useQuery } from '@/shared/query';
+import { useAnsweredQuery, useQuery } from '@/shared/query';
 import { showToast } from '@/shared/ui-kit';
 
 import type { PluginId } from '../model/pluginManifest';
@@ -25,7 +25,8 @@ import { pluginsCache, pluginsQueries } from './pluginsCache';
 
 export const usePlugins = () => useQuery(pluginsQueries.list);
 
-export const useSkippedPluginDirs = () => useQuery(pluginsQueries.skippedDirs);
+export const useSkippedPluginDirs = () =>
+  useAnsweredQuery(pluginsQueries.skippedDirs);
 
 export const usePluginSettings = (id: Accessor<PluginId>) =>
   useQuery(() => pluginsQueries.settings(id()));
@@ -33,9 +34,9 @@ export const usePluginSettings = (id: Accessor<PluginId>) =>
 export const usePluginReadme = (
   id: Accessor<PluginId>,
   version: Accessor<string>,
-) => useQuery(() => pluginsQueries.readme(id(), version()));
+) => useAnsweredQuery(() => pluginsQueries.readme(id(), version()));
 
-export const useApiVersion = () => useQuery(pluginsQueries.apiVersion);
+export const useApiVersion = () => useAnsweredQuery(pluginsQueries.apiVersion);
 
 export const useSyncPlugins = () => {
   const queryClient = useQueryClient();
@@ -381,12 +382,12 @@ export const useRemovePlugin = () => {
  * keeps the entry in the cache while it is shown.
  */
 export const useUpdatesData = (id: Accessor<PluginId>) => {
-  const updates = useQuery(() => ({
+  const { data } = useAnsweredQuery(() => ({
     ...pluginsQueries.updates(id()),
     enabled: false,
   }));
 
-  return (): PluginUpdateInfoDto | undefined => updates.data;
+  return (): PluginUpdateInfoDto | undefined => data();
 };
 
 /** Manually check for updates and cache the result. */
@@ -414,13 +415,13 @@ export const usePluginProviders = () => useQuery(pluginsQueries.providers);
 export const usePluginReleases = (
   provider: PluginSourceType,
   url: Accessor<string>,
-) => useQuery(() => pluginsQueries.releases(provider, url()));
+) => useAnsweredQuery(() => pluginsQueries.releases(provider, url()));
 
 export const usePluginPreview = (
   provider: PluginSourceType,
   url: Accessor<string>,
   tag: Accessor<string>,
-) => useQuery(() => pluginsQueries.preview(provider, url(), tag()));
+) => useAnsweredQuery(() => pluginsQueries.preview(provider, url(), tag()));
 
 /** Whether an update of the plugin is under way, from whichever dialog started it. */
 export const useIsUpdatingPlugin = (id: Accessor<PluginId>) => {
@@ -436,7 +437,7 @@ export const useIsUpdatingPlugin = (id: Accessor<PluginId>) => {
 export const usePluginUpdatePreview = (
   id: Accessor<PluginId>,
   tag: Accessor<string>,
-) => useQuery(() => pluginsQueries.updatePreview(id(), tag()));
+) => useAnsweredQuery(() => pluginsQueries.updatePreview(id(), tag()));
 
 /**
  * Installs release `tag` over the plugin. `archiveSha256` is the hash of the archive the user

@@ -39,7 +39,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
     PLUGIN_DETAILS_TABS.filter((tab) => {
       switch (tab.value) {
         case PluginDetailsTabs.Description:
-          return Boolean(readme.data);
+          return Boolean(readme.data());
         case PluginDetailsTabs.Capabilities:
           return Boolean(props.plugin.capabilities);
         default:
@@ -66,7 +66,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
   );
 
   createEffect(
-    () => ({ data: readme.data, chosen: hasChosenTab() }),
+    () => ({ data: readme.data(), chosen: hasChosenTab() }),
     ({ data, chosen }) => {
       if (data && !chosen) {
         setSelectedTab(PluginDetailsTabs.Description);

@@ -1,5 +1,5 @@
 import { pluginsCommands } from '@/platform/ipc';
-import { useQuery } from '@/shared/query';
+import { useAnsweredQuery } from '@/shared/query';
 
 import { pluginKeys } from './pluginKeys';
 
@@ -8,7 +8,7 @@ import { pluginKeys } from './pluginKeys';
  * answers, nothing is warned about.
  */
 export const useIsWideAllowedHost = (entry: () => string) =>
-  useQuery(() => {
+  useAnsweredQuery(() => {
     const current = entry();
 
     return {

@@ -1,9 +1,8 @@
-import { render } from '@solidjs/web';
-import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { deferred, type Deferred } from '../../../../test/deferred';
+import { setupQueryTest } from '../../../../test/queryTest';
+import { waitUntil } from '../../../../test/waitUntil';
 
 const commands = vi.hoisted(() => ({
   listPluginReleases: vi.fn(),
@@ -51,15 +50,16 @@ const previewOf = (tag: string) => ({
   size: 1,
 });
 
-let dispose: (() => void) | undefined;
-
 const findButton = (container: HTMLElement, text: string) =>
   [...container.querySelectorAll('button')].find(
     (b) => b.textContent?.trim() === text,
   );
 
+const queryTest = setupQueryTest();
+
 beforeEach(() => {
-  vi.resetAllMocks();
+  // Not `vi.resetAllMocks()`: it would reset the console spies of `setupQueryTest` too.
+  Object.values(commands).forEach((command) => command.mockReset());
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -78,28 +78,10 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  dispose?.();
-  dispose = undefined;
-  document.body.innerHTML = '';
 });
 
-const mountView = () => {
-  const container = document.createElement('div');
-  document.body.append(container);
-  dispose = render(
-    () => (
-      <QueryClientProvider client={new QueryClient()}>
-        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <InstallFromGithubView />
-        </I18nProvider>
-      </QueryClientProvider>
-    ),
-    container,
-  );
-  flush();
-
-  return container;
-};
+const mountView = () =>
+  queryTest.mount(() => <InstallFromGithubView />).container;
 
 const typeUrl = (container: HTMLElement, url: string) => {
   const input = container.querySelector('input')!;
@@ -227,5 +209,88 @@ describe('InstallFromGithubView', () => {
         'sha-of-v1',
       );
     });
+  });
+});
+
+describe('InstallFromGithubView answers', () => {
+  type Preview = ReturnType<typeof previewOf>;
+
+  /** The previews wait for the answer the test gives, by the index of the call. */
+  const manualPreviews = () => {
+    const calls: Deferred<Preview>[] = [];
+
+    commands.previewPluginRelease.mockImplementation(() => {
+      const call = deferred<Preview>();
+
+      calls.push(call);
+
+      return call.promise;
+    });
+
+    return calls;
+  };
+
+  const installDisabled = (container: HTMLElement) =>
+    findButton(container, 'Install')?.disabled;
+
+  const picker = () =>
+    document.querySelector('[role="combobox"], button[aria-haspopup]');
+
+  it('should_show_no_loading_when_the_url_is_cleared', async () => {
+    const container = mountView();
+
+    typeUrl(container, 'https://github.com/o/r');
+    await waitUntil(() => expect(installDisabled(container)).toBe(false));
+
+    findButton(container, 'Clear')!.click();
+    await waitUntil(() =>
+      expect(findButton(container, 'Install')).toBeUndefined(),
+    );
+
+    expect(container.textContent).not.toContain('Loading');
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_not_be_ready_until_its_answer_when_another_repository_has_the_same_tag', async () => {
+    const previews = manualPreviews();
+    const container = mountView();
+
+    typeUrl(container, 'https://github.com/o/r');
+    await vi.waitFor(() => expect(previews).toHaveLength(1));
+    previews[0]!.resolve(previewOf('v2'));
+    await waitUntil(() => expect(installDisabled(container)).toBe(false));
+
+    typeUrl(container, 'https://github.com/o/b');
+    await vi.waitFor(() => expect(previews).toHaveLength(2));
+    await waitUntil(() => expect(installDisabled(container)).toBe(true));
+
+    previews[1]!.resolve(previewOf('v2'));
+    await waitUntil(() => expect(installDisabled(container)).toBe(false));
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_be_ready_at_once_without_a_fetch_when_returning_to_a_fresh_cached_tag', async () => {
+    const previews = manualPreviews();
+    const container = mountView();
+
+    typeUrl(container, 'https://github.com/o/r');
+    await vi.waitFor(() => expect(previews).toHaveLength(1));
+    previews[0]!.resolve(previewOf('v2'));
+    await waitUntil(() => expect(installDisabled(container)).toBe(false));
+
+    await pickTag('v1');
+    await vi.waitFor(() => expect(previews).toHaveLength(2));
+    previews[1]!.resolve(previewOf('v1'));
+    await waitUntil(() => {
+      expect(picker()?.textContent).toContain('v1');
+      expect(installDisabled(container)).toBe(false);
+    });
+
+    await pickTag('v2');
+    await waitUntil(() => expect(picker()?.textContent).toContain('v2'));
+
+    expect(installDisabled(container)).toBe(false);
+    expect(previews).toHaveLength(2);
+    queryTest.expectNothingLeaked();
   });
 });

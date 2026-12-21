@@ -1,30 +1,30 @@
-import type { JSX } from '@solidjs/web';
-
-import { render } from '@solidjs/web';
-import { flush } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PendingCommandApproval } from '../../model/commandApproval';
 
-const state = vi.hoisted(() => ({
-  approvals: [] as unknown[],
-  answer: vi.fn(),
-  pending: false,
+import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
+import { waitUntil } from '../../../../test/waitUntil';
+import { pluginKeys } from '../../api/pluginKeys';
+
+const commands = vi.hoisted(() => ({
+  listPendingCommandApprovals: vi.fn(),
+  answerCommandApproval: vi.fn(),
 }));
 
-vi.mock('../../api/commandApprovalQueries', () => ({
-  useCommandApprovals: () => ({ data: state.approvals }),
-  useAnswerCommandApproval: () => ({
-    mutate: state.answer,
-    get isPending() {
-      return state.pending;
-    },
-  }),
+vi.mock('@/platform/ipc', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  pluginsCommands: commands,
 }));
 
+const { invalidateCommandApprovals } =
+  await import('../../api/commandApprovalQueries');
 const { CommandApprovalDialog } = await import('../CommandApprovalDialog');
+
+const calls = deferredCalls<PendingCommandApproval[]>(
+  commands.listPendingCommandApprovals,
+);
+
+const queryTest = setupQueryTest();
 
 const approval = (
   overrides: Partial<PendingCommandApproval> = {},
@@ -42,103 +42,146 @@ const approval = (
   ...overrides,
 });
 
-let dispose: (() => void) | undefined;
-
-const mount = (ui: () => JSX.Element) => {
-  const container = document.createElement('div');
-  document.body.append(container);
-  dispose = render(
-    () => (
-      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        {ui()}
-      </I18nProvider>
-    ),
-    container,
-  );
-};
-
 const button = (label: string) =>
   [...document.querySelectorAll('button')].find((b) =>
     b.textContent?.includes(label),
   );
 
+/** Mounts the dialog and gives the first list, so a question shows. */
+const mountAnswered = async (list: PendingCommandApproval[]) => {
+  const mounted = queryTest.mount(() => <CommandApprovalDialog />);
+
+  await calls.answer(0, list);
+  await waitUntil(() => expect(button('Deny')).toBeDefined());
+
+  return mounted;
+};
+
+const waitArmed = () =>
+  waitUntil(() => expect(button('Allow once')?.disabled).toBe(false));
+
 describe('CommandApprovalDialog', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
-    state.answer.mockReset();
-    state.pending = false;
-    state.approvals = [approval()];
+    commands.answerCommandApproval.mockReset();
+    commands.answerCommandApproval.mockResolvedValue(null);
   });
 
-  afterEach(() => {
-    dispose?.();
-    dispose = undefined;
-    document.body.innerHTML = '';
-    vi.useRealTimers();
+  it('should_show_no_dialog_before_the_answer', () => {
+    queryTest.mount(() => <CommandApprovalDialog />);
+
+    expect(button('Deny')).toBeUndefined();
+    queryTest.expectNothingLeaked();
   });
 
-  it('should_keep_both_allows_out_of_reach_right_after_a_question_shows', () => {
-    mount(() => <CommandApprovalDialog />);
+  it('should_keep_both_allows_out_of_reach_right_after_a_question_shows', async () => {
+    await mountAnswered([approval()]);
 
     expect(button('Allow once')?.disabled).toBe(true);
     expect(button('Always allow')?.disabled).toBe(true);
     expect(button('Deny')?.disabled).toBe(false);
 
-    vi.advanceTimersByTime(800);
-    flush();
+    await waitArmed();
 
-    expect(button('Allow once')?.disabled).toBe(false);
     expect(button('Always allow')?.disabled).toBe(false);
+    queryTest.expectNothingLeaked();
   });
 
-  it('should_send_the_answer_of_the_button_for_the_question_shown', () => {
-    mount(() => <CommandApprovalDialog />);
-    vi.advanceTimersByTime(800);
-    flush();
+  it('should_send_the_answer_of_the_button_for_the_question_shown', async () => {
+    await mountAnswered([approval()]);
+    await waitArmed();
 
     button('Allow once')!.click();
 
-    expect(state.answer).toHaveBeenCalledWith({
-      requestId: 'r1',
-      answer: 'once',
+    await vi.waitFor(() =>
+      expect(commands.answerCommandApproval).toHaveBeenCalledWith('r1', 'once'),
+    );
+    // The answer settles with a new read of the list: take it, so it does not reach the next test.
+    await calls.answer(1, []);
+  });
+
+  it('should_disable_every_button_while_an_answer_is_on_its_way', async () => {
+    commands.answerCommandApproval.mockReturnValue(new Promise(() => {}));
+    await mountAnswered([approval()]);
+    await waitArmed();
+
+    button('Deny')!.click();
+
+    await waitUntil(() => {
+      expect(button('Deny')?.disabled).toBe(true);
+      expect(button('Allow once')?.disabled).toBe(true);
     });
   });
 
-  it('should_disable_every_button_while_an_answer_is_on_its_way', () => {
-    state.pending = true;
-    mount(() => <CommandApprovalDialog />);
-    vi.advanceTimersByTime(800);
-    flush();
-
-    expect(button('Deny')?.disabled).toBe(true);
-    expect(button('Allow once')?.disabled).toBe(true);
-  });
-
-  it('should_not_offer_always_when_only_once_is_allowed', () => {
-    state.approvals = [approval({ onceOnly: { code: 'JAR_HAS_CLASS_PATH' } })];
-    mount(() => <CommandApprovalDialog />);
-    vi.advanceTimersByTime(800);
-    flush();
+  it('should_not_offer_always_when_only_once_is_allowed', async () => {
+    await mountAnswered([
+      approval({ onceOnly: { code: 'JAR_HAS_CLASS_PATH' } }),
+    ]);
+    await waitArmed();
 
     expect(button('Always allow')?.disabled).toBe(true);
-    expect(button('Allow once')?.disabled).toBe(false);
   });
 
-  it('should_keep_an_option_value_out_of_the_open_text', () => {
-    state.approvals = [
+  it('should_keep_an_option_value_out_of_the_open_text', async () => {
+    await mountAnswered([
       approval({
         options: [],
         target: null,
         rest: ['-Dapi.token=abc123', '-jar', '#/cache/a.jar'],
         onceOnly: { code: 'UNLISTED_OPTION', option: '-Dapi.token=abc123' },
       }),
-    ];
-    mount(() => <CommandApprovalDialog />);
+    ]);
 
     const details = document.querySelector('details');
     const text = document.body.textContent ?? '';
     const outside = text.replace(details?.textContent ?? '', '');
 
     expect(outside).not.toContain('abc123');
+  });
+
+  it('should_not_remount_or_disarm_when_a_request_is_appended_at_the_end', async () => {
+    const first = approval();
+    const { client } = await mountAnswered([first]);
+    await waitArmed();
+    const allow = button('Allow once');
+
+    void invalidateCommandApprovals(client);
+    await calls.answer(1, [first, approval({ requestId: 'r2' })]);
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain('1 more'),
+    );
+
+    expect(button('Allow once')).toBe(allow);
+    expect(allow?.disabled).toBe(false);
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_not_remount_or_disarm_when_a_refetch_has_the_same_first_request', async () => {
+    const first = approval();
+    const { client } = await mountAnswered([first]);
+    await waitArmed();
+    const allow = button('Allow once');
+
+    void invalidateCommandApprovals(client);
+    await calls.answer(1, [{ ...first }]);
+    await waitUntil(() =>
+      expect(
+        client.getQueryState(pluginKeys.commandApprovals())?.fetchStatus,
+      ).toBe('idle'),
+    );
+
+    expect(button('Allow once')).toBe(allow);
+    expect(allow?.disabled).toBe(false);
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_disarm_the_buttons_again_when_the_first_request_changes', async () => {
+    const { client } = await mountAnswered([approval()]);
+    await waitArmed();
+
+    void invalidateCommandApprovals(client);
+    await calls.answer(1, [approval({ requestId: 'r2' })]);
+
+    await waitUntil(() => expect(button('Allow once')?.disabled).toBe(true));
+    queryTest.expectNothingLeaked();
   });
 });

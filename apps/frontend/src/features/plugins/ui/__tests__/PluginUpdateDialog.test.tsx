@@ -1,9 +1,4 @@
-import type { JSX } from '@solidjs/web';
-
-import { render } from '@solidjs/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   Plugin,
@@ -11,35 +6,27 @@ import type {
   PluginUpdatePreview,
 } from '../../model/plugin';
 
+import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
+import { waitUntil } from '../../../../test/waitUntil';
+import { pluginKeys } from '../../api/pluginKeys';
+
+const commands = vi.hoisted(() => ({
+  previewPluginUpdate: vi.fn(),
+}));
+
 const state = vi.hoisted(() => ({
-  preview: {
-    data: undefined as unknown,
-    isFetching: false,
-    error: null as Error | null,
-  },
-  previewArgs: [] as [string, string][],
-  refetch: vi.fn(),
   mutate: vi.fn(),
   pending: false,
 }));
 
-vi.mock('../../api/pluginQueries', () => ({
-  usePluginUpdatePreview: (id: () => string, tag: () => string) => {
-    state.previewArgs.push([id(), tag()]);
+vi.mock('@/platform/ipc', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  pluginsCommands: commands,
+}));
 
-    return {
-      get data() {
-        return state.preview.data;
-      },
-      get isFetching() {
-        return state.preview.isFetching;
-      },
-      get error() {
-        return state.preview.error;
-      },
-      refetch: state.refetch,
-    };
-  },
+// The update itself is not under test: only the preview it is confirmed from.
+vi.mock('../../api/pluginQueries', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useUpdatePlugin: () => ({
     mutate: state.mutate,
     get isPending() {
@@ -50,6 +37,10 @@ vi.mock('../../api/pluginQueries', () => ({
 }));
 
 const { PluginUpdateDialog } = await import('../PluginUpdateDialog');
+
+const calls = deferredCalls<PluginUpdatePreview>(commands.previewPluginUpdate);
+
+const queryTest = setupQueryTest();
 
 const plugin = {
   manifest: { metadata: { id: 'packwiz', name: 'Packwiz' } },
@@ -94,108 +85,108 @@ const preview = (
   diff,
 });
 
-let dispose: (() => void) | undefined;
-
-const mount = (ui: () => JSX.Element) => {
-  const container = document.createElement('div');
-  document.body.append(container);
-  dispose = render(
-    () => (
-      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        {ui()}
-      </I18nProvider>
-    ),
-    container,
-  );
-};
+const mountDialog = (
+  onClose: () => void = () => {},
+  tag: string | null = 'v2',
+) =>
+  queryTest.mount(() => (
+    <PluginUpdateDialog plugin={plugin} tag={tag} onClose={onClose} />
+  ));
 
 const confirmButton = () =>
   [...document.querySelectorAll('button')].find(
     (b) => b.textContent?.trim() === 'Update',
   );
 
+const waitForCall = (index: number) =>
+  vi.waitFor(() => expect(calls.count).toBeGreaterThan(index));
+
+/** Mounts the dialog and gives its preview, so the update can be confirmed. */
+const mountReady = async (
+  answer: PluginUpdatePreview = preview(),
+  onClose: () => void = () => {},
+) => {
+  const mounted = mountDialog(onClose);
+
+  await calls.answer(0, answer);
+  await waitUntil(() => expect(confirmButton()?.disabled).toBe(false));
+
+  return mounted;
+};
+
 describe('PluginUpdateDialog', () => {
   beforeEach(() => {
-    state.preview = { data: undefined, isFetching: false, error: null };
-    state.previewArgs = [];
-    state.refetch.mockReset();
+    commands.previewPluginUpdate.mockClear();
     state.mutate.mockReset();
     state.mutate.mockResolvedValue(null);
     state.pending = false;
   });
 
-  afterEach(() => {
-    dispose?.();
-    dispose = undefined;
-    document.body.innerHTML = '';
-  });
-
-  it('should send the tag and hash of the previewed archive when the update is confirmed', async () => {
-    state.preview.data = preview();
+  it('should_send_the_tag_and_hash_of_the_previewed_archive_when_the_update_is_confirmed', async () => {
     const onClose = vi.fn();
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={onClose} />
-    ));
+    await mountReady(preview(), onClose);
 
-    expect(state.previewArgs).toContainEqual(['packwiz', 'v2']);
+    expect(commands.previewPluginUpdate).toHaveBeenCalledWith('packwiz', 'v2');
     confirmButton()?.click();
-    await Promise.resolve();
-    await Promise.resolve();
 
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(state.mutate).toHaveBeenCalledWith({
       id: 'packwiz',
       tag: 'v2',
       archiveSha256: 'abc123',
     });
-    expect(onClose).toHaveBeenCalled();
   });
 
-  it('should keep the update out of reach while the preview is loading', () => {
-    state.preview.isFetching = true;
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={() => {}} />
-    ));
+  it('should_keep_the_update_out_of_reach_when_the_preview_has_not_answered', () => {
+    mountDialog();
 
     expect(document.body.textContent).toContain('Loading');
     expect(confirmButton()?.disabled).toBe(true);
   });
 
-  it('should keep the update out of reach while an older preview is read again', () => {
-    state.preview.data = preview();
-    state.preview.isFetching = true;
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={() => {}} />
-    ));
+  it('should_keep_the_update_out_of_reach_until_the_answer_when_an_older_preview_is_read_again', async () => {
+    const { client } = await mountReady();
+
+    void client.refetchQueries({
+      queryKey: pluginKeys.updatePreview('packwiz'),
+    });
+    await waitForCall(1);
+    await waitUntil(() => expect(confirmButton()?.disabled).toBe(true));
 
     confirmButton()?.click();
-
-    expect(confirmButton()?.disabled).toBe(true);
     expect(state.mutate).not.toHaveBeenCalled();
+
+    await calls.answer(1, preview());
+    await waitUntil(() => expect(confirmButton()?.disabled).toBe(false));
+    queryTest.expectNothingLeaked();
   });
 
-  it('should keep the update out of reach when the preview is of another tag', () => {
-    state.preview.data = preview(noChanges(), 'v3');
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={() => {}} />
-    ));
+  it('should_keep_the_update_out_of_reach_when_the_preview_is_of_another_tag', async () => {
+    const { client } = mountDialog();
+
+    await calls.answer(0, preview(noChanges(), 'v3'));
+    await waitUntil(() =>
+      expect(
+        client.getQueryState(pluginKeys.updatePreview('packwiz', 'v2'))?.status,
+      ).toBe('success'),
+    );
 
     expect(confirmButton()?.disabled).toBe(true);
   });
 
-  it('should warn and list what the new version adds when it adds a risk', () => {
-    state.preview.data = preview({
-      ...noChanges(),
-      addedHostFunctions: [{ name: 'run_command', risk: 'runs_programs' }],
-      addedRisks: ['runs_programs'],
-      addedAllowedHosts: [{ entry: '*', wide: true }],
-      removedAllowedHosts: ['api.example.com'],
-      addedCapabilities: [{ kind: 'importer', id: 'mrpack', name: 'Mrpack' }],
-      addsRisk: true,
-      isEmpty: false,
-    });
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={() => {}} />
-    ));
+  it('should_warn_and_list_what_the_new_version_adds_when_it_adds_a_risk', async () => {
+    await mountReady(
+      preview({
+        ...noChanges(),
+        addedHostFunctions: [{ name: 'run_command', risk: 'runs_programs' }],
+        addedRisks: ['runs_programs'],
+        addedAllowedHosts: [{ entry: '*', wide: true }],
+        removedAllowedHosts: ['api.example.com'],
+        addedCapabilities: [{ kind: 'importer', id: 'mrpack', name: 'Mrpack' }],
+        addsRisk: true,
+        isEmpty: false,
+      }),
+    );
 
     const diff = document.querySelector('[data-testid="plugin-update-diff"]');
     const text = diff?.textContent ?? '';
@@ -208,14 +199,10 @@ describe('PluginUpdateDialog', () => {
     expect(text).toContain('Mrpack (importer)');
     expect(document.body.textContent).toContain('1.0.0');
     expect(document.body.textContent).toContain('2.0.0');
-    expect(confirmButton()?.disabled).toBe(false);
   });
 
-  it('should say nothing changes when both versions ask for the same', () => {
-    state.preview.data = preview();
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={() => {}} />
-    ));
+  it('should_say_nothing_changes_when_both_versions_ask_for_the_same', async () => {
+    await mountReady();
 
     expect(document.body.textContent).toContain(
       'asks for the same as the installed one',
@@ -225,55 +212,65 @@ describe('PluginUpdateDialog', () => {
     );
   });
 
-  it('should offer no update when the preview fails', () => {
-    state.preview.error = new Error('network');
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={() => {}} />
-    ));
+  it('should_offer_no_update_when_the_preview_fails', async () => {
+    mountDialog();
 
-    expect(document.body.textContent).toContain(
-      'Could not read the new version',
+    await calls.fail(0, new Error('network'));
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain(
+        'Could not read the new version',
+      ),
     );
+
     expect(confirmButton()?.disabled).toBe(true);
   });
 
-  it('should read the preview again and stay open when the update fails', async () => {
-    state.preview.data = preview();
+  it('should_read_the_preview_again_and_stay_open_when_the_update_fails', async () => {
     state.mutate.mockRejectedValue(new Error('changed'));
     const onClose = vi.fn();
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={onClose} />
-    ));
+    await mountReady(preview(), onClose);
 
     confirmButton()?.click();
-    await vi.waitFor(() => expect(state.refetch).toHaveBeenCalled());
+    await waitForCall(1);
 
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('should offer no update when reading the preview again failed after an earlier read', () => {
-    state.preview.data = preview();
-    state.preview.error = new Error('network');
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={() => {}} />
-    ));
+  it('should_keep_the_update_disabled_until_the_answer_when_reading_the_preview_again_failed', async () => {
+    state.mutate.mockRejectedValue(new Error('changed'));
+    const { client } = await mountReady();
 
     confirmButton()?.click();
+    await calls.fail(1);
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain(
+        'Could not read the new version',
+      ),
+    );
 
     expect(confirmButton()?.disabled).toBe(true);
-    expect(document.body.textContent).toContain(
+
+    void client.refetchQueries({
+      queryKey: pluginKeys.updatePreview('packwiz'),
+    });
+    await waitForCall(2);
+    await waitUntil(() => expect(confirmButton()?.disabled).toBe(true));
+
+    await calls.answer(2, preview());
+    await waitUntil(() => expect(confirmButton()?.disabled).toBe(false));
+    expect(document.body.textContent).not.toContain(
       'Could not read the new version',
     );
-    expect(state.mutate).not.toHaveBeenCalled();
   });
 
-  it('should stay open and keep cancel out of reach while the update runs', () => {
-    state.preview.data = preview();
+  it('should_stay_open_and_keep_cancel_out_of_reach_when_the_update_runs', async () => {
     state.pending = true;
     const onClose = vi.fn();
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={onClose} />
-    ));
+    mountDialog(onClose);
+    await calls.answer(0, preview());
+    await waitUntil(() =>
+      expect(document.body.textContent).not.toContain('Loading'),
+    );
 
     const cancel = [...document.querySelectorAll('button')].find(
       (b) => b.textContent?.trim() === 'Cancel',
@@ -291,12 +288,9 @@ describe('PluginUpdateDialog', () => {
     expect(confirmButton()).toBeDefined();
   });
 
-  it('should close on escape when no update runs', () => {
-    state.preview.data = preview();
+  it('should_close_on_escape_when_no_update_runs', async () => {
     const onClose = vi.fn();
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={onClose} />
-    ));
+    await mountReady(preview(), onClose);
 
     document.activeElement?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
@@ -305,24 +299,20 @@ describe('PluginUpdateDialog', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('should list a changed capability and the capabilities of the new version', () => {
-    state.preview.data = {
-      ...preview({
-        ...noChanges(),
-        changedCapabilities: [
-          { kind: 'content_provider', id: 'mods', name: 'Mods' },
-        ],
-        isEmpty: false,
-      }),
-    };
-    (state.preview.data as PluginUpdatePreview).release.capabilities = {
+  it('should_list_a_changed_capability_and_the_capabilities_of_the_new_version', async () => {
+    const answer = preview({
+      ...noChanges(),
+      changedCapabilities: [
+        { kind: 'content_provider', id: 'mods', name: 'Mods' },
+      ],
+      isEmpty: false,
+    });
+    answer.release.capabilities = {
       importers: [],
       updaters: [],
       contentProviders: [],
     } as unknown as PluginUpdatePreview['release']['capabilities'];
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag='v2' onClose={() => {}} />
-    ));
+    await mountReady(answer);
 
     expect(document.body.textContent).toContain(
       'Capabilities that work differently now',
@@ -330,12 +320,10 @@ describe('PluginUpdateDialog', () => {
     expect(document.body.textContent).toContain('Mods (content provider)');
   });
 
-  it('should show nothing when no release is picked', () => {
-    mount(() => (
-      <PluginUpdateDialog plugin={plugin} tag={null} onClose={() => {}} />
-    ));
+  it('should_show_nothing_and_ask_nothing_when_no_release_is_picked', () => {
+    mountDialog(() => {}, null);
 
     expect(confirmButton()).toBeUndefined();
-    expect(state.previewArgs).toHaveLength(0);
+    expect(commands.previewPluginUpdate).not.toHaveBeenCalled();
   });
 });

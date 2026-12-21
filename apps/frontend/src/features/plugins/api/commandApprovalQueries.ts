@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/solid-query';
 import { isLauncherError, showError } from '@/features/errors';
 import { pluginsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useQuery } from '@/shared/query';
+import { useAnsweredQuery } from '@/shared/query';
 
 import type { CommandAnswer } from '../model/commandApproval';
 
@@ -12,7 +12,7 @@ import { pluginKeys } from './pluginKeys';
 
 /** The commands plugins wait to run. The event only says that the list changed. */
 export const useCommandApprovals = () =>
-  useQuery(() => ({
+  useAnsweredQuery(() => ({
     queryKey: pluginKeys.commandApprovals(),
     queryFn: async () =>
       byExpiry(await pluginsCommands.listPendingCommandApprovals()),
