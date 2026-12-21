@@ -5,7 +5,6 @@ import { For, Match, Show, Switch, omit } from 'solid-js';
 
 import { useBrokenInstances, useInstances } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 import { LoadError, SkeletonList, useArrowNavigation } from '@/shared/ui-kit';
 import { cn, createDelayedFlag } from '@/shared/utils';
 
@@ -29,8 +28,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   // The broken ones are shown whichever way the list of the readable ones went, so an
   // instance that cannot be read is not missing just because another one failed to load.
-  const brokenData = () => loadedData(brokenInstances);
-  const instancesData = () => loadedData(instances);
+  const brokenData = () => brokenInstances.data;
+  const instancesData = () => instances.data;
   const hasBroken = () => (brokenData()?.length ?? 0) > 0;
 
   return (

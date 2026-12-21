@@ -4,7 +4,6 @@ import { isCancelledError } from '@/features/errors';
 import { closeDialog, showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { loadedData } from '@/shared/query';
 
 import type { JavaVersion, StrictJavaVersion } from '../model/javaVersion';
 
@@ -30,7 +29,7 @@ export const useJavaVersionActions = (
   const activeInstallations = useActiveJavaInstallations();
 
   const checkIsInstalling = (majorVersion: number) => {
-    return loadedData(activeInstallations)?.includes(majorVersion) ?? false;
+    return activeInstallations.data?.includes(majorVersion) ?? false;
   };
 
   // The mutations tell the user about a failure; the actions below only keep the

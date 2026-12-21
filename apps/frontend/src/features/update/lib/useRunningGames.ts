@@ -1,7 +1,6 @@
 import { createMemo } from 'solid-js';
 
 import { useInstances, useRunningInstancesContext } from '@/features/instance';
-import { loadedData } from '@/shared/query';
 
 import { useGamesCarryOnUpdate } from '../api/updateQueries';
 import { getRunningGameNames } from '../model/runningGames';
@@ -16,7 +15,7 @@ export const useRunningGames = () => {
   const instances = useInstances();
 
   const names = createMemo(() =>
-    getRunningGameNames(running.instances, loadedData(instances)),
+    getRunningGameNames(running.instances, instances.data),
   );
 
   // Not the names alone: a game that has started is another case than one that is launching, and
@@ -40,7 +39,7 @@ export const useRunningGames = () => {
   const isRunning = () => names().length > 0;
 
   const keepsGames = () =>
-    isRunning() && !isLaunching() && loadedData(carryOn) === true;
+    isRunning() && !isLaunching() && carryOn.data === true;
 
   return {
     names,

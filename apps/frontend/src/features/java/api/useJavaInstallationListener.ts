@@ -3,7 +3,6 @@ import { onCleanup } from 'solid-js';
 
 import { PROGRESS_EVENT_REMOVE_DELAY } from '@/features/events';
 import { eventsEvents, useEventListener } from '@/platform/ipc';
-import { loadedData } from '@/shared/query';
 
 import { javaCache } from './javaCache';
 import { useActiveJavaInstallations } from './javaQueries';
@@ -21,7 +20,7 @@ export const useJavaInstallationListener = () => {
 
     const version = e.payload.event.version;
 
-    const currentActive = loadedData(activeInstallations) ?? [];
+    const currentActive = activeInstallations.data ?? [];
     const isAlreadyTracked = currentActive.includes(version);
 
     if (!isAlreadyTracked) {

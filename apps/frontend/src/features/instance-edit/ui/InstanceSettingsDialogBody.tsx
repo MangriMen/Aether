@@ -8,7 +8,6 @@ import type { TabsProps } from '@/shared/ui-kit';
 import { useEditInstance, type Instance } from '@/features/instance';
 import { useDefaultInstanceSettings } from '@/features/instance-defaults';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 import {
   SettingsTabsContent,
   SettingsTabsList,
@@ -74,7 +73,7 @@ const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
             class='pb-6 pr-0.5'
             instance={props.instance}
             editInstance={editInstance.mutate}
-            defaultSettings={loadedData(globalSettings)}
+            defaultSettings={globalSettings.data}
           />
         )}
       </For>

@@ -19,7 +19,6 @@ import { isCancelledError } from '@/features/errors';
 import { useInstallInstance, useUpdateInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { isQueryLoading, loadedData } from '@/shared/query';
 import {
   Button,
   CombinedDialog,
@@ -94,9 +93,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   });
 
   const currentVersion = createMemo(() =>
-    loadedData(versions)?.find(
-      (v) => props.instance.packInfo?.version === v.id,
-    ),
+    versions.data?.find((v) => props.instance.packInfo?.version === v.id),
   );
 
   return (
@@ -164,12 +161,12 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
                 items-center
               '
             >
-              <Image class='size-12 p-1' src={loadedData(content)?.iconUrl} />
+              <Image class='size-12 p-1' src={content.data?.iconUrl} />
 
               <div class='flex flex-col'>
                 <span class='text-base font-medium capitalize'>
                   <Show
-                    when={!isQueryLoading(content)}
+                    when={!content.isLoading}
                     fallback={
                       <Skeleton
                         class='rounded-sm w-full'
@@ -178,7 +175,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
                       />
                     }
                   >
-                    {loadedData(content)?.name ?? packInfo().modpackId}
+                    {content.data?.name ?? packInfo().modpackId}
                   </Show>
                 </span>
                 <span>

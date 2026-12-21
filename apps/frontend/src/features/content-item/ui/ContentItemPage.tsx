@@ -17,7 +17,6 @@ import {
   useContentContext,
 } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
-import { isQueryLoading, loadedData } from '@/shared/query';
 import {
   LoadError,
   Separator,
@@ -86,7 +85,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
   );
 
   // A failed background refresh keeps the item that is already shown.
-  const hasLoadError = () => item.isError && !loadedData(item);
+  const hasLoadError = () => item.isError && !item.data;
 
   return (
     <div
@@ -105,10 +104,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
           </div>
         }
       >
-        <ContentItemPageInfo
-          item={loadedData(item)}
-          isLoading={isQueryLoading(item)}
-        />
+        <ContentItemPageInfo item={item.data} isLoading={item.isLoading} />
         <Separator />
 
         <Tabs
@@ -135,7 +131,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
                 <Dynamic
                   class='flex flex-1 flex-col overflow-hidden'
                   component={tab.component}
-                  item={loadedData(item)}
+                  item={item.data}
                 />
               </TabsContent>
             )}

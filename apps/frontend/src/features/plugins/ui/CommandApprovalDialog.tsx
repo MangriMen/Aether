@@ -4,7 +4,6 @@ import { createSignal, onSettled, Show } from 'solid-js';
 
 import { formatBytes } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 import {
   Button,
   Dialog,
@@ -217,8 +216,7 @@ export const CommandApprovalDialog: Component = () => {
   const approvals = useCommandApprovals();
   const answer = useAnswerCommandApproval();
 
-  // Mounted outside the loading boundary: the list is read only once it has loaded.
-  const pending = () => loadedData(approvals) ?? [];
+  const pending = () => approvals.data ?? [];
   const current = () => pending()[0];
 
   const send = (requestId: string, value: CommandAnswer) => {

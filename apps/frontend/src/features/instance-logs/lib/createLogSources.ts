@@ -5,7 +5,6 @@ import type { Option } from '@/shared/ui-kit';
 import { useRunningInstancesContext } from '@/features/instance';
 import { dayjs } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 
 import { useGameLogSources } from '../api/gameLogApi';
 import { LIVE_SOURCE as LIVE } from '../model/constants';
@@ -15,7 +14,7 @@ export const createLogSources = (instanceId: () => string) => {
   const [{ t }] = useTranslation();
 
   const sources = useGameLogSources(instanceId);
-  const sourcesData = () => loadedData(sources);
+  const sourcesData = () => sources.data;
   const [running] = useRunningInstancesContext();
   const isRunning = () => running.instances[instanceId()]?.isRunning ?? false;
   // The launcher restarted while the game ran: its console log stops where the old launcher

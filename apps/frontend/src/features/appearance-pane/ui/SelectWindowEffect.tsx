@@ -9,7 +9,6 @@ import {
 } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { loadedData } from '@/shared/query';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
 import { CombinedSelect, type Option } from '@/shared/ui-kit';
 
@@ -57,7 +56,7 @@ export const SelectWindowEffect = () => {
   );
 
   const currentOption = createMemo(() => {
-    const effect = loadedData(appSettings)?.windowEffect;
+    const effect = appSettings.data?.windowEffect;
     const generalizedValue = effect ? WINDOW_EFFECT_MAP[effect] : 'off';
 
     return (

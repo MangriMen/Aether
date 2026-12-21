@@ -7,17 +7,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 type Settings = {
-  isSuccess: boolean;
-  isRefetchError: boolean;
   data: { isActualTransparent: boolean; transparent: boolean } | undefined;
 };
 
 const [settings, setSettings] = createRoot(() =>
-  createStore<Settings>({
-    isSuccess: false,
-    isRefetchError: false,
-    data: undefined,
-  }),
+  createStore<Settings>({ data: undefined }),
 );
 
 vi.mock('@/features/settings', () => ({ useAppSettings: () => settings }));
@@ -33,8 +27,6 @@ afterEach(() => {
   dispose?.();
   dispose = undefined;
   setSettings((draft) => {
-    draft.isSuccess = false;
-    draft.isRefetchError = false;
     draft.data = undefined;
   });
   vi.clearAllMocks();
@@ -51,7 +43,6 @@ describe('useTransparencyUpdateListener', () => {
     expect(mocks.setTransparencyEnabled).not.toHaveBeenCalled();
 
     setSettings((draft) => {
-      draft.isSuccess = true;
       draft.data = { isActualTransparent: true, transparent: false };
     });
     flush();

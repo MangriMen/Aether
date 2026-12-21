@@ -29,7 +29,6 @@ import {
   useMinecraftVersionManifest,
 } from '@/features/minecraft';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 import {
   Button,
   Collapsible,
@@ -94,11 +93,9 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   const quiltVersions = useLoaderVersionManifest(() => 'quilt');
   const neoforgeVersions = useLoaderVersionManifest(() => 'neoforge');
 
-  // The manifests are read only once loaded: a read while they load would hold the dialog
-  // closed until they arrive, instead of opening it with the loading state of the selects.
   const mapLoaded = (query: typeof forgeVersions) =>
     createMemo(() => {
-      const data = loadedData(query);
+      const data = query.data;
 
       return data ? loaderManifestToMapped(data) : undefined;
     });
@@ -126,7 +123,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   const loaderGameVersions = createMemo(() =>
     filterGameVersionsForLoader(
       getInput(form, { path: ['loader'] }),
-      loadedData(versionManifest)?.versions ?? [],
+      versionManifest.data?.versions ?? [],
       mappedLoaderVersions(),
     ),
   );

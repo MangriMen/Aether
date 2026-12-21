@@ -11,7 +11,6 @@ import type { SettingsPaneProps } from '@/shared/settings-layout';
 
 import { usePluginProviders, usePlugins } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 import { SettingsPane } from '@/shared/settings-layout';
 import { LoadError } from '@/shared/ui-kit';
 
@@ -49,8 +48,8 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
     createSignal<PluginSourceType | null>(null);
 
   const providers = usePluginProviders();
-  const providersData = () => loadedData(providers);
-  const pluginsData = () => loadedData(plugins);
+  const providersData = () => providers.data;
+  const pluginsData = () => plugins.data;
 
   // The pick only counts while the backend still offers it; else the first provider is shown.
   const addProvider = createMemo(() =>

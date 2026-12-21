@@ -8,7 +8,6 @@ import {
   useEditAppSettings,
   type WindowEffect,
 } from '@/features/settings';
-import { loadedData } from '@/shared/query';
 import { debounce } from '@/shared/utils';
 
 import { isSystemTheme } from '../model/theme';
@@ -24,7 +23,7 @@ export const useMicaUpdateListener = () => {
 
   const updateMicaDebounced = debounce(
     (rawTheme: string, colorMode: ColorMode) => {
-      const window_effect = loadedData(appSettings)?.windowEffect;
+      const window_effect = appSettings.data?.windowEffect;
 
       if (
         window_effect !== 'mica' &&

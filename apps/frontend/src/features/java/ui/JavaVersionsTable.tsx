@@ -3,7 +3,6 @@ import type { ComponentProps } from '@solidjs/web';
 import { Match, Switch, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 import { DataTable, LoadError } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -19,7 +18,7 @@ export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const javaVersions = useJavaList();
-  const tableData = useJavaVersionsTableData(() => loadedData(javaVersions));
+  const tableData = useJavaVersionsTableData(() => javaVersions.data);
 
   const table = createJavaVersionsTable({
     data: tableData,
@@ -35,7 +34,7 @@ export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
           />
         }
       >
-        <Match when={javaVersions.isError && !loadedData(javaVersions)}>
+        <Match when={javaVersions.isError && !javaVersions.data}>
           <LoadError
             variant='inline'
             message={t('java.loadFailed')}

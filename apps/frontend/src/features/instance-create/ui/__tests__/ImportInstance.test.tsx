@@ -39,8 +39,6 @@ beforeEach(() => {
   mocks.refetch.mockReset();
   mocks.importers = {
     data: [],
-    isSuccess: true,
-    isRefetchError: false,
     isError: false,
     isLoading: false,
     refetch: mocks.refetch,
@@ -58,7 +56,6 @@ describe('ImportInstance', () => {
     mocks.importers = {
       ...mocks.importers,
       data: undefined,
-      isSuccess: false,
       isLoading: true,
     };
 
@@ -74,7 +71,6 @@ describe('ImportInstance', () => {
     mocks.importers = {
       ...mocks.importers,
       data: undefined,
-      isSuccess: false,
       isError: true,
     };
 

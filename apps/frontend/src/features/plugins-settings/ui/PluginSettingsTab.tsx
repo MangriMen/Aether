@@ -7,7 +7,6 @@ import {
   usePluginSettings,
   type Plugin,
 } from '@/features/plugins';
-import { loadedData } from '@/shared/query';
 import { cn } from '@/shared/utils';
 
 import { usePluginSettingsHandler } from '../lib/usePluginSettingsHandler';
@@ -27,7 +26,7 @@ export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
     () => props.plugin.manifest.metadata.id,
   );
   const editPluginSettings = useEditPluginSettings();
-  const settingsData = () => loadedData(pluginSettings);
+  const settingsData = () => pluginSettings.data;
   const commandApprovals = () => settingsData()?.commandApprovals ?? [];
   const localHosts = () => settingsData()?.localHosts ?? [];
 

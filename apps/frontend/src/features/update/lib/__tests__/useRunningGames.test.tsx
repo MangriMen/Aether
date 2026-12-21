@@ -10,17 +10,13 @@ const carryOn = vi.hoisted(() => ({
 vi.mock('@/features/instance', async (importActual) => ({
   ...(await importActual<Record<string, unknown>>()),
   useInstances: () => ({
-    isSuccess: true,
     data: [{ id: 'a', name: 'Alpha' }],
   }),
 }));
 vi.mock('../../api/updateQueries', () => ({
   useGamesCarryOnUpdate: (games: () => readonly string[]) => ({
-    get isSuccess() {
-      carryOn.asked.push([...games()]);
-      return carryOn.data !== undefined;
-    },
     get data() {
+      carryOn.asked.push([...games()]);
       return carryOn.data;
     },
   }),
