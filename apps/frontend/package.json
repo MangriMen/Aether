@@ -37,7 +37,7 @@
     "@solid-primitives/resize-observer": "^4.1.2",
     "@solid-primitives/storage": "5.0.2",
     "@solidjs/router": "^2.0.1",
-    "@solidjs/web": "2.0.5",
+    "@solidjs/web": "2.0.6",
     "@tanstack/solid-query": "6.0.0-rc.7",
     "@tanstack/table-core": "9.3.1",
     "@tanstack/virtual-core": "3.22.1",
@@ -52,7 +52,7 @@
     "dompurify": "^3.5.1",
     "marked": "^18.4.2",
     "semver": "^7.8.6",
-    "solid-js": "2.0.5",
+    "solid-js": "2.0.6",
     "tailwind-merge": "^3.7.3",
     "valibot": "^1.5.0"
   },
