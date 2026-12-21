@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/solid-query';
+import { useMutation, useQueryClient } from '@tanstack/solid-query';
 import { createMemo, type Accessor } from 'solid-js';
 
 import type { EditInstanceDto } from '@/platform/bindings/instance';
@@ -10,7 +10,7 @@ import {
 } from '@/features/errors';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { isQueryFetching, isQueryLoading, loadedData } from '@/shared/query';
+import { useQuery } from '@/shared/query';
 
 import { instanceDtoToInstance } from '../model/instanceMappers';
 import { invalidateInstanceData } from './instanceCache';
@@ -95,10 +95,8 @@ export const useRemoveBrokenInstance = () => {
 export const useInstance = (id: Accessor<string | undefined>) => {
   const instances = useInstances();
 
-  // Not read while the list loads: `shouldFetch` feeds the options of the query below, which
-  // solid-query reads untracked when it builds the observer, and a pending read there throws.
   const instanceFromCache = createMemo(() =>
-    loadedData(instances)?.find((instance) => instance.id === id()),
+    instances.data?.find((instance) => instance.id === id()),
   );
 
   const shouldFetch = createMemo(
@@ -119,11 +117,9 @@ export const useInstance = (id: Accessor<string | undefined>) => {
   });
 
   // Combine query data and save reactivity
-  const data = createMemo(
-    () => instanceFromCache() ?? loadedData(instanceQuery),
-  );
+  const data = createMemo(() => instanceFromCache() ?? instanceQuery.data);
   const isLoading = createMemo(
-    () => instances.isLoading || isQueryLoading(instanceQuery),
+    () => instances.isLoading || instanceQuery.isLoading,
   );
   const isError = createMemo(() => instances.isError || instanceQuery.isError);
 
@@ -151,7 +147,7 @@ export const useInstance = (id: Accessor<string | undefined>) => {
       return isNotFound();
     },
     get isFetching() {
-      return instances.isFetching || isQueryFetching(instanceQuery);
+      return instances.isFetching || instanceQuery.isFetching;
     },
     refetch: () => {
       if (instances.isError) {

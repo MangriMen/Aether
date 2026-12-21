@@ -1,8 +1,9 @@
-import { useMutation, useQuery } from '@tanstack/solid-query';
+import { useMutation } from '@tanstack/solid-query';
 
 import { showError } from '@/features/errors';
 import { updateCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
+import { useQuery } from '@/shared/query';
 
 import { updateKeys } from './updateQueryKeys';
 

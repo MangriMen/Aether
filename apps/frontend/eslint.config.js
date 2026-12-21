@@ -72,6 +72,33 @@ export default [
     },
   },
   {
+    // Here and not in .oxlintrc.json: oxlint replaces no-restricted-imports per override block
+    // instead of merging it, so this rule would have to be repeated in each of them.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/shared/query/**', '**/__tests__/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@tanstack/solid-query',
+              importNames: [
+                'useQuery',
+                'useQueries',
+                'useInfiniteQuery',
+                'QueryObserver',
+                'QueriesObserver',
+              ],
+              message:
+                'Use useQuery/useQueries from @/shared/query: their reads never wait, throw or hold an update.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Oxlint's no-restricted-imports sees only static imports and import('literal');
     // the template-literal form of a dynamic import is checked here.
     files: ['src/features/*/model/**/*.{ts,tsx}'],

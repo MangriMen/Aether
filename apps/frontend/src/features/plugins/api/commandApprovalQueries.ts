@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/solid-query';
+import { useMutation, useQueryClient } from '@tanstack/solid-query';
 
 import { isLauncherError, showError } from '@/features/errors';
 import { pluginsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
+import { useQuery } from '@/shared/query';
 
 import type { CommandAnswer } from '../model/commandApproval';
 
