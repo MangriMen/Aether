@@ -1,4 +1,4 @@
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 
 import type { ContentFile } from '@/features/content';
@@ -17,8 +17,10 @@ const file = (path: string): ContentFile =>
 const files = (count: number) =>
   Array.from({ length: count }, (_, i) => file(`mods/m${i}.jar`));
 
-const setup = (initial: ContentFile[]) =>
-  createRoot((dispose) => {
+// Solid 2 applies writes and runs effects on flush, so the tests flush after
+// setup and after each write before they read the table.
+const setup = (initial: ContentFile[]) => {
+  const ctx = createRoot((dispose) => {
     const [data, setData] = createSignal(initial);
     const [instanceId, setInstanceId] = createSignal('a');
     const table = createContentTable({
@@ -31,6 +33,9 @@ const setup = (initial: ContentFile[]) =>
     });
     return { table, setData, setInstanceId, dispose };
   });
+  flush();
+  return ctx;
+};
 
 const selectedPaths = (table: ReturnType<typeof setup>['table']) =>
   table
@@ -42,8 +47,10 @@ describe('createContentTable selection', () => {
   it('keeps the same files selected when the data arrives in another order', () => {
     const ctx = setup(files(5));
     ctx.table.setRowSelection({ 'mods/m1.jar': true, 'mods/m3.jar': true });
+    flush();
 
     ctx.setData([...files(5)].reverse());
+    flush();
 
     expect(selectedPaths(ctx.table)).toEqual(['mods/m1.jar', 'mods/m3.jar']);
     ctx.dispose();
@@ -53,6 +60,7 @@ describe('createContentTable selection', () => {
     const ctx = setup(files(45));
 
     ctx.table.toggleAllPageRowsSelected(true);
+    flush();
 
     expect(ctx.table.getSelectedRowModel().rows).toHaveLength(20);
     ctx.dispose();
@@ -62,6 +70,7 @@ describe('createContentTable selection', () => {
     const ctx = setup(files(45));
 
     ctx.table.toggleAllRowsSelected(true);
+    flush();
 
     expect(ctx.table.getSelectedRowModel().rows).toHaveLength(45);
     ctx.dispose();
@@ -71,6 +80,7 @@ describe('createContentTable selection', () => {
     const ctx = setup(files(12));
 
     ctx.table.getColumn('name')?.setFilterValue('M1');
+    flush();
 
     expect(
       ctx.table.getFilteredRowModel().rows.map((row) => row.original.fileName),
@@ -81,8 +91,11 @@ describe('createContentTable selection', () => {
   it('drops the selection when a filter changes', () => {
     const ctx = setup(files(5));
     ctx.table.toggleAllRowsSelected(true);
+    flush();
+    expect(selectedPaths(ctx.table)).toHaveLength(5);
 
     ctx.table.getColumn('name')?.setFilterValue('m1');
+    flush();
 
     expect(selectedPaths(ctx.table)).toEqual([]);
     ctx.dispose();
@@ -91,8 +104,11 @@ describe('createContentTable selection', () => {
   it('drops the selection when the instance changes', () => {
     const ctx = setup(files(5));
     ctx.table.toggleAllRowsSelected(true);
+    flush();
+    expect(selectedPaths(ctx.table)).toHaveLength(5);
 
     ctx.setInstanceId('b');
+    flush();
 
     expect(selectedPaths(ctx.table)).toEqual([]);
     ctx.dispose();

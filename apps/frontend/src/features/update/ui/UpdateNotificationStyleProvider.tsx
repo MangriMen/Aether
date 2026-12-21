@@ -1,5 +1,7 @@
+import type { JSX } from '@solidjs/web';
+
 import { makePersisted } from '@solid-primitives/storage';
-import { createSignal, type JSX } from 'solid-js';
+import { createSignal } from 'solid-js';
 
 import {
   deserializeUpdateNotificationStyle,
@@ -22,8 +24,8 @@ export const UpdateNotificationStyleProvider = (
   );
 
   return (
-    <UpdateNotificationStyleContext.Provider value={[style, setStyle]}>
+    <UpdateNotificationStyleContext value={[style, setStyle]}>
       {props.children}
-    </UpdateNotificationStyleContext.Provider>
+    </UpdateNotificationStyleContext>
   );
 };

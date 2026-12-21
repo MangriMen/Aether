@@ -1,7 +1,9 @@
-import type { PolymorphicProps } from '@kobalte/core';
-import type { ValidComponent, JSX } from 'solid-js';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent, JSX } from '@solidjs/web';
 
-import { children, splitProps } from 'solid-js';
+import { children, omit } from 'solid-js';
+
+import { pick } from '@/shared/utils';
 
 import type {
   TooltipTriggerProps,
@@ -10,12 +12,16 @@ import type {
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '../primitives/Tooltip';
 
-export type CombinedTooltipProps<T extends ValidComponent = 'button'> =
-  TooltipRootProps &
-    TooltipTriggerProps<T> & {
-      label?: string | JSX.Element;
-      disableTooltip?: boolean;
-    };
+export type CombinedTooltipProps<T extends ValidComponent = 'button'> = Omit<
+  TooltipRootProps,
+  'id'
+> &
+  TooltipTriggerProps<T> & {
+    // Widened to the DOM `id` (`string | false`) so DOM props spread straight in.
+    id?: JSX.HTMLAttributes<HTMLElement>['id'];
+    label?: string | JSX.Element;
+    disableTooltip?: boolean;
+  };
 
 // Typed against the root props so a Kobalte rename fails compilation instead of leaking into the trigger.
 const TOOLTIP_ROOT_KEYS = [
@@ -47,13 +53,15 @@ const TOOLTIP_ROOT_KEYS = [
 export const CombinedTooltip = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, CombinedTooltipProps<T>>,
 ) => {
-  const [local, tooltipRoot, others] = splitProps(
+  const tooltipRoot = pick(props, TOOLTIP_ROOT_KEYS);
+  const rest = omit(
     props,
-    ['label', 'disableTooltip'],
-    TOOLTIP_ROOT_KEYS,
+    'label',
+    'disableTooltip',
+    'children',
+    ...TOOLTIP_ROOT_KEYS,
   );
-  const [content, rest] = splitProps(others, ['children']);
-  const resolved = children(() => content.children);
+  const resolved = children(() => props.children);
   // A trigger with its own text already has a name; overriding it would hide that text from screen readers.
   const hasText = () =>
     resolved
@@ -62,22 +70,23 @@ export const CombinedTooltip = <T extends ValidComponent = 'button'>(
   return (
     <Tooltip
       {...tooltipRoot}
-      disabled={local.disableTooltip}
+      id={props.id || undefined}
+      disabled={props.disableTooltip}
       // A controlled `open` would otherwise keep the content visible while disabled.
-      open={local.disableTooltip ? false : tooltipRoot.open}
+      open={props.disableTooltip ? false : props.open}
     >
       <TooltipTrigger
         // Kobalte sets aria-describedby only while the tooltip is open, so an icon-only trigger needs its own name.
         aria-label={
-          typeof local.label === 'string' && !hasText()
-            ? local.label
+          typeof props.label === 'string' && !hasText()
+            ? props.label
             : undefined
         }
         {...(rest as PolymorphicProps<T, TooltipTriggerProps<T>>)}
       >
         {resolved()}
       </TooltipTrigger>
-      <TooltipContent class='max-w-[90vw]'>{local.label}</TooltipContent>
+      <TooltipContent class='max-w-[90vw]'>{props.label}</TooltipContent>
     </Tooltip>
   );
 };

@@ -1,11 +1,11 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { JSX, ValidComponent } from 'solid-js';
 
 import * as ToastPrimitive from '@kobalte/core/toast';
+import { Portal } from '@solidjs/web';
 import { cva } from 'class-variance-authority';
-import { Match, splitProps, Switch } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Match, Switch, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -54,7 +54,7 @@ type ToastListProps<T extends ValidComponent = 'ol'> =
 const Toaster = <T extends ValidComponent = 'ol'>(
   props: PolymorphicProps<T, ToastListProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ToastListProps, ['class']);
+  const others = omit(props as ToastListProps, 'class');
   const labels = useUiKitLabels();
   return (
     <Portal>
@@ -70,7 +70,7 @@ const Toaster = <T extends ValidComponent = 'ol'>(
               sm:top-auto sm:right-0 sm:bottom-0 sm:max-w-105 sm:flex-col
               fixed z-100 flex max-h-screen w-[calc(100%-48px)] flex-col-reverse
             `,
-            local.class,
+            props.class,
           )}
           {...others}
         />
@@ -86,13 +86,10 @@ type ToastRootProps<T extends ValidComponent = 'li'> =
 const Toast = <T extends ValidComponent = 'li'>(
   props: PolymorphicProps<T, ToastRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ToastRootProps, [
-    'class',
-    'variant',
-  ]);
+  const others = omit(props as ToastRootProps, 'class', 'variant');
   return (
     <ToastPrimitive.Root
-      class={cn(toastVariants({ variant: local.variant }), local.class)}
+      class={cn(toastVariants({ variant: props.variant }), props.class)}
       {...others}
     />
   );
@@ -104,7 +101,7 @@ type ToastCloseButtonProps<T extends ValidComponent = 'button'> =
 const ToastClose = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, ToastCloseButtonProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ToastCloseButtonProps, ['class']);
+  const others = omit(props as ToastCloseButtonProps, 'class');
   const labels = useUiKitLabels();
   return (
     <ToastPrimitive.CloseButton
@@ -120,7 +117,7 @@ const ToastClose = <T extends ValidComponent = 'button'>(
           group-hover:opacity-100
           focus:opacity-100 focus:ring-2 focus:outline-none
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -149,10 +146,10 @@ type ToastTitleProps<T extends ValidComponent = 'div'> =
 const ToastTitle = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ToastTitleProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ToastTitleProps, ['class']);
+  const others = omit(props as ToastTitleProps, 'class');
   return (
     <ToastPrimitive.Title
-      class={cn('text-sm font-semibold', local.class)}
+      class={cn('text-sm font-semibold', props.class)}
       {...others}
     />
   );
@@ -164,10 +161,10 @@ type ToastDescriptionProps<T extends ValidComponent = 'div'> =
 const ToastDescription = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ToastDescriptionProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ToastDescriptionProps, ['class']);
+  const others = omit(props as ToastDescriptionProps, 'class');
   return (
     <ToastPrimitive.Description
-      class={cn('text-sm [word-break:break-word] opacity-90', local.class)}
+      class={cn('text-sm [word-break:break-word] opacity-90', props.class)}
       {...others}
     />
   );

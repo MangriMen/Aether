@@ -1,11 +1,13 @@
-import type { CollectionNode, PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { SelectValueOptions } from '@kobalte/core/select';
-import type { Component, JSX, ValidComponent } from 'solid-js';
+import type { JSX, ValidComponent } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { Show, splitProps } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import type { PartialBy } from '@/shared/utils';
 
+import type { CollectionNode } from '../model/collection';
 import type { SelectRootProps } from '../primitives/Select';
 
 import {
@@ -44,12 +46,13 @@ export const CombinedSelect = <
 >(
   props: CombinedSelectProps<Option, OptGroup, T>,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'itemComponent',
     'class',
     'children',
     'triggerProps',
-  ]);
+  );
 
   const getSelectedValue = (state: SelectValueState<Option>): string | null => {
     const selected = state.selectedOption();
@@ -86,17 +89,18 @@ export const CombinedSelect = <
   };
 
   return (
-    <Select
-      class={local.class}
-      itemComponent={local.itemComponent ?? DefaultItem}
+    // Explicit type arguments: inferring them from the spread props runs too deep.
+    <Select<Option, OptGroup, T>
+      class={props.class}
+      itemComponent={props.itemComponent ?? DefaultItem<Option>}
       {...others}
     >
       <Show
-        when={local.children}
+        when={props.children}
         fallback={
           <SelectTrigger
             class='gap-1.5 whitespace-nowrap'
-            {...local.triggerProps}
+            {...props.triggerProps}
           >
             <SelectValue<Option>>
               {(state) => getSelectedValue(state)}

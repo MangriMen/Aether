@@ -8,15 +8,16 @@ import {
   reset,
   Form,
   Field,
-} from '@formisch/solid';
+} from '@formisch/solid/v2';
 import {
   createEffect,
   createMemo,
   createSignal,
   Match,
+  onFlush,
   Show,
-  splitProps,
   Switch,
+  omit,
 } from 'solid-js';
 
 import type { NewInstance } from '@/features/instance';
@@ -28,6 +29,7 @@ import {
   useMinecraftVersionManifest,
 } from '@/features/minecraft';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import {
   Button,
   Collapsible,
@@ -66,7 +68,7 @@ export type CreateCustomInstanceProps = { class?: string } & Pick<
 export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['class', 'onOpenChange']);
+  const others = omit(props, 'class', 'onOpenChange');
 
   const [{ t }] = useTranslation();
 
@@ -92,22 +94,19 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   const quiltVersions = useLoaderVersionManifest(() => 'quilt');
   const neoforgeVersions = useLoaderVersionManifest(() => 'neoforge');
 
-  const forgeVersionsMapped = createMemo(() =>
-    forgeVersions.data ? loaderManifestToMapped(forgeVersions.data) : undefined,
-  );
-  const fabricVersionsMapped = createMemo(() =>
-    fabricVersions.data
-      ? loaderManifestToMapped(fabricVersions.data)
-      : undefined,
-  );
-  const quiltVersionsMapped = createMemo(() =>
-    quiltVersions.data ? loaderManifestToMapped(quiltVersions.data) : undefined,
-  );
-  const neoforgeVersionsMapped = createMemo(() =>
-    neoforgeVersions.data
-      ? loaderManifestToMapped(neoforgeVersions.data)
-      : undefined,
-  );
+  // The manifests are read only once loaded: a read while they load would hold the dialog
+  // closed until they arrive, instead of opening it with the loading state of the selects.
+  const mapLoaded = (query: typeof forgeVersions) =>
+    createMemo(() => {
+      const data = loadedData(query);
+
+      return data ? loaderManifestToMapped(data) : undefined;
+    });
+
+  const forgeVersionsMapped = mapLoaded(forgeVersions);
+  const fabricVersionsMapped = mapLoaded(fabricVersions);
+  const quiltVersionsMapped = mapLoaded(quiltVersions);
+  const neoforgeVersionsMapped = mapLoaded(neoforgeVersions);
 
   const mappedLoaderVersions = () => ({
     fabric: fabricVersionsMapped(),
@@ -127,7 +126,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   const loaderGameVersions = createMemo(() =>
     filterGameVersionsForLoader(
       getInput(form, { path: ['loader'] }),
-      versionManifest.data?.versions ?? [],
+      loadedData(versionManifest)?.versions ?? [],
       mappedLoaderVersions(),
     ),
   );
@@ -169,23 +168,30 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   // The selected version is gone from the list once the loader or the snapshot filter
   // changes; keeping it would submit a pair the select no longer shows. The list is empty
   // while a manifest loads, so nothing is judged until it has.
-  createEffect(() => {
-    if (isLoadingManifests() || hasLoadError()) {
-      return;
-    }
+  createEffect(
+    () => {
+      if (isLoadingManifests() || hasLoadError()) {
+        return undefined;
+      }
 
-    const selected = getInput(form, { path: ['gameVersion'] });
-    const next = reconcileGameVersion(
-      selected,
-      getInput(form, { path: ['loaderVersion'] }),
-      filteredGameVersions(),
-    );
+      const selected = getInput(form, { path: ['gameVersion'] });
+      const next = reconcileGameVersion(
+        selected,
+        getInput(form, { path: ['loaderVersion'] }),
+        filteredGameVersions(),
+      );
 
-    if (next.gameVersion !== selected) {
+      return next.gameVersion === selected ? undefined : next;
+    },
+    (next) => {
+      if (!next) {
+        return;
+      }
+
       reset(form, { path: ['gameVersion'] });
       setInput(form, { path: ['loaderVersion'], input: next.loaderVersion });
-    }
-  });
+    },
+  );
 
   const handleAdvancedToggle = () => {
     if (isAdvanced()) {
@@ -202,7 +208,9 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   };
 
   const handleSubmit = async (values: CreateCustomInstanceSchemaOutput) => {
-    setIsCreating(true);
+    // `mutate` holds writes queued before it: without onFlush the flag and the dialog close would
+    // show only once the creation ends.
+    onFlush(() => setIsCreating(true));
 
     const payload: NewInstance = {
       name: values.name,
@@ -213,10 +221,10 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
         values.loaderVersionType === 'other' ? values.loaderVersion : undefined,
     };
 
-    props.onOpenChange?.(false);
+    onFlush(() => props.onOpenChange?.(false));
 
     try {
-      await createInstance.mutateAsync(payload);
+      await createInstance.mutate(payload);
     } catch {
       // The mutation shows the error.
     }
@@ -227,7 +235,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   return (
     <Form
       of={form}
-      class={cn('gap-4 flex flex-col', local.class)}
+      class={cn('gap-4 flex flex-col', props.class)}
       onSubmit={handleSubmit}
       {...others}
     >
@@ -248,7 +256,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
             errorMessage={formatError(field.errors?.[0])}
             inputProps={{
               class: 'max-w-[36ch]',
-              maxLength: 64,
+              maxlength: 64,
               type: 'text',
               ...field.props,
             }}

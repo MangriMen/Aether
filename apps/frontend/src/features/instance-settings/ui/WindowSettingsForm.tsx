@@ -1,6 +1,14 @@
-import { setInput, Form, Field } from '@formisch/solid';
-import { createMemo, Show, splitProps } from 'solid-js';
-import { type Accessor, type Component, type ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { setInput, Form, Field } from '@formisch/solid/v2';
+import {
+  createMemo,
+  Show,
+  type Accessor,
+  type Component,
+  omit,
+  onFlush,
+} from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';
@@ -34,21 +42,26 @@ export type WindowSettingsFormProps = Omit<
 export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'overridable',
     'initialValues',
     'defaultValues',
     'onChangePartial',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const form = useWindowSettingsForm();
-  const revert = useResetWindowSettingsFormValues(form, local.initialValues);
+  const revert = useResetWindowSettingsFormValues(form, props.initialValues);
 
+  // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
+  // the field's own write show before the save ends.
   const save = (values: Partial<WindowSettingsSchemaOutput>) =>
-    revertOnFailure(local.onChangePartial?.(values), () => revert(values));
+    onFlush(() =>
+      revertOnFailure(props.onChangePartial?.(values), () => revert(values)),
+    );
 
   const handleResolutionSubmit = (width: number, height: number) => {
     save({
@@ -68,21 +81,21 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
   return (
     <Form
       of={form}
-      class={cn('gap-2 flex flex-col', local.class)}
+      class={cn('gap-2 flex flex-col', props.class)}
       onSubmit={noop}
       {...others}
     >
       <Field of={form} path={['overrideWindowSettings']}>
         {(overrideWindowSettings) => {
           const isDisabled = createMemo(
-            () => local.overridable && !overrideWindowSettings.input,
+            () => props.overridable && !overrideWindowSettings.input,
           );
 
           return (
             <>
               <Show
                 when={
-                  local.overridable &&
+                  props.overridable &&
                   overrideWindowSettings.input !== undefined
                 }
               >
@@ -103,8 +116,8 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
               <ResolutionPicker
                 form={form}
                 disabled={isDisabled()}
-                defaultWidth={local.defaultValues?.()?.resolution?.width}
-                defaultHeight={local.defaultValues?.()?.resolution?.height}
+                defaultWidth={props.defaultValues?.()?.resolution?.width}
+                defaultHeight={props.defaultValues?.()?.resolution?.height}
                 forceDefaultValuesOnDisabled
                 onSubmit={handleResolutionSubmit}
               />

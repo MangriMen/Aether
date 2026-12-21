@@ -1,4 +1,6 @@
-import { onMount, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+
+import { onSettled } from 'solid-js';
 
 import { CloseWithGamesDialog } from '@/features/process';
 import { getOrCreateFeatureFlagsStore } from '@/features/settings';
@@ -10,7 +12,7 @@ export type AppGlobalsProviderProps = { children?: JSX.Element };
 export const AppGlobalsProvider = (props: AppGlobalsProviderProps) => {
   useSetupListeners();
 
-  onMount(() => {
+  onSettled(() => {
     getOrCreateFeatureFlagsStore();
   });
 

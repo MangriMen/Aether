@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { splitProps, createMemo, Show } from 'solid-js';
+import { createMemo, Show, omit } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
 
@@ -18,19 +18,19 @@ export type InstanceActionButtonProps = IconButtonProps & {
 export const InstanceActionButton: Component<InstanceActionButtonProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['instance']);
+  const others = omit(props, 'instance');
 
   const [context, { get }] = useRunningInstancesContext();
-  const runningInstance = createMemo(() => get(context, local.instance.id));
+  const runningInstance = createMemo(() => get(context, props.instance.id));
 
   const { launch: launchInstance, stop: stopInstance } = useInstanceActions();
 
   const isInstanceInstalled = createMemo(
-    () => local.instance.installStage === 'installed',
+    () => props.instance.installStage === 'installed',
   );
 
   const isInstanceInstalling = createMemo(
-    () => local.instance.installStage === 'installing',
+    () => props.instance.installStage === 'installing',
   );
 
   const isPlayButtonLoading = createMemo(
@@ -54,12 +54,12 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
 
   const handleLaunch = (e: MouseEvent) => {
     e.stopPropagation();
-    void launchInstance(local.instance);
+    void launchInstance(props.instance);
   };
 
   const handleStop = (e: MouseEvent) => {
     e.stopPropagation();
-    void stopInstance(local.instance);
+    void stopInstance(props.instance);
   };
 
   return (

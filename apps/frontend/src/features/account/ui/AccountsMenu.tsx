@@ -1,6 +1,7 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { Separator } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -19,26 +20,27 @@ export type AccountsMenuProps = ComponentProps<'div'> & {
 };
 
 export const AccountsMenu: Component<AccountsMenuProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'accounts',
     'onActivate',
     'onCreate',
     'onLogout',
     'class',
-  ]);
+  );
 
-  const sortedAccounts = useSortedAccounts(() => local.accounts);
+  const sortedAccounts = useSortedAccounts(() => props.accounts);
 
   return (
-    <div class={cn('w-56', local.class)} {...others}>
+    <div class={cn('w-56', props.class)} {...others}>
       <AccountsList
         class='max-h-48 p-3 overflow-y-auto'
         accounts={sortedAccounts()}
-        onActivate={local.onActivate}
-        onRemove={local.onLogout}
+        onActivate={props.onActivate}
+        onRemove={props.onLogout}
       />
       <Separator class='mb-3' />
-      <AccountLoginMethods class='px-3 pb-3' onLogin={local.onCreate} />
+      <AccountLoginMethods class='px-3 pb-3' onLogin={props.onCreate} />
     </div>
   );
 };

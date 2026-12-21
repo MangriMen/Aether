@@ -1,7 +1,9 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { useNavigate } from '@solidjs/router';
 import IconMdiArrowLeft from '~icons/mdi/arrow-left';
 import IconMdiArrowRight from '~icons/mdi/arrow-right';
-import { type Component, type ComponentProps } from 'solid-js';
+import { type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';

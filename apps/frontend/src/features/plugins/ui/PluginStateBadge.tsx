@@ -1,9 +1,6 @@
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
@@ -25,19 +22,19 @@ export type PluginStateBadgeProps = ComponentProps<'span'> & {
  * `Failed`. The tooltip says why.
  */
 export const PluginStateBadge: Component<PluginStateBadgeProps> = (props) => {
-  const [local, others] = splitProps(props, ['plugin', 'class']);
+  const others = omit(props, 'plugin', 'class');
 
   const [{ t }] = useTranslation();
 
-  const label = () => getTranslatedStateLabel(local.plugin.state, t);
+  const label = () => getTranslatedStateLabel(props.plugin.state, t);
 
   return (
     <Show when={label()}>
       <CombinedTooltip
-        label={getTranslatedStateReason(local.plugin.stateReason, t)}
+        label={getTranslatedStateReason(props.plugin.stateReason, t)}
         as='span'
-        tabIndex={0}
-        class={cn('text-xs font-medium text-destructive', local.class)}
+        tabindex={0}
+        class={cn('text-xs font-medium text-destructive', props.class)}
         {...others}
       >
         {label()}

@@ -50,7 +50,7 @@ export const useRevealInstanceDir = () => {
       }
 
       // Its own error is shown by `useRevealInExplorer`.
-      await reveal.mutateAsync({ path });
+      await reveal.mutate({ path });
     },
   }));
 };

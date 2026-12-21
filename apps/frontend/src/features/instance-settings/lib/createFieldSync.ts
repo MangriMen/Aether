@@ -1,6 +1,6 @@
 import type { Accessor } from 'solid-js';
 
-import { createEffect, createMemo, on, untrack } from 'solid-js';
+import { createEffect, createMemo, untrack } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
@@ -23,7 +23,7 @@ export const createFieldSync = <T>(
     }
   };
 
-  createEffect(on(createMemo(stored), applyDefined));
+  createEffect(createMemo(stored), applyDefined);
 
   return () => applyDefined(untrack(stored));
 };

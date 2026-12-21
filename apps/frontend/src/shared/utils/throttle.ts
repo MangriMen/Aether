@@ -1,5 +1,5 @@
+import { isServer } from '@solidjs/web';
 import { getOwner, onCleanup } from 'solid-js';
-import { isServer } from 'solid-js/web';
 
 import type { ScheduleCallback } from './debounce';
 

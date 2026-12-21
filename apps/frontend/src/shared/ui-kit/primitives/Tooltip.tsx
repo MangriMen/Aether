@@ -1,8 +1,9 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { ValidComponent, Component } from 'solid-js';
+import type { ValidComponent } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import * as TooltipPrimitive from '@kobalte/core/tooltip';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -23,7 +24,7 @@ type TooltipContentProps<T extends ValidComponent = 'div'> =
 const TooltipContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TooltipContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as TooltipContentProps, ['class']);
+  const others = omit(props as TooltipContentProps, 'class');
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
@@ -34,7 +35,7 @@ const TooltipContent = <T extends ValidComponent = 'div'>(
             origin-(--kb-popover-content-transform-origin) overflow-hidden
             border
           `,
-          local.class,
+          props.class,
         )}
         {...others}
       />

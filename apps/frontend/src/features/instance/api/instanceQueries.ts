@@ -10,6 +10,7 @@ import {
 } from '@/features/errors';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
+import { isQueryFetching, isQueryLoading, loadedData } from '@/shared/query';
 
 import { instanceDtoToInstance } from '../model/instanceMappers';
 import { invalidateInstanceData } from './instanceCache';
@@ -94,8 +95,10 @@ export const useRemoveBrokenInstance = () => {
 export const useInstance = (id: Accessor<string | undefined>) => {
   const instances = useInstances();
 
+  // Not read while the list loads: `shouldFetch` feeds the options of the query below, which
+  // solid-query reads untracked when it builds the observer, and a pending read there throws.
   const instanceFromCache = createMemo(() =>
-    instances.data?.find((instance) => instance.id === id()),
+    loadedData(instances)?.find((instance) => instance.id === id()),
   );
 
   const shouldFetch = createMemo(
@@ -103,18 +106,24 @@ export const useInstance = (id: Accessor<string | undefined>) => {
   );
 
   // Try to fetch instance if not found in cache
-  const instanceQuery = useQuery(() => ({
-    queryKey: INSTANCE_QUERY_KEYS.GET(id() ?? ''),
-    queryFn: () => instanceCommands.get(id() ?? ''),
-    enabled: shouldFetch(),
-    reconcile: INSTANCE_RECONCILE,
-    select: (data) => instanceDtoToInstance(data),
-  }));
+  const instanceQuery = useQuery(() => {
+    const instanceId = id() ?? '';
+
+    return {
+      queryKey: INSTANCE_QUERY_KEYS.GET(instanceId),
+      queryFn: () => instanceCommands.get(instanceId),
+      enabled: shouldFetch(),
+      reconcile: INSTANCE_RECONCILE,
+      select: (data) => instanceDtoToInstance(data),
+    };
+  });
 
   // Combine query data and save reactivity
-  const data = createMemo(() => instanceFromCache() ?? instanceQuery.data);
+  const data = createMemo(
+    () => instanceFromCache() ?? loadedData(instanceQuery),
+  );
   const isLoading = createMemo(
-    () => instances.isLoading || (shouldFetch() && instanceQuery.isLoading),
+    () => instances.isLoading || isQueryLoading(instanceQuery),
   );
   const isError = createMemo(() => instances.isError || instanceQuery.isError);
 
@@ -142,7 +151,7 @@ export const useInstance = (id: Accessor<string | undefined>) => {
       return isNotFound();
     },
     get isFetching() {
-      return instances.isFetching || instanceQuery.isFetching;
+      return instances.isFetching || isQueryFetching(instanceQuery);
     },
     refetch: () => {
       if (instances.isError) {
@@ -197,11 +206,15 @@ export const useRemoveInstance = () => {
 };
 
 export const useInstanceDir = (id: Accessor<string | undefined>) => {
-  return useQuery(() => ({
-    queryKey: [...INSTANCE_QUERY_KEYS.DIR(id() ?? '')],
-    queryFn: () => instanceCommands.getDir(id() ?? ''),
-    enabled: !!id(),
-  }));
+  return useQuery(() => {
+    const instanceId = id() ?? '';
+
+    return {
+      queryKey: [...INSTANCE_QUERY_KEYS.DIR(instanceId)],
+      queryFn: () => instanceCommands.getDir(instanceId),
+      enabled: !!instanceId,
+    };
+  });
 };
 
 export const useEditInstanceIcon = () => {

@@ -1,4 +1,5 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { open } from '@tauri-apps/plugin-dialog';
 import IconMdiFileImport from '~icons/mdi/file-import';
@@ -30,7 +31,7 @@ export const InstallFromPluginPackageButton: Component<
     }
 
     try {
-      await importPlugin.mutateAsync(path);
+      await importPlugin.mutate(path);
     } catch {
       // useImportPlugins reports the failure to the user
     }

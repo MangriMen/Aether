@@ -9,9 +9,13 @@ import { pluginKeys } from './pluginKeys';
  * answers, nothing is warned about.
  */
 export const useIsWideAllowedHost = (entry: () => string) =>
-  useQuery(() => ({
-    queryKey: pluginKeys.wideHost(entry()),
-    queryFn: () => pluginsCommands.isWideAllowedHost(entry()),
-    enabled: entry().trim() !== '',
-    staleTime: Infinity,
-  }));
+  useQuery(() => {
+    const current = entry();
+
+    return {
+      queryKey: pluginKeys.wideHost(current),
+      queryFn: () => pluginsCommands.isWideAllowedHost(current),
+      enabled: current.trim() !== '',
+      staleTime: Infinity,
+    };
+  });

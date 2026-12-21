@@ -1,5 +1,4 @@
 import {
-  keepPreviousData,
   useMutation,
   useQueries,
   useQuery,
@@ -59,7 +58,7 @@ export const useSearchContent = (
         : CONTENT_QUERY_KEYS.SEARCH_EMPTY(),
       queryFn: () => instanceCommands.searchContent(data!),
       enabled: Boolean(data),
-      placeholderData: keepPreviousData,
+      // No `keepPreviousData`: a pending read under `<Loading>` keeps the last results itself.
       select: contentSearchResultDtoToContentSearchResult,
     };
   });
@@ -251,7 +250,6 @@ const CHECK_COMPATIBILITY_QUERY = (
         params as ContentCompatibilityCheckParams,
       ),
     enabled: isEnabled,
-    placeholderData: keepPreviousData,
   };
 };
 

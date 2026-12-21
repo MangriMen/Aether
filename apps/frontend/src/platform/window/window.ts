@@ -19,7 +19,10 @@ export const toggleMaximize = async () => {
   }
 };
 
-export const WindowMaximizedContext = createContext<Accessor<boolean>>();
+// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
+export const WindowMaximizedContext = createContext<Accessor<boolean> | null>(
+  null,
+);
 
 /** Whether the window is maximized, as `WindowStateProvider` observes it. */
 export const useIsWindowMaximized = () => {

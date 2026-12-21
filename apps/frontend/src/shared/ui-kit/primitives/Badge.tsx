@@ -1,8 +1,9 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { Component, ComponentProps } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import { cva } from 'class-variance-authority';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -43,18 +44,13 @@ type BadgeProps = ComponentProps<'div'> &
   };
 
 const Badge: Component<BadgeProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'class',
-    'variant',
-    'size',
-    'round',
-  ]);
+  const others = omit(props, 'class', 'variant', 'size', 'round');
   return (
     <div
       class={cn(
-        badgeVariants({ variant: local.variant, size: local.size }),
-        local.round && 'rounded-full',
-        local.class,
+        badgeVariants({ variant: props.variant, size: props.size }),
+        props.round && 'rounded-full',
+        props.class,
       )}
       {...others}
     />

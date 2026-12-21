@@ -1,4 +1,4 @@
-import { useContext } from 'solid-js';
+import { onFlush, useContext } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, closeToast, showToast } from '@/shared/ui-kit';
@@ -19,8 +19,8 @@ export const useInstanceActions = () => {
     useContext(RunningInstancesContext);
 
   const launchMutation = useLaunchInstance();
-  const { mutateAsync: stopInstance } = useStopInstance();
-  const { mutateAsync: removeInstance } = useRemoveInstance();
+  const { mutate: stopInstance } = useStopInstance();
+  const { mutate: removeInstance } = useRemoveInstance();
 
   const [{ t }] = useTranslation();
 
@@ -39,7 +39,7 @@ export const useInstanceActions = () => {
 
     // The backend tells that the launch has begun and that it is over.
     try {
-      await launchMutation.mutateAsync(instance.id);
+      await launchMutation.mutate(instance.id);
     } catch {
       /* empty */
     }
@@ -149,7 +149,8 @@ export const useInstanceActions = () => {
       return;
     }
 
-    setIsLoading(instance.id, true);
+    // `mutate` holds writes queued before it: without onFlush the card shows loading only once the removal ends.
+    onFlush(() => setIsLoading(instance.id, true));
 
     try {
       await removeInstance(instance.id);

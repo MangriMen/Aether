@@ -1,4 +1,5 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
 import IconMdiPackage from '~icons/mdi/package-variant';

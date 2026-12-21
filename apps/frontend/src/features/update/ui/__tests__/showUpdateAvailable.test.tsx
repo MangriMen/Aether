@@ -1,9 +1,13 @@
+import { createRoot, createSignal } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ShowToastParams } from '@/shared/ui-kit';
 
+// Showing a toast writes the toaster's reactive store, as Kobalte's does.
+const [shownCount, setShownCount] = createRoot(() => createSignal(0));
+
 const toast = vi.hoisted(() => ({
-  show: vi.fn<(params: ShowToastParams) => number>(() => 1),
+  show: vi.fn<(params: ShowToastParams) => number>(),
   close: vi.fn(),
 }));
 const dialog = vi.hoisted(() => ({
@@ -71,7 +75,11 @@ const load = async () => {
 const lastToast = () => toast.show.mock.lastCall![0];
 
 beforeEach(() => {
-  toast.show.mockClear();
+  toast.show.mockReset();
+  toast.show.mockImplementation(() => {
+    setShownCount(shownCount() + 1);
+    return 1;
+  });
   toast.close.mockClear();
   update.updateAndRestart.mockReset();
   dialog.onOk = undefined;

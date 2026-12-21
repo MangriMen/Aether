@@ -1,7 +1,7 @@
-import type { PolymorphicProps } from '@kobalte/core';
-import type { ValidComponent } from 'solid-js';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import type { SelectRootProps } from '@/shared/ui-kit';
 
@@ -35,7 +35,7 @@ export const ItemsPerPageSelect = <
 >(
   props: PolymorphicProps<T, ItemsPerPageSelectProps<Option, OptGroup, T>>,
 ) => {
-  const [local, others] = splitProps(props, ['options']);
+  const others = omit(props, 'options');
 
   const [{ t }] = useTranslation();
 
@@ -43,7 +43,7 @@ export const ItemsPerPageSelect = <
     <Select
       multiple={false}
       disallowEmptySelection
-      options={local.options ?? DEFAULT_PER_PAGE_OPTIONS}
+      options={props.options ?? DEFAULT_PER_PAGE_OPTIONS}
       itemComponent={(props) => (
         <SelectItem item={props.item}>{props.item.textValue}</SelectItem>
       )}

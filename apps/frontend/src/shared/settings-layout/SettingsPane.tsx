@@ -1,12 +1,15 @@
-import type { Component, ComponentProps, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { Show, splitProps } from 'solid-js';
+import { Show, omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { cn } from '@/shared/utils';
 
 import { CollapsibleSettingsPane } from './CollapsibleSettingsPane';
 
-export type SettingsPaneProps = ComponentProps<'div'> & {
+export type SettingsPaneProps = KobalteDomProps<'div'> & {
   label?: JSX.Element;
   collapsible?: boolean;
   defaultOpened?: boolean;
@@ -14,17 +17,18 @@ export type SettingsPaneProps = ComponentProps<'div'> & {
 };
 
 export const SettingsPane: Component<SettingsPaneProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'label',
     'collapsible',
     'childrenWrapperClass',
     'class',
     'children',
-  ]);
+  );
 
   return (
     <Show
-      when={local.collapsible}
+      when={props.collapsible}
       fallback={
         <div
           class={cn(
@@ -33,28 +37,28 @@ export const SettingsPane: Component<SettingsPaneProps> = (props) => {
               md:pl-6
               @container/settings-pane container flex flex-col
             `,
-            local.class,
+            props.class,
           )}
           {...others}
         >
-          <Show when={local.label}>
-            <h2 class='pr-6 text-2xl font-semibold'>{local.label}</h2>
+          <Show when={props.label}>
+            <h2 class='pr-6 text-2xl font-semibold'>{props.label}</h2>
           </Show>
           <div
             class={cn(
               'gap-2 pr-6 pb-6 flex grow flex-col overflow-y-auto',
-              local.childrenWrapperClass,
+              props.childrenWrapperClass,
             )}
           >
-            {local.children}
+            {props.children}
           </div>
         </div>
       }
     >
       <CollapsibleSettingsPane
-        class={cn('@container/settings-pane', local.class)}
-        label={local.label}
-        children={local.children}
+        class={cn('@container/settings-pane', props.class)}
+        label={props.label}
+        children={props.children}
         {...others}
       />
     </Show>

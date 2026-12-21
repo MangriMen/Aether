@@ -17,13 +17,17 @@ const GAME_LOG_QUERY_KEYS = {
 };
 
 export const useGameLogSources = (instanceId: Accessor<string>) =>
-  useQuery(() => ({
-    queryKey: GAME_LOG_QUERY_KEYS.SOURCES(instanceId()),
-    queryFn: (): Promise<LogSource[]> => gameLogCommands.listLogs(instanceId()),
-    // Logs come and go with game runs, not with anything the UI could subscribe to.
-    staleTime: 0,
-    gcTime: 0,
-  }));
+  useQuery(() => {
+    const id = instanceId();
+
+    return {
+      queryKey: GAME_LOG_QUERY_KEYS.SOURCES(id),
+      queryFn: (): Promise<LogSource[]> => gameLogCommands.listLogs(id),
+      // Logs come and go with game runs, not with anything the UI could subscribe to.
+      staleTime: 0,
+      gcTime: 0,
+    };
+  });
 
 export const readGameLogTail = (instanceId: string, sourceId: string) =>
   gameLogCommands.readLog(instanceId, sourceId, { kind: 'tail' }, PAGE_BYTES);

@@ -1,12 +1,6 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  mergeProps,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, createSignal, type Component, omit } from 'solid-js';
 
 import type { ContentSearchParams, ContentType } from '@/features/content';
 import type { Option } from '@/shared/ui-kit';
@@ -17,6 +11,7 @@ import {
   useSearchContent,
 } from '@/features/content';
 import { isModLoader } from '@/features/minecraft';
+import { isQueryFetching, loadedData } from '@/shared/query';
 import { cn, debounce } from '@/shared/utils';
 
 import type { ContentProviderEntry } from '../model/contentProviderMapper';
@@ -36,23 +31,25 @@ export type ContentBrowserProps = ComponentProps<'div'> & {
 };
 
 export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
-  const merged = mergeProps({ types: CONTENT_TYPES }, props);
+  // Not a `merge` default: an explicit `undefined` (all types) would override it in Solid 2.
+  const types = () => props.types ?? CONTENT_TYPES;
 
-  const [local, others] = splitProps(merged, [
+  const others = omit(
+    props,
     'providers',
     'isProvidersLoading',
     'isProvidersError',
     'types',
     'class',
-  ]);
-
-  const { state, actions } = useContentBrowserFilters(
-    () => local.providers,
-    () => local.types,
   );
 
-  const [localQuery, setLocalQuery] = createSignal('');
-  createEffect(() => setLocalQuery(state.query()));
+  const { state, actions } = useContentBrowserFilters(
+    () => props.providers,
+    types,
+  );
+
+  // Follows the query from the URL; typing overrides it until the URL query changes.
+  const [localQuery, setLocalQuery] = createSignal(() => state.query());
 
   const debounceSetQuery = debounce(
     (query: string) => actions.setQuery(query),
@@ -107,33 +104,33 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-3 p-0.5 flex grow flex-col overflow-hidden', local.class)}
+      class={cn('gap-3 p-0.5 flex grow flex-col overflow-hidden', props.class)}
       {...others}
     >
       <div class='gap-2 flex flex-col'>
         <div class='gap-2 flex justify-between'>
           <ContentTypeTabs
-            items={local.types}
+            items={types()}
             value={state.contentType()}
             onChange={actions.setContentType}
-            disabled={local.isProvidersLoading}
-            isLoading={local.types.length === 0 || local.isProvidersLoading}
+            disabled={props.isProvidersLoading}
+            isLoading={types().length === 0 || props.isProvidersLoading}
           />
           <ContentProviderSelect
-            options={local.providers}
+            options={props.providers}
             value={state.provider()}
             onChange={actions.setProvider}
-            isLoading={local.isProvidersLoading}
+            isLoading={props.isProvidersLoading}
           />
         </div>
 
         <ContentSearchCard
           page={state.page()}
           pageSize={state.pageSize()}
-          pageCount={content.data?.pageCount}
+          pageCount={loadedData(content)?.pageCount}
           contentType={state.contentType()}
           searchQuery={localQuery()}
-          isLoading={content.isFetching || local.isProvidersLoading}
+          isLoading={isQueryFetching(content) || props.isProvidersLoading}
           onSearch={handleSearch}
           onPageChange={actions.setPage}
           onPageSizeChange={actions.setPageSize}
@@ -141,13 +138,13 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
       </div>
 
       <ContentList
-        isLoading={content.isFetching || local.isProvidersLoading}
+        isLoading={isQueryFetching(content) || props.isProvidersLoading}
         isError={content.isError}
         isProvidersError={
-          local.isProvidersError && local.providers.length === 0
+          props.isProvidersError && props.providers.length === 0
         }
-        hasNoProviders={local.providers.length === 0}
-        items={content.data?.items}
+        hasNoProviders={props.providers.length === 0}
+        items={loadedData(content)?.items}
       />
     </div>
   );

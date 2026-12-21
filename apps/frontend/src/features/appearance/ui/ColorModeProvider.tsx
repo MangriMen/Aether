@@ -5,7 +5,7 @@ import {
   ColorModeProvider as KobalteColorModeProvider,
   ColorModeScript,
   createLocalStorageManager,
-} from '@kobalte/core';
+} from '@kobalte/core/color-mode';
 
 export type ColorModeObserverProps = ParentProps;
 

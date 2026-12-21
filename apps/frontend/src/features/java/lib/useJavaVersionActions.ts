@@ -4,6 +4,7 @@ import { isCancelledError } from '@/features/errors';
 import { closeDialog, showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
+import { loadedData } from '@/shared/query';
 
 import type { JavaVersion, StrictJavaVersion } from '../model/javaVersion';
 
@@ -29,7 +30,7 @@ export const useJavaVersionActions = (
   const activeInstallations = useActiveJavaInstallations();
 
   const checkIsInstalling = (majorVersion: number) => {
-    return activeInstallations.data?.includes(majorVersion) ?? false;
+    return loadedData(activeInstallations)?.includes(majorVersion) ?? false;
   };
 
   // The mutations tell the user about a failure; the actions below only keep the
@@ -40,7 +41,7 @@ export const useJavaVersionActions = (
     }
 
     try {
-      await editJava.mutateAsync({ majorVersion, path });
+      await editJava.mutate({ majorVersion, path });
       return true;
     } catch (error) {
       logError('Failed to update Java path:', error);
@@ -56,10 +57,10 @@ export const useJavaVersionActions = (
     const selectedVersionPath = () =>
       javaVersions().find((java) => java.majorVersion === majorVersion)?.path;
 
-    let versions: Awaited<ReturnType<typeof discoverJava.mutateAsync>>;
+    let versions: Awaited<ReturnType<typeof discoverJava.mutate>>;
 
     try {
-      const discovered = await discoverJava.mutateAsync();
+      const discovered = await discoverJava.mutate();
       versions = discovered.filter((v) => v.majorVersion === majorVersion);
     } catch (error) {
       logError('Failed to detect Java:', error);
@@ -98,7 +99,7 @@ export const useJavaVersionActions = (
 
   const installRecommended = async (majorVersion: number) => {
     try {
-      await installJava.mutateAsync({ version: majorVersion, force: true });
+      await installJava.mutate({ version: majorVersion, force: true });
     } catch (error) {
       // Called off by the user: nothing failed.
       if (isCancelledError(error)) {

@@ -1,14 +1,11 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { useParams } from '@solidjs/router';
-import {
-  createMemo,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import { useContentContext, useContentVersions } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
+import { isQueryLoading, loadedData } from '@/shared/query';
 import { LoadError } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -23,26 +20,26 @@ export type ContentVersionsTabProps = ComponentProps<'div'> &
 export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['item', 'class']);
+  const others = omit(props, 'item', 'class');
 
   const [{ t }] = useTranslation();
   const [context] = useContentContext();
   const params = useParams();
 
   const versions = useContentVersions(() =>
-    local.item?.id && context.providerId
+    props.item?.id && context.providerId
       ? {
-          contentId: local.item?.id,
+          contentId: props.item?.id,
           providerId: context.providerId,
         }
       : undefined,
   );
 
-  const versionsData = createMemo(() => versions.data ?? []);
-  const hasLoadError = () => versions.isError && !versions.data;
+  const versionsData = createMemo(() => loadedData(versions) ?? []);
+  const hasLoadError = () => versions.isError && !loadedData(versions);
 
   return (
-    <div class={cn('flex flex-col', local.class)} {...others}>
+    <div class={cn('flex flex-col', props.class)} {...others}>
       {/* Hidden, not unmounted, while a version is open: Back keeps the page and the sort. */}
       <Show
         when={!hasLoadError()}
@@ -63,8 +60,8 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
         <ContentVersionsTable
           class={cn({ hidden: Boolean(params.versionId) })}
           data={versionsData()}
-          contentType={local.item?.contentType}
-          isLoading={versions.isLoading}
+          contentType={props.item?.contentType}
+          isLoading={isQueryLoading(versions)}
         />
       </Show>
       <Show when={params.versionId}>
@@ -72,7 +69,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
           <ContentVersionView
             class='min-h-0 flex-1 overflow-auto'
             versionId={versionId()}
-            item={local.item}
+            item={props.item}
           />
         )}
       </Show>

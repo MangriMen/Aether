@@ -1,13 +1,15 @@
-import type { Collection, CollectionNode } from '@kobalte/core';
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VirtualItem } from '@tanstack/virtual-core';
-import type { Accessor, Component, JSX, ValidComponent } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import * as ComboboxPrimitive from '@kobalte/core/combobox';
-import { For, Show, splitProps } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { Dynamic } from '@solidjs/web';
+import { For, Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
+
+import type { CollectionAccessor } from '../model/collection';
 
 import { createVirtualizer } from '../lib/createVirtualizer';
 
@@ -35,10 +37,11 @@ type ComboboxControlProps<
 const ComboboxControl = <Option, T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ComboboxControlProps<Option, T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxControlProps<Option>, [
+  const others = omit(
+    props as ComboboxControlProps<Option>,
     'class',
     'children',
-  ]);
+  );
 
   return (
     <ComboboxPrimitive.Control
@@ -51,11 +54,11 @@ const ComboboxControl = <Option, T extends ValidComponent = 'div'>(
           not-data-disabled:hover:bg-card/hover
           flex w-full items-center border focus-within:ring-2
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      {local.children}
+      {props.children}
     </ComboboxPrimitive.Control>
   );
 };
@@ -68,7 +71,7 @@ type ComboboxInputProps<T extends ValidComponent = 'input'> =
 const ComboboxInput = <T extends ValidComponent = 'input'>(
   props: PolymorphicProps<T, ComboboxInputProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxInputProps, ['class']);
+  const others = omit(props as ComboboxInputProps, 'class');
 
   return (
     <ComboboxPrimitive.Input
@@ -79,7 +82,7 @@ const ComboboxInput = <T extends ValidComponent = 'input'>(
           flex-1 outline-none
           disabled:cursor-not-allowed
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -94,11 +97,11 @@ type ComboboxTriggerProps<T extends ValidComponent = 'button'> =
 const ComboboxTrigger = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, ComboboxTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxTriggerProps, ['class']);
+  const others = omit(props as ComboboxTriggerProps, 'class');
 
   return (
     <ComboboxPrimitive.Trigger
-      class={cn('px-2 h-full flex items-center outline-none', local.class)}
+      class={cn('px-2 h-full flex items-center outline-none', props.class)}
       {...others}
     >
       <ComboboxPrimitive.Icon
@@ -146,11 +149,12 @@ const ESTIMATED_ROW_HEIGHT = 32;
 const ComboboxContent = <Option, T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ComboboxContentProps<Option, T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxContentProps<Option>, [
+  const others = omit(
+    props as ComboboxContentProps<Option>,
     'class',
     'virtualized',
     'itemComponent',
-  ]);
+  );
 
   return (
     <ComboboxPrimitive.Portal>
@@ -168,16 +172,16 @@ const ComboboxContent = <Option, T extends ValidComponent = 'div'>(
             relative z-50 origin-(--kb-combobox-content-transform-origin)
             overflow-hidden border
           `,
-          local.class,
-          { 'flex flex-col': local.virtualized },
+          props.class,
+          { 'flex flex-col': props.virtualized },
         )}
         {...others}
       >
         <Show
-          when={local.virtualized}
+          when={props.virtualized}
           fallback={<ComboboxPrimitive.Listbox class='m-0 p-1 max-h-full' />}
         >
-          <ComboboxListboxVirtualized itemComponent={local.itemComponent} />
+          <ComboboxListboxVirtualized itemComponent={props.itemComponent} />
         </Show>
       </ComboboxPrimitive.Content>
     </ComboboxPrimitive.Portal>
@@ -215,7 +219,7 @@ const ComboboxListboxVirtualized = <Option,>(
       ref={listboxRef}
       scrollToItem={(key) => scrollToKey?.(key)}
     >
-      {(items: Accessor<Collection<CollectionNode<Option>>>) => {
+      {(items: CollectionAccessor<Option>) => {
         const keys = () => [...items()].map((node) => node.key);
 
         const virtualizer = createVirtualizer({
@@ -291,10 +295,7 @@ type ComboboxItemProps<T extends ValidComponent = 'li'> =
 const ComboboxItem = <T extends ValidComponent = 'li'>(
   props: PolymorphicProps<T, ComboboxItemProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ComboboxItemProps, [
-    'class',
-    'children',
-  ]);
+  const others = omit(props as ComboboxItemProps, 'class', 'children');
 
   return (
     <ComboboxPrimitive.Item
@@ -308,7 +309,7 @@ const ComboboxItem = <T extends ValidComponent = 'li'>(
           select-none
           data-disabled:pointer-events-none data-disabled:opacity-50
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -332,7 +333,7 @@ const ComboboxItem = <T extends ValidComponent = 'li'>(
         </svg>
       </ComboboxPrimitive.ItemIndicator>
       <ComboboxPrimitive.ItemLabel>
-        {local.children}
+        {props.children}
       </ComboboxPrimitive.ItemLabel>
     </ComboboxPrimitive.Item>
   );

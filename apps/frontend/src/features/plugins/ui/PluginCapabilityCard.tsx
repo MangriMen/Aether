@@ -1,7 +1,9 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
-import { createSignal, splitProps } from 'solid-js';
+import { createSignal, omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import {
   Collapsible,
@@ -17,7 +19,7 @@ import type {
   UpdaterCapability,
 } from '../model/pluginCapabilities';
 
-export type PluginImporterProps = ComponentProps<'div'> & {
+export type PluginImporterProps = KobalteDomProps<'div'> & {
   capability:
     | ImporterCapability
     | UpdaterCapability
@@ -25,22 +27,22 @@ export type PluginImporterProps = ComponentProps<'div'> & {
 };
 
 export const PluginCapabilityCard: Component<PluginImporterProps> = (props) => {
-  const [local, others] = splitProps(props, ['capability', 'class']);
+  const others = omit(props, 'capability', 'class');
 
   const [isOpened, setIsOpened] = createSignal(false);
 
   return (
     <Collapsible
-      class={cn('rounded-md bg-card/card p-2 flex flex-col', local.class)}
+      class={cn('rounded-md bg-card/card p-2 flex flex-col', props.class)}
       open={isOpened()}
       onOpenChange={setIsOpened}
       {...others}
     >
       <CollapsibleTrigger class='gap-2 flex items-center'>
-        <Image class='size-8 border' src={local.capability.icon ?? undefined} />
+        <Image class='size-8 border' src={props.capability.icon ?? undefined} />
         <span class='gap-1 inline-flex items-center'>
-          <span>{local.capability.name}</span>
-          <span class='text-muted-foreground'>({local.capability.id})</span>
+          <span>{props.capability.name}</span>
+          <span class='text-muted-foreground'>({props.capability.id})</span>
         </span>
         <IconMdiChevronDown
           class={cn('ml-auto rotate-0 transition-transform', {
@@ -50,7 +52,7 @@ export const PluginCapabilityCard: Component<PluginImporterProps> = (props) => {
       </CollapsibleTrigger>
       <CollapsibleContent>
         <span class='ml-0.5 text-sm text-muted-foreground'>
-          {local.capability.description}
+          {props.capability.description}
         </span>
       </CollapsibleContent>
     </Collapsible>

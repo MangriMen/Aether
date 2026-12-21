@@ -1,6 +1,7 @@
 import type { RowModel } from '@tanstack/table-core';
 
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentFile } from '@/features/content';
@@ -12,9 +13,9 @@ const mocks = vi.hoisted(() => ({ remove: vi.fn() }));
 
 vi.mock('@/features/content', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useRemoveContents: () => ({ mutateAsync: mocks.remove }),
-  useEnableContents: () => ({ mutateAsync: vi.fn() }),
-  useDisableContents: () => ({ mutateAsync: vi.fn() }),
+  useRemoveContents: () => ({ mutate: mocks.remove }),
+  useEnableContents: () => ({ mutate: vi.fn() }),
+  useDisableContents: () => ({ mutate: vi.fn() }),
 }));
 
 import { SelectionToolbar } from '../SelectionToolbar';
@@ -95,6 +96,8 @@ describe('SelectionToolbar', () => {
     document
       .querySelector<HTMLButtonElement>('button[class*="destructive"]')!
       .click();
+    // The dialog opens and portals its content on flush.
+    flush();
 
     expect(mocks.remove).not.toHaveBeenCalled();
     expect(onClear).not.toHaveBeenCalled();

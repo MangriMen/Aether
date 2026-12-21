@@ -1,7 +1,7 @@
-import type { ColorMode } from '@kobalte/core';
+import type { ColorMode } from '@kobalte/core/color-mode';
 
-import { useColorMode } from '@kobalte/core';
-import { createEffect, on } from 'solid-js';
+import { useColorMode } from '@kobalte/core/color-mode';
+import { createEffect } from 'solid-js';
 
 import {
   useAppSettings,
@@ -43,14 +43,15 @@ export const useMicaUpdateListener = () => {
         return;
       }
 
-      updateAppSettings.mutate({ windowEffect: next });
+      void updateAppSettings.mutate({ windowEffect: next });
     },
     50,
   );
 
   createEffect(
-    on([() => theme.rawTheme, colorMode], ([rawTheme, colorMode]) => {
+    () => [theme.rawTheme, colorMode()] as const,
+    ([rawTheme, colorMode]) => {
       updateMicaDebounced(rawTheme, colorMode);
-    }),
+    },
   );
 };

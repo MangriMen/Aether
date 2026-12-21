@@ -1,4 +1,4 @@
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -8,7 +8,7 @@ import { WindowControls } from './WindowControls';
 export type BaseTitleBarProps = TitleBarProps;
 
 export const BaseTitleBar: Component<BaseTitleBarProps> = (props) => {
-  const [local, others] = splitProps(props, ['class', 'children']);
+  const others = omit(props, 'class', 'children');
 
   return (
     <>
@@ -20,13 +20,13 @@ export const BaseTitleBar: Component<BaseTitleBarProps> = (props) => {
             inset-x-0 top-0 gap-2 pointer-events-auto fixed z-100 items-center
             bg-transparent
           `,
-          local.class,
+          props.class,
         )}
         data-ignore-outside-click
         data-tauri-drag-region
         {...others}
       >
-        {local.children}
+        {props.children}
         <WindowControls
           class='w-30.25 min-w-30.25 ml-auto self-end pt-px pr-px'
           data-ignore-outside-click

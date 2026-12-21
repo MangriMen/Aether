@@ -1,7 +1,7 @@
-import type { FormStore } from '@formisch/solid';
+import type { FormStore } from '@formisch/solid/v2';
 import type { Accessor } from 'solid-js';
 
-import { createForm, setInput } from '@formisch/solid';
+import { createForm, setInput } from '@formisch/solid/v2';
 import { createEffect, createMemo } from 'solid-js';
 
 import {
@@ -22,9 +22,7 @@ export const useResetGeneralSettingsFormValues = (
   // field, or a refresh would overwrite what the user is typing.
   const name = createMemo(() => initialValues()?.name);
 
-  createEffect(() => {
-    const value = name();
-
+  createEffect(name, (value) => {
     if (value !== undefined) {
       setInput(form, { path: ['name'], input: value });
     }

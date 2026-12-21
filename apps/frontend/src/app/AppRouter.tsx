@@ -1,5 +1,5 @@
 import {
-  Router,
+  createRouter,
   type RouteDefinition,
   type RouteSectionProps,
 } from '@solidjs/router';
@@ -59,6 +59,8 @@ const routes: RouteDefinition[] = [
   },
 ];
 
+const Router = createRouter({ routes });
+
 export const AppRouter: Component = () => (
-  <Router root={AppRoot}>{routes}</Router>
+  <Router>{(props) => <AppRoot {...props} />}</Router>
 );

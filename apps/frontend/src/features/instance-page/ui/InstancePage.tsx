@@ -1,10 +1,12 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { type RouteSectionProps } from '@solidjs/router';
-import { createMemo, Match, splitProps, Switch } from 'solid-js';
+import { createMemo, Match, Switch, omit } from 'solid-js';
 
 import { useInstance, useInstanceDir } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { DelayedShow, Separator, Skeleton } from '@/shared/ui-kit';
 
 import { Body } from './Body';
@@ -13,15 +15,12 @@ import { Header } from './Header';
 export type InstancePageProps = ComponentProps<'div'> & RouteSectionProps;
 
 export const InstancePage: Component<InstancePageProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'params',
-    'location',
-    'data',
-    'children',
-  ]);
+  const others = omit(props, 'params', 'location', 'data', 'children');
 
-  const id = createMemo(() =>
-    props.params.id ? decodeURIComponent(props.params.id) : undefined,
+  const id = createMemo(
+    () =>
+      // router 2 hands out decoded params
+      props.params.id || undefined,
   );
 
   const [{ t }] = useTranslation();
@@ -54,13 +53,19 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
       >
         {(instance) => (
           <>
-            <Header instance={instance()} instancePath={instancePath.data} />
+            <Header
+              instance={instance()}
+              instancePath={loadedData(instancePath)}
+            />
             <Separator />
-            <Body instance={instance()} instancePath={instancePath.data} />
+            <Body
+              instance={instance()}
+              instancePath={loadedData(instancePath)}
+            />
           </>
         )}
       </DelayedShow>
-      {local.children}
+      {props.children}
     </div>
   );
 };

@@ -1,6 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, splitProps, type ComponentProps } from 'solid-js';
+import { createMemo, omit } from 'solid-js';
 
 import { Image } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -21,9 +22,9 @@ export type PluginCardBaseProps = {
 export type PluginCardProps = ComponentProps<'div'> & PluginCardBaseProps;
 
 export const PluginCard: Component<PluginCardProps> = (props) => {
-  const [local, others] = splitProps(props, ['plugin', 'isSelected', 'class']);
+  const others = omit(props, 'plugin', 'isSelected', 'class');
 
-  const metadata = createMemo(() => local.plugin.manifest.metadata);
+  const metadata = createMemo(() => props.plugin.manifest.metadata);
   const authors = createMemo(() => metadata().authors?.join(', '));
 
   return (
@@ -37,10 +38,10 @@ export const PluginCard: Component<PluginCardProps> = (props) => {
           data-disabled:text-muted-foreground
           flex w-full items-center
         `,
-        local.class,
+        props.class,
       )}
-      data-disabled={isPluginDisabled(local.plugin.state) ? '' : undefined}
-      data-active={local.isSelected ? '' : undefined}
+      data-disabled={isPluginDisabled(props.plugin.state) ? '' : undefined}
+      data-active={props.isSelected ? '' : undefined}
       {...others}
     >
       <Image class='h-14 min-h-14 w-max min-w-max' />
@@ -49,11 +50,11 @@ export const PluginCard: Component<PluginCardProps> = (props) => {
           {metadata().name}
           <PluginApiCompatibilityBadge
             class='text-sm'
-            apiVersion={local.plugin.manifest.api.version}
+            apiVersion={props.plugin.manifest.api.version}
           />
-          <PluginUpdateBadge plugin={local.plugin} />
-          <PluginStateBadge plugin={local.plugin} />
-          <PluginSourceBadge class='text-sm' verified={local.plugin.verified} />
+          <PluginUpdateBadge plugin={props.plugin} />
+          <PluginStateBadge plugin={props.plugin} />
+          <PluginSourceBadge class='text-sm' verified={props.plugin.verified} />
         </span>
         <span class='w-full truncate'>{metadata().description}</span>
         <span class='font-medium w-full truncate'>{authors()}</span>

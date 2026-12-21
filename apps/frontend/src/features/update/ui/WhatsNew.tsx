@@ -1,6 +1,8 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiContentCopy from '~icons/mdi/content-copy';
 import IconMdiTranslate from '~icons/mdi/translate';
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { MarkdownRenderer } from '@/shared/markdown';
@@ -14,13 +16,13 @@ export type WhatsNewProps = ComponentProps<'div'> & {
 };
 
 export const WhatsNew: Component<WhatsNewProps> = (props) => {
-  const [local, others] = splitProps(props, ['changelogBody', 'class']);
+  const others = omit(props, 'changelogBody', 'class');
 
   const [{ t }] = useTranslation();
 
   const handleCopyText = async () => {
     try {
-      await navigator.clipboard.writeText(local.changelogBody);
+      await navigator.clipboard.writeText(props.changelogBody);
       showToast({
         title: t('update.changelogCopiedToClipboard'),
         variant: 'success',
@@ -34,11 +36,11 @@ export const WhatsNew: Component<WhatsNewProps> = (props) => {
   };
 
   const handleTranslateInBrowser = () => {
-    void openTranslationInBrowser(local.changelogBody, t);
+    void openTranslationInBrowser(props.changelogBody, t);
   };
 
   return (
-    <div class={cn('mt-2 gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('mt-2 gap-2 flex flex-col', props.class)} {...others}>
       <div class='gap-2 flex items-end'>
         <h3 class='text-xl font-medium'>{t('settings.whatsNew')}</h3>
         <CombinedTooltip
@@ -61,7 +63,7 @@ export const WhatsNew: Component<WhatsNewProps> = (props) => {
         />
       </div>
       <div class='rounded-md bg-card/card max-w-full overflow-auto border'>
-        <MarkdownRenderer class='p-4' children={local.changelogBody} />
+        <MarkdownRenderer class='p-4' children={props.changelogBody} />
       </div>
     </div>
   );

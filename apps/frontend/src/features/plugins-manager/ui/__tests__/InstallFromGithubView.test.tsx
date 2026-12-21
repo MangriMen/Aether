@@ -1,5 +1,6 @@
+import { render } from '@solidjs/web';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { render } from 'solid-js/web';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
@@ -95,6 +96,7 @@ const mountView = () => {
     ),
     container,
   );
+  flush();
 
   return container;
 };
@@ -205,13 +207,18 @@ describe('InstallFromGithubView', () => {
         'https://github.com/o/r',
         'v1',
       );
+      // The screen keeps showing the previous preview until the new one has loaded, so the
+      // picked tag shown means the preview of it is the one the button installs.
+      expect(
+        container.querySelector('[role="combobox"], button[aria-haspopup]')
+          ?.textContent,
+      ).toContain('v1');
       expect(findButton(container, 'Install')?.disabled).toBe(false);
     });
 
     findButton(container, 'Install')!.click();
 
     expect(commands.listPluginReleases).toHaveBeenCalledTimes(1);
-
     await vi.waitFor(() => {
       expect(commands.installPluginFromProvider).toHaveBeenCalledWith(
         'github',

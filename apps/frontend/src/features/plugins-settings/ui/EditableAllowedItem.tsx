@@ -1,4 +1,4 @@
-import { createMemo, mergeProps, Show, splitProps } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 
 import type { EditableAllowedItemProps } from '../model/allowedItem';
 
@@ -7,30 +7,33 @@ import { AllowedItemActionButtons } from './AllowedItemActionButtons';
 export const EditableAllowedItem = <T, E>(
   props: EditableAllowedItemProps<T, E>,
 ) => {
-  const [_local, sharedProps, editItemProps] = splitProps(
-    props,
-    ['item', 'editItem', 'editable', 'editing', 'onEdit', 'onRemove'],
-    ['value', 'error'],
-    ['name', 'onSave', 'onCancel'],
-  );
-
-  const local = mergeProps(_local, { editable: true });
-
   const leadingItems = createMemo(() =>
-    local.editable ? (
+    (props.editable ?? true) ? (
       <AllowedItemActionButtons
-        onEdit={local.onEdit}
-        onRemove={local.onRemove}
+        onEdit={props.onEdit}
+        onRemove={props.onRemove}
       />
     ) : undefined,
   );
 
   return (
     <Show
-      when={local.editing}
-      fallback={<local.item leadingItems={leadingItems()} {...sharedProps} />}
+      when={props.editing}
+      fallback={
+        <props.item
+          leadingItems={leadingItems()}
+          value={props.value}
+          error={props.error}
+        />
+      }
     >
-      <local.editItem {...editItemProps} {...sharedProps} />
+      <props.editItem
+        name={props.name}
+        onSave={props.onSave}
+        onCancel={props.onCancel}
+        value={props.value}
+        error={props.error}
+      />
     </Show>
   );
 };

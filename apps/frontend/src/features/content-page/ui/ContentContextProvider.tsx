@@ -1,7 +1,12 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
-import { createMemo, splitProps, type Component } from 'solid-js';
-import { createStore, produce } from 'solid-js/store';
+import {
+  createMemo,
+  type Component,
+  createStore,
+  omit,
+  onFlush,
+} from 'solid-js';
 
 import type {
   ContentContextActions,
@@ -24,6 +29,7 @@ import {
   useInstancesContents,
 } from '@/features/content';
 import { useInstances } from '@/features/instance';
+import { loadedData } from '@/shared/query';
 
 import { getInstallLoader } from '../model/getInstallLoader';
 
@@ -39,34 +45,42 @@ export type ContentContextProviderProps = {
 export const ContentContextProvider: Component<ContentContextProviderProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'instanceId',
     'providerId',
     'filters',
     'filtersLock',
     'onFiltersChange',
-  ]);
+  );
 
   const instances = useInstances();
 
+  // Read only once loaded: the list feeds the options of the contents queries, and the index
+  // below must not wait on it either.
+  const loadedInstances = () => loadedData(instances);
+
   const instancesContents = useInstancesContents(() =>
-    (instances.data ?? []).map((instance) => instance.id),
+    (loadedInstances() ?? []).map((instance) => instance.id),
   );
 
   const installedContentIndex = createMemo<InstalledContentIndexStore>(() => {
     const newContentMap: InstalledContentIndexStore['content'] = {};
-    const providerId = local.providerId;
+    const providerId = props.providerId;
+    const list = loadedInstances();
 
-    if (!providerId || !instances.data) {
+    if (!providerId || !list) {
       return { content: newContentMap };
     }
 
     instancesContents.forEach((contents, index) => {
-      if (!contents.data) {
+      const data = loadedData(contents);
+
+      if (!data) {
         return;
       }
 
-      const instance = instances.data?.[index];
+      const instance = list[index];
 
       if (!instance) {
         return;
@@ -74,7 +88,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
 
       const instanceId = instance.id;
 
-      for (const content of Object.values(contents.data)) {
+      for (const content of Object.values(data)) {
         if (!content.version) {
           continue;
         }
@@ -104,28 +118,26 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     },
     installingContentIds: {},
     get instanceId() {
-      return local.instanceId;
+      return props.instanceId;
     },
     get providerId() {
-      return local.providerId;
+      return props.providerId;
     },
     get filters() {
-      return local.filters;
+      return props.filters;
     },
     get filtersLock() {
-      return local.filtersLock;
+      return props.filtersLock;
     },
   });
 
   const setInstalling = (contentId: string, installing: boolean) => {
-    setStore(
-      produce((store) => {
-        store.installingContentIds[contentId] = installing;
-      }),
-    );
+    setStore((store) => {
+      store.installingContentIds[contentId] = installing;
+    });
   };
 
-  const { mutateAsync: installContent } = useInstallContent();
+  const { mutate: installContent } = useInstallContent();
 
   const handleInstallAtomicContent = async (
     item: Pick<ContentItem, 'id' | 'contentType'>,
@@ -138,16 +150,18 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       return;
     }
 
-    const finalInstanceId = instanceId ?? local.instanceId;
+    const finalInstanceId = instanceId ?? props.instanceId;
 
     const instance = finalInstanceId
-      ? instances.data?.find((instance) => instance.id === finalInstanceId)
+      ? loadedData(instances)?.find(
+          (instance) => instance.id === finalInstanceId,
+        )
       : undefined;
 
     const providerId = store.providerId;
 
     const gameVersion =
-      instance?.gameVersion ?? local.filters?.gameVersions?.[0];
+      instance?.gameVersion ?? props.filters?.gameVersions?.[0];
 
     if (!providerId || !finalInstanceId || !gameVersion) {
       return;
@@ -165,7 +179,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
         loader: getInstallLoader(
           item.contentType,
           instance?.loader,
-          local.filters?.loaders?.[0],
+          props.filters?.loaders?.[0],
         ),
         contentId: item.id,
         contentType: item.contentType,
@@ -174,7 +188,8 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    setInstalling(contentId, true);
+    // `mutate` holds writes queued before it: without onFlush the flag shows only once the install ends.
+    onFlush(() => setInstalling(contentId, true));
 
     try {
       await installContent(payload);
@@ -210,7 +225,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    setInstalling(contentId, true);
+    onFlush(() => setInstalling(contentId, true));
 
     try {
       await installContent(payload);
@@ -301,11 +316,11 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       };
     },
     setFilters: (filters) => {
-      local.onFiltersChange?.(filters);
+      props.onFiltersChange?.(filters);
     },
   };
 
   const context: ContentContextType = [store, actions];
 
-  return <ContentContext.Provider value={context} {...others} />;
+  return <ContentContext value={context} {...others} />;
 };

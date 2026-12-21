@@ -1,9 +1,6 @@
-import {
-  createMemo,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, type Component, omit } from 'solid-js';
 
 import { useThemeContext } from '@/features/appearance';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
@@ -19,7 +16,7 @@ const SCALE_FACTOR = 100;
 export const BackgroundOpacitySlider: Component<
   BackgroundOpacitySliderProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const [theme, { setTransparency }] = useThemeContext();
 
@@ -54,7 +51,7 @@ export const BackgroundOpacitySlider: Component<
     <div
       class={cn(
         'gap-4 rounded-md bg-background p-1.5 flex items-center',
-        local.class,
+        props.class,
       )}
       {...others}
     >

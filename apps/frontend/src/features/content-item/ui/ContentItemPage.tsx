@@ -1,12 +1,13 @@
-import { useMatch, useNavigate, useParams } from '@solidjs/router';
+import type { ComponentProps } from '@solidjs/web';
+
 import {
-  For,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+  type RouteSectionProps,
+  useMatch,
+  useNavigate,
+  useParams,
+} from '@solidjs/router';
+import { Dynamic } from '@solidjs/web';
+import { For, Show, type Component, omit } from 'solid-js';
 
 import {
   CONTENT_ROUTES,
@@ -16,6 +17,7 @@ import {
   useContentContext,
 } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
+import { isQueryLoading, loadedData } from '@/shared/query';
 import {
   LoadError,
   Separator,
@@ -32,10 +34,11 @@ import {
 } from '../model/contentItemPageTabs';
 import { ContentItemPageInfo } from './ContentItemPageInfo';
 
-export type ContentItemPageProps = ComponentProps<'div'>;
+export type ContentItemPageProps = ComponentProps<'div'> &
+  Partial<RouteSectionProps>;
 
 export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class', 'params', 'location', 'data', 'children');
 
   const [{ t }] = useTranslation();
 
@@ -83,11 +86,11 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
   );
 
   // A failed background refresh keeps the item that is already shown.
-  const hasLoadError = () => item.isError && !item.data;
+  const hasLoadError = () => item.isError && !loadedData(item);
 
   return (
     <div
-      class={cn('gap-4 p-0.5 flex grow flex-col overflow-hidden', local.class)}
+      class={cn('gap-4 p-0.5 flex grow flex-col overflow-hidden', props.class)}
       {...others}
     >
       <Show
@@ -102,7 +105,10 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
           </div>
         }
       >
-        <ContentItemPageInfo item={item.data} isLoading={item.isLoading} />
+        <ContentItemPageInfo
+          item={loadedData(item)}
+          isLoading={isQueryLoading(item)}
+        />
         <Separator />
 
         <Tabs
@@ -129,7 +135,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
                 <Dynamic
                   class='flex flex-1 flex-col overflow-hidden'
                   component={tab.component}
-                  item={item.data}
+                  item={loadedData(item)}
                 />
               </TabsContent>
             )}

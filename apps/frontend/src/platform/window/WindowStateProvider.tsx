@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 import { useMaximizeObserver } from './useMaximizeObserver';
 import { WindowMaximizedContext } from './window';
@@ -10,8 +10,8 @@ export const WindowStateProvider = (props: WindowStateProviderProps) => {
   const isMaximized = useMaximizeObserver();
 
   return (
-    <WindowMaximizedContext.Provider value={isMaximized}>
+    <WindowMaximizedContext value={isMaximized}>
       {props.children}
-    </WindowMaximizedContext.Provider>
+    </WindowMaximizedContext>
   );
 };

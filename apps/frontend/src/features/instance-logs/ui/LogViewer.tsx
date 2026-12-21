@@ -1,12 +1,5 @@
 import IconMdiArrowDown from '~icons/mdi/arrow-down';
-import {
-  createEffect,
-  createMemo,
-  For,
-  on,
-  Show,
-  type Component,
-} from 'solid-js';
+import { createEffect, createMemo, For, Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -81,11 +74,9 @@ export const LogViewer: Component<LogViewerProps> = (props) => {
 
   // Rows change height when lines start or stop wrapping.
   createEffect(
-    on(
-      () => props.wrap,
-      () => virtualizer.measure(),
-      { defer: true },
-    ),
+    () => props.wrap,
+    () => virtualizer.measure(),
+    { defer: true },
   );
 
   const widestLine = createMemo(() =>

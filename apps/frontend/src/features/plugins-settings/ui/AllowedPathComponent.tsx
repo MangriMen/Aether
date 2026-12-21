@@ -1,4 +1,6 @@
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { type Component, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -13,20 +15,15 @@ export type AllowedPathComponentProps = ComponentProps<'div'> & {
 export const AllowedPathComponent: Component<AllowedPathComponentProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
-    'value',
-    'icon',
-    'label',
-    'class',
-  ]);
+  const others = omit(props, 'value', 'icon', 'label', 'class');
 
   return (
-    <div class={cn('gap-2 flex min-w-0 items-center', local.class)} {...others}>
-      <span class='shrink-0'>{local.icon?.({})}</span>
+    <div class={cn('gap-2 flex min-w-0 items-center', props.class)} {...others}>
+      <span class='shrink-0'>{props.icon?.({})}</span>
       <AllowedTruncatedText
         class='grow'
-        value={local.value}
-        tooltipPrefix={local.label}
+        value={props.value}
+        tooltipPrefix={props.label}
       />
     </div>
   );

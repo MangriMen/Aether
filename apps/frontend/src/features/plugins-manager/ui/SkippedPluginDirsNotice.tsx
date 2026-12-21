@@ -11,12 +11,19 @@ import {
   type SkippedPluginDir,
 } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 
 /** Tells why a folder in the plugins folder is not among the plugins. */
 export const SkippedPluginDirsNotice: Component = () => {
   const [{ t }] = useTranslation();
 
   const dirs = useSkippedPluginDirs();
+
+  const skippedDirs = () => {
+    const loaded = loadedData(dirs);
+
+    return loaded?.length ? loaded : undefined;
+  };
 
   const reason = (dir: SkippedPluginDir) =>
     dir.reason.code === 'INVALID_NAME'
@@ -29,7 +36,7 @@ export const SkippedPluginDirsNotice: Component = () => {
       : undefined;
 
   return (
-    <Show when={dirs.data?.length ? dirs.data : undefined}>
+    <Show when={skippedDirs()}>
       {(skipped) => (
         <div
           role='alert'

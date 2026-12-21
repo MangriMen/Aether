@@ -1,3 +1,5 @@
+import { onFlush } from 'solid-js';
+
 import { closeDialog, showDialog } from '@/shared/dialogs';
 
 import {
@@ -20,7 +22,9 @@ const showForceEnableDialog = (
     pluginName,
     onConfirm: () => {
       confirmed = true;
-      closeDialog(FORCE_ENABLE_DIALOG_ID);
+      // `mutate` (in onForceEnabled) holds writes queued before it: without onFlush the dialog
+      // would stay until the enabling ends.
+      onFlush(() => closeDialog(FORCE_ENABLE_DIALOG_ID));
       onForceEnabled();
     },
     onOpenChange: (open) => {
@@ -38,7 +42,7 @@ const forceEnableAndResolve = (
   reject: (err: unknown) => void,
 ) => {
   forceEnablePlugin
-    .mutateAsync(pluginId)
+    .mutate(pluginId)
     .then(() => resolve())
     .catch(reject);
 };
@@ -54,7 +58,7 @@ export const useForceEnablePluginWithDialog = () => {
     const id = plugin.manifest.metadata.id;
 
     try {
-      await enablePlugin.mutateAsync(id);
+      await enablePlugin.mutate(id);
     } catch (err: unknown) {
       if (isIncompatibleApiVersionError(err)) {
         return new Promise<void>((resolve, reject) => {

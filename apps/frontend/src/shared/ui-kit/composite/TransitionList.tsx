@@ -1,4 +1,5 @@
-import type { Accessor, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 
 import {
   children,
@@ -6,9 +7,8 @@ import {
   createMemo,
   createSignal,
   For,
-  on,
-  onCleanup,
-  onMount,
+  onSettled,
+  untrack,
 } from 'solid-js';
 
 export type TransitionListProps<T> = {
@@ -126,7 +126,7 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
   const finished = new Set<Entry<T>>();
   const [finishedVersion, setFinishedVersion] = createSignal(0);
   let initial = true;
-  onMount(() => {
+  onSettled(() => {
     initial = false;
   });
 
@@ -150,7 +150,7 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
     };
   };
 
-  const entries = createMemo<Entry<T>[]>((prev) => {
+  const entries = createMemo<Entry<T>[]>((prev = []) => {
     finishedVersion();
     const byKey = new Map(prev.map((entry) => [entry.key, entry]));
     const result = props.each.map(
@@ -181,18 +181,24 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
     }
 
     return result;
-  }, []);
+  });
 
   const renderEntry = (entry: Entry<T>) => {
     const resolved = children(() => props.children(entry.item));
-    const getElement = () =>
-      resolved.toArray().find((node) => node instanceof HTMLElement);
+    // `children` is lazy: read only untracked, it is disposed on the next
+    // flush and a later read renders a new, detached element. This eager memo
+    // keeps it observed, so the element stays the one in the DOM.
+    const element = createMemo(() =>
+      resolved
+        .toArray()
+        .find((node): node is HTMLElement => node instanceof HTMLElement),
+    );
 
-    onMount(() => {
-      const element = getElement();
+    onSettled(() => {
+      const current = untrack(element);
 
-      if (entry.animateIn && element) {
-        playEnter(element, props.name);
+      if (entry.animateIn && current) {
+        playEnter(current, props.name);
       }
     });
 
@@ -200,33 +206,29 @@ export const TransitionList = <T,>(props: TransitionListProps<T>) => {
     const exiting = createMemo(entry.exiting);
 
     createEffect(
-      on(
-        exiting,
-        (exiting) => {
-          const element = getElement();
+      () => ({ isExiting: exiting(), element: element() }),
+      ({ isExiting, element }) => {
+        if (!element) {
+          return undefined;
+        }
 
-          if (!element) {
-            return;
-          }
+        if (!isExiting) {
+          // The item came back while it was leaving.
+          element.classList.remove(...exitClasses(props.name));
+          return undefined;
+        }
 
-          if (!exiting) {
-            // The item came back while it was leaving.
-            element.classList.remove(...exitClasses(props.name));
-            return;
-          }
+        const finish = () => {
+          finished.add(entry);
+          setFinishedVersion((version) => version + 1);
+        };
 
-          const finish = () => {
-            finished.add(entry);
-            setFinishedVersion((version) => version + 1);
-          };
-
-          onCleanup(playExit(element, props.name, finish));
-        },
-        { defer: true },
-      ),
+        return playExit(element, props.name, finish);
+      },
+      { defer: true },
     );
 
-    return resolved();
+    return <>{resolved()}</>;
   };
 
   return (

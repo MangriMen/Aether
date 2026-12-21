@@ -1,18 +1,21 @@
-import type { Component, ComponentProps, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import {
   createContext,
   createMemo,
   createUniqueId,
   Show,
-  splitProps,
   useContext,
+  omit,
 } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { FieldLabel } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-export type SettingsEntryProps = ComponentProps<'div'> & {
+export type SettingsEntryProps = KobalteDomProps<'div'> & {
   title?: string | JSX.Element;
   description?: string | JSX.Element;
   variant?: 'card';
@@ -37,49 +40,50 @@ export const useSettingsEntryLabel = (): { 'aria-labelledby'?: string } => {
 };
 
 export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'title',
     'description',
     'variant',
     'titleId',
     'class',
     'children',
-  ]);
+  );
 
   const generatedTitleId = createUniqueId();
-  const titleId = createMemo(() => local.titleId ?? generatedTitleId);
-  const labelId = createMemo(() => (local.title ? titleId() : undefined));
+  const titleId = createMemo(() => props.titleId ?? generatedTitleId);
+  const labelId = createMemo(() => (props.title ? titleId() : undefined));
 
   return (
-    <SettingsEntryTitleContext.Provider value={labelId}>
+    <SettingsEntryTitleContext value={labelId}>
       <div
         class={cn(
           `
-          gap-8
-          @sm/settings-pane:flex-row @sm/settings-pane:items-center
-          flex w-full flex-col justify-between
-        `,
-          local.class,
+        gap-8
+        @sm/settings-pane:flex-row @sm/settings-pane:items-center
+        flex w-full flex-col justify-between
+      `,
+          props.class,
           {
-            'bg-card/card p-4 rounded-md border': local.variant === 'card',
+            'bg-card/card p-4 rounded-md border': props.variant === 'card',
           },
         )}
         {...others}
       >
         <div class='text-pretty'>
-          <Show when={local.title}>
+          <Show when={props.title}>
             <FieldLabel id={titleId()} class='text-lg font-medium'>
-              {local.title}
+              {props.title}
             </FieldLabel>
           </Show>
-          <Show when={local.description}>
+          <Show when={props.description}>
             <p class='text-sm text-muted-foreground whitespace-pre-line'>
-              {local.description}
+              {props.description}
             </p>
           </Show>
         </div>
-        {local.children}
+        {props.children}
       </div>
-    </SettingsEntryTitleContext.Provider>
+    </SettingsEntryTitleContext>
   );
 };

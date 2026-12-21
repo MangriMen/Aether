@@ -1,6 +1,8 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { Component } from 'solid-js';
 
-import { For, Show, splitProps } from 'solid-js';
+import { For, Show, omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import {
   CONTENT_TYPE_TO_TITLE,
@@ -11,7 +13,7 @@ import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { Skeleton, Tabs, TabsList, TabsTrigger } from '@/shared/ui-kit';
 
-export type ContentTypeTabsProps = Omit<ComponentProps<'div'>, 'onChange'> & {
+export type ContentTypeTabsProps = Omit<KobalteDomProps<'div'>, 'onChange'> & {
   items: readonly ContentType[];
   value?: ContentType;
   defaultValue?: ContentType;
@@ -21,19 +23,20 @@ export type ContentTypeTabsProps = Omit<ComponentProps<'div'>, 'onChange'> & {
 };
 
 export const ContentTypeTabs: Component<ContentTypeTabsProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'items',
     'value',
     'defaultValue',
     'isLoading',
     'onChange',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const handleChange = (value: string) => {
     if (isContentType(value)) {
-      local.onChange(value);
+      props.onChange(value);
     } else {
       logError(`Unknown content type received: ${value}`);
     }
@@ -41,13 +44,13 @@ export const ContentTypeTabs: Component<ContentTypeTabsProps> = (props) => {
 
   return (
     <Tabs
-      value={local.value}
-      defaultValue={local.defaultValue}
+      value={props.value}
+      defaultValue={props.defaultValue}
       onChange={handleChange}
       {...others}
     >
       <Show
-        when={!local.isLoading}
+        when={!props.isLoading}
         fallback={
           <div class='flex'>
             <Skeleton width={360} radius={6} />
@@ -55,7 +58,7 @@ export const ContentTypeTabs: Component<ContentTypeTabsProps> = (props) => {
         }
       >
         <TabsList>
-          <For each={local.items}>
+          <For each={props.items}>
             {(contentType) => (
               <TabsTrigger value={contentType}>
                 {t(`content.${CONTENT_TYPE_TO_TITLE[contentType]}`)}

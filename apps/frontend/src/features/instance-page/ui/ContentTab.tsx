@@ -1,11 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { useNavigate } from '@solidjs/router';
-import {
-  createMemo,
-  createSignal,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, createSignal, type Component, omit } from 'solid-js';
 
 import {
   ContentType,
@@ -14,6 +10,7 @@ import {
 } from '@/features/content';
 import { type Instance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { DelayedShow } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -27,39 +24,37 @@ export type ContentTabProps = ComponentProps<'div'> & {
 };
 
 export const ContentTab: Component<ContentTabProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'instance',
-    'instancePath',
-    'class',
-  ]);
+  const others = omit(props, 'instance', 'instancePath', 'class');
 
   const navigate = useNavigate();
 
   const [{ t }] = useTranslation();
 
   const isInstalling = createMemo(
-    () => local.instance.installStage !== 'installed',
+    () => props.instance.installStage !== 'installed',
   );
 
-  const instanceContent = useInstanceContents(() => local.instance.id);
-  const instanceContentArray = createMemo(() =>
-    instanceContent.data ? Object.values(instanceContent.data) : undefined,
-  );
+  const instanceContent = useInstanceContents(() => props.instance.id);
+  const instanceContentArray = createMemo(() => {
+    const content = loadedData(instanceContent);
+
+    return content ? Object.values(content) : undefined;
+  });
 
   const [search, setSearch] = createSignal<string | undefined>();
 
   const handleInstallContent = () => {
     const searchParams = new URLSearchParams({
-      instance: local.instance.id,
+      instance: props.instance.id,
     });
 
     return navigate(`${CONTENT_ROUTES.CONTENT}?${searchParams.toString()}`);
   };
 
   const availableContent = createMemo(() => {
-    if (!local.instance) {
+    if (!props.instance) {
       return [];
-    } else if (local.instance.loader == 'vanilla') {
+    } else if (props.instance.loader == 'vanilla') {
       return [ContentType.ResourcePack, ContentType.DataPack];
     } else {
       return undefined;
@@ -67,7 +62,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
   });
 
   return (
-    <div class={cn('gap-4 p-1 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-4 p-1 flex flex-col', props.class)} {...others}>
       <DelayedShow
         when={
           instanceContentArray() !== undefined &&
@@ -81,7 +76,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
               {t('instance.noContent')}
             </span>
             <InstallContentButton
-              instanceId={local.instance.id}
+              instanceId={props.instance.id}
               onInstallContentClick={handleInstallContent}
               contentTypes={availableContent()}
               disabled={isInstalling()}
@@ -92,7 +87,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
         {(items) => (
           <>
             <ContentControls
-              instanceId={local.instance.id}
+              instanceId={props.instance.id}
               contentsCount={items().length ?? 0}
               onSearch={setSearch}
               onInstallContentClick={handleInstallContent}
@@ -104,8 +99,8 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
               refetch={() => instanceContent.refetch()}
               searchQuery={search()}
               isLoading={instanceContent.isLoading}
-              instanceId={local.instance.id}
-              instancePath={local.instancePath}
+              instanceId={props.instance.id}
+              instancePath={props.instancePath}
             />
           </>
         )}

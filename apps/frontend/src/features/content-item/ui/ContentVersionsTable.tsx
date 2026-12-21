@@ -1,4 +1,6 @@
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { type Component, omit } from 'solid-js';
 
 import type { ContentType, ContentVersion } from '@/features/content';
 
@@ -16,24 +18,19 @@ export type ContentVersionsTableProps = ComponentProps<'div'> & {
 export const ContentVersionsTable: Component<ContentVersionsTableProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
-    'data',
-    'isLoading',
-    'contentType',
-    'class',
-  ]);
+  const others = omit(props, 'data', 'isLoading', 'contentType', 'class');
 
   const table = createContentVersionsTable({
-    data: () => local.data,
-    contentType: () => local.contentType,
+    data: () => props.data,
+    contentType: () => props.contentType,
   });
 
   return (
     <div
-      class={cn('gap-4 p-1 flex flex-col overflow-hidden', local.class)}
+      class={cn('gap-4 p-1 flex flex-col overflow-hidden', props.class)}
       {...others}
     >
-      <DataTable table={table} isLoading={local.isLoading} />
+      <DataTable table={table} isLoading={props.isLoading} />
       <CombinedPagination
         class={cn('self-end', { hidden: table.getPageCount() < 2 })}
         siblingCount={1}

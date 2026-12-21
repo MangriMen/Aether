@@ -1,6 +1,4 @@
-import type { JSX } from 'solid-js';
-
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
@@ -26,6 +24,8 @@ vi.mock('@/features/content', async (importOriginal) => ({
 }));
 
 vi.mock('../ContentItemPageInfo', () => ({ ContentItemPageInfo: () => null }));
+
+import type { JSX } from '@solidjs/web';
 
 import { ContentItemPage } from '../ContentItemPage';
 import { ContentVersionsTab } from '../ContentVersionsTab';
@@ -63,6 +63,7 @@ beforeEach(() => {
   mocks.refetchItem.mockReset();
   mocks.refetchVersions.mockReset();
   mocks.item = {
+    isEnabled: true,
     data: undefined,
     isError: false,
     isLoading: false,
@@ -70,6 +71,7 @@ beforeEach(() => {
     refetch: mocks.refetchItem,
   };
   mocks.versions = {
+    isEnabled: true,
     data: [],
     isError: false,
     isLoading: false,
@@ -103,6 +105,8 @@ describe('ContentItemPage', () => {
     mocks.item = {
       ...mocks.item,
       isError: true,
+      // A query that loaded once and failed on a refetch (status is read before data).
+      isRefetchError: true,
       data: { id: 'c1', title: 'Item', contentType: 'mod' },
     };
 

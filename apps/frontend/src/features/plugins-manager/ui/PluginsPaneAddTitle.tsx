@@ -1,10 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiArrowLeft from '~icons/mdi/arrow-left';
-import {
-  createMemo,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedSelect, CombinedTooltip, IconButton } from '@/shared/ui-kit';
@@ -29,18 +26,19 @@ export type PluginsPaneAddTitleProps = ComponentProps<'div'> & {
 export const PluginsPaneAddTitle: Component<PluginsPaneAddTitleProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'providers',
     'provider',
     'onProviderChange',
     'onBackClick',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const options = createMemo<ProviderOption[]>(() =>
-    local.providers.map((provider) => ({
+    props.providers.map((provider) => ({
       value: provider.sourceType,
       // The provider's own name: a proper name, not translated.
       label: provider.name,
@@ -48,7 +46,7 @@ export const PluginsPaneAddTitle: Component<PluginsPaneAddTitleProps> = (
   );
 
   const currentOption = createMemo(
-    () => options().find((o) => o.value === local.provider) ?? null,
+    () => options().find((o) => o.value === props.provider) ?? null,
   );
 
   const handleChangeProvider = (option: ProviderOption | null) => {
@@ -56,12 +54,12 @@ export const PluginsPaneAddTitle: Component<PluginsPaneAddTitleProps> = (
       return;
     }
 
-    local.onProviderChange(option.value);
+    props.onProviderChange(option.value);
   };
 
   return (
     <div
-      class={cn('pt-0.5 flex items-center justify-between', local.class)}
+      class={cn('pt-0.5 flex items-center justify-between', props.class)}
       {...others}
     >
       <div class='gap-2 flex'>
@@ -70,7 +68,7 @@ export const PluginsPaneAddTitle: Component<PluginsPaneAddTitleProps> = (
           as={IconButton}
           variant='ghost'
           icon={IconMdiArrowLeft}
-          onClick={local.onBackClick}
+          onClick={props.onBackClick}
           {...props}
         />
         <h2>{t('plugins.addTitle')}</h2>

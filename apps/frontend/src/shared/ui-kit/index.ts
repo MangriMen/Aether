@@ -21,6 +21,8 @@ export { createTable } from './lib/createTable';
 export { createVirtualizer } from './lib/createVirtualizer';
 export * from './lib/useArrowNavigation';
 export * from './lib/useIsOverflow';
+export * from './model/collection';
+export * from './model/kobalteDomProps';
 export * from './model/option';
 export * from './model/tabConfig';
 export * from './model/tableFeatures';

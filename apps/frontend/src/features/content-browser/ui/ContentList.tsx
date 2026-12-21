@@ -1,11 +1,6 @@
-import {
-  For,
-  splitProps,
-  type Component,
-  type ComponentProps,
-  Switch,
-  Match,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { For, type Component, Switch, Match, omit } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
@@ -26,29 +21,30 @@ export type ContentListProps = ComponentProps<'div'> & {
 };
 
 export const ContentList: Component<ContentListProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'items',
     'isLoading',
     'isError',
     'isProvidersError',
     'hasNoProviders',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
   const settingsParams = useSettingsSearchParams();
 
   return (
     <div
-      class={cn('gap-3 flex flex-col overflow-y-auto', local.class)}
+      class={cn('gap-3 flex flex-col overflow-y-auto', props.class)}
       {...others}
     >
       <Switch>
-        <Match when={local.isLoading}>
+        <Match when={props.isLoading}>
           <ContentListSkeleton />
         </Match>
 
-        <Match when={local.isProvidersError}>
+        <Match when={props.isProvidersError}>
           <span
             class='
               text-xl font-medium text-muted-foreground flex grow items-center
@@ -59,7 +55,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
           </span>
         </Match>
 
-        <Match when={local.hasNoProviders}>
+        <Match when={props.hasNoProviders}>
           <div class='gap-3 flex grow flex-col items-center justify-center'>
             <span class='text-lg text-muted-foreground'>
               {t('content.noProviders')}
@@ -73,7 +69,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
           </div>
         </Match>
 
-        <Match when={local.isError}>
+        <Match when={props.isError}>
           <span
             class='
               text-xl font-medium text-muted-foreground flex grow items-center
@@ -84,7 +80,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
           </span>
         </Match>
 
-        <Match when={!local.items || local.items.length === 0}>
+        <Match when={!props.items || props.items.length === 0}>
           <span
             class='
               text-lg text-muted-foreground flex grow items-center
@@ -95,7 +91,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
           </span>
         </Match>
 
-        <Match when={local.items}>
+        <Match when={props.items}>
           {(items) => (
             <For each={items()}>
               {(item) => <ContentListItem item={item} />}

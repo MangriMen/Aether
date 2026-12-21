@@ -31,7 +31,7 @@ export const WindowTransparencyEntry: Component<
     <CollapsibleSettingsEntry
       title={t('settings.toggleWindowTransparency')}
       description={t('settings.toggleWindowTransparencyDescription')}
-      tabIndex={-1}
+      tabindex={-1}
       collapsibleContent={
         <>
           <Separator />

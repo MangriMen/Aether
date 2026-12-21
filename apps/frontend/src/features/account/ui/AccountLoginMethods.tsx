@@ -1,8 +1,9 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import IconMdiCloudOffOutline from '~icons/mdi/cloud-off-outline';
 import IconMdiLoginVariant from '~icons/mdi/login-variant';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, CombinedTooltip } from '@/shared/ui-kit';
@@ -17,20 +18,20 @@ export type AccountLoginMethodsProps = ComponentProps<'div'> & {
 export const AccountLoginMethods: Component<AccountLoginMethodsProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['onLogin', 'class']);
+  const others = omit(props, 'onLogin', 'class');
 
   const [{ t }] = useTranslation();
 
   const onMicrosoft = () => {
-    local.onLogin('microsoft');
+    props.onLogin('microsoft');
   };
 
   const onOffline = () => {
-    local.onLogin('offline');
+    props.onLogin('offline');
   };
 
   return (
-    <div class={cn('gap-2 flex whitespace-nowrap', local.class)} {...others}>
+    <div class={cn('gap-2 flex whitespace-nowrap', props.class)} {...others}>
       <CombinedTooltip
         label={t('account.signInMinecraft')}
         as={Button}

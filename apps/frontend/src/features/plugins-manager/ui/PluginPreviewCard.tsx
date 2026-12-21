@@ -44,8 +44,11 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
 
   return (
     <div class='gap-4 rounded-lg p-4 flex flex-col border'>
+      {/* keyed: the preview goes away while its sections still read it, and the accessor of an
+          unkeyed Show throws then (stale value) */}
       <Show
         when={props.preview}
+        keyed
         fallback={
           <Show when={props.isPreviewLoading}>
             <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
@@ -58,30 +61,30 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
               <Image class='h-31 w-max' />
               <PluginInfoHeader
                 class='flex-1'
-                name={preview().manifest.name || props.repo}
-                version={preview().manifest.version}
-                apiVersion={preview().manifest.apiVersion ?? null}
+                name={preview.manifest.name || props.repo}
+                version={preview.manifest.version}
+                apiVersion={preview.manifest.apiVersion ?? null}
                 authors={props.authors}
-                description={preview().manifest.description ?? null}
+                description={preview.manifest.description ?? null}
               />
             </div>
 
             <Separator />
 
-            <Show when={preview().capabilities}>
+            <Show when={preview.capabilities}>
               {(c) => <PluginCapabilitiesSection capabilities={c()} />}
             </Show>
 
             <PluginAllowedHostsSection
-              allowedHosts={preview().manifest.allowedHosts}
-              wideHosts={preview().manifest.wideAllowedHosts}
+              allowedHosts={preview.manifest.allowedHosts}
+              wideHosts={preview.manifest.wideAllowedHosts}
             />
             <PluginHostFunctionsSection
-              hostFunctions={preview().manifest.hostFunctions}
-              risks={preview().manifest.hostFunctionRisks}
+              hostFunctions={preview.manifest.hostFunctions}
+              risks={preview.manifest.hostFunctionRisks}
             />
 
-            <Show when={preview().manifest.license}>
+            <Show when={preview.manifest.license}>
               {(license) => (
                 <span class='text-sm text-muted-foreground'>
                   {t('plugins.pluginLicense')}: {license()}

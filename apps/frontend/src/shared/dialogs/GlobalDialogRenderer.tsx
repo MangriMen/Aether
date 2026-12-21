@@ -1,5 +1,5 @@
-import { createMemo, For, mergeProps } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { Dynamic } from '@solidjs/web';
+import { createMemo, For, Loading, merge } from 'solid-js';
 
 import { closeDialog, useGlobalDialog } from './globalDialog';
 
@@ -14,7 +14,7 @@ export const GlobalDialogRenderer = () => {
         // Read on each use: showing a dialog again under the same id puts a new entry in place.
         const item = () => store.dialogs[id];
 
-        const finalProps = mergeProps(() => item()?.props || {}, {
+        const finalProps = merge(() => item()?.props || {}, {
           get open() {
             return item()?.open ?? false;
           },
@@ -27,7 +27,12 @@ export const GlobalDialogRenderer = () => {
           },
         });
 
-        return <Dynamic component={item()?.dialog} {...finalProps} />;
+        // Its own boundary: a dialog waiting on data neither holds the others nor the page.
+        return (
+          <Loading>
+            <Dynamic component={item()?.dialog} {...finalProps} />
+          </Loading>
+        );
       }}
     </For>
   );

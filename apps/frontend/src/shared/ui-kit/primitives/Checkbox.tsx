@@ -1,8 +1,8 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { JSX, ValidComponent } from 'solid-js';
+import type { JSX, ValidComponent } from '@solidjs/web';
 
 import * as CheckboxPrimitive from '@kobalte/core/checkbox';
-import { Show, splitProps } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -15,14 +15,11 @@ type CheckboxRootProps<T extends ValidComponent = 'div'> =
 const Checkbox = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, CheckboxRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as CheckboxRootProps, [
-    'label',
-    'class',
-  ]);
+  const others = omit(props as CheckboxRootProps, 'label', 'class');
 
   return (
     <CheckboxPrimitive.Root
-      class={cn('group gap-2 inline-flex items-center', local.class)}
+      class={cn('group gap-2 inline-flex items-center', props.class)}
       {...others}
     >
       <CheckboxPrimitive.Input class='peer' />
@@ -71,8 +68,8 @@ const Checkbox = <T extends ValidComponent = 'div'>(
           </svg>
         </CheckboxPrimitive.Indicator>
       </CheckboxPrimitive.Control>
-      <Show when={local.label}>
-        <CheckboxPrimitive.Label>{local.label}</CheckboxPrimitive.Label>
+      <Show when={props.label}>
+        <CheckboxPrimitive.Label>{props.label}</CheckboxPrimitive.Label>
       </Show>
     </CheckboxPrimitive.Root>
   );

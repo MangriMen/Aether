@@ -1,4 +1,5 @@
-import type { Component, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { useRunningProcessesListener } from '@/features/process';
 import { processCommands } from '@/platform/ipc';
@@ -48,8 +49,8 @@ export const RunningInstancesProvider: Component<
   useLaunchStateListener(store.applyLaunchChange);
 
   return (
-    <RunningInstancesContext.Provider value={context}>
+    <RunningInstancesContext value={context}>
       {props.children}
-    </RunningInstancesContext.Provider>
+    </RunningInstancesContext>
   );
 };

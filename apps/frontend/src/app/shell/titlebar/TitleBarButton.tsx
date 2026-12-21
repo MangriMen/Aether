@@ -1,14 +1,16 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { IconButton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-export type TitleBarButtonProps = ComponentProps<'div'>;
+export type TitleBarButtonProps = KobalteDomProps<'div'>;
 
 export const TitleBarButton: Component<TitleBarButtonProps> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   return (
     <IconButton
@@ -18,7 +20,7 @@ export const TitleBarButton: Component<TitleBarButtonProps> = (props) => {
           hover:text-primary-foreground
           min-w-max
         `,
-        local.class,
+        props.class,
       )}
       variant='ghost'
       {...others}

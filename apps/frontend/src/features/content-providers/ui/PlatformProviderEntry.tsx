@@ -87,7 +87,7 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
       return;
     }
 
-    setPlatformProvider.mutate({ platform: props.platform, providerId });
+    void setPlatformProvider.mutate({ platform: props.platform, providerId });
   };
 
   return (

@@ -1,6 +1,6 @@
-import type { ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, splitProps, type Component } from 'solid-js';
+import { createMemo, type Component, omit } from 'solid-js';
 
 import type { CombinedTextFieldProps } from '@/shared/ui-kit';
 
@@ -16,19 +16,14 @@ export type ContentSearchProps = CombinedTextFieldProps &
   };
 
 export const ContentSearch: Component<ContentSearchProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'contentType',
-    'onSearch',
-    'inputProps',
-    'class',
-  ]);
+  const others = omit(props, 'contentType', 'onSearch', 'inputProps', 'class');
 
   const [{ t }] = useTranslation();
 
   const searchPlaceholder = createMemo(() => {
     const searchText = t('common.search');
-    const contentTypeText = local.contentType
-      ? t(`content.${CONTENT_TYPE_TO_TITLE[local.contentType]}`)
+    const contentTypeText = props.contentType
+      ? t(`content.${CONTENT_TYPE_TO_TITLE[props.contentType]}`)
       : t('content.title');
 
     return `${searchText} ${contentTypeText}`;
@@ -36,14 +31,14 @@ export const ContentSearch: Component<ContentSearchProps> = (props) => {
 
   return (
     <CombinedTextField
-      class={cn('w-full', local.class)}
+      class={cn('w-full', props.class)}
       name='search'
       inputProps={{
         type: 'text',
         placeholder: searchPlaceholder(),
-        ...local.inputProps,
+        ...props.inputProps,
       }}
-      onChange={local.onSearch}
+      onChange={props.onSearch}
       {...others}
     />
   );

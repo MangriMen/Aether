@@ -1,11 +1,6 @@
-import {
-  For,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-  type JSX,
-} from 'solid-js';
+import type { ComponentProps, JSX } from '@solidjs/web';
+
+import { For, Show, type Component, omit } from 'solid-js';
 
 import type { ContentVersion } from '@/features/content';
 
@@ -24,18 +19,18 @@ export type ContentVersionDetailsProps = ComponentProps<'div'> & {
 const Section: Component<ComponentProps<'section'> & { title?: string }> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['title', 'children', 'class']);
+  const others = omit(props, 'title', 'children', 'class');
 
   return (
     <section
       class={cn(
         'gap-2 p-4 flex flex-col rounded-md border bg-card/card',
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      <h2 class='text-base font-semibold'>{local.title}</h2>
-      {local.children}
+      <h2 class='text-base font-semibold'>{props.title}</h2>
+      {props.children}
     </section>
   );
 };
@@ -52,36 +47,36 @@ const Field: Component<{ label?: string; children: JSX.Element }> = (props) => (
 export const ContentVersionDetails: Component<ContentVersionDetailsProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['version', 'class']);
+  const others = omit(props, 'version', 'class');
 
   const [{ t, locale }] = useTranslation();
 
   return (
-    <div class={cn('gap-4 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
       <Section title={t('contentVersion.details')}>
         <dl class='gap-3 flex flex-col'>
           <Field label={t('contentVersion.published')}>
-            {formatTime(dayjs(local.version.datePublished))}
+            {formatTime(dayjs(props.version.datePublished))}
           </Field>
 
-          <Show when={local.version.gameVersions.length > 0}>
+          <Show when={props.version.gameVersions.length > 0}>
             <Field label={t('contentVersion.gameVersion')}>
-              <ContentVersionBadgeList items={local.version.gameVersions} />
+              <ContentVersionBadgeList items={props.version.gameVersions} />
             </Field>
           </Show>
 
-          <Show when={local.version.loaders.length > 0}>
+          <Show when={props.version.loaders.length > 0}>
             <Field label={t('contentVersion.platforms')}>
-              <ContentVersionBadgeList items={local.version.loaders} />
+              <ContentVersionBadgeList items={props.version.loaders} />
             </Field>
           </Show>
         </dl>
       </Section>
 
-      <Show when={local.version.files.length > 0}>
+      <Show when={props.version.files.length > 0}>
         <Section title={t('contentVersion.files')}>
           <ul class='gap-2 flex flex-col'>
-            <For each={local.version.files}>
+            <For each={props.version.files}>
               {(file) => (
                 <li class='gap-1 flex flex-col'>
                   <span class='break-all'>{file.fileName}</span>
@@ -100,10 +95,10 @@ export const ContentVersionDetails: Component<ContentVersionDetailsProps> = (
         </Section>
       </Show>
 
-      <Show when={local.version.dependencies.length > 0}>
+      <Show when={props.version.dependencies.length > 0}>
         <Section title={t('contentVersion.dependencies')}>
           <ul class='gap-2 flex flex-col'>
-            <For each={local.version.dependencies}>
+            <For each={props.version.dependencies}>
               {(dependency) => (
                 <ContentVersionDependencyItem dependency={dependency} />
               )}

@@ -1,8 +1,9 @@
-import type { ValidComponent } from 'solid-js';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
-import { Polymorphic, type PolymorphicProps } from '@kobalte/core';
+import { Polymorphic } from '@kobalte/core/polymorphic';
 import IconMdiDelete from '~icons/mdi/delete';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import type { ButtonProps } from '@/shared/ui-kit';
 
@@ -27,7 +28,8 @@ export type AccountCardProps = { class?: string } & {
 export const AccountCard = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, AccountCardProps>,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'username',
     'active',
     'accountType',
@@ -36,21 +38,21 @@ export const AccountCard = <T extends ValidComponent = 'div'>(
     'accountButtonProps',
     'removeButtonProps',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   return (
     <Polymorphic
-      class={cn('h-12 rounded-md flex justify-between border', local.class)}
+      class={cn('h-12 rounded-md flex justify-between border', props.class)}
       {...others}
     >
       <AccountButton
-        username={local.username}
-        active={local.active}
-        accountType={local.accountType}
-        onClick={local.onActivate}
-        {...local.accountButtonProps}
+        username={props.username}
+        active={props.active}
+        accountType={props.accountType}
+        onClick={props.onActivate}
+        {...props.accountButtonProps}
       />
 
       <div class='flex items-start justify-start'>
@@ -65,8 +67,8 @@ export const AccountCard = <T extends ValidComponent = 'div'>(
           '
           variant='ghost'
           icon={IconMdiDelete}
-          onClick={local.onRemove}
-          {...local.removeButtonProps}
+          onClick={props.onRemove}
+          {...props.removeButtonProps}
         />
       </div>
     </Polymorphic>

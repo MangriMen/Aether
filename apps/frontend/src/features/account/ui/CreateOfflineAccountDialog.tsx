@@ -30,7 +30,7 @@ export const CreateOfflineAccountDialog: Component<
 
   const handleCreate = async (username: string) => {
     try {
-      await createOfflineAccount.mutateAsync(username);
+      await createOfflineAccount.mutate(username);
       closeDialog();
     } catch (err) {
       if (
@@ -51,11 +51,14 @@ export const CreateOfflineAccountDialog: Component<
     setExternalErrors(undefined);
   };
 
-  createEffect(() => {
-    if (!props.open) {
-      resetExternalErrors();
-    }
-  });
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (!open) {
+        resetExternalErrors();
+      }
+    },
+  );
 
   return (
     <Dialog {...props}>

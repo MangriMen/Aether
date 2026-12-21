@@ -3,14 +3,7 @@ import type { Component } from 'solid-js';
 
 import { currentMonitor } from '@tauri-apps/api/window';
 import IconMdiMonitor from '~icons/mdi/monitor-screenshot';
-import {
-  createMemo,
-  createSignal,
-  For,
-  onMount,
-  Show,
-  splitProps,
-} from 'solid-js';
+import { createMemo, createSignal, For, onSettled, Show } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
@@ -33,7 +26,6 @@ export type ResolutionSelectButtonProps = {
 export const ResolutionSelectButton: Component<ResolutionSelectButtonProps> = (
   props,
 ) => {
-  const [local, _] = splitProps(props, ['disabled', 'onResolutionChange']);
   const [{ t }] = useTranslation();
 
   const [maxResolution, setMaxResolution] = createSignal<
@@ -67,7 +59,7 @@ export const ResolutionSelectButton: Component<ResolutionSelectButtonProps> = (
     return width === 960 && height === 540;
   };
 
-  onMount(() => {
+  onSettled(() => {
     updateMaxResolution().catch(logError);
   });
 
@@ -78,7 +70,7 @@ export const ResolutionSelectButton: Component<ResolutionSelectButtonProps> = (
         class='flex'
         variant='secondary'
         size='sm'
-        disabled={local.disabled}
+        disabled={props.disabled}
         icon={IconMdiMonitor}
         aria-label={t('instanceSettings.chooseResolution')}
       />
@@ -86,7 +78,7 @@ export const ResolutionSelectButton: Component<ResolutionSelectButtonProps> = (
         <For each={filteredResolutions()}>
           {(option) => (
             <DropdownMenuItem
-              onSelect={() => local.onResolutionChange?.(option.value)}
+              onSelect={() => props.onResolutionChange?.(option.value)}
             >
               {option.name}
               <Show when={isDefaultResolution(option.value)}>

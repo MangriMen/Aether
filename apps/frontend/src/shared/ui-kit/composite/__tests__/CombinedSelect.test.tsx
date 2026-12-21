@@ -1,7 +1,7 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { SelectItem, SelectTrigger } from '../../primitives/Select';
@@ -18,6 +18,7 @@ let dispose: (() => void) | undefined;
 
 const mount = (ui: () => JSX.Element) => {
   dispose = render(ui, document.body);
+  flush();
 };
 
 const trigger = () => document.querySelector<HTMLButtonElement>('button')!;
@@ -29,6 +30,7 @@ const open = () => {
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
   );
   trigger().click();
+  flush();
 };
 
 afterEach(() => {
@@ -148,6 +150,7 @@ describe('CombinedSelect props', () => {
     expect(triggerText()).toContain('first trigger');
 
     setFirst(false);
+    flush();
 
     expect(triggerText()).toContain('second trigger');
     expect(document.querySelectorAll('button')).toHaveLength(1);

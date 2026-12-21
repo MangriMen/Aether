@@ -1,4 +1,4 @@
-import { type Component, Show, splitProps, mergeProps } from 'solid-js';
+import { type Component, Show, merge, omit } from 'solid-js';
 
 import type { BadgeProps } from '@/shared/ui-kit';
 
@@ -12,15 +12,15 @@ export type UpdateBadgeProps = BadgeProps & {
 };
 
 export const UpdateBadge: Component<UpdateBadgeProps> = (props) => {
-  const merged = mergeProps({ isAbleToShow: true }, props);
+  const merged = merge({ isAbleToShow: true }, props);
 
-  const [local, others] = splitProps(merged, ['isAbleToShow', 'class']);
+  const others = omit(merged, 'isAbleToShow', 'class');
 
   const { isUpdateAvailable } = useAvailableUpdate();
 
   return (
-    <Show when={local.isAbleToShow && isUpdateAvailable()}>
-      <Badge class={cn('size-2 p-0 aspect-square', local.class)} {...others} />
+    <Show when={merged.isAbleToShow && isUpdateAvailable()}>
+      <Badge class={cn('size-2 p-0 aspect-square', merged.class)} {...others} />
     </Show>
   );
 };

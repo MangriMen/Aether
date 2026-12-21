@@ -1,11 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { open } from '@tauri-apps/plugin-dialog';
-import {
-  untrack,
-  createSignal,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { untrack, createSignal, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -26,25 +22,19 @@ export type EditAllowedPathProps = ComponentProps<'div'> &
   EditAllowedItemProps<AllowedPathValue, AllowedPathErrors>;
 
 export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'value',
-    'error',
-    'onSave',
-    'onCancel',
-    'class',
-  ]);
+  const others = omit(props, 'value', 'error', 'onSave', 'onCancel', 'class');
 
   const [{ t }] = useTranslation();
 
   // Taken once: the form re-renders its value on every change, which would overwrite the
   // input the user is typing.
-  const initial = untrack(() => local.value);
+  const initial = untrack(() => props.value);
   const [src, setSrc] = createSignal(initial?.hostPath ?? '');
   const [dest, setDest] = createSignal(initial?.pluginPath ?? '');
   const [readOnly, setReadOnly] = createSignal(initial?.readOnly ?? true);
 
   const handleSubmit = () => {
-    local.onSave?.({
+    props.onSave?.({
       hostPath: src(),
       pluginPath: dest(),
       readOnly: readOnly(),
@@ -65,7 +55,7 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-2 flex size-full items-start', local.class)}
+      class={cn('gap-2 flex size-full items-start', props.class)}
       {...others}
     >
       <CombinedTextField
@@ -77,7 +67,7 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
         }}
         value={src()}
         onChange={setSrc}
-        errorMessage={local.error?.hostPath}
+        errorMessage={props.error?.hostPath}
         trailingIcons={<BrowseTrailingIcon onBrowse={handleBrowse} />}
       />
       <CombinedTextField
@@ -89,7 +79,7 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
         }}
         value={dest()}
         onChange={setDest}
-        errorMessage={local.error?.pluginPath}
+        errorMessage={props.error?.pluginPath}
       />
       <Checkbox
         class='h-8 shrink-0 text-sm'
@@ -100,7 +90,7 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
       <Button size='sm' onClick={handleSubmit}>
         {t('common.ok')}
       </Button>
-      <Button variant='secondary' size='sm' onClick={local.onCancel}>
+      <Button variant='secondary' size='sm' onClick={props.onCancel}>
         {t('common.cancel')}
       </Button>
     </div>

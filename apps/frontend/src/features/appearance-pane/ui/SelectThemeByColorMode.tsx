@@ -1,9 +1,7 @@
-import type {
-  ColorMode,
-  ConfigColorMode,
-  PolymorphicProps,
-} from '@kobalte/core';
-import type { Component, ValidComponent } from 'solid-js';
+import type { ColorMode, ConfigColorMode } from '@kobalte/core/color-mode';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { createMemo } from 'solid-js';
 
@@ -25,7 +23,7 @@ import {
 } from '@/shared/ui-kit';
 
 type SelectThemeByColorModeProps<T extends ValidComponent = 'div'> =
-  PolymorphicProps<T, { disabled?: boolean; onChange?: never }> & {
+  PolymorphicProps<T, { id?: string; disabled?: boolean; onChange?: never }> & {
     colorMode: ColorMode;
   };
 

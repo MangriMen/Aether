@@ -1,11 +1,6 @@
-import {
-  createMemo,
-  For,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, For, Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { FieldLabel } from '@/shared/ui-kit';
@@ -27,10 +22,10 @@ export type PluginCapabilitiesSectionProps = ComponentProps<'div'> & {
 export const PluginCapabilitiesSection: Component<
   PluginCapabilitiesSectionProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['capabilities', 'class']);
+  const others = omit(props, 'capabilities', 'class');
   const [{ t }] = useTranslation();
 
-  const caps = createMemo(() => local.capabilities);
+  const caps = createMemo(() => props.capabilities);
 
   const hasImporters = createMemo(
     () => caps()?.importers != null && caps()!.importers!.length > 0,
@@ -45,7 +40,7 @@ export const PluginCapabilitiesSection: Component<
 
   return (
     <Show when={hasImporters() || hasUpdaters() || hasContentProviders()}>
-      <div class={cn('gap-4 flex flex-col', local.class)} {...others}>
+      <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
         <Show when={hasImporters()}>
           <div class='gap-2 flex flex-col'>
             <FieldLabel>{t('plugin.importers')}</FieldLabel>

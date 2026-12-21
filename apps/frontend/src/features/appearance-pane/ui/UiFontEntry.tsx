@@ -1,6 +1,6 @@
-import type { CollectionNode } from '@kobalte/core';
+import type { JSX } from '@solidjs/web';
 
-import { createMemo, createSignal, type Component, type JSX } from 'solid-js';
+import { createMemo, createSignal, type Component } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
@@ -13,6 +13,7 @@ import {
 } from '@/features/appearance';
 import { useSystemFonts } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { SettingsEntry, useSettingsEntryLabel } from '@/shared/settings-layout';
 import {
   Combobox,
@@ -21,6 +22,7 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxTrigger,
+  type CollectionNode,
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -69,7 +71,9 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
       [systemOption(), interOption].map((option) => option.label.toLowerCase()),
     );
 
-    return (systemFonts.data ?? [])
+    // Not read while loading: Kobalte counts the options untracked when the combobox is built,
+    // and a pending read there throws. The built-in choices stand alone until the list comes.
+    return (loadedData(systemFonts) ?? [])
       .filter((name) => !taken.has(name.toLowerCase()))
       .map((name) => ({ value: UI_FONTS.Custom, label: name }));
   });
@@ -209,7 +213,7 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
         <ComboboxControl<FontOption>>
           <ComboboxInput
             {...useSettingsEntryLabel()}
-            maxLength={MAX_CUSTOM_FONT_FAMILY_LENGTH}
+            maxlength={MAX_CUSTOM_FONT_FAMILY_LENGTH}
             onKeyDown={(
               e: KeyboardEvent & { currentTarget: HTMLInputElement },
             ) => {

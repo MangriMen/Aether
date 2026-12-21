@@ -1,7 +1,8 @@
-/* eslint-disable solid/reactivity -- memos are read outside a tracked scope on purpose */
+import type { JSX } from '@solidjs/web';
+
+import { render } from '@solidjs/web';
 import { createColumnHelper } from '@tanstack/table-core';
-import { createMemo, createRoot, createSignal, type JSX } from 'solid-js';
-import { render } from 'solid-js/web';
+import { createMemo, createRoot, createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { FlexRender } from '../../composite/FlexRender';
@@ -25,10 +26,12 @@ const columns = helper.columns([
 const rows = (...names: string[]): Row[] =>
   names.map((name) => ({ id: name, name }));
 
+// Solid 2 forbids writes inside the root body (an owned scope) and applies
+// them on flush, so the tests build under a root and write outside it.
 describe('createTable', () => {
   it('rebuilds the row model when the data signal changes', () => {
-    createRoot((dispose) => {
-      const [data, setData] = createSignal(rows('a'));
+    const [data, setData] = createSignal(rows('a'));
+    const { names, dispose } = createRoot((dispose) => {
       const table = createTable({
         features: appTableFeatures,
         columns,
@@ -39,17 +42,20 @@ describe('createTable', () => {
       const names = createMemo(() =>
         table.getRowModel().rows.map((row) => row.original.name),
       );
-
-      expect(names()).toEqual(['a']);
-      setData(rows('a', 'b'));
-      expect(names()).toEqual(['a', 'b']);
-      dispose();
+      return { names, dispose };
     });
+    flush();
+
+    expect(names()).toEqual(['a']);
+    setData(rows('a', 'b'));
+    flush();
+    expect(names()).toEqual(['a', 'b']);
+    dispose();
   });
 
   it('follows controlled state', () => {
-    createRoot((dispose) => {
-      const [selection, setSelection] = createSignal({});
+    const [selection, setSelection] = createSignal({});
+    const { selected, dispose } = createRoot((dispose) => {
       const table = createTable({
         features: appTableFeatures,
         columns,
@@ -62,16 +68,19 @@ describe('createTable', () => {
       const selected = createMemo(() =>
         table.getSelectedRowModel().rows.map((row) => row.id),
       );
-
-      expect(selected()).toEqual([]);
-      setSelection({ b: true });
-      expect(selected()).toEqual(['b']);
-      dispose();
+      return { selected, dispose };
     });
+    flush();
+
+    expect(selected()).toEqual([]);
+    setSelection({ b: true });
+    flush();
+    expect(selected()).toEqual(['b']);
+    dispose();
   });
 
   it('notifies effects when the table state is set through its API', () => {
-    createRoot((dispose) => {
+    const { table, selected, dispose } = createRoot((dispose) => {
       const table = createTable({
         features: appTableFeatures,
         columns,
@@ -81,12 +90,15 @@ describe('createTable', () => {
       const selected = createMemo(() =>
         table.getSelectedRowModel().rows.map((row) => row.id),
       );
-
-      expect(selected()).toEqual([]);
-      table.getRow('a').toggleSelected(true);
-      expect(selected()).toEqual(['a']);
-      dispose();
+      return { table, selected, dispose };
     });
+    flush();
+
+    expect(selected()).toEqual([]);
+    table.getRow('a').toggleSelected(true);
+    flush();
+    expect(selected()).toEqual(['a']);
+    dispose();
   });
 });
 

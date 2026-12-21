@@ -1,9 +1,8 @@
-import type { ColorMode, ConfigColorMode } from '@kobalte/core';
+import type { ColorMode, ConfigColorMode } from '@kobalte/core/color-mode';
 import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
-import { createEffect, on, onCleanup } from 'solid-js';
-import { createStore, produce } from 'solid-js/store';
+import { createEffect, onCleanup, createStore, untrack } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
@@ -70,21 +69,20 @@ export const createThemeContext = (
   };
 
   createEffect(
-    on(
-      [() => state.rawTheme, () => state.lightTheme, () => state.darkTheme],
-      ([rawTheme]) => {
-        const newColorMode = resolveColorMode(rawTheme);
-        const newTheme = resolveTheme(rawTheme);
+    () => [state.rawTheme, state.lightTheme, state.darkTheme] as const,
+    ([rawTheme]) => {
+      const newColorMode = resolveColorMode(rawTheme);
+      // The color mode is read, not followed: its changes are applied below, throttled.
+      const newTheme = untrack(() => resolveTheme(rawTheme));
 
-        if (newColorMode === undefined) {
-          logError(`Can't resolve color mode ${rawTheme}`);
-          return;
-        }
+      if (newColorMode === undefined) {
+        logError(`Can't resolve color mode ${rawTheme}`);
+        return;
+      }
 
-        setColorMode(newColorMode);
-        setTheme(newTheme);
-      },
-    ),
+      setColorMode(newColorMode);
+      setTheme(newTheme);
+    },
   );
 
   let prevThemeSet = 0;
@@ -92,14 +90,16 @@ export const createThemeContext = (
 
   onCleanup(() => clearTimeout(trailingTimeout));
 
-  const setSystemTheme = () => {
-    const rawTheme = state.rawTheme;
+  // Runs in the effect below and in a timer: reads the theme of the moment, follows nothing.
+  const setSystemTheme = () =>
+    untrack(() => {
+      const rawTheme = state.rawTheme;
 
-    if (isSystemTheme(rawTheme)) {
-      setTheme(resolveTheme(rawTheme));
-      prevThemeSet = performance.now();
-    }
-  };
+      if (isSystemTheme(rawTheme)) {
+        setTheme(resolveTheme(rawTheme));
+        prevThemeSet = performance.now();
+      }
+    });
 
   // Applies the first change at once and the last one of a burst after the delay,
   // so a quick back-and-forth of the system color mode still ends on the right theme.
@@ -120,13 +120,15 @@ export const createThemeContext = (
   };
 
   createEffect(
-    on([colorMode], () => {
-      if (!isSystemTheme(state.rawTheme)) {
-        return;
+    () => {
+      colorMode();
+      return untrack(() => isSystemTheme(state.rawTheme));
+    },
+    (isSystem) => {
+      if (isSystem) {
+        setSystemThemeThrottled();
       }
-
-      setSystemThemeThrottled();
-    }),
+    },
   );
 
   const actions: ThemeContextActions = {
@@ -160,11 +162,9 @@ const createContext = (themeStateKey: Accessor<string>) => {
     key: K,
     value: ThemeContextValue[K],
   ) => {
-    setState(
-      produce((draft) => {
-        draft[key] = value;
-      }),
-    );
+    setState((draft) => {
+      draft[key] = value;
+    });
   };
 
   const setRawTheme = (theme: ThemeConfig) => set('rawTheme', theme);

@@ -1,7 +1,7 @@
 import type { ContextMenuRootProps } from '@kobalte/core/context-menu';
 import type { Component } from 'solid-js';
 
-import { splitProps, Switch, Match } from 'solid-js';
+import { Switch, Match, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -21,20 +21,21 @@ export type PluginContextMenuProps = ContextMenuRootProps & {
 };
 
 export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'onToggleEnabled',
     'onRemove',
     'isDisabled',
     'isLoading',
     'isEnabled',
     'children',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   return (
     <ContextMenu {...others}>
-      {local.children}
+      {props.children}
       <ContextMenuContent
         onClick={stopPropagation}
         onMouseDown={stopPropagation}
@@ -45,14 +46,14 @@ export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
             hover:bg-primary! hover:text-primary-foreground
             w-full
           '
-          onSelect={local.onToggleEnabled}
-          disabled={local.isLoading}
+          onSelect={props.onToggleEnabled}
+          disabled={props.isLoading}
         >
           <Switch>
-            <Match when={local.isDisabled || local.isLoading}>
+            <Match when={props.isDisabled || props.isLoading}>
               {t('common.enable')}
             </Match>
-            <Match when={local.isEnabled}>{t('common.disable')}</Match>
+            <Match when={props.isEnabled}>{t('common.disable')}</Match>
           </Switch>
         </ContextMenuItem>
         <ContextMenuSeparator />
@@ -61,8 +62,8 @@ export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
             hover:bg-destructive! hover:text-destructive-foreground
             w-full
           '
-          onSelect={local.onRemove}
-          disabled={local.isLoading}
+          onSelect={props.onRemove}
+          disabled={props.isLoading}
         >
           {t('common.remove')}
         </ContextMenuItem>

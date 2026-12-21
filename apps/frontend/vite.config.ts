@@ -2,10 +2,10 @@ import type { UserConfig } from 'vite';
 import type { InlineConfig } from 'vitest/node';
 
 import path from 'path';
+import solid from '@solidjs/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import Icons from 'unplugin-icons/vite';
 import vitePluginChecker from 'vite-plugin-checker';
-import solid from 'vite-plugin-solid';
 import { defineConfig } from 'vitest/config';
 
 const host = process.env.TAURI_DEV_HOST;
@@ -19,9 +19,7 @@ const vitePluginCheckerConfig = vitePluginChecker({
   },
 });
 
-const solidPluginConfig = solid({
-  hot: process.env.NODE_ENV !== 'test',
-});
+const solidPluginConfig = solid();
 
 const iconsConfig = Icons({
   compiler: 'solid',

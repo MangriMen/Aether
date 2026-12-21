@@ -1,6 +1,6 @@
-import { createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
+import { createRouter, memoryHistory } from '@solidjs/router';
+import { render } from '@solidjs/web';
 import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
@@ -38,6 +38,11 @@ describe('MainLayout', () => {
       return <div data-testid='page'>ok</div>;
     };
 
+    const Router = createRouter({
+      history: memoryHistory('/'),
+      routes: [{ path: '/', component: Page }],
+    });
+
     const container = document.createElement('div');
     document.body.append(container);
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -45,11 +50,9 @@ describe('MainLayout', () => {
     dispose = render(
       () => (
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <MemoryRouter
-            root={(props) => <MainLayout>{props.children}</MainLayout>}
-          >
-            <Route path='/' component={Page} />
-          </MemoryRouter>
+          <Router>
+            {(props) => <MainLayout>{props.children}</MainLayout>}
+          </Router>
         </I18nProvider>
       ),
       container,
@@ -69,8 +72,18 @@ describe('MainLayout', () => {
   });
 
   it('should go home on reset when a page other than home throws', async () => {
-    const history = createMemoryHistory();
-    history.set({ value: '/broken', scroll: false, replace: true });
+    const Router = createRouter({
+      history: memoryHistory('/broken'),
+      routes: [
+        { path: '/', component: () => <div data-testid='home'>ok</div> },
+        {
+          path: '/broken',
+          component: () => {
+            throw new Error('boom');
+          },
+        },
+      ],
+    });
 
     const container = document.createElement('div');
     document.body.append(container);
@@ -79,21 +92,9 @@ describe('MainLayout', () => {
     dispose = render(
       () => (
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <MemoryRouter
-            history={history}
-            root={(props) => <MainLayout>{props.children}</MainLayout>}
-          >
-            <Route
-              path='/'
-              component={() => <div data-testid='home'>ok</div>}
-            />
-            <Route
-              path='/broken'
-              component={() => {
-                throw new Error('boom');
-              }}
-            />
-          </MemoryRouter>
+          <Router>
+            {(props) => <MainLayout>{props.children}</MainLayout>}
+          </Router>
         </I18nProvider>
       ),
       container,

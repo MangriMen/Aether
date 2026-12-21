@@ -1,11 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { type RouteSectionProps } from '@solidjs/router';
-import {
-  createMemo,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import type { ContentFilters } from '@/features/content';
 
@@ -22,12 +18,7 @@ import { ContentPageInstanceInfo } from './ContentPageInstanceInfo';
 export type ContentPageProps = ComponentProps<'div'> & RouteSectionProps;
 
 export const ContentPageLayout: Component<ContentPageProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'params',
-    'location',
-    'data',
-    'children',
-  ]);
+  const others = omit(props, 'params', 'location', 'data', 'children');
 
   const [params, setParams] = useContentPageSearchParams();
 
@@ -75,7 +66,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
             <Separator />
           </>
         </Show>
-        {local.children}
+        {props.children}
       </div>
     </ContentContextProvider>
   );

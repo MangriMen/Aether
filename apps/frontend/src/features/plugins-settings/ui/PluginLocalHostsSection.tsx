@@ -1,4 +1,6 @@
-import { For, splitProps, type Component, type ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { For, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, FieldLabel } from '@/shared/ui-kit';
@@ -19,22 +21,17 @@ export type PluginLocalHostsSectionProps = ComponentProps<'div'> & {
 export const PluginLocalHostsSection: Component<
   PluginLocalHostsSectionProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
-    'localHosts',
-    'onRevoke',
-    'disabled',
-    'class',
-  ]);
+  const others = omit(props, 'localHosts', 'onRevoke', 'disabled', 'class');
   const [{ t }] = useTranslation();
 
   return (
-    <div class={cn('gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <FieldLabel>{t('pluginSettings.localHosts.title')}</FieldLabel>
       <span class='text-sm text-muted-foreground'>
         {t('pluginSettings.localHosts.description')}
       </span>
       <ul class='gap-2 flex flex-col'>
-        <For each={local.localHosts}>
+        <For each={props.localHosts}>
           {(localHost) => (
             <li class='gap-3 flex items-center justify-between'>
               <span class='min-w-0 font-mono text-sm break-all'>
@@ -43,8 +40,8 @@ export const PluginLocalHostsSection: Component<
               <Button
                 size='sm'
                 variant='outline'
-                disabled={local.disabled}
-                onClick={() => local.onRevoke(localHost)}
+                disabled={props.disabled}
+                onClick={() => props.onRevoke(localHost)}
               >
                 {t('pluginSettings.localHosts.revoke')}
               </Button>

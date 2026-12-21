@@ -1,8 +1,9 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import MdiDownloadIcon from '~icons/mdi/download';
 import MdiOpenInNewIcon from '~icons/mdi/open-in-new';
-import { createMemo, splitProps } from 'solid-js';
+import { createMemo, omit } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
@@ -27,26 +28,21 @@ export type ContentItemPageInfoProps = {
 export const ContentItemPageInfo: Component<
   ComponentProps<'div'> & ContentItemPageInfoProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
-    'item',
-    'contentPageHref',
-    'isLoading',
-    'class',
-  ]);
+  const others = omit(props, 'item', 'contentPageHref', 'isLoading', 'class');
 
   const [{ t }] = useTranslation();
 
   const { isInstalled, isInstalling, requestInstall } = useContentItemActions(
-    () => local.item,
+    () => props.item,
   );
 
-  const itemIsLoading = createMemo(() => !local.item && local.isLoading);
+  const itemIsLoading = createMemo(() => !props.item && props.isLoading);
 
   return (
-    <div class={cn('gap-3 flex', local.class)} {...others}>
+    <div class={cn('gap-3 flex', props.class)} {...others}>
       <Image
         class='size-24 aspect-square'
-        src={local.item?.iconUrl || undefined}
+        src={props.item?.iconUrl || undefined}
       />
       <div class='flex grow flex-col'>
         <div class='flex grow justify-between'>
@@ -56,7 +52,7 @@ export const ContentItemPageInfo: Component<
                 when={!itemIsLoading()}
                 fallback={<Skeleton width={256} height={32} />}
               >
-                {local.item?.name}
+                {props.item?.name}
               </DelayedShow>
             </h1>
             <span class='text-muted-foreground'>
@@ -64,7 +60,7 @@ export const ContentItemPageInfo: Component<
                 when={!itemIsLoading()}
                 fallback={<Skeleton width={256} height={32} />}
               >
-                {local.item?.description}
+                {props.item?.description}
               </DelayedShow>
             </span>
           </div>

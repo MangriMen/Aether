@@ -1,12 +1,13 @@
+import type { JSX } from '@solidjs/web';
+
 import * as i18n from '@solid-primitives/i18n';
 import { makePersisted } from '@solid-primitives/storage';
 import {
   createMemo,
   createEffect,
   createSignal,
-  onMount,
-  splitProps,
-  type JSX,
+  onSettled,
+  omit,
 } from 'solid-js';
 
 import { dayjs } from '@/shared/format';
@@ -30,13 +31,13 @@ export type I18nProviderProps<
 export const I18nProvider = (
   props: I18nProviderProps<Locale, RawDictionary>,
 ) => {
-  const [local, others] = splitProps(props, ['resources', 'fallbackLocale']);
+  const others = omit(props, 'resources', 'fallbackLocale');
 
   const getLocale = (): Locale => {
     const locale = getSystemLocale();
 
-    if (!locale || !(locale in local.resources)) {
-      return local.fallbackLocale;
+    if (!locale || !(locale in props.resources)) {
+      return props.fallbackLocale;
     }
 
     return locale as Locale;
@@ -53,7 +54,7 @@ export const I18nProvider = (
 
           if (
             typeof stored === 'string' &&
-            Object.hasOwn(local.resources, stored)
+            Object.hasOwn(props.resources, stored)
           ) {
             return stored as Locale;
           }
@@ -66,7 +67,7 @@ export const I18nProvider = (
     },
   );
 
-  const dict = createMemo(() => i18n.flatten(local.resources[locale()]));
+  const dict = createMemo(() => i18n.flatten(props.resources[locale()]));
 
   // translator reads `dict` lazily on every call, inside the caller's scope
   // eslint-disable-next-line solid/reactivity
@@ -89,17 +90,13 @@ export const I18nProvider = (
     },
   ];
 
-  onMount(() => {
+  onSettled(() => {
     dayjs.locale(locale());
   });
 
-  createEffect(() => {
-    document.documentElement.lang = locale();
+  createEffect(locale, (current) => {
+    document.documentElement.lang = current;
   });
 
-  return (
-    <I18nContext.Provider value={context}>
-      {others.children}
-    </I18nContext.Provider>
-  );
+  return <I18nContext value={context}>{others.children}</I18nContext>;
 };

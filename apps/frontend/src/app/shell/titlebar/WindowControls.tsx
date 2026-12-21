@@ -1,11 +1,12 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import IconMdiClose from '~icons/mdi/close';
 import IconMdiMinimize from '~icons/mdi/minus';
 import IconMdiSquareRounded from '~icons/mdi/square-rounded';
 import IconMdiSquareRoundedOutline from '~icons/mdi/square-rounded-outline';
-import { Show, splitProps } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import { toggleMaximize, useIsWindowMaximized } from '@/platform/window';
 import { useTranslation } from '@/shared/i18n';
@@ -20,7 +21,7 @@ const iconClass = 'pointer-events-none fill-current text-sm';
 
 export const WindowControls: Component<WindowControlsProps> = (props) => {
   const [{ t }] = useTranslation();
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
   const isMaximized = useIsWindowMaximized();
 
   const appWindow = getCurrentWebviewWindow();
@@ -39,7 +40,7 @@ export const WindowControls: Component<WindowControlsProps> = (props) => {
 
   return (
     <div
-      class={cn('text-muted-foreground flex h-full', local.class)}
+      class={cn('text-muted-foreground flex h-full', props.class)}
       data-ignore-outside-click
       {...others}
     >

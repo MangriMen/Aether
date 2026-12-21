@@ -1,7 +1,7 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -22,12 +22,12 @@ export type ForceEnablePluginDialogProps = DialogRootProps & {
 export const ForceEnablePluginDialog: Component<
   ForceEnablePluginDialogProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['pluginName', 'onConfirm']);
+  const others = omit(props, 'pluginName', 'onConfirm');
 
   const [{ t }] = useTranslation();
 
   const handleConfirm = () => {
-    local.onConfirm();
+    props.onConfirm();
   };
 
   return (

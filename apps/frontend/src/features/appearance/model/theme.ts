@@ -1,4 +1,4 @@
-import type { ColorMode, ConfigColorMode } from '@kobalte/core';
+import type { ColorMode, ConfigColorMode } from '@kobalte/core/color-mode';
 
 import type { TFunction } from '@/shared/i18n';
 

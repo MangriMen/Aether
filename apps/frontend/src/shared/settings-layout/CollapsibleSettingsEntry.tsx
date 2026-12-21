@@ -1,11 +1,11 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 import {
   createMemo,
   createSignal,
   createUniqueId,
-  splitProps,
   type Component,
+  omit,
 } from 'solid-js';
 
 import {
@@ -29,12 +29,13 @@ export type CollapsibleSettingsEntryProps = SettingsEntryProps & {
 export const CollapsibleSettingsEntry: Component<
   CollapsibleSettingsEntryProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'collapsibleContent',
     'variant',
     'class',
     'children',
-  ]);
+  );
 
   const [isOpened, setIsOpened] = createSignal(false);
   // The trigger renders its children outside the entry's own context, so provide it here.
@@ -43,26 +44,25 @@ export const CollapsibleSettingsEntry: Component<
 
   return (
     <Collapsible
-      class={cn('flex flex-col', local.class, {
+      class={cn('flex flex-col', props.class, {
         'bg-card/card rounded-md hover:bg-card/hover border':
-          local.variant === 'card',
+          props.variant === 'card',
       })}
       open={isOpened()}
       onOpenChange={setIsOpened}
-      {...others}
     >
       <CollapsibleTrigger
         class='p-4'
         as={SettingsEntry}
-        tabIndex={-1}
+        tabindex={-1}
         titleId={titleId}
         aria-labelledby={labelId()}
         {...others}
       >
         <div class='gap-1 flex items-center'>
-          <SettingsEntryTitleContext.Provider value={labelId}>
-            {local.children}
-          </SettingsEntryTitleContext.Provider>
+          <SettingsEntryTitleContext value={labelId}>
+            {props.children}
+          </SettingsEntryTitleContext>
 
           <CollapsibleIcon
             open={isOpened()}
@@ -72,7 +72,7 @@ export const CollapsibleSettingsEntry: Component<
         </div>
       </CollapsibleTrigger>
       <CollapsibleContent class='gap-4 pb-4 flex flex-col'>
-        {local.collapsibleContent}
+        {props.collapsibleContent}
       </CollapsibleContent>
     </Collapsible>
   );

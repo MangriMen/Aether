@@ -8,6 +8,7 @@ import {
   useStorageUsage,
 } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { SettingsPane } from '@/shared/settings-layout';
 import { LoadError, Skeleton } from '@/shared/ui-kit';
 
@@ -26,7 +27,7 @@ export const StoragePane: Component<StoragePaneProps> = (props) => {
   return (
     <SettingsPane label={t('settings.tab.storage')} {...props}>
       <Show
-        when={disk.data}
+        when={loadedData(disk)}
         fallback={
           <Show
             when={disk.isError}
@@ -45,8 +46,8 @@ export const StoragePane: Component<StoragePaneProps> = (props) => {
       </Show>
       <ClearCacheEntry
         variant='card'
-        usage={usage.data}
-        busy={busy.data}
+        usage={loadedData(usage)}
+        busy={loadedData(busy)}
         isLoading={usage.isPending || busy.isPending}
         isError={usage.isError || busy.isError}
         onRetry={() => {

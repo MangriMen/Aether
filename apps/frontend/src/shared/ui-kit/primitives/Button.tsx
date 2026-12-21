@@ -1,11 +1,12 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { Component, JSX, ValidComponent } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import * as ButtonPrimitive from '@kobalte/core/button';
+import { Dynamic } from '@solidjs/web';
 import { cva } from 'class-variance-authority';
-import { splitProps } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -110,7 +111,8 @@ type ButtonProps<T extends ValidComponent = 'button'> =
 const Button = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, ButtonProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ButtonProps, [
+  const others = omit(
+    props as ButtonProps,
     'variant',
     'size',
     'loading',
@@ -119,29 +121,29 @@ const Button = <T extends ValidComponent = 'button'>(
     'disabled',
     'class',
     'children',
-  ]);
+  );
 
   return (
     <ButtonPrimitive.Root
       class={cn(
         'relative',
-        buttonVariants({ variant: local.variant, size: local.size }),
+        buttonVariants({ variant: props.variant, size: props.size }),
         {
-          'animate-pulse-border delay-200': local.loading,
+          'animate-pulse-border delay-200': props.loading,
         },
-        local.class,
+        props.class,
       )}
       style={{
         '--pulse-color': 'var(--foreground)',
       }}
-      disabled={local.disabled || local.loading}
+      disabled={props.disabled || props.loading}
       {...others}
     >
-      <Dynamic component={local.leadingIcon} />
+      <Dynamic component={props.leadingIcon} />
 
-      {local.children}
+      {props.children}
 
-      <Dynamic component={local.trailingIcon} />
+      <Dynamic component={props.trailingIcon} />
     </ButtonPrimitive.Root>
   );
 };

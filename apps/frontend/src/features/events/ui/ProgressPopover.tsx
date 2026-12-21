@@ -1,8 +1,9 @@
-import type { Accessor, Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Accessor, Component } from 'solid-js';
 
 import IconDeleteSweep from '~icons/mdi/delete-sweep';
 import IconOpenInNew from '~icons/mdi/open-in-new';
-import { createMemo, For, Show, splitProps } from 'solid-js';
+import { createMemo, For, Show, omit } from 'solid-js';
 
 import { showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
@@ -24,7 +25,7 @@ export type ProgressPopoverProps = ComponentProps<'div'> & {
 };
 
 export const ProgressPopover: Component<ProgressPopoverProps> = (props) => {
-  const [local, others] = splitProps(props, ['payloads', 'class']);
+  const others = omit(props, 'payloads', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -35,7 +36,7 @@ export const ProgressPopover: Component<ProgressPopoverProps> = (props) => {
   const hasFinished = createMemo(() => getFinishedRoots(index()).length > 0);
 
   return (
-    <div class={cn('gap-1 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
       <div class='gap-2 px-2 flex items-center justify-between'>
         <span class='text-lg font-medium'>{t('progress.ongoingTasks')}</span>
         <div class='gap-1 flex items-center'>
@@ -63,7 +64,7 @@ export const ProgressPopover: Component<ProgressPopoverProps> = (props) => {
         </div>
       </div>
       <div class='max-h-61 gap-3 px-2 flex flex-col overflow-y-auto'>
-        <For each={local.payloads()}>
+        <For each={props.payloads()}>
           {(payload) => <ProgressCard payload={payload} />}
         </For>
       </div>

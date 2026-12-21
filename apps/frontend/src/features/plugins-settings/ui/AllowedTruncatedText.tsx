@@ -1,4 +1,6 @@
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { type Component, omit } from 'solid-js';
 
 import { useIsOverflow, CombinedTooltip } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -11,11 +13,7 @@ export type AllowedTruncatedTextProps = ComponentProps<'span'> & {
 export const AllowedTruncatedText: Component<AllowedTruncatedTextProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
-    'value',
-    'tooltipPrefix',
-    'class',
-  ]);
+  const others = omit(props, 'value', 'tooltipPrefix', 'class');
 
   const [isOverflowed, ref, updateOverflow] = useIsOverflow();
 
@@ -24,16 +22,16 @@ export const AllowedTruncatedText: Component<AllowedTruncatedTextProps> = (
       as='span'
       ref={ref}
       label={
-        local.tooltipPrefix
-          ? `${local.tooltipPrefix}: ${local.value ?? ''}`
-          : local.value
+        props.tooltipPrefix
+          ? `${props.tooltipPrefix}: ${props.value ?? ''}`
+          : props.value
       }
       onPointerEnter={updateOverflow}
       disableTooltip={!isOverflowed()}
-      class={cn('min-w-0 truncate', local.class)}
+      class={cn('min-w-0 truncate', props.class)}
       {...others}
     >
-      {local.value}
+      {props.value}
     </CombinedTooltip>
   );
 };

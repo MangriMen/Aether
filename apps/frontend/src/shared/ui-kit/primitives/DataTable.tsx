@@ -1,3 +1,4 @@
+import type { ComponentProps, JSX } from '@solidjs/web';
 import type {
   Column,
   ColumnDef,
@@ -6,17 +7,9 @@ import type {
   RowData,
   Table as SolidTable,
 } from '@tanstack/table-core';
-import type { Accessor, ComponentProps, JSX } from 'solid-js';
+import type { Accessor } from 'solid-js';
 
-import {
-  createMemo,
-  For,
-  Show,
-  Switch,
-  Match,
-  splitProps,
-  untrack,
-} from 'solid-js';
+import { createMemo, For, Show, Switch, Match, untrack, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -115,7 +108,8 @@ type DataTableProps<TData extends RowData> = BaseDataTableProps &
 export const DataTable = <TData extends RowData>(
   props: ComponentProps<'div'> & DataTableProps<TData>,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'class',
     'headerBar',
     'tableClass',
@@ -124,25 +118,25 @@ export const DataTable = <TData extends RowData>(
     'noContentPlaceholder',
     'data',
     'table',
-  ]);
+  );
 
   const labels = useUiKitLabels();
 
   // One table per provided table or per mount: the getters below keep data and columns live,
   // so a new data array must not build a new table.
   const getTable = createMemo(() => {
-    if (local.table) {
-      return local.table;
+    if (props.table) {
+      return props.table;
     }
 
-    if (!untrack(() => local.data && local.columns)) {
+    if (!untrack(() => props.data && props.columns)) {
       throw new Error("If table not provided, 'data' and 'columns' must be");
     }
 
     return untrack(() =>
       createDefaultTable(
-        () => local.data,
-        () => local.columns!,
+        () => props.data,
+        () => props.columns!,
       ),
     );
   });
@@ -164,24 +158,24 @@ export const DataTable = <TData extends RowData>(
 
   return (
     <div
-      class={cn('rounded-md relative w-full overflow-auto border', local.class)}
+      class={cn('rounded-md relative w-full overflow-auto border', props.class)}
       {...others}
     >
-      <Table class={local.tableClass} disableWrapper>
+      <Table class={props.tableClass} disableWrapper>
         <TableHeader class='top-0 bg-popover sticky z-10'>
           <For each={getTable().getHeaderGroups()}>
             {(headerGroup) => (
               <DataTableHeaderRow
                 headerGroup={headerGroup}
                 cellStyles={columnsData().columnStyles}
-                bar={local.headerBar}
+                bar={props.headerBar}
               />
             )}
           </For>
         </TableHeader>
         <TableBody>
           <Switch>
-            <Match when={Boolean(local.isLoading)}>
+            <Match when={Boolean(props.isLoading)}>
               <TableSkeleton
                 rowsCount={6}
                 visibleColumns={columnsData().visibleColumns}
@@ -189,9 +183,9 @@ export const DataTable = <TData extends RowData>(
               />
             </Match>
 
-            <Match when={!local.isLoading && getTable().getRowCount() === 0}>
-              <TableStatusMessage colSpan={columnsData().columnsCount}>
-                {local.noContentPlaceholder ?? labels.noData}
+            <Match when={!props.isLoading && getTable().getRowCount() === 0}>
+              <TableStatusMessage colspan={columnsData().columnsCount}>
+                {props.noContentPlaceholder ?? labels.noData}
               </TableStatusMessage>
             </Match>
 
@@ -244,7 +238,7 @@ export const DataTableHeaderRow = <TData extends RowData>(
     <For each={headers}>
       {(header) => (
         <TableHead
-          colSpan={header.colSpan}
+          colspan={header.colSpan}
           style={props.cellStyles[header.column.id]}
         >
           <Show when={!header.isPlaceholder}>
@@ -263,7 +257,7 @@ export const DataTableHeaderRow = <TData extends RowData>(
         fallback={renderHeaders(split().replaced)}
       >
         {/* A cell rather than a column header: it must not name the columns under it. */}
-        <TableHead role='cell' colSpan={split().replaced.length} class='py-0'>
+        <TableHead role='cell' colspan={split().replaced.length} class='py-0'>
           {props.bar?.content()}
         </TableHead>
       </Show>
@@ -296,18 +290,18 @@ const DataTableRow = <TData extends RowData>(
 };
 
 interface TableStatusMessageProps {
-  colSpan: number;
+  colspan: number;
 }
 
 const TableStatusMessage = (
   props: ComponentProps<'tr'> & TableStatusMessageProps,
 ) => {
-  const [local, others] = splitProps(props, ['colSpan', 'children']);
+  const others = omit(props, 'colspan', 'children');
 
   return (
     <TableRow {...others}>
-      <TableCell colSpan={local.colSpan} class='h-24 text-center'>
-        {local.children}
+      <TableCell colspan={props.colspan} class='h-24 text-center'>
+        {props.children}
       </TableCell>
     </TableRow>
   );

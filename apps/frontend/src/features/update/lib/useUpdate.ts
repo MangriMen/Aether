@@ -1,5 +1,4 @@
-import { createMemo } from 'solid-js';
-import { produce } from 'solid-js/store';
+import { createMemo, onFlush } from 'solid-js';
 
 import type { UpdateStatus } from '../model/update';
 
@@ -10,7 +9,7 @@ import { useUpdateStore } from '../model/updateStore';
 export const useUpdate = () => {
   const [store, setStore] = useUpdateStore();
 
-  const { mutateAsync: installUpdate } = useInstallUpdate();
+  const { mutate: installUpdate } = useInstallUpdate();
 
   /**
    * Whether the update was installed; a failure is shown by the mutation itself. With
@@ -24,8 +23,9 @@ export const useUpdate = () => {
       return false;
     }
 
-    setStore(
-      produce((draft) => {
+    // `mutate` holds writes queued before it: without onFlush the flag shows only once the install ends.
+    onFlush(() =>
+      setStore((draft) => {
         draft.isUpdating = true;
       }),
     );
@@ -36,11 +36,9 @@ export const useUpdate = () => {
     } catch {
       return false;
     } finally {
-      setStore(
-        produce((draft) => {
-          draft.isUpdating = false;
-        }),
-      );
+      setStore((draft) => {
+        draft.isUpdating = false;
+      });
     }
   };
 

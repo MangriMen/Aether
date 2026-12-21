@@ -1,8 +1,8 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { JSX, ValidComponent } from 'solid-js';
+import type { JSX, ValidComponent } from '@solidjs/web';
 
 import * as SliderPrimitive from '@kobalte/core/slider';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -16,12 +16,12 @@ type SliderRootProps<T extends ValidComponent = 'div'> =
 const Slider = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SliderRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SliderRootProps, ['class']);
+  const others = omit(props as SliderRootProps, 'class');
   return (
     <SliderPrimitive.Root
       class={cn(
         'relative flex w-full touch-none flex-col items-center select-none',
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -36,7 +36,7 @@ type SliderTrackProps<T extends ValidComponent = 'div'> =
 const SliderTrack = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SliderTrackProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SliderTrackProps, ['class']);
+  const others = omit(props as SliderTrackProps, 'class');
   return (
     <SliderPrimitive.Track
       class={cn(
@@ -44,7 +44,7 @@ const SliderTrack = <T extends ValidComponent = 'div'>(
           my-4 h-1.5 bg-secondary/secondary relative w-full grow rounded-full
           data-disabled:pointer-events-none data-disabled:opacity-50
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -62,10 +62,10 @@ type SliderFillProps<T extends ValidComponent = 'div'> =
 const SliderFill = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SliderFillProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SliderFillProps, ['class']);
+  const others = omit(props as SliderFillProps, 'class');
   return (
     <SliderPrimitive.Fill
-      class={cn('bg-primary absolute h-full rounded-full', local.class)}
+      class={cn('bg-primary absolute h-full rounded-full', props.class)}
       {...others}
     />
   );
@@ -80,10 +80,7 @@ type SliderThumbProps<T extends ValidComponent = 'span'> =
 const SliderThumb = <T extends ValidComponent = 'span'>(
   props: PolymorphicProps<T, SliderThumbProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as SliderThumbProps, [
-    'class',
-    'children',
-  ]);
+  const others = omit(props as SliderThumbProps, 'class', 'children');
   return (
     <SliderPrimitive.Thumb
       class={cn(
@@ -96,7 +93,7 @@ const SliderThumb = <T extends ValidComponent = 'span'>(
           focus-visible:outline-none
           disabled:pointer-events-none disabled:opacity-50
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     >

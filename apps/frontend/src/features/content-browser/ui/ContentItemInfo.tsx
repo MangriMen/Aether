@@ -1,6 +1,6 @@
-import type { ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
 
-import { Show, splitProps, type Component } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
@@ -14,21 +14,21 @@ export type ContentItemInfoProps = {
 export const ContentItemInfo: Component<
   ComponentProps<'div'> & ContentItemInfoProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['item', 'class']);
+  const others = omit(props, 'item', 'class');
 
   return (
-    <div class={cn('gap-3 flex', local.class)} {...others}>
+    <div class={cn('gap-3 flex', props.class)} {...others}>
       <Image
         class='
           size-24 min-h-24 min-w-24 rounded-md aspect-square overflow-hidden
         '
-        src={local.item.iconUrl || undefined}
+        src={props.item.iconUrl || undefined}
       />
       <div class='flex flex-col'>
         <span class='text-lg font-bold text-foreground'>
-          <span class='group-hover:underline'>{local.item.name}</span>
+          <span class='group-hover:underline'>{props.item.name}</span>
           &#32;
-          <Show when={local.item.author}>
+          <Show when={props.item.author}>
             {(author) => (
               <span class='text-base font-semibold text-muted-foreground'>
                 by {author()}
@@ -36,7 +36,7 @@ export const ContentItemInfo: Component<
             )}
           </Show>
         </span>
-        <span class='text-muted-foreground'>{local.item.description}</span>
+        <span class='text-muted-foreground'>{props.item.description}</span>
       </div>
     </div>
   );

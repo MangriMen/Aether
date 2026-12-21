@@ -1,4 +1,6 @@
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { type Component, omit } from 'solid-js';
 
 import { useDeveloperModeCounter } from '@/features/settings';
 import { cn } from '@/shared/utils';
@@ -9,7 +11,7 @@ import { OsVersion } from './OsVersion';
 export type VersionInfoProps = ComponentProps<'div'>;
 
 export const VersionInfo: Component<VersionInfoProps> = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const [, handleClickLogo] = useDeveloperModeCounter();
 
@@ -17,7 +19,7 @@ export const VersionInfo: Component<VersionInfoProps> = (props) => {
     <div
       class={cn(
         'rounded-md text-muted-foreground inline-flex flex-col select-none',
-        local.class,
+        props.class,
       )}
       {...others}
     >

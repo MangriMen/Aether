@@ -1,12 +1,7 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import {
-  createEffect,
-  createSignal,
-  onCleanup,
-  Show,
-  splitProps,
-} from 'solid-js';
+import { createEffect, createSignal, Show, omit } from 'solid-js';
 
 import { ProgressCircle } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -18,31 +13,34 @@ export type MarkdownRendererProps = ComponentProps<'div'> & {
 };
 
 export const MarkdownRenderer: Component<MarkdownRendererProps> = (props) => {
-  const [local, others] = splitProps(props, ['children', 'class']);
+  const others = omit(props, 'children', 'class');
 
   // Keeps the last rendered html while the next text is being parsed
   const [sanitizedMarkdown, setSanitizedMarkdown] = createSignal<string>();
 
-  createEffect(() => {
-    const text = local.children;
-    let stale = false;
-    onCleanup(() => {
-      stale = true;
-    });
+  createEffect(
+    () => props.children,
+    (text) => {
+      let stale = false;
 
-    void lazyParseMarkdown(text)
-      .then((parsed) => lazySanitizeText(parsed))
-      .then((html) => {
-        if (!stale) {
-          setSanitizedMarkdown(html);
-        }
-      });
-  });
+      void lazyParseMarkdown(text)
+        .then((parsed) => lazySanitizeText(parsed))
+        .then((html) => {
+          if (!stale) {
+            setSanitizedMarkdown(html);
+          }
+        });
+
+      return () => {
+        stale = true;
+      };
+    },
+  );
 
   return (
     <Show when={Boolean(sanitizedMarkdown())} fallback={<ProgressCircle />}>
       <div
-        class={cn('prose dark:prose-invert max-w-none markdown', local.class)}
+        class={cn('prose dark:prose-invert max-w-none markdown', props.class)}
         // Mute warning because we are use sanitized text in inner html
         // eslint-disable-next-line solid/no-innerhtml
         innerHTML={sanitizedMarkdown()}

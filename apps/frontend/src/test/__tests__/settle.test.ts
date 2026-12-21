@@ -26,12 +26,12 @@ describe('settle', () => {
     let runs = 0;
     const { setValue, dispose } = createRoot((dispose) => {
       const [value, setValue] = createSignal(1);
-      createEffect(() => {
-        value();
+      createEffect(value, () => {
         runs += 1;
       });
       return { setValue, dispose };
     });
+    settle();
     expect(runs).toBe(1);
 
     setValue(2);

@@ -1,8 +1,9 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
 import { useNavigate } from '@solidjs/router';
 import IconMdiSettings from '~icons/mdi/cog';
-import { splitProps, type Component, type ValidComponent } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 
@@ -20,13 +21,13 @@ export type SettingsButtonProps<T extends ValidComponent = 'button'> =
   };
 
 export const SettingsButton: Component<SettingsButtonProps> = (props) => {
-  const [local, others] = splitProps(props, ['instanceId']);
+  const others = omit(props, 'instanceId');
 
   const navigate = useNavigate();
   const [{ t }] = useTranslation();
 
   const handleClick = () =>
-    navigate(INSTANCE_ROUTES.INSTANCE_SETTINGS(local.instanceId));
+    navigate(INSTANCE_ROUTES.INSTANCE_SETTINGS(props.instanceId));
 
   return (
     <CombinedTooltip

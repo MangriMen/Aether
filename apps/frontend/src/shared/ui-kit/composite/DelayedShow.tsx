@@ -1,68 +1,53 @@
-import type { Accessor, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 
-import {
-  createEffect,
-  createSignal,
-  mergeProps,
-  onCleanup,
-  Show,
-  splitProps,
-  untrack,
-} from 'solid-js';
+import { createEffect, createSignal, Show, untrack, omit } from 'solid-js';
 
-type RequiredParameter<T> = T extends () => unknown ? never : T;
-type ShowProps<
-  T,
-  TRenderFunction extends (item: Accessor<NonNullable<T>>) => JSX.Element,
-> = {
+// The non-keyed `Show` props.
+type ShowProps<T> = {
   when: T | undefined | null | false;
   keyed?: false;
   fallback?: JSX.Element;
-  children?: JSX.Element | RequiredParameter<TRenderFunction>;
+  children: JSX.Element | ((item: Accessor<NonNullable<T>>) => JSX.Element);
 };
 
-type DelayedShowProps<
-  T,
-  TRenderFunction extends (item: Accessor<NonNullable<T>>) => JSX.Element,
-> = ShowProps<T, TRenderFunction> & {
+type DelayedShowProps<T> = ShowProps<T> & {
   // Time in ms to wait before showing fallback. Nothing is rendered during the delay. Default: 200.
   delay?: number;
 };
 
-export const DelayedShow = <
-  T,
-  TRenderFunction extends (item: Accessor<NonNullable<T>>) => JSX.Element,
->(
-  props: DelayedShowProps<T, TRenderFunction>,
-) => {
-  const merged = mergeProps({ delay: 200 }, props);
-  const [local, others] = splitProps(merged, [
-    'when',
-    'fallback',
-    'delay',
-    'children',
-  ]);
+export const DelayedShow = <T,>(props: DelayedShowProps<T>) => {
+  const others = omit(props, 'when', 'fallback', 'delay', 'children');
 
   const [delayedWhen, setDelayedWhen] = createSignal<
     T | undefined | null | false
-  >(untrack(() => local.when));
+    // Seeded through a compute: `T` may be a function, which as a plain initial value would make
+    // a derived signal. Untracked, so the seed does not follow `when` past the delay.
+  >(() => untrack(() => props.when));
 
-  createEffect(() => {
-    const currentWhen = local.when;
+  createEffect(
+    () => [props.when, props.delay ?? 200] as const,
+    ([currentWhen, delay]) => {
+      if (currentWhen) {
+        setDelayedWhen(() => currentWhen);
+        return undefined;
+      }
 
-    if (currentWhen) {
-      setDelayedWhen(() => currentWhen);
-    } else {
       const timeout = setTimeout(() => {
         setDelayedWhen(() => currentWhen);
-      }, merged.delay);
-      onCleanup(() => clearTimeout(timeout));
-    }
-  });
+      }, delay);
+
+      return () => clearTimeout(timeout);
+    },
+  );
 
   return (
-    <Show when={delayedWhen()} fallback={local.fallback} {...others}>
-      {local.children}
+    <Show when={delayedWhen()} fallback={props.fallback} {...others}>
+      {
+        // `Show` checks a render callback's arity with a conditional type that stays unresolved
+        // for a generic `T`; the children are `Show`'s own, so they pass through as they are.
+        props.children as JSX.Element
+      }
     </Show>
   );
 };

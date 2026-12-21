@@ -6,7 +6,7 @@ import {
   setInput,
   validate,
   type FormStore,
-} from '@formisch/solid';
+} from '@formisch/solid/v2';
 import { type Accessor, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';

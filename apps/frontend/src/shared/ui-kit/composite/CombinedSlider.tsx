@@ -1,6 +1,7 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
-import { Show, splitProps, type ValidComponent } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import type { SliderRootProps } from '../primitives/Slider';
 
@@ -22,16 +23,16 @@ export type CombinedSliderProps<T extends ValidComponent = 'div'> =
 export const CombinedSlider = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, CombinedSliderProps<T>>,
 ) => {
-  const [local, others] = splitProps(props, ['withLabel', 'thumbProps']);
+  const others = omit(props, 'withLabel', 'thumbProps');
 
   return (
     <Slider {...(others as PolymorphicProps<T, SliderRootProps<T>>)}>
-      <Show when={local.withLabel}>
+      <Show when={props.withLabel}>
         <SliderValueLabel />
       </Show>
       <SliderTrack>
         <SliderFill />
-        <SliderThumb {...local.thumbProps} />
+        <SliderThumb {...props.thumbProps} />
       </SliderTrack>
     </Slider>
   );

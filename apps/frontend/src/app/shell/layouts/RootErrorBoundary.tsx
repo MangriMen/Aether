@@ -1,6 +1,6 @@
 import type { ParentProps } from 'solid-js';
 
-import { ErrorBoundary, type Component } from 'solid-js';
+import { Errored, type Component } from 'solid-js';
 
 import { setFallbackAttributes } from '@/features/appearance';
 import { isLauncherError } from '@/features/errors';
@@ -25,13 +25,15 @@ export const RootErrorBoundary: Component<RootErrorBoundaryProps> = (props) => {
   };
 
   return (
-    <ErrorBoundary
-      fallback={(err) => {
+    <Errored
+      fallback={(errorAccessor) => {
         showWindowFallback();
 
-        logError(err);
+        logError(errorAccessor());
 
         const error = () => {
+          const err = errorAccessor();
+
           if (err instanceof Error) {
             return err.message;
           } else if (isLauncherError(err)) {
@@ -51,6 +53,6 @@ export const RootErrorBoundary: Component<RootErrorBoundaryProps> = (props) => {
       }}
     >
       {props.children}
-    </ErrorBoundary>
+    </Errored>
   );
 };

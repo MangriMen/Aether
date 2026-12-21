@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { For, splitProps } from 'solid-js';
+import { For, omit } from 'solid-js';
 
 import type { ToggleGroupRootProps, Option } from '@/shared/ui-kit';
 
@@ -18,13 +18,13 @@ export type LoaderVersionTypeChipsToggleGroupProps = Exclude<
 export const LoaderVersionTypeChipsToggleGroup: Component<
   LoaderVersionTypeChipsToggleGroupProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['loaderTypes', 'class']);
+  const others = omit(props, 'loaderTypes', 'class');
 
   const [{ t }] = useTranslation();
 
   return (
-    <ToggleGroup class={cn('justify-start', local.class)} {...others}>
-      <For each={local.loaderTypes}>
+    <ToggleGroup class={cn('justify-start', props.class)} {...others}>
+      <For each={props.loaderTypes}>
         {(versionType) => (
           <ToggleGroupItem value={versionType.value}>
             {t(

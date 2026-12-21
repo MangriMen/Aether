@@ -46,8 +46,8 @@ export const usePluginSelection = (
     }
   };
 
-  createEffect(() => {
-    if (selectedPlugin() === undefined) {
+  createEffect(selectedPlugin, (plugin) => {
+    if (plugin === undefined) {
       unselectPlugin();
       setHasSelectedPlugin(false);
     }

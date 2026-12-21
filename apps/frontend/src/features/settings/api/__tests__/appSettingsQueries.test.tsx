@@ -1,5 +1,5 @@
+import { render } from '@solidjs/web';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { render } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
@@ -59,7 +59,7 @@ describe('useEditAppSettings', () => {
     mocks.editAppSettings.mockRejectedValue(err);
     const mutation = mountHook({ silent: true });
 
-    await mutation.mutateAsync({ windowEffect: 'mica' }).catch(() => {});
+    await mutation.mutate({ windowEffect: 'mica' }).catch(() => {});
 
     expect(mocks.logError).toHaveBeenCalledWith(
       'Failed to change app settings',
@@ -73,7 +73,7 @@ describe('useEditAppSettings', () => {
     mocks.editAppSettings.mockRejectedValue(err);
     const mutation = mountHook();
 
-    await mutation.mutateAsync({ windowEffect: 'mica' }).catch(() => {});
+    await mutation.mutate({ windowEffect: 'mica' }).catch(() => {});
 
     expect(mocks.showError).toHaveBeenCalledWith(
       expect.objectContaining({ err }),

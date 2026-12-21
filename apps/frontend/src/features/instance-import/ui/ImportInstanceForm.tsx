@@ -1,11 +1,13 @@
-import { createForm, setInput, Form, Field } from '@formisch/solid';
+import type { JSX } from '@solidjs/web';
+
+import { createForm, setInput, Form, Field } from '@formisch/solid/v2';
 import { open } from '@tauri-apps/plugin-dialog';
 import {
   createSignal,
-  splitProps,
+  onFlush,
   type Accessor,
   type Component,
-  type JSX,
+  omit,
 } from 'solid-js';
 
 import type { ImportInstance } from '@/features/instance';
@@ -37,13 +39,14 @@ export type ImportInstanceFormProps = {
 export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'pluginId',
     'importer',
     'footerButtons',
     'onSubmit',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
@@ -62,7 +65,9 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
       return;
     }
 
-    setIsSubmitting(true);
+    // The access check runs a mutation in this same tick, and a mutation holds writes queued
+    // before it: without onFlush the guard above would not see a second click while it runs.
+    onFlush(() => setIsSubmitting(true));
 
     try {
       await submit(values);
@@ -75,20 +80,21 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
     // The importer reads the file or downloads the URL: the plugin needs the folder or the host
     // first, and the user's yes for it. A path typed by hand is asked about just like a picked
     // one; a no, or a failed grant, starts no import.
-    if (!(await ensurePluginAccess(local.pluginId, values.path))) {
+    if (!(await ensurePluginAccess(props.pluginId, values.path))) {
       return;
     }
 
     const dto: ImportInstance = {
-      pluginId: local.pluginId,
-      importerId: local.importer.id,
+      pluginId: props.pluginId,
+      importerId: props.importer.id,
       path: values.path,
     };
 
-    local.onSubmit?.();
+    // `mutate` holds writes queued before it: without onFlush the form closes only once the import ends.
+    onFlush(() => props.onSubmit?.());
 
     try {
-      await importInstance.mutateAsync(dto);
+      await importInstance.mutate(dto);
     } catch (error) {
       // The mutation shows the error.
       logError('Failed to import the instance:', error);
@@ -103,7 +109,7 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
       // file, and the folder it lies in.
       picked = await open({
         multiple: false,
-        directory: local.importer.pickFolder,
+        directory: props.importer.pickFolder,
       });
     } catch (error) {
       logError('Failed to pick what to import:', error);
@@ -116,21 +122,21 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
       // Asked right after the pick, while the user knows what it was: the plugin is to read the
       // folder (the picked one, or the one holding the picked file), which also holds the rest
       // of the pack. A no is asked again on submit.
-      ensurePluginAccess(local.pluginId, picked).catch(logError);
+      ensurePluginAccess(props.pluginId, picked).catch(logError);
     }
   };
 
   return (
     <Form
       of={form}
-      class={cn('gap-4 flex h-full grow flex-col', local.class)}
+      class={cn('gap-4 flex h-full grow flex-col', props.class)}
       onSubmit={handleSubmit}
       {...others}
     >
       <Field of={form} path={['path']}>
         {(field) => (
           <CombinedTextField
-            label={local.importer.fieldLabel}
+            label={props.importer.fieldLabel}
             name='path'
             value={field.input}
             errorMessage={
@@ -145,7 +151,7 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
           />
         )}
       </Field>
-      <div class='mt-auto'>{local.footerButtons(isSubmitting)}</div>
+      <div class='mt-auto'>{props.footerButtons(isSubmitting)}</div>
     </Form>
   );
 };

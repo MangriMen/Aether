@@ -1,4 +1,4 @@
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import { JavaAndMemorySettingsForm } from '@/features/instance-settings';
 
@@ -11,17 +11,13 @@ export type JavaAndMemoryTabProps = InstanceSettingsTabProps & {
 };
 
 export const JavaAndMemoryTab: Component<JavaAndMemoryTabProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'instance',
-    'editInstance',
-    'defaultSettings',
-  ]);
+  const others = omit(props, 'instance', 'editInstance', 'defaultSettings');
 
   const { initialValues, defaultValues, onChange } =
     useJavaAndMemorySettingsHandler({
-      instance: () => local.instance,
-      defaultSettings: () => local.defaultSettings,
-      editInstance: () => local.editInstance,
+      instance: () => props.instance,
+      defaultSettings: () => props.defaultSettings,
+      editInstance: () => props.editInstance,
     });
 
   return (

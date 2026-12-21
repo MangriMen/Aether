@@ -2,13 +2,7 @@ import type { Accessor } from 'solid-js';
 
 import IconMdiPlay from '~icons/mdi/play';
 import IconMdiReload from '~icons/mdi/reload';
-import {
-  createEffect,
-  createMemo,
-  Show,
-  splitProps,
-  type Component,
-} from 'solid-js';
+import { createEffect, createMemo, Show, type Component, omit } from 'solid-js';
 
 import type { ButtonProps } from '@/shared/ui-kit';
 
@@ -49,13 +43,14 @@ const TEXT_MAP = {
 export const JavaVersionStatusButton: Component<
   JavaVersionStatusButtonProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'majorVersion',
     'path',
     'isInstalling',
     'disabled',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
@@ -64,18 +59,18 @@ export const JavaVersionStatusButton: Component<
   const ui = useJavaVersionStatusUi({
     testingStatus,
     onTest: () => {
-      if (!local.majorVersion || !local.path) {
+      if (!props.majorVersion || !props.path) {
         return Promise.resolve();
       }
 
-      return test(local.majorVersion, local.path);
+      return test(props.majorVersion, props.path);
     },
   });
 
-  const isPathEmpty = createMemo(() => !local.path);
+  const isPathEmpty = createMemo(() => !props.path);
 
-  createEffect(() => {
-    if (isPathEmpty()) {
+  createEffect(isPathEmpty, (isEmpty) => {
+    if (isEmpty) {
       resetStatus();
     }
   });
@@ -84,15 +79,15 @@ export const JavaVersionStatusButton: Component<
 
   const isDisabled = createMemo(
     () =>
-      local.disabled ||
-      local.isInstalling ||
+      props.disabled ||
+      props.isInstalling ||
       testingStatus() === 'testing' ||
       ui.isCoolingDown() ||
       isPathEmpty(),
   );
 
   const tooltipLabel = createMemo(() => {
-    if (local.isInstalling) {
+    if (props.isInstalling) {
       return t('javaVersion.installing');
     } else if (isPathEmpty()) {
       return t('javaVersion.emptyPath');
@@ -106,7 +101,7 @@ export const JavaVersionStatusButton: Component<
       label={tooltipLabel()}
       disableTooltip={!tooltipLabel()}
       as={Button}
-      class={cn('w-full', local.class)}
+      class={cn('w-full', props.class)}
       variant={variant()}
       onClick={ui.handleTriggerTest}
       loading={ui.uiStatus() === 'testing'}

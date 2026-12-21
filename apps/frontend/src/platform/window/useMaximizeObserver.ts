@@ -1,5 +1,5 @@
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
-import { createSignal, onCleanup, onMount, type Accessor } from 'solid-js';
+import { createSignal, onCleanup, onSettled, type Accessor } from 'solid-js';
 
 import { logError } from '@/shared/log';
 import { throttle } from '@/shared/utils';
@@ -47,7 +47,7 @@ export const useMaximizeObserver = (
     unlistenResize = unlistenResizeEvent;
   };
 
-  onMount(() => {
+  onSettled(() => {
     initializeResizeObserver().catch((error: unknown) => {
       logError('Failed to observe window resize:', error);
     });

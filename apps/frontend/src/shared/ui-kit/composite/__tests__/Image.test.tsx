@@ -1,7 +1,7 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { Image } from '../Image';
@@ -18,6 +18,7 @@ let dispose: (() => void) | undefined;
 
 const mount = (ui: () => JSX.Element) => {
   dispose = render(ui, document.body);
+  flush();
 };
 
 afterEach(() => {
@@ -54,6 +55,7 @@ describe('Image', () => {
     mount(() => <Image src='/broken.png' />);
 
     document.querySelector('img')!.dispatchEvent(new Event('error'));
+    flush();
 
     expect(document.querySelector('img')).toBeNull();
     expect(document.querySelector('svg')).not.toBeNull();
@@ -65,10 +67,12 @@ describe('Image', () => {
     mount(() => <Image src={src()} />);
 
     document.querySelector('img')!.dispatchEvent(new Event('error'));
+    flush();
 
     expect(document.querySelector('img')).toBeNull();
 
     setSrc('/fixed.png');
+    flush();
 
     expect(document.querySelector('img')!.getAttribute('src')).toBe(
       '/fixed.png',

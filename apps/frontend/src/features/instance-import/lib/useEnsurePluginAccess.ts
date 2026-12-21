@@ -78,7 +78,7 @@ export const useEnsurePluginAccess = () => {
   const ensureHost = (id: PluginId, url: string) =>
     ensureAccess(
       id,
-      (dryRun) => grantHostAccess.mutateAsync({ id, url, dryRun }),
+      (dryRun) => grantHostAccess.mutate({ id, url, dryRun }),
       (access) => ({ host: access.host }),
       'host',
     );
@@ -110,7 +110,7 @@ export const useEnsurePluginAccess = () => {
       (dryRun) =>
         dryRun
           ? Promise.resolve(needed)
-          : grantLocalHostAccess.mutateAsync({ id, url, dryRun }),
+          : grantLocalHostAccess.mutate({ id, url, dryRun }),
       (access) => ({ address: access.host }),
       'localHost',
     );
@@ -119,7 +119,7 @@ export const useEnsurePluginAccess = () => {
   const ensureFolder = (id: PluginId, filePath: string) =>
     ensureAccess(
       id,
-      (dryRun) => grantFolderAccess.mutateAsync({ id, filePath, dryRun }),
+      (dryRun) => grantFolderAccess.mutate({ id, filePath, dryRun }),
       (access) => ({ folder: access.folder }),
       'folder',
     );

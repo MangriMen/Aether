@@ -1,7 +1,8 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { Field, getErrors, validate, type FormStore } from '@formisch/solid';
-import { splitProps } from 'solid-js';
+import { Field, getErrors, validate, type FormStore } from '@formisch/solid/v2';
+import { omit } from 'solid-js';
 import * as v from 'valibot';
 
 import { cn } from '@/shared/utils';
@@ -30,14 +31,10 @@ export type AllowedPathsCustomItemsProps = ComponentProps<'div'> & {
 export const AllowedPathsCustomItems: Component<
   AllowedPathsCustomItemsProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
-    'form',
-    'onChangePartial',
-    'class',
-  ]);
+  const others = omit(props, 'form', 'onChangePartial', 'class');
 
   const handleChange = async () => {
-    const result = await validate(local.form);
+    const result = await validate(props.form);
 
     if (!result.success) {
       return;
@@ -52,7 +49,7 @@ export const AllowedPathsCustomItems: Component<
 
     const finalValue = parsed.output[name];
 
-    local.onChangePartial?.({
+    props.onChangePartial?.({
       [name]: finalValue,
     });
   };
@@ -66,17 +63,17 @@ export const AllowedPathsCustomItems: Component<
     add,
     edit,
     remove,
-  } = useCustomItemsEditing(() => local.form, name, handleChange);
+  } = useCustomItemsEditing(() => props.form, name, handleChange);
 
   return (
-    <div class={cn('gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <ul class='rounded-sm bg-black/20 flex flex-col'>
-        <FieldArrayFor of={local.form} name={name}>
+        <FieldArrayFor of={props.form} name={name}>
           {({ index }) => (
             <li>
-              <Field of={local.form} path={[name, index()]}>
+              <Field of={props.form} path={[name, index()]}>
                 {(field) => (
-                  <Field of={local.form} path={[name, index(), 'hostPath']}>
+                  <Field of={props.form} path={[name, index(), 'hostPath']}>
                     {(hostField) => (
                       <EditableAllowedItem<AllowedPathValue, AllowedPathErrors>
                         {...getEditableAllowedItemArrayProps(
@@ -96,7 +93,7 @@ export const AllowedPathsCustomItems: Component<
                         }}
                         error={{
                           hostPath: hostField.errors?.[0],
-                          pluginPath: getErrors(local.form, {
+                          pluginPath: getErrors(props.form, {
                             path: [name, index(), 'pluginPath'],
                           })?.[0],
                         }}

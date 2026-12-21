@@ -1,4 +1,6 @@
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentFile } from '@/features/content';
@@ -9,16 +11,25 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 
-vi.mock('@/features/content', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useRemoveContents: () => ({ mutateAsync: mocks.remove }),
-  useEnableContents: () => ({ mutateAsync: vi.fn() }),
-  useDisableContents: () => ({ mutateAsync: vi.fn() }),
-}));
+vi.mock('@/features/content', async (importOriginal) => {
+  // A real mutation: `mutate` is a transaction in query 6, which is what holds queued writes.
+  const { useMutation } = await import('@tanstack/solid-query');
+
+  return {
+    ...(await importOriginal<Record<string, unknown>>()),
+    useRemoveContents: () =>
+      useMutation(() => ({
+        mutationFn: (variables: unknown) =>
+          mocks.remove(variables) as Promise<unknown>,
+      })),
+    useEnableContents: () => ({ mutate: vi.fn() }),
+    useDisableContents: () => ({ mutate: vi.fn() }),
+  };
+});
 
 vi.mock('@/features/instance', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useRevealInExplorer: () => ({ mutateAsync: vi.fn() }),
+  useRevealInExplorer: () => ({ mutate: vi.fn() }),
 }));
 
 import { ContentActions } from '../ContentActions';
@@ -50,9 +61,11 @@ beforeEach(() => {
   mocks.remove.mockReset().mockResolvedValue(undefined);
   dispose = render(
     () => (
-      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        <ContentActions instanceId='inst' content={content} />
-      </I18nProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ContentActions instanceId='inst' content={content} />
+        </I18nProvider>
+      </QueryClientProvider>
     ),
     document.body,
   );
@@ -65,10 +78,13 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const clickRemoveIcon = () =>
+const clickRemoveIcon = () => {
   document
     .querySelector<HTMLButtonElement>('button[class*="destructive"]')!
     .click();
+  // The dialog opens and portals its content on flush.
+  flush();
+};
 
 describe('ContentActions remove', () => {
   it('asks before removing and does not call the mutation yet', () => {
@@ -80,14 +96,31 @@ describe('ContentActions remove', () => {
     expect(mocks.remove).not.toHaveBeenCalled();
   });
 
-  it('removes the file after the confirmation', () => {
+  it('removes the file after the confirmation', async () => {
     clickRemoveIcon();
     buttonByText('Remove')!.click();
 
-    expect(mocks.remove).toHaveBeenCalledWith({
-      id: 'inst',
-      paths: ['mods/a.jar'],
-    });
+    // The mutation runs its function on the next tick.
+    await vi.waitFor(() =>
+      expect(mocks.remove).toHaveBeenCalledWith({
+        id: 'inst',
+        paths: ['mods/a.jar'],
+      }),
+    );
+  });
+
+  // The mutation is a transaction that holds writes queued before it, so closing the dialog must
+  // not wait for the removal to end.
+  it('closes the dialog at once while the removal still runs', async () => {
+    mocks.remove.mockReturnValue(new Promise(() => {}));
+    clickRemoveIcon();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+
+    buttonByText('Remove')!.click();
+    await vi.waitFor(() => expect(mocks.remove).toHaveBeenCalled());
+    flush();
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('does not remove the file when cancelled', () => {

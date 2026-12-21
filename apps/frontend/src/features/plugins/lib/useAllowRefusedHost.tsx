@@ -54,9 +54,7 @@ export const useAllowRefusedHost = () => {
       return () => (
         <AllowHostButton
           label={t('pluginSettings.allowHost', { host }) ?? host}
-          onAllow={() =>
-            grantHostAccess.mutateAsync({ id, url, dryRun: false })
-          }
+          onAllow={() => grantHostAccess.mutate({ id, url, dryRun: false })}
         />
       );
     }),

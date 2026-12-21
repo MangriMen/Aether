@@ -5,6 +5,7 @@ import type { Instance } from '@/features/instance';
 import { useRevealInExplorer } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
+import { loadedData } from '@/shared/query';
 import { LoadError, showToast } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -57,7 +58,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
 
     if (
       !sources.isFetching &&
-      !sources.data?.some((source) => source.id === event.sourceId)
+      !loadedData(sources)?.some((source) => source.id === event.sourceId)
     ) {
       void sources.refetch();
     }
@@ -79,7 +80,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
     }
 
     reveal
-      .mutateAsync({ path: logFilePath(props.instancePath, source) })
+      .mutate({ path: logFilePath(props.instancePath, source) })
       .catch(logError);
   };
 

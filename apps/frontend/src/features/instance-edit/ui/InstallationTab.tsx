@@ -1,11 +1,13 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiHammer from '~icons/mdi/hammer';
 import {
   createMemo,
   createSignal,
+  onFlush,
   Show,
-  splitProps,
   type Component,
-  type ComponentProps,
+  omit,
 } from 'solid-js';
 
 import {
@@ -17,6 +19,7 @@ import { isCancelledError } from '@/features/errors';
 import { useInstallInstance, useUpdateInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
+import { isQueryLoading, loadedData } from '@/shared/query';
 import {
   Button,
   CombinedDialog,
@@ -32,15 +35,15 @@ export type InstallationTabProps = ComponentProps<'div'> &
   InstanceSettingsTabProps;
 
 export const InstallationTab: Component<InstallationTabProps> = (props) => {
-  const [local, others] = splitProps(props, ['instance', 'class']);
+  const others = omit(props, 'instance', 'class');
 
   const [{ t }] = useTranslation();
 
-  const { mutateAsync: installInstance } = useInstallInstance();
-  const { mutateAsync: updateInstance } = useUpdateInstance();
+  const { mutate: installInstance } = useInstallInstance();
+  const { mutate: updateInstance } = useUpdateInstance();
 
   const handleUpdate = async () => {
-    await updateInstance(local.instance.id).catch((error: unknown) => {
+    await updateInstance(props.instance.id).catch((error: unknown) => {
       // Called off by the user: nothing failed.
       if (!isCancelledError(error)) {
         logError(error);
@@ -51,33 +54,34 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   const [showRepairDialog, setShowRepairDialog] = createSignal(false);
 
   const handleRepair = async () => {
-    setShowRepairDialog(false);
+    // `mutate` holds writes queued before it: without onFlush the dialog stays until the install ends.
+    onFlush(() => setShowRepairDialog(false));
 
     // The dialog stays mounted while it closes: a second click must not start another install.
     if (isRepairBlocked()) {
       return;
     }
 
-    await installInstance({ id: local.instance.id, force: true }).catch(
+    await installInstance({ id: props.instance.id, force: true }).catch(
       logError,
     );
   };
 
   const isInstalling = createMemo(
-    () => local.instance.installStage !== 'installed',
+    () => props.instance.installStage !== 'installed',
   );
 
   // A not installed instance is what repair is for; only a running install blocks it.
   const isRepairBlocked = createMemo(
     () =>
-      local.instance.installStage === 'installing' ||
-      local.instance.installStage === 'pack_installing',
+      props.instance.installStage === 'installing' ||
+      props.instance.installStage === 'pack_installing',
   );
 
-  const content = useContent(() => instanceToContentGetParams(local.instance));
+  const content = useContent(() => instanceToContentGetParams(props.instance));
 
   const versions = useContentVersions(() => {
-    const packInfo = local.instance.packInfo;
+    const packInfo = props.instance.packInfo;
 
     if (!packInfo) {
       return;
@@ -90,11 +94,13 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   });
 
   const currentVersion = createMemo(() =>
-    versions.data?.find((v) => local.instance.packInfo?.version === v.id),
+    loadedData(versions)?.find(
+      (v) => props.instance.packInfo?.version === v.id,
+    ),
   );
 
   return (
-    <div class={cn('gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <LabeledField
         label={
           <span class='text-lg font-medium'>
@@ -111,10 +117,10 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
           <Image class='size-12 p-1' />
           <div class='flex flex-col'>
             <div class='text-base font-medium'>
-              Minecraft {local.instance.gameVersion}
+              Minecraft {props.instance.gameVersion}
             </div>
             <div class='capitalize'>
-              {local.instance.loader}&nbsp;{local.instance.loaderVersion}
+              {props.instance.loader}&nbsp;{props.instance.loaderVersion}
             </div>
           </div>
           <div class='gap-1 ml-auto flex items-center'>
@@ -143,7 +149,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
         onCancel={() => setShowRepairDialog(false)}
       />
 
-      <Show when={local.instance.packInfo}>
+      <Show when={props.instance.packInfo}>
         {(packInfo) => (
           <LabeledField
             label={
@@ -158,12 +164,12 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
                 items-center
               '
             >
-              <Image class='size-12 p-1' src={content.data?.iconUrl} />
+              <Image class='size-12 p-1' src={loadedData(content)?.iconUrl} />
 
               <div class='flex flex-col'>
                 <span class='text-base font-medium capitalize'>
                   <Show
-                    when={!content.isLoading}
+                    when={!isQueryLoading(content)}
                     fallback={
                       <Skeleton
                         class='rounded-sm w-full'
@@ -172,7 +178,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
                       />
                     }
                   >
-                    {content.data?.name ?? packInfo().modpackId}
+                    {loadedData(content)?.name ?? packInfo().modpackId}
                   </Show>
                 </span>
                 <span>

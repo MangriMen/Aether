@@ -1,7 +1,8 @@
 import type { RouteSectionProps } from '@solidjs/router';
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { InstancesPanel } from '@/features/instance-list';
 import { useTranslation } from '@/shared/i18n';
@@ -10,12 +11,7 @@ import { TitledBlock } from '@/shared/ui-kit';
 export type HomePageProps = ComponentProps<'div'> & RouteSectionProps;
 
 export const HomePage: Component<HomePageProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'params',
-    'location',
-    'data',
-    'children',
-  ]);
+  const others = omit(props, 'params', 'location', 'data', 'children');
 
   const [{ t }] = useTranslation();
 
@@ -24,7 +20,7 @@ export const HomePage: Component<HomePageProps> = (props) => {
       <TitledBlock class='h-full' title={t('home.instances')}>
         <InstancesPanel class='overflow-y-auto' />
       </TitledBlock>
-      {local.children}
+      {props.children}
     </div>
   );
 };

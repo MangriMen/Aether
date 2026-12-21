@@ -1,5 +1,4 @@
-import type { Accessor } from 'solid-js';
-import type { Store } from 'solid-js/store';
+import type { Accessor, Store } from 'solid-js';
 
 import { createContext, useContext } from 'solid-js';
 
@@ -42,7 +41,8 @@ export type ContentContextActions = {
 
 export type ContentContextType = [ContentContextValue, ContentContextActions];
 
-export const ContentContext = createContext<ContentContextType>();
+// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
+export const ContentContext = createContext<ContentContextType | null>(null);
 
 export const useContentContext = () => {
   const value = useContext(ContentContext);

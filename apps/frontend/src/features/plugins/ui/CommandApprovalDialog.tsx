@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createSignal, onSettled, Show } from 'solid-js';
 
 import { formatBytes } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
@@ -49,18 +49,22 @@ const CommandApprovalBody: Component<{
   const [{ t, locale }] = useTranslation();
 
   const [now, setNow] = createSignal(Date.now());
-  const timer = setInterval(() => setNow(Date.now()), 1000);
-  onCleanup(() => clearInterval(timer));
+  onSettled(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  });
 
   // The next question takes the place of this one at once, so a second click meant for the
   // last one must not reach it: an allow waits a moment after a question appears.
   const [armed, setArmed] = createSignal(false);
-  const armTimer = setTimeout(() => setArmed(true), ARM_DELAY_MS);
-  onCleanup(() => clearTimeout(armTimer));
+  onSettled(() => {
+    const armTimer = setTimeout(() => setArmed(true), ARM_DELAY_MS);
+    return () => clearTimeout(armTimer);
+  });
 
   const [denyButton, setDenyButton] = createSignal<HTMLButtonElement>();
   // Enter must never land on "always": the safe answer holds the focus.
-  onMount(() => {
+  onSettled(() => {
     setTimeout(() => denyButton()?.focus(), 0);
   });
 
@@ -217,8 +221,9 @@ export const CommandApprovalDialog: Component = () => {
   const pending = () => loadedData(approvals) ?? [];
   const current = () => pending()[0];
 
-  const send = (requestId: string, value: CommandAnswer) =>
-    answer.mutate({ requestId, answer: value });
+  const send = (requestId: string, value: CommandAnswer) => {
+    void answer.mutate({ requestId, answer: value });
+  };
 
   return (
     <Show when={current()} keyed>

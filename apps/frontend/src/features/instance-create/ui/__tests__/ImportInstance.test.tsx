@@ -1,4 +1,4 @@
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
@@ -39,6 +39,8 @@ beforeEach(() => {
   mocks.refetch.mockReset();
   mocks.importers = {
     data: [],
+    isSuccess: true,
+    isRefetchError: false,
     isError: false,
     isLoading: false,
     refetch: mocks.refetch,
@@ -53,7 +55,12 @@ afterEach(() => {
 
 describe('ImportInstance', () => {
   it('should show a loading state, not the empty message, while loading', () => {
-    mocks.importers = { ...mocks.importers, data: undefined, isLoading: true };
+    mocks.importers = {
+      ...mocks.importers,
+      data: undefined,
+      isSuccess: false,
+      isLoading: true,
+    };
 
     const container = mount();
 
@@ -64,7 +71,12 @@ describe('ImportInstance', () => {
   });
 
   it('should show an error with retry when the list failed to load', () => {
-    mocks.importers = { ...mocks.importers, data: undefined, isError: true };
+    mocks.importers = {
+      ...mocks.importers,
+      data: undefined,
+      isSuccess: false,
+      isError: true,
+    };
 
     const container = mount();
 

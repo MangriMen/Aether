@@ -1,4 +1,4 @@
-import { createRoot } from 'solid-js';
+import { createRoot, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
 }));
 
-vi.mock('@kobalte/core', () => ({
+vi.mock('@kobalte/core/color-mode', () => ({
   useColorMode: () => ({ colorMode: () => 'dark' }),
 }));
 
@@ -39,6 +39,8 @@ const run = () => {
     dispose = d;
     useMicaUpdateListener();
   });
+  // Effects run on flush, not inside createRoot.
+  flush();
   vi.advanceTimersByTime(100);
 };
 

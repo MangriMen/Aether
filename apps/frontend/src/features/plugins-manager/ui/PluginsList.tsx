@@ -1,4 +1,6 @@
-import { splitProps, type Component, type ComponentProps, For } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { type Component, For, omit } from 'solid-js';
 
 import type { Plugin, PluginMetadata } from '@/features/plugins';
 
@@ -15,32 +17,33 @@ export type PluginsListProps = ComponentProps<'div'> & {
 };
 
 export const PluginsList: Component<PluginsListProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'plugins',
     'isLoading',
     'selectedPluginId',
     'onPluginSelect',
     'class',
-  ]);
+  );
 
   return (
-    <div class={cn('gap-1 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
       <DelayedShow
-        when={!local.isLoading}
+        when={!props.isLoading}
         fallback={<SkeletonList itemsCount={3} height={60} radius={6} />}
       >
-        <For each={local.plugins}>
+        <For each={props.plugins}>
           {(plugin) => (
             <button
               class='w-full text-left'
               onClick={() =>
-                local.onPluginSelect?.(plugin.manifest.metadata.id)
+                props.onPluginSelect?.(plugin.manifest.metadata.id)
               }
             >
               <PluginControlledCard
                 plugin={plugin}
                 isSelected={
-                  local.selectedPluginId === plugin.manifest.metadata.id
+                  props.selectedPluginId === plugin.manifest.metadata.id
                 }
               />
             </button>

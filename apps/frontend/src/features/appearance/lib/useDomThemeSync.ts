@@ -17,29 +17,37 @@ export const useThemeContextDomSync = (
   disableAnimationsAttribute: Accessor<string>,
   transparencyProperty: Accessor<string>,
 ) => {
-  createEffect(() => {
-    setThemeToDocument(themeAttribute(), state.theme);
-  });
+  createEffect(
+    () => ({ attribute: themeAttribute(), theme: state.theme }),
+    ({ attribute, theme }) => {
+      setThemeToDocument(attribute, theme);
+    },
+  );
 
-  createEffect(() => {
-    if (state.isActualTransparent) {
-      setTransparencyToDocument(transparencyProperty(), state.transparency);
-    } else {
-      setTransparencyToDocument(transparencyProperty(), 1);
-    }
-  });
+  createEffect(
+    () => ({
+      property: transparencyProperty(),
+      transparency: state.isActualTransparent ? state.transparency : 1,
+    }),
+    ({ property, transparency }) => {
+      setTransparencyToDocument(property, transparency);
+    },
+  );
 
-  createEffect(() => {
-    setFontSansToDocument(
-      FONT_SANS_PROPERTY,
-      resolveFontSans(state.uiFont, state.customFontFamily),
-    );
-  });
+  createEffect(
+    () => resolveFontSans(state.uiFont, state.customFontFamily),
+    (fontSans) => {
+      setFontSansToDocument(FONT_SANS_PROPERTY, fontSans);
+    },
+  );
 
-  createEffect(() => {
-    setAnimationDisabledToDocument(
-      disableAnimationsAttribute(),
-      state.disableAnimations,
-    );
-  });
+  createEffect(
+    () => ({
+      attribute: disableAnimationsAttribute(),
+      disabled: state.disableAnimations,
+    }),
+    ({ attribute, disabled }) => {
+      setAnimationDisabledToDocument(attribute, disabled);
+    },
+  );
 };

@@ -1,10 +1,6 @@
-import {
-  createMemo,
-  createSignal,
-  Show,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, createSignal, Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
@@ -49,7 +45,7 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
   });
 
   const handleCheckUpdates = () => {
-    checkUpdates.mutate(pluginId());
+    void checkUpdates.mutate(pluginId());
   };
 
   const handleUpdate = () => {

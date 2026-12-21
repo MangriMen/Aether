@@ -1,12 +1,7 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent, ComponentProps } from '@solidjs/web';
 
-import {
-  type ValidComponent,
-  For,
-  splitProps,
-  type ComponentProps,
-  createMemo,
-} from 'solid-js';
+import { For, createMemo, omit } from 'solid-js';
 
 import type { TabsProps } from '@/shared/ui-kit';
 
@@ -38,19 +33,14 @@ export type SettingsViewProps<T extends ValidComponent> = ComponentProps<T> & {
 export const SettingsView = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SettingsViewProps<T>>,
 ) => {
-  const [local, others] = splitProps(props, [
-    'tab',
-    'onChangeTab',
-    'isTabListOpen',
-    'class',
-  ]);
+  const others = omit(props, 'tab', 'onChangeTab', 'isTabListOpen', 'class');
 
   const [{ t }] = useTranslation();
 
-  const currentTab = createMemo(() => local.tab ?? DEFAULT_SETTINGS_TAB);
+  const currentTab = createMemo(() => props.tab ?? DEFAULT_SETTINGS_TAB);
 
   const handleChangeTab = (tab: string) => {
-    local.onChangeTab?.(resolveSettingsTab(tab));
+    props.onChangeTab?.(resolveSettingsTab(tab));
   };
 
   const tabs = useSettingsPageTabs();
@@ -58,7 +48,7 @@ export const SettingsView = <T extends ValidComponent = 'div'>(
   useOnMountSettingsPage();
 
   return (
-    <div class={cn('flex flex-col overflow-hidden', local.class)} {...others}>
+    <div class={cn('flex flex-col overflow-hidden', props.class)} {...others}>
       <Tabs
         class='p-0.5 flex grow overflow-hidden'
         value={currentTab()}

@@ -1,4 +1,4 @@
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect } from 'solid-js';
 
 import { createPreventRightClick } from './createPreventRightClick';
 
@@ -15,11 +15,13 @@ const ALLOWED_CONTEXT_MENU_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
 export const usePreventRightClick = () => {
   const preventRightClick = createPreventRightClick(ALLOWED_CONTEXT_MENU_TAGS);
 
-  createEffect(() => {
-    document.body.addEventListener('contextmenu', preventRightClick);
+  createEffect(
+    () => undefined,
+    () => {
+      document.body.addEventListener('contextmenu', preventRightClick);
 
-    onCleanup(() =>
-      document.body.removeEventListener('contextmenu', preventRightClick),
-    );
-  });
+      return () =>
+        document.body.removeEventListener('contextmenu', preventRightClick);
+    },
+  );
 };

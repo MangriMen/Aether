@@ -1,6 +1,7 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { createMemo, Show, splitProps } from 'solid-js';
+import { createMemo, Show, omit } from 'solid-js';
 
 import {
   InstanceIcon,
@@ -31,7 +32,8 @@ export interface InstallContentDialogListItemProps {
 export const InstallContentDialogListItem: Component<
   ComponentProps<'div'> & InstallContentDialogListItemProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'manager',
     'item',
     'instance',
@@ -39,34 +41,34 @@ export const InstallContentDialogListItem: Component<
     'isLoadingCheckCompatibilityData',
     'onCloseDialog',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const isInstalledMemo = createMemo(() =>
-    local.manager.createIsInstalled(
-      () => local.item.id,
-      () => local.instance.id,
+    props.manager.createIsInstalled(
+      () => props.item.id,
+      () => props.instance.id,
     ),
   );
   const isInstalled = () => isInstalledMemo()();
 
   const isInstallingMemo = createMemo(() =>
-    local.manager.createIsInstalling(
-      () => local.item.id,
-      () => local.instance.id,
+    props.manager.createIsInstalling(
+      () => props.item.id,
+      () => props.instance.id,
     ),
   );
   const isInstalling = () => isInstallingMemo()();
 
   const isCompatible = () =>
-    local.checkCompatibilityData?.[local.instance.id]?.isCompatible;
+    props.checkCompatibilityData?.[props.instance.id]?.isCompatible;
 
   const isFulfilledCompatible = () =>
-    local.isLoadingCheckCompatibilityData || isCompatible();
+    props.isLoadingCheckCompatibilityData || isCompatible();
 
   const handleInstall = () =>
-    local.manager.installContent(local.item, local.instance.id);
+    props.manager.installContent(props.item, props.instance.id);
 
   return (
     <CombinedTooltip
@@ -79,8 +81,8 @@ export const InstallContentDialogListItem: Component<
       {...others}
     >
       <a
-        href={INSTANCE_ROUTES.INSTANCE(local.instance.id)}
-        onClick={() => local.onCloseDialog?.()}
+        href={INSTANCE_ROUTES.INSTANCE(props.instance.id)}
+        onClick={() => props.onCloseDialog?.()}
       >
         <div
           class='
@@ -90,9 +92,9 @@ export const InstallContentDialogListItem: Component<
         >
           <InstanceIcon
             class='size-8'
-            src={local.instance.iconPath ?? undefined}
+            src={props.instance.iconPath ?? undefined}
           />
-          {local.instance.name}
+          {props.instance.name}
         </div>
       </a>
 
@@ -100,7 +102,7 @@ export const InstallContentDialogListItem: Component<
         <ContentInstallButton
           isInstalled={isInstalled()}
           isInstalling={isInstalling()}
-          isLoading={local.isLoadingCheckCompatibilityData}
+          isLoading={props.isLoadingCheckCompatibilityData}
           onClick={handleInstall}
           size='sm'
         />

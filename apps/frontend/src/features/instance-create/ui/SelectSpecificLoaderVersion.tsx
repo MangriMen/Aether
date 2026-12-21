@@ -1,4 +1,4 @@
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import type { ModdedLoaderVersion } from '@/features/minecraft';
 import type { SelectRootProps } from '@/shared/ui-kit';
@@ -27,15 +27,15 @@ export const SelectSpecificLoaderVersion = <
 >(
   props: SelectSpecificLoaderVersionProps<T>,
 ) => {
-  const [local, others] = splitProps(props, ['errorMessage', 'class']);
+  const others = omit(props, 'errorMessage', 'class');
 
   const [{ t }] = useTranslation();
 
   return (
     <Select
-      class={cn('gap-2 flex w-full flex-col', local.class)}
+      class={cn('gap-2 flex w-full flex-col', props.class)}
       virtualized
-      validationState={local.errorMessage ? 'invalid' : 'valid'}
+      validationState={props.errorMessage ? 'invalid' : 'valid'}
       optionValue='id'
       optionTextValue='id'
       {...others}
@@ -63,7 +63,7 @@ export const SelectSpecificLoaderVersion = <
           </SelectItem>
         )}
       />
-      <SelectErrorMessage>{local.errorMessage}</SelectErrorMessage>
+      <SelectErrorMessage>{props.errorMessage}</SelectErrorMessage>
     </Select>
   );
 };

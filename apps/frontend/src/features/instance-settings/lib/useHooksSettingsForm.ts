@@ -1,7 +1,7 @@
-import type { FormStore } from '@formisch/solid';
+import type { FormStore } from '@formisch/solid/v2';
 import type { Accessor } from 'solid-js';
 
-import { createForm, reset } from '@formisch/solid';
+import { createForm, reset } from '@formisch/solid/v2';
 
 import { FIELDS_CONFIG } from '../model/hooksFields';
 import {

@@ -1,4 +1,4 @@
-import { createEffect, getOwner, on } from 'solid-js';
+import { createEffect, getOwner } from 'solid-js';
 
 import { showPrefersReducedMotionInfo } from '../ui/showPrefersReducedMotionInfo';
 import { createPrefersReducedMotion } from './createPrefersReducedMotion';
@@ -14,15 +14,13 @@ export const useReducedMotionSync = (
     setDisableAnimations(false);
   };
 
-  createEffect(
-    on(isPrefersReducedMotion, (prefersReducedMotion) => {
-      setPrefersReducedMotion(prefersReducedMotion);
-      // Not read back from the store: a write is not seen there at once.
-      setDisableAnimations(prefersReducedMotion);
+  createEffect(isPrefersReducedMotion, (prefersReducedMotion) => {
+    setPrefersReducedMotion(prefersReducedMotion);
+    // Not read back from the store: a write is not seen there at once.
+    setDisableAnimations(prefersReducedMotion);
 
-      if (prefersReducedMotion) {
-        showPrefersReducedMotionInfo(handleEnableAnimations, owner);
-      }
-    }),
-  );
+    if (prefersReducedMotion) {
+      showPrefersReducedMotionInfo(handleEnableAnimations, owner);
+    }
+  });
 };

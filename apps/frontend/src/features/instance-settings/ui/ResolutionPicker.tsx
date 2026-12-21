@@ -1,7 +1,8 @@
-import type { FormStore } from '@formisch/solid';
+import type { FormStore } from '@formisch/solid/v2';
+import type { ComponentProps } from '@solidjs/web';
 
-import { Field, setInput, isDirty, validate } from '@formisch/solid';
-import { splitProps, type Component, type ComponentProps } from 'solid-js';
+import { Field, setInput, isDirty, validate } from '@formisch/solid/v2';
+import { type Component, omit } from 'solid-js';
 
 import type { TFunction } from '@/shared/i18n';
 
@@ -52,7 +53,8 @@ function translateError(
 }
 
 export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'form',
     'defaultWidth',
     'defaultHeight',
@@ -61,7 +63,7 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
     'disabled',
     'errorMessage',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
@@ -69,11 +71,11 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
     number,
     number,
   ]) => {
-    setInput(local.form, {
+    setInput(props.form, {
       path: ['resolution', 'width'],
       input: width.toString(),
     });
-    setInput(local.form, {
+    setInput(props.form, {
       path: ['resolution', 'height'],
       input: height.toString(),
     });
@@ -81,29 +83,29 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
   };
 
   const handleResolutionSubmit = async () => {
-    const result = await validate(local.form);
+    const result = await validate(props.form);
 
     if (!result.success) {
       return;
     }
 
     if (
-      !isDirty(local.form, { path: ['resolution', 'width'] }) &&
-      !isDirty(local.form, { path: ['resolution', 'height'] })
+      !isDirty(props.form, { path: ['resolution', 'width'] }) &&
+      !isDirty(props.form, { path: ['resolution', 'height'] })
     ) {
       return;
     }
 
-    local.onSubmit?.(
+    props.onSubmit?.(
       result.output.resolution.width,
       result.output.resolution.height,
     );
   };
 
   const getWidthDisplayValue = (value: string | undefined) => {
-    const defaultWidth = local.defaultWidth?.toString() ?? '';
+    const defaultWidth = props.defaultWidth?.toString() ?? '';
 
-    if (local.disabled && local.forceDefaultValuesOnDisabled) {
+    if (props.disabled && props.forceDefaultValuesOnDisabled) {
       return defaultWidth;
     }
 
@@ -111,9 +113,9 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
   };
 
   const getHeightDisplayValue = (value: string | undefined) => {
-    const defaultHeight = local.defaultHeight?.toString() ?? '';
+    const defaultHeight = props.defaultHeight?.toString() ?? '';
 
-    if (local.disabled && local.forceDefaultValuesOnDisabled) {
+    if (props.disabled && props.forceDefaultValuesOnDisabled) {
       return defaultHeight;
     }
 
@@ -122,12 +124,12 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
 
   return (
     <LabeledField
-      class={cn('text-lg', local.class)}
+      class={cn('text-lg', props.class)}
       label={
         <InheritanceLabel
           label={t('instanceSettings.resolution')}
           inheritanceLabel={t('settings.usedFromDefaultSettings')}
-          isInheritance={local.disabled && local.forceDefaultValuesOnDisabled}
+          isInheritance={props.disabled && props.forceDefaultValuesOnDisabled}
         />
       }
       {...others}
@@ -142,13 +144,13 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
           '
         >
           <div class='flex'>
-            <Field of={local.form} path={['resolution', 'width']}>
+            <Field of={props.form} path={['resolution', 'width']}>
               {(field) => (
                 <ResolutionInput
                   value={getWidthDisplayValue(
                     field.input as string | undefined,
                   )}
-                  disabled={local.disabled}
+                  disabled={props.disabled}
                   inputProps={{
                     'aria-label': t('instanceSettings.resolutionWidth'),
                     ...field.props,
@@ -165,13 +167,13 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
               &times;
             </span>
 
-            <Field of={local.form} path={['resolution', 'height']}>
+            <Field of={props.form} path={['resolution', 'height']}>
               {(field) => (
                 <ResolutionInput
                   value={getHeightDisplayValue(
                     field.input as string | undefined,
                   )}
-                  disabled={local.disabled}
+                  disabled={props.disabled}
                   inputProps={{
                     'aria-label': t('instanceSettings.resolutionHeight'),
                     ...field.props,
@@ -186,14 +188,14 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
           </div>
 
           <ResolutionSelectButton
-            disabled={local.disabled}
+            disabled={props.disabled}
             onResolutionChange={handlePredefinedResolutionSubmit}
           />
         </div>
 
-        <Field of={local.form} path={['resolution', 'width']}>
+        <Field of={props.form} path={['resolution', 'width']}>
           {(width) => (
-            <Field of={local.form} path={['resolution', 'height']}>
+            <Field of={props.form} path={['resolution', 'height']}>
               {(height) => (
                 <StandaloneTextFieldErrorMessage
                   showError={

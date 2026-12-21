@@ -2,6 +2,8 @@ import { createMemo } from 'solid-js';
 
 import type { JavaAndMemorySettingsSchemaOutput } from '@/features/instance-settings';
 
+import { loadedData } from '@/shared/query';
+
 import {
   useDefaultInstanceSettings,
   useEditDefaultInstanceSettings,
@@ -17,7 +19,7 @@ export const useDefaultJavaAndMemorySettingsHandler = () => {
   const editSettings = useEditDefaultInstanceSettings();
 
   const initialValues = createMemo(() =>
-    defaultInstanceSettingsToJavaAndMemorySettingsValues(settings.data),
+    defaultInstanceSettingsToJavaAndMemorySettingsValues(loadedData(settings)),
   );
 
   // The form handles a failed save: it logs it and puts the stored values back.
@@ -31,7 +33,7 @@ export const useDefaultJavaAndMemorySettingsHandler = () => {
       return;
     }
 
-    await editSettings.mutateAsync(dto);
+    await editSettings.mutate(dto);
   };
 
   return { initialValues, onChange };

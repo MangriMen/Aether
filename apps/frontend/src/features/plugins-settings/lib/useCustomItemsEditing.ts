@@ -4,11 +4,11 @@ import type {
   FormStore,
   PathValue,
   ValidArrayPath,
-} from '@formisch/solid';
+} from '@formisch/solid/v2';
 import type { Accessor } from 'solid-js';
 import type { InferInput } from 'valibot';
 
-import { insert, remove, replace } from '@formisch/solid';
+import { insert, remove, replace } from '@formisch/solid/v2';
 import { createMemo, createSignal } from 'solid-js';
 
 // Filters keys whose values are arrays.

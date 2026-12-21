@@ -9,7 +9,11 @@ export const showPrefersReducedMotionInfo = (
   onEnableAnimations: () => void,
   owner: Owner | null,
 ) => {
-  createRootUnder(owner, (dispose) => {
+  let number!: number;
+
+  // The content lives in the root; the toast is shown outside it, since showing one writes the
+  // toaster's store and Solid refuses writes inside an owned scope.
+  const content = createRootUnder(owner, (dispose) => {
     const handleEnableAnimations = () => {
       closeToast(number);
       onEnableAnimations();
@@ -18,7 +22,7 @@ export const showPrefersReducedMotionInfo = (
 
     const [{ t }] = useTranslation();
 
-    const number = showToast({
+    return {
       title: <span>{t('settings.animationsDisabled')}</span>,
       description: (
         <div class='gap-2 flex flex-col'>
@@ -28,6 +32,10 @@ export const showPrefersReducedMotionInfo = (
           </Button>
         </div>
       ),
-    });
+    };
   });
+
+  if (content) {
+    number = showToast(content);
+  }
 };

@@ -1,5 +1,5 @@
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TransitionList } from '../TransitionList';
@@ -32,7 +32,19 @@ const mount = (
     ),
     document.body,
   );
-  return setRows;
+  flush();
+
+  // Solid 2 queues writes: apply each one before the test looks at the DOM.
+  return (next: Row[]) => {
+    setRows(next);
+    flush();
+  };
+};
+
+// Fake timers do not flush Solid; apply what the timer callbacks wrote.
+const advance = (ms: number) => {
+  vi.advanceTimersByTime(ms);
+  flush();
 };
 
 const ids = () =>
@@ -95,6 +107,7 @@ describe('TransitionList', () => {
     expect(leaving.classList.contains('row-exit-to')).toBe(true);
 
     leaving.dispatchEvent(new Event('transitionend'));
+    flush();
 
     expect(ids()).toEqual(['2']);
   });
@@ -107,6 +120,7 @@ describe('TransitionList', () => {
 
     setRows([]);
     child.dispatchEvent(new Event('transitionend', { bubbles: true }));
+    flush();
 
     expect(ids()).toEqual(['1']);
   });
@@ -115,7 +129,7 @@ describe('TransitionList', () => {
     const setRows = mount([{ id: 1, label: 'a' }]);
 
     setRows([]);
-    vi.advanceTimersByTime(300);
+    advance(300);
 
     expect(ids()).toEqual([]);
   });
@@ -151,7 +165,7 @@ describe('TransitionList', () => {
 
     setRows([]);
     setRows([{ id: 1, label: 'a' }]);
-    vi.advanceTimersByTime(300);
+    advance(300);
 
     expect(ids()).toEqual(['1']);
     expect(find(1)).toBe(element);
@@ -165,12 +179,12 @@ describe('TransitionList', () => {
     ]);
 
     setRows([{ id: 2, label: 'b' }]);
-    vi.advanceTimersByTime(150);
+    advance(150);
     setRows([
       { id: 2, label: 'b' },
       { id: 3, label: 'c' },
     ]);
-    vi.advanceTimersByTime(150);
+    advance(150);
 
     expect(ids()).toEqual(['2', '3']);
   });
@@ -179,7 +193,7 @@ describe('TransitionList', () => {
     const setRows = mount([{ id: 1, label: 'a' }]);
 
     setRows([]);
-    vi.advanceTimersByTime(300);
+    advance(300);
     setRows([{ id: 1, label: 'a' }]);
     setRows([]);
 
@@ -202,7 +216,7 @@ describe('TransitionList', () => {
 
     setRows([{ id: 1, label: 'a' }]);
     setRows([]);
-    vi.advanceTimersByTime(300);
+    advance(300);
 
     expect(ids()).toEqual([]);
   });

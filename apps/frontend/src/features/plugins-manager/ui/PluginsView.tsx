@@ -1,6 +1,7 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { Show, splitProps } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import type { Plugin } from '@/features/plugins';
 
@@ -20,12 +21,7 @@ export type PluginsViewProps = ComponentProps<'div'> & {
 };
 
 export const PluginsView: Component<PluginsViewProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'plugins',
-    'isLoading',
-    'pluginDetails',
-    'class',
-  ]);
+  const others = omit(props, 'plugins', 'isLoading', 'pluginDetails', 'class');
 
   const [themeContext] = useThemeContext();
 
@@ -36,13 +32,13 @@ export const PluginsView: Component<PluginsViewProps> = (props) => {
     selectPluginAnimated,
     unselectPluginAnimated,
   } = usePluginSelection(
-    () => local.plugins,
+    () => props.plugins,
     () => !themeContext.disableAnimations,
   );
 
   return (
     <div
-      class={cn('relative flex overflow-hidden', local.class)}
+      class={cn('relative flex overflow-hidden', props.class)}
       style={{ '--min-list-width': '18rem' }}
       {...others}
     >
@@ -56,8 +52,8 @@ export const PluginsView: Component<PluginsViewProps> = (props) => {
             'max-w-(--min-list-width)': hasSelectedPlugin(),
           },
         )}
-        plugins={local.plugins}
-        isLoading={local.isLoading}
+        plugins={props.plugins}
+        isLoading={props.isLoading}
         selectedPluginId={selectedPluginId()}
         onPluginSelect={selectPluginAnimated}
       />
@@ -77,7 +73,7 @@ export const PluginsView: Component<PluginsViewProps> = (props) => {
       >
         <Separator class='ml-4 shrink-0' orientation='vertical' />
         <Show when={selectedPlugin()}>
-          {(plugin) => <local.pluginDetails class='flex-1' plugin={plugin()} />}
+          {(plugin) => <props.pluginDetails class='flex-1' plugin={plugin()} />}
         </Show>
       </div>
     </div>

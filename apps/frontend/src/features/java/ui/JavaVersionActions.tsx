@@ -2,12 +2,9 @@ import IconMdiMore from '~icons/mdi/dots-vertical';
 import IconMdiDownload from '~icons/mdi/download';
 import IconMdiFileFindOutline from '~icons/mdi/file-find-outline';
 import IconMdiMagnify from '~icons/mdi/magnify';
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -18,7 +15,8 @@ import {
   DropdownMenuTrigger,
   IconButton,
 } from '@/shared/ui-kit';
-export type JavaVersionActionsProps = ComponentProps<'div'> & {
+
+export type JavaVersionActionsProps = KobalteDomProps<'div'> & {
   majorVersion: number;
   isInstalling?: boolean;
   onInstallRecommended?: () => void;
@@ -29,13 +27,14 @@ export type JavaVersionActionsProps = ComponentProps<'div'> & {
 export const JavaVersionActions: Component<JavaVersionActionsProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'majorVersion',
     'isInstalling',
     'onInstallRecommended',
     'onDetect',
     'onBrowse',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
@@ -47,31 +46,31 @@ export const JavaVersionActions: Component<JavaVersionActionsProps> = (
         class='p-0'
         icon={IconMdiMore}
         aria-label={t('javaVersion.actionsLabel', {
-          majorVersion: local.majorVersion,
+          majorVersion: props.majorVersion,
         })}
       />
       <DropdownMenuContent>
-        <Show when={local.onDetect}>
+        <Show when={props.onDetect}>
           <DropdownMenuItem
             as={Button}
             class='w-full justify-start'
             variant='ghost'
             leadingIcon={IconMdiMagnify}
-            onSelect={local.onDetect}
-            disabled={local.isInstalling}
+            onSelect={props.onDetect}
+            disabled={props.isInstalling}
           >
             {t('javaVersion.detect')}
           </DropdownMenuItem>
         </Show>
 
-        <Show when={local.onBrowse}>
+        <Show when={props.onBrowse}>
           <DropdownMenuItem
             as={Button}
             class='w-full justify-start'
             variant='ghost'
             leadingIcon={IconMdiFileFindOutline}
-            onSelect={local.onBrowse}
-            disabled={local.isInstalling}
+            onSelect={props.onBrowse}
+            disabled={props.isInstalling}
           >
             {t('javaVersion.browse')}
           </DropdownMenuItem>
@@ -82,9 +81,9 @@ export const JavaVersionActions: Component<JavaVersionActionsProps> = (
           class='w-full justify-start'
           variant='ghost'
           leadingIcon={IconMdiDownload}
-          onSelect={local.onInstallRecommended}
-          disabled={local.isInstalling}
-          loading={local.isInstalling}
+          onSelect={props.onInstallRecommended}
+          disabled={props.isInstalling}
+          loading={props.isInstalling}
         >
           {t('javaVersion.installRecommended')}
         </DropdownMenuItem>

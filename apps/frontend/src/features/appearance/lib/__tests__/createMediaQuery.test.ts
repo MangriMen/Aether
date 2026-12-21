@@ -1,4 +1,4 @@
-import { createRoot } from 'solid-js';
+import { createRoot, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createMediaQuery } from '../createMediaQuery';
@@ -53,17 +53,20 @@ describe('createMediaQuery', () => {
   it('updates when the media query changes', () => {
     const media = mockMatchMedia(false);
 
-    createRoot((dispose) => {
-      const matches = createMediaQuery('(prefers-reduced-motion: reduce)');
+    const { matches, dispose } = createRoot((dispose) => ({
+      matches: createMediaQuery('(prefers-reduced-motion: reduce)'),
+      dispose,
+    }));
 
-      expect(matches()).toBe(false);
+    expect(matches()).toBe(false);
 
-      media.emit(true);
+    // The change event fires outside any owner, as in the browser.
+    media.emit(true);
+    flush();
 
-      expect(matches()).toBe(true);
+    expect(matches()).toBe(true);
 
-      dispose();
-    });
+    dispose();
   });
 
   it('removes the listener on dispose', () => {

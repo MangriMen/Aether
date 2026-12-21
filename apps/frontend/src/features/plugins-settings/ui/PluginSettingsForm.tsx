@@ -1,7 +1,7 @@
 import type { Accessor } from 'solid-js';
 
-import { Form } from '@formisch/solid';
-import { splitProps, type Component } from 'solid-js';
+import { Form } from '@formisch/solid/v2';
+import { type Component, omit } from 'solid-js';
 
 import type { RuntimeConfig } from '@/features/plugins';
 
@@ -31,38 +31,39 @@ export type PluginSettingsFormProps = {
 export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'initialValues',
     'runtimeConfig',
     'disabled',
     'onChangePartial',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const form = usePluginSettingsForm();
-  useResetPluginSettingsFormValues(form, local.initialValues);
+  useResetPluginSettingsFormValues(form, props.initialValues);
 
   return (
     <Form
       of={form}
       onSubmit={noop}
-      class={cn('flex flex-1 grow flex-col', local.class)}
+      class={cn('flex flex-1 grow flex-col', props.class)}
       {...others}
     >
       <fieldset
         class={cn('gap-2 flex-1 grow flex-col', {
-          'text-muted-foreground': local.disabled,
+          'text-muted-foreground': props.disabled,
         })}
-        disabled={local.disabled}
+        disabled={props.disabled}
       >
         <AllowedItems
           label={t('plugins.allowedHosts')}
           fixedItems={
-            local.runtimeConfig.allowedHosts?.length ? (
+            props.runtimeConfig.allowedHosts?.length ? (
               <FixedItemsList
-                items={local.runtimeConfig.allowedHosts}
+                items={props.runtimeConfig.allowedHosts}
                 item={AllowedHost}
               />
             ) : undefined
@@ -70,7 +71,7 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
           customItems={
             <AllowedHostsCustomItems
               form={form}
-              onChangePartial={local.onChangePartial}
+              onChangePartial={props.onChangePartial}
             />
           }
         />
@@ -81,7 +82,7 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
           customItems={
             <AllowedPathsCustomItems
               form={form}
-              onChangePartial={local.onChangePartial}
+              onChangePartial={props.onChangePartial}
             />
           }
         />

@@ -25,7 +25,11 @@ export const showUpdateAvailable = (
 
   isAlreadyOpened = true;
 
-  createRootUnder(owner, (dispose) => {
+  let number!: number;
+
+  // The content lives in the root; the toast is shown outside it, since showing one writes the
+  // toaster's store and Solid refuses writes inside an owned scope.
+  const toast = createRootUnder(owner, (dispose) => {
     const { open } = useSettingsSearchParams();
 
     // The toast is gone: another one may come up for the next update.
@@ -66,7 +70,8 @@ export const showUpdateAvailable = (
       setIsDialogOpen(false);
     };
 
-    const number = showToast({
+    return {
+      cleanup,
       description: (
         <div class='gap-3 flex flex-col'>
           <span>
@@ -107,8 +112,14 @@ export const showUpdateAvailable = (
           />
         </div>
       ),
-      persistent: true,
-      onDismiss: cleanup,
-    });
+    };
   });
+
+  if (toast) {
+    number = showToast({
+      description: toast.description,
+      persistent: true,
+      onDismiss: toast.cleanup,
+    });
+  }
 };

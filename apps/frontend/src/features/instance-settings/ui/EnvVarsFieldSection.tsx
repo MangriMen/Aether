@@ -4,7 +4,7 @@ import {
   validate,
   Field,
   type FormStore,
-} from '@formisch/solid';
+} from '@formisch/solid/v2';
 import { type Accessor, type Component } from 'solid-js';
 
 import { useTranslation, parseI18nError } from '@/shared/i18n';

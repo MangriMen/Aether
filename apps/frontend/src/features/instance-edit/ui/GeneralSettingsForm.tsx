@@ -1,13 +1,9 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
 
-import { setInput, getInput, Form, Field } from '@formisch/solid';
+import { setInput, getInput, Form, Field } from '@formisch/solid/v2';
 import { open } from '@tauri-apps/plugin-dialog';
-import {
-  createSignal,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createSignal, type Component, omit, onFlush } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
@@ -41,17 +37,18 @@ export type GeneralSettingsFormProps = Omit<
 export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'realIconSrc',
     'initialValues',
     'onChangePartial',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const form = useGeneralSettingsForm();
-  useResetGeneralSettingsFormValues(form, () => local.initialValues());
+  useResetGeneralSettingsFormValues(form, () => props.initialValues());
 
   const [nameErrorKey, setNameErrorKey] =
     createSignal<
@@ -66,7 +63,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     if (!result.valid) {
       setNameErrorKey(result.errorKey);
 
-      const previousName = local.initialValues()?.name;
+      const previousName = props.initialValues()?.name;
 
       if (previousName !== undefined) {
         setInput(form, { path: ['name'], input: previousName });
@@ -77,8 +74,10 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
 
     setNameErrorKey(undefined);
 
-    if (result.name !== local.initialValues()?.name) {
-      local.onChangePartial?.({ name: result.name });
+    if (result.name !== props.initialValues()?.name) {
+      // The save is a mutation, which holds writes queued before it in the same tick: onFlush
+      // lets the cleared error show before the save ends.
+      onFlush(() => props.onChangePartial?.({ name: result.name }));
     }
   };
 
@@ -106,18 +105,20 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     }
 
     setInput(form, { path: ['icon'], input: file });
-    local.onChangePartial?.({ icon: file });
+    // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
+    // the new icon show before the save ends.
+    onFlush(() => props.onChangePartial?.({ icon: file }));
   };
 
   const handleRemoveIcon = () => {
     setInput(form, { path: ['icon'], input: null });
-    local.onChangePartial?.({ icon: null });
+    onFlush(() => props.onChangePartial?.({ icon: null }));
   };
 
   return (
     <Form
       of={form}
-      class={cn('flex flex-col', local.class)}
+      class={cn('flex flex-col', props.class)}
       onSubmit={noop}
       {...others}
     >
@@ -125,7 +126,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
         <Field of={form} path={['icon']}>
           {(_) => (
             <InstanceIconDropdownButton
-              src={local.realIconSrc}
+              src={props.realIconSrc}
               onSelectIcon={handleSelectIcon}
               onRemoveIcon={handleRemoveIcon}
             />
@@ -140,7 +141,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
               errorMessage={nameErrorKey() ? t(nameErrorKey()!) : undefined}
               inputProps={{
                 type: 'text',
-                maxLength: 64,
+                maxlength: 64,
                 ...field.props,
                 onInput: (e) => {
                   field.props.onInput?.(e);

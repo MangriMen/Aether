@@ -19,6 +19,7 @@ import {
   usePluginReleases,
 } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
+import { isQueryFetching, isQueryLoading, loadedData } from '@/shared/query';
 import { CombinedTextField } from '@/shared/ui-kit';
 import { debounce } from '@/shared/utils';
 
@@ -70,20 +71,25 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
   // The list of the URL shown: while the query still holds the list of the previous URL, there
   // is none, so a new URL is never previewed with a tag of the old one.
   const listing = () => {
-    const data = releasesQuery.data;
+    const data = loadedData(releasesQuery);
 
     return data?.url === debouncedUrl() ? data : undefined;
   };
 
   // The tag to preview is pinned once the list arrives, so a refreshed list does not change the
   // release the user is looking at.
-  createEffect(() => {
-    const data = listing();
+  createEffect(
+    () => {
+      const data = listing();
 
-    if (data && pickedTag() === null) {
-      setPickedTag(data.defaultTag);
-    }
-  });
+      return data && pickedTag() === null ? data.defaultTag : undefined;
+    },
+    (defaultTag) => {
+      if (defaultTag !== undefined) {
+        setPickedTag(defaultTag);
+      }
+    },
+  );
 
   // A pinned tag the list no longer has falls back to the default one.
   const selectedTag = createMemo(() => {
@@ -111,13 +117,15 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   const isUrlPending = () => url() !== debouncedUrl();
 
+  const isPreviewFetching = () => isQueryFetching(previewQuery);
+
   // Installable only when the preview matches the selected tag and the URL shown.
   const readyPreview = createMemo(() => {
-    const data = previewQuery.data;
+    const data = loadedData(previewQuery);
 
     return data &&
       data.tag === selectedTag() &&
-      !previewQuery.isFetching &&
+      !isPreviewFetching() &&
       !isUrlPending()
       ? data
       : undefined;
@@ -146,7 +154,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
     }
 
     try {
-      await installMutation.mutateAsync({
+      await installMutation.mutate({
         sourceType: PROVIDER,
         identifier: debouncedUrl(),
         tagName: p.tag,
@@ -177,7 +185,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
       />
 
       {/* Loading indicator */}
-      <Show when={releasesQuery.isLoading}>
+      <Show when={isQueryLoading(releasesQuery)}>
         <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
       </Show>
 
@@ -204,7 +212,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
           <PluginPreviewCard
             repo={data().repo}
             preview={readyPreview()}
-            isPreviewLoading={previewQuery.isFetching || isUrlPending()}
+            isPreviewLoading={isPreviewFetching() || isUrlPending()}
             releaseOptions={releaseOptions()}
             selectedTag={selectedTag()}
             onReleaseChange={handleReleaseChange}

@@ -1,13 +1,15 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import IconMdiFolder from '~icons/mdi/folder';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useOpenPluginFolder } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
-export type OpenPluginsFolderButtonProps = ComponentProps<'button'>;
+export type OpenPluginsFolderButtonProps = KobalteDomProps<'button'>;
 
 export const OpenPluginsFolderButton: Component<
   OpenPluginsFolderButtonProps
@@ -18,7 +20,7 @@ export const OpenPluginsFolderButton: Component<
 
   const handleOpenPluginsFolder = async () => {
     try {
-      await openPluginsFolder.mutateAsync();
+      await openPluginsFolder.mutate();
     } catch (error) {
       logError('Failed to open the plugins folder:', error);
     }

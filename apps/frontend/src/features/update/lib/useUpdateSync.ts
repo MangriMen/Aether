@@ -1,4 +1,4 @@
-import { createEffect, createMemo, getOwner, on } from 'solid-js';
+import { createEffect, createMemo, getOwner, untrack } from 'solid-js';
 
 import {
   UpdateNotificationStyle,
@@ -18,15 +18,14 @@ export const useUpdateSync = () => {
 
   // Switching the toast on while an update waits shows it too.
   createEffect(
-    on(
-      [isUpdateAvailable, isUpdateToastEnabled],
-      ([isAvailable, isToastEnabled]) => {
-        const data = updateData();
+    () => [isUpdateAvailable(), isUpdateToastEnabled()] as const,
+    ([isAvailable, isToastEnabled]) => {
+      // The data as it is when the toast is due: a refetch alone does not show the toast again.
+      const data = untrack(updateData);
 
-        if (isToastEnabled && isAvailable && data) {
-          showUpdateAvailable(data, owner);
-        }
-      },
-    ),
+      if (isToastEnabled && isAvailable && data) {
+        showUpdateAvailable(data, owner);
+      }
+    },
   );
 };

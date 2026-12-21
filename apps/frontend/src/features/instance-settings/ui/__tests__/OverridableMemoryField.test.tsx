@@ -1,4 +1,4 @@
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
@@ -69,6 +69,7 @@ describe('OverridableMemoryField', () => {
   it('should cap the value at the total RAM when it is known', () => {
     mocks.maxRam = {
       data: { totalMemory: String(8192 * 1024 * 1024) },
+      isSuccess: true,
       isError: false,
       isLoading: false,
     };

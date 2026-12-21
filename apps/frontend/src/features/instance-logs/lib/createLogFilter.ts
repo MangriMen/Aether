@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createEffect, createMemo, createSignal, untrack } from 'solid-js';
 
 import { debounce } from '@/shared/utils';
 
@@ -22,15 +22,19 @@ export const createLogFilter = () => {
     createLineFilter(new Set(levels()), query()),
   );
 
-  const [searchFilter, setSearchFilter] = createSignal(lineFilter());
+  // Boxed: a function as the initial value would make a derived signal, and as a value
+  // to set it would be called as an updater.
+  const [searchFilterBox, setSearchFilterBox] = createSignal<{
+    filter: LineFilter | undefined;
+  }>({ filter: untrack(lineFilter) });
+  const searchFilter = () => searchFilterBox().filter;
   const updateSearchFilter = debounce((filter: LineFilter | undefined) => {
-    // The filter is a function, which a signal would call as an updater.
-    setSearchFilter(() => filter);
+    setSearchFilterBox({ filter });
   }, SEARCH_DEBOUNCE_MS);
 
-  createEffect(
-    on(lineFilter, (filter) => updateSearchFilter(filter), { defer: true }),
-  );
+  createEffect(lineFilter, (filter) => updateSearchFilter(filter), {
+    defer: true,
+  });
 
   return { levels, setLevels, query, setQuery, lineFilter, searchFilter };
 };

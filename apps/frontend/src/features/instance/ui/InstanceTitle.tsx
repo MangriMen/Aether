@@ -1,6 +1,7 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { useIsOverflow, CombinedTooltip } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -12,34 +13,29 @@ export type InstanceTitleProps = ComponentProps<'div'> & {
 };
 
 export const InstanceTitle: Component<InstanceTitleProps> = (props) => {
-  const [local, others] = splitProps(props, [
-    'name',
-    'loader',
-    'gameVersion',
-    'class',
-  ]);
+  const others = omit(props, 'name', 'loader', 'gameVersion', 'class');
 
   const [isOverflowed, ref, updateOverflow] = useIsOverflow();
 
   return (
-    <div class={cn('flex flex-col', local.class)} {...others}>
+    <div class={cn('flex flex-col', props.class)} {...others}>
       <CombinedTooltip
-        label={local.name}
+        label={props.name}
         as='div'
         ref={ref}
         onPointerEnter={updateOverflow}
         class='w-full truncate'
         disableTooltip={!isOverflowed()}
       >
-        {local.name}
+        {props.name}
       </CombinedTooltip>
       <div
         class='
           text-sm text-muted-foreground inline-flex justify-between capitalize
         '
       >
-        <span>{local.loader}</span>
-        <span>{local.gameVersion}</span>
+        <span>{props.loader}</span>
+        <span>{props.gameVersion}</span>
       </div>
     </div>
   );

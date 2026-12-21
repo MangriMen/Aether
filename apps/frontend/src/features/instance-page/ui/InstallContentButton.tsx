@@ -1,9 +1,10 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import { open } from '@tauri-apps/plugin-dialog';
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
 import IconMdiPlus from '~icons/mdi/plus';
-import { splitProps, For, createMemo } from 'solid-js';
+import { For, createMemo, omit } from 'solid-js';
 
 import type { AtomicContentType } from '@/features/content';
 import type { Instance } from '@/features/instance';
@@ -38,12 +39,13 @@ export type InstallContentButtonProps = ComponentProps<'div'> & {
 export const InstallContentButton: Component<InstallContentButtonProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'instanceId',
     'onInstallContentClick',
     'disabled',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
@@ -51,7 +53,7 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
     () => props.contentTypes || ATOMIC_CONTENT_TYPES,
   );
 
-  const { mutateAsync: importContents } = useImportContents();
+  const { mutate: importContents } = useImportContents();
 
   const handleAddContents = async (contentType: AtomicContentType) => {
     let paths: string[] | null;
@@ -71,18 +73,18 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
       return;
     }
 
-    importContents({ id: local.instanceId, paths, type: contentType }).catch(
+    importContents({ id: props.instanceId, paths, type: contentType }).catch(
       logError,
     );
   };
 
   return (
-    <div class={cn('flex', local.class)} {...others}>
+    <div class={cn('flex', props.class)} {...others}>
       <Button
         class='min-w-max rounded-r-none'
         leadingIcon={IconMdiPlus}
-        onClick={local.onInstallContentClick}
-        disabled={local.disabled}
+        onClick={props.onInstallContentClick}
+        disabled={props.disabled}
       >
         {t('instance.installContent')}
       </Button>
@@ -93,7 +95,7 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
           class='rounded-l-none'
           icon={IconMdiChevronDown}
           aria-label={t('common.add')}
-          disabled={local.disabled}
+          disabled={props.disabled}
         />
         <DropdownMenuContent>
           <For each={contentTypes()}>

@@ -1,11 +1,6 @@
-import {
-  createMemo,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, type Component, omit } from 'solid-js';
 
-import type { Option } from '@/shared/ui-kit';
+import type { Option, KobalteDomProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
@@ -24,7 +19,7 @@ import {
 } from '../model/updateNotificationStyle';
 
 export type SelectNotificationStyleProps = Omit<
-  ComponentProps<'div'>,
+  KobalteDomProps<'div'>,
   'onChange'
 >;
 
@@ -48,7 +43,7 @@ const options: UpdateNotificationStyleOption[] = [
 export const SelectNotificationStyle: Component<
   SelectNotificationStyleProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const [{ t }] = useTranslation();
   const [updateNotificationStyle, setUpdateNotificationStyle] =
@@ -70,7 +65,7 @@ export const SelectNotificationStyle: Component<
 
   return (
     <Select
-      class={cn('w-40 min-w-40', local.class)}
+      class={cn('w-40 min-w-40', props.class)}
       multiple={false}
       options={options}
       optionValue='value'

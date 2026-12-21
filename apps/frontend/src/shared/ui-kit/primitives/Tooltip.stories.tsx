@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 import { fn } from 'storybook/test';
 
 import {
@@ -41,7 +41,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   render: (args) => {
-    const [local, rest] = splitProps(args, ['content']);
+    const rest = omit(args, 'content');
     const [open, setOpen] = createArgSignal(() => Boolean(args['open']), false);
 
     return (
@@ -57,7 +57,7 @@ export const Default: Story = {
           Trigger
         </TooltipTrigger>
         <TooltipContent>
-          <p>{local['content']}</p>
+          <p>{args['content']}</p>
         </TooltipContent>
       </Tooltip>
     );

@@ -1,5 +1,5 @@
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -10,16 +10,16 @@ export type CollapsibleIconProps = IconButtonProps & {
 };
 
 export const CollapsibleIcon: Component<CollapsibleIconProps> = (props) => {
-  const [local, others] = splitProps(props, ['open', 'class']);
+  const others = omit(props, 'open', 'class');
 
   return (
     <IconButton
       variant='ghost'
-      class={local.class}
+      class={props.class}
       icon={() => (
         <IconMdiChevronDown
           class={cn('rotate-0 transition-transform', {
-            '-rotate-180': local.open,
+            '-rotate-180': props.open,
           })}
         />
       )}

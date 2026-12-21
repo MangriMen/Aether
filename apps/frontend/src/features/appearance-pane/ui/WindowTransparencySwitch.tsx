@@ -1,8 +1,11 @@
-import { createSignal, type ComponentProps } from 'solid-js';
+import { createSignal } from 'solid-js';
+
+import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useAppSettings, useEditAppSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
+import { loadedData } from '@/shared/query';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
 import {
   CombinedDialog,
@@ -14,7 +17,7 @@ import {
 import { useRecreateWindow } from '../api/useRecreateWindow';
 
 export const WindowTransparencySwitch = (
-  props: Omit<ComponentProps<'div'>, 'onChange'>,
+  props: Omit<KobalteDomProps<'div'>, 'onChange'>,
 ) => {
   const [isOpen, setIsOpen] = createSignal(false);
 
@@ -26,10 +29,10 @@ export const WindowTransparencySwitch = (
   const recreateWindow = useRecreateWindow();
 
   const handleSetTransparency = async (enabled: boolean) => {
-    const isActualTransparent = appSettings.data?.isActualTransparent;
+    const isActualTransparent = loadedData(appSettings)?.isActualTransparent;
 
     try {
-      await updateSettings.mutateAsync({
+      await updateSettings.mutate({
         transparent: enabled,
       });
     } catch (error) {
@@ -45,7 +48,7 @@ export const WindowTransparencySwitch = (
 
   const handleOk = (e: MouseEvent) => {
     e.stopPropagation();
-    recreateWindow.mutateAsync().catch(logError);
+    recreateWindow.mutate().catch(logError);
   };
 
   const handleCancel = (e: MouseEvent) => {
@@ -56,7 +59,7 @@ export const WindowTransparencySwitch = (
   return (
     <>
       <Switch
-        checked={appSettings.data?.transparent ?? false}
+        checked={loadedData(appSettings)?.transparent ?? false}
         onChange={handleSetTransparency}
         {...props}
       >

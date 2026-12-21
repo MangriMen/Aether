@@ -1,3 +1,4 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { RowModel } from '@tanstack/table-core';
 
 import IconMdiCancel from '~icons/mdi/cancel';
@@ -6,10 +7,10 @@ import IconMdiDelete from '~icons/mdi/delete';
 import {
   createMemo,
   createSignal,
+  onFlush,
   Show,
-  splitProps,
   type Component,
-  type ComponentProps,
+  omit,
 } from 'solid-js';
 
 import type { AppTableFeatures } from '@/shared/ui-kit';
@@ -38,17 +39,18 @@ export type SelectedRowsActionsProps = ComponentProps<'div'> & {
 export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'instanceId',
     'selectedRows',
     'onRemoved',
     'class',
-  ]);
+  );
 
   const [{ t }] = useTranslation();
 
   const selectedContents = createMemo(() =>
-    local.selectedRows.rows.map((row) => row.original),
+    props.selectedRows.rows.map((row) => row.original),
   );
 
   const selectionDisableStatus = createMemo(() =>
@@ -64,20 +66,20 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
   const getContentIds = () =>
     selectedContents().map((content) => content.contentPath);
 
-  const { mutateAsync: enableInstanceContents } = useEnableContents();
-  const { mutateAsync: disableInstanceContents } = useDisableContents();
-  const { mutateAsync: removeInstanceContents } = useRemoveContents();
+  const { mutate: enableInstanceContents } = useEnableContents();
+  const { mutate: disableInstanceContents } = useDisableContents();
+  const { mutate: removeInstanceContents } = useRemoveContents();
 
   const handleEnableContents = () => {
     enableInstanceContents({
-      id: local.instanceId,
+      id: props.instanceId,
       paths: getContentIds(),
     }).catch(logError);
   };
 
   const handleDisableContents = () => {
     disableInstanceContents({
-      id: local.instanceId,
+      id: props.instanceId,
       paths: getContentIds(),
     }).catch(logError);
   };
@@ -85,18 +87,19 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
   const [confirmingRemove, setConfirmingRemove] = createSignal(false);
 
   const handleDeleteContents = () => {
-    setConfirmingRemove(false);
+    // `mutate` holds writes queued before it: without onFlush the dialog stays until the removal ends.
+    onFlush(() => setConfirmingRemove(false));
     removeInstanceContents({
-      id: local.instanceId,
+      id: props.instanceId,
       paths: getContentIds(),
     })
-      .then(() => local.onRemoved?.())
+      .then(() => props.onRemoved?.())
       .catch(logError);
   };
 
   return (
     <div
-      class={cn('gap-2 text-foreground flex items-center', local.class)}
+      class={cn('gap-2 text-foreground flex items-center', props.class)}
       {...others}
     >
       <Show when={selectionDisableStatus().enabled > 0}>

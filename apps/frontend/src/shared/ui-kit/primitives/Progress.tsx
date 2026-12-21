@@ -1,10 +1,11 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
-import type { Component, JSX, ValidComponent } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import * as ProgressPrimitive from '@kobalte/core/progress';
 import { cva } from 'class-variance-authority';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -29,13 +30,10 @@ type ProgressRootProps<T extends ValidComponent = 'div'> =
 const Progress = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ProgressRootProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as ProgressRootProps, [
-    'variant',
-    'children',
-  ]);
+  const others = omit(props as ProgressRootProps, 'variant', 'children');
   return (
     <ProgressPrimitive.Root {...others}>
-      {local.children}
+      {props.children}
       <ProgressPrimitive.Track
         class='
           h-2 bg-secondary/secondary relative w-full overflow-hidden
@@ -44,7 +42,7 @@ const Progress = <T extends ValidComponent = 'div'>(
       >
         <ProgressPrimitive.Fill
           class={cn(
-            progressVariants({ variant: local.variant }),
+            progressVariants({ variant: props.variant }),
             'h-full w-(--kb-progress-fill-width) flex-1 rounded-full transition-all',
           )}
         />

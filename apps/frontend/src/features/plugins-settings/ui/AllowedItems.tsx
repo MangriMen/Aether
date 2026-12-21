@@ -1,6 +1,6 @@
-import type { ComponentProps, JSX } from 'solid-js';
+import type { ComponentProps, JSX } from '@solidjs/web';
 
-import { Show, splitProps } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { LabeledField } from '@/shared/ui-kit';
@@ -16,20 +16,16 @@ export interface AllowedItemsProps extends ComponentProps<'div'> {
 }
 
 export const AllowedItems = (props: AllowedItemsProps) => {
-  const [local, others] = splitProps(props, [
-    'label',
-    'fixedItems',
-    'customItems',
-  ]);
+  const others = omit(props, 'label', 'fixedItems', 'customItems');
 
   const [{ t }] = useTranslation();
 
   return (
     <LabeledField
-      label={<span class='text-base font-medium'>{local.label}</span>}
+      label={<span class='text-base font-medium'>{props.label}</span>}
       {...others}
     >
-      <Show when={local.fixedItems}>
+      <Show when={props.fixedItems}>
         {(fixedItems) => (
           <LabeledField
             class={labeledFieldClass}
@@ -44,7 +40,7 @@ export const AllowedItems = (props: AllowedItemsProps) => {
         class={cn(labeledFieldClass)}
         label={<span class={labelClass}>{t('plugins.custom')}</span>}
       >
-        <Show when={local.customItems}>{local.customItems}</Show>
+        <Show when={props.customItems}>{props.customItems}</Show>
       </LabeledField>
     </LabeledField>
   );

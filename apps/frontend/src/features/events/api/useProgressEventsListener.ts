@@ -1,5 +1,4 @@
-import { onCleanup, onMount } from 'solid-js';
-import { produce } from 'solid-js/store';
+import { onCleanup, onSettled } from 'solid-js';
 
 import { useEventListener, eventsCommands, eventsEvents } from '@/platform/ipc';
 import { logDebug, logError } from '@/shared/log';
@@ -13,7 +12,7 @@ const FLUSH_DELAY_MS = 16;
 export const useProgressEventsListener = () => {
   // A failed bar is shown by the panel; the toast of the failure is the initiator's
   // (`showError`), so none comes from here.
-  const [progressStore, setProgressStore] = useProgressStore();
+  const [, setProgressStore] = useProgressStore();
 
   // Bars updated by live events while the initial snapshot is loading;
   // the snapshot must not overwrite them. Not needed once it is applied.
@@ -38,38 +37,30 @@ export const useProgressEventsListener = () => {
     // The install of a waiting bar goes on and takes the download up itself, under a new mirror,
     // so a cancelled one is no part of what the user sees.
     if (payload.mirrorOf !== null && payload.status.type === 'cancelled') {
-      setProgressStore(
-        produce((store) => {
-          delete store.payloads[id];
-        }),
-      );
+      setProgressStore((store) => {
+        delete store.payloads[id];
+      });
       return;
     }
 
     // A bar that goes on running keeps its status object, so what reads the status of the
     // bars (the failure of a subtree, say) is not woken by every step of every download.
-    if (
-      payload.status.type === 'running' &&
-      progressStore.payloads[id]?.status.type === 'running'
-    ) {
-      const { status: _, ...step } = payload;
-      setProgressStore(
-        produce((store) => {
-          const current = store.payloads[id];
+    // Decided on the draft: a burst applies several events of one bar in the same tick, and
+    // the store reads as it was before all of them.
+    setProgressStore((store) => {
+      const current = store.payloads[id];
 
-          if (current) {
-            Object.assign(current, step);
-          }
-        }),
-      );
-      return;
-    }
+      if (
+        payload.status.type === 'running' &&
+        current?.status.type === 'running'
+      ) {
+        const { status: _, ...step } = payload;
+        Object.assign(current, step);
+        return;
+      }
 
-    setProgressStore(
-      produce((store) => {
-        store.payloads[id] = payload;
-      }),
-    );
+      store.payloads[id] = payload;
+    });
   };
 
   // Events come in bursts, one message each; they are applied together a frame later, in the
@@ -125,7 +116,7 @@ export const useProgressEventsListener = () => {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     void fetchEvents();
   });
 

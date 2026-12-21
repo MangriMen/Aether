@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
 
 import type { ContentItem } from '@/features/content';
 import type { TabConfig } from '@/shared/ui-kit';

@@ -1,7 +1,8 @@
-import type { PolymorphicProps } from '@kobalte/core';
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import type { ValidComponent } from '@solidjs/web';
 
 import IconMdiFolder from '~icons/mdi/folder';
-import { splitProps, type Component, type ValidComponent } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
 
@@ -16,18 +17,18 @@ export type OpenFolderButtonProps<T extends ValidComponent = 'button'> =
   };
 
 export const OpenFolderButton: Component<OpenFolderButtonProps> = (props) => {
-  const [local, others] = splitProps(props, ['instancePath']);
+  const others = omit(props, 'instancePath');
 
   const [{ t }] = useTranslation();
 
-  const { mutateAsync: revealInExplorer } = useRevealInExplorer();
+  const { mutate: revealInExplorer } = useRevealInExplorer();
 
   const handleClick = () => {
-    if (!local.instancePath) {
+    if (!props.instancePath) {
       return;
     }
 
-    revealInExplorer({ path: local.instancePath }).catch(logError);
+    revealInExplorer({ path: props.instancePath }).catch(logError);
   };
 
   return (
@@ -38,7 +39,7 @@ export const OpenFolderButton: Component<OpenFolderButtonProps> = (props) => {
       variant='secondary'
       icon={IconMdiFolder}
       onClick={handleClick}
-      disabled={!local.instancePath}
+      disabled={!props.instancePath}
       {...others}
     />
   );

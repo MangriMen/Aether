@@ -1,19 +1,19 @@
+import { Dynamic } from '@solidjs/web';
 import {
-  splitProps,
   type Component,
   For,
   createEffect,
   createMemo,
-  on,
   createSignal,
+  omit,
 } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 
 import type { Plugin } from '@/features/plugins';
 import type { TabsProps } from '@/shared/ui-kit';
 
 import { usePluginReadme } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -27,22 +27,22 @@ export type PluginDetailsBodyProps = TabsProps & {
 };
 
 export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
-  const [local, others] = splitProps(props, ['plugin', 'class']);
+  const others = omit(props, 'plugin', 'class');
 
   const [{ t }] = useTranslation();
 
   const readme = usePluginReadme(
-    () => local.plugin.manifest.metadata.id,
-    () => local.plugin.manifest.metadata.version,
+    () => props.plugin.manifest.metadata.id,
+    () => props.plugin.manifest.metadata.version,
   );
 
   const tabs = createMemo(() =>
     PLUGIN_DETAILS_TABS.filter((tab) => {
       switch (tab.value) {
         case PluginDetailsTabs.Description:
-          return Boolean(readme.data);
+          return Boolean(loadedData(readme));
         case PluginDetailsTabs.Capabilities:
-          return Boolean(local.plugin.capabilities);
+          return Boolean(props.plugin.capabilities);
         default:
           return true;
       }
@@ -58,28 +58,29 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
 
   // The body is reused when another plugin is selected: its choice starts over.
   createEffect(
-    on(
-      () => local.plugin.manifest.metadata.id,
-      () => {
-        setHasChosenTab(false);
-        setSelectedTab(PluginDetailsTabs.Capabilities);
-      },
-      { defer: true },
-    ),
+    () => props.plugin.manifest.metadata.id,
+    () => {
+      setHasChosenTab(false);
+      setSelectedTab(PluginDetailsTabs.Capabilities);
+    },
+    { defer: true },
   );
 
-  createEffect(() => {
-    if (readme.data && !hasChosenTab()) {
-      setSelectedTab(PluginDetailsTabs.Description);
-    }
-  });
+  createEffect(
+    () => ({ data: loadedData(readme), chosen: hasChosenTab() }),
+    ({ data, chosen }) => {
+      if (data && !chosen) {
+        setSelectedTab(PluginDetailsTabs.Description);
+      }
+    },
+  );
 
   // Not in `onChange`: the tabs report a change on their own too, when the selected one is gone.
   const markChosen = () => setHasChosenTab(true);
 
   return (
     <Tabs
-      class={cn('flex flex-1 flex-col overflow-hidden', local.class)}
+      class={cn('flex flex-1 flex-col overflow-hidden', props.class)}
       value={selectedTab()}
       onChange={setSelectedTab}
       orientation='horizontal'
@@ -104,7 +105,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
             class='pl-1 flex flex-col overflow-hidden'
             value={tab.value}
           >
-            <Dynamic component={tab.component} plugin={local.plugin} />
+            <Dynamic component={tab.component} plugin={props.plugin} />
           </TabsContent>
         )}
       </For>

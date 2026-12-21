@@ -1,6 +1,7 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { mergeProps, Show, splitProps } from 'solid-js';
+import { merge, Show, omit } from 'solid-js';
 
 import { CombinedTooltip, DelayedShow, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -18,24 +19,20 @@ export type InstanceHeaderInfoProps = ComponentProps<'div'> & {
 export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
   props,
 ) => {
-  const merged = mergeProps({ showTimePlayed: true }, props);
+  const merged = merge({ showTimePlayed: true }, props);
 
-  const [local, others] = splitProps(merged, [
-    'instance',
-    'showTimePlayed',
-    'class',
-  ]);
+  const others = omit(merged, 'instance', 'showTimePlayed', 'class');
 
   return (
     <div
       class={cn(
         'text-muted-foreground flex flex-col justify-evenly',
-        local.class,
+        merged.class,
       )}
       {...others}
     >
       <DelayedShow
-        when={local.instance?.name}
+        when={merged.instance?.name}
         fallback={<Skeleton class='mb-1' width={96} height={20} radius={4} />}
       >
         {(name) => (
@@ -54,7 +51,7 @@ export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
 
       <div class='gap-4 flex'>
         <DelayedShow
-          when={local.instance}
+          when={merged.instance}
           fallback={<Skeleton width={128} height={16} radius={4} />}
         >
           {(instance) => (
@@ -65,9 +62,9 @@ export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
           )}
         </DelayedShow>
 
-        <Show when={local.showTimePlayed}>
+        <Show when={merged.showTimePlayed}>
           <DelayedShow
-            when={local.instance}
+            when={merged.instance}
             fallback={<Skeleton width={128} height={16} radius={4} />}
           >
             {(instance) => (

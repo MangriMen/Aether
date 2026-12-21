@@ -1,9 +1,9 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import { produce } from 'solid-js/store';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { settle } from '../../../test/settle';
 import { closeDialog, showDialog, useGlobalDialog } from '../globalDialog';
 import { GlobalDialogRenderer } from '../GlobalDialogRenderer';
 
@@ -26,19 +26,21 @@ afterEach(() => {
 
   // The dialogs are a module-level store: empty it, so what one test leaves the next does not see.
   const [, setStore] = useGlobalDialog();
-  setStore(
-    produce((store) => {
-      store.dialogs = {};
-      store.activeTimeouts = {};
-    }),
-  );
+  setStore((store) => {
+    store.dialogs = {};
+  });
+  settle();
 });
 
 const mount = () => {
   const container = document.createElement('div');
   document.body.append(container);
   dispose = render(() => <GlobalDialogRenderer />, container);
-  return () => container.querySelector('[data-testid="stub"]')?.textContent;
+
+  return () => {
+    settle();
+    return container.querySelector('[data-testid="stub"]')?.textContent;
+  };
 };
 
 describe('GlobalDialogRenderer', () => {
@@ -80,5 +82,17 @@ describe('GlobalDialogRenderer', () => {
 
     vi.advanceTimersByTime(CLOSE_TIMEOUT_MS);
     expect(state()).toBe('open');
+  });
+
+  it('should_close_a_dialog_shown_in_the_same_tick', () => {
+    vi.useFakeTimers();
+    const state = mount();
+
+    showDialog(id, StubDialog);
+    closeDialog(id, false, CLOSE_TIMEOUT_MS);
+    expect(state()).toBe('closed');
+
+    vi.advanceTimersByTime(CLOSE_TIMEOUT_MS);
+    expect(state()).toBeUndefined();
   });
 });

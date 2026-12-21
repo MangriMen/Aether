@@ -2,7 +2,6 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  on,
   untrack,
   type Accessor,
 } from 'solid-js';
@@ -106,7 +105,8 @@ export const createLogView = ({
   };
 
   createEffect(
-    on([instanceId, sourceId], () => {
+    () => [instanceId(), sourceId()] as const,
+    () => {
       const current = tasks.next();
 
       setWindow(EMPTY_WINDOW);
@@ -116,7 +116,7 @@ export const createLogView = ({
       if (currentSourceId() !== undefined) {
         void tasks.enqueue(() => loadTail(current));
       }
-    }),
+    },
   );
 
   const applyLive = async (current: number, event: GameLogEvent) => {
@@ -166,15 +166,13 @@ export const createLogView = ({
 
   // The filter changed under a log that is read in a window: what it keeps is another set of lines.
   createEffect(
-    on(
-      lineFilter,
-      () => {
-        if (loaded() && !holdsWholeFile(untrack(window))) {
-          void reloadTail();
-        }
-      },
-      { defer: true },
-    ),
+    lineFilter,
+    () => {
+      if (untrack(() => loaded() && !holdsWholeFile(window()))) {
+        void reloadTail();
+      }
+    },
+    { defer: true },
   );
 
   const lines = createMemo(() => windowLines(window()));

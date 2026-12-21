@@ -1,6 +1,7 @@
-import type { Component, ComponentProps, JSX } from 'solid-js';
+import type { ComponentProps, JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { createMemo, splitProps } from 'solid-js';
+import { createMemo, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -11,20 +12,20 @@ export type FieldProps = ComponentProps<'div'> & {
 };
 
 export const LabeledField: Component<FieldProps> = (props) => {
-  const [local, others] = splitProps(props, ['label', 'class', 'children']);
+  const others = omit(props, 'label', 'class', 'children');
 
   const labelElement = createMemo(() =>
-    typeof local.label === 'string' ? (
-      <FieldLabel>{local.label}</FieldLabel>
+    typeof props.label === 'string' ? (
+      <FieldLabel>{props.label}</FieldLabel>
     ) : (
-      local.label
+      props.label
     ),
   );
 
   return (
-    <div class={cn('gap-1 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
       {labelElement()}
-      {local.children}
+      {props.children}
     </div>
   );
 };

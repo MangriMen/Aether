@@ -1,7 +1,7 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
+import { Dynamic } from '@solidjs/web';
 import { For, type Component } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -58,7 +58,7 @@ export const CreateInstanceDialog: Component<DialogRootProps> = (props) => {
                   forceMount
                   class='animate-tab-content flex flex-col'
                   value={tabValue}
-                  tabIndex={-1}
+                  tabindex={-1}
                 >
                   <Dynamic
                     class='grow'

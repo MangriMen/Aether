@@ -1,6 +1,6 @@
-import type { FormStore } from '@formisch/solid';
+import type { FormStore } from '@formisch/solid/v2';
 
-import { setInput, getInput, isDirty, Field } from '@formisch/solid';
+import { setInput, getInput, isDirty, Field } from '@formisch/solid/v2';
 import { type Accessor, type Component } from 'solid-js';
 
 import type {

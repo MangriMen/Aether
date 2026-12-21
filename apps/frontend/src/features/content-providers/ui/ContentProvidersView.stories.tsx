@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 
-import { createEffect, createSignal } from 'solid-js';
+import { createSignal } from 'solid-js';
 import { fn } from 'storybook/test';
 
 import { ContentProvidersView } from './ContentProvidersView';
@@ -40,8 +40,7 @@ type Story = StoryObj<typeof meta>;
 export const TwoPlatforms: Story = {
   args: { groups: TWO_PLATFORMS, selected: { curseforge: 'cf-alt#cf' } },
   render: (args) => {
-    const [selected, setSelected] = createSignal(args.selected ?? {});
-    createEffect(() => setSelected(args.selected ?? {}));
+    const [selected, setSelected] = createSignal(() => args.selected ?? {});
 
     return (
       <div class='gap-4 flex w-full flex-col'>

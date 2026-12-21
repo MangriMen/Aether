@@ -1,8 +1,8 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { ValidComponent } from 'solid-js';
+import type { ValidComponent } from '@solidjs/web';
 
 import * as TabsPrimitive from '@kobalte/core/tabs';
-import { splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -14,10 +14,10 @@ type TabsProps<T extends ValidComponent = 'div'> =
 const Tabs = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TabsProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as TabsProps, ['class']);
+  const others = omit(props as TabsProps, 'class');
   return (
     <TabsPrimitive.Root
-      class={cn('data-[orientation=vertical]:flex', local.class)}
+      class={cn('data-[orientation=vertical]:flex', props.class)}
       {...others}
     />
   );
@@ -31,7 +31,7 @@ type TabsListProps<T extends ValidComponent = 'div'> =
 const TabsList = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TabsListProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as TabsListProps, ['class']);
+  const others = omit(props as TabsListProps, 'class');
   return (
     <TabsPrimitive.List
       class={cn(
@@ -41,7 +41,7 @@ const TabsList = <T extends ValidComponent = 'div'>(
           data-[orientation=vertical]:h-full
           data-[orientation=vertical]:flex-col
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -56,7 +56,7 @@ type TabsTriggerProps<T extends ValidComponent = 'button'> =
 const TabsTrigger = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, TabsTriggerProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as TabsTriggerProps, ['class']);
+  const others = omit(props as TabsTriggerProps, 'class');
   return (
     <TabsPrimitive.Trigger
       class={cn(
@@ -73,7 +73,7 @@ const TabsTrigger = <T extends ValidComponent = 'button'>(
           focus-visible:ring-2 focus-visible:outline-none
           disabled:pointer-events-none disabled:opacity-50
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -88,7 +88,7 @@ type TabsContentProps<T extends ValidComponent = 'div'> =
 const TabsContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TabsContentProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as TabsContentProps, ['class']);
+  const others = omit(props as TabsContentProps, 'class');
   return (
     <TabsPrimitive.Content
       class={cn(
@@ -102,7 +102,7 @@ const TabsContent = <T extends ValidComponent = 'div'>(
           focus-visible:outline-none
           data-[orientation=vertical]:grow
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     />
@@ -117,7 +117,7 @@ type TabsIndicatorProps<T extends ValidComponent = 'div'> =
 const TabsIndicator = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TabsIndicatorProps<T>>,
 ) => {
-  const [local, others] = splitProps(props as TabsIndicatorProps, ['class']);
+  const others = omit(props as TabsIndicatorProps, 'class');
   return (
     <TabsPrimitive.Indicator
       class={cn(
@@ -128,7 +128,7 @@ const TabsIndicator = <T extends ValidComponent = 'div'>(
           data-[orientation=horizontal]:-bottom-px
           data-[orientation=vertical]:-right-px
         `,
-        local.class,
+        props.class,
       )}
       {...others}
     />

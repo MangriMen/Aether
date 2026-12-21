@@ -1,9 +1,6 @@
-import {
-  createMemo,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+
+import { createMemo, type Component, omit } from 'solid-js';
 
 import {
   ContentInstallButton,
@@ -21,15 +18,15 @@ export type ContentListItemProps = ComponentProps<'div'> & {
 };
 
 export const ContentListItem: Component<ContentListItemProps> = (props) => {
-  const [local, others] = splitProps(props, ['item', 'class']);
+  const others = omit(props, 'item', 'class');
 
   const [context] = useContentContext();
 
   const { isInstalled, isInstalling, isPrefetching, requestInstall } =
-    useContentItemActions(() => local.item);
+    useContentItemActions(() => props.item);
 
   const contentPageHref = createMemo(() =>
-    createContentPageHref(local.item.id, {
+    createContentPageHref(props.item.id, {
       instanceId: context.instanceId,
       providerId: context.providerId,
     }),
@@ -44,7 +41,7 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
     <div
       class={cn(
         'group gap-2 rounded-md bg-card/card hover:bg-card/hover p-3 relative flex border',
-        local.class,
+        props.class,
       )}
       {...others}
     >
@@ -52,7 +49,7 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
         href={contentPageHref()}
         class='after:inset-0 after:absolute after:z-10'
       >
-        <ContentItemInfo item={local.item} />
+        <ContentItemInfo item={props.item} />
       </a>
       <div
         class='

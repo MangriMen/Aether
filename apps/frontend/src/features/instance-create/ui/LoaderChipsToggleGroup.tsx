@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { For, splitProps } from 'solid-js';
+import { For, omit } from 'solid-js';
 
 import type { ModLoader } from '@/features/minecraft';
 import type { ToggleGroupRootProps, Option } from '@/shared/ui-kit';
@@ -16,23 +16,23 @@ export type LoaderChipsToggleGroupProps = ToggleGroupRootProps & {
 export const LoaderChipsToggleGroup: Component<LoaderChipsToggleGroupProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['loaders', 'onChange', 'class']);
+  const others = omit(props, 'loaders', 'onChange', 'class');
 
   const handleChange = (value: string | string[] | null) => {
     if (!value || typeof value === 'object') {
       return;
     }
 
-    local.onChange?.(value as ModLoader);
+    props.onChange?.(value as ModLoader);
   };
 
   return (
     <ToggleGroup
-      class={cn('justify-start', local.class)}
+      class={cn('justify-start', props.class)}
       onChange={handleChange}
       {...others}
     >
-      <For each={local.loaders}>
+      <For each={props.loaders}>
         {(modLoader) => (
           <ToggleGroupItem value={modLoader.value}>
             {modLoader.name}

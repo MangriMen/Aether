@@ -1,7 +1,7 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
-import { createSignal } from 'solid-js';
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { SkeletonList } from '../SkeletonList';
@@ -10,6 +10,7 @@ let dispose: (() => void) | undefined;
 
 const mount = (ui: () => JSX.Element) => {
   dispose = render(ui, document.body);
+  flush();
 };
 
 afterEach(() => {
@@ -39,6 +40,7 @@ describe('SkeletonList', () => {
     expect(document.body.children).toHaveLength(2);
 
     setCount(4);
+    flush();
 
     expect(document.body.children).toHaveLength(4);
   });

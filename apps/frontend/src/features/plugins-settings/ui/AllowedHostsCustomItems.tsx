@@ -1,7 +1,8 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { Field, validate, type FormStore } from '@formisch/solid';
-import { splitProps } from 'solid-js';
+import { Field, validate, type FormStore } from '@formisch/solid/v2';
+import { omit } from 'solid-js';
 import * as v from 'valibot';
 
 import { cn } from '@/shared/utils';
@@ -28,14 +29,10 @@ export type AllowedHostsCustomItemsProps = ComponentProps<'div'> & {
 export const AllowedHostsCustomItems: Component<
   AllowedHostsCustomItemsProps
 > = (props) => {
-  const [local, others] = splitProps(props, [
-    'form',
-    'onChangePartial',
-    'class',
-  ]);
+  const others = omit(props, 'form', 'onChangePartial', 'class');
 
   const handleChange = async () => {
-    const result = await validate(local.form);
+    const result = await validate(props.form);
 
     if (!result.success) {
       return;
@@ -50,7 +47,7 @@ export const AllowedHostsCustomItems: Component<
 
     const finalValue = parsed.output[name];
 
-    local.onChangePartial?.({
+    props.onChangePartial?.({
       [name]: finalValue,
     });
   };
@@ -64,15 +61,15 @@ export const AllowedHostsCustomItems: Component<
     add,
     edit,
     remove,
-  } = useCustomItemsEditing(() => local.form, name, handleChange);
+  } = useCustomItemsEditing(() => props.form, name, handleChange);
 
   return (
-    <div class={cn('gap-2 flex flex-col', local.class)} {...others}>
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <ul class='rounded-sm bg-black/20 flex flex-col'>
-        <FieldArrayFor of={local.form} name={name}>
+        <FieldArrayFor of={props.form} name={name}>
           {({ index }) => (
             <li>
-              <Field of={local.form} path={[name, index()]}>
+              <Field of={props.form} path={[name, index()]}>
                 {(field) => (
                   <EditableAllowedItem
                     {...getEditableAllowedItemArrayProps(

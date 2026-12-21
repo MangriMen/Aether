@@ -1,5 +1,4 @@
-import { createRoot } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { createRoot, createStore, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -13,11 +12,13 @@ type Settings = {
   data: { isActualTransparent: boolean; transparent: boolean } | undefined;
 };
 
-const [settings, setSettings] = createStore<Settings>({
-  isSuccess: false,
-  isRefetchError: false,
-  data: undefined,
-});
+const [settings, setSettings] = createRoot(() =>
+  createStore<Settings>({
+    isSuccess: false,
+    isRefetchError: false,
+    data: undefined,
+  }),
+);
 
 vi.mock('@/features/settings', () => ({ useAppSettings: () => settings }));
 vi.mock('../../model/themeContext', () => ({
@@ -31,7 +32,11 @@ let dispose: (() => void) | undefined;
 afterEach(() => {
   dispose?.();
   dispose = undefined;
-  setSettings({ isSuccess: false, isRefetchError: false, data: undefined });
+  setSettings((draft) => {
+    draft.isSuccess = false;
+    draft.isRefetchError = false;
+    draft.data = undefined;
+  });
   vi.clearAllMocks();
 });
 
@@ -45,10 +50,11 @@ describe('useTransparencyUpdateListener', () => {
     expect(mocks.setIsActualTransparent).not.toHaveBeenCalled();
     expect(mocks.setTransparencyEnabled).not.toHaveBeenCalled();
 
-    setSettings({
-      isSuccess: true,
-      data: { isActualTransparent: true, transparent: false },
+    setSettings((draft) => {
+      draft.isSuccess = true;
+      draft.data = { isActualTransparent: true, transparent: false };
     });
+    flush();
 
     expect(mocks.setIsActualTransparent).toHaveBeenCalledWith(true);
     expect(mocks.setTransparencyEnabled).toHaveBeenCalledWith(false);

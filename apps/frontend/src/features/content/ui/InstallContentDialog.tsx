@@ -7,15 +7,16 @@ import {
   For,
   Match,
   Show,
-  splitProps,
   Switch,
   type Component,
+  omit,
 } from 'solid-js';
 
 import type { PartialBy } from '@/shared/utils';
 
 import { useInstances } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { isQueryLoading, loadedData } from '@/shared/query';
 import {
   CombinedTextField,
   Dialog,
@@ -42,21 +43,22 @@ export type InstallContentDialogProps = DialogRootProps & {
 export const InstallContentDialog: Component<InstallContentDialogProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['item', 'manager']);
+  const others = omit(props, 'item', 'manager');
 
   const [{ t }] = useTranslation();
   const instances = useInstances();
   const showSkeleton = createDelayedFlag(() => instances.isLoading);
 
   const instanceIds = createMemo(
-    () => instances.data?.map((instance) => instance.id) ?? [],
+    // Feeds the options of the compatibility query: a pending read there throws.
+    () => loadedData(instances)?.map((instance) => instance.id) ?? [],
   );
 
   const contentCheckParams = (): PartialBy<
     ContentCompatibilityCheckParams,
     'providerId'
   > => ({
-    providerId: local.manager.providerId(),
+    providerId: props.manager.providerId(),
     contentItem: props.item,
   });
 
@@ -68,7 +70,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
   const [searchQuery, setSearchQuery] = createSignal('');
 
   const filteredInstances = createMemo(() =>
-    instances.data?.filter((instance) =>
+    loadedData(instances)?.filter((instance) =>
       instance.name.toLowerCase().includes(searchQuery().toLowerCase()),
     ),
   );
@@ -106,7 +108,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                   <SkeletonList itemsCount={3} height={60} radius={6} />
                 </Show>
               </Match>
-              <Match when={instances.isError && !instances.data}>
+              <Match when={instances.isError && !loadedData(instances)}>
                 <LoadError
                   variant='inline'
                   message={t('common.loadFailed')}
@@ -120,11 +122,11 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                     <InstallContentDialogListItem
                       item={props.item}
                       instance={instance}
-                      manager={local.manager}
-                      checkCompatibilityData={checkCompatibility.data}
-                      isLoadingCheckCompatibilityData={
-                        checkCompatibility.isLoading
-                      }
+                      manager={props.manager}
+                      checkCompatibilityData={loadedData(checkCompatibility)}
+                      isLoadingCheckCompatibilityData={isQueryLoading(
+                        checkCompatibility,
+                      )}
                       onCloseDialog={() => others.onOpenChange?.(false)}
                     />
                   )}

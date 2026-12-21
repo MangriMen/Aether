@@ -1,11 +1,8 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiFolderOutline from '~icons/mdi/folder-outline';
 import IconMdiGithub from '~icons/mdi/github';
-import {
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
@@ -25,27 +22,27 @@ export type PluginSourceBadgeProps = {
 export const PluginSourceBadge: Component<
   ComponentProps<'span'> & PluginSourceBadgeProps
 > = (props) => {
-  const [local, others] = splitProps(props, ['class', 'verified']);
+  const others = omit(props, 'class', 'verified');
 
   const [{ t }] = useTranslation();
 
   return (
     <CombinedTooltip
       label={
-        local.verified
+        props.verified
           ? t('plugin.sourceGithubDescription')
           : t('plugin.sourceLocalDescription')
       }
       as='span'
       role='img'
-      tabIndex={0}
-      class={cn('flex text-muted-foreground', local.class)}
+      tabindex={0}
+      class={cn('flex text-muted-foreground', props.class)}
       aria-label={
-        local.verified ? t('plugin.sourceGithub') : t('plugin.sourceLocal')
+        props.verified ? t('plugin.sourceGithub') : t('plugin.sourceLocal')
       }
       {...others}
     >
-      <Show when={local.verified} fallback={<IconMdiFolderOutline />}>
+      <Show when={props.verified} fallback={<IconMdiFolderOutline />}>
         <IconMdiGithub />
       </Show>
     </CombinedTooltip>

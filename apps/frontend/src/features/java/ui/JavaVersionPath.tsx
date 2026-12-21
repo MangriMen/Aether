@@ -1,12 +1,12 @@
+import type { JSX } from '@solidjs/web';
+
 import { platform as getOsPlatform } from '@tauri-apps/plugin-os';
 import {
   createEffect,
   createMemo,
   createSignal,
-  splitProps,
-  untrack,
   type Component,
-  type JSX,
+  omit,
 } from 'solid-js';
 
 import type { CombinedTextFieldProps } from '@/shared/ui-kit';
@@ -26,7 +26,7 @@ const JAVA_PATH_EXAMPLES = {
 } as const;
 
 export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
-  const [local, others] = splitProps(props, ['value', 'majorVersion']);
+  const others = omit(props, 'value', 'majorVersion');
 
   const [{ t }] = useTranslation();
   const editJava = useEditJava();
@@ -36,27 +36,27 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
 
   const applyPathChange = async (path: string) => {
     const trimmedPath = path.trim();
-    const currentValue = (local.value ?? '').trim();
+    const currentValue = (props.value ?? '').trim();
 
     if (trimmedPath === currentValue) {
       return;
     }
 
-    if (Number.isNaN(local.majorVersion)) {
+    if (Number.isNaN(props.majorVersion)) {
       return;
     }
 
     try {
       if (!trimmedPath) {
-        await removeJava.mutateAsync(local.majorVersion);
+        await removeJava.mutate(props.majorVersion);
       } else {
-        await editJava.mutateAsync({
-          majorVersion: local.majorVersion,
+        await editJava.mutate({
+          majorVersion: props.majorVersion,
           path: trimmedPath,
         });
       }
     } catch {
-      setValue(local.value ?? '');
+      setValue(props.value ?? '');
     }
   };
 
@@ -74,14 +74,13 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
     }
   };
 
-  createEffect(() => {
-    const remoteValue = local.value ?? '';
-    untrack(() => {
-      if (remoteValue !== value()) {
-        setValue(remoteValue);
-      }
-    });
-  });
+  createEffect(
+    () => props.value ?? '',
+    // An equal value leaves the signal as it is.
+    (remoteValue) => {
+      setValue(remoteValue);
+    },
+  );
 
   const pathPlaceholder = createMemo(() => {
     const platform = getOsPlatform();
@@ -98,7 +97,7 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
       inputProps={{
         type: 'text',
         'aria-label': t('javaVersion.pathLabel', {
-          majorVersion: local.majorVersion,
+          majorVersion: props.majorVersion,
         }),
         placeholder: pathPlaceholder(),
         onKeyDown: handleKeyDown,

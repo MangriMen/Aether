@@ -1,6 +1,7 @@
-import type { Accessor, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 
-import { createMemo, For, splitProps, type Component } from 'solid-js';
+import { createMemo, For, type Component, omit } from 'solid-js';
 
 import type { ImporterCapabilityEntry } from '@/features/plugins';
 import type { TabsProps } from '@/shared/ui-kit';
@@ -20,15 +21,10 @@ export type ImportInstanceViewProps = TabsProps & {
 export const ImportInstanceView: Component<ImportInstanceViewProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, [
-    'importers',
-    'footerButtons',
-    'onSubmit',
-    'class',
-  ]);
+  const others = omit(props, 'importers', 'footerButtons', 'onSubmit', 'class');
 
   const tabs = createMemo(() => {
-    return local.importers.map(createImporterTab) satisfies ImporterTabConfig[];
+    return props.importers.map(createImporterTab) satisfies ImporterTabConfig[];
   });
 
   return (
@@ -44,8 +40,8 @@ export const ImportInstanceView: Component<ImportInstanceViewProps> = (
             class='p-0.5 flex-1 overflow-hidden'
             value={tab.value}
             as={tab.component}
-            footerButtons={local.footerButtons}
-            onSubmit={local.onSubmit}
+            footerButtons={props.footerButtons}
+            onSubmit={props.onSubmit}
           />
         )}
       </For>

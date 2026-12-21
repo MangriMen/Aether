@@ -1,10 +1,11 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import {
   createSignal,
   onCleanup,
-  onMount,
-  splitProps,
+  onSettled,
   type Component,
-  type ComponentProps,
+  omit,
 } from 'solid-js';
 
 import { cn } from '@/shared/utils';
@@ -16,18 +17,19 @@ export type InheritanceLabelProps = ComponentProps<'span'> & {
 };
 
 export const InheritanceLabel: Component<InheritanceLabelProps> = (props) => {
-  const [local, others] = splitProps(props, [
+  const others = omit(
+    props,
     'label',
     'inheritanceLabel',
     'isInheritance',
     'class',
-  ]);
+  );
 
   const [isReady, setIsReady] = createSignal(false);
 
   let timerId: number | undefined;
 
-  onMount(() => {
+  onSettled(() => {
     timerId = requestAnimationFrame(() => {
       setIsReady(true);
     });
@@ -43,21 +45,21 @@ export const InheritanceLabel: Component<InheritanceLabelProps> = (props) => {
     <span
       class={cn(
         'gap-2 text-lg font-medium inline-flex items-baseline',
-        local.class,
+        props.class,
       )}
       {...others}
     >
-      {local.label}
+      {props.label}
       <span
         class={cn(
           'text-sm font-normal text-muted-foreground invisible italic opacity-0',
           {
             'transition-opacity': isReady(),
-            'visible opacity-100': local.isInheritance,
+            'visible opacity-100': props.isInheritance,
           },
         )}
       >
-        {local.inheritanceLabel}
+        {props.inheritanceLabel}
       </span>
     </span>
   );

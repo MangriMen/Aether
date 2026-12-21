@@ -1,4 +1,4 @@
-import { createSignal, type Component } from 'solid-js';
+import { createSignal, onFlush, type Component } from 'solid-js';
 
 import { Button } from '@/shared/ui-kit';
 
@@ -21,7 +21,9 @@ export const AllowHostButton: Component<AllowHostButtonProps> = (props) => {
   );
 
   const allow = async () => {
-    setState('pending');
+    // `mutate` is a transaction in query 6 and holds writes still queued when it starts, so the
+    // busy state would show only once the grant is over.
+    onFlush(() => setState('pending'));
 
     try {
       await props.onAllow();

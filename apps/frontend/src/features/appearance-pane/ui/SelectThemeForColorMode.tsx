@@ -1,6 +1,7 @@
-import type { Component, ComponentProps } from 'solid-js';
+import type { ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { createMemo, splitProps } from 'solid-js';
+import { createMemo, omit } from 'solid-js';
 
 import { useThemeContext } from '@/features/appearance';
 import { useTranslation } from '@/shared/i18n';
@@ -14,7 +15,7 @@ type SelectThemeForColorModeProps = ComponentProps<'div'>;
 const SelectThemeForColorMode: Component<SelectThemeForColorModeProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['class']);
+  const others = omit(props, 'class');
 
   const [{ t }] = useTranslation();
 
@@ -28,7 +29,7 @@ const SelectThemeForColorMode: Component<SelectThemeForColorModeProps> = (
     <div
       class={cn(
         'gap-x-4 gap-y-2 grid grid-cols-[max-content_auto] items-center',
-        local.class,
+        props.class,
       )}
       {...others}
     >

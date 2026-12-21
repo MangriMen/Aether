@@ -1,5 +1,11 @@
-import { type Accessor, createMemo, createRoot, runWithOwner } from 'solid-js';
-import { createStore, produce } from 'solid-js/store';
+import {
+  type Accessor,
+  createMemo,
+  createRoot,
+  runWithOwner,
+  createStore,
+  type StoreReturn,
+} from 'solid-js';
 
 import { type ProgressEvent } from './progressEvent';
 import {
@@ -12,7 +18,7 @@ interface ProgressStore {
   payloads: Record<string, ProgressEvent>;
 }
 
-let progressStore: ReturnType<typeof createStore<ProgressStore>> | undefined;
+let progressStore: StoreReturn<ProgressStore> | undefined;
 let progressIndex: Accessor<ProgressIndex> | undefined;
 
 const getOrCreateProgressStore = () => {
@@ -58,11 +64,9 @@ export const clearFinishedProgress = () => {
   const [, setStore] = getOrCreateProgressStore();
   const ids = getFinishedIds(useProgressIndex()());
 
-  setStore(
-    produce((store) => {
-      for (const id of ids) {
-        delete store.payloads[id];
-      }
-    }),
-  );
+  setStore((store) => {
+    for (const id of ids) {
+      delete store.payloads[id];
+    }
+  });
 };

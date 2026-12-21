@@ -1,7 +1,7 @@
-import type { ConfigColorMode } from '@kobalte/core';
+import type { ConfigColorMode } from '@kobalte/core/color-mode';
 import type { Theme as WindowTheme } from '@tauri-apps/api/window';
 
-import { useColorMode } from '@kobalte/core';
+import { useColorMode } from '@kobalte/core/color-mode';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import { logError } from '@/shared/log';

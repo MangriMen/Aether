@@ -1,4 +1,4 @@
-import { splitProps, type Component } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import type { PluginCardBaseProps } from '@/features/plugins';
 
@@ -20,10 +20,10 @@ export type PluginControlledCardProps = {
 export const PluginControlledCard: Component<PluginControlledCardProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['plugin']);
+  const others = omit(props, 'plugin');
 
   const { isDisabled, isLoading, isEnabled } = usePluginStates(
-    () => local.plugin.state,
+    () => props.plugin.state,
   );
 
   const { tryEnable } = useForceEnablePluginWithDialog();
@@ -35,12 +35,12 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
     }
 
     try {
-      const id = local.plugin.manifest.metadata.id;
+      const id = props.plugin.manifest.metadata.id;
 
       if (isEnabled()) {
-        await disablePlugin.mutateAsync(id);
+        await disablePlugin.mutate(id);
       } else {
-        await tryEnable(local.plugin);
+        await tryEnable(props.plugin);
       }
     } catch {
       /* empty */
@@ -51,7 +51,7 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
 
   const handleRemove = async () => {
     try {
-      await removePlugin.mutateAsync(local.plugin.manifest.metadata.id);
+      await removePlugin.mutate(props.plugin.manifest.metadata.id);
     } catch (error) {
       logError('Failed to remove the plugin:', error);
     }
@@ -68,7 +68,7 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
       <ContextMenuTrigger
         as={PluginCard}
         data-context-menu-safe='true'
-        plugin={local.plugin}
+        plugin={props.plugin}
         {...others}
       />
     </PluginContextMenu>

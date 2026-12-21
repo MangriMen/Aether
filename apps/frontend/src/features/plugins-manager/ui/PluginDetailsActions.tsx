@@ -1,11 +1,7 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import IconMdiDelete from '~icons/mdi/delete';
-import {
-  createMemo,
-  Show,
-  splitProps,
-  type Component,
-  type ComponentProps,
-} from 'solid-js';
+import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import {
   PluginUpdateButton,
@@ -30,10 +26,10 @@ export type PluginDetailsActionsProps = ComponentProps<'div'> & {
 export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
   props,
 ) => {
-  const [local, others] = splitProps(props, ['plugin', 'class']);
+  const others = omit(props, 'plugin', 'class');
   const [{ t }] = useTranslation();
 
-  const pluginId = () => local.plugin.manifest.metadata.id;
+  const pluginId = () => props.plugin.manifest.metadata.id;
 
   const removePlugin = useRemovePlugin();
   const isUpdating = useIsUpdatingPlugin(pluginId);
@@ -50,16 +46,16 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
   );
 
   const handleRemove = () => {
-    removePlugin.mutate(local.plugin.manifest.metadata.id);
+    void removePlugin.mutate(props.plugin.manifest.metadata.id);
   };
 
   const updates = useUpdatesData(pluginId);
   const hasChecked = createMemo(() => updates() != null);
 
   return (
-    <div class={cn('gap-2 flex items-center', local.class)} {...others}>
-      <PluginUpdateButton plugin={local.plugin} />
-      <TogglePluginButton plugin={local.plugin} disabled={isMutating()} />
+    <div class={cn('gap-2 flex items-center', props.class)} {...others}>
+      <PluginUpdateButton plugin={props.plugin} />
+      <TogglePluginButton plugin={props.plugin} disabled={isMutating()} />
 
       <div class='rounded-md flex overflow-hidden border'>
         <Button
@@ -75,7 +71,7 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
         <Show when={hasChecked()}>
           <Separator orientation='vertical' />
         </Show>
-        <PluginVersionDropdown plugin={local.plugin} disabled={isMutating()} />
+        <PluginVersionDropdown plugin={props.plugin} disabled={isMutating()} />
       </div>
     </div>
   );

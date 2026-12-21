@@ -23,7 +23,11 @@ export type I18nContextType<Locale, Dictionary extends BaseRecordDict> = [
   I18nContextActions<Locale>,
 ];
 
-export const I18nContext = createContext<I18nContextType<Locale, Dictionary>>();
+// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
+export const I18nContext = createContext<I18nContextType<
+  Locale,
+  Dictionary
+> | null>(null);
 
 export type TFunction = NullableTranslator<Dictionary>;
 
