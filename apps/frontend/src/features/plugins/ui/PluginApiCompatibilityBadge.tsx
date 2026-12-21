@@ -25,7 +25,7 @@ export const PluginApiCompatibilityBadge: Component<
   const launcherApiVersion = useApiVersion();
 
   const isApiCompatible = createMemo(() => {
-    const launcherVersion = launcherApiVersion.data;
+    const launcherVersion = launcherApiVersion.data();
 
     if (!launcherVersion) {
       return true;

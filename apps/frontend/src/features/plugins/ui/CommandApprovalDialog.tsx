@@ -216,34 +216,40 @@ export const CommandApprovalDialog: Component = () => {
   const approvals = useCommandApprovals();
   const answer = useAnswerCommandApproval();
 
-  const pending = () => approvals.data ?? [];
+  const pending = () => approvals.data() ?? [];
   const current = () => pending()[0];
 
   const send = (requestId: string, value: CommandAnswer) => {
     void answer.mutate({ requestId, answer: value });
   };
 
+  // Keyed by id, not by the object: the answer is a copy, and a refetch with the same first
+  // request must not remount the dialog (which would restart its arming timer).
   return (
-    <Show when={current()} keyed>
-      {(approval) => (
-        <Dialog
-          open
-          // Closing the dialog any way but a button (Esc, the backdrop) is a denial.
-          onOpenChange={(open) => {
-            if (!open) {
-              send(approval.requestId, 'deny');
-            }
-          }}
-        >
-          <DialogContent>
-            <CommandApprovalBody
-              approval={approval}
-              queued={pending().length - 1}
-              busy={answer.isPending}
-              onAnswer={(value) => send(approval.requestId, value)}
-            />
-          </DialogContent>
-        </Dialog>
+    <Show when={current()?.requestId} keyed>
+      {(requestId) => (
+        <Show when={current()}>
+          {(approval) => (
+            <Dialog
+              open
+              // Closing the dialog any way but a button (Esc, the backdrop) is a denial.
+              onOpenChange={(open) => {
+                if (!open) {
+                  send(requestId, 'deny');
+                }
+              }}
+            >
+              <DialogContent>
+                <CommandApprovalBody
+                  approval={approval()}
+                  queued={pending().length - 1}
+                  busy={answer.isPending}
+                  onAnswer={(value) => send(requestId, value)}
+                />
+              </DialogContent>
+            </Dialog>
+          )}
+        </Show>
       )}
     </Show>
   );

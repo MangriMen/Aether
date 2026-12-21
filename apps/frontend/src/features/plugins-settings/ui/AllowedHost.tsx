@@ -34,7 +34,7 @@ export const AllowedHost: Component<AllowedHostProps> = (props) => {
       <span class='text-destructive'>
         {props.error ? t('validation.hostRequired') : undefined}
       </span>
-      <Show when={isWide.data}>
+      <Show when={isWide.data()}>
         <span class='px-2 text-sm text-warning'>
           {t('plugin.allowedHostsWide')}
         </span>

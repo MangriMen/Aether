@@ -70,7 +70,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
   // The list of the URL shown: while the query still holds the list of the previous URL, there
   // is none, so a new URL is never previewed with a tag of the old one.
   const listing = () => {
-    const data = releasesQuery.data;
+    const data = releasesQuery.data();
 
     return data?.url === debouncedUrl() ? data : undefined;
   };
@@ -112,15 +112,18 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
       ? getTranslatedError(err, t)
       : t('plugins.githubPreviewError');
 
-  const failure = () => releasesQuery.error ?? previewQuery.error;
+  const failure = () => releasesQuery.query.error ?? previewQuery.query.error;
 
   const isUrlPending = () => url() !== debouncedUrl();
 
-  const isPreviewFetching = () => previewQuery.isFetching;
+  // `fetchStatus`, not `isFetching`/`isLoading`: those stay true once the key moves to a
+  // disabled one with nothing cached (the URL cleared).
+  const isListFetching = () => releasesQuery.query.fetchStatus === 'fetching';
+  const isPreviewFetching = () => previewQuery.query.fetchStatus === 'fetching';
 
   // Installable only when the preview matches the selected tag and the URL shown.
   const readyPreview = createMemo(() => {
-    const data = previewQuery.data;
+    const data = previewQuery.data();
 
     return data &&
       data.tag === selectedTag() &&
@@ -184,7 +187,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
       />
 
       {/* Loading indicator */}
-      <Show when={releasesQuery.isLoading}>
+      <Show when={isListFetching() && !listing()}>
         <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
       </Show>
 

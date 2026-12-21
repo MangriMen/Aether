@@ -19,7 +19,7 @@ export const SkippedPluginDirsNotice: Component = () => {
   const dirs = useSkippedPluginDirs();
 
   const skippedDirs = () => {
-    const loaded = dirs.data;
+    const loaded = dirs.data();
 
     return loaded?.length ? loaded : undefined;
   };
