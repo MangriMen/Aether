@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/solid-query';
+import { useMutation, useQueryClient } from '@tanstack/solid-query';
 
 import { showError, isLauncherError } from '@/features/errors';
 import { authCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
+import { useQuery } from '@/shared/query';
 
 import { isAuthValidationError } from '../model/accountError';
 import { accountCache } from './accountCache';

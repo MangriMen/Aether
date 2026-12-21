@@ -1,12 +1,11 @@
 import type { Accessor } from 'solid-js';
 
-import { useQuery } from '@tanstack/solid-query';
-
 import {
   gameLogCommands,
   gameLogEvents,
   useEventListener,
 } from '@/platform/ipc';
+import { useQuery } from '@/shared/query';
 
 import type { GameLogEvent, LogSource } from '../model/gameLog';
 

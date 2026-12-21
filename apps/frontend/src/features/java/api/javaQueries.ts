@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/solid-query';
+import { useMutation, useQueryClient } from '@tanstack/solid-query';
 
 import {
   showError,
@@ -8,6 +8,7 @@ import {
 import { javaCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logDebug } from '@/shared/log';
+import { useQuery } from '@/shared/query';
 
 import { javaCache } from './javaCache';
 import { javaKeys } from './javaQueryKeys';

@@ -1,6 +1,7 @@
-import { useQuery, type QueryClient } from '@tanstack/solid-query';
+import { type QueryClient } from '@tanstack/solid-query';
 
 import { instanceCommands } from '@/platform/ipc';
+import { useQuery } from '@/shared/query';
 
 import { pluginKeys } from './pluginKeys';
 

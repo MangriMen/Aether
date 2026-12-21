@@ -1,8 +1,7 @@
 import type { Accessor } from 'solid-js';
 
-import { useQuery } from '@tanstack/solid-query';
-
 import { minecraftCommands } from '@/platform/ipc';
+import { useQuery } from '@/shared/query';
 
 import type { ModLoader } from '../model/modLoader';
 

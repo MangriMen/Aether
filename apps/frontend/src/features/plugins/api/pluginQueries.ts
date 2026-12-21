@@ -4,7 +4,6 @@ import {
   QueryObserver,
   useMutation,
   useMutationState,
-  useQuery,
   useQueryClient,
 } from '@tanstack/solid-query';
 import {
@@ -23,6 +22,7 @@ import type {
 import { showError, isLauncherError } from '@/features/errors';
 import { pluginsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
+import { useQuery } from '@/shared/query';
 import { showToast } from '@/shared/ui-kit';
 
 import type { PluginId } from '../model/pluginManifest';

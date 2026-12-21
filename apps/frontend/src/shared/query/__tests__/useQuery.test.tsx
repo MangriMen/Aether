@@ -1,0 +1,423 @@
+import type { JSX } from '@solidjs/web';
+
+import { render } from '@solidjs/web';
+import {
+  keepPreviousData,
+  QueryClient,
+  QueryClientProvider,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/solid-query';
+import { createEffect, createSignal, flush, Loading } from 'solid-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useQueries, useQuery, type QueryResult } from '../useQuery';
+
+type Deferred<T> = {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (error: Error) => void;
+};
+
+const deferred = <T,>(): Deferred<T> => {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+
+  return { promise, resolve, reject };
+};
+
+/** One answer per key, settled by the test. */
+const answers = () => {
+  const map = new Map<number, Deferred<number>>();
+
+  return (key: number) => {
+    if (!map.has(key)) {
+      map.set(key, deferred<number>());
+    }
+
+    return map.get(key)!;
+  };
+};
+
+const disposers: (() => void)[] = [];
+let diagnostics: string[] = [];
+
+beforeEach(() => {
+  diagnostics = [];
+
+  for (const level of ['warn', 'error'] as const) {
+    vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
+      diagnostics.push(args.map(String).join(' '));
+    });
+  }
+});
+
+afterEach(() => {
+  disposers.splice(0).forEach((dispose) => dispose());
+  document.body.innerHTML = '';
+  vi.restoreAllMocks();
+});
+
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+/**
+ * Mounts `Body` as a component, as the app runs it, inside a query client and a loading boundary
+ * with a visible fallback.
+ */
+const mount = (Body: () => JSX.Element, client = newClient()) => {
+  const container = document.createElement('div');
+  document.body.append(container);
+
+  disposers.push(
+    render(
+      () => (
+        <QueryClientProvider client={client}>
+          <Loading fallback={<p>fallback</p>}>
+            <Body />
+          </Loading>
+        </QueryClientProvider>
+      ),
+      container,
+    ),
+  );
+  flush();
+
+  return container;
+};
+
+/** What a query says of itself, as text the tests can match. */
+const Status = (props: { query: QueryResult<unknown> }) => (
+  <p>
+    data:{String(props.query.data)} loading:{String(props.query.isLoading)}{' '}
+    fetching:{String(props.query.isFetching)} error:
+    {String(props.query.isError)} placeholder:
+    {String(props.query.isPlaceholderData)}
+  </p>
+);
+
+/** Waits for the text, flushing the pending updates on each try. */
+const waitForText = (container: HTMLElement, text: string) =>
+  vi.waitFor(() => {
+    flush();
+    expect(container.textContent).toContain(text);
+  });
+
+/** A query keyed by a signal, the key drawn next to the query to see whether its write is held. */
+const mountKeyed = (
+  options: { placeholderData?: typeof keepPreviousData } = {},
+  client = newClient(),
+) => {
+  const [key, setKey] = createSignal(1);
+  const answer = answers();
+
+  const container = mount(() => {
+    const query = useQuery(() => ({
+      queryKey: ['keyed', key()] as const,
+      queryFn: ({ queryKey }) => answer(queryKey[1]).promise,
+      ...options,
+    }));
+
+    return (
+      <>
+        <span>key:{key()} </span>
+        <Status query={query} />
+      </>
+    );
+  }, client);
+
+  return { container, setKey, answer };
+};
+
+describe('useQuery of shared/query', () => {
+  it('should_show_no_data_and_not_fetch_for_a_disabled_query', () => {
+    const queryFn = vi.fn(() => Promise.resolve(1));
+    const container = mount(() => {
+      const query = useQuery(() => ({
+        queryKey: ['d'],
+        queryFn,
+        enabled: false,
+      }));
+
+      return <Status query={query} />;
+    });
+
+    expect(container.textContent).toBe(
+      'data:undefined loading:false fetching:false error:false placeholder:false',
+    );
+    expect(queryFn).not.toHaveBeenCalled();
+  });
+
+  it('should_say_loading_without_the_fallback_during_the_first_load', async () => {
+    const { container, answer } = mountKeyed();
+
+    expect(container.textContent).toContain(
+      'key:1 data:undefined loading:true fetching:true',
+    );
+
+    answer(1).resolve(1);
+    await waitForText(container, 'data:1 loading:false fetching:false');
+    expect(diagnostics).toEqual([]);
+  });
+
+  it('should_show_a_new_key_loading_at_once_without_holding_the_key', async () => {
+    const { container, setKey, answer } = mountKeyed();
+    answer(1).resolve(1);
+    await waitForText(container, 'data:1');
+
+    setKey(2);
+    flush();
+
+    expect(container.textContent).toContain(
+      'key:2 data:undefined loading:true fetching:true',
+    );
+
+    answer(2).resolve(2);
+    await waitForText(container, 'key:2 data:2 loading:false');
+    expect(diagnostics).toEqual([]);
+  });
+
+  it('should_keep_the_previous_data_on_a_new_key_with_keep_previous_data', async () => {
+    const { container, setKey, answer } = mountKeyed({
+      placeholderData: keepPreviousData,
+    });
+    answer(1).resolve(1);
+    await waitForText(container, 'data:1');
+
+    setKey(2);
+    flush();
+
+    expect(container.textContent).toContain(
+      'key:2 data:1 loading:false fetching:true error:false placeholder:true',
+    );
+
+    answer(2).resolve(2);
+    await waitForText(container, 'data:2 loading:false fetching:false');
+    expect(container.textContent).toContain('placeholder:false');
+  });
+
+  it('should_show_its_own_data_at_once_on_a_cached_key_with_a_fetch_in_flight', async () => {
+    const client = newClient();
+    const { container, setKey, answer } = mountKeyed({}, client);
+    answer(1).resolve(1);
+    await waitForText(container, 'data:1');
+    setKey(2);
+    answer(2).resolve(2);
+    await waitForText(container, 'key:2 data:2');
+
+    const inFlight = deferred<number>();
+    void client.fetchQuery({
+      queryKey: ['keyed', 1],
+      queryFn: () => inFlight.promise,
+    });
+    setKey(1);
+    flush();
+
+    expect(container.textContent).toContain('key:1 data:1');
+
+    inFlight.resolve(11);
+    await waitForText(container, 'key:1 data:11');
+  });
+
+  it('should_keep_the_data_during_a_refetch_and_after_a_failed_one', async () => {
+    let answer = deferred<number>();
+    answer.resolve(1);
+    let query!: QueryResult<number>;
+    const container = mount(() => {
+      query = useQuery(() => ({
+        queryKey: ['r'],
+        queryFn: () => answer.promise,
+      }));
+
+      return <Status query={query} />;
+    });
+    await waitForText(container, 'data:1');
+
+    answer = deferred<number>();
+    void query.refetch();
+    flush();
+
+    expect(container.textContent).toContain(
+      'data:1 loading:false fetching:true',
+    );
+
+    answer.resolve(2);
+    await waitForText(container, 'data:2 loading:false fetching:false');
+
+    answer = deferred<number>();
+    answer.reject(new Error('refetch failed'));
+    void query.refetch();
+
+    await waitForText(container, 'error:true');
+    expect(container.textContent).toContain('data:2');
+  });
+
+  it('should_throw_nothing_when_the_first_load_fails', async () => {
+    const container = mount(() => {
+      const query = useQuery(() => ({
+        queryKey: ['e'],
+        queryFn: () => Promise.reject(new Error('first load failed')),
+      }));
+
+      return <Status query={query} />;
+    });
+
+    await waitForText(container, 'error:true');
+    expect(container.textContent).toContain(
+      'data:undefined loading:false fetching:false',
+    );
+    expect(container.textContent).not.toContain('fallback');
+  });
+
+  it('should_say_fetching_when_retrying_after_a_failed_first_load', async () => {
+    let answer = deferred<number>();
+    answer.reject(new Error('first load failed'));
+    let query!: QueryResult<number>;
+    const container = mount(() => {
+      query = useQuery(() => ({
+        queryKey: ['retry'],
+        queryFn: () => answer.promise,
+      }));
+
+      return <Status query={query} />;
+    });
+    await waitForText(container, 'error:true');
+
+    answer = deferred<number>();
+    void query.refetch();
+    flush();
+
+    expect(container.textContent).toContain('data:undefined');
+    expect(container.textContent).toContain('fetching:true');
+
+    answer.resolve(3);
+    await waitForText(container, 'data:3 loading:false fetching:false');
+  });
+
+  it('should_let_the_options_of_a_query_read_another_one_during_its_first_load', async () => {
+    const first = deferred<number>();
+    const secondFn = vi.fn((base: number) => Promise.resolve(base * 10));
+
+    const container = mount(() => {
+      const a = useQuery(() => ({
+        queryKey: ['a'],
+        queryFn: () => first.promise,
+      }));
+      const b = useQuery(() => ({
+        queryKey: ['b', a.data],
+        queryFn: () => secondFn(a.data!),
+        enabled: !a.isLoading && a.data !== undefined,
+      }));
+
+      return <Status query={b} />;
+    });
+
+    expect(container.textContent).toContain('data:undefined loading:false');
+    expect(secondFn).not.toHaveBeenCalled();
+
+    first.resolve(4);
+    await waitForText(container, 'data:40');
+  });
+
+  it('should_keep_the_identity_of_an_unchanged_item_and_not_rerun_its_reader', async () => {
+    type Item = { id: number; name: string };
+    let answer: Item[] = [
+      { id: 1, name: 'a' },
+      { id: 2, name: 'b' },
+    ];
+    let query!: QueryResult<Item[]>;
+    const reads = vi.fn();
+    const container = mount(() => {
+      query = useQuery(() => ({
+        queryKey: ['items'],
+        queryFn: () => Promise.resolve(answer),
+      }));
+      createEffect(
+        () => query.data?.[0]?.name,
+        (name) => reads(name),
+      );
+
+      return <p>names:{query.data?.map((item) => item.name).join(',')}</p>;
+    });
+    await waitForText(container, 'names:a,b');
+    const first = query.data?.[0];
+    reads.mockClear();
+
+    answer = [
+      { id: 1, name: 'a' },
+      { id: 2, name: 'B' },
+    ];
+    await query.refetch();
+    await waitForText(container, 'names:a,B');
+
+    expect(query.data?.[0]).toBe(first);
+    expect(reads).not.toHaveBeenCalled();
+  });
+
+  it('should_show_the_new_data_by_the_end_of_a_mutation_that_invalidates_the_query', async () => {
+    let server = 1;
+    let mutate!: () => Promise<unknown>;
+    const container = mount(() => {
+      const client = useQueryClient();
+      const query = useQuery(() => ({
+        queryKey: ['m'],
+        queryFn: () => Promise.resolve(server),
+      }));
+      const mutation = useMutation(() => ({
+        mutationFn: () => {
+          server = 2;
+
+          return Promise.resolve();
+        },
+        onSuccess: () => client.invalidateQueries({ queryKey: ['m'] }),
+      }));
+      mutate = () => mutation.mutate();
+
+      return <Status query={query} />;
+    });
+    await waitForText(container, 'data:1');
+
+    await mutate();
+
+    await waitForText(container, 'data:2 loading:false fetching:false');
+    expect(diagnostics).toEqual([]);
+  });
+});
+
+describe('useQueries of shared/query', () => {
+  it('should_follow_each_query_and_keep_the_identity_of_an_item_on_a_new_list', async () => {
+    const [ids, setIds] = createSignal(['disabled']);
+    let queries!: readonly QueryResult<number>[];
+
+    const container = mount(() => {
+      queries = useQueries(() =>
+        ids().map((id) => ({
+          queryKey: ['many', id],
+          queryFn: () => Promise.resolve(id.length),
+          enabled: id !== 'disabled',
+        })),
+      );
+
+      return <p>count:{queries.length}</p>;
+    });
+
+    expect(container.textContent).toBe('count:1');
+    expect(queries[0]?.data).toBeUndefined();
+    expect(queries[0]?.isLoading).toBe(false);
+    const first = queries[0];
+
+    setIds(['disabled', 'ab']);
+    await waitForText(container, 'count:2');
+    await vi.waitFor(() => {
+      flush();
+      expect(queries[1]?.data).toBe(2);
+    });
+
+    expect(queries[0]).toBe(first);
+    expect(diagnostics).toEqual([]);
+  });
+});

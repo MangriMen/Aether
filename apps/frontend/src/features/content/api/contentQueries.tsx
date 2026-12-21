@@ -1,7 +1,6 @@
 import {
+  keepPreviousData,
   useMutation,
-  useQueries,
-  useQuery,
   useQueryClient,
 } from '@tanstack/solid-query';
 import { type Accessor } from 'solid-js';
@@ -22,6 +21,7 @@ import { invalidateInstanceContent } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
+import { useQueries, useQuery } from '@/shared/query';
 import { Button, showToast } from '@/shared/ui-kit';
 
 import type { ContentCompatibilityCheckParams } from '../model/compatibility';
@@ -58,7 +58,8 @@ export const useSearchContent = (
         : CONTENT_QUERY_KEYS.SEARCH_EMPTY(),
       queryFn: () => instanceCommands.searchContent(data!),
       enabled: Boolean(data),
-      // No `keepPreviousData`: a pending read under `<Loading>` keeps the last results itself.
+      // The last results stay while the next search loads, so they do not blink out on every key.
+      placeholderData: keepPreviousData,
       select: contentSearchResultDtoToContentSearchResult,
     };
   });
@@ -79,12 +80,12 @@ export const useInstanceContents = (id: Accessor<string | undefined>) => {
  * that start together are answered by one call to the backend.
  */
 export const useInstancesContents = (ids: Accessor<string[]>) =>
-  useQueries(() => ({
-    queries: ids().map((id) => ({
+  useQueries(() =>
+    ids().map((id) => ({
       ...instanceContentsQuery(id),
       queryFn: () => listContentBatched(id),
     })),
-  }));
+  );
 
 export const useDisableContents = () => {
   const queryClient = useQueryClient();
@@ -268,7 +269,11 @@ export const useCheckCompatibility = (
   checkParams: Accessor<
     PartialBy<ContentCompatibilityCheckParams, 'providerId'>
   >,
-) => useQuery(() => CHECK_COMPATIBILITY_QUERY(instanceIds(), checkParams()));
+) =>
+  useQuery(() => ({
+    ...CHECK_COMPATIBILITY_QUERY(instanceIds(), checkParams()),
+    placeholderData: keepPreviousData,
+  }));
 
 export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
   return useQuery(() => {

@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/solid-query';
-
 import { pluginsCommands } from '@/platform/ipc';
+import { useQuery } from '@/shared/query';
 
 import { pluginKeys } from './pluginKeys';
 

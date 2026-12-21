@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/solid-query';
+import { useMutation, useQueryClient } from '@tanstack/solid-query';
 
 import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
+import { useQuery } from '@/shared/query';
 
 import { appSettingsCache, appSettingsQueries } from './appSettingsCache';
 
