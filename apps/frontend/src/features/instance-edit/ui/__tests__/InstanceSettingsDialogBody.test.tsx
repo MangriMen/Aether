@@ -130,6 +130,27 @@ describe('InstanceSettingsDialogBody', () => {
     expect(state.outerErrorShown).toBe(false);
   });
 
+  it.each(['java-and-memory', 'hooks'])(
+    'shows a skeleton in the %s tab, then its form',
+    async (tab) => {
+      const { container } = mount(tab);
+
+      expect(hasSkeleton(container)).toBe(true);
+      expect(container.querySelector('form')).toBeNull();
+
+      await answer(0, DEFAULTS);
+      await waitUntil(() =>
+        expect(container.querySelector('form')).not.toBeNull(),
+      );
+
+      expect(hasSkeleton(container)).toBe(false);
+      expect(alert(container)).toBeNull();
+      expect(state.diagnostics).toEqual([]);
+      expect(state.outerFallbackShown).toBe(false);
+      expect(state.outerErrorShown).toBe(false);
+    },
+  );
+
   it('shows an error in the window tab and loads again on retry', async () => {
     const { container } = mount('window');
 

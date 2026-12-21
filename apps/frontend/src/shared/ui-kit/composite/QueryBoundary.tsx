@@ -38,7 +38,13 @@ export const QueryBoundary = <T,>(props: QueryBoundaryProps<T>) => {
   const children = () => {
     const content = props.children;
 
-    return typeof content === 'function' ? content(data) : content;
+    // As `Show` tells them: a render function takes the data; a child that is itself a
+    // function (a component's accessor) takes nothing.
+    if (typeof content === 'function' && content.length > 0) {
+      return (content as (data: Accessor<T>) => JSX.Element)(data);
+    }
+
+    return content as JSX.Element;
   };
 
   return (
