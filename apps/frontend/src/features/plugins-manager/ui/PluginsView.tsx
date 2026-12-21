@@ -16,12 +16,11 @@ import { PluginsList } from './PluginsList';
 
 export type PluginsViewProps = ComponentProps<'div'> & {
   pluginDetails: Component<ComponentProps<typeof PluginDetails>>;
-  plugins?: Plugin[];
-  isLoading?: boolean;
+  plugins: Plugin[];
 };
 
 export const PluginsView: Component<PluginsViewProps> = (props) => {
-  const others = omit(props, 'plugins', 'isLoading', 'pluginDetails', 'class');
+  const others = omit(props, 'plugins', 'pluginDetails', 'class');
 
   const [themeContext] = useThemeContext();
 
@@ -53,7 +52,6 @@ export const PluginsView: Component<PluginsViewProps> = (props) => {
           },
         )}
         plugins={props.plugins}
-        isLoading={props.isLoading}
         selectedPluginId={selectedPluginId()}
         onPluginSelect={selectPluginAnimated}
       />
@@ -72,8 +70,16 @@ export const PluginsView: Component<PluginsViewProps> = (props) => {
         onTransitionEnd={unselectPluginAnimated}
       >
         <Separator class='ml-4 shrink-0' orientation='vertical' />
-        <Show when={selectedPlugin()}>
-          {(plugin) => <props.pluginDetails class='flex-1' plugin={plugin()} />}
+        {/* Made anew for each plugin, keyed by id: a refetch writes the list in place, and
+          its items are matched by position, so the plugin object is not a key. */}
+        <Show when={selectedPluginId()} keyed>
+          {(_pluginId) => (
+            <Show when={selectedPlugin()}>
+              {(plugin) => (
+                <props.pluginDetails class='flex-1' plugin={plugin()} />
+              )}
+            </Show>
+          )}
         </Show>
       </div>
     </div>

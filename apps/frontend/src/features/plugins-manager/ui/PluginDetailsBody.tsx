@@ -55,16 +55,6 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
   );
   const [hasChosenTab, setHasChosenTab] = createSignal(false);
 
-  // The body is reused when another plugin is selected: its choice starts over.
-  createEffect(
-    () => props.plugin.manifest.metadata.id,
-    () => {
-      setHasChosenTab(false);
-      setSelectedTab(PluginDetailsTabs.Capabilities);
-    },
-    { defer: true },
-  );
-
   createEffect(
     () => ({ data: readme.data(), chosen: hasChosenTab() }),
     ({ data, chosen }) => {
