@@ -889,6 +889,7 @@
       "off": "Выключено"
     },
     "changeError": "Не удалось изменить настройки",
+    "defaultInstanceSettingsLoadFailed": "Не удалось загрузить настройки инстанса по умолчанию.",
     "storage": {
       "disk": "Место на диске",
       "diskTotal": "Занято: {{size}}",

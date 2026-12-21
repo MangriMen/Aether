@@ -1,12 +1,16 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 
-import { For, omit } from 'solid-js';
+import { For, omit, Show, type Accessor } from 'solid-js';
 
 import type { TabsProps } from '@/shared/ui-kit';
 
 import { useEditInstance, type Instance } from '@/features/instance';
-import { useDefaultInstanceSettings } from '@/features/instance-defaults';
+import {
+  DefaultInstanceSettingsBoundary,
+  useDefaultInstanceSettings,
+  type DefaultInstanceSettings,
+} from '@/features/instance-defaults';
 import { useTranslation } from '@/shared/i18n';
 import {
   SettingsTabsContent,
@@ -66,16 +70,29 @@ const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
         </For>
       </SettingsTabsList>
       <For each={INSTANCE_SETTINGS_TABS_CONTENT}>
-        {(tabContent) => (
-          <SettingsTabsContent
-            value={tabContent.value}
-            as={tabContent.component}
-            class='pb-6 pr-0.5'
-            instance={props.instance}
-            editInstance={editInstance.mutate}
-            defaultSettings={globalSettings.data}
-          />
-        )}
+        {(tabContent) => {
+          const Tab = tabContent.component;
+
+          const tab = (defaultSettings?: Accessor<DefaultInstanceSettings>) => (
+            <Tab
+              instance={props.instance}
+              editInstance={editInstance.mutate}
+              defaultSettings={defaultSettings?.()}
+            />
+          );
+
+          return (
+            <SettingsTabsContent value={tabContent.value} class='pb-6 pr-0.5'>
+              {/* Only the tabs that show the inherited values wait for them; their forms take
+                  the values once, as they mount. */}
+              <Show when={tabContent.readsDefaults} fallback={tab()}>
+                <DefaultInstanceSettingsBoundary query={globalSettings}>
+                  {tab}
+                </DefaultInstanceSettingsBoundary>
+              </Show>
+            </SettingsTabsContent>
+          );
+        }}
       </For>
     </Tabs>
   );
