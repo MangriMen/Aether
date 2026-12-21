@@ -258,6 +258,29 @@ describe('PluginsPane', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it('starts the plugin picked next on its first tab, not on the one chosen before', async () => {
+    const withCapabilities = (id: string): Plugin => ({
+      ...plugin(id),
+      capabilities: { importers: [], updaters: [], contentProviders: [] },
+    });
+    const selectedTab = (container: HTMLElement) =>
+      details(container)?.querySelector('[role="tab"][aria-selected="true"]')
+        ?.textContent;
+    const { container } = mount();
+
+    await list.answer(0, [withCapabilities('a'), withCapabilities('b')]);
+    await waitUntil(() => expect(cards(container)).toHaveLength(2));
+    select(container, 'Name a');
+    await waitUntil(() => expect(selectedTab(container)).toBe('Capabilities'));
+    await openSettingsTab(container);
+    await waitUntil(() => expect(selectedTab(container)).toBe('Settings'));
+
+    select(container, 'Name b');
+
+    await waitUntil(() => expect(selectedTab(container)).toBe('Capabilities'));
+    expect(container.textContent).toContain('1.0.0-b');
+  });
+
   it('keeps the details of the picked plugin when one above it leaves the list', async () => {
     const { client, container } = mount();
 
