@@ -74,11 +74,12 @@ describe('MainLayout', () => {
     expect(container.querySelector('[data-testid="sidebar"]')).toBeNull();
 
     resolveData('loaded');
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(
-      container.querySelector('[data-testid="sidebar"]')?.textContent,
-    ).toBe('loaded');
+    await vi.waitFor(() =>
+      expect(
+        container.querySelector('[data-testid="sidebar"]')?.textContent,
+      ).toBe('loaded'),
+    );
     expect(container.querySelector('[data-testid="page"]')).not.toBeNull();
   });
 
@@ -136,9 +137,10 @@ describe('MainLayout', () => {
     expect(container.querySelector('button')).not.toBeNull();
 
     container.querySelector('button')?.click();
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(container.querySelector('[data-testid="home"]')).not.toBeNull();
+    await vi.waitFor(() =>
+      expect(container.querySelector('[data-testid="home"]')).not.toBeNull(),
+    );
     expect(container.querySelector('[data-testid="sidebar"]')).not.toBeNull();
   });
 

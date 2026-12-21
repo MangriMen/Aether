@@ -176,9 +176,10 @@ describe('BrokenInstanceCard', () => {
     click(buttonByText('Remove'));
 
     click(buttonByText('Cancel'));
-    await new Promise((resolve) => setTimeout(resolve, 50));
 
-    expect(document.activeElement).toBe(card(container));
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(card(container)),
+    );
   });
 
   it('should_offer_the_folder_and_the_removal_when_the_menu_is_opened', async () => {

@@ -11,24 +11,8 @@ import {
 import { createEffect, createSignal, flush, Loading } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { deferred, type Deferred } from '../../../test/deferred';
 import { useQueries, useQuery, type QueryResult } from '../useQuery';
-
-type Deferred<T> = {
-  promise: Promise<T>;
-  resolve: (value: T) => void;
-  reject: (error: Error) => void;
-};
-
-const deferred = <T,>(): Deferred<T> => {
-  let resolve!: (value: T) => void;
-  let reject!: (error: Error) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-
-  return { promise, resolve, reject };
-};
 
 /** One answer per key, settled by the test. */
 const answers = () => {

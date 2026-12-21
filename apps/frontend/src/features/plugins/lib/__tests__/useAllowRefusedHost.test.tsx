@@ -22,6 +22,7 @@ vi.mock('@/shared/ui-kit', async (importOriginal) => ({
   showToast: vi.fn(),
 }));
 
+import { deferred } from '../../../../test/deferred';
 import { useAllowRefusedHost } from '../useAllowRefusedHost';
 
 const refused = (host: string) =>
@@ -36,17 +37,6 @@ const refused = (host: string) =>
       },
     },
   }) as LauncherError;
-
-const deferred = () => {
-  let resolve!: (value: unknown) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-
-  return { promise, resolve, reject };
-};
 
 const disposers: (() => void)[] = [];
 
