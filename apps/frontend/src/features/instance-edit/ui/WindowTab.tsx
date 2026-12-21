@@ -4,14 +4,16 @@ import { omit } from 'solid-js';
 
 import { WindowSettingsForm } from '@/features/instance-settings';
 
-import type { InstanceSettingsTabProps } from '../model/instanceSettingsTabs';
-
 import { useWindowSettingsHandler } from '../lib/useWindowSettingsHandler';
+import {
+  INSTANCE_SETTINGS_TAB_PROP_KEYS,
+  type InstanceSettingsTabProps,
+} from '../model/instanceSettingsTabProps';
 
 export type WindowTabProps = InstanceSettingsTabProps & { class?: string };
 
 export const WindowTab: Component<WindowTabProps> = (props) => {
-  const others = omit(props, 'instance', 'editInstance', 'defaultSettings');
+  const others = omit(props, ...INSTANCE_SETTINGS_TAB_PROP_KEYS);
 
   const { initialValues, defaultValues, onChange } = useWindowSettingsHandler({
     instance: () => props.instance,

@@ -2,14 +2,16 @@ import { type Component, omit } from 'solid-js';
 
 import { HooksSettingsForm } from '@/features/instance-settings';
 
-import type { InstanceSettingsTabProps } from '../model/instanceSettingsTabs';
-
 import { useHooksSettingsHandler } from '../lib/useHooksSettingsHandler';
+import {
+  INSTANCE_SETTINGS_TAB_PROP_KEYS,
+  type InstanceSettingsTabProps,
+} from '../model/instanceSettingsTabProps';
 
 export type HooksTabProps = InstanceSettingsTabProps & { class?: string };
 
 export const HooksTab: Component<HooksTabProps> = (props) => {
-  const others = omit(props, 'instance', 'editInstance', 'defaultSettings');
+  const others = omit(props, ...INSTANCE_SETTINGS_TAB_PROP_KEYS);
 
   const { initialValues, defaultValues, onChange } = useHooksSettingsHandler({
     instance: () => props.instance,

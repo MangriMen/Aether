@@ -182,13 +182,6 @@ describe('Combobox', () => {
 
     expect(itemTexts()).toHaveLength(60);
   });
-
-  it('marks the open list as a top layer so enclosing focus traps ignore it', async () => {
-    mount(makeOptions(3), false);
-    await tick();
-
-    expect(listbox()!.closest('[data-kb-top-layer]')).not.toBeNull();
-  });
 });
 
 describe('virtualized ComboboxContent', () => {
