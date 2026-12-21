@@ -59,7 +59,7 @@ sysinfo = "0.40.5"
 tempfile = "3.27.0"
 flate2 = "1.1.11"
 # Exact: `shared::archive::infra::zip_entries` uses the unstable `ZipIterable`.
-zip = "=9.9.0"
+zip = "=9.10.0"
 
 # Plugins & Extism
 aether-core-plugin-api = { path = "../aether-core-plugin-api" }
