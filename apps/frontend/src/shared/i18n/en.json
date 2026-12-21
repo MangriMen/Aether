@@ -3,6 +3,7 @@
     "activate": "Activate",
     "changeError": "Failed to change account",
     "createOfflineError": "Failed to create offline account",
+    "loadFailed": "Failed to load the accounts",
     "logoutError": "Failed to logout from account",
     "notFound": "Accounts not found",
     "offline": "Offline",

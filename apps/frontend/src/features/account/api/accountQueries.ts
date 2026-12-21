@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/solid-query';
 import { showError, isLauncherError } from '@/features/errors';
 import { authCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useQuery } from '@/shared/query';
+import { useSuspendingQuery } from '@/shared/query';
 
 import { isAuthValidationError } from '../model/accountError';
 import { accountCache } from './accountCache';
@@ -15,10 +15,13 @@ const accountQueries = {
     queryFn: authCommands.listAccounts,
     reconcile: 'id',
     staleTime: Infinity,
+    // Only the open accounts menu observes the list: keep it between openings.
+    gcTime: Infinity,
   }),
 } as const;
 
-export const useAccounts = () => useQuery(accountQueries.list);
+/** Suspends: read its data under a `QueryBoundary`. */
+export const useAccounts = () => useSuspendingQuery(accountQueries.list);
 
 export const useCreateOfflineAccount = () => {
   const queryClient = useQueryClient();
