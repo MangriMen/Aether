@@ -11,8 +11,16 @@ vi.mock('@/features/account', () => ({
 vi.mock('@/features/instance-create', () => ({
   CreateInstanceDialog: () => null,
 }));
+// A test sets `data` to make the sidebar wait on it.
+const sidebar = vi.hoisted(() => ({
+  data: undefined as Promise<string> | undefined,
+}));
+
 vi.mock('../../sidebar/AppSidebar', () => ({
-  AppSidebar: () => <nav data-testid='sidebar' />,
+  AppSidebar: () => {
+    const value = createMemo(() => sidebar.data ?? '');
+    return <nav data-testid='sidebar'>{value()}</nav>;
+  },
 }));
 
 import { PAGE_FALLBACK_DELAY_MS } from '../DelayedPageFallback';
@@ -42,9 +50,38 @@ afterEach(() => {
   document.body.innerHTML = '';
   vi.restoreAllMocks();
   vi.useRealTimers();
+  sidebar.data = undefined;
 });
 
 describe('MainLayout', () => {
+  it('should render the page while the sidebar waits on data', async () => {
+    let resolveData!: (value: string) => void;
+    sidebar.data = new Promise<string>((resolve) => {
+      resolveData = resolve;
+    });
+
+    const Router = createRouter({
+      history: memoryHistory('/'),
+      routes: [
+        { path: '/', component: () => <div data-testid='page'>ok</div> },
+      ],
+    });
+
+    const container = renderLayout(Router);
+    await Promise.resolve();
+
+    expect(container.querySelector('[data-testid="page"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="sidebar"]')).toBeNull();
+
+    resolveData('loaded');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(
+      container.querySelector('[data-testid="sidebar"]')?.textContent,
+    ).toBe('loaded');
+    expect(container.querySelector('[data-testid="page"]')).not.toBeNull();
+  });
+
   it('should keep the sidebar when a page throws and recover on reset', async () => {
     const [broken, setBroken] = createSignal(true);
 
