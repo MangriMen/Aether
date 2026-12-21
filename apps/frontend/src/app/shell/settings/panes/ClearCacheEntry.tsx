@@ -1,4 +1,4 @@
-import { latest, Show, type Component } from 'solid-js';
+import { Show, type Component } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
@@ -26,14 +26,12 @@ export const ClearCacheEntry: Component<ClearCacheEntryProps> = (props) => {
     void queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.SELF });
   });
 
-  // No boundary: the data suspends before the first answer, so it is read only once there is
-  // one; `latest` keeps the refetch on opening from holding the page.
-  const isBusy = () =>
-    (busy.isSuccess || busy.isRefetchError) && latest(() => busy.data) === true;
+  const isBusy = () => busy.data() === true;
 
   // Unknown while the answer is on its way. When it could not be had, the core refuses a clear
   // that is not allowed, so a failed question must not block the button for good.
-  const isBlocked = () => clearCache.isPending || busy.isPending || isBusy();
+  const isBlocked = () =>
+    clearCache.isPending || busy.query.isPending || isBusy();
 
   return (
     <SettingsEntry

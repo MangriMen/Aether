@@ -15,7 +15,7 @@ vi.mock('@/features/instance', async (importActual) => ({
 }));
 vi.mock('../../api/updateQueries', () => ({
   useGamesCarryOnUpdate: (games: () => readonly string[]) => ({
-    get data() {
+    data: () => {
       carryOn.asked.push([...games()]);
       return carryOn.data;
     },

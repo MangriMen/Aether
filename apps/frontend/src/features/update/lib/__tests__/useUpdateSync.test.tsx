@@ -6,7 +6,8 @@ const shown = vi.hoisted(() => vi.fn());
 
 vi.mock('../../api/updateQueries', () => ({
   useCheckUpdate: () => ({
-    data: { version: '2.0.0', date: null, body: null },
+    query: {},
+    data: () => ({ version: '2.0.0', date: null, body: null }),
   }),
 }));
 vi.mock('../../ui/showUpdateAvailable', () => ({

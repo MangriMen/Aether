@@ -1,14 +1,13 @@
-import { createMemo, latest, snapshot } from 'solid-js';
+import { createMemo } from 'solid-js';
 
 import { useCheckUpdate } from '../api/updateQueries';
 import { checkIsUpdateAvailable } from '../model/checkIsUpdateAvailable';
 
-/** The update check and what it found. */
+/** The update check and what it found: `null` until it answers, or when nothing was found. */
 export const useAvailableUpdate = () => {
-  const update = useCheckUpdate();
+  const { query: update, data: answered } = useCheckUpdate();
 
-  // `latest` and a copy: see `useSuspendingQuery` on a status always on screen.
-  const data = createMemo(() => latest(() => snapshot(update.data)));
+  const data = createMemo(() => answered() ?? null);
 
   const isUpdateAvailable = createMemo(() => checkIsUpdateAvailable(data()));
 

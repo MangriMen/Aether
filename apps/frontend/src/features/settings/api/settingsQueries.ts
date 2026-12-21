@@ -7,7 +7,7 @@ import {
 import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useQuery, useSuspendingQuery } from '@/shared/query';
+import { useAnsweredQuery, useQuery, useSuspendingQuery } from '@/shared/query';
 import { showToast } from '@/shared/ui-kit';
 
 import { settingsCache, settingsQueries } from './settingsCache';
@@ -22,30 +22,21 @@ export const useStorageUsage = () =>
 export const useCacheUsage = () =>
   useSuspendingQuery(settingsQueries.cacheUsage);
 
-/** Whether clearing the caches is refused now: the app is busy with something that uses them. */
-export const useCacheBusy = () => useSuspendingQuery(settingsQueries.cacheBusy);
-
 /**
- * The amount of RAM, `null` until it is known. A status with no boundary of its own: read it
- * as `useSuspendingQuery` says for such a status.
+ * Whether clearing the caches is refused now: the app is busy with something that uses them.
+ * A status with no boundary of its own.
  */
-export const useMaxRam = () =>
-  useSuspendingQuery(() => ({
-    ...settingsQueries.maxRam(),
-    initialData: null,
-    initialDataUpdatedAt: 0,
-  }));
+export const useCacheBusy = () => useAnsweredQuery(settingsQueries.cacheBusy);
+
+/** The amount of RAM, `undefined` until it is known. A status with no boundary of its own. */
+export const useMaxRam = () => useAnsweredQuery(settingsQueries.maxRam);
 
 /**
- * The font families installed on the system, by name; none until they are listed. Read it as
- * `useMaxRam`.
+ * The font families installed on the system, by name; `undefined` until they are listed. A
+ * status with no boundary of its own.
  */
 export const useSystemFonts = () =>
-  useSuspendingQuery(() => ({
-    ...settingsQueries.systemFonts(),
-    initialData: [] as string[],
-    initialDataUpdatedAt: 0,
-  }));
+  useAnsweredQuery(settingsQueries.systemFonts);
 
 /**
  * Choose (or, with `null`, drop the choice of) the provider serving a platform.
