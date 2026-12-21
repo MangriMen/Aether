@@ -28,7 +28,6 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   // The broken ones are shown whichever way the list of the readable ones went, so an
   // instance that cannot be read is not missing just because another one failed to load.
-
   const hasBroken = () => (brokenInstances.data?.length ?? 0) > 0;
 
   return (

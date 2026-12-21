@@ -17,7 +17,6 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
   const others = omit(props, 'class');
 
   const pluginsImporters = useImporters();
-  // Not read while loading: that would hold the dialog closed until the list arrives.
   const importers = () => pluginsImporters.data;
 
   const [{ t }] = useTranslation();
