@@ -12,8 +12,8 @@ import {
   newQueryClient,
   retryButton,
   setupQueryTest,
-} from '../../../../test/queryTest';
-import { waitUntil } from '../../../../test/waitUntil';
+} from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
 
 const getDefaultInstanceSettings = vi.hoisted(() =>
   vi.fn<() => Promise<DefaultInstanceSettingsDto>>(),

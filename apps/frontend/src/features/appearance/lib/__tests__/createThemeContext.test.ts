@@ -14,7 +14,8 @@ vi.mock('../useGlobalColorMode', () => ({
 }));
 vi.mock('../useReducedMotionSync', () => ({ useReducedMotionSync: vi.fn() }));
 
-import { settle } from '../../../../test/settle';
+import { settle } from '@/test/settle';
+
 import { DEFAULT_THEME_CONTEXT_VALUE } from '../../model/themeConstants';
 import { createThemeContext } from '../createThemeContext';
 

@@ -3,8 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
-import type { Java } from '../../model/java';
-
 import {
   alert,
   deferredCalls,
@@ -12,8 +10,10 @@ import {
   newQueryClient,
   retryButton,
   setupQueryTest,
-} from '../../../../test/queryTest';
-import { waitUntil } from '../../../../test/waitUntil';
+} from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
+
+import type { Java } from '../../model/java';
 
 const list = vi.hoisted(() => vi.fn<() => Promise<Java[]>>());
 

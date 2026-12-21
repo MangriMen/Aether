@@ -9,7 +9,7 @@ import type {
   ProviderReleaseInfoDto,
 } from '@/platform/bindings/plugin';
 
-import { newQueryClient, setupQueryTest } from '../../../../test/queryTest';
+import { newQueryClient, setupQueryTest } from '@/test/queryTest';
 
 const commands = vi.hoisted(() => ({
   checkForUpdates: vi.fn(),

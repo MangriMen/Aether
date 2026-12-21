@@ -218,6 +218,7 @@ These apply to new and edited code; older code is brought in line when a file is
 
 - A test lives in `__tests__/` next to the code it covers, named `<file>.test.ts(x)` after the file it covers, or after the invariant it checks when it covers no single file (`keyFormat.test.ts`).
 - A test is `it(...)`, never `test(...)`; `vitest/consistent-test-it` in `.oxlintrc.json` enforces it. The description says what happens (`it('keeps stored values of the right type')`); the wording is not checked.
+- Shared test helpers live in `src/test/` and are imported as `@/test/<file>`. Only tests import them; `test-helpers-only-in-tests` in `.dependency-cruiser.cjs` enforces it.
 
 ### Form schemas
 

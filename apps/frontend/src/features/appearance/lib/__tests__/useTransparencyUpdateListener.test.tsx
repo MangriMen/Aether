@@ -8,8 +8,8 @@ import {
   deferredCalls,
   newQueryClient,
   setupQueryTest,
-} from '../../../../test/queryTest';
-import { waitUntil } from '../../../../test/waitUntil';
+} from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({
   setIsActualTransparent: vi.fn(),

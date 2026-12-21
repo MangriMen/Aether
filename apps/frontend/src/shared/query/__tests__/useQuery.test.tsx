@@ -11,8 +11,9 @@ import {
 import { createEffect, createSignal, flush, Loading } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deferred, type Deferred } from '../../../test/deferred';
-import { waitForText } from '../../../test/waitUntil';
+import { deferred, type Deferred } from '@/test/deferred';
+import { waitForText } from '@/test/waitUntil';
+
 import { useQueries, useQuery, type QueryResult } from '../useQuery';
 
 /** One answer per key, settled by the test. */

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deferred, type Deferred } from '../../../../test/deferred';
-import { setupQueryTest } from '../../../../test/queryTest';
-import { waitUntil } from '../../../../test/waitUntil';
+import { deferred, type Deferred } from '@/test/deferred';
+import { setupQueryTest } from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
   listPluginReleases: vi.fn(),

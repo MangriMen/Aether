@@ -38,6 +38,7 @@ const srcAliases = {
   '@/features': path.resolve(import.meta.dirname, './src/features'),
   '@/platform': path.resolve(import.meta.dirname, './src/platform'),
   '@/shared': path.resolve(import.meta.dirname, './src/shared'),
+  '@/test': path.resolve(import.meta.dirname, './src/test'),
 };
 
 const testConfig = {

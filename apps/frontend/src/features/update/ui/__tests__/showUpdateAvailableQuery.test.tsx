@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
-import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
-import { waitUntil } from '../../../../test/waitUntil';
+import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
 
 const gamesCarryOnUpdate = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
 const toast = vi.hoisted(() => ({ show: vi.fn(() => 1) }));

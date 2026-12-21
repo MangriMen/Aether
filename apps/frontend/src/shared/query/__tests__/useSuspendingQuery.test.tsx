@@ -5,8 +5,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { createSignal, Errored, flush, Loading } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { deferred, type Deferred } from '../../../test/deferred';
-import { waitForText } from '../../../test/waitUntil';
+import { deferred, type Deferred } from '@/test/deferred';
+import { waitForText } from '@/test/waitUntil';
+
 import { useSuspendingQuery } from '../useSuspendingQuery';
 
 const disposers: (() => void)[] = [];

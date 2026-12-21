@@ -3,8 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
-import type { Account } from '../../model/account';
-
 import {
   alert,
   deferredCalls,
@@ -12,8 +10,10 @@ import {
   newQueryClient,
   retryButton,
   setupQueryTest,
-} from '../../../../test/queryTest';
-import { waitUntil } from '../../../../test/waitUntil';
+} from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
+
+import type { Account } from '../../model/account';
 
 const listAccounts = vi.hoisted(() => vi.fn<() => Promise<Account[]>>());
 

@@ -3,7 +3,8 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { settle } from '../../../test/settle';
+import { settle } from '@/test/settle';
+
 import { closeDialog, showDialog, useGlobalDialog } from '../globalDialog';
 import { GlobalDialogRenderer } from '../GlobalDialogRenderer';
 

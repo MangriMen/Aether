@@ -8,7 +8,7 @@ import {
   deferredCalls,
   newQueryClient,
   setupQueryTest,
-} from '../../../../test/queryTest';
+} from '@/test/queryTest';
 
 const commands = vi.hoisted(() => ({
   getAppSettings: vi.fn<() => Promise<AppSettingsDto>>(),

@@ -4,11 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Ipc from '@/platform/ipc';
 
 import { createRootUnder } from '@/shared/utils';
+import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
 
 import type { UpdateStatus } from '../../model/update';
-
-import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
-import { waitUntil } from '../../../../test/waitUntil';
 
 const checkForUpdates = vi.hoisted(() =>
   vi.fn<() => Promise<UpdateStatus | null>>(),
