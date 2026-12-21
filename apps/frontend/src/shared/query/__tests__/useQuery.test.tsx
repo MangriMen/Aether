@@ -386,9 +386,101 @@ describe('useQuery of shared/query', () => {
     await waitForText(container, 'data:2 loading:false fetching:false');
     expect(diagnostics).toEqual([]);
   });
+
+  it('should_fetch_a_removed_query_again_while_it_is_shown', async () => {
+    const client = newClient();
+    let calls = 0;
+    const container = mount(() => {
+      const query = useQuery(() => ({
+        queryKey: ['removed'],
+        queryFn: () => Promise.resolve(++calls),
+        staleTime: 50,
+      }));
+
+      return <Status query={query} />;
+    }, client);
+    await waitForText(container, 'data:1');
+
+    client.removeQueries({ queryKey: ['removed'] });
+
+    await waitForText(container, 'data:2 loading:false fetching:false');
+    expect(client.getQueryData(['removed'])).toBe(2);
+  });
+
+  describe.each([
+    ['items with ids', (name: string) => [{ id: 1, name }]],
+    ['items without ids', (name: string) => [{ name }]],
+    ['a nested object', (name: string) => ({ meta: { name } })],
+  ])('when the key comes back to %s cached', (_, answer) => {
+    it.each([false, true])(
+      'should_show_the_data_of_the_key_and_keep_the_cache_with_keep_previous_data_%s',
+      async (keepPrevious) => {
+        const client = newClient();
+        client.setQueryData(['back', 2], answer('two'));
+        const [key, setKey] = createSignal(1);
+
+        const container = mount(() => {
+          const query = useQuery(() => ({
+            queryKey: ['back', key()] as const,
+            queryFn: ({ queryKey }) =>
+              Promise.resolve(answer(`k${queryKey[1]}`)),
+            staleTime: Infinity,
+            placeholderData: keepPrevious ? keepPreviousData : undefined,
+          }));
+
+          return <p>shown:{JSON.stringify(query.data)}</p>;
+        }, client);
+        await waitForText(container, JSON.stringify(answer('k1')));
+
+        setKey(2);
+        await waitForText(container, JSON.stringify(answer('two')));
+        setKey(1);
+        await waitForText(container, JSON.stringify(answer('k1')));
+        setKey(2);
+        await waitForText(container, JSON.stringify(answer('two')));
+
+        expect(client.getQueryData(['back', 1])).toEqual(answer('k1'));
+        expect(client.getQueryData(['back', 2])).toEqual(answer('two'));
+      },
+    );
+  });
 });
 
 describe('useQueries of shared/query', () => {
+  it('should_show_each_query_by_its_place_when_a_cached_one_is_put_first', async () => {
+    const client = newClient();
+    client.setQueryData(['front', 'c'], { k3: 'c3' });
+    const answers: Record<string, Record<string, string>> = {
+      a: { k1: 'a1' },
+      b: { k2: 'b2' },
+    };
+    const [ids, setIds] = createSignal(['a', 'b']);
+
+    const container = mount(() => {
+      const queries = useQueries(() =>
+        ids().map((id) => ({
+          queryKey: ['front', id],
+          queryFn: () => Promise.resolve({ ...answers[id] }),
+          staleTime: Infinity,
+        })),
+      );
+
+      return (
+        <p>
+          {queries
+            .map((query) => Object.values(query.data ?? {}).join(','))
+            .join('|')}
+        </p>
+      );
+    }, client);
+    await waitForText(container, 'a1|b2');
+
+    setIds(['c', 'a', 'b']);
+    await waitForText(container, 'c3|a1|b2');
+
+    expect(client.getQueryData(['front', 'a'])).toEqual({ k1: 'a1' });
+  });
+
   it('should_follow_each_query_and_keep_the_identity_of_an_item_on_a_new_list', async () => {
     const [ids, setIds] = createSignal(['disabled']);
     let queries!: readonly QueryResult<number>[];

@@ -124,9 +124,11 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                       instance={instance}
                       manager={props.manager}
                       checkCompatibilityData={loadedData(checkCompatibility)}
-                      isLoadingCheckCompatibilityData={isQueryLoading(
-                        checkCompatibility,
-                      )}
+                      // The answer of the previous instances or params is only a placeholder.
+                      isLoadingCheckCompatibilityData={
+                        isQueryLoading(checkCompatibility) ||
+                        checkCompatibility.isPlaceholderData
+                      }
                       onCloseDialog={() => others.onOpenChange?.(false)}
                     />
                   )}

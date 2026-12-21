@@ -68,14 +68,28 @@ const withOptimisticDefaults = <
 };
 
 /**
+ * The result for the store, with its own copy of the data. The store reconciles by writing into
+ * the objects it holds, and query-core hands out the same data objects again (its cache, other
+ * keys, kept previous data), so given those the store would change them and then show another
+ * key's values for this one. Items keep their identity through the reconcile key, not through
+ * the objects of query-core.
+ */
+const detach = <TData, TError>(
+  result: QueryObserverResult<TData, TError>,
+): QueryResult<TData, TError> =>
+  ({ ...result, data: structuredClone(result.data) }) as QueryResult<
+    TData,
+    TError
+  >;
+
+/**
  * Follows an observer of query-core: a version signal bumped by its listener, and a projection
  * of its result that the version recomputes. The listener is called synchronously, also from
  * inside a computation (setting options, building a cache entry), hence the owned write.
  */
 const createObserverStore = <T extends object>(
   subscribe: (listener: () => void) => () => void,
-  // A fresh object on each call: the store writes into what it is given, and the result belongs
-  // to query-core.
+  // A fresh object on each call, made by `detach`.
   read: () => T,
   key: ReconcileKey,
 ): T => {
@@ -116,16 +130,31 @@ export const useQuery = <
 
   createRenderEffect(defaulted, (next) => observer.setOptions(next));
 
+  // A removed query stays with its observer, and reading the result would build an empty entry
+  // that nothing fetches. Handing the options over again, as each render of React does, builds
+  // the entry anew and fetches it.
+  onCleanup(
+    client.getQueryCache().subscribe((event) => {
+      if (
+        event.type === 'removed' &&
+        event.query === observer.getCurrentQuery()
+      ) {
+        observer.setOptions(untrack(defaulted));
+      }
+    }),
+  );
+
   return createObserverStore(
     (listener) => observer.subscribe(listener),
-    () => ({ ...observer.getOptimisticResult(defaulted()) }),
+    () => detach(observer.getOptimisticResult(defaulted())),
     untrack(() => options().reconcile) ?? 'id',
   );
 };
 
 /**
  * `useQueries` for queries of one kind, with the model of {@link useQuery}. The list is a store
- * in the order of the options; an item keeps its identity while its query stays.
+ * in the order of the options, matched by place: read an item by the index of its options. The
+ * data inside is reconciled by `'id'`; the `reconcile` option of a query is not read here.
  */
 export const useQueries = <
   TQueryFnData = unknown,
@@ -154,10 +183,9 @@ export const useQueries = <
     () =>
       observer
         .getOptimisticResult(defaulted(), undefined)[0]
-        .map(
-          (result) => ({ ...result }) as unknown as QueryResult<TData, TError>,
+        .map((result) =>
+          detach(result as unknown as QueryResult<TData, TError>),
         ),
-    // For the data inside; the results have no `id` and are matched by their place.
     'id',
   );
 };
