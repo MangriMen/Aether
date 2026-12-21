@@ -4,7 +4,7 @@ import { makePersisted } from '@solid-primitives/storage';
 import IconMdiFullscreen from '~icons/mdi/fullscreen';
 import IconMdiFullscreenExit from '~icons/mdi/fullscreen-exit';
 // import IconMdiMenu from '~icons/mdi/menu';
-import { createSignal, type Component } from 'solid-js';
+import { createMemo, createSignal, type Component } from 'solid-js';
 
 import type { SettingsTab } from '@/features/settings';
 
@@ -28,6 +28,11 @@ export const SettingsDialog: Component<SettingsDialogProps> = (props) => {
   const { params, setParams } = useSettingsSearchParams();
 
   const [{ t }] = useTranslation();
+
+  // Closing clears the tab from the URL before the dialog fades out: keep showing the last one.
+  const tab = createMemo<SettingsTab | undefined>(
+    (prev) => params().tab ?? prev,
+  );
 
   const handleChangeTab = (tab: SettingsTab) => {
     setParams({ tab });
@@ -74,7 +79,7 @@ export const SettingsDialog: Component<SettingsDialogProps> = (props) => {
         </DialogHeader>
         <SettingsView
           class='pl-6 grow'
-          tab={params().tab}
+          tab={tab()}
           onChangeTab={handleChangeTab}
         />
       </DialogContent>
