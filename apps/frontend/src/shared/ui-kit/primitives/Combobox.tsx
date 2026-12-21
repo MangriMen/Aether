@@ -159,8 +159,6 @@ const ComboboxContent = <Option, T extends ValidComponent = 'div'>(
   return (
     <ComboboxPrimitive.Portal>
       <ComboboxPrimitive.Content
-        // As in `SelectContent`: the focus traps of an enclosing dialog ignore the list.
-        data-kb-top-layer=''
         // A press on the list must not take the focus off the input: leaving the field is what
         // applies a typed name, and choosing an option must not do that first.
         onMouseDown={(e: MouseEvent) => e.preventDefault()}

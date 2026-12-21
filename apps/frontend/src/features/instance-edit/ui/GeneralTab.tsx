@@ -11,7 +11,7 @@ import { GeneralSettingsForm } from './GeneralSettingsForm';
 export type GeneralTabProps = InstanceSettingsTabProps & { class?: string };
 
 export const GeneralTab: Component<GeneralTabProps> = (props) => {
-  const others = omit(props, 'instance', 'editInstance');
+  const others = omit(props, 'instance', 'editInstance', 'defaultSettings');
 
   const editInstanceIcon = useEditInstanceIcon();
 

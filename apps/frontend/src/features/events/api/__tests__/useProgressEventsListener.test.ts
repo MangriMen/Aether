@@ -78,4 +78,31 @@ describe('useProgressEventsListener', () => {
 
     expect(store.payloads['b']?.status.type).toBe('cancelled');
   });
+
+  it('should_update_the_event_of_a_running_bar_in_place', async () => {
+    const [store] = useProgressStore();
+    createRoot(() => useProgressEventsListener());
+
+    const update = (phase: string, fraction: number): ProgressEvent => ({
+      ...event('u', { type: 'running' }, null),
+      event: {
+        type: 'launcher_update',
+        version: '2.0.0',
+        currentVersion: '1.0.0',
+        phase,
+      } as ProgressEvent['event'],
+      fraction,
+    });
+
+    ipc.deliver?.({ payload: update('downloading', 0.1) });
+    await flushed();
+    const first = store.payloads['u']!.event;
+
+    ipc.deliver?.({ payload: update('installing', 0.9) });
+    await flushed();
+
+    expect(store.payloads['u']!.event).toBe(first);
+    expect(store.payloads['u']!.event).toMatchObject({ phase: 'installing' });
+    expect(store.payloads['u']!.fraction).toBeCloseTo(0.9);
+  });
 });

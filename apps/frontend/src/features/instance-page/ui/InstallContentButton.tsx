@@ -43,6 +43,7 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
     props,
     'instanceId',
     'onInstallContentClick',
+    'contentTypes',
     'disabled',
     'class',
   );

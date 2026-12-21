@@ -34,7 +34,13 @@ export type InstallationTabProps = ComponentProps<'div'> &
   InstanceSettingsTabProps;
 
 export const InstallationTab: Component<InstallationTabProps> = (props) => {
-  const others = omit(props, 'instance', 'class');
+  const others = omit(
+    props,
+    'instance',
+    'editInstance',
+    'defaultSettings',
+    'class',
+  );
 
   const [{ t }] = useTranslation();
 

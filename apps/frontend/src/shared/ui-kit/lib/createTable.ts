@@ -14,6 +14,7 @@ import {
   $PROXY,
   createMemo,
   createRenderEffect,
+  createRoot,
   getOwner,
   merge,
   onCleanup,
@@ -36,7 +37,10 @@ export const createTable = <
 >(
   tableOptions: TableOptions<TFeatures, TData>,
 ): Table<TFeatures, TData> => {
-  const owner = getOwner()!;
+  // The scope the table's atoms and memos are built in, made now under the
+  // component: built from the memo below, they would otherwise run under an
+  // ancestor of the memo, which Solid warns about. It is disposed with the component.
+  const owner = createRoot(() => getOwner()!);
   const reactivity = createSolidReactivity(owner);
 
   // A Solid store keeps its identity when it changes in place, like the data

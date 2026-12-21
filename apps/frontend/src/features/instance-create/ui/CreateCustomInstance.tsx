@@ -16,6 +16,7 @@ import {
   Match,
   onFlush,
   Show,
+  snapshot,
   Switch,
   omit,
 } from 'solid-js';
@@ -120,10 +121,18 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
     ),
   );
 
+  // Filtering the store would track a field of each of its thousands of versions, so the list is
+  // a plain copy, taken again when the query gets new data (`dataUpdatedAt` stays 0 until then).
+  const gameVersions = createMemo(() =>
+    versionManifest.dataUpdatedAt > 0
+      ? (snapshot(versionManifest.data?.versions) ?? [])
+      : [],
+  );
+
   const loaderGameVersions = createMemo(() =>
     filterGameVersionsForLoader(
       getInput(form, { path: ['loader'] }),
-      versionManifest.data?.versions ?? [],
+      gameVersions(),
       mappedLoaderVersions(),
     ),
   );
