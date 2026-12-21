@@ -11,6 +11,8 @@ export type LoadErrorProps = Omit<ComponentProps<'div'>, 'children'> & {
   message?: string;
   retryLabel?: string;
   onRetry?: () => void;
+  /** A retry is under way: the button is busy and takes no clicks. */
+  retrying?: boolean;
   /** `block` is centered, for an area that holds nothing else; `inline` is a row among content. */
   variant?: 'block' | 'inline';
 };
@@ -22,6 +24,7 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
     'message',
     'retryLabel',
     'onRetry',
+    'retrying',
     'variant',
     'class',
   );
@@ -32,6 +35,7 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
         variant='secondary'
         size={props.variant === 'inline' ? 'sm' : 'default'}
         class={props.variant === 'inline' ? 'shrink-0' : undefined}
+        loading={props.retrying}
         onClick={() => props.onRetry?.()}
       >
         {props.retryLabel}

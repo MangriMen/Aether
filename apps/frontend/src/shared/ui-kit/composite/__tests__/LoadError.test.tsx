@@ -42,4 +42,21 @@ describe('LoadError', () => {
 
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it('takes no clicks while retrying', () => {
+    const onRetry = vi.fn();
+    mount(() => (
+      <LoadError
+        message='Failed'
+        retryLabel='Retry'
+        onRetry={onRetry}
+        retrying
+      />
+    ));
+
+    document.querySelector('button')!.click();
+
+    expect(document.querySelector('button')!.disabled).toBe(true);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
 });
