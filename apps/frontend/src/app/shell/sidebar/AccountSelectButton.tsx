@@ -20,10 +20,8 @@ import {
 } from '@/shared/ui-kit';
 
 export type AccountSelectButtonProps = IconButtonProps & {
-  accounts: Account[];
   accountsMenu: Component<
     ComponentProps<'div'> & {
-      accounts: Account[];
       onActivate: (id: Account['id']) => void;
       onCreate: (type: AccountType) => void;
       onLogout: (uuid: string) => void;
@@ -37,12 +35,7 @@ export type AccountSelectButtonProps = IconButtonProps & {
 export const AccountSelectButton: Component<AccountSelectButtonProps> = (
   props,
 ) => {
-  const others = omit(
-    props,
-    'accounts',
-    'accountsMenu',
-    'createOfflineAccountDialog',
-  );
+  const others = omit(props, 'accountsMenu', 'createOfflineAccountDialog');
 
   const [{ t }] = useTranslation();
 
@@ -97,7 +90,6 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
         />
         <PopoverContent class='p-0 w-max'>
           <props.accountsMenu
-            accounts={props.accounts}
             onCreate={handleCreate}
             onActivate={handleSelect}
             onLogout={handleLogout}

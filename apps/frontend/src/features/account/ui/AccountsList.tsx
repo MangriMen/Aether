@@ -9,6 +9,7 @@ import { cn } from '@/shared/utils';
 
 import type { Account } from '../model/account';
 
+import { useSortedAccounts } from '../lib/useSortedAccounts';
 import { AccountCard } from './AccountCard';
 
 export type AccountsListProps = ComponentProps<'ul'> & {
@@ -22,13 +23,15 @@ export const AccountsList: Component<AccountsListProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
+  const sortedAccounts = useSortedAccounts(() => props.accounts);
+
   return (
     <ul
       class={cn('gap-2 relative flex flex-col overflow-x-hidden', props.class)}
       {...others}
     >
       <TransitionList
-        each={props.accounts}
+        each={sortedAccounts()}
         getKey={(account) => account.id}
         name='animate-list-item'
         fallback={

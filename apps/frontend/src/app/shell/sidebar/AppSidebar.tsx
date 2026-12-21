@@ -2,7 +2,7 @@ import type { Component } from 'solid-js';
 
 import { omit } from 'solid-js';
 
-import { AccountsMenu, useAccounts } from '@/features/account';
+import { AccountsMenu } from '@/features/account';
 import { Separator } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -29,8 +29,6 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
     'class',
   );
 
-  const accounts = useAccounts();
-
   return (
     <Sidebar
       class={cn('pr-1 pb-4 pl-4 justify-between pt-px', props.class)}
@@ -46,7 +44,6 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
       </div>
       <div class='gap-2 flex flex-col items-center'>
         <AccountSelectButton
-          accounts={accounts.data ?? []}
           accountsMenu={AccountsMenu}
           createOfflineAccountDialog={props.createOfflineAccountDialog}
         />
