@@ -11,7 +11,8 @@ import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { deferred, type Deferred } from './deferred';
 
 // Tests of code on solid-query 6 under its boundaries: real queries, answers the test gives, and
-// what leaks past the code under test. Call the setup functions at the top of a test file.
+// what leaks past the code under test. `deferredCalls` and `setupQueryHarness` register
+// `beforeEach`/`afterEach` hooks: call them at the top of a test file.
 
 export const newQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false } } });

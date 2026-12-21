@@ -46,6 +46,7 @@ vi.mock('../UpdateAndRestartWarningDialog', () => ({
 
 import { RunningInstancesContext } from '@/features/instance';
 
+import { runningInstancesValue } from '../../lib/__tests__/runningInstances';
 import { showUpdateAvailable } from '../showUpdateAvailable';
 
 const calls = deferredCalls(gamesCarryOnUpdate);
@@ -57,12 +58,9 @@ const status = { version: '2.0.0', date: null, body: null };
 
 describe('showUpdateAvailable with the running games', () => {
   it('should_enable_the_update_button_once_the_running_game_is_known_to_carry_on', async () => {
-    const running = {
+    const value = runningInstancesValue({
       instances: { a: { isLoading: false, isRunning: true } },
-    };
-    const value = [running, {}] as unknown as Parameters<
-      typeof RunningInstancesContext
-    >[0]['value'];
+    });
     const [isDue, setIsDue] = createSignal(false);
 
     // Shown from an effect under the app, as the update sync does.

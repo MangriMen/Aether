@@ -10,9 +10,10 @@ import {
 import { waitUntil } from '../../../../test/waitUntil';
 
 const gamesCarryOnUpdate = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
-const instances = vi.hoisted(() => ({
-  read: () => [] as { id: string; name: string }[],
-}));
+const instances = vi.hoisted(() => [
+  { id: 'a', name: 'Alpha' },
+  { id: 'b', name: 'Beta' },
+]);
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
   const original = await importOriginal<typeof Ipc>();
@@ -24,11 +25,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 });
 vi.mock('@/features/instance', async (importActual) => ({
   ...(await importActual<Record<string, unknown>>()),
-  useInstances: () => ({
-    get data() {
-      return instances.read();
-    },
-  }),
+  useInstances: () => ({ data: instances }),
 }));
 
 import { RunningInstancesContext } from '@/features/instance';
@@ -36,20 +33,17 @@ import { RunningInstancesContext } from '@/features/instance';
 import { useGamesCarryOnUpdate } from '../../api/updateQueries';
 import { updateKeys } from '../../api/updateQueryKeys';
 import { useRunningGames } from '../useRunningGames';
+import {
+  type RunningGameState,
+  runningInstancesValue,
+} from './runningInstances';
 
 const calls = deferredCalls(gamesCarryOnUpdate);
 const { answer, fail } = calls;
 const harness = setupQueryHarness();
 const { state } = harness;
 
-instances.read = () => [
-  { id: 'a', name: 'Alpha' },
-  { id: 'b', name: 'Beta' },
-];
-
-type GameState = { isLoading: boolean; isRunning: boolean };
-
-const RUNNING: GameState = { isLoading: false, isRunning: true };
+const RUNNING: RunningGameState = { isLoading: false, isRunning: true };
 
 let games: ReturnType<typeof useRunningGames> | undefined;
 let watched: ReturnType<typeof useGamesCarryOnUpdate> | undefined;
@@ -62,11 +56,9 @@ const [isOpen, setIsOpen] = createRoot(() => createSignal(true));
  */
 const mountGames = (watchedKey: string[] = []) => {
   const [running, setRunning] = createStore<{
-    instances: Record<string, GameState>;
+    instances: Record<string, RunningGameState>;
   }>({ instances: {} });
-  const value = [running, {}] as unknown as Parameters<
-    typeof RunningInstancesContext
-  >[0]['value'];
+  const value = runningInstancesValue(running);
 
   setIsOpen(true);
   flush();
@@ -89,7 +81,7 @@ const mountGames = (watchedKey: string[] = []) => {
   ));
 
   // Writes are made outside the root, as an event would.
-  const run = (id: string, game: GameState) => {
+  const run = (id: string, game: RunningGameState) => {
     setRunning((draft) => {
       draft.instances[id] = game;
     });

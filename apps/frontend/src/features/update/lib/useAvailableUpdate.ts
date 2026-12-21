@@ -7,8 +7,7 @@ import { checkIsUpdateAvailable } from '../model/checkIsUpdateAvailable';
 export const useAvailableUpdate = () => {
   const update = useCheckUpdate();
 
-  // A check under way keeps the last answer without holding other writes. A plain copy, not the
-  // live store: a field of it read in an effect during a check would throw.
+  // `latest` and a copy: see `useSuspendingQuery` on a status always on screen.
   const data = createMemo(() => latest(() => snapshot(update.data)));
 
   const isUpdateAvailable = createMemo(() => checkIsUpdateAvailable(data()));

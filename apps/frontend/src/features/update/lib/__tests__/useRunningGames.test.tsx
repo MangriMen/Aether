@@ -25,16 +25,18 @@ vi.mock('../../api/updateQueries', () => ({
 import { RunningInstancesContext } from '@/features/instance';
 
 import { useRunningGames } from '../useRunningGames';
+import {
+  type RunningGameState,
+  runningInstancesValue,
+} from './runningInstances';
 
-type State = { isLoading: boolean; isRunning: boolean };
+type State = RunningGameState;
 
 type RunningState = { instances: Record<string, State> };
 
 // The provider renders its children only when it is mounted, so it is rendered for real
 const mountGames = (state: RunningState) => {
-  const value = [state, {}] as unknown as Parameters<
-    typeof RunningInstancesContext
-  >[0]['value'];
+  const value = runningInstancesValue(state);
   let games: ReturnType<typeof useRunningGames> | undefined;
 
   const Probe = () => {

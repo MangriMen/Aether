@@ -10,23 +10,22 @@ import { updateKeys } from './updateQueryKeys';
 /** The saved record of a game that has just started may come a moment after it. */
 const GAMES_CARRY_ON_REFETCH_MS = 5000;
 
-// Both queries are a status that is always on screen (the sidebar, the title bar, a toast): they
-// must neither wait for an answer nor throw a failure to a boundary. Only initial data does both
-// in solid-query 6; it is dated 0, so the real answer is asked at once. Read `data` through
-// `latest()`: a refetch would otherwise hold every write read together with it.
-
+/**
+ * A status always on screen (sidebar, title bar, toast), so it takes initial data: no update
+ * known until the check answers. Read it as `useSuspendingQuery` says for such a status.
+ */
 export const useCheckUpdate = () =>
   useSuspendingQuery(() => ({
     queryKey: updateKeys.check(),
     queryFn: updateCommands.checkForUpdates,
-    // No update known until the check answers.
     initialData: null,
     initialDataUpdatedAt: 0,
   }));
 
 /**
  * Whether the games that run would carry on across the restart of an update. Asked only while
- * a game runs. Until the answer they are taken as lost; the install checks again anyway.
+ * a game runs. A status like the check: until the answer the games are taken as lost; the
+ * install checks again anyway.
  */
 export const useGamesCarryOnUpdate = (games: () => readonly string[]) =>
   useSuspendingQuery(() => ({
@@ -34,7 +33,7 @@ export const useGamesCarryOnUpdate = (games: () => readonly string[]) =>
     queryFn: updateCommands.gamesCarryOnUpdate,
     enabled: games().length > 0,
     initialData: false,
-    initialDataUpdatedAt: 0,
+    // Also makes the initial data stale, so it is asked at once.
     staleTime: 0,
     refetchInterval: GAMES_CARRY_ON_REFETCH_MS,
   }));
