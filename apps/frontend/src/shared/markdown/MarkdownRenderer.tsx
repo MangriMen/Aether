@@ -1,8 +1,9 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createEffect, createSignal, Show, omit } from 'solid-js';
+import { createMemo, Errored, Loading, omit } from 'solid-js';
 
+import { logError } from '@/shared/log';
 import { ProgressCircle } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -15,37 +16,34 @@ export type MarkdownRendererProps = ComponentProps<'div'> & {
 export const MarkdownRenderer: Component<MarkdownRendererProps> = (props) => {
   const others = omit(props, 'children', 'class');
 
-  // Keeps the last rendered html while the next text is being parsed
-  const [sanitizedMarkdown, setSanitizedMarkdown] = createSignal<string>();
+  const classes = () =>
+    cn('prose dark:prose-invert max-w-none markdown', props.class);
 
-  createEffect(
-    () => props.children,
-    (text) => {
-      let stale = false;
-
-      void lazyParseMarkdown(text)
-        .then((parsed) => lazySanitizeText(parsed))
-        .then((html) => {
-          if (!stale) {
-            setSanitizedMarkdown(html);
-          }
-        });
-
-      return () => {
-        stale = true;
-      };
-    },
+  // Once rendered, the previous html stays on screen while the next text is parsed
+  const sanitizedMarkdown = createMemo(async () =>
+    lazySanitizeText(await lazyParseMarkdown(props.children)),
   );
 
   return (
-    <Show when={Boolean(sanitizedMarkdown())} fallback={<ProgressCircle />}>
-      <div
-        class={cn('prose dark:prose-invert max-w-none markdown', props.class)}
-        // Mute warning because we are use sanitized text in inner html
-        // eslint-disable-next-line solid/no-innerhtml
-        innerHTML={sanitizedMarkdown()}
-        {...others}
-      />
-    </Show>
+    <Errored
+      fallback={(error) => {
+        logError('Failed to render markdown:', error());
+        return (
+          <div class={cn(classes(), 'whitespace-pre-wrap')} {...others}>
+            {props.children}
+          </div>
+        );
+      }}
+    >
+      <Loading fallback={<ProgressCircle />}>
+        <div
+          class={classes()}
+          // Mute warning because we are use sanitized text in inner html
+          // eslint-disable-next-line solid/no-innerhtml
+          innerHTML={sanitizedMarkdown()}
+          {...others}
+        />
+      </Loading>
+    </Errored>
   );
 };
