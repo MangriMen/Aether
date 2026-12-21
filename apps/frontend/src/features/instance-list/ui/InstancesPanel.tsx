@@ -28,9 +28,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   // The broken ones are shown whichever way the list of the readable ones went, so an
   // instance that cannot be read is not missing just because another one failed to load.
-  const brokenData = () => brokenInstances.data;
-  const instancesData = () => instances.data;
-  const hasBroken = () => (brokenData()?.length ?? 0) > 0;
+
+  const hasBroken = () => (brokenInstances.data?.length ?? 0) > 0;
 
   return (
     <div
@@ -46,7 +45,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             <SkeletonList itemsCount={4} width={132} height={132} radius={6} />
           </Show>
         </Match>
-        <Match when={instances.isError && !instancesData()}>
+        <Match when={instances.isError && !instances.data}>
           <LoadError
             class='m-auto'
             message={t('common.loadFailed')}
@@ -54,18 +53,18 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             onRetry={() => void instances.refetch()}
           />
         </Match>
-        <Match when={instancesData()?.length === 0 && !hasBroken()}>
+        <Match when={instances.data?.length === 0 && !hasBroken()}>
           <p class='text-muted-foreground m-auto text-center whitespace-pre-line'>
             {t('home.noInstances')}
           </p>
         </Match>
-        <Match when={instancesData()}>
-          <For each={instancesData()}>
+        <Match when={instances.data}>
+          <For each={instances.data}>
             {(instance) => <InstanceControlledCard instance={instance} />}
           </For>
         </Match>
       </Switch>
-      <For each={brokenData()}>
+      <For each={brokenInstances.data}>
         {(instance) => <BrokenInstanceCard instance={instance} />}
       </For>
     </div>

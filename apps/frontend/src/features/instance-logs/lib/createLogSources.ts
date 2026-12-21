@@ -14,7 +14,7 @@ export const createLogSources = (instanceId: () => string) => {
   const [{ t }] = useTranslation();
 
   const sources = useGameLogSources(instanceId);
-  const sourcesData = () => sources.data;
+
   const [running] = useRunningInstancesContext();
   const isRunning = () => running.instances[instanceId()]?.isRunning ?? false;
   // The launcher restarted while the game ran: its console log stops where the old launcher
@@ -34,7 +34,7 @@ export const createLogSources = (instanceId: () => string) => {
   const [chosen, setChosen] = createSignal<string>();
 
   const adoptedGameLog = createMemo(() =>
-    sourcesData()?.find(
+    sources.data?.find(
       (source) => source.kind === 'game' && source.name === 'latest.log',
     ),
   );
@@ -55,7 +55,7 @@ export const createLogSources = (instanceId: () => string) => {
   const selected = () => chosen() ?? adoptedDefault() ?? LIVE;
 
   const newestConsole = createMemo(() =>
-    sourcesData()?.find((source) => source.kind === 'console'),
+    sources.data?.find((source) => source.kind === 'console'),
   );
 
   const liveName = () => {
@@ -69,7 +69,7 @@ export const createLogSources = (instanceId: () => string) => {
   const options = createMemo((): Option<string>[] => {
     const live = newestConsole();
 
-    return (sourcesData() ?? []).map((source) => {
+    return (sources.data ?? []).map((source) => {
       if (source === live) {
         return {
           value: LIVE,
@@ -104,7 +104,7 @@ export const createLogSources = (instanceId: () => string) => {
   });
 
   const currentSource = createMemo(() =>
-    sourcesData()?.find((source) => source.id === sourceId()),
+    sources.data?.find((source) => source.id === sourceId()),
   );
 
   return {

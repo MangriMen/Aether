@@ -70,8 +70,7 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
       [systemOption(), interOption].map((option) => option.label.toLowerCase()),
     );
 
-    // The built-in choices stand alone until the list comes. Kobalte counts the options untracked
-    // when the combobox is built, where a pending read would throw; the query data never waits.
+    // The built-in choices stand alone until the list comes.
     return (systemFonts.data ?? [])
       .filter((name) => !taken.has(name.toLowerCase()))
       .map((name) => ({ value: UI_FONTS.Custom, label: name }));

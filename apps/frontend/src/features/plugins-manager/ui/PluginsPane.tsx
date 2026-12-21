@@ -48,13 +48,11 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
     createSignal<PluginSourceType | null>(null);
 
   const providers = usePluginProviders();
-  const providersData = () => providers.data;
-  const pluginsData = () => plugins.data;
 
   // The pick only counts while the backend still offers it; else the first provider is shown.
   const addProvider = createMemo(() =>
     resolvePluginProvider(
-      providersData()?.map((provider) => provider.sourceType) ?? [],
+      providers.data?.map((provider) => provider.sourceType) ?? [],
       pluginAddProvider(),
     ),
   );
@@ -63,7 +61,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
     pluginsPaneState({
       isError: providers.isError,
       isLoading: providers.isLoading,
-      count: providersData()?.length,
+      count: providers.data?.length,
     }),
   );
 
@@ -71,7 +69,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
     pluginsPaneState({
       isError: plugins.isError,
       isLoading: plugins.isLoading,
-      count: pluginsData()?.length,
+      count: plugins.data?.length,
     }),
   );
 
@@ -82,7 +80,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
           when={tab() === 'view'}
           fallback={
             <PluginsPaneAddTitle
-              providers={providersData() ?? []}
+              providers={providers.data ?? []}
               provider={addProvider()}
               onProviderChange={setPluginAddProvider}
               onBackClick={handleBack}
@@ -131,7 +129,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
           fallback={
             <PluginsView
               class='size-full'
-              plugins={pluginsData()}
+              plugins={plugins.data}
               isLoading={plugins.isLoading}
               pluginDetails={PluginDetails}
             />
