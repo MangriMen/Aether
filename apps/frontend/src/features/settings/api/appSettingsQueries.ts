@@ -4,11 +4,11 @@ import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { useQuery } from '@/shared/query';
+import { useSuspendingQuery } from '@/shared/query';
 
 import { appSettingsCache, appSettingsQueries } from './appSettingsCache';
 
-export const useAppSettings = () => useQuery(appSettingsQueries.get);
+export const useAppSettings = () => useSuspendingQuery(appSettingsQueries.get);
 
 export const useEditAppSettings = (options?: {
   /** For changes the user did not make; a failure is for the log, not a toast. */

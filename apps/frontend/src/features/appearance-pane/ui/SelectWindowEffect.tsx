@@ -2,15 +2,13 @@ import { useColorMode } from '@kobalte/core/color-mode';
 import { createMemo } from 'solid-js';
 
 import { isSystemTheme, useThemeContext } from '@/features/appearance';
-import {
-  useAppSettings,
-  useEditAppSettings,
-  type WindowEffect,
-} from '@/features/settings';
+import { useEditAppSettings, type WindowEffect } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
-import { CombinedSelect, type Option } from '@/shared/ui-kit';
+import { CombinedSelect, Skeleton, type Option } from '@/shared/ui-kit';
+
+import { AppSettingsBoundary } from './AppSettingsBoundary';
 
 type GeneralizedWindowEffect = 'off' | 'mica' | 'acrylic';
 
@@ -45,7 +43,7 @@ export const SelectWindowEffect = () => {
   const [theme] = useThemeContext();
   const { colorMode } = useColorMode();
 
-  const appSettings = useAppSettings();
+  const labelProps = useSettingsEntryLabel();
   const updateSettings = useEditAppSettings();
 
   const translatedOptions = createMemo(() =>
@@ -55,15 +53,11 @@ export const SelectWindowEffect = () => {
     })),
   );
 
-  const currentOption = createMemo(() => {
-    const effect = appSettings.data?.windowEffect;
-    const generalizedValue = effect ? WINDOW_EFFECT_MAP[effect] : 'off';
-
-    return (
-      translatedOptions().find((opt) => opt.value === generalizedValue) ??
-      translatedOptions()[0]
-    );
-  });
+  // Called under the boundary only, once the settings are there.
+  const currentOption = (effect: WindowEffect) =>
+    translatedOptions().find(
+      (opt) => opt.value === WINDOW_EFFECT_MAP[effect],
+    ) ?? translatedOptions()[0];
 
   const handleSetWindowEffect = async (
     option: Option<GeneralizedWindowEffect> | null,
@@ -86,13 +80,17 @@ export const SelectWindowEffect = () => {
   };
 
   return (
-    <CombinedSelect
-      optionValue='value'
-      optionTextValue='name'
-      value={currentOption()}
-      options={translatedOptions()}
-      onChange={handleSetWindowEffect}
-      triggerProps={useSettingsEntryLabel()}
-    />
+    <AppSettingsBoundary fallback={<Skeleton class='h-9 w-32 rounded-md' />}>
+      {(settings) => (
+        <CombinedSelect
+          optionValue='value'
+          optionTextValue='name'
+          value={currentOption(settings().windowEffect)}
+          options={translatedOptions()}
+          onChange={handleSetWindowEffect}
+          triggerProps={labelProps}
+        />
+      )}
+    </AppSettingsBoundary>
   );
 };
