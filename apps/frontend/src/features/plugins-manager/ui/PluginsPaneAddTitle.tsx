@@ -69,7 +69,6 @@ export const PluginsPaneAddTitle: Component<PluginsPaneAddTitleProps> = (
           variant='ghost'
           icon={IconMdiArrowLeft}
           onClick={props.onBackClick}
-          {...props}
         />
         <h2>{t('plugins.addTitle')}</h2>
       </div>

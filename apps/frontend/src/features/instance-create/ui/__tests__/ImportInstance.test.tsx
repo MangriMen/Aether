@@ -1,17 +1,25 @@
-import { render } from '@solidjs/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import type * as Ipc from '@/platform/ipc';
 
-const mocks = vi.hoisted(() => ({
-  importers: {} as Record<string, unknown>,
-  refetch: vi.fn(),
-}));
+import {
+  alert,
+  deferredCalls,
+  retryButton,
+  setupQueryTest,
+} from '@/test/queryTest';
+import { waitForText, waitUntil } from '@/test/waitUntil';
 
-vi.mock('@/features/plugins', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useImporters: () => mocks.importers,
-}));
+const listImporters = vi.hoisted(() => vi.fn<() => Promise<unknown[]>>());
+
+vi.mock('@/platform/ipc', async (importOriginal) => {
+  const original = await importOriginal<typeof Ipc>();
+
+  return {
+    ...original,
+    instanceCommands: { ...original.instanceCommands, listImporters },
+  };
+});
 
 vi.mock('@/features/instance-import', () => ({
   ImportInstanceView: () => <div data-testid='view' />,
@@ -19,79 +27,55 @@ vi.mock('@/features/instance-import', () => ({
 
 import { ImportInstance } from '../ImportInstance';
 
-let dispose: (() => void) | undefined;
+const calls = deferredCalls(listImporters);
+const queryTest = setupQueryTest();
 
-const mount = () => {
-  const container = document.createElement('div');
-  document.body.append(container);
-  dispose = render(
-    () => (
-      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        <ImportInstance />
-      </I18nProvider>
-    ),
-    container,
-  );
-  return container;
-};
+const mount = () => queryTest.mount(() => <ImportInstance />).container;
 
-beforeEach(() => {
-  mocks.refetch.mockReset();
-  mocks.importers = {
-    data: [],
-    isError: false,
-    isLoading: false,
-    refetch: mocks.refetch,
-  };
-});
+const loading = (container: HTMLElement) =>
+  container.querySelector('[data-testid="importers-loading"]');
 
-afterEach(() => {
-  dispose?.();
-  dispose = undefined;
-  document.body.innerHTML = '';
-});
+const view = (container: HTMLElement) =>
+  container.querySelector('[data-testid="view"]');
 
 describe('ImportInstance', () => {
-  it('should show a loading state, not the empty message, while loading', () => {
-    mocks.importers = {
-      ...mocks.importers,
-      data: undefined,
-      isLoading: true,
-    };
-
+  it('shows a loading state, then the import view', async () => {
     const container = mount();
 
-    expect(
-      container.querySelector('[data-testid="importers-loading"]'),
-    ).not.toBeNull();
+    expect(loading(container)).not.toBeNull();
     expect(container.textContent).not.toContain('No import configs');
+
+    await calls.answer(0, [{ id: 'a' }]);
+    await waitUntil(() => expect(view(container)).not.toBeNull());
+
+    expect(loading(container)).toBeNull();
+    queryTest.expectNothingLeaked();
   });
 
-  it('should show an error with retry when the list failed to load', () => {
-    mocks.importers = {
-      ...mocks.importers,
-      data: undefined,
-      isError: true,
-    };
-
+  it('shows an error, not the empty message, and the view after a retry', async () => {
     const container = mount();
+
+    await calls.fail(0);
+    await waitUntil(() => expect(alert(container)).not.toBeNull());
 
     expect(container.textContent).not.toContain('No import configs');
 
-    [...container.querySelectorAll('button')]
-      .find((b) => b.textContent.includes('Retry'))
-      ?.click();
+    retryButton(container).click();
+    await calls.answer(1, [{ id: 'a' }]);
+    await waitUntil(() => expect(view(container)).not.toBeNull());
 
-    expect(mocks.refetch).toHaveBeenCalledOnce();
+    expect(alert(container)).toBeNull();
+    expect(queryTest.state.outerFallbackShown).toBe(false);
+    expect(queryTest.state.outerErrorShown).toBe(false);
   });
 
-  it('should show the empty message for an empty list', () => {
-    expect(mount().textContent).toContain('No import configs');
-  });
+  it('shows the empty message for an empty list', async () => {
+    const container = mount();
 
-  it('should show the import view when importers exist', () => {
-    mocks.importers = { ...mocks.importers, data: [{ id: 'a' }] };
+    await calls.answer(0, []);
+    await waitForText(container, 'No import configs');
 
-    expect(mount().querySelector('[data-testid="view"]')).not.toBeNull();
+    expect(view(container)).toBeNull();
+    queryTest.expectNothingLeaked();
   });
 });

@@ -7,9 +7,10 @@ export const pluginSettingsToPluginSettingsValues = (
 ): PluginSettingsSchemaInput | undefined => {
   return {
     allowedHosts: [...(settings?.allowedHosts ?? [])],
-    // The folders that were not read are listed with the others, marked with why.
+    // The folders that were not read are listed with the others, marked with why. Each one a
+    // copy: the settings are the query's live store, and the form must not hold its items.
     allowedPaths: [
-      ...(settings?.allowedPaths ?? []),
+      ...(settings?.allowedPaths ?? []).map((path) => ({ ...path })),
       ...(settings?.ignoredPaths ?? []).map(({ path, reason }) => ({
         ...path,
         ignoredReason: reason,
