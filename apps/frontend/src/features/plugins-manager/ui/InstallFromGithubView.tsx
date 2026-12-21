@@ -121,13 +121,15 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
   const isListFetching = () => releasesQuery.query.fetchStatus === 'fetching';
   const isPreviewFetching = () => previewQuery.query.fetchStatus === 'fetching';
 
-  // Installable only when the preview matches the selected tag and the URL shown.
+  // Installable only when the preview matches the selected tag and the URL shown. A read that
+  // failed keeps the previous answer, which may no longer be what the release holds.
   const readyPreview = createMemo(() => {
     const data = previewQuery.data();
 
     return data &&
       data.tag === selectedTag() &&
       !isPreviewFetching() &&
+      !previewQuery.query.error &&
       !isUrlPending()
       ? data
       : undefined;
