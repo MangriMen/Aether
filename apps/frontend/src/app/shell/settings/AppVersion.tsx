@@ -4,6 +4,8 @@ import type { Component } from 'solid-js';
 import { getVersion } from '@tauri-apps/api/app';
 import { createMemo, Errored, Loading } from 'solid-js';
 
+import { logError } from '@/shared/log';
+
 export type AppVersionProps = ComponentProps<'span'>;
 
 export const AppVersion: Component<AppVersionProps> = (props) => {
@@ -12,7 +14,12 @@ export const AppVersion: Component<AppVersionProps> = (props) => {
   return (
     <span {...props}>
       Aether{' '}
-      <Errored fallback={null}>
+      <Errored
+        fallback={(error) => {
+          logError('Failed to read the app version:', error());
+          return null;
+        }}
+      >
         <Loading>{appVersion()}</Loading>
       </Errored>
     </span>

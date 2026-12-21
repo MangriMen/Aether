@@ -63,31 +63,31 @@ describe('MarkdownRenderer', () => {
         pending.set(text, resolve);
       });
 
+    const started = (text: string) =>
+      vi.waitFor(() => {
+        expect(pending.has(text)).toBe(true);
+      });
+    const finish = (text: string) => pending.get(text)?.(`<p>${text}</p>`);
+
     const { container, setText } = renderMarkdown('first');
 
-    await vi.waitFor(() => {
-      expect(pending.has('first')).toBe(true);
-    });
-    pending.get('first')?.('<p>first</p>');
+    await started('first');
+    finish('first');
     await vi.waitFor(() => {
       expect(markdownHtml(container)).toBe('<p>first</p>');
     });
 
     setText('second');
-    await vi.waitFor(() => {
-      expect(pending.has('second')).toBe(true);
-    });
+    await started('second');
     setText('third');
-    await vi.waitFor(() => {
-      expect(pending.has('third')).toBe(true);
-    });
+    await started('third');
 
-    pending.get('third')?.('<p>third</p>');
+    finish('third');
     await vi.waitFor(() => {
       expect(markdownHtml(container)).toBe('<p>third</p>');
     });
 
-    pending.get('second')?.('<p>second</p>');
+    finish('second');
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(markdownHtml(container)).toBe('<p>third</p>');
@@ -105,5 +105,27 @@ describe('MarkdownRenderer', () => {
       ).toBe('# Raw **text**');
     });
     expect(container.querySelector('h1')).toBeNull();
+  });
+
+  it('should render the next text after a failed parse', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    parser.impl = (text) =>
+      text === 'bad'
+        ? Promise.reject(new Error('boom'))
+        : Promise.resolve(`<p>${text}</p>`);
+
+    const { container, setText } = renderMarkdown('bad');
+
+    await vi.waitFor(() => {
+      expect(
+        container.querySelector('[data-testid="markdown"]')?.textContent,
+      ).toBe('bad');
+    });
+
+    setText('good');
+
+    await vi.waitFor(() => {
+      expect(markdownHtml(container)).toBe('<p>good</p>');
+    });
   });
 });
