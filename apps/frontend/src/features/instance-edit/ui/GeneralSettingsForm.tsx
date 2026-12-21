@@ -3,7 +3,7 @@ import type { Accessor } from 'solid-js';
 
 import { setInput, getInput, Form, Field } from '@formisch/solid/v2';
 import { open } from '@tauri-apps/plugin-dialog';
-import { createSignal, type Component, omit } from 'solid-js';
+import { createSignal, type Component, omit, onFlush } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
@@ -103,12 +103,14 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     }
 
     setInput(form, { path: ['icon'], input: file });
-    props.onChangePartial?.({ icon: file });
+    // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
+    // the new icon show before the save ends.
+    onFlush(() => props.onChangePartial?.({ icon: file }));
   };
 
   const handleRemoveIcon = () => {
     setInput(form, { path: ['icon'], input: null });
-    props.onChangePartial?.({ icon: null });
+    onFlush(() => props.onChangePartial?.({ icon: null }));
   };
 
   return (

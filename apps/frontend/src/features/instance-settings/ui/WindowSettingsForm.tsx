@@ -7,6 +7,7 @@ import {
   type Accessor,
   type Component,
   omit,
+  onFlush,
 } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
@@ -55,8 +56,12 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
   const form = useWindowSettingsForm();
   const revert = useResetWindowSettingsFormValues(form, props.initialValues);
 
+  // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
+  // the field's own write show before the save ends.
   const save = (values: Partial<WindowSettingsSchemaOutput>) =>
-    revertOnFailure(props.onChangePartial?.(values), () => revert(values));
+    onFlush(() =>
+      revertOnFailure(props.onChangePartial?.(values), () => revert(values)),
+    );
 
   const handleResolutionSubmit = (width: number, height: number) => {
     save({

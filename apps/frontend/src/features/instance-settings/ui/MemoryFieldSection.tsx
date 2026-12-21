@@ -1,7 +1,13 @@
 import type { FormStore } from '@formisch/solid/v2';
 
 import { setInput, Field } from '@formisch/solid/v2';
-import { type Accessor, type Component, createMemo, onCleanup } from 'solid-js';
+import {
+  type Accessor,
+  type Component,
+  createMemo,
+  onCleanup,
+  runWithOwner,
+} from 'solid-js';
 
 import { debounce } from '@/shared/utils';
 
@@ -28,8 +34,11 @@ export const MemoryFieldSection: Component<Props> = (props) => {
   const debouncedOnChange = createMemo(() =>
     debounce(props.onChangePartial, MEMORY_SLIDER_HANDLE_DEBOUNCE),
   );
+  // The pending value is saved when the field goes away. The save is meant for event handlers (a
+  // mutation, started from onFlush), which Solid refuses or warns about inside the owner being
+  // disposed, so it is called with no owner.
   onCleanup(() => {
-    debouncedOnChange().callAndClear();
+    runWithOwner(null, () => debouncedOnChange().callAndClear());
   });
 
   return (
