@@ -15,7 +15,10 @@ import { waitUntil } from '@/test/waitUntil';
 
 import type { Java } from '../../model/java';
 
-const list = vi.hoisted(() => vi.fn<() => Promise<Java[]>>());
+const { list, getActiveInstallations } = vi.hoisted(() => ({
+  list: vi.fn<() => Promise<Java[]>>(),
+  getActiveInstallations: vi.fn<() => Promise<number[]>>(),
+}));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
   const original = await importOriginal<typeof Ipc>();
@@ -25,7 +28,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
     javaCommands: {
       ...original.javaCommands,
       list,
-      getActiveInstallations: () => Promise.resolve([]),
+      getActiveInstallations,
     },
   };
 });
@@ -44,8 +47,9 @@ const java = (majorVersion: number, path: string): Java => ({
 
 const calls = deferredCalls(list);
 const { answer, fail } = calls;
+const active = deferredCalls(getActiveInstallations);
 const queryTest = setupQueryTest();
-const { state, unmountAll } = queryTest;
+const { state, unmountAll, expectNothingLeaked } = queryTest;
 
 /** Mounts the table as the settings pane does, under an outer loading boundary. */
 const mount = (client = newQueryClient()) =>
@@ -138,6 +142,25 @@ describe('JavaVersionsTable', () => {
     await answer(1, [java(21, 'D:/jdk-21/javaw.exe')]);
     await showsRows(container, ['', 'D:/jdk-21/javaw.exe', '', '']);
     expect(state.outerFallbackShown).toBe(false);
+  });
+
+  it('shows the rows before the active installations answer, then marks the installing one', async () => {
+    const { container } = mount();
+
+    await answer(0, LIST);
+    await showsRows(container, ROWS);
+
+    const pathInput = (index: number) =>
+      container.querySelectorAll('input')[index]!;
+
+    expect(active.count).toBe(1);
+    expect(pathInput(2).disabled).toBe(false);
+
+    await active.answer(0, [17]);
+    await waitUntil(() => expect(pathInput(2).disabled).toBe(true));
+
+    expect(pathInput(1).disabled).toBe(false);
+    expectNothingLeaked();
   });
 
   it('keeps the rows when a refetch fails', async () => {

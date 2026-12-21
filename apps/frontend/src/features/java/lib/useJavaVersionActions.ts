@@ -29,7 +29,7 @@ export const useJavaVersionActions = (
   const activeInstallations = useActiveJavaInstallations();
 
   const checkIsInstalling = (majorVersion: number) => {
-    return activeInstallations.data?.includes(majorVersion) ?? false;
+    return activeInstallations.data()?.includes(majorVersion) ?? false;
   };
 
   // The mutations tell the user about a failure; the actions below only keep the
