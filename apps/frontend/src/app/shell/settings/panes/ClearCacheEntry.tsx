@@ -26,11 +26,10 @@ export const ClearCacheEntry: Component<ClearCacheEntryProps> = (props) => {
     void queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.SELF });
   });
 
-  // Read without a boundary: the size waits under its own, the button does not. Before the
-  // first answer the data suspends, so it is read only once there is one; `latest` keeps a
-  // refetch on opening from holding the page.
+  // No boundary: the data suspends before the first answer, so it is read only once there is
+  // one; `latest` keeps the refetch on opening from holding the page.
   const isBusy = () =>
-    (busy.isSuccess || busy.isRefetchError) && latest(() => busy.data);
+    (busy.isSuccess || busy.isRefetchError) && latest(() => busy.data) === true;
 
   // Unknown while the answer is on its way. When it could not be had, the core refuses a clear
   // that is not allowed, so a failed question must not block the button for good.

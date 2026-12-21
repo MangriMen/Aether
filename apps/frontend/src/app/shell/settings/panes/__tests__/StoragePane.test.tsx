@@ -1,4 +1,3 @@
-import { flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -10,10 +9,12 @@ import type * as Ipc from '@/platform/ipc';
 import {
   alert,
   deferredCalls,
+  hasSkeleton,
   newQueryClient,
   retryButton,
   setupQueryTest,
 } from '../../../../../test/queryTest';
+import { settle } from '../../../../../test/settle';
 import { waitForText, waitUntil } from '../../../../../test/waitUntil';
 
 const commands = vi.hoisted(() => ({
@@ -71,7 +72,7 @@ describe('StoragePane', () => {
   it('should_show_a_skeleton_then_the_disk_usage_when_it_is_measured', async () => {
     const { container } = mount();
 
-    expect(container.querySelector('[data-animate]')).not.toBeNull();
+    expect(hasSkeleton(container)).toBe(true);
     expect(container.textContent).not.toContain('Used:');
 
     await disk.answer(0, DISK);
@@ -80,7 +81,7 @@ describe('StoragePane', () => {
     await waitForText(container, 'Used:');
     await waitForText(container, 'Takes');
 
-    expect(container.querySelector('[data-animate]')).toBeNull();
+    expect(hasSkeleton(container)).toBe(false);
     expect(alert(container)).toBeNull();
     expectNothingLeaked();
   });
@@ -153,7 +154,7 @@ describe('StoragePane', () => {
     await busy.answer(0, false);
     // query-core notifies on a timer.
     await new Promise((resolve) => setTimeout(resolve));
-    flush();
+    settle();
 
     expect(clearButton(container).disabled).toBe(true);
 

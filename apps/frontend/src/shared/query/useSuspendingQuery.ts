@@ -24,8 +24,10 @@ import { useQuery } from '@tanstack/solid-query';
  * only inside `latest()`, and an object as a `snapshot` of it: a field of the
  * live store read in an effect during a refetch throws. An array is copied item
  * by item (`[...data]`): its `snapshot` misses the items an answer merges into
- * the initial empty array (rc.7). Such a status asked once
- * for good takes `staleTime` as a function, `Infinity` only once `dataUpdatedAt`
- * is not 0: with `Infinity` the initial data is fresh and never asked again.
+ * the initial empty array (rc.7).
+ *
+ * Such a status asked once for good takes `staleTime` as a function, `Infinity`
+ * only once `dataUpdatedAt` is not 0: with `Infinity` the initial data is fresh
+ * and never asked.
  */
 export const useSuspendingQuery = useQuery;

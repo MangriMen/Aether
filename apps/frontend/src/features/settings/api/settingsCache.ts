@@ -5,8 +5,7 @@ import { settingsCommands } from '@/platform/ipc';
 
 import { settingsKeys } from './settingsQueryKeys';
 
-// Fresh for good once answered. The initial data of a status is dated 0, and it must stay stale
-// (`staleTime: Infinity` would keep it fresh too, and the question would never be asked).
+// Fresh for good once answered: see `useSuspendingQuery` on a status asked once.
 const freshOnceAnswered = (query: Pick<Query, 'state'>) =>
   query.state.dataUpdatedAt === 0 ? 0 : Infinity;
 
