@@ -58,25 +58,32 @@ export const INSTANCE_SETTINGS_TABS_TRIGGER: {
 export const INSTANCE_SETTINGS_TABS_CONTENT: {
   component: Component<InstanceSettingsTabProps>;
   value: InstanceSettingsDialogTabs;
+  /** Shows the values inherited from the default settings, so waits for them. */
+  readsDefaults: boolean;
 }[] = [
   {
     component: GeneralTab,
     value: InstanceSettingsDialogTabs.General,
+    readsDefaults: false,
   },
   {
     component: InstallationTab,
     value: InstanceSettingsDialogTabs.Installation,
+    readsDefaults: false,
   },
   {
     component: WindowTab,
     value: InstanceSettingsDialogTabs.Window,
+    readsDefaults: true,
   },
   {
     component: JavaAndMemoryTab,
     value: InstanceSettingsDialogTabs.JavaAndMemory,
+    readsDefaults: true,
   },
   {
     component: HooksTab,
     value: InstanceSettingsDialogTabs.Hooks,
+    readsDefaults: true,
   },
 ];

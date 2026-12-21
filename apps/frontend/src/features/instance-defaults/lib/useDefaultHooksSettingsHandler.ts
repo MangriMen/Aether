@@ -1,23 +1,24 @@
-import { createMemo } from 'solid-js';
+import { createMemo, type Accessor } from 'solid-js';
 
 import type { HooksSettingsSchemaOutput } from '@/features/instance-settings';
 
+import { useEditDefaultInstanceSettings } from '../api/defaultInstanceSettingsQueries';
 import {
-  useDefaultInstanceSettings,
-  useEditDefaultInstanceSettings,
-} from '../api/defaultInstanceSettingsQueries';
-import { isEditDefaultInstanceSettingsEmpty } from '../model/defaultInstanceSettings';
+  isEditDefaultInstanceSettingsEmpty,
+  type DefaultInstanceSettings,
+} from '../model/defaultInstanceSettings';
 import {
   defaultInstanceSettingsToHooksSettingsValues,
   hooksSettingsValuesToEditDefaultInstanceSettings,
 } from '../model/defaultInstanceSettingsConverter';
 
-export const useDefaultHooksSettingsHandler = () => {
-  const settings = useDefaultInstanceSettings();
+export const useDefaultHooksSettingsHandler = (
+  settings: Accessor<DefaultInstanceSettings>,
+) => {
   const editSettings = useEditDefaultInstanceSettings();
 
   const initialValues = createMemo(() =>
-    defaultInstanceSettingsToHooksSettingsValues(settings.data),
+    defaultInstanceSettingsToHooksSettingsValues(settings()),
   );
 
   // The form handles a failed save: it logs it and puts the stored values back.

@@ -889,6 +889,7 @@
       "off": "Off"
     },
     "changeError": "Failed to change settings",
+    "defaultInstanceSettingsLoadFailed": "Could not load the default instance settings.",
     "storage": {
       "disk": "Disk usage",
       "diskTotal": "Used: {{size}}",

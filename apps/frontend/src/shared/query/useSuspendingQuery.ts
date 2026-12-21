@@ -13,6 +13,10 @@ import { useQuery } from '@tanstack/solid-query';
  * (Kobalte) fail on a pending read instead of waiting. `QueryBoundary` from
  * the ui-kit puts the three together.
  *
+ * Call it outside the boundary and pass the data down as props: a second
+ * observer of the same query mounted under the boundary, after a failed first
+ * load and a retry, never settles (rc.7: an endless loop, or the error stays).
+ *
  * A status always on screen, with no boundary of its own, takes `initialData`
  * (dated 0, so it is asked at once): then it neither waits nor throws, and
  * `isPending` stays false (`isFetched` says whether it has answered). Its
