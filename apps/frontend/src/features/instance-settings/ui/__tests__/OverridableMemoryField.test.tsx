@@ -1,33 +1,45 @@
-import { render } from '@solidjs/web';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import type { RamSettingsDto } from '@/platform/bindings/settings';
+import type * as Ipc from '@/platform/ipc';
 
-const mocks = vi.hoisted(() => ({
-  maxRam: {} as Record<string, unknown>,
+import {
+  deferredCalls,
+  newQueryClient,
+  setupQueryTest,
+} from '../../../../test/queryTest';
+
+const commands = vi.hoisted(() => ({
+  getMaxRam: vi.fn<() => Promise<RamSettingsDto>>(),
 }));
 
-vi.mock('@/features/settings', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useMaxRam: () => mocks.maxRam,
-}));
+vi.mock('@/platform/ipc', async (importOriginal) => {
+  const original = await importOriginal<typeof Ipc>();
+
+  return {
+    ...original,
+    settingsCommands: { ...original.settingsCommands, ...commands },
+  };
+});
+
+import { settingsCache, settingsQueries } from '@/features/settings';
 
 import { OverridableMemoryField } from '../OverridableMemoryField';
 
-let dispose: (() => void) | undefined;
+const calls = deferredCalls(commands.getMaxRam);
+const queryTest = setupQueryTest();
+const { state } = queryTest;
 
-const commit = (value: string, onChange: (v: number) => void) => {
-  const container = document.createElement('div');
-  document.body.append(container);
-  dispose = render(
-    () => (
-      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        <OverridableMemoryField value={2048} onChange={onChange} />
-      </I18nProvider>
-    ),
-    container,
+const RAM_8_GB: RamSettingsDto = { totalMemory: String(8192 * 1024 * 1024) };
+const MAX_RAM_KEY = settingsQueries.maxRam().queryKey;
+
+const mount = (onChange: (value: number) => void, client = newQueryClient()) =>
+  queryTest.mount(
+    () => <OverridableMemoryField value={2048} onChange={onChange} />,
+    client,
   );
 
+const commit = (container: HTMLElement, value: string) => {
   const input = container.querySelector<HTMLInputElement>('input[type="text"]');
 
   if (!input) {
@@ -38,6 +50,17 @@ const commit = (value: string, onChange: (v: number) => void) => {
   input.dispatchEvent(new FocusEvent('blur'));
 };
 
+// Commits until the field caps the value: the answer reaches it through query-core's timer.
+const expectCappedAt = (
+  container: HTMLElement,
+  onChange: ReturnType<typeof vi.fn>,
+  cap: number,
+) =>
+  vi.waitFor(() => {
+    commit(container, '16000');
+    expect(onChange).toHaveBeenLastCalledWith(cap);
+  });
+
 beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
@@ -47,35 +70,73 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-});
 
-afterEach(() => {
-  dispose?.();
-  dispose = undefined;
-  document.body.innerHTML = '';
-  vi.unstubAllGlobals();
+  return () => vi.unstubAllGlobals();
 });
 
 describe('OverridableMemoryField', () => {
-  it('should not cap the value at the minimum while RAM is unknown', () => {
-    mocks.maxRam = { data: undefined, isError: true, isLoading: false };
+  it('should_not_cap_the_value_nor_wait_when_the_ram_is_not_known_yet', async () => {
     const onChange = vi.fn();
+    const { container } = mount(onChange);
 
-    commit('4096', onChange);
+    await vi.waitFor(() => expect(calls.count).toBe(1));
+    commit(container, '16000');
 
-    expect(onChange).toHaveBeenCalledWith(4096);
+    expect(onChange).toHaveBeenLastCalledWith(16000);
+    expect(state.outerFallbackShown).toBe(false);
+
+    await calls.answer(0, RAM_8_GB);
+    await expectCappedAt(container, onChange, 8192);
+
+    expect(state.diagnostics).toEqual([]);
   });
 
-  it('should cap the value at the total RAM when it is known', () => {
-    mocks.maxRam = {
-      data: { totalMemory: String(8192 * 1024 * 1024) },
-      isError: false,
-      isLoading: false,
-    };
+  it('should_not_cap_the_value_when_the_ram_cannot_be_read', async () => {
+    const onChange = vi.fn();
+    const { client, container } = mount(onChange);
+
+    await calls.fail(0);
+    await vi.waitFor(() =>
+      expect(client.getQueryState(MAX_RAM_KEY)?.status).toBe('error'),
+    );
+    commit(container, '16000');
+
+    expect(onChange).toHaveBeenLastCalledWith(16000);
+    expect(state.outerErrorShown).toBe(false);
+    expect(state.outerFallbackShown).toBe(false);
+  });
+
+  it('should_ask_for_the_ram_once_when_it_is_prefetched_before_the_field', async () => {
+    const client = newQueryClient();
     const onChange = vi.fn();
 
-    commit('16000', onChange);
+    void settingsCache.prefetch.maxRam(client);
+    const { container } = mount(onChange, client);
 
-    expect(onChange).toHaveBeenCalledWith(8192);
+    expect(state.outerFallbackShown).toBe(false);
+
+    await calls.answer(0, RAM_8_GB);
+    await expectCappedAt(container, onChange, 8192);
+
+    expect(calls.count).toBe(1);
+  });
+
+  it('should_not_ask_for_the_ram_again_once_it_is_known', async () => {
+    const client = newQueryClient();
+    const onChange = vi.fn();
+
+    mount(onChange, client);
+    await calls.answer(0, RAM_8_GB);
+    await vi.waitFor(() =>
+      expect(client.getQueryState(MAX_RAM_KEY)?.dataUpdatedAt).toBeGreaterThan(
+        0,
+      ),
+    );
+    queryTest.unmountAll();
+
+    const { container } = mount(onChange, client);
+    await expectCappedAt(container, onChange, 8192);
+
+    expect(calls.count).toBe(1);
   });
 });

@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 
-import { createMemo, createSignal, type Component } from 'solid-js';
+import { createMemo, createSignal, latest, type Component } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
@@ -70,8 +70,9 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
       [systemOption(), interOption].map((option) => option.label.toLowerCase()),
     );
 
-    // The built-in choices stand alone until the list comes.
-    return (systemFonts.data ?? [])
+    // The built-in choices stand alone until the list comes. `latest` and a copy that reads
+    // every name: see `useSuspendingQuery` on a status always on screen.
+    return latest(() => [...systemFonts.data])
       .filter((name) => !taken.has(name.toLowerCase()))
       .map((name) => ({ value: UI_FONTS.Custom, label: name }));
   });

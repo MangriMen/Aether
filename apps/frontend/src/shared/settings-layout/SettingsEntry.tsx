@@ -77,9 +77,10 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
             </FieldLabel>
           </Show>
           <Show when={props.description}>
-            <p class='text-sm text-muted-foreground whitespace-pre-line'>
+            {/* Not a `p`: a description may hold blocks, as a load error */}
+            <div class='text-sm text-muted-foreground whitespace-pre-line'>
               {props.description}
-            </p>
+            </div>
           </Show>
         </div>
         {props.children}

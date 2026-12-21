@@ -7,7 +7,7 @@ import {
 import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useQuery } from '@/shared/query';
+import { useQuery, useSuspendingQuery } from '@/shared/query';
 import { showToast } from '@/shared/ui-kit';
 
 import { settingsCache, settingsQueries } from './settingsCache';
@@ -15,18 +15,37 @@ import { settingsCache, settingsQueries } from './settingsCache';
 export const useSettings = () => useQuery(settingsQueries.get);
 
 /** How much disk the launcher folders take, by what they hold. */
-export const useStorageUsage = () => useQuery(settingsQueries.storageUsage);
+export const useStorageUsage = () =>
+  useSuspendingQuery(settingsQueries.storageUsage);
 
 /** How much each cache takes. */
-export const useCacheUsage = () => useQuery(settingsQueries.cacheUsage);
+export const useCacheUsage = () =>
+  useSuspendingQuery(settingsQueries.cacheUsage);
 
 /** Whether clearing the caches is refused now: the app is busy with something that uses them. */
-export const useCacheBusy = () => useQuery(settingsQueries.cacheBusy);
+export const useCacheBusy = () => useSuspendingQuery(settingsQueries.cacheBusy);
 
-export const useMaxRam = () => useQuery(settingsQueries.maxRam);
+/**
+ * The amount of RAM, `null` until it is known. A status with no boundary of its own: read it
+ * as `useSuspendingQuery` says for such a status.
+ */
+export const useMaxRam = () =>
+  useSuspendingQuery(() => ({
+    ...settingsQueries.maxRam(),
+    initialData: null,
+    initialDataUpdatedAt: 0,
+  }));
 
-/** The font families installed on the system, by name. */
-export const useSystemFonts = () => useQuery(settingsQueries.systemFonts);
+/**
+ * The font families installed on the system, by name; none until they are listed. Read it as
+ * `useMaxRam`.
+ */
+export const useSystemFonts = () =>
+  useSuspendingQuery(() => ({
+    ...settingsQueries.systemFonts(),
+    initialData: [] as string[],
+    initialDataUpdatedAt: 0,
+  }));
 
 /**
  * Choose (or, with `null`, drop the choice of) the provider serving a platform.
