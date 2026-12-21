@@ -1,9 +1,13 @@
-import type { QueryClient, Updater } from '@tanstack/solid-query';
+import type { Query, QueryClient, Updater } from '@tanstack/solid-query';
 
 import { type SettingsDto } from '@/platform/bindings/settings';
 import { settingsCommands } from '@/platform/ipc';
 
 import { settingsKeys } from './settingsQueryKeys';
+
+// Fresh for good once answered: see `useSuspendingQuery` on a status asked once.
+const freshOnceAnswered = (query: Pick<Query, 'state'>) =>
+  query.state.dataUpdatedAt === 0 ? 0 : Infinity;
 
 export const settingsQueries = {
   get: () => ({
@@ -33,13 +37,13 @@ export const settingsQueries = {
   maxRam: () => ({
     queryKey: settingsKeys.maxRam(),
     queryFn: settingsCommands.getMaxRam,
-    staleTime: Infinity,
+    staleTime: freshOnceAnswered,
   }),
   // The installed fonts change rarely, and the backend lists them once per run.
   systemFonts: () => ({
     queryKey: settingsKeys.systemFonts(),
     queryFn: settingsCommands.listSystemFonts,
-    staleTime: Infinity,
+    staleTime: freshOnceAnswered,
   }),
 } as const;
 
