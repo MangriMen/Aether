@@ -75,7 +75,9 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     setNameErrorKey(undefined);
 
     if (result.name !== props.initialValues()?.name) {
-      props.onChangePartial?.({ name: result.name });
+      // The save is a mutation, which holds writes queued before it in the same tick: onFlush
+      // lets the cleared error show before the save ends.
+      onFlush(() => props.onChangePartial?.({ name: result.name }));
     }
   };
 
