@@ -22,19 +22,13 @@ export const useStorageUsage = () =>
 export const useCacheUsage = () =>
   useSuspendingQuery(settingsQueries.cacheUsage);
 
-/**
- * Whether clearing the caches is refused now: the app is busy with something that uses them.
- * A status with no boundary of its own.
- */
+/** Whether clearing the caches is refused now: the app is busy with something that uses them. */
 export const useCacheBusy = () => useAnsweredQuery(settingsQueries.cacheBusy);
 
-/** The amount of RAM, `undefined` until it is known. A status with no boundary of its own. */
+/** The amount of RAM. */
 export const useMaxRam = () => useAnsweredQuery(settingsQueries.maxRam);
 
-/**
- * The font families installed on the system, by name; `undefined` until they are listed. A
- * status with no boundary of its own.
- */
+/** The font families installed on the system, by name. */
 export const useSystemFonts = () =>
   useAnsweredQuery(settingsQueries.systemFonts);
 

@@ -11,7 +11,8 @@ import { createMemo, latest, type Accessor } from 'solid-js';
 /**
  * A plain copy of query data, read field by field. The data is a live store that an answer or a
  * `setQueryData` changes in place: a `snapshot` misses such a change, and a field of the store
- * read in an effect during a refetch throws.
+ * read in an effect during a refetch throws. JSON-shaped data only (as IPC answers): a `Date`,
+ * a `Map` or a class instance would come out as a plain object.
  */
 const deepPlain = <T>(value: T): T => {
   if (Array.isArray(value)) {

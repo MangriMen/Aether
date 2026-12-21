@@ -7,7 +7,7 @@ import { checkIsUpdateAvailable } from '../model/checkIsUpdateAvailable';
 export const useAvailableUpdate = () => {
   const { query: update, data: answered } = useCheckUpdate();
 
-  const data = createMemo(() => answered() ?? null);
+  const data = () => answered() ?? null;
 
   const isUpdateAvailable = createMemo(() => checkIsUpdateAvailable(data()));
 
