@@ -7,20 +7,13 @@ import IconMdiInformationOutline from '~icons/mdi/information-outline';
 import IconMdiMonitor from '~icons/mdi/monitor';
 import IconMdiTools from '~icons/mdi/tools';
 
-import type { EditInstance, Instance } from '@/features/instance';
-import type { DefaultInstanceSettings } from '@/features/instance-defaults';
+import type { InstanceSettingsTabProps } from './instanceSettingsTabProps';
 
 import { GeneralTab } from '../ui/GeneralTab';
 import { HooksTab } from '../ui/HooksTab';
 import { InstallationTab } from '../ui/InstallationTab';
 import { JavaAndMemoryTab } from '../ui/JavaAndMemoryTab';
 import { WindowTab } from '../ui/WindowTab';
-
-export type InstanceSettingsTabProps = {
-  instance: Instance;
-  editInstance: (args: { id: string; edit: EditInstance }) => Promise<unknown>;
-  defaultSettings?: DefaultInstanceSettings;
-};
 
 export enum InstanceSettingsDialogTabs {
   General = 'general',

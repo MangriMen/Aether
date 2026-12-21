@@ -28,19 +28,16 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import type { InstanceSettingsTabProps } from '../model/instanceSettingsTabs';
+import {
+  INSTANCE_SETTINGS_TAB_PROP_KEYS,
+  type InstanceSettingsTabProps,
+} from '../model/instanceSettingsTabProps';
 
 export type InstallationTabProps = ComponentProps<'div'> &
   InstanceSettingsTabProps;
 
 export const InstallationTab: Component<InstallationTabProps> = (props) => {
-  const others = omit(
-    props,
-    'instance',
-    'editInstance',
-    'defaultSettings',
-    'class',
-  );
+  const others = omit(props, ...INSTANCE_SETTINGS_TAB_PROP_KEYS, 'class');
 
   const [{ t }] = useTranslation();
 

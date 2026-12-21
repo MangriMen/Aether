@@ -2,16 +2,18 @@ import { type Component, omit } from 'solid-js';
 
 import { JavaAndMemorySettingsForm } from '@/features/instance-settings';
 
-import type { InstanceSettingsTabProps } from '../model/instanceSettingsTabs';
-
 import { useJavaAndMemorySettingsHandler } from '../lib/useJavaAndMemorySettingsHandler';
+import {
+  INSTANCE_SETTINGS_TAB_PROP_KEYS,
+  type InstanceSettingsTabProps,
+} from '../model/instanceSettingsTabProps';
 
 export type JavaAndMemoryTabProps = InstanceSettingsTabProps & {
   class?: string;
 };
 
 export const JavaAndMemoryTab: Component<JavaAndMemoryTabProps> = (props) => {
-  const others = omit(props, 'instance', 'editInstance', 'defaultSettings');
+  const others = omit(props, ...INSTANCE_SETTINGS_TAB_PROP_KEYS);
 
   const { initialValues, defaultValues, onChange } =
     useJavaAndMemorySettingsHandler({

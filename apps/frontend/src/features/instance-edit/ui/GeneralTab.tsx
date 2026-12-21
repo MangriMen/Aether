@@ -5,13 +5,16 @@ import { omit } from 'solid-js';
 import { useEditInstanceIcon } from '@/features/instance';
 
 import { useGeneralSettingsHandler } from '../lib/useGeneralSettingsHandler';
-import { type InstanceSettingsTabProps } from '../model/instanceSettingsTabs';
+import {
+  INSTANCE_SETTINGS_TAB_PROP_KEYS,
+  type InstanceSettingsTabProps,
+} from '../model/instanceSettingsTabProps';
 import { GeneralSettingsForm } from './GeneralSettingsForm';
 
 export type GeneralTabProps = InstanceSettingsTabProps & { class?: string };
 
 export const GeneralTab: Component<GeneralTabProps> = (props) => {
-  const others = omit(props, 'instance', 'editInstance', 'defaultSettings');
+  const others = omit(props, ...INSTANCE_SETTINGS_TAB_PROP_KEYS);
 
   const editInstanceIcon = useEditInstanceIcon();
 
