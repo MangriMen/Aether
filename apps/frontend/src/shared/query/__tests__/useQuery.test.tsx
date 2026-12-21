@@ -431,6 +431,48 @@ describe('useQuery of shared/query', () => {
     expect(calls).toBe(1);
   });
 
+  it('should_fetch_again_a_query_removed_while_it_fetches', async () => {
+    const client = newClient();
+    const pending: Deferred<number>[] = [];
+    const container = mount(() => {
+      const query = useQuery(() => ({
+        queryKey: ['removed-in-flight'],
+        queryFn: () => {
+          pending.push(deferred<number>());
+
+          return pending.at(-1)!.promise;
+        },
+      }));
+
+      return <Status query={query} />;
+    }, client);
+    await waitForText(container, 'fetching:true');
+
+    client.removeQueries({ queryKey: ['removed-in-flight'] });
+    await vi.waitFor(() => expect(pending).toHaveLength(2));
+    pending.forEach((answer, index) => answer.resolve(index + 1));
+
+    await waitForText(container, 'data:2 loading:false fetching:false');
+  });
+
+  it('should_show_data_that_cannot_be_copied', async () => {
+    const container = mount(() => {
+      const query = useQuery(() => ({
+        queryKey: ['uncopyable'],
+        queryFn: () => Promise.resolve({ name: 'one', open: () => 'opened' }),
+      }));
+
+      return (
+        <p>
+          shown:{query.data?.name} {query.data?.open()}
+        </p>
+      );
+    });
+
+    await waitForText(container, 'shown:one opened');
+    expect(diagnostics).toEqual([]);
+  });
+
   it('should_not_copy_the_data_again_when_only_the_fetch_state_changes', async () => {
     const client = newClient();
     const container = mount(() => {
@@ -628,5 +670,33 @@ describe('useQueries of shared/query', () => {
 
     await waitForText(container, 'data:2 loading:false fetching:false');
     expect(client.getQueryData(['many-removed'])).toBe(2);
+  });
+
+  it('should_fetch_again_a_query_removed_while_it_fetches', async () => {
+    const client = newClient();
+    const pending: Deferred<number>[] = [];
+    let queries!: readonly QueryResult<number>[];
+
+    const container = mount(() => {
+      queries = useQueries(() => [
+        {
+          queryKey: ['many-removed-in-flight'],
+          queryFn: () => {
+            pending.push(deferred<number>());
+
+            return pending.at(-1)!.promise;
+          },
+        },
+      ]);
+
+      return <Status query={queries[0]!} />;
+    }, client);
+    await waitForText(container, 'fetching:true');
+
+    client.removeQueries({ queryKey: ['many-removed-in-flight'] });
+    await vi.waitFor(() => expect(pending).toHaveLength(2));
+    pending.forEach((answer, index) => answer.resolve(index + 1));
+
+    await waitForText(container, 'data:2 loading:false fetching:false');
   });
 });

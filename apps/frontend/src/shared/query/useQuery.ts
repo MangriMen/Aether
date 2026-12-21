@@ -84,6 +84,22 @@ const isPlain = (value: unknown): value is object => {
   );
 };
 
+/**
+ * A copy of a plain value. One that cannot be copied (a function or a symbol inside) is given as
+ * it is: a throw here would break every read of the result.
+ */
+const copyOf = (value: unknown): unknown => {
+  if (!isPlain(value)) {
+    return value;
+  }
+
+  try {
+    return structuredClone(value);
+  } catch {
+    return value;
+  }
+};
+
 type Detach = <TData, TError>(
   result: QueryObserverResult<TData, TError>,
 ) => QueryResult<TData, TError>;
@@ -111,10 +127,7 @@ const createDetach = (): Detach => {
       let entry = copies.get(field);
 
       if (entry === undefined || entry.source !== source) {
-        entry = {
-          source,
-          copy: isPlain(source) ? structuredClone(source) : source,
-        };
+        entry = { source, copy: copyOf(source) };
         copies.set(field, entry);
       }
 
@@ -130,6 +143,9 @@ const createDetach = (): Detach => {
  * that nothing fetches. With the next news of the observer, its options are handed over again,
  * which builds the entry anew and fetches it, as the next render of React does. Until then the
  * last result stays.
+ *
+ * A query removed while it fetches gives no news: the removal cancels the fetch silently and its
+ * answer is lost. It is handed over again at once, after the removal is done.
  */
 const createRemovalFollower = (
   client: QueryClient,
@@ -137,21 +153,31 @@ const createRemovalFollower = (
   reattach: () => void,
 ) => {
   let removed = false;
+  let disposed = false;
 
-  onCleanup(
-    client.getQueryCache().subscribe((event) => {
-      if (event.type === 'removed' && isObserved(event.query)) {
-        removed = true;
-      }
-    }),
-  );
-
-  return () => {
-    if (removed) {
+  const consume = () => {
+    if (removed && !disposed) {
       removed = false;
       reattach();
     }
   };
+
+  onCleanup(() => {
+    disposed = true;
+  });
+  onCleanup(
+    client.getQueryCache().subscribe((event) => {
+      if (event.type === 'removed' && isObserved(event.query)) {
+        removed = true;
+
+        if (event.query.state.fetchStatus === 'fetching') {
+          queueMicrotask(consume);
+        }
+      }
+    }),
+  );
+
+  return consume;
 };
 
 /**
