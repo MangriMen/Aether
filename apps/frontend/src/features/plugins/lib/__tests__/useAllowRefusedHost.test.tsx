@@ -22,7 +22,8 @@ vi.mock('@/shared/ui-kit', async (importOriginal) => ({
   showToast: vi.fn(),
 }));
 
-import { deferred } from '../../../../test/deferred';
+import { deferred } from '@/test/deferred';
+
 import { useAllowRefusedHost } from '../useAllowRefusedHost';
 
 const refused = (host: string) =>

@@ -1,8 +1,9 @@
 import { createEffect, createRoot, createSignal, flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { deferredCalls, setupQueryTest } from '../../../test/queryTest';
-import { waitUntil } from '../../../test/waitUntil';
+import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
+
 import { useAnsweredQuery } from '../useAnsweredQuery';
 
 type Release = { tag: string; notes: string };

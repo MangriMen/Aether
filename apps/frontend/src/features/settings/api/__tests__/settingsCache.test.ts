@@ -1,7 +1,8 @@
 import { QueryClient } from '@tanstack/solid-query';
 import { describe, expect, it } from 'vitest';
 
-import { deferred } from '../../../../test/deferred';
+import { deferred } from '@/test/deferred';
+
 import { settingsCache } from '../settingsCache';
 import { settingsKeys } from '../settingsQueryKeys';
 

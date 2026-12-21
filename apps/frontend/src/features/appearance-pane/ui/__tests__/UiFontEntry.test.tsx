@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { UI_FONTS } from '@/features/appearance';
 import type * as Ipc from '@/platform/ipc';
 
-import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
+import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 
 const commands = vi.hoisted(() => ({
   listSystemFonts: vi.fn<() => Promise<string[]>>(),

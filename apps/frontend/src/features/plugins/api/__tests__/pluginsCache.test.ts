@@ -15,7 +15,8 @@ vi.mock('@/platform/ipc', () => ({
   importersCommands: {},
 }));
 
-import { deferred } from '../../../../test/deferred';
+import { deferred } from '@/test/deferred';
+
 import { pluginKeys } from '../pluginKeys';
 import { pluginsCache, pluginsQueries } from '../pluginsCache';
 

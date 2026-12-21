@@ -13,8 +13,8 @@ import {
   newQueryClient,
   retryButton,
   setupQueryTest,
-} from '../../../../test/queryTest';
-import { waitForText, waitUntil } from '../../../../test/waitUntil';
+} from '@/test/queryTest';
+import { waitForText, waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
   getAppSettings: vi.fn<() => Promise<AppSettingsDto>>(),

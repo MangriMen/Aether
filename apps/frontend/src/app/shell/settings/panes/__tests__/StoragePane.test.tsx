@@ -13,9 +13,9 @@ import {
   newQueryClient,
   retryButton,
   setupQueryTest,
-} from '../../../../../test/queryTest';
-import { settle } from '../../../../../test/settle';
-import { waitForText, waitUntil } from '../../../../../test/waitUntil';
+} from '@/test/queryTest';
+import { settle } from '@/test/settle';
+import { waitForText, waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
   getStorageUsage: vi.fn<() => Promise<StorageUsageDto>>(),

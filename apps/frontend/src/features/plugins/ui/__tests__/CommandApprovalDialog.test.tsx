@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
+
 import type { PendingCommandApproval } from '../../model/commandApproval';
 
-import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
-import { waitUntil } from '../../../../test/waitUntil';
 import { pluginKeys } from '../../api/pluginKeys';
 
 const commands = vi.hoisted(() => ({

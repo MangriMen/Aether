@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
-import type { UpdateStatus } from '../../model/update';
+import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { waitForText } from '@/test/waitUntil';
 
-import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
-import { waitForText } from '../../../../test/waitUntil';
+import type { UpdateStatus } from '../../model/update';
 
 const checkForUpdates = vi.hoisted(() =>
   vi.fn<() => Promise<UpdateStatus | null>>(),

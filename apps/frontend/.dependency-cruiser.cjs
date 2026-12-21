@@ -84,6 +84,16 @@ module.exports = {
       to: { path: '^src/shared/(?!ui-kit/|utils/)' },
     },
     {
+      name: 'test-helpers-only-in-tests',
+      comment: 'src/test/ (setup and helpers) is imported by tests only.',
+      severity: 'error',
+      from: {
+        path: '^src/',
+        pathNot: ['^src/test/', '/__tests__/', '\\.test\\.tsx?$'],
+      },
+      to: { path: '^src/test/' },
+    },
+    {
       name: 'feature-not-app',
       comment: 'Features do not import app/.',
       severity: 'error',

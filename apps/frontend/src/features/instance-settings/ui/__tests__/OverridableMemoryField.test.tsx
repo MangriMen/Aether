@@ -7,7 +7,7 @@ import {
   deferredCalls,
   newQueryClient,
   setupQueryTest,
-} from '../../../../test/queryTest';
+} from '@/test/queryTest';
 
 const commands = vi.hoisted(() => ({
   getMaxRam: vi.fn<() => Promise<RamSettingsDto>>(),

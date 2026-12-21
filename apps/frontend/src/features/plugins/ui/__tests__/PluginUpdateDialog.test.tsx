@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
+
 import type {
   Plugin,
   PluginUpdateDiff,
   PluginUpdatePreview,
 } from '../../model/plugin';
 
-import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
-import { waitUntil } from '../../../../test/waitUntil';
 import { pluginKeys } from '../../api/pluginKeys';
 
 const commands = vi.hoisted(() => ({
