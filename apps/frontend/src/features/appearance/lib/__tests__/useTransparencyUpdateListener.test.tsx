@@ -39,7 +39,7 @@ import { useTransparencyUpdateListener } from '../useTransparencyUpdateListener'
 
 const calls = deferredCalls(commands.getAppSettings);
 const queryTest = setupQueryTest();
-const { state } = queryTest;
+const { expectNothingLeaked } = queryTest;
 
 const SETTINGS: AppSettingsDto = {
   actionOnInstanceLaunch: 'nothing',
@@ -64,12 +64,6 @@ const settingsState = (client: ReturnType<typeof mount>['client']) =>
 const expectNothingWritten = () => {
   expect(mocks.setIsActualTransparent).not.toHaveBeenCalled();
   expect(mocks.setTransparencyEnabled).not.toHaveBeenCalled();
-};
-
-const expectNothingLeaked = () => {
-  expect(state.diagnostics).toEqual([]);
-  expect(state.outerFallbackShown).toBe(false);
-  expect(state.outerErrorShown).toBe(false);
 };
 
 beforeEach(() => {
@@ -138,7 +132,7 @@ describe('useTransparencyUpdateListener', () => {
     );
     flush();
 
-    // The status change may write again, but only the values already there.
+    // The end of the refetch may write again, but only the values already there.
     for (const call of [
       ...mocks.setIsActualTransparent.mock.calls,
       ...mocks.setTransparencyEnabled.mock.calls,

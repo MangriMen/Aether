@@ -4,7 +4,7 @@ import { useColorMode } from '@kobalte/core/color-mode';
 import { createEffect } from 'solid-js';
 
 import {
-  useAppSettings,
+  useAnsweredAppSettings,
   useEditAppSettings,
   type WindowEffect,
 } from '@/features/settings';
@@ -18,15 +18,8 @@ export const useMicaUpdateListener = () => {
 
   const [theme] = useThemeContext();
 
-  const appSettings = useAppSettings();
+  const appSettings = useAnsweredAppSettings();
   const updateAppSettings = useEditAppSettings({ silent: true });
-
-  // Above every boundary: the data is read only once there is an answer, or reading it would
-  // suspend or throw the whole app. A refetch error keeps the answer.
-  const loadedWindowEffect = () =>
-    appSettings.isSuccess || appSettings.isRefetchError
-      ? appSettings.data!.windowEffect
-      : undefined;
 
   const updateMicaDebounced = debounce(
     (
@@ -59,7 +52,7 @@ export const useMicaUpdateListener = () => {
   // The effect follows the setting too: settings that answer after the start are still matched
   // to the theme, not only on its next change. The write it makes comes back equal and stops.
   createEffect(
-    () => [theme.rawTheme, colorMode(), loadedWindowEffect()] as const,
+    () => [theme.rawTheme, colorMode(), appSettings()?.windowEffect] as const,
     ([rawTheme, colorMode, windowEffect]) => {
       updateMicaDebounced(rawTheme, colorMode, windowEffect);
     },

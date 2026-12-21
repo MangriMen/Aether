@@ -40,7 +40,7 @@ const disk = deferredCalls(commands.getStorageUsage);
 const cache = deferredCalls(commands.getCacheUsage);
 const busy = deferredCalls(commands.isCacheBusy);
 const queryTest = setupQueryTest();
-const { state } = queryTest;
+const { state, expectNothingLeaked } = queryTest;
 
 const DISK: StorageUsageDto = {
   entries: [
@@ -61,12 +61,6 @@ const clearButton = (container: HTMLElement) =>
   [...container.querySelectorAll('button')].find(
     (button) => button.textContent === 'Clear cache',
   )!;
-
-const expectNothingLeaked = () => {
-  expect(state.diagnostics).toEqual([]);
-  expect(state.outerFallbackShown).toBe(false);
-  expect(state.outerErrorShown).toBe(false);
-};
 
 describe('StoragePane', () => {
   it('should_show_a_skeleton_then_the_disk_usage_when_it_is_measured', async () => {

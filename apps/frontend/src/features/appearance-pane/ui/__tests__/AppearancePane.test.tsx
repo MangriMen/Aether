@@ -48,7 +48,7 @@ import { AppearancePane } from '../AppearancePane';
 
 const settingsCalls = deferredCalls(commands.getAppSettings);
 const queryTest = setupQueryTest();
-const { state } = queryTest;
+const { expectNothingLeaked } = queryTest;
 
 const SETTINGS: AppSettingsDto = {
   actionOnInstanceLaunch: 'hide',
@@ -104,12 +104,6 @@ const transparencySwitch = (container: HTMLElement) =>
 
 const alerts = (container: HTMLElement) =>
   container.querySelectorAll('[role="alert"]');
-
-const expectNothingLeaked = () => {
-  expect(state.diagnostics).toEqual([]);
-  expect(state.outerFallbackShown).toBe(false);
-  expect(state.outerErrorShown).toBe(false);
-};
 
 describe('AppearancePane', () => {
   it('should_show_the_theme_at_once_and_the_app_settings_once_they_answer', async () => {

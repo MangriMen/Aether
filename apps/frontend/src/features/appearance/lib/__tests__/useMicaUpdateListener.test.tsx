@@ -36,7 +36,7 @@ import { useMicaUpdateListener } from '../useMicaUpdateListener';
 
 const calls = deferredCalls(commands.getAppSettings);
 const queryTest = setupQueryTest();
-const { state } = queryTest;
+const { expectNothingLeaked } = queryTest;
 
 const settings = (windowEffect: AppSettingsDto['windowEffect']) => ({
   actionOnInstanceLaunch: 'nothing' as const,
@@ -63,12 +63,6 @@ const passDebounce = async () => {
 };
 
 const edits = () => commands.editAppSettings.mock.calls.map((call) => call[0]);
-
-const expectNothingLeaked = () => {
-  expect(state.diagnostics).toEqual([]);
-  expect(state.outerFallbackShown).toBe(false);
-  expect(state.outerErrorShown).toBe(false);
-};
 
 beforeEach(() => {
   vi.useFakeTimers();

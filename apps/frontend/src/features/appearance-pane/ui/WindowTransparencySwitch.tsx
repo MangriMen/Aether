@@ -1,8 +1,6 @@
-import { createSignal, type Accessor } from 'solid-js';
+import { createSignal } from 'solid-js';
 
-import type { KobalteDomProps } from '@/shared/ui-kit';
-
-import { useEditAppSettings, type AppSettings } from '@/features/settings';
+import { useEditAppSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
@@ -17,9 +15,7 @@ import {
 import { useRecreateWindow } from '../api/useRecreateWindow';
 import { AppSettingsBoundary } from './AppSettingsBoundary';
 
-export const WindowTransparencySwitch = (
-  props: Omit<KobalteDomProps<'div'>, 'onChange'>,
-) => {
+export const WindowTransparencySwitch = () => {
   const [isOpen, setIsOpen] = createSignal(false);
 
   const [{ t }] = useTranslation();
@@ -30,12 +26,9 @@ export const WindowTransparencySwitch = (
   const recreateWindow = useRecreateWindow();
 
   const handleSetTransparency = async (
-    settings: Accessor<AppSettings>,
     enabled: boolean,
+    isActualTransparent: boolean,
   ) => {
-    // Read on the click: a refetch meanwhile still gives the current answer.
-    const isActualTransparent = settings().isActualTransparent;
-
     try {
       await updateSettings.mutate({
         transparent: enabled,
@@ -69,8 +62,10 @@ export const WindowTransparencySwitch = (
         {(settings) => (
           <Switch
             checked={settings().transparent}
-            onChange={(enabled) => handleSetTransparency(settings, enabled)}
-            {...props}
+            // Read on the click: a refetch meanwhile still gives the current answer.
+            onChange={(enabled) =>
+              handleSetTransparency(enabled, settings().isActualTransparent)
+            }
           >
             <SwitchControl {...labelProps}>
               <SwitchThumb />
