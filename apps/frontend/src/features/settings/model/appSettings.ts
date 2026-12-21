@@ -5,7 +5,6 @@ import type {
   WindowEffectDto,
 } from '@/platform/bindings/settings';
 
-/** @public Dto alias, kept while unused (ARCHITECTURE.md, Checks). */
 export type AppSettings = AppSettingsDto;
 
 /** @public Dto alias, kept while unused (ARCHITECTURE.md, Checks). */

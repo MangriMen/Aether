@@ -4,7 +4,7 @@ import { useColorMode } from '@kobalte/core/color-mode';
 import { createEffect } from 'solid-js';
 
 import {
-  useAppSettings,
+  useAnsweredAppSettings,
   useEditAppSettings,
   type WindowEffect,
 } from '@/features/settings';
@@ -18,13 +18,15 @@ export const useMicaUpdateListener = () => {
 
   const [theme] = useThemeContext();
 
-  const appSettings = useAppSettings();
+  const appSettings = useAnsweredAppSettings();
   const updateAppSettings = useEditAppSettings({ silent: true });
 
   const updateMicaDebounced = debounce(
-    (rawTheme: string, colorMode: ColorMode) => {
-      const window_effect = appSettings.data?.windowEffect;
-
+    (
+      rawTheme: string,
+      colorMode: ColorMode,
+      window_effect: WindowEffect | undefined,
+    ) => {
       if (
         window_effect !== 'mica' &&
         window_effect !== 'mica_dark' &&
@@ -47,10 +49,12 @@ export const useMicaUpdateListener = () => {
     50,
   );
 
+  // The effect follows the setting too: settings that answer after the start are still matched
+  // to the theme, not only on its next change. The write it makes comes back equal and stops.
   createEffect(
-    () => [theme.rawTheme, colorMode()] as const,
-    ([rawTheme, colorMode]) => {
-      updateMicaDebounced(rawTheme, colorMode);
+    () => [theme.rawTheme, colorMode(), appSettings()?.windowEffect] as const,
+    ([rawTheme, colorMode, windowEffect]) => {
+      updateMicaDebounced(rawTheme, colorMode, windowEffect);
     },
   );
 };

@@ -1,35 +1,34 @@
 import { createSignal } from 'solid-js';
 
-import type { KobalteDomProps } from '@/shared/ui-kit';
-
-import { useAppSettings, useEditAppSettings } from '@/features/settings';
+import { useEditAppSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
 import {
   CombinedDialog,
+  Skeleton,
   Switch,
   SwitchControl,
   SwitchThumb,
 } from '@/shared/ui-kit';
 
 import { useRecreateWindow } from '../api/useRecreateWindow';
+import { AppSettingsBoundary } from './AppSettingsBoundary';
 
-export const WindowTransparencySwitch = (
-  props: Omit<KobalteDomProps<'div'>, 'onChange'>,
-) => {
+export const WindowTransparencySwitch = () => {
   const [isOpen, setIsOpen] = createSignal(false);
 
   const [{ t }] = useTranslation();
+  const labelProps = useSettingsEntryLabel();
 
-  const appSettings = useAppSettings();
   const updateSettings = useEditAppSettings();
 
   const recreateWindow = useRecreateWindow();
 
-  const handleSetTransparency = async (enabled: boolean) => {
-    const isActualTransparent = appSettings.data?.isActualTransparent;
-
+  const handleSetTransparency = async (
+    enabled: boolean,
+    isActualTransparent: boolean,
+  ) => {
     try {
       await updateSettings.mutate({
         transparent: enabled,
@@ -40,7 +39,7 @@ export const WindowTransparencySwitch = (
       return;
     }
 
-    if (isActualTransparent !== undefined && isActualTransparent !== enabled) {
+    if (isActualTransparent !== enabled) {
       setIsOpen(true);
     }
   };
@@ -57,15 +56,23 @@ export const WindowTransparencySwitch = (
 
   return (
     <>
-      <Switch
-        checked={appSettings.data?.transparent ?? false}
-        onChange={handleSetTransparency}
-        {...props}
+      <AppSettingsBoundary
+        fallback={<Skeleton class='h-6 w-11 rounded-full' />}
       >
-        <SwitchControl {...useSettingsEntryLabel()}>
-          <SwitchThumb />
-        </SwitchControl>
-      </Switch>
+        {(settings) => (
+          <Switch
+            checked={settings().transparent}
+            // Read on the click: a refetch meanwhile still gives the current answer.
+            onChange={(enabled) =>
+              handleSetTransparency(enabled, settings().isActualTransparent)
+            }
+          >
+            <SwitchControl {...labelProps}>
+              <SwitchThumb />
+            </SwitchControl>
+          </Switch>
+        )}
+      </AppSettingsBoundary>
       <CombinedDialog
         open={isOpen()}
         onOpenChange={setIsOpen}

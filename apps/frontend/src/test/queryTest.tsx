@@ -129,7 +129,14 @@ export const setupQueryTest = () => {
     return { client, container };
   };
 
-  return { state, mount, unmountAll };
+  /** Nothing reached the outer boundaries or the console. */
+  const expectNothingLeaked = () => {
+    expect(state.diagnostics).toEqual([]);
+    expect(state.outerFallbackShown).toBe(false);
+    expect(state.outerErrorShown).toBe(false);
+  };
+
+  return { state, mount, unmountAll, expectNothingLeaked };
 };
 
 export const hasSkeleton = (container: HTMLElement) =>

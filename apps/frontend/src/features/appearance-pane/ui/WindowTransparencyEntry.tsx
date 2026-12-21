@@ -44,10 +44,16 @@ export const WindowTransparencyEntry: Component<
       }
       {...props}
     >
-      <WindowTransparencySwitch
+      {/* Around the switch and what stands for it while the settings load (the retry of a
+          failed load too): a click there does not toggle the entry. */}
+      <div
+        role='presentation'
+        class='flex'
         onClick={(e) => e.stopPropagation()}
         onKeyPress={(e) => e.stopPropagation()}
-      />
+      >
+        <WindowTransparencySwitch />
+      </div>
     </CollapsibleSettingsEntry>
   );
 };
