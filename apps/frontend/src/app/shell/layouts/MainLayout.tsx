@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { useLocation, useNavigate } from '@solidjs/router';
-import { Errored, omit } from 'solid-js';
+import { Errored, Loading, omit } from 'solid-js';
 
 import { CreateOfflineAccountDialog } from '@/features/account';
 import { CreateInstanceDialog } from '@/features/instance-create';
@@ -11,6 +11,7 @@ import { logError } from '@/shared/log';
 import { APP_ROUTES } from '../appRoutes';
 import { AppSidebar } from '../sidebar/AppSidebar';
 import { AppErrorBoundary } from './AppErrorBoundary';
+import { DelayedPageFallback } from './DelayedPageFallback';
 
 export type MainLayoutProps = ComponentProps<'div'>;
 
@@ -34,10 +35,13 @@ export const MainLayout: Component<MainLayoutProps> = (props) => {
 
   return (
     <div id='main-layout' class='flex h-full' {...others}>
-      <AppSidebar
-        createInstanceDialog={CreateInstanceDialog}
-        createOfflineAccountDialog={CreateOfflineAccountDialog}
-      />
+      {/* Its own boundary: the sidebar waiting on data does not hold the page, and the reverse. */}
+      <Loading>
+        <AppSidebar
+          createInstanceDialog={CreateInstanceDialog}
+          createOfflineAccountDialog={CreateOfflineAccountDialog}
+        />
+      </Loading>
       <div class='size-full overflow-hidden'>
         {/* A render error in a page keeps the sidebar; leaving the route clears it. */}
         <Errored
@@ -47,7 +51,10 @@ export const MainLayout: Component<MainLayoutProps> = (props) => {
             return <AppErrorBoundary reset={handleReset} />;
           }}
         >
-          {props.children}
+          {/* Re-armed per route: a page still loading shows the fallback, not the old page. */}
+          <Loading on={location.pathname} fallback={<DelayedPageFallback />}>
+            {props.children}
+          </Loading>
         </Errored>
       </div>
     </div>
