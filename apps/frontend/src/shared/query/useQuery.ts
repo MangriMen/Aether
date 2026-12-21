@@ -3,6 +3,7 @@ import {
   QueryObserver,
   useQueryClient,
   type DefaultError,
+  type Query,
   type QueryClient,
   type QueryKey,
   type QueryObserverOptions,
@@ -67,20 +68,91 @@ const withOptimisticDefaults = <
   return defaulted;
 };
 
-/**
- * The result for the store, with its own copy of the data. The store reconciles by writing into
- * the objects it holds, and query-core hands out the same data objects again (its cache, other
- * keys, kept previous data), so given those the store would change them and then show another
- * key's values for this one. Items keep their identity through the reconcile key, not through
- * the objects of query-core.
- */
-const detach = <TData, TError>(
+/** The fields of a result whose objects query-core hands out again. */
+const SHARED_FIELDS = ['data', 'error', 'failureReason'] as const;
+
+/** Plain objects and arrays: the values the store wraps and writes into. */
+const isPlain = (value: unknown): value is object => {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  const prototype: unknown = Object.getPrototypeOf(value);
+
+  return (
+    Array.isArray(value) || prototype === Object.prototype || prototype === null
+  );
+};
+
+type Detach = <TData, TError>(
   result: QueryObserverResult<TData, TError>,
-): QueryResult<TData, TError> =>
-  ({ ...result, data: structuredClone(result.data) }) as QueryResult<
-    TData,
-    TError
-  >;
+) => QueryResult<TData, TError>;
+
+/**
+ * Gives the results of one query to the store with its own copies of the data and the errors.
+ * The store reconciles by writing into the objects it holds, and query-core hands out the same
+ * objects again (its cache, other keys, kept previous data), so given those the store would
+ * change them and then show another key's values for this one. Items keep their identity through
+ * the reconcile key, not through the objects of query-core.
+ *
+ * A copy is made only when query-core hands out another object, so a change of the fetch state
+ * alone does not copy the data again.
+ */
+const createDetach = (): Detach => {
+  const copies = new Map<string, { source: unknown; copy: unknown }>();
+
+  return <TData, TError>(
+    result: QueryObserverResult<TData, TError>,
+  ): QueryResult<TData, TError> => {
+    const detached: Record<string, unknown> = { ...result };
+
+    for (const field of SHARED_FIELDS) {
+      const source = result[field];
+      let entry = copies.get(field);
+
+      if (entry === undefined || entry.source !== source) {
+        entry = {
+          source,
+          copy: isPlain(source) ? structuredClone(source) : source,
+        };
+        copies.set(field, entry);
+      }
+
+      detached[field] = entry.copy;
+    }
+
+    return detached as unknown as QueryResult<TData, TError>;
+  };
+};
+
+/**
+ * A removed query stays with its observer, and reading the result would build an empty entry
+ * that nothing fetches. With the next news of the observer, its options are handed over again,
+ * which builds the entry anew and fetches it, as the next render of React does. Until then the
+ * last result stays.
+ */
+const createRemovalFollower = (
+  client: QueryClient,
+  isObserved: (query: Query) => boolean,
+  reattach: () => void,
+) => {
+  let removed = false;
+
+  onCleanup(
+    client.getQueryCache().subscribe((event) => {
+      if (event.type === 'removed' && isObserved(event.query)) {
+        removed = true;
+      }
+    }),
+  );
+
+  return () => {
+    if (removed) {
+      removed = false;
+      reattach();
+    }
+  };
+};
 
 /**
  * Follows an observer of query-core: a version signal bumped by its listener, and a projection
@@ -89,12 +161,19 @@ const detach = <TData, TError>(
  */
 const createObserverStore = <T extends object>(
   subscribe: (listener: () => void) => () => void,
-  // A fresh object on each call, made by `detach`.
+  // Made by `createDetach`.
   read: () => T,
   key: ReconcileKey,
+  // Called with each news of the observer, before the result is read.
+  beforeRead: () => void,
 ): T => {
   const [version, setVersion] = createSignal(0, { ownedWrite: true });
-  onCleanup(subscribe(() => setVersion((value) => value + 1)));
+  onCleanup(
+    subscribe(() => {
+      beforeRead();
+      setVersion((value) => value + 1);
+    }),
+  );
 
   return createProjection<T>(
     () => {
@@ -130,24 +209,17 @@ export const useQuery = <
 
   createRenderEffect(defaulted, (next) => observer.setOptions(next));
 
-  // A removed query stays with its observer, and reading the result would build an empty entry
-  // that nothing fetches. Handing the options over again, as each render of React does, builds
-  // the entry anew and fetches it.
-  onCleanup(
-    client.getQueryCache().subscribe((event) => {
-      if (
-        event.type === 'removed' &&
-        event.query === observer.getCurrentQuery()
-      ) {
-        observer.setOptions(untrack(defaulted));
-      }
-    }),
-  );
+  const detach = createDetach();
 
   return createObserverStore(
     (listener) => observer.subscribe(listener),
     () => detach(observer.getOptimisticResult(defaulted())),
     untrack(() => options().reconcile) ?? 'id',
+    createRemovalFollower(
+      client,
+      (query) => observer.getCurrentQuery() === (query as unknown),
+      () => observer.setOptions(untrack(defaulted)),
+    ),
   );
 };
 
@@ -178,14 +250,27 @@ export const useQueries = <
 
   createRenderEffect(defaulted, (next) => observer.setQueries(next));
 
+  // One per place in the list, as the items are matched.
+  const detaches: Detach[] = [];
+
   return createObserverStore(
     (listener) => observer.subscribe(listener),
-    () =>
-      observer
-        .getOptimisticResult(defaulted(), undefined)[0]
-        .map((result) =>
-          detach(result as unknown as QueryResult<TData, TError>),
-        ),
+    () => {
+      const results = observer.getOptimisticResult(defaulted(), undefined)[0];
+      detaches.length = results.length;
+
+      return results.map((result, index) => {
+        const detach = detaches[index] ?? createDetach();
+        detaches[index] = detach;
+
+        return detach(result as unknown as QueryResult<TData, TError>);
+      });
+    },
     'id',
+    createRemovalFollower(
+      client,
+      (query) => observer.getQueries().includes(query),
+      () => observer.setQueries(untrack(defaulted)),
+    ),
   );
 };

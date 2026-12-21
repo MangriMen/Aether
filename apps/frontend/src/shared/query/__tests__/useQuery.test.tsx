@@ -407,6 +407,99 @@ describe('useQuery of shared/query', () => {
     expect(client.getQueryData(['removed'])).toBe(2);
   });
 
+  it('should_keep_a_removed_query_shown_until_its_observer_has_news', async () => {
+    const client = newClient();
+    let calls = 0;
+    const container = mount(() => {
+      const query = useQuery(() => ({
+        queryKey: ['removed-quiet'],
+        queryFn: () => Promise.resolve(++calls),
+        staleTime: Infinity,
+      }));
+
+      return <Status query={query} />;
+    }, client);
+    await waitForText(container, 'data:1');
+
+    client.removeQueries({ queryKey: ['removed-quiet'] });
+    await Promise.resolve();
+    flush();
+
+    expect(container.textContent).toContain(
+      'data:1 loading:false fetching:false',
+    );
+    expect(calls).toBe(1);
+  });
+
+  it('should_not_copy_the_data_again_when_only_the_fetch_state_changes', async () => {
+    const client = newClient();
+    const container = mount(() => {
+      const query = useQuery(() => ({
+        queryKey: ['same'],
+        queryFn: () => Promise.resolve([{ id: 1, name: 'one' }]),
+      }));
+
+      return <p>shown:{query.data?.[0]?.name}</p>;
+    }, client);
+    await waitForText(container, 'shown:one');
+    const clone = vi.spyOn(globalThis, 'structuredClone');
+
+    await client.refetchQueries({ queryKey: ['same'] });
+    flush();
+
+    expect(clone).not.toHaveBeenCalled();
+  });
+
+  it('should_show_the_error_of_the_key_when_the_key_comes_back', async () => {
+    // Launcher errors come from the backend as plain objects.
+    const errorOf = (key: number) => ({
+      payload: { detail: `missing-${key}` },
+    });
+    const client = newClient();
+    client.setQueryData(['failed', 2], 2);
+    await client
+      .fetchQuery({
+        queryKey: ['failed', 2],
+        queryFn: () => Promise.reject(errorOf(2)),
+      })
+      .catch(() => undefined);
+    const answerWith = {
+      data: (key: number) => Promise.resolve(key),
+      error: (key: number) => Promise.reject(errorOf(key)),
+      never: () => new Promise<number>(() => undefined),
+    };
+    let answer: keyof typeof answerWith = 'data';
+    const [key, setKey] = createSignal(1);
+    let query!: QueryResult<number>;
+
+    const container = mount(() => {
+      query = useQuery(() => ({
+        queryKey: ['failed', key()] as const,
+        queryFn: ({ queryKey }) => answerWith[answer](queryKey[1]),
+      }));
+      const error = () =>
+        (query.error as ReturnType<typeof errorOf> | null)?.payload.detail;
+
+      return (
+        <p>
+          data:{query.data} error:{error()}
+        </p>
+      );
+    }, client);
+    await waitForText(container, 'data:1');
+    answer = 'error';
+    await query.refetch();
+    await waitForText(container, 'error:missing-1');
+    answer = 'never';
+
+    setKey(2);
+    await waitForText(container, 'error:missing-2');
+    setKey(1);
+
+    await waitForText(container, 'error:missing-1');
+    expect(client.getQueryState(['failed', 2])?.error).toEqual(errorOf(2));
+  });
+
   describe.each([
     ['items with ids', (name: string) => [{ id: 1, name }]],
     ['items without ids', (name: string) => [{ name }]],
@@ -511,5 +604,29 @@ describe('useQueries of shared/query', () => {
 
     expect(queries[0]).toBe(first);
     expect(diagnostics).toEqual([]);
+  });
+
+  it('should_fetch_a_removed_query_again_while_it_is_shown', async () => {
+    const client = newClient();
+    let calls = 0;
+    let queries!: readonly QueryResult<number>[];
+
+    const container = mount(() => {
+      queries = useQueries(() => [
+        {
+          queryKey: ['many-removed'],
+          queryFn: () => Promise.resolve(++calls),
+          staleTime: 50,
+        },
+      ]);
+
+      return <Status query={queries[0]!} />;
+    }, client);
+    await waitForText(container, 'data:1');
+
+    client.removeQueries({ queryKey: ['many-removed'] });
+
+    await waitForText(container, 'data:2 loading:false fetching:false');
+    expect(client.getQueryData(['many-removed'])).toBe(2);
   });
 });
