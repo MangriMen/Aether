@@ -76,10 +76,9 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
 
   createEffect(
     () => props.value ?? '',
+    // An equal value leaves the signal as it is.
     (remoteValue) => {
-      if (remoteValue !== value()) {
-        setValue(remoteValue);
-      }
+      setValue(remoteValue);
     },
   );
 

@@ -15,7 +15,7 @@ export interface ContentVersionBadgeListProps {
 export const ContentVersionBadgeList = (
   props: ComponentProps<'div'> & ContentVersionBadgeListProps,
 ) => {
-  const others = omit(props, 'badgeProps', 'class');
+  const others = omit(props, 'items', 'badgeProps', 'class');
 
   return (
     <div class={cn('gap-1 flex flex-wrap', props.class)} {...others}>

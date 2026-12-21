@@ -50,7 +50,6 @@ export const CollapsibleSettingsEntry: Component<
       })}
       open={isOpened()}
       onOpenChange={setIsOpened}
-      {...others}
     >
       <CollapsibleTrigger
         class='p-4'

@@ -13,6 +13,7 @@ import {
 } from '@/features/appearance';
 import { useSystemFonts } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
+import { loadedData } from '@/shared/query';
 import { SettingsEntry, useSettingsEntryLabel } from '@/shared/settings-layout';
 import {
   Combobox,
@@ -70,7 +71,9 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
       [systemOption(), interOption].map((option) => option.label.toLowerCase()),
     );
 
-    return (systemFonts.data ?? [])
+    // Not read while loading: Kobalte counts the options untracked when the combobox is built,
+    // and a pending read there throws. The built-in choices stand alone until the list comes.
+    return (loadedData(systemFonts) ?? [])
       .filter((name) => !taken.has(name.toLowerCase()))
       .map((name) => ({ value: UI_FONTS.Custom, label: name }));
   });

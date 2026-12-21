@@ -1,6 +1,6 @@
 import type { Accessor } from 'solid-js';
 
-import { createEffect, createMemo } from 'solid-js';
+import { createEffect, createMemo, untrack } from 'solid-js';
 
 import type { ContentFilters, ContentType } from '@/features/content';
 import type { Option } from '@/shared/ui-kit';
@@ -80,7 +80,8 @@ export const useContentBrowserFilters = (
     ({ firstProvider, current }) => {
       // No provider chosen yet, or the chosen one is gone (a stale id in the URL).
       if (firstProvider !== undefined && !current) {
-        setProvider(firstProvider);
+        // An action, not a derivation: what it reads to set the filters is not followed.
+        untrack(() => setProvider(firstProvider));
       }
     },
   );

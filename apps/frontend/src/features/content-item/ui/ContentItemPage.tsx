@@ -1,6 +1,11 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { useMatch, useNavigate, useParams } from '@solidjs/router';
+import {
+  type RouteSectionProps,
+  useMatch,
+  useNavigate,
+  useParams,
+} from '@solidjs/router';
 import { Dynamic } from '@solidjs/web';
 import { For, Show, type Component, omit } from 'solid-js';
 
@@ -29,10 +34,11 @@ import {
 } from '../model/contentItemPageTabs';
 import { ContentItemPageInfo } from './ContentItemPageInfo';
 
-export type ContentItemPageProps = ComponentProps<'div'>;
+export type ContentItemPageProps = ComponentProps<'div'> &
+  Partial<RouteSectionProps>;
 
 export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
-  const others = omit(props, 'class');
+  const others = omit(props, 'class', 'params', 'location', 'data', 'children');
 
   const [{ t }] = useTranslation();
 
