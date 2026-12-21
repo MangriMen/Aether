@@ -45,8 +45,6 @@ const event = (
     cancel: null,
   }) as unknown as ProgressEvent;
 
-const flushed = () => new Promise((r) => setTimeout(r, 50));
-
 describe('useProgressEventsListener', () => {
   beforeEach(() => {
     const [, set] = useProgressStore();
@@ -60,13 +58,11 @@ describe('useProgressEventsListener', () => {
     createRoot(() => useProgressEventsListener());
 
     ipc.deliver?.({ payload: event('m', { type: 'running' }, 's') });
-    await flushed();
-    expect(store.payloads['m']).toBeDefined();
+    await vi.waitFor(() => expect(store.payloads['m']).toBeDefined());
 
     ipc.deliver?.({ payload: event('m', { type: 'cancelled' }, 's') });
-    await flushed();
 
-    expect(store.payloads['m']).toBeUndefined();
+    await vi.waitFor(() => expect(store.payloads['m']).toBeUndefined());
   });
 
   it('should_keep_a_cancelled_bar_that_is_no_mirror_when_it_is_called_off', async () => {
@@ -74,9 +70,10 @@ describe('useProgressEventsListener', () => {
     createRoot(() => useProgressEventsListener());
 
     ipc.deliver?.({ payload: event('b', { type: 'cancelled' }, null) });
-    await flushed();
 
-    expect(store.payloads['b']?.status.type).toBe('cancelled');
+    await vi.waitFor(() =>
+      expect(store.payloads['b']?.status.type).toBe('cancelled'),
+    );
   });
 
   it('should_update_the_event_of_a_running_bar_in_place', async () => {
@@ -95,14 +92,15 @@ describe('useProgressEventsListener', () => {
     });
 
     ipc.deliver?.({ payload: update('downloading', 0.1) });
-    await flushed();
+    await vi.waitFor(() => expect(store.payloads['u']).toBeDefined());
     const first = store.payloads['u']!.event;
 
     ipc.deliver?.({ payload: update('installing', 0.9) });
-    await flushed();
+    await vi.waitFor(() =>
+      expect(store.payloads['u']!.event).toMatchObject({ phase: 'installing' }),
+    );
 
     expect(store.payloads['u']!.event).toBe(first);
-    expect(store.payloads['u']!.event).toMatchObject({ phase: 'installing' });
     expect(store.payloads['u']!.fraction).toBeCloseTo(0.9);
   });
 });

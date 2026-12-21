@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/solid-query';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Plugin } from '../../model/plugin';
 
@@ -34,12 +34,20 @@ const deferred = <T>() => {
   return { promise, resolve };
 };
 
+// The cache orders answers by when they began; the clock moves only where a test moves it.
+const moveClockOn = () => vi.setSystemTime(Date.now() + 1);
+
 describe('plugins cache', () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
     queryClient = new QueryClient();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('should_seed_detail_from_the_answer_of_the_list', async () => {
@@ -60,7 +68,7 @@ describe('plugins cache', () => {
     )!.dataUpdatedAt;
     commands.get.mockResolvedValue(plugin('a', true));
 
-    await new Promise((r) => setTimeout(r, 5));
+    moveClockOn();
     await pluginsCache.refresh.plugin(queryClient, 'a');
 
     const list = pluginsCache.getData.list(queryClient)!;
@@ -84,7 +92,8 @@ describe('plugins cache', () => {
     commands.get.mockReturnValue(slowGet.promise);
 
     const refresh = pluginsCache.refresh.plugin(queryClient, 'a');
-    await new Promise((r) => setTimeout(r, 5));
+    await vi.waitFor(() => expect(commands.get).toHaveBeenCalledOnce());
+    moveClockOn();
     commands.list.mockResolvedValueOnce([plugin('a', true)]);
     await queryClient.fetchQuery({ ...pluginsQueries.list(), staleTime: 0 });
     slowGet.resolve(plugin('a', false));
@@ -120,7 +129,7 @@ describe('plugins cache', () => {
     commands.get.mockResolvedValueOnce(plugin('a', true));
 
     const loading = pluginsCache.refresh.plugin(queryClient, 'a');
-    await new Promise((r) => setTimeout(r, 5));
+    await vi.waitFor(() => expect(commands.get).toHaveBeenCalledOnce());
     const failed = pluginsCache.refresh.plugin(queryClient, 'a');
     first.resolve(plugin('a', false));
     await Promise.all([loading, failed]);
@@ -144,7 +153,8 @@ describe('plugins cache', () => {
     const slowList = deferred<Plugin[]>();
     commands.list.mockReturnValue(slowList.promise);
     const listing = queryClient.fetchQuery(pluginsQueries.list());
-    await new Promise((r) => setTimeout(r, 5));
+    await vi.waitFor(() => expect(commands.list).toHaveBeenCalledOnce());
+    moveClockOn();
 
     commands.get.mockResolvedValue(plugin('a', true));
     await pluginsCache.refresh.plugin(queryClient, 'a');

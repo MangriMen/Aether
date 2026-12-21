@@ -15,19 +15,22 @@ describe('settingsCache.setCacheBusy', () => {
 
   it('is not overwritten by an answer that was already on its way', async () => {
     const queryClient = new QueryClient();
+    let answer: (busy: boolean) => void = () => {};
     const inFlight = queryClient
       .fetchQuery({
         queryKey: settingsKeys.cacheBusy(),
         queryFn: () =>
-          new Promise<boolean>((resolve) =>
-            setTimeout(() => resolve(false), 20),
-          ),
+          new Promise<boolean>((resolve) => {
+            answer = resolve;
+          }),
       })
       .catch(() => undefined);
 
     await settingsCache.setCacheBusy(queryClient, true);
+    answer(false);
     await inFlight;
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    // A macrotask runs only after every pending promise callback, the late answer's included.
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(queryClient.getQueryData(settingsKeys.cacheBusy())).toBe(true);
   });

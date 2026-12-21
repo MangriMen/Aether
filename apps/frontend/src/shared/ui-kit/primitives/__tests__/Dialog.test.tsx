@@ -107,8 +107,6 @@ describe('resizable DialogContent', () => {
   });
 });
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 50));
-
 describe('DialogContent focus', () => {
   const mountControlled = (onCloseAutoFocus?: (e: Event) => void) => {
     const [open, setOpen] = createSignal(false);
@@ -146,12 +144,13 @@ describe('DialogContent focus', () => {
   });
 
   it('should_leave_focus_alone_when_the_caller_prevents_close_autofocus', async () => {
-    const { opener, setOpen } = mountControlled((e) => e.preventDefault());
+    const onCloseAutoFocus = vi.fn((e: Event) => e.preventDefault());
+    const { opener, setOpen } = mountControlled(onCloseAutoFocus);
 
     setOpen(true);
-    await tick();
+    await vi.waitFor(() => expect(document.activeElement).not.toBe(opener));
     setOpen(false);
-    await tick();
+    await vi.waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalled());
 
     expect(document.activeElement).not.toBe(opener);
   });
