@@ -57,7 +57,7 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
         description={
           <UpdateDescription
             isUpdateAvailable={isUpdateAvailable()}
-            isChecking={update.isPending}
+            isChecking={!update.isFetched}
             isFailed={update.isError}
             update={updateData()}
           />

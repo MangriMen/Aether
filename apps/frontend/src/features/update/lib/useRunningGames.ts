@@ -1,4 +1,4 @@
-import { createMemo } from 'solid-js';
+import { createMemo, latest } from 'solid-js';
 
 import { useInstances, useRunningInstancesContext } from '@/features/instance';
 
@@ -39,7 +39,7 @@ export const useRunningGames = () => {
   const isRunning = () => names().length > 0;
 
   const keepsGames = () =>
-    isRunning() && !isLaunching() && carryOn.data === true;
+    isRunning() && !isLaunching() && latest(() => carryOn.data) === true;
 
   return {
     names,
