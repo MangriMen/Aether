@@ -13,7 +13,7 @@ import { LIVE_SOURCE as LIVE } from '../model/constants';
 export const createLogSources = (instanceId: () => string) => {
   const [{ t }] = useTranslation();
 
-  const sources = useGameLogSources(instanceId);
+  const { query: sourcesQuery, data: sources } = useGameLogSources(instanceId);
 
   const [running] = useRunningInstancesContext();
   const isRunning = () => running.instances[instanceId()]?.isRunning ?? false;
@@ -26,7 +26,7 @@ export const createLogSources = (instanceId: () => string) => {
   createEffect(
     isRunning,
     () => {
-      void sources.refetch();
+      void sourcesQuery.refetch();
     },
     { defer: true },
   );
@@ -34,7 +34,7 @@ export const createLogSources = (instanceId: () => string) => {
   const [chosen, setChosen] = createSignal<string>();
 
   const adoptedGameLog = createMemo(() =>
-    sources.data?.find(
+    sources()?.find(
       (source) => source.kind === 'game' && source.name === 'latest.log',
     ),
   );
@@ -55,7 +55,7 @@ export const createLogSources = (instanceId: () => string) => {
   const selected = () => chosen() ?? adoptedDefault() ?? LIVE;
 
   const newestConsole = createMemo(() =>
-    sources.data?.find((source) => source.kind === 'console'),
+    sources()?.find((source) => source.kind === 'console'),
   );
 
   const liveName = () => {
@@ -69,7 +69,7 @@ export const createLogSources = (instanceId: () => string) => {
   const options = createMemo((): Option<string>[] => {
     const live = newestConsole();
 
-    return (sources.data ?? []).map((source) => {
+    return (sources() ?? []).map((source) => {
       if (source === live) {
         return {
           value: LIVE,
@@ -104,11 +104,12 @@ export const createLogSources = (instanceId: () => string) => {
   });
 
   const currentSource = createMemo(() =>
-    sources.data?.find((source) => source.id === sourceId()),
+    sources()?.find((source) => source.id === sourceId()),
   );
 
   return {
     sources,
+    sourcesQuery,
     isAdopted,
     isLiveShown: () => currentOption()?.value === LIVE,
     options,

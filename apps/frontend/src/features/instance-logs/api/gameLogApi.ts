@@ -5,7 +5,7 @@ import {
   gameLogEvents,
   useEventListener,
 } from '@/platform/ipc';
-import { useQuery } from '@/shared/query';
+import { useAnsweredQuery } from '@/shared/query';
 
 import type { GameLogEvent, LogSource } from '../model/gameLog';
 
@@ -16,7 +16,7 @@ const GAME_LOG_QUERY_KEYS = {
 };
 
 export const useGameLogSources = (instanceId: Accessor<string>) =>
-  useQuery(() => {
+  useAnsweredQuery(() => {
     const id = instanceId();
 
     return {
