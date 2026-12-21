@@ -83,9 +83,15 @@ export default [
           paths: [
             {
               name: '@tanstack/solid-query',
-              importNames: ['useQuery', 'useQueries'],
+              importNames: [
+                'useQuery',
+                'useQueries',
+                'useInfiniteQuery',
+                'QueryObserver',
+                'QueriesObserver',
+              ],
               message:
-                'Use useQuery/useQueries from @/shared/query: their reads never wait on a loading boundary.',
+                'Use useQuery/useQueries from @/shared/query: their reads never wait, throw or hold an update.',
             },
           ],
         },

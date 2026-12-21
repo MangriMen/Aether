@@ -16,6 +16,7 @@ import {
   onCleanup,
   untrack,
   type Accessor,
+  type ProjectionOptions,
 } from 'solid-js';
 
 /**
@@ -28,7 +29,7 @@ export type QueryResult<
 > = QueryObserverResult<TData, TError>;
 
 /** How items of the result are matched on each update: a property name, a function or `null`. */
-type ReconcileKey = string | ((item: NonNullable<unknown>) => unknown) | null;
+type ReconcileKey = ProjectionOptions['key'];
 
 export type QueryOptions<
   TQueryFnData = unknown,
@@ -49,7 +50,12 @@ export type QueryOptions<
   reconcile?: ReconcileKey;
 };
 
-const optimistic = <TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
+const withOptimisticDefaults = <
+  TQueryFnData,
+  TError,
+  TData,
+  TQueryKey extends QueryKey,
+>(
   client: QueryClient,
   options: QueryOptions<TQueryFnData, TError, TData, TQueryKey>,
 ) => {
@@ -68,6 +74,8 @@ const optimistic = <TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
  */
 const createObserverStore = <T extends object>(
   subscribe: (listener: () => void) => () => void,
+  // A fresh object on each call: the store writes into what it is given, and the result belongs
+  // to query-core.
   read: () => T,
   key: ReconcileKey,
 ): T => {
@@ -82,16 +90,14 @@ const createObserverStore = <T extends object>(
     },
     // The seed is a plain object; the type of `createProjection` rules out only functions.
     untrack(read) as never,
-    { key: key as never },
+    { key },
   );
 };
 
 /**
  * `useQuery` with the model of solid-query 5: an observer of query-core writes its results into
- * a store. Nothing here is async, so a read never waits on a loading boundary, never throws, and
- * a new key never holds the update that set it, unlike `useQuery` of solid-query 6, whose data
- * read holds every write of the update until the new key has data. `placeholderData:
- * keepPreviousData` keeps the data of the previous key.
+ * a store, so no read waits, throws, or holds the update that changed the key (the data read of
+ * solid-query 6 does all three). `placeholderData: keepPreviousData` works as in version 5.
  *
  * Call it in the body of a component or a hook, not inside JSX: there it would be created again
  * on every read.
@@ -105,7 +111,7 @@ export const useQuery = <
   options: Accessor<QueryOptions<TQueryFnData, TError, TData, TQueryKey>>,
 ): QueryResult<TData, TError> => {
   const client = useQueryClient();
-  const defaulted = createMemo(() => optimistic(client, options()));
+  const defaulted = createMemo(() => withOptimisticDefaults(client, options()));
   const observer = new QueryObserver(client, untrack(defaulted));
 
   createRenderEffect(defaulted, (next) => observer.setOptions(next));
@@ -132,7 +138,11 @@ export const useQueries = <
   const client = useQueryClient();
   const defaulted = createMemo(() =>
     queries().map(
-      (query) => optimistic(client, query) as unknown as QueryObserverOptions,
+      (query) =>
+        withOptimisticDefaults(
+          client,
+          query,
+        ) as unknown as QueryObserverOptions,
     ),
   );
   const observer = new QueriesObserver(client, untrack(defaulted));
@@ -147,6 +157,7 @@ export const useQueries = <
         .map(
           (result) => ({ ...result }) as unknown as QueryResult<TData, TError>,
         ),
+    // For the data inside; the results have no `id` and are matched by their place.
     'id',
   );
 };
