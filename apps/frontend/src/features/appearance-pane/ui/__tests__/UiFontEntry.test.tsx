@@ -1,15 +1,12 @@
 import { render } from '@solidjs/web';
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/solid-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { UI_FONTS } from '@/features/appearance';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { useQuery } from '@/shared/query';
 
 import { UiFontEntry } from '../UiFontEntry';
 

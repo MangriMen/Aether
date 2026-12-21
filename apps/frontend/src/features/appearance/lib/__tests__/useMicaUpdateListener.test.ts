@@ -13,14 +13,8 @@ vi.mock('@kobalte/core/color-mode', () => ({
 
 vi.mock('@/features/settings', () => ({
   useAppSettings: () => ({
-    isSuccess: mocks.isLoaded,
-    isRefetchError: false,
     get data() {
-      if (!mocks.isLoaded) {
-        throw new Error('The data of a query that has not loaded was read');
-      }
-
-      return { windowEffect: mocks.windowEffect };
+      return mocks.isLoaded ? { windowEffect: mocks.windowEffect } : undefined;
     },
   }),
   useEditAppSettings: () => ({ mutate: mocks.mutate }),

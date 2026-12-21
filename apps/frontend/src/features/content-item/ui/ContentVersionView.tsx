@@ -15,7 +15,6 @@ import {
 import { isUnsupportedOperationError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import { MarkdownRenderer } from '@/shared/markdown';
-import { loadedData } from '@/shared/query';
 import { Button, CombinedTooltip, IconButton, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -41,7 +40,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
       ? { versionId: props.versionId, providerId: context.providerId }
       : undefined,
   );
-  const versionData = () => loadedData(version);
+  const versionData = () => version.data;
 
   const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
     useContentVersionInstall(versionData, () => props.item?.contentType);

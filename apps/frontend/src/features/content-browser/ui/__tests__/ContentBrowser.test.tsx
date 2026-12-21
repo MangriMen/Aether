@@ -14,9 +14,6 @@ vi.mock('@/features/content', async (importOriginal) => ({
     { setFilters: vi.fn() },
   ],
   useSearchContent: () => ({
-    isSuccess: false,
-    isRefetchError: false,
-    isEnabled: false,
     isFetching: false,
     data: undefined,
   }),

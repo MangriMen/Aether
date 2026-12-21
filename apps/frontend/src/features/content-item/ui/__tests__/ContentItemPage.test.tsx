@@ -63,7 +63,6 @@ beforeEach(() => {
   mocks.refetchItem.mockReset();
   mocks.refetchVersions.mockReset();
   mocks.item = {
-    isEnabled: true,
     data: undefined,
     isError: false,
     isLoading: false,
@@ -71,7 +70,6 @@ beforeEach(() => {
     refetch: mocks.refetchItem,
   };
   mocks.versions = {
-    isEnabled: true,
     data: [],
     isError: false,
     isLoading: false,
@@ -104,9 +102,8 @@ describe('ContentItemPage', () => {
   it('should keep the shown item when only a refresh failed', () => {
     mocks.item = {
       ...mocks.item,
+      // A query that loaded once and failed on a refetch keeps its data.
       isError: true,
-      // A query that loaded once and failed on a refetch (status is read before data).
-      isRefetchError: true,
       data: { id: 'c1', title: 'Item', contentType: 'mod' },
     };
 

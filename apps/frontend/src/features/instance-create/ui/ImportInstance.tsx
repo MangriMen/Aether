@@ -6,7 +6,6 @@ import { Match, Show, Switch, omit } from 'solid-js';
 import { ImportInstanceView } from '@/features/instance-import';
 import { useImporters } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 import { Button, DialogFooter, LoadError, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -18,8 +17,7 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
   const others = omit(props, 'class');
 
   const pluginsImporters = useImporters();
-  // Not read while loading: that would hold the dialog closed until the list arrives.
-  const importers = () => loadedData(pluginsImporters);
+  const importers = () => pluginsImporters.data;
 
   const [{ t }] = useTranslation();
 

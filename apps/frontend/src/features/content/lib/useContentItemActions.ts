@@ -2,7 +2,6 @@ import { createMemo, createSignal, type Accessor } from 'solid-js';
 
 import { useInstances } from '@/features/instance';
 import { showDialog } from '@/shared/dialogs';
-import { loadedData } from '@/shared/query';
 
 import { usePrefetchCompatibility } from '../api/contentQueries';
 import { useContentContext } from '../model/contentContext';
@@ -44,8 +43,7 @@ export const useContentItemActions = (
     setIsPrefetching(true);
 
     try {
-      const instanceIds =
-        loadedData(instances)?.map((instance) => instance.id) ?? [];
+      const instanceIds = instances.data?.map((instance) => instance.id) ?? [];
 
       await prefetchCompatibilityQuery(instanceIds, {
         providerId: context.providerId,

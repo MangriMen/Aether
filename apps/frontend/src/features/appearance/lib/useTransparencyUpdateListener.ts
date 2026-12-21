@@ -1,7 +1,6 @@
 import { createEffect } from 'solid-js';
 
 import { useAppSettings } from '@/features/settings';
-import { loadedData } from '@/shared/query';
 
 import { useThemeContext } from '../model/themeContext';
 
@@ -14,8 +13,8 @@ export const useTransparencyUpdateListener = () => {
   createEffect(
     () =>
       [
-        loadedData(appSettings)?.isActualTransparent,
-        loadedData(appSettings)?.transparent,
+        appSettings.data?.isActualTransparent,
+        appSettings.data?.transparent,
       ] as const,
     ([isActualTransparent, transparent]) => {
       // Until the settings load the stored theme keeps its values: writing false meanwhile would

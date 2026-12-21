@@ -28,14 +28,9 @@ vi.mock('../../api/pluginQueries', () => ({
     state.previewArgs.push([id(), tag()]);
 
     return {
-      isEnabled: true,
       get data() {
         return state.preview.data;
       },
-      get isSuccess() {
-        return state.preview.data !== undefined;
-      },
-      isRefetchError: false,
       get isFetching() {
         return state.preview.isFetching;
       },

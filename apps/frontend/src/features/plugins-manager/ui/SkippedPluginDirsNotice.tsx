@@ -11,7 +11,6 @@ import {
   type SkippedPluginDir,
 } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
-import { loadedData } from '@/shared/query';
 
 /** Tells why a folder in the plugins folder is not among the plugins. */
 export const SkippedPluginDirsNotice: Component = () => {
@@ -20,7 +19,7 @@ export const SkippedPluginDirsNotice: Component = () => {
   const dirs = useSkippedPluginDirs();
 
   const skippedDirs = () => {
-    const loaded = loadedData(dirs);
+    const loaded = dirs.data;
 
     return loaded?.length ? loaded : undefined;
   };

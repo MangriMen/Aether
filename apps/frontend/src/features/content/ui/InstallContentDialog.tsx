@@ -16,7 +16,6 @@ import type { PartialBy } from '@/shared/utils';
 
 import { useInstances } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { isQueryLoading, loadedData } from '@/shared/query';
 import {
   CombinedTextField,
   Dialog,
@@ -50,8 +49,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
   const showSkeleton = createDelayedFlag(() => instances.isLoading);
 
   const instanceIds = createMemo(
-    // Feeds the options of the compatibility query: a pending read there throws.
-    () => loadedData(instances)?.map((instance) => instance.id) ?? [],
+    () => instances.data?.map((instance) => instance.id) ?? [],
   );
 
   const contentCheckParams = (): PartialBy<
@@ -70,7 +68,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
   const [searchQuery, setSearchQuery] = createSignal('');
 
   const filteredInstances = createMemo(() =>
-    loadedData(instances)?.filter((instance) =>
+    instances.data?.filter((instance) =>
       instance.name.toLowerCase().includes(searchQuery().toLowerCase()),
     ),
   );
@@ -108,7 +106,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                   <SkeletonList itemsCount={3} height={60} radius={6} />
                 </Show>
               </Match>
-              <Match when={instances.isError && !loadedData(instances)}>
+              <Match when={instances.isError && !instances.data}>
                 <LoadError
                   variant='inline'
                   message={t('common.loadFailed')}
@@ -123,10 +121,10 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                       item={props.item}
                       instance={instance}
                       manager={props.manager}
-                      checkCompatibilityData={loadedData(checkCompatibility)}
+                      checkCompatibilityData={checkCompatibility.data}
                       // The answer of the previous instances or params is only a placeholder.
                       isLoadingCheckCompatibilityData={
-                        isQueryLoading(checkCompatibility) ||
+                        checkCompatibility.isLoading ||
                         checkCompatibility.isPlaceholderData
                       }
                       onCloseDialog={() => others.onOpenChange?.(false)}

@@ -6,7 +6,6 @@ const shown = vi.hoisted(() => vi.fn());
 
 vi.mock('../../api/updateQueries', () => ({
   useCheckUpdate: () => ({
-    isSuccess: true,
     data: { version: '2.0.0', date: null, body: null },
   }),
 }));

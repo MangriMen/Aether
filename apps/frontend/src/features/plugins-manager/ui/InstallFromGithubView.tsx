@@ -19,7 +19,6 @@ import {
   usePluginReleases,
 } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
-import { isQueryFetching, isQueryLoading, loadedData } from '@/shared/query';
 import { CombinedTextField } from '@/shared/ui-kit';
 import { debounce } from '@/shared/utils';
 
@@ -71,7 +70,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
   // The list of the URL shown: while the query still holds the list of the previous URL, there
   // is none, so a new URL is never previewed with a tag of the old one.
   const listing = () => {
-    const data = loadedData(releasesQuery);
+    const data = releasesQuery.data;
 
     return data?.url === debouncedUrl() ? data : undefined;
   };
@@ -117,11 +116,11 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   const isUrlPending = () => url() !== debouncedUrl();
 
-  const isPreviewFetching = () => isQueryFetching(previewQuery);
+  const isPreviewFetching = () => previewQuery.isFetching;
 
   // Installable only when the preview matches the selected tag and the URL shown.
   const readyPreview = createMemo(() => {
-    const data = loadedData(previewQuery);
+    const data = previewQuery.data;
 
     return data &&
       data.tag === selectedTag() &&
@@ -185,7 +184,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
       />
 
       {/* Loading indicator */}
-      <Show when={isQueryLoading(releasesQuery)}>
+      <Show when={releasesQuery.isLoading}>
         <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
       </Show>
 

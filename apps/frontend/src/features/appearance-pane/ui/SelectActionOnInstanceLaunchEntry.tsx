@@ -11,7 +11,6 @@ import {
 } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { loadedData } from '@/shared/query';
 import { SettingsEntry, useSettingsEntryLabel } from '@/shared/settings-layout';
 import {
   Select,
@@ -45,8 +44,7 @@ export const SelectActionOnInstanceLaunchEntry: Component<
 
   const currentOption = createMemo(() =>
     ACTION_ON_INSTANCE_LAUNCH_OPTIONS.find(
-      (option) =>
-        option.value === loadedData(appSettings)?.actionOnInstanceLaunch,
+      (option) => option.value === appSettings.data?.actionOnInstanceLaunch,
     ),
   );
 

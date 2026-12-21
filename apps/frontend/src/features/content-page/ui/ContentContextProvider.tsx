@@ -29,7 +29,6 @@ import {
   useInstancesContents,
 } from '@/features/content';
 import { useInstances } from '@/features/instance';
-import { loadedData } from '@/shared/query';
 
 import { getInstallLoader } from '../model/getInstallLoader';
 
@@ -56,25 +55,21 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
 
   const instances = useInstances();
 
-  // Read only once loaded: the list feeds the options of the contents queries, and the index
-  // below must not wait on it either.
-  const loadedInstances = () => loadedData(instances);
-
   const instancesContents = useInstancesContents(() =>
-    (loadedInstances() ?? []).map((instance) => instance.id),
+    (instances.data ?? []).map((instance) => instance.id),
   );
 
   const installedContentIndex = createMemo<InstalledContentIndexStore>(() => {
     const newContentMap: InstalledContentIndexStore['content'] = {};
     const providerId = props.providerId;
-    const list = loadedInstances();
+    const list = instances.data;
 
     if (!providerId || !list) {
       return { content: newContentMap };
     }
 
     instancesContents.forEach((contents, index) => {
-      const data = loadedData(contents);
+      const data = contents.data;
 
       if (!data) {
         return;
@@ -153,9 +148,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     const finalInstanceId = instanceId ?? props.instanceId;
 
     const instance = finalInstanceId
-      ? loadedData(instances)?.find(
-          (instance) => instance.id === finalInstanceId,
-        )
+      ? instances.data?.find((instance) => instance.id === finalInstanceId)
       : undefined;
 
     const providerId = store.providerId;

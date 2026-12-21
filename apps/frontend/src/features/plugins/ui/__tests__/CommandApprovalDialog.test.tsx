@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('../../api/commandApprovalQueries', () => ({
-  useCommandApprovals: () => ({ isSuccess: true, data: state.approvals }),
+  useCommandApprovals: () => ({ data: state.approvals }),
   useAnswerCommandApproval: () => ({
     mutate: state.answer,
     get isPending() {

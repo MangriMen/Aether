@@ -8,7 +8,6 @@ import {
   isLauncherError,
 } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
-import { isQueryFetching, loadedData } from '@/shared/query';
 import {
   Badge,
   Button,
@@ -154,11 +153,11 @@ const PluginUpdateBody: Component<{
   // of the archive it shows and installs that archive or nothing. A read that failed leaves the
   // previous answer in `data`, which may no longer be what the release holds.
   const ready = createMemo(() => {
-    const data = loadedData(preview);
+    const data = preview.data;
 
     return data &&
       data.release.tag === props.tag &&
-      !isQueryFetching(preview) &&
+      !preview.isFetching &&
       !preview.error
       ? data
       : undefined;
@@ -214,7 +213,7 @@ const PluginUpdateBody: Component<{
         when={ready()}
         fallback={
           <Show
-            when={!isQueryFetching(preview) && preview.error}
+            when={!preview.isFetching && preview.error}
             fallback={
               <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
             }
