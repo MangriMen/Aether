@@ -1,8 +1,9 @@
 import { useLocation } from '@solidjs/router';
 import IconMdiLoading from '~icons/mdi/loading';
-import { createSignal, onSettled, Show, type Component } from 'solid-js';
+import { createEffect, Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
+import { createDelayedFlag } from '@/shared/utils';
 
 // A short wait shows nothing: a spinner that flashes for a frame reads as a glitch.
 export const PAGE_FALLBACK_DELAY_MS = 200;
@@ -10,22 +11,18 @@ export const PAGE_FALLBACK_DELAY_MS = 200;
 export const DelayedPageFallback: Component = () => {
   const [{ t }] = useTranslation();
   const location = useLocation();
-  const [isShown, setIsShown] = createSignal(false);
+  const isShown = createDelayedFlag(() => true, PAGE_FALLBACK_DELAY_MS);
 
-  onSettled(() => {
-    const timer = setTimeout(() => {
-      setIsShown(true);
-
-      if (import.meta.env.DEV) {
+  if (import.meta.env.DEV) {
+    createEffect(isShown, (shown) => {
+      if (shown) {
         // oxlint-disable-next-line no-console
         console.warn(
           `[page boundary] ${location.pathname} waited over ${PAGE_FALLBACK_DELAY_MS} ms on pending data`,
         );
       }
-    }, PAGE_FALLBACK_DELAY_MS);
-
-    return () => clearTimeout(timer);
-  });
+    });
+  }
 
   return (
     <Show when={isShown()}>

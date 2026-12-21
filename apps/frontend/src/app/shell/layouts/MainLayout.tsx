@@ -51,8 +51,7 @@ export const MainLayout: Component<MainLayoutProps> = (props) => {
             return <AppErrorBoundary reset={handleReset} />;
           }}
         >
-          {/* Re-armed on every route change: a page still loading shows the fallback
-              instead of holding the old page, so a click never looks ignored. */}
+          {/* Re-armed per route: a page still loading shows the fallback, not the old page. */}
           <Loading on={location.pathname} fallback={<DelayedPageFallback />}>
             {props.children}
           </Loading>

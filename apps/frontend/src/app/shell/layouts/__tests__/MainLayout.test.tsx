@@ -20,6 +20,22 @@ import { MainLayout } from '../MainLayout';
 
 let dispose: (() => void) | undefined;
 
+const renderLayout = (Router: ReturnType<typeof createRouter>) => {
+  const container = document.createElement('div');
+  document.body.append(container);
+
+  dispose = render(
+    () => (
+      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+        <Router>{(props) => <MainLayout>{props.children}</MainLayout>}</Router>
+      </I18nProvider>
+    ),
+    container,
+  );
+
+  return container;
+};
+
 afterEach(() => {
   dispose?.();
   dispose = undefined;
@@ -45,20 +61,8 @@ describe('MainLayout', () => {
       routes: [{ path: '/', component: Page }],
     });
 
-    const container = document.createElement('div');
-    document.body.append(container);
     vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    dispose = render(
-      () => (
-        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <Router>
-            {(props) => <MainLayout>{props.children}</MainLayout>}
-          </Router>
-        </I18nProvider>
-      ),
-      container,
-    );
+    const container = renderLayout(Router);
     await Promise.resolve();
 
     expect(container.querySelector('[data-testid="sidebar"]')).not.toBeNull();
@@ -87,20 +91,8 @@ describe('MainLayout', () => {
       ],
     });
 
-    const container = document.createElement('div');
-    document.body.append(container);
     vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    dispose = render(
-      () => (
-        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <Router>
-            {(props) => <MainLayout>{props.children}</MainLayout>}
-          </Router>
-        </I18nProvider>
-      ),
-      container,
-    );
+    const container = renderLayout(Router);
     await Promise.resolve();
 
     expect(container.querySelector('[data-testid="home"]')).toBeNull();
@@ -145,19 +137,7 @@ describe('MainLayout', () => {
       ],
     });
 
-    const container = document.createElement('div');
-    document.body.append(container);
-
-    dispose = render(
-      () => (
-        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <Router>
-            {(props) => <MainLayout>{props.children}</MainLayout>}
-          </Router>
-        </I18nProvider>
-      ),
-      container,
-    );
+    const container = renderLayout(Router);
     await vi.advanceTimersByTimeAsync(0);
 
     container.querySelector<HTMLButtonElement>('[data-testid="home"]')?.click();
