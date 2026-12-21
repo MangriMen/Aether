@@ -1,15 +1,18 @@
-import { render } from '@solidjs/web';
-import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { flush, Loading } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flush } from 'solid-js';
+import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
-
 import type { Account } from '../../model/account';
 
-import { deferred, type Deferred } from '../../../../test/deferred';
+import {
+  alert,
+  deferredCalls,
+  hasSkeleton,
+  newQueryClient,
+  retryButton,
+  setupQueryHarness,
+} from '../../../../test/queryBoundaryHarness';
 import { waitUntil } from '../../../../test/waitUntil';
 
 const listAccounts = vi.hoisted(() => vi.fn<() => Promise<Account[]>>());
@@ -27,98 +30,26 @@ import { accountKeys } from '../../api/accountQueryKeys';
 import { AccountsMenu } from '../AccountsMenu';
 import { account, usernames } from './accountFixtures';
 
-/** Each call of `listAccounts` waits for an answer the test gives. */
-let answers: Deferred<Account[]>[] = [];
-const disposers: (() => void)[] = [];
-let diagnostics: string[] = [];
-let outerFallbackShown = false;
-
-beforeEach(() => {
-  answers = [];
-  diagnostics = [];
-  outerFallbackShown = false;
-  listAccounts.mockImplementation(() => {
-    const answer = deferred<Account[]>();
-
-    answers.push(answer);
-
-    return answer.promise;
-  });
-
-  for (const level of ['warn', 'error'] as const) {
-    vi.spyOn(console, level).mockImplementation((...args: unknown[]) => {
-      diagnostics.push(args.map(String).join(' '));
-    });
-  }
-});
-
-afterEach(() => {
-  disposers.splice(0).forEach((dispose) => dispose());
-  document.body.innerHTML = '';
-  vi.restoreAllMocks();
-});
-
-const newClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
-const OuterFallback = () => {
-  outerFallbackShown = true;
-
-  return null;
-};
+const calls = deferredCalls(listAccounts);
+const { answer, fail } = calls;
+const harness = setupQueryHarness();
+const { state, unmountAll } = harness;
 
 /** Mounts the menu as the sidebar does, under the sidebar's loading boundary. */
-const mount = (client = newClient()) => {
-  const container = document.createElement('div');
-
-  document.body.append(container);
-  disposers.push(
-    render(
-      () => (
-        <QueryClientProvider client={client}>
-          <I18nProvider
-            resources={LOCALE_RESOURCES}
-            fallbackLocale={LOCALES.En}
-          >
-            <Loading fallback={<OuterFallback />}>
-              <AccountsMenu
-                onActivate={() => {}}
-                onCreate={() => {}}
-                onLogout={() => {}}
-              />
-            </Loading>
-          </I18nProvider>
-        </QueryClientProvider>
-      ),
-      container,
+const mount = (client = newQueryClient()) =>
+  harness.mount(
+    () => (
+      <AccountsMenu
+        onActivate={() => {}}
+        onCreate={() => {}}
+        onLogout={() => {}}
+      />
     ),
+    client,
   );
-  flush();
-
-  return { client, container };
-};
-
-const hasSkeleton = (container: HTMLElement) =>
-  container.querySelector('[data-animate]') !== null;
-
-const alert = (container: HTMLElement) =>
-  container.querySelector('[role="alert"]');
-
-const retryButton = (container: HTMLElement) =>
-  alert(container)!.querySelector('button')!;
 
 const hasLoginMethods = (container: HTMLElement) =>
   container.textContent.includes('Sign in');
-
-const answer = async (index: number, value: Account[]) => {
-  await vi.waitFor(() => expect(answers.length).toBeGreaterThan(index));
-  answers[index]!.resolve(value);
-};
-
-const fail = async (index: number) => {
-  await vi.waitFor(() => expect(answers.length).toBeGreaterThan(index));
-  answers[index]!.reject(new Error('list failed'));
-};
 
 const showsAccounts = (container: HTMLElement, expected: string[]) =>
   waitUntil(() => expect(usernames(container)).toEqual(expected));
@@ -138,8 +69,8 @@ describe('AccountsMenu', () => {
 
     expect(hasSkeleton(container)).toBe(false);
     expect(alert(container)).toBeNull();
-    expect(diagnostics).toEqual([]);
-    expect(outerFallbackShown).toBe(false);
+    expect(state.diagnostics).toEqual([]);
+    expect(state.outerFallbackShown).toBe(false);
   });
 
   it('says there are no accounts for an empty list', async () => {
@@ -175,7 +106,7 @@ describe('AccountsMenu', () => {
 
     expect(alert(container)).toBeNull();
     expect(listAccounts).toHaveBeenCalledTimes(2);
-    expect(outerFallbackShown).toBe(false);
+    expect(state.outerFallbackShown).toBe(false);
   });
 
   it('keeps the accounts while an invalidation refetches, then shows the answer', async () => {
@@ -185,7 +116,7 @@ describe('AccountsMenu', () => {
     await showsAccounts(container, ['alex', 'steve']);
 
     void client.invalidateQueries({ queryKey: accountKeys.list() });
-    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    await vi.waitFor(() => expect(calls.count).toBe(2));
     flush();
 
     expect(usernames(container)).toEqual(['alex', 'steve']);
@@ -193,7 +124,7 @@ describe('AccountsMenu', () => {
 
     await answer(1, [account('steve', true), account('alex')]);
     await showsAccounts(container, ['steve', 'alex']);
-    expect(outerFallbackShown).toBe(false);
+    expect(state.outerFallbackShown).toBe(false);
   });
 
   it('shows the cached accounts at once when opened again', async () => {
@@ -201,7 +132,7 @@ describe('AccountsMenu', () => {
 
     await answer(0, LIST);
     await showsAccounts(container, ['alex', 'steve']);
-    disposers.splice(0).forEach((dispose) => dispose());
+    unmountAll();
 
     // With the menu closed nothing observes the list: it must not be collected.
     expect(
