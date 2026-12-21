@@ -32,6 +32,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
   const instanceId = () => props.instance.id;
   const {
     sources,
+    sourcesQuery,
     isAdopted,
     isLiveShown,
     options,
@@ -56,10 +57,10 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
     }
 
     if (
-      !sources.isFetching &&
-      !sources.data?.some((source) => source.id === event.sourceId)
+      !sourcesQuery.isFetching &&
+      !sources()?.some((source) => source.id === event.sourceId)
     ) {
-      void sources.refetch();
+      void sourcesQuery.refetch();
     }
 
     view.pushLive(event);
@@ -97,14 +98,19 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
   };
 
   const handleRetry = () => {
-    if (sources.isError) {
-      void sources.refetch();
+    if (sourcesQuery.isError) {
+      void sourcesQuery.refetch();
     } else {
       void view.reloadTail();
     }
   };
 
   const emptyText = () => {
+    // No list of logs yet: "no logs" would flash before it comes.
+    if (!sources()) {
+      return undefined;
+    }
+
     if (!sourceId()) {
       return t('logs.empty');
     }
@@ -164,7 +170,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
         onOpen={handleReveal}
       />
       <Show
-        when={!sources.isError && !view.error()}
+        when={!sourcesQuery.isError && !view.error()}
         fallback={
           <LoadError
             message={t('logs.loadError')}

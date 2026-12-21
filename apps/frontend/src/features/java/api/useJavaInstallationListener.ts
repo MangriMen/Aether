@@ -20,7 +20,7 @@ export const useJavaInstallationListener = () => {
 
     const version = e.payload.event.version;
 
-    const currentActive = activeInstallations.data ?? [];
+    const currentActive = activeInstallations.data() ?? [];
     const isAlreadyTracked = currentActive.includes(version);
 
     if (!isAlreadyTracked) {

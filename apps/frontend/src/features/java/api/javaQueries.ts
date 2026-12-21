@@ -8,7 +8,7 @@ import {
 import { javaCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logDebug } from '@/shared/log';
-import { useQuery, useSuspendingQuery } from '@/shared/query';
+import { useAnsweredQuery, useSuspendingQuery } from '@/shared/query';
 
 import { javaCache } from './javaCache';
 import { javaKeys } from './javaQueryKeys';
@@ -120,7 +120,7 @@ export const useDiscoverJava = () => {
 };
 
 export const useActiveJavaInstallations = () =>
-  useQuery(() => ({
+  useAnsweredQuery(() => ({
     queryKey: javaKeys.getActiveInstallations(),
     queryFn: javaCommands.getActiveInstallations,
   }));
