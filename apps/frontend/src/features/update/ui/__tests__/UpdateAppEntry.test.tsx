@@ -4,10 +4,7 @@ import type * as Ipc from '@/platform/ipc';
 
 import type { UpdateStatus } from '../../model/update';
 
-import {
-  deferredCalls,
-  setupQueryHarness,
-} from '../../../../test/queryBoundaryHarness';
+import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
 import { waitForText } from '../../../../test/waitUntil';
 
 const checkForUpdates = vi.hoisted(() =>
@@ -37,8 +34,8 @@ import { UpdateAppEntry } from '../UpdateAppEntry';
 
 const calls = deferredCalls(checkForUpdates);
 const { answer, fail } = calls;
-const harness = setupQueryHarness();
-const { state } = harness;
+const queryTest = setupQueryTest();
+const { state } = queryTest;
 
 const button = (container: HTMLElement, label: string) =>
   [...container.querySelectorAll('button')].find(
@@ -47,7 +44,7 @@ const button = (container: HTMLElement, label: string) =>
 
 describe('UpdateAppEntry', () => {
   it('should_say_what_the_check_found_and_show_why_a_check_again_failed', async () => {
-    const { container } = harness.mount(() => <UpdateAppEntry />);
+    const { container } = queryTest.mount(() => <UpdateAppEntry />);
 
     expect(container.textContent).toContain('Checking for updates…');
 

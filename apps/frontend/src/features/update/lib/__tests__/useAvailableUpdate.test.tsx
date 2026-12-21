@@ -7,10 +7,7 @@ import { createRootUnder } from '@/shared/utils';
 
 import type { UpdateStatus } from '../../model/update';
 
-import {
-  deferredCalls,
-  setupQueryHarness,
-} from '../../../../test/queryBoundaryHarness';
+import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
 import { waitUntil } from '../../../../test/waitUntil';
 
 const checkForUpdates = vi.hoisted(() =>
@@ -43,8 +40,8 @@ import { useUpdateSync } from '../useUpdateSync';
 
 const calls = deferredCalls(checkForUpdates);
 const { answer, fail } = calls;
-const harness = setupQueryHarness();
-const { state } = harness;
+const queryTest = setupQueryTest();
+const { state } = queryTest;
 
 const UPDATE: UpdateStatus = { version: '2.0.0', date: null, body: null };
 
@@ -72,7 +69,7 @@ const mountIndicator = () => {
   setIsOpen(true);
   flush();
 
-  return harness.mount(() => <Indicator />);
+  return queryTest.mount(() => <Indicator />);
 };
 
 describe('useAvailableUpdate', () => {
@@ -153,7 +150,7 @@ describe('useUpdateSync', () => {
       );
     });
 
-    const { client, container } = harness.mount(() => (
+    const { client, container } = queryTest.mount(() => (
       <UpdateNotificationStyleProvider>
         <Sync />
         <Indicator />

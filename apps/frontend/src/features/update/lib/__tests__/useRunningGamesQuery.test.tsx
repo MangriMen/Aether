@@ -3,10 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
-import {
-  deferredCalls,
-  setupQueryHarness,
-} from '../../../../test/queryBoundaryHarness';
+import { deferredCalls, setupQueryTest } from '../../../../test/queryTest';
 import { waitUntil } from '../../../../test/waitUntil';
 
 const gamesCarryOnUpdate = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
@@ -40,8 +37,8 @@ import {
 
 const calls = deferredCalls(gamesCarryOnUpdate);
 const { answer, fail } = calls;
-const harness = setupQueryHarness();
-const { state } = harness;
+const queryTest = setupQueryTest();
+const { state } = queryTest;
 
 const RUNNING: RunningGameState = { isLoading: false, isRunning: true };
 
@@ -74,7 +71,7 @@ const mountGames = (watchedKey: string[] = []) => {
     );
   };
 
-  const { client, container } = harness.mount(() => (
+  const { client, container } = queryTest.mount(() => (
     <RunningInstancesContext value={value}>
       <Probe />
     </RunningInstancesContext>

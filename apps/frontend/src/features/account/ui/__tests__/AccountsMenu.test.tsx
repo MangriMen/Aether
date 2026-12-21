@@ -11,8 +11,8 @@ import {
   hasSkeleton,
   newQueryClient,
   retryButton,
-  setupQueryHarness,
-} from '../../../../test/queryBoundaryHarness';
+  setupQueryTest,
+} from '../../../../test/queryTest';
 import { waitUntil } from '../../../../test/waitUntil';
 
 const listAccounts = vi.hoisted(() => vi.fn<() => Promise<Account[]>>());
@@ -32,12 +32,12 @@ import { account, usernames } from './accountFixtures';
 
 const calls = deferredCalls(listAccounts);
 const { answer, fail } = calls;
-const harness = setupQueryHarness();
-const { state, unmountAll } = harness;
+const queryTest = setupQueryTest();
+const { state, unmountAll } = queryTest;
 
 /** Mounts the menu as the sidebar does, under the sidebar's loading boundary. */
 const mount = (client = newQueryClient()) =>
-  harness.mount(
+  queryTest.mount(
     () => (
       <AccountsMenu
         onActivate={() => {}}

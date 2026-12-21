@@ -11,8 +11,8 @@ import {
   hasSkeleton,
   newQueryClient,
   retryButton,
-  setupQueryHarness,
-} from '../../../../test/queryBoundaryHarness';
+  setupQueryTest,
+} from '../../../../test/queryTest';
 import { waitUntil } from '../../../../test/waitUntil';
 
 const list = vi.hoisted(() => vi.fn<() => Promise<Java[]>>());
@@ -44,12 +44,12 @@ const java = (majorVersion: number, path: string): Java => ({
 
 const calls = deferredCalls(list);
 const { answer, fail } = calls;
-const harness = setupQueryHarness();
-const { state, unmountAll } = harness;
+const queryTest = setupQueryTest();
+const { state, unmountAll } = queryTest;
 
 /** Mounts the table as the settings pane does, under an outer loading boundary. */
 const mount = (client = newQueryClient()) =>
-  harness.mount(() => <JavaVersionsTable />, client);
+  queryTest.mount(() => <JavaVersionsTable />, client);
 
 const paths = (container: HTMLElement) =>
   [...container.querySelectorAll('input')].map((input) => input.value);

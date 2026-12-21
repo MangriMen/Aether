@@ -11,7 +11,7 @@ import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { deferred, type Deferred } from './deferred';
 
 // Tests of code on solid-query 6 under its boundaries: real queries, answers the test gives, and
-// what leaks past the code under test. `deferredCalls` and `setupQueryHarness` register
+// what leaks past the code under test. `deferredCalls` and `setupQueryTest` register
 // `beforeEach`/`afterEach` hooks: call them at the top of a test file.
 
 export const newQueryClient = () =>
@@ -57,7 +57,7 @@ export const deferredCalls = <T,>(
  * Mounts views under a client, the translations and an outer `<Errored>` and `<Loading>`, which
  * record whether anything reached them. Console warnings and errors are kept in `diagnostics`.
  */
-export const setupQueryHarness = () => {
+export const setupQueryTest = () => {
   const disposers: (() => void)[] = [];
   const state = {
     diagnostics: [] as string[],
