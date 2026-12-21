@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, latest, Show, omit } from 'solid-js';
+import { createMemo, Show, omit } from 'solid-js';
 
 import { useMaxRam } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
@@ -49,8 +49,7 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
   // Without RAM data (loading or failed) the value is not limited from above:
   // a guessed cap would silently lower a saved allocation.
   const ramMemory = createMemo(() => {
-    // `latest`: see `useSuspendingQuery` on a status always on screen.
-    const ram = latest(() => maxRam.data?.totalMemory);
+    const ram = maxRam.data()?.totalMemory;
     const total = ram ? Number.parseInt(ram) : Number.NaN;
 
     return Number.isFinite(total) && total > 0

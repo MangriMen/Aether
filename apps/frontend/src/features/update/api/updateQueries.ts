@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/solid-query';
 import { showError } from '@/features/errors';
 import { updateCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useSuspendingQuery } from '@/shared/query';
+import { useAnsweredQuery } from '@/shared/query';
 
 import { updateKeys } from './updateQueryKeys';
 
@@ -11,15 +11,13 @@ import { updateKeys } from './updateQueryKeys';
 const GAMES_CARRY_ON_REFETCH_MS = 5000;
 
 /**
- * A status always on screen (sidebar, title bar, toast), so it takes initial data: no update
- * known until the check answers. Read it as `useSuspendingQuery` says for such a status.
+ * A status always on screen (sidebar, title bar, toast): no update known until the check
+ * answers.
  */
 export const useCheckUpdate = () =>
-  useSuspendingQuery(() => ({
+  useAnsweredQuery(() => ({
     queryKey: updateKeys.check(),
     queryFn: updateCommands.checkForUpdates,
-    initialData: null,
-    initialDataUpdatedAt: 0,
   }));
 
 /**
@@ -28,12 +26,10 @@ export const useCheckUpdate = () =>
  * install checks again anyway.
  */
 export const useGamesCarryOnUpdate = (games: () => readonly string[]) =>
-  useSuspendingQuery(() => ({
+  useAnsweredQuery(() => ({
     queryKey: updateKeys.gamesCarryOn(games()),
     queryFn: updateCommands.gamesCarryOnUpdate,
     enabled: games().length > 0,
-    initialData: false,
-    // Also makes the initial data stale, so it is asked at once.
     staleTime: 0,
     refetchInterval: GAMES_CARRY_ON_REFETCH_MS,
   }));
