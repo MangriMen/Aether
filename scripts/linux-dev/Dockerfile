@@ -37,7 +37,7 @@ RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 # github.com release downloads from inside Docker are flaky; the npm registry is not
-RUN npm install -g bun@1.3.11
+RUN npm install -g bun@1.5.0
 USER dev
 ENV XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir \
     WAYLAND_DISPLAY=wayland-0 \

@@ -58,7 +58,7 @@ See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for an overview of the project struc
 
 ### Building from source
 
-**Requirements:** Rust 1.95+ (edition 2024), Node.js >= 24, Bun 1.3.11.
+**Requirements:** Rust 1.95+ (edition 2024), Node.js >= 24, Bun 1.5.0.
 
 ```sh
 bun install
@@ -123,7 +123,7 @@ Aether распространяется под лицензией [GNU General P
 
 ### Сборка из исходников
 
-**Требования:** Rust 1.95+ (edition 2024), Node.js >= 24, Bun 1.3.11.
+**Требования:** Rust 1.95+ (edition 2024), Node.js >= 24, Bun 1.5.0.
 
 ```sh
 bun install
