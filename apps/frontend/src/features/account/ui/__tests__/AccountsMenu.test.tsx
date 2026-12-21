@@ -25,13 +25,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 
 import { accountKeys } from '../../api/accountQueryKeys';
 import { AccountsMenu } from '../AccountsMenu';
-
-const account = (username: string, active = false): Account => ({
-  id: `id-${username}`,
-  username,
-  accountType: 'offline',
-  active,
-});
+import { account, usernames } from './accountFixtures';
 
 /** Each call of `listAccounts` waits for an answer the test gives. */
 let answers: Deferred<Account[]>[] = [];
@@ -103,11 +97,6 @@ const mount = (client = newClient()) => {
 
   return { client, container };
 };
-
-const usernames = (container: HTMLElement) =>
-  [...container.querySelectorAll('li .font-bold')].map(
-    (name) => name.textContent,
-  );
 
 const hasSkeleton = (container: HTMLElement) =>
   container.querySelector('[data-animate]') !== null;
