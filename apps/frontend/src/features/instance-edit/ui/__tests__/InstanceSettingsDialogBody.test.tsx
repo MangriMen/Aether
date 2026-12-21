@@ -1,4 +1,3 @@
-import { QueryClient } from '@tanstack/solid-query';
 import { flush } from 'solid-js';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +9,7 @@ import {
   alert,
   deferredCalls,
   hasSkeleton,
+  newQueryClient,
   retryButton,
   setupQueryTest,
 } from '../../../../test/queryTest';
@@ -91,9 +91,7 @@ const INSTANCE: Instance = {
 const mount = (tab: string) =>
   queryTest.mount(
     () => <InstanceSettingsDialogBody instance={INSTANCE} defaultValue={tab} />,
-    new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
-    }),
+    newQueryClient({ staleTime: 60_000 }),
   );
 
 const hasNameField = (container: HTMLElement) =>

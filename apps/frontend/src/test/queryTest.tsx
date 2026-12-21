@@ -14,8 +14,11 @@ import { deferred, type Deferred } from './deferred';
 // what leaks past the code under test. `deferredCalls` and `setupQueryTest` register
 // `beforeEach`/`afterEach` hooks: call them at the top of a test file.
 
-export const newQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+/** `staleTime` as the app has it keeps answers fresh across the observers of a view. */
+export const newQueryClient = (options?: { staleTime?: number }) =>
+  new QueryClient({
+    defaultOptions: { queries: { retry: false, ...options } },
+  });
 
 /** Each call of `command` waits for an answer the test gives, by the call's index. */
 export const deferredCalls = <T,>(

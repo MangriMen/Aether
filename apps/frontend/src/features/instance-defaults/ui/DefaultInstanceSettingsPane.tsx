@@ -24,18 +24,22 @@ export const DefaultInstanceSettingsPane: Component<
     <SettingsPane label={t('settings.tab.defaultInstanceSettings')} {...props}>
       {/* The forms take the stored values once, as they mount: they wait for them here. */}
       <DefaultInstanceSettingsBoundary query={settings} skeletonCount={3}>
-        <WindowSettings
-          class='rounded-md bg-card/card p-4 border'
-          settings={settings.data!}
-        />
-        <JavaAndMemorySettings
-          class='rounded-md bg-card/card p-4 border'
-          settings={settings.data!}
-        />
-        <HooksSettings
-          class='rounded-md bg-card/card p-4 border'
-          settings={settings.data!}
-        />
+        {(stored) => (
+          <>
+            <WindowSettings
+              class='rounded-md bg-card/card p-4 border'
+              settings={stored()}
+            />
+            <JavaAndMemorySettings
+              class='rounded-md bg-card/card p-4 border'
+              settings={stored()}
+            />
+            <HooksSettings
+              class='rounded-md bg-card/card p-4 border'
+              settings={stored()}
+            />
+          </>
+        )}
       </DefaultInstanceSettingsBoundary>
     </SettingsPane>
   );

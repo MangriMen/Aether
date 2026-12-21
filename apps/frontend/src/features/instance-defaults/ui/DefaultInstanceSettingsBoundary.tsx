@@ -1,4 +1,5 @@
 import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -7,17 +8,15 @@ import {
   type QueryBoundaryQuery,
 } from '@/shared/ui-kit';
 
+import type { DefaultInstanceSettings } from '../model/defaultInstanceSettings';
+
 export type DefaultInstanceSettingsBoundaryProps = {
-  /**
-   * `useDefaultInstanceSettings()` of the caller. The children take the settings from it, as
-   * props: a second observer of the query mounted under the boundary after a failed load and a
-   * retry never settles (solid-query 6.0.0-rc.7).
-   */
-  query: QueryBoundaryQuery;
+  /** `useDefaultInstanceSettings()` of the caller, called outside the boundary. */
+  query: QueryBoundaryQuery<DefaultInstanceSettings>;
   /** How many form cards the skeleton stands for. */
   skeletonCount?: number;
-  /** Rendered once the default settings are loaded; they may read them. */
-  children: JSX.Element;
+  /** Rendered once the settings are loaded; they get them to pass down as props. */
+  children: (settings: Accessor<DefaultInstanceSettings>) => JSX.Element;
 };
 
 /** Waits for the default instance settings, with a skeleton and a retry if they fail to load. */
