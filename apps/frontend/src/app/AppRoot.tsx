@@ -61,7 +61,7 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                         <DeveloperModeProvider>
                           <AppGlobalsProvider>
                             <AppLayout titleBar={AppTitleBar}>
-                              {/* Data reads suspend into the nearest boundary; the title bar stays outside it, so the window can be moved and closed while the first data loads. */}
+                              {/* Last resort: the page and the sidebar have their own boundaries inside. The title bar stays outside, so the window can be moved and closed while the first data loads. */}
                               <Loading>
                                 <MainLayout>{props.children}</MainLayout>
                               </Loading>
