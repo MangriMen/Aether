@@ -1,4 +1,6 @@
-import { flush } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+
+import { createSignal, flush, Show } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AppSettingsDto } from '@/platform/bindings/settings';
@@ -41,8 +43,10 @@ import {
   THEME_STATE_LS_KEY,
   ThemeProvider,
   TRANSPARENCY_PROPERTY,
+  useMicaUpdateListener,
+  useTransparencyUpdateListener,
 } from '@/features/appearance';
-import { appSettingsCache } from '@/features/settings';
+import { appSettingsCache, appSettingsQueries } from '@/features/settings';
 
 import { AppearancePane } from '../AppearancePane';
 
@@ -58,7 +62,7 @@ const SETTINGS: AppSettingsDto = {
 };
 
 // As in the app: a fresh answer is not asked again by another observer.
-const mount = () => {
+const mount = (view: () => JSX.Element = () => <AppearancePane />) => {
   commands.listSystemFonts.mockResolvedValue([]);
   commands.editAppSettings.mockReset();
   commands.editAppSettings.mockResolvedValue(undefined);
@@ -72,7 +76,7 @@ const mount = () => {
           disableAnimationsAttribute={DISABLE_ANIMATIONS_ATTRIBUTE}
           transparencyProperty={TRANSPARENCY_PROPERTY}
         >
-          <AppearancePane />
+          {view()}
         </ThemeProvider>
       </ColorModeProvider>
     ),
@@ -182,6 +186,51 @@ describe('AppearancePane', () => {
     await settingsCalls.answer(2, saved);
     // The window is transparent now, and turning it off needs a restart.
     await waitForText(document.body, 'Recreate Window');
+    expectNothingLeaked();
+  });
+
+  it('should_load_the_pane_by_its_retry_when_it_opens_after_the_root_listeners_failed_to_load', async () => {
+    // As in the app: the root listeners observe the settings from the start, the pane later.
+    const Listeners = () => {
+      useMicaUpdateListener();
+      useTransparencyUpdateListener();
+
+      return null;
+    };
+
+    const [isOpen, setIsOpen] = createSignal(false);
+    const { client, container } = mount(() => (
+      <>
+        <Listeners />
+        <Show when={isOpen()}>
+          <AppearancePane />
+        </Show>
+      </>
+    ));
+
+    await settingsCalls.fail(0);
+    await vi.waitFor(() =>
+      expect(
+        client.getQueryState(appSettingsQueries.get().queryKey)?.status,
+      ).toBe('error'),
+    );
+
+    setIsOpen(true);
+    flush();
+
+    // Opening asks again, and that fails too.
+    await settingsCalls.fail(1);
+    await waitUntil(() => expect(alerts(container)).toHaveLength(2));
+
+    retryButton(container).click();
+    await settingsCalls.answer(2, SETTINGS);
+
+    await waitUntil(() => expect(alerts(container)).toHaveLength(0));
+    expect(transparencySwitch(container)!.checked).toBe(true);
+    expect(
+      controlOf(container, 'Launcher behavior on game launch')?.textContent,
+    ).toContain('Hide');
+    expect(settingsCalls.count).toBe(3);
     expectNothingLeaked();
   });
 });
