@@ -3,9 +3,10 @@ import type { Component } from 'solid-js';
 
 import { createSignal, onSettled, Show } from 'solid-js';
 
-import { AppInitializeError, AppLayout, BaseTitleBar } from '@/app/shell';
+import { showWindow } from '@/platform/window';
+import { logError } from '@/shared/log';
 
-import { setupApp } from './initialize';
+import { exposeWindowMethods } from './exposeWindowMethods';
 
 export type AppInitializeGuardProps = { children?: JSX.Element };
 
@@ -13,38 +14,22 @@ export const AppInitializeGuard: Component<AppInitializeGuardProps> = (
   props,
 ) => {
   const [isReady, setIsReady] = createSignal(false);
-  // Wrapped, so that a failure is told apart from success whatever was thrown.
-  const [failure, setFailure] = createSignal<{ cause: unknown } | undefined>();
 
   const handleSetup = async () => {
-    setIsReady(false);
-    setFailure(undefined);
+    exposeWindowMethods();
 
     try {
-      await setupApp();
-    } catch (err) {
-      setFailure({ cause: err });
-    } finally {
-      setIsReady(true);
+      await showWindow();
+    } catch (e) {
+      logError(e);
     }
+
+    setIsReady(true);
   };
 
   onSettled(() => {
     void handleSetup();
   });
 
-  return (
-    <Show when={isReady()}>
-      <Show
-        when={!failure()}
-        fallback={
-          <AppLayout titleBar={BaseTitleBar}>
-            <AppInitializeError cause={failure()?.cause} />
-          </AppLayout>
-        }
-      >
-        {props.children}
-      </Show>
-    </Show>
-  );
+  return <Show when={isReady()}>{props.children}</Show>;
 };

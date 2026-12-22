@@ -1,9 +1,6 @@
-import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { ValidComponent, ComponentProps } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
-import { For, createMemo, omit } from 'solid-js';
-
-import type { TabsProps } from '@/shared/ui-kit';
+import { For, createMemo } from 'solid-js';
 
 import {
   DEFAULT_SETTINGS_TAB,
@@ -24,23 +21,19 @@ import { useOnMountSettingsPage } from './useOnMountSettingsPage';
 import { useSettingsPageTabs } from './useSettingsPageTabs';
 import { VersionInfo } from './VersionInfo';
 
-export type SettingsViewProps<T extends ValidComponent> = ComponentProps<T> & {
+export type SettingsViewProps = {
+  class?: string;
   tab?: SettingsTab;
-  isTabListOpen?: boolean;
   onChangeTab?: (tab: SettingsTab) => void;
 };
 
-export const SettingsView = <T extends ValidComponent = 'div'>(
-  props: PolymorphicProps<T, SettingsViewProps<T>>,
-) => {
-  const others = omit(props, 'tab', 'onChangeTab', 'isTabListOpen', 'class');
-
+export const SettingsView: Component<SettingsViewProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const currentTab = createMemo(() => props.tab ?? DEFAULT_SETTINGS_TAB);
 
   const handleChangeTab = (tab: string) => {
-    props.onChangeTab?.(resolveSettingsTab(tab));
+    props.onChangeTab?.(resolveSettingsTab(tab) ?? DEFAULT_SETTINGS_TAB);
   };
 
   const tabs = useSettingsPageTabs();
@@ -48,14 +41,13 @@ export const SettingsView = <T extends ValidComponent = 'div'>(
   useOnMountSettingsPage();
 
   return (
-    <div class={cn('flex flex-col overflow-hidden', props.class)} {...others}>
+    <div class={cn('flex flex-col overflow-hidden', props.class)}>
       <Tabs
         class='p-0.5 flex grow overflow-hidden'
         value={currentTab()}
         onChange={handleChangeTab}
         defaultValue={DEFAULT_SETTINGS_TAB}
         orientation='vertical'
-        {...(others as TabsProps<T>)}
       >
         <div class='w-56 pb-6 flex flex-col'>
           <SettingsTabsList class='w-full'>
