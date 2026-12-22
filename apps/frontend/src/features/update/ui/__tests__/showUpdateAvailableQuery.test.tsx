@@ -22,7 +22,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 });
 vi.mock('@/features/instance', async (importActual) => ({
   ...(await importActual<Record<string, unknown>>()),
-  useInstances: () => ({ data: [{ id: 'a', name: 'Alpha' }] }),
+  useInstances: () => ({ data: () => [{ id: 'a', name: 'Alpha' }] }),
 }));
 vi.mock('@/features/settings', () => ({
   SettingsTab: { Update: 'update' },

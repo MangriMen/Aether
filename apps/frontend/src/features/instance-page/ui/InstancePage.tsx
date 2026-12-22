@@ -30,14 +30,14 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
   return (
     <div class='gap-4 p-page flex size-full flex-col' {...others}>
       <DelayedShow
-        when={instance.data}
+        when={instance.data()}
         fallback={
           <Switch>
-            <Match when={instance.isLoading}>
+            <Match when={instance.isLoading()}>
               <Skeleton class='w-full' height={96} radius={8} />
               <Skeleton class='grow' radius={8} />
             </Match>
-            <Match when={instance.isError}>
+            <Match when={instance.isError()}>
               <h2
                 class='
                   text-xl font-semibold flex size-full flex-col items-center
@@ -52,9 +52,9 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
       >
         {(instance) => (
           <>
-            <Header instance={instance()} instancePath={instancePath.data} />
+            <Header instance={instance()} instancePath={instancePath.data()} />
             <Separator />
-            <Body instance={instance()} instancePath={instancePath.data} />
+            <Body instance={instance()} instancePath={instancePath.data()} />
           </>
         )}
       </DelayedShow>

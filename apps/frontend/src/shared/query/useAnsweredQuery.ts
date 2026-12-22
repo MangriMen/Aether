@@ -8,11 +8,35 @@ import {
 } from '@tanstack/solid-query';
 import {
   createMemo,
+  createProjection,
   createSignal,
   latest,
   onCleanup,
   type Accessor,
+  type ProjectionOptions,
 } from 'solid-js';
+
+export type AnsweredQueryConfig = {
+  /**
+   * For lists and forms: `data` is a store matched by this key, so an item that changed keeps its
+   * identity and only the readers of what changed run again. The data must be cloneable. Read once.
+   */
+  reconcile?: ProjectionOptions['key'];
+};
+
+/** A store writes into the objects it holds, and these are the cache's: it gets a copy. */
+const createReconciled = <T>(
+  source: Accessor<T>,
+  key: ProjectionOptions['key'],
+): Accessor<T> => {
+  const store = createProjection<{ value: T | undefined }>(
+    () => ({ value: structuredClone(source()) }),
+    { value: undefined },
+    { key },
+  );
+
+  return () => store.value as T;
+};
 
 /**
  * A query for a status always on screen, with no `<Loading>` or `<Errored>` of its own.
@@ -26,6 +50,7 @@ import {
  * - `data` is `undefined` until the current key has an answer (a failed first load stays
  *   silent), then the answer, kept through a refetch and its failure. It is the cached object
  *   itself (after `select`), with the identity of the parts that did not change: do not mutate.
+ *   With `reconcile` it is a store of a copy instead.
  * - A disabled query waits for nothing; one that only reads the cache (`enabled: false`) sees
  *   `setQueryData` and `fetchQuery`.
  * - `removeQueries` does not take the answer away while the key stays and nothing fetches it
@@ -46,6 +71,7 @@ export const useAnsweredQuery = <
       'placeholderData'
     >
   >,
+  { reconcile }: AnsweredQueryConfig = {},
 ) => {
   const client = useQueryClient();
   const query = useQuery(options);
@@ -110,11 +136,15 @@ export const useAnsweredQuery = <
     },
   );
 
-  const data = createMemo(() => answer().data);
+  const plain = createMemo(() => answer().data);
+  const data =
+    reconcile === undefined ? plain : createReconciled(plain, reconcile);
   const isFetching = createMemo(
     () => found()?.state.fetchStatus === 'fetching',
   );
-  const isLoading = createMemo(() => isFetching() && data() === undefined);
+  const isLoading = createMemo(
+    () => isFetching() && answer().data === undefined,
+  );
   // With `isFetching`, so that a failed refetch does not look like a fresh answer.
   const error = createMemo(
     () => (found()?.state.error ?? null) as TError | null,

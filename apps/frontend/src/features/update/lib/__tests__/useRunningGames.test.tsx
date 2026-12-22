@@ -10,7 +10,7 @@ const carryOn = vi.hoisted(() => ({
 vi.mock('@/features/instance', async (importActual) => ({
   ...(await importActual<Record<string, unknown>>()),
   useInstances: () => ({
-    data: [{ id: 'a', name: 'Alpha' }],
+    data: () => [{ id: 'a', name: 'Alpha' }],
   }),
 }));
 vi.mock('../../api/updateQueries', () => ({

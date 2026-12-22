@@ -24,11 +24,11 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   const { setRef, onKeyDown } = useArrowNavigation();
 
   // A cached or quick load would only flash the skeletons.
-  const showSkeleton = createDelayedFlag(() => instances.isLoading);
+  const showSkeleton = createDelayedFlag(instances.isLoading);
 
   // The broken ones are shown whichever way the list of the readable ones went, so an
   // instance that cannot be read is not missing just because another one failed to load.
-  const hasBroken = () => (brokenInstances.data?.length ?? 0) > 0;
+  const hasBroken = () => (brokenInstances.data()?.length ?? 0) > 0;
 
   return (
     <div
@@ -39,31 +39,31 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
       {...others}
     >
       <Switch>
-        <Match when={instances.isLoading}>
+        <Match when={instances.isLoading()}>
           <Show when={showSkeleton()}>
             <SkeletonList itemsCount={4} width={132} height={132} radius={6} />
           </Show>
         </Match>
-        <Match when={instances.isError && !instances.data}>
+        <Match when={instances.error() !== null && !instances.data()}>
           <LoadError
             class='m-auto'
             message={t('common.loadFailed')}
             retryLabel={t('common.retry')}
-            onRetry={() => void instances.refetch()}
+            onRetry={() => void instances.query.refetch()}
           />
         </Match>
-        <Match when={instances.data?.length === 0 && !hasBroken()}>
+        <Match when={instances.data()?.length === 0 && !hasBroken()}>
           <p class='text-muted-foreground m-auto text-center whitespace-pre-line'>
             {t('home.noInstances')}
           </p>
         </Match>
-        <Match when={instances.data}>
-          <For each={instances.data}>
+        <Match when={instances.data()}>
+          <For each={instances.data()}>
             {(instance) => <InstanceControlledCard instance={instance} />}
           </For>
         </Match>
       </Switch>
-      <For each={brokenInstances.data}>
+      <For each={brokenInstances.data()}>
         {(instance) => <BrokenInstanceCard instance={instance} />}
       </For>
     </div>

@@ -85,7 +85,7 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
             </StatePlaceholder>
           }
         >
-          <Match when={instance.data}>
+          <Match when={instance.data()}>
             {(instance) => (
               <>
                 <InstanceSettingsDialogHeader instance={instance()} />
@@ -96,12 +96,12 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
               </>
             )}
           </Match>
-          <Match when={instance.isLoading || instance.isFetching}>
+          <Match when={instance.isLoading() || instance.isFetching()}>
             <StatePlaceholder>
               <span>{t('common.loading')}</span>
             </StatePlaceholder>
           </Match>
-          <Match when={instance.isError && !instance.isNotFound}>
+          <Match when={instance.isError() && !instance.isNotFound()}>
             <StatePlaceholder>
               <LoadError
                 message={t('common.loadFailed')}

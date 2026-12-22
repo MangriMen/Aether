@@ -56,13 +56,13 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
   const instances = useInstances();
 
   const instancesContents = useInstancesContents(() =>
-    (instances.data ?? []).map((instance) => instance.id),
+    (instances.data() ?? []).map((instance) => instance.id),
   );
 
   const installedContentIndex = createMemo<InstalledContentIndexStore>(() => {
     const newContentMap: InstalledContentIndexStore['content'] = {};
     const providerId = props.providerId;
-    const list = instances.data;
+    const list = instances.data();
 
     if (!providerId || !list) {
       return { content: newContentMap };
@@ -148,7 +148,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     const finalInstanceId = instanceId ?? props.instanceId;
 
     const instance = finalInstanceId
-      ? instances.data?.find((instance) => instance.id === finalInstanceId)
+      ? instances.data()?.find((instance) => instance.id === finalInstanceId)
       : undefined;
 
     const providerId = store.providerId;
