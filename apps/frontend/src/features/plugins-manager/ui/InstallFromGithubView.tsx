@@ -112,7 +112,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
       ? getTranslatedError(err, t)
       : t('plugins.githubPreviewError');
 
-  const failure = () => releasesQuery.query.error ?? previewQuery.query.error;
+  const failure = () => releasesQuery.error() ?? previewQuery.error();
 
   const isUrlPending = () => url() !== debouncedUrl();
 
@@ -127,7 +127,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
     return data &&
       data.tag === selectedTag() &&
       !isPreviewFetching() &&
-      !previewQuery.query.error &&
+      !previewQuery.error() &&
       !isUrlPending()
       ? data
       : undefined;

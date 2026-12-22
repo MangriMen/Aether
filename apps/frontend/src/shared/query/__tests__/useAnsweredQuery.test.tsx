@@ -1,10 +1,18 @@
-import { createEffect, createRoot, createSignal, flush, Show } from 'solid-js';
+import {
+  createEffect,
+  createRoot,
+  createSignal,
+  flush,
+  Loading,
+  Show,
+} from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
 import { useAnsweredQuery } from '../useAnsweredQuery';
+import { useSuspendingQuery } from '../useSuspendingQuery';
 
 type Release = { tag: string; notes: string };
 type Info = { current: string; releases: Release[] };
@@ -235,6 +243,85 @@ describe('useAnsweredQuery', () => {
 
     await calls.answer(1, info('v2'));
     await waitUntil(() => expect(container.textContent).toBe('v2'));
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_not_wait_for_a_suspending_query_refetched_at_the_same_time', async () => {
+    const Slow = () => {
+      const slow = useSuspendingQuery(() => ({
+        queryKey: ['info', 'slow'] as const,
+        queryFn: () => command('slow'),
+      }));
+
+      return (
+        <Loading>
+          <i>{slow.data?.current}</i>
+        </Loading>
+      );
+    };
+
+    const Probe = () => {
+      answered = useAnsweredQuery(() => ({
+        queryKey: ['info', 'a'] as const,
+        queryFn: () => command('a'),
+      }));
+
+      return <p>{answered.data()?.current ?? 'none'}</p>;
+    };
+
+    const { client, container } = queryTest.mount(() => (
+      <>
+        <Probe />
+        <Slow />
+      </>
+    ));
+    const shown = () => container.querySelector('p')!.textContent;
+
+    await calls.answer(0, info('a1'));
+    await calls.answer(1, info('s1'));
+    await waitUntil(() => expect(container.textContent).toBe('a1s1'));
+
+    void client.invalidateQueries({ queryKey: ['info'] });
+    await waitUntil(() => expect(answered!.isFetching()).toBe(true));
+    await calls.answer(2, info('a2'));
+    await waitUntil(() => expect(shown()).toBe('a2'));
+
+    client.setQueryData(['info', 'a'], info('a3'));
+    await waitUntil(() => expect(shown()).toBe('a3'));
+
+    await calls.answer(3, info('s2'));
+    await waitUntil(() => expect(container.textContent).toBe('a3s2'));
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_keep_the_identity_of_selected_parts_and_not_carry_them_to_another_key', async () => {
+    const [key, setKey] = createRoot(() => createSignal('a'));
+    let data: (() => { releases: Release[] } | undefined) | undefined;
+
+    const Probe = () => {
+      data = useAnsweredQuery(() => ({
+        queryKey: ['info', key()] as const,
+        queryFn: ({ queryKey }) => command(queryKey[1]),
+        enabled: false,
+        select: (value: Info) => ({ releases: value.releases }),
+      })).data;
+
+      return <p>{data()?.releases.length ?? 'none'}</p>;
+    };
+
+    const { client, container } = queryTest.mount(() => <Probe />);
+
+    client.setQueryData(['info', 'a'], info('v1', 'v1'));
+    await waitUntil(() => expect(container.textContent).toBe('1'));
+    const before = data!();
+
+    client.setQueryData(['info', 'a'], info('v2', 'v1'));
+    await new Promise((resolve) => setTimeout(resolve));
+    flush();
+    expect(data!()).toBe(before);
+
+    setKey('b');
+    await waitUntil(() => expect(container.textContent).toBe('none'));
     queryTest.expectNothingLeaked();
   });
 

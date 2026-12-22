@@ -6,23 +6,30 @@ import {
   type QueryKey,
   type UndefinedInitialDataOptions,
 } from '@tanstack/solid-query';
-import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  latest,
+  onCleanup,
+  type Accessor,
+} from 'solid-js';
 
 /**
  * A query for a status always on screen, with no `<Loading>` or `<Errored>` of its own.
  *
- * `data`, `isFetching` and `isLoading` are read from the query cache, so reading them never
- * suspends, throws or holds another part of the screen until a fetch is over. `query` is the
- * solid-query 6 query, for `refetch` and the flags of a settled answer (`isError`,
- * `isSuccess`, `fetchStatus`); its `data` and its fetching flags are left out of the type, as
- * they wait, forever for a disabled query with nothing cached. `select` must not throw.
+ * `data`, `error`, `isFetching` and `isLoading` are read from the query cache, so reading them
+ * never suspends, throws or holds another part of the screen until a fetch is over. `query` is
+ * the solid-query 6 query, for `refetch` and the flags of a settled answer (`isError`,
+ * `isSuccess`); what waits or lags there is left out of the type (its `data` and fetching flags
+ * wait forever for a disabled query with nothing cached). `select` must not throw.
  *
  * - `data` is `undefined` until the current key has an answer (a failed first load stays
  *   silent), then the answer, kept through a refetch and its failure. It is the cached object
  *   itself (after `select`), with the identity of the parts that did not change: do not mutate.
  * - A disabled query waits for nothing; one that only reads the cache (`enabled: false`) sees
  *   `setQueryData` and `fetchQuery`.
- * - `removeQueries` does not take the answer away while the key stays.
+ * - `removeQueries` does not take the answer away while the key stays and nothing fetches it
+ *   again.
  */
 export const useAnsweredQuery = <
   TQueryFnData = unknown,
@@ -57,7 +64,9 @@ export const useAnsweredQuery = <
   );
 
   const found = () => {
-    version();
+    // Solid holds a plain read of a signal written while another query of the same tick is
+    // still fetching; `latest` sees it at once.
+    latest(version);
     observedHash = resolved().queryHash;
 
     return client.getQueryCache().get<TQueryFnData>(observedHash);
@@ -106,12 +115,21 @@ export const useAnsweredQuery = <
     () => found()?.state.fetchStatus === 'fetching',
   );
   const isLoading = createMemo(() => isFetching() && data() === undefined);
+  // With `isFetching`, so that a failed refetch does not look like a fresh answer.
+  const error = createMemo(
+    () => (found()?.state.error ?? null) as TError | null,
+  );
 
-  // Reading these from the solid-query query suspends or holds the screen.
+  // Reading these from the solid-query query suspends or holds the screen, or lags behind.
   const flags = query as Omit<
     typeof query,
-    'data' | 'isFetching' | 'isLoading' | 'isRefetching'
+    | 'data'
+    | 'error'
+    | 'fetchStatus'
+    | 'isFetching'
+    | 'isLoading'
+    | 'isRefetching'
   >;
 
-  return { query: flags, data, isFetching, isLoading };
+  return { query: flags, data, error, isFetching, isLoading };
 };

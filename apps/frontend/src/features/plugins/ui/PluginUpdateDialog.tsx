@@ -160,7 +160,7 @@ const PluginUpdateBody: Component<{
     return data &&
       data.release.tag === props.tag &&
       !isFetching() &&
-      !preview.query.error
+      !preview.error()
       ? data
       : undefined;
   });
@@ -215,7 +215,7 @@ const PluginUpdateBody: Component<{
         when={ready()}
         fallback={
           <Show
-            when={!isFetching() && preview.query.error}
+            when={!isFetching() && preview.error()}
             fallback={
               <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
             }
