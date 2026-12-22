@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { translateSchemaError } from '@/test/translateSchemaError';
 
-import { CreateOfflineAccountFormSchema } from '../createOfflineAccountSchema';
+import { CreateOfflineAccountSchema } from '../createOfflineAccountSchema';
 
-describe('CreateOfflineAccountFormSchema', () => {
+describe('CreateOfflineAccountSchema', () => {
   it.each([
     ['ab', 'Username must be between 3 and 16 characters'],
     ['bad name!', 'Use only Latin letters, numbers, and underscores'],
   ])('explains why %j is refused', (username, text) => {
-    expect(
-      translateSchemaError(CreateOfflineAccountFormSchema, { username }),
-    ).toBe(text);
+    expect(translateSchemaError(CreateOfflineAccountSchema, { username })).toBe(
+      text,
+    );
   });
 });

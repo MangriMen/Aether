@@ -9,7 +9,7 @@ import { Button, CombinedTextField, DialogFooter } from '@/shared/ui-kit';
 
 import type { CreateOfflineAccountFormValues } from '../model/createOfflineAccountSchema';
 
-import { CreateOfflineAccountFormSchema } from '../model/createOfflineAccountSchema';
+import { CreateOfflineAccountSchema } from '../model/createOfflineAccountSchema';
 
 export type CreateOfflineAccountFormProps = ComponentProps<'div'> & {
   onCreate: (username: string) => void;
@@ -33,7 +33,7 @@ export const CreateOfflineAccountForm: Component<
 
   const [{ t }] = useTranslation();
 
-  const form = createForm({ schema: CreateOfflineAccountFormSchema });
+  const form = createForm({ schema: CreateOfflineAccountSchema });
 
   const handleSubmit = (values: CreateOfflineAccountFormValues) => {
     props.onCreate(values.username);

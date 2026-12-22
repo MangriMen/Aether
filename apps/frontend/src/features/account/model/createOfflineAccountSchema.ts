@@ -21,6 +21,6 @@ const UsernameSchema = v.pipe(
   v.regex(/^\w+$/, createI18nError('errors.auth.INVALID_USERNAME_CHARS')),
 );
 
-export const CreateOfflineAccountFormSchema = v.object({
+export const CreateOfflineAccountSchema = v.object({
   username: UsernameSchema,
 });
