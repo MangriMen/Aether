@@ -1,7 +1,5 @@
 import type { Component } from 'solid-js';
 
-import { createEffect, untrack } from 'solid-js';
-
 import { type ContentFile } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedPagination, DataTable } from '@/shared/ui-kit';
@@ -35,21 +33,8 @@ export const ContentTable: Component<ContentTableProps> = (props) => {
     data: () => props.data,
     refetch: () => props.refetch?.(),
     instanceId: () => props.instanceId,
+    searchQuery: () => props.searchQuery,
   });
-
-  const handleSearch = (query: string) =>
-    table.getColumn('name')?.setFilterValue(query);
-
-  // Only the compute function tracks; the table state that setFilterValue reads
-  // stays out of the tracking, otherwise this effect re-runs on its own write.
-  createEffect(
-    () => props.searchQuery,
-    (query) => {
-      if (query !== undefined) {
-        untrack(() => handleSearch(query));
-      }
-    },
-  );
 
   let tableElement: HTMLDivElement | undefined;
 

@@ -6,7 +6,7 @@ import type {
 } from '@tanstack/table-core';
 import type { Accessor, Component } from 'solid-js';
 
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal } from 'solid-js';
 
 import type { ContentFile } from '@/features/content';
 
@@ -24,10 +24,25 @@ export interface CreateContentTableProps {
   refetch: () => void;
   /** The selection belongs to one instance, so it is dropped when this changes. */
   instanceId?: Accessor<string>;
+  /** Filters the rows by name. */
+  searchQuery?: Accessor<string | undefined>;
 }
 
 export const createContentTable = (props: CreateContentTableProps) => {
-  const [rowSelection, setRowSelection] = createSignal<RowSelectionState>({});
+  const instanceId = createMemo(() => props.instanceId?.());
+  const searchQuery = createMemo(() => props.searchQuery?.());
+  // No search and an empty one filter the same, and a new filter state resets the page.
+  const nameFilter = createMemo(() => searchQuery() ?? '');
+
+  // Empty anew for another instance and for another search.
+  const [rowSelection, setRowSelection] = createSignal<RowSelectionState>(
+    () => {
+      instanceId();
+      searchQuery();
+
+      return {};
+    },
+  );
   const clearSelection = () => setRowSelection({});
 
   const columns = createMemo(() => {
@@ -54,7 +69,7 @@ export const createContentTable = (props: CreateContentTableProps) => {
     { desc: true, id: 'name' },
   ]);
   const [columnFilters, setColumnFilters] = createSignal<ColumnFiltersState>(
-    [],
+    () => (nameFilter() ? [{ id: 'name', value: nameFilter() }] : []),
   );
   const [pagination, setPagination] = createSignal<PaginationState>({
     pageIndex: 0,
@@ -66,14 +81,6 @@ export const createContentTable = (props: CreateContentTableProps) => {
     setColumnFilters(updater);
     clearSelection();
   };
-
-  createEffect(
-    () => props.instanceId?.(),
-    () => {
-      clearSelection();
-    },
-    { defer: true },
-  );
 
   const table = createTable({
     features: appTableFeatures,
