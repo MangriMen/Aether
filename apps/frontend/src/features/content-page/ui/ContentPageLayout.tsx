@@ -42,9 +42,13 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
   });
 
   const handleFiltersChange = (filters: ContentFilters) => {
+    const instanceId = params().instanceId;
+
     setParams({
       ...filters,
-      instanceId: params().instanceId,
+      // The instance gives these two: a copy in the URL would override it once it changes.
+      ...(instanceId && { gameVersions: undefined, loaders: undefined }),
+      instanceId,
     });
   };
 
