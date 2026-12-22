@@ -1,8 +1,9 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { createSignal, onCleanup, Show, type Component, omit } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import { ErrorDetails } from '@/features/errors';
+import { createCopyFeedback } from '@/shared/clipboard';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
@@ -17,31 +18,7 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
   const [{ t }] = useTranslation();
   const others = omit(props, 'error', 'details', 'class');
 
-  const [errorHasBeenCopied, setErrorHasBeenCopied] = createSignal(false);
-
-  let errorHasBeenCopiedTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const handleCopyError = async () => {
-    if (!props.error || typeof navigator === 'undefined') {
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(props.error);
-    } catch {
-      return;
-    }
-
-    clearTimeout(errorHasBeenCopiedTimer);
-    setErrorHasBeenCopied(true);
-    errorHasBeenCopiedTimer = setTimeout(() => {
-      setErrorHasBeenCopied(false);
-    }, 2500);
-  };
-
-  onCleanup(() => {
-    clearTimeout(errorHasBeenCopiedTimer);
-  });
+  const { copied, copy } = createCopyFeedback();
 
   return (
     <div
@@ -86,15 +63,12 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
                 `,
                 {
                   'bg-success text-success-foreground hover:bg-success/solid-hover':
-                    errorHasBeenCopied(),
+                    copied(),
                 },
               )}
-              onClick={handleCopyError}
+              onClick={() => void copy(error())}
             >
-              <Show
-                when={errorHasBeenCopied()}
-                fallback={t('appInit.copyError')}
-              >
+              <Show when={copied()} fallback={t('appInit.copyError')}>
                 {t('appInit.copied')}
               </Show>
             </button>

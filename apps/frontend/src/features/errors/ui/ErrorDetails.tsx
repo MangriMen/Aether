@@ -1,5 +1,6 @@
-import { createSignal, onCleanup, untrack, type Component } from 'solid-js';
+import { untrack, type Component } from 'solid-js';
 
+import { createCopyFeedback } from '@/shared/clipboard';
 import { useTranslation, type TFunction } from '@/shared/i18n';
 import {
   Button,
@@ -19,22 +20,8 @@ export interface ErrorDetailsProps {
 export const ErrorDetails: Component<ErrorDetailsProps> = (props) => {
   // The translator is fixed for the life of the toast or notice that holds this.
   const t = untrack(() => props.t) ?? useTranslation()[0].t;
-  const [copied, setCopied] = createSignal(false);
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(props.details);
-      setCopied(true);
-      clearTimeout(timer);
-      timer = setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // The clipboard can be denied; the text stays selectable by hand.
-    }
-  };
-
-  onCleanup(() => clearTimeout(timer));
+  // A refused write reports nothing: the text stays selectable by hand.
+  const { copied, copy } = createCopyFeedback();
 
   return (
     <Collapsible defaultOpen={props.defaultOpen} class='gap-1 flex flex-col'>
@@ -54,7 +41,7 @@ export const ErrorDetails: Component<ErrorDetailsProps> = (props) => {
           size='sm'
           variant='secondary'
           class='w-fit'
-          onClick={() => void handleCopy()}
+          onClick={() => void copy(props.details)}
         >
           {copied() ? t('errors.copied') : t('errors.copy')}
         </Button>
