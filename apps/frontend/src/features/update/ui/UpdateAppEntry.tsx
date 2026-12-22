@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createSignal, Show } from 'solid-js';
+import { createSignal, onFlush, Show } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
@@ -44,7 +44,8 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
   const [isDialogOpen, setIsDialogOpen] = createSignal(false);
 
   const handleInstallUpdate = async () => {
-    setIsDialogOpen(false);
+    // `mutate` holds writes queued before it: without onFlush the dialog stays until the install ends.
+    onFlush(() => setIsDialogOpen(false));
 
     const data = updateData();
 

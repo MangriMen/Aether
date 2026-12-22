@@ -79,8 +79,6 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
     },
   });
 
-  const [isCreating, setIsCreating] = createSignal(false);
-
   const [isAdvanced, setIsAdvanced] = createSignal(false);
 
   const [shouldIncludeSnapshots, setShouldIncludeSnapshots] =
@@ -209,10 +207,6 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   };
 
   const handleSubmit = async (values: CreateCustomInstanceSchemaOutput) => {
-    // `mutate` holds writes queued before it: without onFlush the flag and the dialog close would
-    // show only once the creation ends.
-    onFlush(() => setIsCreating(true));
-
     const payload: NewInstance = {
       name: values.name,
       gameVersion: values.gameVersion,
@@ -222,6 +216,8 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
         values.loaderVersionType === 'other' ? values.loaderVersion : undefined,
     };
 
+    // `mutate` holds writes queued before it: without onFlush the dialog closes only once the
+    // creation ends.
     onFlush(() => props.onOpenChange?.(false));
 
     try {
@@ -229,8 +225,6 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
     } catch {
       // The mutation shows the error.
     }
-
-    setIsCreating(false);
   };
 
   return (
@@ -412,7 +406,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
 
         <Button
           type='submit'
-          disabled={isCreating() || isLoadingManifests() || hasLoadError()}
+          disabled={form.isSubmitting || isLoadingManifests() || hasLoadError()}
         >
           {t('common.create')}
         </Button>

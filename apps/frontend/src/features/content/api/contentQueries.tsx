@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/solid-query';
+import {
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from '@tanstack/solid-query';
 import { mapArray, type Accessor } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
@@ -150,12 +154,20 @@ const isProviderNotChosen = (err: unknown) =>
   err.type === 'instance' &&
   err.payload.code === 'PLATFORM_PROVIDER_NOT_CHOSEN';
 
+/** What is being installed now, from whichever page started it. */
+export const usePendingContentInstalls = () =>
+  useMutationState(() => ({
+    filters: { mutationKey: CONTENT_QUERY_KEYS.INSTALL(), status: 'pending' },
+    select: (mutation) => mutation.state.variables as ContentInstallParamsDto,
+  }));
+
 export const useInstallContent = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
   const settingsParams = useSettingsSearchParams();
 
   return useMutation(() => ({
+    mutationKey: CONTENT_QUERY_KEYS.INSTALL(),
     mutationFn: (payload: ContentInstallParamsDto) =>
       instanceCommands.installContent(payload),
     onSuccess: (_, payload) => {

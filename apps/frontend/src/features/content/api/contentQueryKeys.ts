@@ -13,6 +13,7 @@ import type {
 
 export const CONTENT_QUERY_KEYS = {
   SELF: ['content'],
+  INSTALL: () => [...CONTENT_QUERY_KEYS.SELF, 'install'],
   BY_INSTANCE: (id: string) => INSTANCE_QUERY_KEYS.CONTENT(id),
   PROVIDERS: () => [...CONTENT_QUERY_KEYS.SELF, 'providers'],
   BY_PROVIDER: (provider: ProviderId) => [

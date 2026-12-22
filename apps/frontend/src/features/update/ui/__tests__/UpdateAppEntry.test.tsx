@@ -11,13 +11,21 @@ const checkForUpdates = vi.hoisted(() =>
   vi.fn<() => Promise<UpdateStatus | null>>(),
 );
 const errors = vi.hoisted(() => ({ showError: vi.fn() }));
+// An install that never ends.
+const installUpdate = vi.hoisted(() =>
+  vi.fn(() => new Promise<void>(() => {})),
+);
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
   const original = await importOriginal<typeof Ipc>();
 
   return {
     ...original,
-    updateCommands: { ...original.updateCommands, checkForUpdates },
+    updateCommands: {
+      ...original.updateCommands,
+      checkForUpdates,
+      installUpdate,
+    },
   };
 });
 vi.mock('@/features/errors', () => errors);
@@ -66,5 +74,21 @@ describe('UpdateAppEntry', () => {
     expect(button(container, 'Update and restart')).toBeDefined();
     expect(state.outerErrorShown).toBe(false);
     expect(state.outerFallbackShown).toBe(false);
+  });
+
+  it('should_close_the_confirmation_while_the_install_still_runs', async () => {
+    const { container } = queryTest.mount(() => <UpdateAppEntry />);
+    const dialog = () => document.querySelector('[role="dialog"]');
+
+    await answer(0, { version: '2.0.0', date: null, body: null });
+    await waitForText(container, 'Version: 2.0.0');
+
+    button(container, 'Update and restart').click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+
+    button(document.body, 'Ok').click();
+
+    await vi.waitFor(() => expect(installUpdate).toHaveBeenCalled());
+    await vi.waitFor(() => expect(dialog()).toBeNull());
   });
 });

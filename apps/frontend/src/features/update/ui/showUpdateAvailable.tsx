@@ -1,4 +1,4 @@
-import { createSignal, type Owner } from 'solid-js';
+import { createSignal, onFlush, type Owner } from 'solid-js';
 
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
@@ -58,7 +58,8 @@ export const showUpdateAvailable = (
 
     // A failed install leaves the toast up, to try again from it; the error has been shown.
     const handleInstallUpdate = async () => {
-      setIsDialogOpen(false);
+      // `mutate` holds writes queued before it: without onFlush the dialog stays until the install ends.
+      onFlush(() => setIsDialogOpen(false));
 
       if (await updateAndRestart(update, runningGames.keepsGames())) {
         closeToast(number);
