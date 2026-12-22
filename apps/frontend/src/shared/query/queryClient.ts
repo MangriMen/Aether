@@ -1,7 +1,13 @@
-import { QueryClient } from '@tanstack/solid-query';
+import { MutationCache, QueryClient } from '@tanstack/solid-query';
+
+import { logError } from '@/shared/log';
 
 export const createQueryClient = () => {
   return new QueryClient({
+    // Callers ignore the promise of `mutate`, and toasts do not reach the log.
+    mutationCache: new MutationCache({
+      onError: (error) => logError('Mutation failed:', error),
+    }),
     defaultOptions: {
       queries: {
         // 5 minutes

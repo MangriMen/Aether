@@ -10,7 +10,6 @@ import {
   usePluginStates,
   useRemovePlugin,
 } from '@/features/plugins';
-import { logError } from '@/shared/log';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 
 export type PluginControlledCardProps = {
@@ -49,12 +48,8 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
 
   const removePlugin = useRemovePlugin();
 
-  const handleRemove = async () => {
-    try {
-      await removePlugin.mutate(props.plugin.manifest.metadata.id);
-    } catch (error) {
-      logError('Failed to remove the plugin:', error);
-    }
+  const handleRemove = () => {
+    void removePlugin.mutate(props.plugin.manifest.metadata.id);
   };
 
   return (

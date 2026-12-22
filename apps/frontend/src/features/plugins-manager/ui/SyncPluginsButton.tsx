@@ -6,7 +6,6 @@ import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useSyncPlugins } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
 export type SyncPluginsButtonProps = KobalteDomProps<'button'>;
@@ -16,12 +15,8 @@ export const SyncPluginsButton: Component<SyncPluginsButtonProps> = (props) => {
 
   const syncPlugins = useSyncPlugins();
 
-  const handleRefreshPlugins = async () => {
-    try {
-      await syncPlugins.mutate();
-    } catch (error) {
-      logError('Failed to sync plugins:', error);
-    }
+  const handleRefreshPlugins = () => {
+    void syncPlugins.mutate();
   };
 
   return (

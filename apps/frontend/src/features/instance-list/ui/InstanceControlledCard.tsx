@@ -52,7 +52,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   };
 
   const handleLaunch = () => {
-    void launchInstance(props.instance);
+    launchInstance(props.instance);
   };
 
   const handleRemove = () =>

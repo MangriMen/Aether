@@ -54,7 +54,7 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
 
   const handleLaunch = (e: MouseEvent) => {
     e.stopPropagation();
-    void launchInstance(props.instance);
+    launchInstance(props.instance);
   };
 
   const handleStop = (e: MouseEvent) => {

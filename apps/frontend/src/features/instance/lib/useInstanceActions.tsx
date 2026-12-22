@@ -24,7 +24,7 @@ export const useInstanceActions = () => {
 
   const [{ t }] = useTranslation();
 
-  const launch = async (instance: Instance) => {
+  const launch = (instance: Instance) => {
     const runningInstance = getRunningInstance(context, instance.id);
 
     if (
@@ -38,11 +38,7 @@ export const useInstanceActions = () => {
     }
 
     // The backend tells that the launch has begun and that it is over.
-    try {
-      await launchMutation.mutate(instance.id);
-    } catch {
-      /* empty */
-    }
+    void launchMutation.mutate(instance.id);
   };
 
   /** Stops the game of the instance, or calls its launch off while it has no game yet. */
