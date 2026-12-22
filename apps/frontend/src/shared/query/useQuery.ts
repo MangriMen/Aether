@@ -16,6 +16,7 @@ import { useQuery as useSolidQuery } from '@tanstack/solid-query';
  * Call it outside the boundary and pass the data down as props: a second
  * observer of the same query mounted under the boundary, after a failed first
  * load and a retry, never settles (rc.7: an endless loop, or the error stays).
+ * `useAnsweredQuery`, and hooks built on it such as `useInstance`, are observers too.
  *
  * A status always on screen, with no boundary of its own, is `useAnsweredQuery`.
  */
