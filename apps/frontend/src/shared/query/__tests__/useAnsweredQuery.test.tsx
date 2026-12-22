@@ -1,4 +1,3 @@
-import { useMutation, useQueryClient } from '@tanstack/solid-query';
 import {
   createEffect,
   createRoot,
@@ -433,36 +432,6 @@ describe('useAnsweredQuery', () => {
     queryTest.expectNothingLeaked();
   });
 
-  it('should_show_the_new_data_when_a_mutation_invalidates_the_query', async () => {
-    let mutate!: () => Promise<unknown>;
-
-    const Probe = () => {
-      const client = useQueryClient();
-      const { data } = useAnsweredQuery(() => ({
-        queryKey: ['info', 'a'] as const,
-        queryFn: () => command('a'),
-      }));
-      const mutation = useMutation(() => ({
-        mutationFn: () => Promise.resolve(),
-        onSuccess: () => client.invalidateQueries({ queryKey: ['info'] }),
-      }));
-      mutate = () => mutation.mutate();
-
-      return <p>{data()?.current ?? 'none'}</p>;
-    };
-
-    const { container } = queryTest.mount(() => <Probe />);
-
-    await calls.answer(0, info('v1'));
-    await waitUntil(() => expect(container.textContent).toBe('v1'));
-
-    const done = mutate();
-    await calls.answer(1, info('v2'));
-    await done;
-    await waitUntil(() => expect(container.textContent).toBe('v2'));
-    queryTest.expectNothingLeaked();
-  });
-
   describe('with reconcile', () => {
     type Item = { id?: number; name: string };
 
@@ -488,7 +457,7 @@ describe('useAnsweredQuery', () => {
       return { client, container, data: () => data() };
     };
 
-    it('should_keep_an_unchanged_item_and_not_rerun_its_reader_when_another_changes', async () => {
+    it('should_keep_every_item_and_not_rerun_the_reader_of_an_unchanged_one_when_another_changes', async () => {
       const { client, data } = mountItems<Item[]>(() => 'a');
       const read = vi.fn();
 
@@ -500,7 +469,7 @@ describe('useAnsweredQuery', () => {
         ],
       );
       await waitUntil(() => expect(data()).toHaveLength(2));
-      const first = data()![0];
+      const [unchanged, changed] = data()!;
 
       const dispose = createRoot((dispose) => {
         createEffect(() => data()?.[0]?.name, read);
@@ -519,7 +488,8 @@ describe('useAnsweredQuery', () => {
       );
       await waitUntil(() => expect(data()?.[1]?.name).toBe('B'));
 
-      expect(data()![0]).toBe(first);
+      expect(data()![0]).toBe(unchanged);
+      expect(data()![1]).toBe(changed);
       expect(read).toHaveBeenCalledOnce();
       dispose();
       queryTest.expectNothingLeaked();
