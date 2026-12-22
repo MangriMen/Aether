@@ -1,4 +1,4 @@
-import { For } from 'solid-js';
+import { createRenderEffect, For } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { InstanceDto } from '@/platform/bindings/instance';
@@ -103,6 +103,32 @@ describe('useInstance', () => {
 
     await waitUntil(() => expect(container.textContent).toBe('Beta'));
     queryTest.expectNothingLeaked();
+  });
+
+  it('should_say_it_loads_from_the_moment_the_list_answers_without_the_instance', async () => {
+    const idle: boolean[] = [];
+
+    const Probe = () => {
+      const instance = useInstance(() => 'b');
+
+      // A render effect sees what the DOM sees.
+      createRenderEffect(
+        () => !instance.data() && !instance.isLoading() && !instance.isError(),
+        (isIdle) => {
+          idle.push(isIdle);
+        },
+      );
+
+      return null;
+    };
+
+    queryTest.mount(() => <Probe />);
+
+    await list.answer(0, [dto('a')]);
+    await get.answer(0, dto('b'));
+    await waitUntil(() => expect(idle.length).toBeGreaterThan(0));
+
+    expect(idle).not.toContain(true);
   });
 
   it('should_tell_a_missing_instance_apart_from_a_failed_load', async () => {
