@@ -100,14 +100,17 @@ export const useRemoveBrokenInstance = () => {
 export const useInstance = (id: Accessor<string | undefined>) => {
   const instances = useInstances();
 
+  // Callers read it from the URL, which changes while the id stays.
+  const instanceId = createMemo(id);
+
   const instanceFromList = createMemo(() =>
-    instances.data()?.find((instance) => instance.id === id()),
+    instances.data()?.find((instance) => instance.id === instanceId()),
   );
 
   // Not before the list has answered or failed: it most likely has the instance.
   const shouldFetch = createMemo(
     () =>
-      !!id() &&
+      !!instanceId() &&
       !instanceFromList() &&
       (instances.data() !== undefined || instances.error() !== null),
   );
@@ -115,11 +118,12 @@ export const useInstance = (id: Accessor<string | undefined>) => {
   // Try to fetch instance if not found in the list
   const instanceQuery = useAnsweredQuery(
     () => {
-      const instanceId = id() ?? '';
+      // Of this key: the request belongs to the id it is cached under.
+      const staticId = instanceId() ?? '';
 
       return {
-        queryKey: INSTANCE_QUERY_KEYS.GET(instanceId),
-        queryFn: () => instanceCommands.get(instanceId),
+        queryKey: INSTANCE_QUERY_KEYS.GET(staticId),
+        queryFn: () => instanceCommands.get(staticId),
         enabled: shouldFetch(),
         select: (data) => instanceDtoToInstance(data),
       };
