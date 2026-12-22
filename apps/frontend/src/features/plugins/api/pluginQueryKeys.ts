@@ -4,7 +4,7 @@ export const pluginKeys = {
   detail: (id: string) => [...pluginKeys.all, 'detail', id] as const,
   skippedDirs: () => [...pluginKeys.all, 'skipped-dirs'] as const,
   settings: (id: string) => [...pluginKeys.all, 'settings', id] as const,
-  apiVersion: () => [...pluginKeys.list(), 'apiVersion'] as const,
+  apiVersion: () => [...pluginKeys.all, 'apiVersion'] as const,
   readme: (id: string, version: string) =>
     [...pluginKeys.all, 'readme', id, version] as const,
   source: (id: string) => [...pluginKeys.all, 'source', id] as const,

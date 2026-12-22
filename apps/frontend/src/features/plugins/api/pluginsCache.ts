@@ -63,10 +63,7 @@ const patchList = (
   }
 
   if (state.dataUpdatedAt > getStartedAt) {
-    void queryClient.invalidateQueries({
-      queryKey: pluginKeys.list(),
-      exact: true,
-    });
+    void queryClient.invalidateQueries({ queryKey: pluginKeys.list() });
 
     return;
   }
