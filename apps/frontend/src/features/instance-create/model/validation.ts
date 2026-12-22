@@ -3,36 +3,23 @@ import * as v from 'valibot';
 import type { ModLoader } from '@/features/minecraft';
 
 import { MOD_LOADERS } from '@/features/minecraft';
-
-// Messages are dictionary keys: the form translates them, see `isValidationKey`.
-const VALIDATION_KEYS = [
-  'validation.nameRequired',
-  'validation.nameTooLong',
-  'validation.gameVersionRequired',
-  'validation.loaderRequired',
-  'validation.loaderVersionRequired',
-] as const;
-
-export type ValidationKey = (typeof VALIDATION_KEYS)[number];
-
-export const isValidationKey = (message: string): message is ValidationKey =>
-  (VALIDATION_KEYS as readonly string[]).includes(message);
+import { createI18nError } from '@/shared/i18n';
 
 const ModLoaderSchema = v.picklist(
   MOD_LOADERS as [ModLoader, ...ModLoader[]],
-  'validation.loaderRequired',
+  createI18nError('validation.loaderRequired'),
 );
 
 export const CreateCustomInstanceSchema = v.pipe(
   v.object({
     name: v.pipe(
-      v.string('validation.nameRequired'),
-      v.minLength(1, 'validation.nameRequired'),
-      v.maxLength(64, 'validation.nameTooLong'),
+      v.string(createI18nError('validation.nameRequired')),
+      v.minLength(1, createI18nError('validation.nameRequired')),
+      v.maxLength(64, createI18nError('validation.nameTooLong')),
     ),
     gameVersion: v.pipe(
-      v.string('validation.gameVersionRequired'),
-      v.minLength(1, 'validation.gameVersionRequired'),
+      v.string(createI18nError('validation.gameVersionRequired')),
+      v.minLength(1, createI18nError('validation.gameVersionRequired')),
     ),
     loader: ModLoaderSchema,
     loaderVersionType: v.optional(v.string()),
@@ -44,7 +31,7 @@ export const CreateCustomInstanceSchema = v.pipe(
       (data) =>
         data.loader === 'vanilla' ||
         !(data.loaderVersionType === 'other' && !data.loaderVersion),
-      'validation.loaderVersionRequired',
+      createI18nError('validation.loaderVersionRequired'),
     ),
     ['loaderVersion'],
   ),

@@ -7,9 +7,8 @@ import {
 } from '@formisch/solid/v2';
 import { type Accessor, type Component } from 'solid-js';
 
-import { useTranslation, parseI18nError } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 
-import { isEnvVarsError } from '../model/javaAndMemoryConstants';
 import { getDisplayValue } from '../model/javaAndMemoryDisplay';
 import {
   type JavaAndMemorySettingsSchema,
@@ -53,28 +52,7 @@ export const EnvVarsFieldSection: Component<Props> = (props) => {
                 });
                 props.onChangePartial({ overrideEnvVars: value });
               }}
-              errorMessage={(() => {
-                const error = field.errors?.[0];
-
-                if (!error) {
-                  return undefined;
-                }
-
-                const parsed = parseI18nError(error);
-
-                if (!parsed) {
-                  return error;
-                }
-
-                if (!isEnvVarsError(parsed.key)) {
-                  return error;
-                }
-
-                return t(
-                  `settings.environmentVariablesError.${parsed.key}`,
-                  parsed.values,
-                );
-              })()}
+              errorMessage={translateFormError(t, field.errors?.[0])}
               inputProps={{
                 ...field.props,
                 type: 'text',

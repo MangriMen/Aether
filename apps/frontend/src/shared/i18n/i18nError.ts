@@ -1,5 +1,8 @@
 import * as v from 'valibot';
 
+import type { TFunction } from './i18nContext';
+import type { Dictionary } from './locales';
+
 const I18nErrorSchema = v.object({
   key: v.string(),
   values: v.optional(
@@ -8,9 +11,9 @@ const I18nErrorSchema = v.object({
 });
 
 export const createI18nError = (
-  key: string,
+  key: keyof Dictionary,
   values?: Record<string, string | number | boolean>,
-) => JSON.stringify({ key, values });
+): string => (values ? JSON.stringify({ key, values }) : key);
 
 export const parseI18nError = (
   value: string,
@@ -35,4 +38,19 @@ export const parseI18nError = (
   }
 
   return { key: result.output.key, values: result.output.values };
+};
+
+export const translateFormError = (t: TFunction, message?: string) => {
+  if (message === undefined) {
+    return;
+  }
+
+  const parsed = parseI18nError(message);
+  const text: unknown = t(
+    (parsed?.key ?? message) as keyof Dictionary,
+    parsed?.values,
+  );
+
+  // Already translated text and a key of a group are not messages: show them as they are.
+  return typeof text === 'string' ? text : message;
 };

@@ -1,39 +1,26 @@
 import * as v from 'valibot';
 
-import {
-  MAX_USERNAME_LENGTH,
-  MIN_USERNAME_LENGTH,
-} from './createOfflineAccountConstants';
+import { createI18nError } from '@/shared/i18n';
+
+const MIN_USERNAME_LENGTH = 3;
+const MAX_USERNAME_LENGTH = 16;
 
 export type CreateOfflineAccountFormValues = {
   username: string;
 };
 
+const usernameLengthError = createI18nError(
+  'errors.auth.INVALID_USERNAME_LENGTH',
+  { min: MIN_USERNAME_LENGTH, max: MAX_USERNAME_LENGTH },
+);
+
 const UsernameSchema = v.pipe(
   v.string(),
-  v.minLength(MIN_USERNAME_LENGTH, 'INVALID_USERNAME_LENGTH'),
-  v.maxLength(MAX_USERNAME_LENGTH, 'INVALID_USERNAME_LENGTH'),
-  v.regex(/^\w+$/, 'INVALID_USERNAME_CHARS'),
+  v.minLength(MIN_USERNAME_LENGTH, usernameLengthError),
+  v.maxLength(MAX_USERNAME_LENGTH, usernameLengthError),
+  v.regex(/^\w+$/, createI18nError('errors.auth.INVALID_USERNAME_CHARS')),
 );
 
 export const CreateOfflineAccountFormSchema = v.object({
   username: UsernameSchema,
 });
-
-export type CreateOfflineAccountFormSchemaError =
-  | 'INVALID_USERNAME_LENGTH'
-  | 'INVALID_USERNAME_CHARS';
-
-type EnsureAllKeys = { [K in CreateOfflineAccountFormSchemaError]: K };
-
-const CreateOfflineAccountFormSchemaErrors = Object.values({
-  INVALID_USERNAME_LENGTH: 'INVALID_USERNAME_LENGTH',
-  INVALID_USERNAME_CHARS: 'INVALID_USERNAME_CHARS',
-} satisfies EnsureAllKeys);
-
-export const isCreateOfflineAccountFormSchemaError = (
-  error: unknown,
-): error is CreateOfflineAccountFormSchemaError =>
-  CreateOfflineAccountFormSchemaErrors.includes(
-    error as CreateOfflineAccountFormSchemaError,
-  );

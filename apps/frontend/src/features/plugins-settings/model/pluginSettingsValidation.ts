@@ -1,6 +1,9 @@
 import * as v from 'valibot';
 
 import { ALLOWED_PATH_REJECTIONS } from '@/features/plugins';
+import { createI18nError } from '@/shared/i18n';
+
+const hostError = createI18nError('validation.hostRequired');
 
 const AllowedPathSchema = v.object({
   hostPath: v.string(),
@@ -20,9 +23,7 @@ export type AllowedPathErrors = {
 export const PluginSettingsSchema = v.object({
   allowedHosts: v.pipe(
     v.optional(
-      v.array(
-        v.pipe(v.string(), v.trim(), v.minLength(1, 'validation.hostRequired')),
-      ),
+      v.array(v.pipe(v.string(hostError), v.trim(), v.minLength(1, hostError))),
     ),
     v.transform((value) => value ?? []),
   ),

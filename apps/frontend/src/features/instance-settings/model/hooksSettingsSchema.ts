@@ -1,5 +1,7 @@
 import * as v from 'valibot';
 
+import { createI18nError } from '@/shared/i18n';
+
 import {
   type CommandLineError,
   getHookCommandError,
@@ -22,7 +24,7 @@ const HookCommandSchema = v.pipe(
       : undefined;
 
     if (error) {
-      addIssue({ message: HOOK_COMMAND_ERRORS[error] });
+      addIssue({ message: createI18nError(HOOK_COMMAND_ERRORS[error]) });
     }
   }),
 );

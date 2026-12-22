@@ -11,7 +11,7 @@ import type {
 } from '@/features/plugins';
 
 import { useImportInstance } from '@/features/instance';
-import { useTranslation } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { BrowseTrailingIcon, CombinedTextField } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -112,9 +112,7 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
             label={props.importer.fieldLabel}
             name='path'
             value={field.input}
-            errorMessage={
-              field.errors?.[0] ? t('validation.pathRequired') : undefined
-            }
+            errorMessage={translateFormError(t, field.errors?.[0])}
             inputProps={{
               type: 'text',
               class: 'pr-9',

@@ -3,7 +3,7 @@ import type { ComponentProps } from '@solidjs/web';
 import { Show, type Component, omit } from 'solid-js';
 
 import { useIsWideAllowedHost } from '@/features/plugins';
-import { useTranslation } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import type { AllowedItemProps } from '../model/allowedItem';
@@ -31,9 +31,7 @@ export const AllowedHost: Component<AllowedHostProps> = (props) => {
         <AllowedTruncatedText value={props.value} />
         <AllowedItemLeadingItems items={props.leadingItems} />
       </div>
-      <span class='text-destructive'>
-        {props.error ? t('validation.hostRequired') : undefined}
-      </span>
+      <span class='text-destructive'>{translateFormError(t, props.error)}</span>
       <Show when={isWide.data()}>
         <span class='px-2 text-sm text-warning'>
           {t('plugin.allowedHostsWide')}

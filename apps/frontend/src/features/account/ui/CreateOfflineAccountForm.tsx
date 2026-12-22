@@ -4,16 +4,12 @@ import type { Component } from 'solid-js';
 import { createForm, reset, setErrors, Form, Field } from '@formisch/solid/v2';
 import { createEffect, omit } from 'solid-js';
 
-import { useTranslation } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 import { Button, CombinedTextField, DialogFooter } from '@/shared/ui-kit';
 
 import type { CreateOfflineAccountFormValues } from '../model/createOfflineAccountValidation';
 
-import { createOfflineAccountErrorParams } from '../model/createOfflineAccountConstants';
-import {
-  CreateOfflineAccountFormSchema,
-  isCreateOfflineAccountFormSchemaError,
-} from '../model/createOfflineAccountValidation';
+import { CreateOfflineAccountFormSchema } from '../model/createOfflineAccountValidation';
 
 export type CreateOfflineAccountFormProps = ComponentProps<'div'> & {
   onCreate: (username: string) => void;
@@ -57,18 +53,6 @@ export const CreateOfflineAccountForm: Component<
     },
   );
 
-  const formatError = (error: string | undefined) => {
-    if (!error) {
-      return;
-    }
-
-    if (isCreateOfflineAccountFormSchemaError(error)) {
-      return t(`errors.auth.${error}`, createOfflineAccountErrorParams[error]);
-    }
-
-    return error;
-  };
-
   return (
     <Form of={form} onSubmit={handleSubmit}>
       <div class='gap-4 flex flex-col' {...others}>
@@ -78,7 +62,7 @@ export const CreateOfflineAccountForm: Component<
               value={field.input as string}
               label={t('common.username')}
               inputProps={{ type: 'text', ...field.props }}
-              errorMessage={formatError(field.errors?.[0])}
+              errorMessage={translateFormError(t, field.errors?.[0])}
             />
           )}
         </Field>

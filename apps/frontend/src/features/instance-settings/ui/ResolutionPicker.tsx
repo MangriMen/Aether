@@ -4,9 +4,7 @@ import type { ComponentProps } from '@solidjs/web';
 import { Field, setInput, isDirty, validate } from '@formisch/solid/v2';
 import { type Component, omit } from 'solid-js';
 
-import type { TFunction } from '@/shared/i18n';
-
-import { useTranslation } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 import { LabeledField, StandaloneTextFieldErrorMessage } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -28,29 +26,6 @@ export type ResolutionFieldProps = Omit<
   errorMessage?: string;
   onSubmit?: (width: number, height: number) => void;
 };
-
-const knownErrors = [
-  'instanceSettings.windowError.resolution.emptyValue',
-  'instanceSettings.windowError.resolution.invalidValue',
-  'instanceSettings.windowError.resolution.invalidRange',
-] as const;
-
-type ResolutionErrorKeys = (typeof knownErrors)[number];
-
-function translateError(
-  t: TFunction,
-  error: string | undefined,
-): string | undefined {
-  if (!error) {
-    return error;
-  }
-
-  if (knownErrors.includes(error as ResolutionErrorKeys)) {
-    return t(error as ResolutionErrorKeys);
-  }
-
-  return error;
-}
 
 export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
   const others = omit(
@@ -203,7 +178,10 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
                     Boolean(height.errors?.length)
                   }
                 >
-                  {translateError(t, width.errors?.[0] || height.errors?.[0])}
+                  {translateFormError(
+                    t,
+                    width.errors?.[0] || height.errors?.[0],
+                  )}
                 </StandaloneTextFieldErrorMessage>
               )}
             </Field>

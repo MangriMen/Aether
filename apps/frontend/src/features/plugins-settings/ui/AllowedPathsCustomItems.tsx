@@ -3,18 +3,18 @@ import type { Component } from 'solid-js';
 
 import { Field, getErrors, validate, type FormStore } from '@formisch/solid/v2';
 import { omit } from 'solid-js';
-import * as v from 'valibot';
 
 import { cn } from '@/shared/utils';
 
+import type {
+  PluginSettingsSchema,
+  AllowedPathErrors,
+  AllowedPathValue,
+  PluginSettingsSchemaOutput,
+} from '../model/pluginSettingsValidation';
+
 import { useCustomItemsEditing } from '../lib/useCustomItemsEditing';
 import { getEditableAllowedItemArrayProps } from '../model/getEditableAllowedItemArrayProps';
-import {
-  PluginSettingsSchema,
-  type AllowedPathErrors,
-  type AllowedPathValue,
-  type PluginSettingsSchemaOutput,
-} from '../model/pluginSettingsValidation';
 import { AddNewItem } from './AddNewItem';
 import { AllowedPath } from './AllowedPath';
 import { EditableAllowedItem } from './EditableAllowedItem';
@@ -40,17 +40,8 @@ export const AllowedPathsCustomItems: Component<
       return;
     }
 
-    const TargetSchema = v.pick(PluginSettingsSchema, [name]);
-    const parsed = v.safeParse(TargetSchema, result.output);
-
-    if (!parsed.success) {
-      return;
-    }
-
-    const finalValue = parsed.output[name];
-
     props.onChangePartial?.({
-      [name]: finalValue,
+      [name]: result.output[name],
     });
   };
 
