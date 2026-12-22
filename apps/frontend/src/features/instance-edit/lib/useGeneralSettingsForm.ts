@@ -8,7 +8,7 @@ import { createFieldSync } from '@/features/instance-settings';
 import {
   GeneralSettingsSchema,
   type GeneralSettingsSchemaInput,
-} from '../model/generalValidation';
+} from '../model/generalSettingsSchema';
 
 export const useGeneralSettingsForm = () => {
   const form = createForm({ schema: GeneralSettingsSchema });

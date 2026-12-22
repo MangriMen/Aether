@@ -22,7 +22,7 @@ import {
 import type {
   GeneralSettingsSchemaInput,
   GeneralSettingsSchemaOutput,
-} from './generalValidation';
+} from './generalSettingsSchema';
 
 export const instanceToGeneralSettingsValues = (
   instance: Instance | undefined,

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { translateSchemaError } from '@/test/translateSchemaError';
 
-import { PluginSettingsSchema } from '../pluginSettingsValidation';
+import { PluginSettingsSchema } from '../pluginSettingsSchema';
 
 describe('PluginSettingsSchema', () => {
   it('asks for a host name instead of a blank one', () => {

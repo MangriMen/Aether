@@ -14,7 +14,7 @@ import { cn, noop } from '@/shared/utils';
 import type {
   GeneralSettingsSchemaInput,
   GeneralSettingsSchemaOutput,
-} from '../model/generalValidation';
+} from '../model/generalSettingsSchema';
 
 import {
   useGeneralSettingsForm,

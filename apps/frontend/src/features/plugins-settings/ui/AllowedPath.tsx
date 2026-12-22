@@ -14,7 +14,7 @@ import type { AllowedItemProps } from '../model/allowedItem';
 import type {
   AllowedPathErrors,
   AllowedPathValue,
-} from '../model/pluginSettingsValidation';
+} from '../model/pluginSettingsSchema';
 
 import { AllowedItemLeadingItems } from './AllowedItemLeadingItems';
 import { AllowedPathComponent } from './AllowedPathComponent';

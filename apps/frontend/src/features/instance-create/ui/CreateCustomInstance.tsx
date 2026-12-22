@@ -41,6 +41,10 @@ import {
 import { cn } from '@/shared/utils';
 
 import { LOADERS, LOADER_VERSION_TYPES } from '../model/constants';
+import {
+  CreateCustomInstanceSchema,
+  type CreateCustomInstanceSchemaOutput,
+} from '../model/createCustomInstanceSchema';
 import { reconcileGameVersion } from '../model/gameVersionSelection';
 import { loaderManifestToMapped } from '../model/loaderManifestToMapped';
 import {
@@ -48,10 +52,6 @@ import {
   filterGameVersionsForLoader,
   getLoaderVersionsForGameVersion,
 } from '../model/utils';
-import {
-  CreateCustomInstanceSchema,
-  type CreateCustomInstanceSchemaOutput,
-} from '../model/validation';
 import { IncludeSnapshotsCheckbox } from './IncludeSnapshotsCheckbox';
 import { LoaderChipsToggleGroup } from './LoaderChipsToggleGroup';
 import { LoaderVersionTypeChipsToggleGroup } from './LoaderVersionTypeChipsToggleGroup';

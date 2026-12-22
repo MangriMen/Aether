@@ -9,7 +9,7 @@ import type {
 import type {
   PluginSettingsSchemaInput,
   PluginSettingsSchemaOutput,
-} from '../model/pluginSettingsValidation';
+} from '../model/pluginSettingsSchema';
 
 import {
   pluginSettingsToPluginSettingsValues,

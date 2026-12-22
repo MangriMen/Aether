@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
-import { CreateCustomInstanceSchema } from '../validation';
+import { CreateCustomInstanceSchema } from '../createCustomInstanceSchema';
 
 const base = { name: 'Pack', gameVersion: '1.21.1' };
 

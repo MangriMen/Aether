@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { translateSchemaError } from '@/test/translateSchemaError';
 
-import { ImportInstanceSchema } from '../importInstanceValidation';
+import { ImportInstanceSchema } from '../importInstanceSchema';
 
 describe('ImportInstanceSchema', () => {
   it.each(['', undefined])('asks for a path instead of %j', (path) => {

@@ -20,7 +20,7 @@ import { useEnsurePluginAccess } from '../lib/useEnsurePluginAccess';
 import {
   ImportInstanceSchema,
   type ImportInstanceSchemaOutput,
-} from '../model/importInstanceValidation';
+} from '../model/importInstanceSchema';
 
 export type ImportInstanceFormProps = {
   pluginId: PluginMetadata['id'];

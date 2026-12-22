@@ -7,7 +7,7 @@ import { createEffect } from 'solid-js';
 import {
   PluginSettingsSchema,
   type PluginSettingsSchemaInput,
-} from '../model/pluginSettingsValidation';
+} from '../model/pluginSettingsSchema';
 
 export const usePluginSettingsForm = () => {
   const form = createForm({

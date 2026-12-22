@@ -2,9 +2,9 @@ import { createForm, getInput, setInput } from '@formisch/solid/v2';
 import { createRoot, createSignal, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 
-import type { GeneralSettingsSchemaInput } from '../../model/generalValidation';
+import type { GeneralSettingsSchemaInput } from '../../model/generalSettingsSchema';
 
-import { GeneralSettingsSchema } from '../../model/generalValidation';
+import { GeneralSettingsSchema } from '../../model/generalSettingsSchema';
 import { useResetGeneralSettingsFormValues } from '../useGeneralSettingsForm';
 
 // Effects start after the root callback returns, so the scenario runs outside of it.

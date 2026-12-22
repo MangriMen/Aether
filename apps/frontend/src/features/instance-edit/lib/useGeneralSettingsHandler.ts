@@ -10,7 +10,7 @@ import type {
 
 import { isEditInstanceEmpty } from '@/features/instance';
 
-import type { GeneralSettingsSchemaOutput } from '../model/generalValidation';
+import type { GeneralSettingsSchemaOutput } from '../model/generalSettingsSchema';
 
 import {
   generalSettingsValuesToEditInstance,

@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-import { GeneralSettingsSchema } from './generalValidation';
+import { GeneralSettingsSchema } from './generalSettingsSchema';
 
 type InstanceNameErrorKey =
   | 'generalSettingsError.name.maxLength'

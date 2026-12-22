@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { translateSchemaError } from '@/test/translateSchemaError';
 
-import { CreateOfflineAccountFormSchema } from '../createOfflineAccountValidation';
+import { CreateOfflineAccountFormSchema } from '../createOfflineAccountSchema';
 
 describe('CreateOfflineAccountFormSchema', () => {
   it.each([

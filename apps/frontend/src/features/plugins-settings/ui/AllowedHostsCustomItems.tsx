@@ -9,7 +9,7 @@ import { cn } from '@/shared/utils';
 import type {
   PluginSettingsSchema,
   PluginSettingsSchemaOutput,
-} from '../model/pluginSettingsValidation';
+} from '../model/pluginSettingsSchema';
 
 import { useCustomItemsEditing } from '../lib/useCustomItemsEditing';
 import { getEditableAllowedItemArrayProps } from '../model/getEditableAllowedItemArrayProps';

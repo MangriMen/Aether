@@ -7,9 +7,9 @@ import { createEffect, omit } from 'solid-js';
 import { translateFormError, useTranslation } from '@/shared/i18n';
 import { Button, CombinedTextField, DialogFooter } from '@/shared/ui-kit';
 
-import type { CreateOfflineAccountFormValues } from '../model/createOfflineAccountValidation';
+import type { CreateOfflineAccountFormValues } from '../model/createOfflineAccountSchema';
 
-import { CreateOfflineAccountFormSchema } from '../model/createOfflineAccountValidation';
+import { CreateOfflineAccountFormSchema } from '../model/createOfflineAccountSchema';
 
 export type CreateOfflineAccountFormProps = ComponentProps<'div'> & {
   onCreate: (username: string) => void;
