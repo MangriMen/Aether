@@ -7,12 +7,12 @@ import {
 import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useAnsweredQuery, useQuery, useSuspendingQuery } from '@/shared/query';
+import { useAnsweredQuery, useSuspendingQuery } from '@/shared/query';
 import { showToast } from '@/shared/ui-kit';
 
 import { settingsCache, settingsQueries } from './settingsCache';
 
-export const useSettings = () => useQuery(settingsQueries.get);
+export const useSettings = () => useAnsweredQuery(settingsQueries.get);
 
 /** How much disk the launcher folders take, by what they hold. */
 export const useStorageUsage = () =>

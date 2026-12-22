@@ -18,7 +18,7 @@ export const ContentBrowserWrapper: Component<
 
   const contentProviders = useContentProviders();
   const contentProvidersOptions = createMemo(
-    () => contentProvidersToOptions(contentProviders.data) ?? [],
+    () => contentProvidersToOptions(contentProviders.data()) ?? [],
   );
 
   const [context] = useContentContext();
@@ -35,8 +35,8 @@ export const ContentBrowserWrapper: Component<
   return (
     <ContentBrowser
       providers={contentProvidersOptions()}
-      isProvidersLoading={contentProviders.isLoading}
-      isProvidersError={contentProviders.isError}
+      isProvidersLoading={contentProviders.isLoading()}
+      isProvidersError={Boolean(contentProviders.error())}
       types={availableContentTypes()}
       {...others}
     />

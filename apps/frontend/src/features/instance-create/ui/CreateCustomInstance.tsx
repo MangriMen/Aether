@@ -16,7 +16,6 @@ import {
   Match,
   onFlush,
   Show,
-  snapshot,
   Switch,
   omit,
 } from 'solid-js';
@@ -96,7 +95,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
 
   const mapLoaded = (query: typeof forgeVersions) =>
     createMemo(() => {
-      const data = query.data;
+      const data = query.data();
 
       return data ? loaderManifestToMapped(data) : undefined;
     });
@@ -121,13 +120,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
     ),
   );
 
-  // Filtering the store would track a field of each of its thousands of versions, so the list is
-  // a plain copy, taken again when the query gets new data (`dataUpdatedAt` stays 0 until then).
-  const gameVersions = createMemo(() =>
-    versionManifest.dataUpdatedAt > 0
-      ? (snapshot(versionManifest.data?.versions) ?? [])
-      : [],
-  );
+  const gameVersions = createMemo(() => versionManifest.data()?.versions ?? []);
 
   const loaderGameVersions = createMemo(() =>
     filterGameVersionsForLoader(
@@ -154,13 +147,15 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
     return loaderQuery ? [versionManifest, loaderQuery] : [versionManifest];
   };
 
-  const hasLoadError = () => activeQueries().some((q) => q.isError);
+  // A failed refetch keeps the manifest, and the form goes on with it.
+  const hasLoadError = () =>
+    activeQueries().some((q) => q.error() && q.data() === undefined);
   const isLoadingManifests = () =>
-    !hasLoadError() && activeQueries().some((q) => q.isPending);
+    !hasLoadError() && activeQueries().some((q) => q.data() === undefined);
 
   const retryManifests = () => {
-    for (const query of activeQueries()) {
-      if (query.isError) {
+    for (const { query, error } of activeQueries()) {
+      if (error()) {
         void query.refetch();
       }
     }
