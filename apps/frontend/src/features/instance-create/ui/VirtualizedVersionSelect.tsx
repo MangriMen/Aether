@@ -1,6 +1,7 @@
+import type { JSX } from '@solidjs/web';
+
 import { omit } from 'solid-js';
 
-import type { Version } from '@/features/minecraft';
 import type { SelectRootProps } from '@/shared/ui-kit';
 
 import {
@@ -13,44 +14,47 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-export type SelectGameVersionProps<Option extends Version = Version> =
+export type VirtualizedVersionSelectProps<Option extends { id: string }> =
   SelectRootProps<Option, never, 'div'> & {
     multiple?: false;
     errorMessage?: string;
+    /** What an option of the list shows; its id by default. */
+    optionContent?: (version: Option) => JSX.Element;
   };
 
-export function SelectGameVersion<T extends Version = Version>(
-  props: SelectGameVersionProps<T>,
-) {
-  const others = omit(props, 'value', 'errorMessage', 'class');
+/** A choice of one version out of a long list. */
+export const VirtualizedVersionSelect = <T extends { id: string }>(
+  props: VirtualizedVersionSelectProps<T>,
+) => {
+  const others = omit(props, 'value', 'errorMessage', 'optionContent', 'class');
 
   return (
     <Select
       class={cn('gap-2 flex w-full flex-col', props.class)}
       virtualized
-      value={props.value}
+      // `undefined` would leave the selection to the select itself.
+      value={props.value ?? null}
       validationState={props.errorMessage ? 'invalid' : 'valid'}
       optionValue='id'
       optionTextValue='id'
       {...others}
     >
       <SelectTrigger>
-        <SelectValue<T>>
-          {(state) => state.selectedOption()?.id ?? props.value?.id}
-        </SelectValue>
+        <SelectValue<T>>{(state) => state.selectedOption()?.id}</SelectValue>
       </SelectTrigger>
       <SelectContent
         class='h-42.5'
         virtualized
         options={others.options}
         optionValue='id'
-        itemComponent={(props) => (
-          <SelectItem item={props.item} style={props.style}>
-            {props.item.textValue}
+        itemComponent={(itemProps) => (
+          <SelectItem item={itemProps.item} style={itemProps.style}>
+            {props.optionContent?.(itemProps.item.rawValue) ??
+              itemProps.item.textValue}
           </SelectItem>
         )}
       />
       <SelectErrorMessage>{props.errorMessage}</SelectErrorMessage>
     </Select>
   );
-}
+};
