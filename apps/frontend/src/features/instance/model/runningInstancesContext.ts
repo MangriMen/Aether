@@ -39,12 +39,5 @@ const DEFAULT_VALUE: RunningInstancesContextValue = [
 
 export const RunningInstancesContext = createContext(DEFAULT_VALUE);
 
-export const useRunningInstancesContext = () => {
-  const value = useContext(RunningInstancesContext);
-
-  if (!value) {
-    throw new Error('Missing context Provider');
-  }
-
-  return value;
-};
+export const useRunningInstancesContext = () =>
+  useContext(RunningInstancesContext);

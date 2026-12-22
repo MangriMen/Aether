@@ -4,7 +4,7 @@ import type {
 } from '@solid-primitives/i18n';
 import type { Accessor } from 'solid-js';
 
-import { createContext, useContext } from 'solid-js';
+import { createRequiredContext } from '@/shared/utils';
 
 import type { Dictionary, Locale } from './locales';
 
@@ -23,24 +23,8 @@ export type I18nContextType<Locale, Dictionary extends BaseRecordDict> = [
   I18nContextActions<Locale>,
 ];
 
-// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
-export const I18nContext = createContext<I18nContextType<
-  Locale,
-  Dictionary
-> | null>(null);
+export const [I18nContext, useTranslation] = createRequiredContext<
+  I18nContextType<Locale, Dictionary>
+>('`useTranslate` must be used within a `I18nProvider` component');
 
 export type TFunction = NullableTranslator<Dictionary>;
-
-const useI18nContext = () => {
-  const value = useContext(I18nContext);
-
-  if (!value) {
-    throw new Error(
-      '`useTranslate` must be used within a `I18nProvider` component',
-    );
-  }
-
-  return value;
-};
-
-export const useTranslation = useI18nContext;
