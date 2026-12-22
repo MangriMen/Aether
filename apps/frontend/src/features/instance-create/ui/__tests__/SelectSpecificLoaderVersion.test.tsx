@@ -5,9 +5,11 @@ import type { ModdedLoaderVersion } from '@/features/minecraft';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
+import { chooseOption } from '@/test/select';
 import { waitUntil } from '@/test/waitUntil';
 
 import { SelectSpecificLoaderVersion } from '../SelectSpecificLoaderVersion';
+import { VirtualizedVersionSelect } from '../VirtualizedVersionSelect';
 
 let dispose: (() => void) | undefined;
 
@@ -55,6 +57,27 @@ describe('SelectSpecificLoaderVersion', () => {
 
     expect(container.textContent).toContain('Pick a version');
     expect(container.textContent).not.toContain('0.15.0');
+  });
+
+  // The game version select looks its value up in the options and gives `undefined`.
+  it('should not show a pick the owner ignores when the value is undefined', async () => {
+    fakeLayout();
+    const container = document.createElement('div');
+    document.body.append(container);
+    dispose = render(
+      () => (
+        <VirtualizedVersionSelect
+          options={options}
+          value={undefined}
+          placeholder='Pick a version'
+        />
+      ),
+      container,
+    );
+
+    await chooseOption(container.querySelector('button')!, '0.15.0');
+
+    expect(container.textContent).toContain('Pick a version');
   });
 
   it('should mark only the stable version in the list', async () => {

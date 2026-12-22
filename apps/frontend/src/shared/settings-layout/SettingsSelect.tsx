@@ -19,7 +19,7 @@ export type SettingsSelectProps<T extends string> = Omit<
 > & {
   /** Keep the array in a memo: a new one closes an open list. A value is never `''`. */
   options: Option<T>[];
-  value: T | undefined;
+  value: T;
   onChange: (value: T) => void;
   disabled?: boolean;
   triggerClass?: string;

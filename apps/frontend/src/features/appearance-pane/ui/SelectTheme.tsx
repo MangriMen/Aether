@@ -10,8 +10,10 @@ import { getThemeLabel, THEMES, useThemeContext } from '@/features/appearance';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsSelect } from '@/shared/settings-layout';
 
-export type SelectThemeProps = Pick<ComponentProps<'div'>, 'onClick'> &
-  Pick<ComponentProps<'div'>, 'onKeyPress'>;
+export type SelectThemeProps = Pick<
+  ComponentProps<'div'>,
+  'onClick' | 'onKeyPress'
+>;
 
 export const SelectTheme: Component<SelectThemeProps> = (props) => {
   const [{ t }] = useTranslation();

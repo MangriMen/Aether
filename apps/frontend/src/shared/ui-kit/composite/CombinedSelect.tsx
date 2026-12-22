@@ -27,8 +27,6 @@ export type CombinedSelectProps<
   'itemComponent'
 > & {
   selectValueComponent?: JSX.Element | Component<SelectValueOptions<Option>>;
-  /** Attributes of the default trigger, e.g. its accessible name. */
-  triggerProps?: { 'aria-labelledby'?: string; 'aria-label'?: string };
 };
 
 type SelectValueState<Option> = Parameters<
@@ -46,13 +44,7 @@ export const CombinedSelect = <
 >(
   props: CombinedSelectProps<Option, OptGroup, T>,
 ) => {
-  const others = omit(
-    props,
-    'itemComponent',
-    'class',
-    'children',
-    'triggerProps',
-  );
+  const others = omit(props, 'itemComponent', 'class', 'children');
 
   const getSelectedValue = (state: SelectValueState<Option>): string | null => {
     const selected = state.selectedOption();
@@ -98,10 +90,7 @@ export const CombinedSelect = <
       <Show
         when={props.children}
         fallback={
-          <SelectTrigger
-            class='gap-1.5 whitespace-nowrap'
-            {...props.triggerProps}
-          >
+          <SelectTrigger class='gap-1.5 whitespace-nowrap'>
             <SelectValue<Option>>
               {(state) => getSelectedValue(state)}
             </SelectValue>

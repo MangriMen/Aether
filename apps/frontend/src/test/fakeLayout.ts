@@ -4,6 +4,7 @@ const VIEWPORT = 170;
 
 const originals = {
   getBoundingClientRect: HTMLElement.prototype.getBoundingClientRect,
+  scrollTo: Element.prototype.scrollTo,
   offsetHeight: Object.getOwnPropertyDescriptor(
     HTMLElement.prototype,
     'offsetHeight',
@@ -47,6 +48,15 @@ export const fakeLayout = () => {
     get: () => VIEWPORT,
   });
 
+  // A virtualizer scrolls its list with `scrollTo`, which jsdom does not have.
+  Element.prototype.scrollTo = function scrollTo(
+    this: Element,
+    options?: ScrollToOptions | number,
+  ) {
+    this.scrollTop = typeof options === 'object' ? (options.top ?? 0) : 0;
+    this.dispatchEvent(new Event('scroll'));
+  } as Element['scrollTo'];
+
   if (!hadResizeObserver) {
     vi.stubGlobal(
       'ResizeObserver',
@@ -74,5 +84,6 @@ export const restoreLayout = () => {
     }
   }
 
+  Element.prototype.scrollTo = originals.scrollTo;
   vi.unstubAllGlobals();
 };
