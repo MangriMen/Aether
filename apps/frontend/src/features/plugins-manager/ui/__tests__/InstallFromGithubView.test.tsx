@@ -289,8 +289,9 @@ describe('InstallFromGithubView picked release', () => {
     );
     typeUrl(container, URL);
 
+    // The preview of the default tag is cached, so no new one is asked for.
     await shows(container, 'v2');
-    expect(lastPreviewed()).toBe('v2');
+    expect(picker()?.textContent).not.toContain('v1');
   });
 });
 
