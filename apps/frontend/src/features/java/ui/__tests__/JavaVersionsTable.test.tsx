@@ -186,6 +186,22 @@ describe('JavaVersionsTable', () => {
     expect(paths(container)[2]).toBe('E:/typed');
   });
 
+  it('keeps the typed path when another version appears in the list', async () => {
+    const { client, container } = mount();
+
+    await answer(0, LIST);
+    await showsRows(container, ROWS);
+    type(container.querySelectorAll('input')[2]!, 'E:/typed');
+
+    const refetch = client.refetchQueries({ queryKey: javaKeys.list() });
+    await answer(1, [...LIST, java(8, 'C:/jdk-8/javaw.exe')]);
+    await refetch;
+    flush();
+
+    expect(paths(container)).toContain('E:/typed');
+    expect(paths(container)).toContain('C:/jdk-8/javaw.exe');
+  });
+
   it('puts the saved path back when saving the typed one fails', async () => {
     const { container } = mount();
     edit.mockRejectedValue(new Error('failed'));
