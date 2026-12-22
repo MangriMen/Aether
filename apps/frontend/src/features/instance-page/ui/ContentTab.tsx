@@ -88,7 +88,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
               />
               <ContentTable
                 data={items()}
-                refetch={() => void instanceContent.query.refetch()}
+                refetch={instanceContent.refetch}
                 searchQuery={search()}
                 instanceId={props.instance.id}
                 instancePath={props.instancePath}
@@ -109,12 +109,8 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
             />
           </div>
         </Match>
-        <Match when={instanceContent.error() !== null}>
-          <LoadError
-            message={t('common.loadFailed')}
-            retryLabel={t('common.retry')}
-            onRetry={() => void instanceContent.query.refetch()}
-          />
+        <Match when={instanceContent.isFailed()}>
+          <LoadError onRetry={instanceContent.refetch} />
         </Match>
         <Match when={showSkeleton()}>
           <SkeletonList itemsCount={5} height={48} radius={6} />

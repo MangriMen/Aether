@@ -36,7 +36,7 @@ export const ContentBrowserWrapper: Component<
     <ContentBrowser
       providers={contentProvidersOptions()}
       isProvidersLoading={contentProviders.isLoading()}
-      isProvidersError={Boolean(contentProviders.error())}
+      isProvidersError={contentProviders.isFailed()}
       types={availableContentTypes()}
       {...others}
     />

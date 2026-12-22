@@ -84,8 +84,6 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
               </span>
             }
             errorVariant='inline'
-            errorMessage={t('common.loadFailed')}
-            retryLabel={t('common.retry')}
           >
             {(list) => (
               <Show
@@ -114,8 +112,6 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
             </div>
           }
           errorVariant='inline'
-          errorMessage={t('common.loadFailed')}
-          retryLabel={t('common.retry')}
         >
           {(list) => (
             <Show

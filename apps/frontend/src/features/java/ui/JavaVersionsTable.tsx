@@ -31,7 +31,6 @@ export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
         fallback={<DataTable table={table} isLoading />}
         errorVariant='inline'
         errorMessage={t('java.loadFailed')}
-        retryLabel={t('common.retry')}
       >
         <DataTable table={table} />
       </QueryBoundary>

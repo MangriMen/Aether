@@ -6,7 +6,7 @@ import { createMemo, Match, Switch, omit } from 'solid-js';
 
 import { useInstance, useInstanceDir } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { DelayedShow, Separator, Skeleton } from '@/shared/ui-kit';
+import { DelayedShow, LoadError, Separator, Skeleton } from '@/shared/ui-kit';
 
 import { Body } from './Body';
 import { Header } from './Header';
@@ -37,7 +37,7 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
               <Skeleton class='w-full' height={96} radius={8} />
               <Skeleton class='grow' radius={8} />
             </Match>
-            <Match when={instance.isError()}>
+            <Match when={instance.isNotFound()}>
               <h2
                 class='
                   text-xl font-semibold flex size-full flex-col items-center
@@ -46,6 +46,9 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
               >
                 {t('instance.notFound', { id: id() ?? '???' })}
               </h2>
+            </Match>
+            <Match when={instance.isFailed()}>
+              <LoadError class='m-auto' onRetry={instance.refetch} />
             </Match>
           </Switch>
         }

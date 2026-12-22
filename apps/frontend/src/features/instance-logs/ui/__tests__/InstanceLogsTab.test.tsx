@@ -101,6 +101,23 @@ describe('InstanceLogsTab', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it('keeps the log when a refetch of the list fails', async () => {
+    const { container, client } = mount();
+
+    await lists.answer(0, [CONSOLE]);
+    await waitUntil(() => expect(container.textContent).toContain('Last run'));
+
+    const refetch = client.refetchQueries();
+
+    await lists.fail(1);
+    await refetch;
+    await waitUntil(() => expect(client.isFetching()).toBe(0));
+
+    expect(alert(container)).toBeNull();
+    expect(container.textContent).toContain('Last run');
+    queryTest.expectNothingLeaked();
+  });
+
   it('asks for the list of logs once for new logs announced while it loads', async () => {
     mount();
 

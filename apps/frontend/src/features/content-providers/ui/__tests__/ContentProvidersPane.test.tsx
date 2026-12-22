@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
-import { alert, deferredCalls, setupQueryTest } from '@/test/queryTest';
+import {
+  alert,
+  deferredCalls,
+  retryButton,
+  setupQueryTest,
+} from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
@@ -78,6 +83,27 @@ describe('ContentProvidersPane', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it('should_keep_the_view_when_a_refetch_fails', async () => {
+    const { container, client } = queryTest.mount(() => (
+      <ContentProvidersPane />
+    ));
+
+    await providers.answer(0, []);
+    await settings.answer(0, { platformProviders: {} });
+    await waitUntil(() => expect(view(container)).not.toBeNull());
+
+    const refetch = client.refetchQueries();
+
+    await providers.fail(1);
+    await settings.fail(1);
+    await refetch;
+    await waitUntil(() => expect(client.isFetching()).toBe(0));
+
+    expect(view(container)).not.toBeNull();
+    expect(alert(container)).toBeNull();
+    queryTest.expectNothingLeaked();
+  });
+
   it('should_show_the_failure_when_the_providers_cannot_be_listed', async () => {
     const container = mount();
 
@@ -85,6 +111,13 @@ describe('ContentProvidersPane', () => {
     await waitUntil(() => expect(alert(container)).not.toBeNull());
 
     expect(view(container)).toBeNull();
+
+    await settings.answer(0, { platformProviders: {} });
+    retryButton(container).click();
+    await providers.answer(1, []);
+    await waitUntil(() => expect(view(container)).not.toBeNull());
+
+    expect(settings.count).toBe(1);
     queryTest.expectNothingLeaked();
   });
 });

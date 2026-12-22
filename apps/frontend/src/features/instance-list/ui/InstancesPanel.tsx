@@ -44,13 +44,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             <SkeletonList itemsCount={4} width={132} height={132} radius={6} />
           </Show>
         </Match>
-        <Match when={instances.error() !== null && !instances.data()}>
-          <LoadError
-            class='m-auto'
-            message={t('common.loadFailed')}
-            retryLabel={t('common.retry')}
-            onRetry={() => void instances.query.refetch()}
-          />
+        <Match when={instances.isFailed()}>
+          <LoadError class='m-auto' onRetry={instances.refetch} />
         </Match>
         <Match when={instances.data()?.length === 0 && !hasBroken()}>
           <p class='text-muted-foreground m-auto text-center whitespace-pre-line'>

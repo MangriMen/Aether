@@ -2,7 +2,6 @@ import type { JSX } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
 
 import { useAppSettings, type AppSettings } from '@/features/settings';
-import { useTranslation } from '@/shared/i18n';
 import { QueryBoundary } from '@/shared/ui-kit';
 
 export type AppSettingsBoundaryProps = {
@@ -17,8 +16,6 @@ export type AppSettingsBoundaryProps = {
  * with a retry if they fail to load. Observes them itself, outside its boundary.
  */
 export const AppSettingsBoundary = (props: AppSettingsBoundaryProps) => {
-  const [{ t }] = useTranslation();
-
   const appSettings = useAppSettings();
 
   return (
@@ -26,8 +23,6 @@ export const AppSettingsBoundary = (props: AppSettingsBoundaryProps) => {
       query={appSettings}
       fallback={props.fallback}
       errorVariant='inline'
-      errorMessage={t('common.loadFailed')}
-      retryLabel={t('common.retry')}
     >
       {/* Declares its parameter, so the boundary passes the settings whatever form the
           caller's function takes. */}

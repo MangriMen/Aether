@@ -4,7 +4,6 @@ import { useParams } from '@solidjs/router';
 import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import { useContentContext, useContentVersions } from '@/features/content';
-import { useTranslation } from '@/shared/i18n';
 import { LoadError } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -21,7 +20,6 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
 ) => {
   const others = omit(props, 'item', 'class');
 
-  const [{ t }] = useTranslation();
   const [context] = useContentContext();
   const params = useParams();
 
@@ -35,24 +33,19 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
   );
 
   const versionsData = createMemo(() => versions.data() ?? []);
-  const hasLoadError = () => versions.error() !== null && !versions.data();
 
   return (
     <div class={cn('flex flex-col', props.class)} {...others}>
       {/* Hidden, not unmounted, while a version is open: Back keeps the page and the sort. */}
       <Show
-        when={!hasLoadError()}
+        when={!versions.isFailed()}
         fallback={
           <div
             class={cn('py-8 flex grow items-center justify-center', {
               hidden: Boolean(params.versionId),
             })}
           >
-            <LoadError
-              message={t('common.loadFailed')}
-              retryLabel={t('common.retry')}
-              onRetry={() => void versions.query.refetch()}
-            />
+            <LoadError onRetry={versions.refetch} />
           </div>
         }
       >

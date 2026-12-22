@@ -51,6 +51,8 @@ const createReconciled = <T>(
  *   silent), then the answer, kept through a refetch and its failure. It is the cached object
  *   itself (after `select`), with the identity of the parts that did not change: do not mutate.
  *   With `reconcile` it is a store of a copy instead.
+ * - `isFailed` is for an error screen with `refetch` as its retry: an error and no answer. A
+ *   retry of it is loading again, not failed.
  * - A disabled query waits for nothing; one that only reads the cache (`enabled: false`) sees
  *   `setQueryData` and `fetchQuery`.
  * - `removeQueries` does not take the answer away while the key stays and nothing fetches it
@@ -161,5 +163,19 @@ export const useAnsweredQuery = <
     | 'isRefetching'
   >;
 
-  return { query: flags, data, error, isFetching, isLoading };
+  // The query failed and there is nothing to show: a failed refetch of an answer is not this.
+  const isFailed = createMemo(
+    () => error() !== null && answer().data === undefined,
+  );
+  const refetch = () => void query.refetch();
+
+  return {
+    query: flags,
+    data,
+    error,
+    isFetching,
+    isLoading,
+    isFailed,
+    refetch,
+  };
 };

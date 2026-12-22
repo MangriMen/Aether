@@ -139,6 +139,22 @@ describe('ContentBrowser', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it('should_keep_the_items_when_a_refetch_fails', async () => {
+    const { container, client } = mount({ providers: PROVIDERS });
+
+    await searches.answer(0, page('First'));
+    await waitForText(container, 'First');
+
+    const refetch = client.refetchQueries();
+
+    await searches.fail(1);
+    await refetch;
+    await waitForText(container, 'First');
+
+    expect(container.textContent).not.toContain('error getting content');
+    queryTest.expectNothingLeaked();
+  });
+
   it('should_keep_the_pagination_when_a_page_failed_to_load', async () => {
     const { container, openPage } = mount({ providers: PROVIDERS });
 

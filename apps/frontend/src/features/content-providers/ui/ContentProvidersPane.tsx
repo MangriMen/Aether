@@ -6,6 +6,7 @@ import { useContentProviders } from '@/features/content';
 import { useSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsPane } from '@/shared/settings-layout';
+import { LoadError } from '@/shared/ui-kit';
 
 import { groupProvidersByPlatform } from '../model/groupProvidersByPlatform';
 import { platformsToChooseFor } from '../model/platformsToChooseFor';
@@ -30,13 +31,23 @@ export const ContentProvidersPane: Component<ContentProvidersPaneProps> = (
     ),
   );
 
+  const retry = () => {
+    for (const query of [providers, settings]) {
+      if (query.isFailed()) {
+        query.refetch();
+      }
+    }
+  };
+
   return (
     <SettingsPane label={t('settings.tab.contentProviders')} {...props}>
       <Switch>
-        <Match when={providers.error() || settings.error()}>
-          <span role='alert' class='text-destructive'>
-            {t('settings.contentProviders.loadFailed')}
-          </span>
+        <Match when={providers.isFailed() || settings.isFailed()}>
+          <LoadError
+            variant='inline'
+            message={t('settings.contentProviders.loadFailed')}
+            onRetry={retry}
+          />
         </Match>
         <Match when={providers.isLoading() || settings.isLoading()}>
           <span role='status' class='text-muted-foreground'>

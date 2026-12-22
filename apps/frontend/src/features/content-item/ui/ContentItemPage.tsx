@@ -84,23 +84,16 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
       : undefined,
   );
 
-  // A failed background refresh keeps the item that is already shown.
-  const hasLoadError = () => item.error() !== null && !item.data();
-
   return (
     <div
       class={cn('gap-4 p-0.5 flex grow flex-col overflow-hidden', props.class)}
       {...others}
     >
       <Show
-        when={!hasLoadError()}
+        when={!item.isFailed()}
         fallback={
           <div class='flex grow items-center justify-center'>
-            <LoadError
-              message={t('common.loadFailed')}
-              retryLabel={t('common.retry')}
-              onRetry={() => void item.query.refetch()}
-            />
+            <LoadError onRetry={item.refetch} />
           </div>
         }
       >

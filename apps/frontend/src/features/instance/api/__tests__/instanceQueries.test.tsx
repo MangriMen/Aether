@@ -113,7 +113,7 @@ describe('useInstance', () => {
 
       // A render effect sees what the DOM sees.
       createRenderEffect(
-        () => !instance.data() && !instance.isLoading() && !instance.isError(),
+        () => !instance.data() && !instance.isLoading() && !instance.isFailed(),
         (isIdle) => {
           idle.push(isIdle);
         },
@@ -136,15 +136,42 @@ describe('useInstance', () => {
 
     await list.answer(0, []);
     await get.fail(0, { type: 'instance', payload: { code: 'NOT_FOUND' } });
-    await waitUntil(() => expect(instance.isError()).toBe(true));
+    await waitUntil(() => expect(instance.isFailed()).toBe(true));
     expect(instance.isNotFound()).toBe(true);
 
     instance.refetch();
     await get.fail(1);
     await waitUntil(() => {
-      expect(instance.isError()).toBe(true);
+      expect(instance.isFailed()).toBe(true);
       expect(instance.isNotFound()).toBe(false);
     });
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_not_be_failed_while_the_instance_is_fetched_after_a_failed_list', async () => {
+    const seen: boolean[] = [];
+    let instance: ReturnType<typeof useInstance> | undefined;
+
+    const Probe = () => {
+      instance = useInstance(() => 'b');
+
+      createRenderEffect(
+        () => instance!.isFailed(),
+        (isFailed) => {
+          seen.push(isFailed);
+        },
+      );
+
+      return null;
+    };
+
+    queryTest.mount(() => <Probe />);
+
+    await list.fail(0);
+    await get.answer(0, dto('b', 'Beta'));
+    await waitUntil(() => expect(instance!.data()?.name).toBe('Beta'));
+
+    expect(seen).not.toContain(true);
     queryTest.expectNothingLeaked();
   });
 

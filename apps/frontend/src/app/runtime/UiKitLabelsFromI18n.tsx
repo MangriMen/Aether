@@ -40,6 +40,12 @@ export const UiKitLabelsFromI18n = (props: UiKitLabelsFromI18nProps) => {
     get notifications() {
       return t('common.notifications');
     },
+    get loadFailed() {
+      return t('common.loadFailed');
+    },
+    get retry() {
+      return t('common.retry');
+    },
   };
 
   return (

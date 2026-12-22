@@ -143,10 +143,8 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
 
       <ContentList
         isLoading={content.isFetching() || props.isProvidersLoading}
-        isError={content.error() !== null}
-        isProvidersError={
-          props.isProvidersError && props.providers.length === 0
-        }
+        isError={content.isFailed()}
+        isProvidersError={props.isProvidersError}
         hasNoProviders={props.providers.length === 0}
         items={content.data()?.items}
       />

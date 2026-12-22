@@ -32,8 +32,9 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
   const instanceId = () => props.instance.id;
   const {
     sources,
-    sourcesQuery,
+    refetchSources,
     isFetchingSources,
+    isSourcesFailed,
     isAdopted,
     isLiveShown,
     options,
@@ -61,7 +62,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
       !isFetchingSources() &&
       !sources()?.some((source) => source.id === event.sourceId)
     ) {
-      void sourcesQuery.refetch();
+      refetchSources();
     }
 
     view.pushLive(event);
@@ -99,8 +100,8 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
   };
 
   const handleRetry = () => {
-    if (sourcesQuery.isError) {
-      void sourcesQuery.refetch();
+    if (isSourcesFailed()) {
+      refetchSources();
     } else {
       void view.reloadTail();
     }
@@ -171,13 +172,9 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
         onOpen={handleReveal}
       />
       <Show
-        when={!sourcesQuery.isError && !view.error()}
+        when={!isSourcesFailed() && !view.error()}
         fallback={
-          <LoadError
-            message={t('logs.loadError')}
-            retryLabel={t('common.retry')}
-            onRetry={handleRetry}
-          />
+          <LoadError message={t('logs.loadError')} onRetry={handleRetry} />
         }
       >
         <LogViewer

@@ -82,9 +82,13 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
           <DialogTitle>{t('instance.installContent')}</DialogTitle>
         </DialogHeader>
         <Show
-          when={checkCompatibility.error() === null}
+          when={!checkCompatibility.isFailed()}
           fallback={
-            <div>{t('instance.unableToGetCompatibilityStatistics')}</div>
+            <LoadError
+              variant='inline'
+              message={t('instance.unableToGetCompatibilityStatistics')}
+              onRetry={checkCompatibility.refetch}
+            />
           }
         >
           <CombinedTextField
@@ -108,13 +112,8 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                   <SkeletonList itemsCount={3} height={60} radius={6} />
                 </Show>
               </Match>
-              <Match when={instances.error() !== null && !instances.data()}>
-                <LoadError
-                  variant='inline'
-                  message={t('common.loadFailed')}
-                  retryLabel={t('common.retry')}
-                  onRetry={() => void instances.query.refetch()}
-                />
+              <Match when={instances.isFailed()}>
+                <LoadError variant='inline' onRetry={instances.refetch} />
               </Match>
               <Match when={(filteredInstances()?.length ?? 0) > 0}>
                 <For each={filteredInstances()}>
