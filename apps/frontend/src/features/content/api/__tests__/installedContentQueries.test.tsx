@@ -120,7 +120,8 @@ describe('useCheckCompatibility', () => {
 
     setIds(['a', 'b']);
     flush();
-    await waitUntil(() => expect(container.textContent).toBe('loading:'));
+    // At once: a frame that does not load yet would show the instances as not compatible.
+    expect(container.textContent).toBe('loading:');
 
     await checkCalls.answer(1, {
       a: { isCompatible: true },
