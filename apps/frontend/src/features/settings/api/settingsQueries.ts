@@ -7,7 +7,7 @@ import {
 import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useAnsweredQuery, useSuspendingQuery } from '@/shared/query';
+import { useAnsweredQuery, useQuery } from '@/shared/query';
 import { showToast } from '@/shared/ui-kit';
 
 import { settingsCache, settingsQueries } from './settingsCache';
@@ -15,12 +15,10 @@ import { settingsCache, settingsQueries } from './settingsCache';
 export const useSettings = () => useAnsweredQuery(settingsQueries.get);
 
 /** How much disk the launcher folders take, by what they hold. */
-export const useStorageUsage = () =>
-  useSuspendingQuery(settingsQueries.storageUsage);
+export const useStorageUsage = () => useQuery(settingsQueries.storageUsage);
 
 /** How much each cache takes. */
-export const useCacheUsage = () =>
-  useSuspendingQuery(settingsQueries.cacheUsage);
+export const useCacheUsage = () => useQuery(settingsQueries.cacheUsage);
 
 /** Whether clearing the caches is refused now: the app is busy with something that uses them. */
 export const useCacheBusy = () => useAnsweredQuery(settingsQueries.cacheBusy);

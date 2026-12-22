@@ -14,7 +14,7 @@ import type {
 import { showError, isLauncherError } from '@/features/errors';
 import { pluginsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useAnsweredQuery, useSuspendingQuery } from '@/shared/query';
+import { useAnsweredQuery, useQuery } from '@/shared/query';
 import { showToast } from '@/shared/ui-kit';
 
 import type { PluginId } from '../model/pluginManifest';
@@ -24,14 +24,14 @@ import { pluginKeys } from './pluginKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
 
 /** Suspends: read its data under a `QueryBoundary`. */
-export const usePlugins = () => useSuspendingQuery(pluginsQueries.list);
+export const usePlugins = () => useQuery(pluginsQueries.list);
 
 export const useSkippedPluginDirs = () =>
   useAnsweredQuery(pluginsQueries.skippedDirs);
 
 /** Suspends: read its data under a `QueryBoundary`. */
 export const usePluginSettings = (id: Accessor<PluginId>) =>
-  useSuspendingQuery(() => pluginsQueries.settings(id()));
+  useQuery(() => pluginsQueries.settings(id()));
 
 export const usePluginReadme = (
   id: Accessor<PluginId>,
@@ -413,8 +413,7 @@ export const useCheckPluginUpdates = () => {
 };
 
 /** Suspends: read its data under a `QueryBoundary`. */
-export const usePluginProviders = () =>
-  useSuspendingQuery(pluginsQueries.providers);
+export const usePluginProviders = () => useQuery(pluginsQueries.providers);
 
 /** The providers for what is on screen outside the boundary. */
 export const useAnsweredPluginProviders = () =>

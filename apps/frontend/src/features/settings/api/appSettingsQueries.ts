@@ -6,13 +6,13 @@ import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { useAnsweredQuery, useSuspendingQuery } from '@/shared/query';
+import { useAnsweredQuery, useQuery } from '@/shared/query';
 
 import type { AppSettings } from '../model/appSettings';
 
 import { appSettingsCache, appSettingsQueries } from './appSettingsCache';
 
-export const useAppSettings = () => useSuspendingQuery(appSettingsQueries.get);
+export const useAppSettings = () => useQuery(appSettingsQueries.get);
 
 /**
  * The settings for code above every boundary: undefined until they answer, so reading them

@@ -3,16 +3,16 @@ import { useMutation, useQueryClient } from '@tanstack/solid-query';
 import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useSuspendingQuery } from '@/shared/query';
+import { useQuery } from '@/shared/query';
 
 import {
   defaultInstanceSettingsCache,
   defaultInstanceSettingsQueries,
 } from './defaultInstanceSettingsCache';
 
-/** Suspends: read `data` under a `QueryBoundary` (see `useSuspendingQuery`). */
+/** Suspends: read `data` under a `QueryBoundary` (see `useQuery`). */
 export const useDefaultInstanceSettings = () =>
-  useSuspendingQuery(defaultInstanceSettingsQueries.get);
+  useQuery(defaultInstanceSettingsQueries.get);
 
 export const useEditDefaultInstanceSettings = () => {
   const queryClient = useQueryClient();

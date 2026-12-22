@@ -12,7 +12,7 @@ import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
 import { useAnsweredQuery } from '../useAnsweredQuery';
-import { useSuspendingQuery } from '../useSuspendingQuery';
+import { useQuery } from '../useQuery';
 
 type Release = { tag: string; notes: string };
 type Info = { current: string; releases: Release[] };
@@ -69,6 +69,7 @@ describe('useAnsweredQuery', () => {
     expect(container.textContent).toBe('none');
 
     void answered.query.refetch();
+    await waitUntil(() => expect(answered.isFetching()).toBe(true));
     await calls.answer(1, info('v1'));
     await waitUntil(() => expect(container.textContent).toBe('v1'));
     queryTest.expectNothingLeaked();
@@ -248,7 +249,7 @@ describe('useAnsweredQuery', () => {
 
   it('should_not_wait_for_a_suspending_query_refetched_at_the_same_time', async () => {
     const Slow = () => {
-      const slow = useSuspendingQuery(() => ({
+      const slow = useQuery(() => ({
         queryKey: ['info', 'slow'] as const,
         queryFn: () => command('slow'),
       }));
@@ -384,5 +385,145 @@ describe('useAnsweredQuery', () => {
     client.setQueryData(['info', 'a'], info('v2'));
     await waitUntil(() => expect(container.textContent).toBe('v2'));
     queryTest.expectNothingLeaked();
+  });
+
+  it('should_show_the_error_of_the_key_when_the_key_comes_back', async () => {
+    const [key, setKey] = createRoot(() => createSignal('a'));
+    const { client, answered } = mountAnswered(key);
+
+    // With data, the error stays through the refetch that a return to the key starts.
+    client.setQueryData(['info', 'a'], info('a1'));
+    client.setQueryData(['info', 'b'], info('b1'));
+    await calls.fail(0, 'failed a');
+    await waitUntil(() => expect(answered.error()).toBe('failed a'));
+
+    setKey('b');
+    await calls.fail(1, 'failed b');
+    await waitUntil(() => expect(answered.error()).toBe('failed b'));
+
+    setKey('a');
+    await waitUntil(() => expect(answered.error()).toBe('failed a'));
+    expect(answered.data()?.current).toBe('a1');
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_let_the_options_of_a_query_read_another_one_when_it_has_not_answered', async () => {
+    const Probe = () => {
+      const first = useAnsweredQuery(() => ({
+        queryKey: ['info', 'a'] as const,
+        queryFn: () => command('a'),
+      }));
+      const second = useAnsweredQuery(() => ({
+        queryKey: ['info', 'after', first.data()?.current] as const,
+        queryFn: ({ queryKey }) => command(queryKey[2]!),
+        enabled: first.data() !== undefined,
+      }));
+
+      return <p>{second.data()?.current ?? 'none'}</p>;
+    };
+
+    const { container } = queryTest.mount(() => <Probe />);
+
+    expect(container.textContent).toBe('none');
+    await calls.answer(0, info('v1'));
+    await calls.answer(1, info('v2'));
+    await waitUntil(() => expect(container.textContent).toBe('v2'));
+    expect(command.mock.calls).toEqual([['a'], ['v1']]);
+    queryTest.expectNothingLeaked();
+  });
+
+  describe('with reconcile', () => {
+    type Item = { id?: number; name: string };
+
+    const mountItems = <T,>(key: () => string) => {
+      let data!: () => T | undefined;
+
+      const Probe = () => {
+        ({ data } = useAnsweredQuery<T>(
+          () => ({
+            queryKey: ['items', key()],
+            queryFn: () =>
+              Promise.reject(new Error('only read from the cache')),
+            enabled: false,
+          }),
+          { reconcile: 'id' },
+        ));
+
+        return <p>{JSON.stringify(data())}</p>;
+      };
+
+      const { client, container } = queryTest.mount(() => <Probe />);
+
+      return { client, container, data: () => data() };
+    };
+
+    it('should_keep_every_item_and_not_rerun_the_reader_of_an_unchanged_one_when_another_changes', async () => {
+      const { client, data } = mountItems<Item[]>(() => 'a');
+      const read = vi.fn();
+
+      client.setQueryData(
+        ['items', 'a'],
+        [
+          { id: 1, name: 'a' },
+          { id: 2, name: 'b' },
+        ],
+      );
+      await waitUntil(() => expect(data()).toHaveLength(2));
+      const [unchanged, changed] = data()!;
+
+      const dispose = createRoot((dispose) => {
+        createEffect(() => data()?.[0]?.name, read);
+
+        return dispose;
+      });
+      flush();
+      expect(read).toHaveBeenCalledOnce();
+
+      client.setQueryData(
+        ['items', 'a'],
+        [
+          { id: 1, name: 'a' },
+          { id: 2, name: 'B' },
+        ],
+      );
+      await waitUntil(() => expect(data()?.[1]?.name).toBe('B'));
+
+      expect(data()![0]).toBe(unchanged);
+      expect(data()![1]).toBe(changed);
+      expect(read).toHaveBeenCalledOnce();
+      dispose();
+      queryTest.expectNothingLeaked();
+    });
+
+    it.each<[string, (name: string) => unknown]>([
+      ['items_with_ids', (name) => [{ id: 1, name }]],
+      ['items_without_ids', (name) => [{ name }]],
+      ['a_nested_object', (name) => ({ meta: { name } })],
+    ])(
+      'should_show_the_data_of_the_key_and_keep_the_cache_when_the_key_comes_back_to_%s',
+      async (_, answer) => {
+        const [key, setKey] = createRoot(() => createSignal('a'));
+        const { client, container } = mountItems(key);
+        const shows = (name: string) =>
+          waitUntil(() =>
+            expect(container.textContent).toBe(JSON.stringify(answer(name))),
+          );
+
+        client.setQueryData(['items', 'a'], answer('one'));
+        client.setQueryData(['items', 'b'], answer('two'));
+        await shows('one');
+
+        setKey('b');
+        await shows('two');
+        setKey('a');
+        await shows('one');
+        setKey('b');
+        await shows('two');
+
+        expect(client.getQueryData(['items', 'a'])).toEqual(answer('one'));
+        expect(client.getQueryData(['items', 'b'])).toEqual(answer('two'));
+        queryTest.expectNothingLeaked();
+      },
+    );
   });
 });
