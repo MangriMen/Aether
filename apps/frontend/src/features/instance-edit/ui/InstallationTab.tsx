@@ -96,7 +96,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   });
 
   const currentVersion = createMemo(() =>
-    versions.data?.find((v) => props.instance.packInfo?.version === v.id),
+    versions.data()?.find((v) => props.instance.packInfo?.version === v.id),
   );
 
   return (
@@ -164,12 +164,12 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
                 items-center
               '
             >
-              <Image class='size-12 p-1' src={content.data?.iconUrl} />
+              <Image class='size-12 p-1' src={content.data()?.iconUrl} />
 
               <div class='flex flex-col'>
                 <span class='text-base font-medium capitalize'>
                   <Show
-                    when={!content.isLoading}
+                    when={!content.isLoading()}
                     fallback={
                       <Skeleton
                         class='rounded-sm w-full'
@@ -178,7 +178,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
                       />
                     }
                   >
-                    {content.data?.name ?? packInfo().modpackId}
+                    {content.data()?.name ?? packInfo().modpackId}
                   </Show>
                 </span>
                 <span>

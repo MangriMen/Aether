@@ -85,7 +85,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
   );
 
   // A failed background refresh keeps the item that is already shown.
-  const hasLoadError = () => item.isError && !item.data;
+  const hasLoadError = () => item.error() !== null && !item.data();
 
   return (
     <div
@@ -99,12 +99,12 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
             <LoadError
               message={t('common.loadFailed')}
               retryLabel={t('common.retry')}
-              onRetry={() => void item.refetch()}
+              onRetry={() => void item.query.refetch()}
             />
           </div>
         }
       >
-        <ContentItemPageInfo item={item.data} isLoading={item.isLoading} />
+        <ContentItemPageInfo item={item.data()} isLoading={item.isLoading()} />
         <Separator />
 
         <Tabs
@@ -131,7 +131,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
                 <Dynamic
                   class='flex flex-1 flex-col overflow-hidden'
                   component={tab.component}
-                  item={item.data}
+                  item={item.data()}
                 />
               </TabsContent>
             )}

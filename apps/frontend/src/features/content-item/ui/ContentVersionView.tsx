@@ -40,7 +40,9 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
       ? { versionId: props.versionId, providerId: context.providerId }
       : undefined,
   );
-  const versionData = () => version.data;
+  const versionData = version.data;
+  // A failed background refresh keeps the version that is already shown.
+  const loadError = () => (versionData() ? null : version.error());
 
   const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
     useContentVersionInstall(versionData, () => props.item?.contentType);
@@ -69,7 +71,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
         <Show
           when={versionData()}
           fallback={
-            <Show when={!version.isError}>
+            <Show when={!loadError()}>
               <Skeleton width={96} height={16} />
             </Show>
           }
@@ -83,12 +85,10 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
       </nav>
 
       <Switch>
-        <Match
-          when={version.isError && isUnsupportedOperationError(version.error)}
-        >
+        <Match when={isUnsupportedOperationError(loadError())}>
           <p class='text-muted-foreground'>{t('contentVersion.unsupported')}</p>
         </Match>
-        <Match when={version.isError}>
+        <Match when={loadError()}>
           <p class='text-destructive'>{t('contentVersion.loadFailed')}</p>
         </Match>
         <Match when={versionData()}>

@@ -31,7 +31,7 @@ export const ContentVersionDependencyItem: Component<
   );
 
   const label = () =>
-    project.data?.name ??
+    project.data()?.name ??
     props.dependency.fileName ??
     props.dependency.contentId ??
     props.dependency.versionId ??

@@ -17,7 +17,7 @@ import { invalidateInstanceContent } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useAnsweredQuery, useQuery } from '@/shared/query';
+import { useAnsweredQuery } from '@/shared/query';
 import { Button, showToast } from '@/shared/ui-kit';
 
 import type { ContentCompatibilityCheckParams } from '../model/compatibility';
@@ -278,8 +278,10 @@ export const useCheckCompatibility = (
     CHECK_COMPATIBILITY_QUERY(instanceIds(), checkParams()),
   );
 
-export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
-  return useQuery(() => {
+export const useContent = (payload: Accessor<ContentGetParams | undefined>) => {
+  const params = createParams(payload);
+
+  return useAnsweredQuery(() => {
     const params_ = params();
 
     return {
@@ -293,9 +295,11 @@ export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
 };
 
 export const useContentVersion = (
-  params: Accessor<ContentGetVersionParams | undefined>,
+  payload: Accessor<ContentGetVersionParams | undefined>,
 ) => {
-  return useQuery(() => {
+  const params = createParams(payload);
+
+  return useAnsweredQuery(() => {
     const params_ = params();
 
     return {
@@ -310,9 +314,11 @@ export const useContentVersion = (
 };
 
 export const useContentVersions = (
-  params: Accessor<ContentListVersionParams | undefined>,
+  payload: Accessor<ContentListVersionParams | undefined>,
 ) => {
-  return useQuery(() => {
+  const params = createParams(payload);
+
+  return useAnsweredQuery(() => {
     const params_ = params();
 
     return {
