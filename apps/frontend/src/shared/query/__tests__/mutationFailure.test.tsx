@@ -38,4 +38,28 @@ describe('a failed mutation', () => {
       failure,
     );
   });
+
+  it('should_not_be_logged_when_the_app_expects_it', async () => {
+    const cancelled = new Error('cancelled');
+    const isExpected = vi.fn((error: unknown) => error === cancelled);
+    let run: (() => void) | undefined;
+
+    const View = () => {
+      const mutation = useMutation(() => ({
+        mutationFn: () => Promise.reject(cancelled),
+      }));
+
+      run = () => void mutation.mutate();
+
+      return null;
+    };
+
+    vi.mocked(logError).mockClear();
+    mount(() => <View />, createQueryClient({ isExpected }));
+    run!();
+
+    await vi.waitFor(() => expect(isExpected).toHaveBeenCalled());
+
+    expect(logError).not.toHaveBeenCalled();
+  });
 });

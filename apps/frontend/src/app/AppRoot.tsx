@@ -24,6 +24,7 @@ import {
   ThemeProvider,
   TRANSPARENCY_PROPERTY,
 } from '@/features/appearance';
+import { isCancelledError } from '@/features/errors';
 import { RunningInstancesProvider } from '@/features/instance';
 import { CommandApprovalDialog } from '@/features/plugins';
 import { DeveloperModeProvider } from '@/features/settings';
@@ -34,7 +35,7 @@ import { LOCALE_RESOURCES, LOCALES, I18nProvider } from '@/shared/i18n';
 import { createQueryClient } from '@/shared/query';
 import { Toaster } from '@/shared/ui-kit';
 
-const queryClient = createQueryClient();
+const queryClient = createQueryClient({ isExpected: isCancelledError });
 
 export const AppRoot: Component<RouteSectionProps> = (props) => {
   useSetup();
