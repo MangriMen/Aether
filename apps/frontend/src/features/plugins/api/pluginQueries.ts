@@ -20,7 +20,7 @@ import { showToast } from '@/shared/ui-kit';
 import type { PluginId } from '../model/pluginManifest';
 import type { PluginSourceType } from '../model/pluginSource';
 
-import { pluginKeys } from './pluginKeys';
+import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
 
 /** Suspends: read its data under a `QueryBoundary`. */

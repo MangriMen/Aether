@@ -4,7 +4,7 @@ import { showError } from '@/features/errors';
 import { applicationCommands, instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
-import { INSTANCE_QUERY_KEYS } from './instanceQueryKeys';
+import { instanceKeys } from './instanceQueryKeys';
 
 export const useRevealInExplorer = () => {
   const [{ t }] = useTranslation();
@@ -35,7 +35,7 @@ export const useRevealInstanceDir = () => {
 
       try {
         path = await queryClient.fetchQuery({
-          queryKey: [...INSTANCE_QUERY_KEYS.DIR(id)],
+          queryKey: [...instanceKeys.dir(id)],
           queryFn: () => instanceCommands.getDir(id),
           staleTime: Infinity,
         });

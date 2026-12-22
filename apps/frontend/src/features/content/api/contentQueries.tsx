@@ -36,12 +36,12 @@ import {
   contentVersionDtoToContentVersion,
 } from '../model/contentItemMappers';
 import { ContentType } from '../model/contentType';
-import { CONTENT_QUERY_KEYS } from './contentQueryKeys';
+import { contentKeys } from './contentQueryKeys';
 import { listContentBatched } from './listContentBatched';
 
 export const useContentProviders = () => {
   return useAnsweredQuery(() => ({
-    queryKey: CONTENT_QUERY_KEYS.PROVIDERS(),
+    queryKey: contentKeys.providers(),
     queryFn: instanceCommands.listContentProviders,
   }));
 };
@@ -55,8 +55,8 @@ export const useSearchContent = (
 
     return {
       queryKey: params_
-        ? CONTENT_QUERY_KEYS.SEARCH(params_)
-        : CONTENT_QUERY_KEYS.SEARCH_EMPTY(),
+        ? contentKeys.search(params_)
+        : contentKeys.searchEmpty(),
       queryFn: () => instanceCommands.searchContent(params_!),
       enabled: Boolean(params_),
       select: contentSearchResultDtoToContentSearchResult,
@@ -65,7 +65,7 @@ export const useSearchContent = (
 };
 
 const instanceContentsQuery = (id: string | undefined) => ({
-  queryKey: CONTENT_QUERY_KEYS.BY_INSTANCE(id ?? ''),
+  queryKey: contentKeys.byInstance(id ?? ''),
   queryFn: () => instanceCommands.listContent(id ?? ''),
   enabled: !!id,
 });
@@ -157,7 +157,7 @@ const isProviderNotChosen = (err: unknown) =>
 /** What is being installed now, from whichever page started it. */
 export const usePendingContentInstalls = () =>
   useMutationState(() => ({
-    filters: { mutationKey: CONTENT_QUERY_KEYS.INSTALL(), status: 'pending' },
+    filters: { mutationKey: contentKeys.install(), status: 'pending' },
     select: (mutation) => mutation.state.variables as ContentInstallParamsDto,
   }));
 
@@ -167,7 +167,7 @@ export const useInstallContent = () => {
   const settingsParams = useSettingsSearchParams();
 
   return useMutation(() => ({
-    mutationKey: CONTENT_QUERY_KEYS.INSTALL(),
+    mutationKey: contentKeys.install(),
     mutationFn: (payload: ContentInstallParamsDto) =>
       instanceCommands.installContent(payload),
     onSuccess: (_, payload) => {
@@ -253,8 +253,8 @@ const CHECK_COMPATIBILITY_QUERY = (
 
   return {
     queryKey: params_
-      ? CONTENT_QUERY_KEYS.COMPATIBILITY(ids, params_)
-      : CONTENT_QUERY_KEYS.COMPATIBILITY_EMPTY(),
+      ? contentKeys.compatibility(ids, params_)
+      : contentKeys.compatibilityEmpty(),
     queryFn: () => instanceCommands.checkCompatibility(ids, params_!),
     enabled: Boolean(params_) && ids.length > 0,
   };
@@ -292,9 +292,7 @@ export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
     const params_ = params();
 
     return {
-      queryKey: params_
-        ? CONTENT_QUERY_KEYS.GET(params_)
-        : CONTENT_QUERY_KEYS.GET_EMPTY(),
+      queryKey: params_ ? contentKeys.get(params_) : contentKeys.getEmpty(),
       queryFn: () => instanceCommands.getContent(params_!),
       enabled: Boolean(params_),
     };
@@ -309,8 +307,8 @@ export const useContentVersion = (
 
     return {
       queryKey: params_
-        ? CONTENT_QUERY_KEYS.GET_VERSION(params_)
-        : CONTENT_QUERY_KEYS.GET_VERSION_EMPTY(),
+        ? contentKeys.getVersion(params_)
+        : contentKeys.getVersionEmpty(),
       queryFn: () => instanceCommands.getContentVersion(params_!),
       enabled: Boolean(params_),
       select: contentVersionDtoToContentVersion,
@@ -326,8 +324,8 @@ export const useContentVersions = (
 
     return {
       queryKey: params_
-        ? CONTENT_QUERY_KEYS.LIST_CONTENT_VERSION(params_)
-        : CONTENT_QUERY_KEYS.LIST_CONTENT_VERSION_EMPTY(),
+        ? contentKeys.listContentVersion(params_)
+        : contentKeys.listContentVersionEmpty(),
       queryFn: () => instanceCommands.listContentVersion(params_!),
       enabled: Boolean(params_),
       select: (data) => data.map(contentVersionDtoToContentVersion),

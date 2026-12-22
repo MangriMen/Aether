@@ -7,7 +7,7 @@ import type { PluginId } from '../model/pluginManifest';
 import type { PluginSourceType } from '../model/pluginSource';
 
 import { invalidateImporters } from './importerQueries';
-import { pluginKeys } from './pluginKeys';
+import { pluginKeys } from './pluginQueryKeys';
 
 const PLUGIN_STALE_TIME = 60 * 1000;
 

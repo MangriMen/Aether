@@ -46,7 +46,7 @@ vi.mock('@tauri-apps/api/window', () => ({
   currentMonitor: () => Promise.resolve(null),
 }));
 
-import { defaultInstanceSettingsKeys } from '../../api/defaultInstanceSettingsKeys';
+import { defaultInstanceSettingsKeys } from '../../api/defaultInstanceSettingsQueryKeys';
 import { DefaultInstanceSettingsPane } from '../DefaultInstanceSettingsPane';
 
 const calls = deferredCalls(commands.getDefaultInstanceSettings);

@@ -14,7 +14,7 @@ import { useAnsweredQuery } from '@/shared/query';
 
 import { instanceDtoToInstance } from '../model/instanceMappers';
 import { invalidateInstanceData } from './instanceCache';
-import { INSTANCE_QUERY_KEYS } from './instanceQueryKeys';
+import { instanceKeys } from './instanceQueryKeys';
 
 const INSTANCE_RECONCILE = 'id';
 
@@ -55,7 +55,7 @@ export const useImportInstance = () => {
 export const useInstances = () => {
   return useAnsweredQuery(
     () => ({
-      queryKey: INSTANCE_QUERY_KEYS.LIST(),
+      queryKey: instanceKeys.list(),
       queryFn: instanceCommands.list,
       select: (data) => data.map(instanceDtoToInstance),
     }),
@@ -66,7 +66,7 @@ export const useInstances = () => {
 export const useBrokenInstances = () => {
   return useAnsweredQuery(
     () => ({
-      queryKey: INSTANCE_QUERY_KEYS.BROKEN(),
+      queryKey: instanceKeys.broken(),
       queryFn: instanceCommands.listBroken,
       // A repair or a delete made outside the launcher sends no event.
       refetchOnWindowFocus: true,
@@ -84,7 +84,7 @@ export const useRemoveBrokenInstance = () => {
     // A record with no folder to name sends no event, so the lists are refreshed here.
     onSettled: () => {
       void queryClient.invalidateQueries({
-        queryKey: INSTANCE_QUERY_KEYS.LIST(),
+        queryKey: instanceKeys.list(),
       });
     },
     onError: (err, id) => {
@@ -122,7 +122,7 @@ export const useInstance = (id: Accessor<string | undefined>) => {
       const staticId = instanceId() ?? '';
 
       return {
-        queryKey: INSTANCE_QUERY_KEYS.GET(staticId),
+        queryKey: instanceKeys.get(staticId),
         queryFn: () => instanceCommands.get(staticId),
         enabled: shouldFetch(),
         select: (data) => instanceDtoToInstance(data),
@@ -213,7 +213,7 @@ export const useInstanceDir = (id: Accessor<string | undefined>) => {
     const instanceId = id() ?? '';
 
     return {
-      queryKey: [...INSTANCE_QUERY_KEYS.DIR(instanceId)],
+      queryKey: [...instanceKeys.dir(instanceId)],
       queryFn: () => instanceCommands.getDir(instanceId),
       enabled: !!instanceId,
     };

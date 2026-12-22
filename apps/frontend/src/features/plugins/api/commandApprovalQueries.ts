@@ -8,7 +8,7 @@ import { useAnsweredQuery } from '@/shared/query';
 import type { CommandAnswer } from '../model/commandApproval';
 
 import { byExpiry } from '../model/commandApproval';
-import { pluginKeys } from './pluginKeys';
+import { pluginKeys } from './pluginQueryKeys';
 
 /** The commands plugins wait to run. The event only says that the list changed. */
 export const useCommandApprovals = () =>

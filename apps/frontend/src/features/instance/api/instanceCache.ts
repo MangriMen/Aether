@@ -4,14 +4,14 @@ import type { InstanceDto } from '@/platform/bindings/instance';
 
 import type { Instance } from '../model/instance';
 
-import { INSTANCE_QUERY_KEYS } from './instanceQueryKeys';
+import { instanceKeys } from './instanceQueryKeys';
 
 /** For a handler that must not observe the list: none if it has not been read. */
 export const getCachedInstanceIds = (
   queryClient: QueryClient,
 ): Instance['id'][] =>
   queryClient
-    .getQueryData<InstanceDto[]>(INSTANCE_QUERY_KEYS.LIST())
+    .getQueryData<InstanceDto[]>(instanceKeys.list())
     ?.map((instance) => instance.id) ?? [];
 
 export const invalidateInstanceData = (
@@ -19,13 +19,13 @@ export const invalidateInstanceData = (
   id: Instance['id'],
 ) => {
   void queryClient.invalidateQueries({
-    queryKey: INSTANCE_QUERY_KEYS.LIST(),
+    queryKey: instanceKeys.list(),
   });
   void queryClient.invalidateQueries({
-    queryKey: INSTANCE_QUERY_KEYS.GET(id),
+    queryKey: instanceKeys.get(id),
   });
   void queryClient.invalidateQueries({
-    queryKey: INSTANCE_QUERY_KEYS.DIR(id),
+    queryKey: instanceKeys.dir(id),
   });
   invalidateInstanceContent(queryClient, id);
 };
@@ -35,6 +35,6 @@ export const invalidateInstanceContent = (
   id: Instance['id'],
 ) => {
   void queryClient.invalidateQueries({
-    queryKey: INSTANCE_QUERY_KEYS.CONTENT(id),
+    queryKey: instanceKeys.content(id),
   });
 };

@@ -5,7 +5,7 @@ import { waitUntil } from '@/test/waitUntil';
 
 import type { PendingCommandApproval } from '../../model/commandApproval';
 
-import { pluginKeys } from '../../api/pluginKeys';
+import { pluginKeys } from '../../api/pluginQueryKeys';
 
 const commands = vi.hoisted(() => ({
   listPendingCommandApprovals: vi.fn(),

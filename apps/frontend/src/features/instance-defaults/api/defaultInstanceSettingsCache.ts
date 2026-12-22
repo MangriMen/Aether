@@ -3,7 +3,7 @@ import type { QueryClient, Updater } from '@tanstack/solid-query';
 import { type DefaultInstanceSettingsDto } from '@/platform/bindings/settings';
 import { settingsCommands } from '@/platform/ipc';
 
-import { defaultInstanceSettingsKeys } from './defaultInstanceSettingsKeys';
+import { defaultInstanceSettingsKeys } from './defaultInstanceSettingsQueryKeys';
 
 export const defaultInstanceSettingsQueries = {
   get: () => ({

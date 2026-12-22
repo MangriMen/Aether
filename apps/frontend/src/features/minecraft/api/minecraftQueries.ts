@@ -9,7 +9,7 @@ import { minecraftKeys } from './minecraftQueryKeys';
 
 export const useMinecraftVersionManifest = () =>
   useAnsweredQuery(() => ({
-    queryKey: minecraftKeys.minecraft.minecraftVersionManifest(),
+    queryKey: minecraftKeys.minecraftVersionManifest(),
     queryFn: minecraftCommands.getMinecraftVersionManifest,
   }));
 
@@ -18,7 +18,7 @@ export const useLoaderVersionManifest = (loader: Accessor<ModLoader>) =>
     const current = loader();
 
     return {
-      queryKey: minecraftKeys.minecraft.loaderVersionManifest(current),
+      queryKey: minecraftKeys.loaderVersionManifest(current),
       queryFn: () => minecraftCommands.getLoaderVersionManifest(current),
     };
   });

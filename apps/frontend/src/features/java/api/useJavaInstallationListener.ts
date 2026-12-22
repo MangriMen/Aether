@@ -24,7 +24,7 @@ export const useJavaInstallationListener = () => {
     const isAlreadyTracked = currentActive.includes(version);
 
     if (!isAlreadyTracked) {
-      void javaCache.invalidate.getActiveInstallations(queryClient);
+      void javaCache.invalidate.activeInstallations(queryClient);
     }
 
     if (e.payload.fraction === null) {
@@ -32,7 +32,7 @@ export const useJavaInstallationListener = () => {
 
       removeTimeoutId = window.setTimeout(() => {
         void javaCache.invalidate.list(queryClient);
-        void javaCache.invalidate.getActiveInstallations(queryClient);
+        void javaCache.invalidate.activeInstallations(queryClient);
       }, PROGRESS_EVENT_REMOVE_DELAY);
     }
   });
