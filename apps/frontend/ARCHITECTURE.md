@@ -208,6 +208,13 @@ These apply to new and edited code; older code is brought in line when a file is
 - The title key is `<verb>Error`. `<x>Failed` is only for the text of a loading state.
 - Example: `features/account/api/accountQueries.ts`.
 
+### Busy state and writes before a mutation
+
+- A button is off while its work runs through the state the library already keeps: `form.isSubmitting` for a form, the mutation's `isPending` for one mutation. No hand-made flag beside them.
+- Do not add an early return on `form.isSubmitting` to the submit handler: the second submit that returns early turns the flag off while the first one still runs.
+- A mutation holds the writes made before it in the same tick. A write that must show while it runs (a dialog closing before a long import) goes through `onFlush`.
+- Example: `features/instance-import/ui/ImportInstanceForm.tsx`.
+
 ### i18n keys
 
 - Key segments are camelCase. UPPER_SNAKE is only for backend error codes in `errors.<domain>.<CODE>`; they match `#[serde(tag = "code", rename_all = "SCREAMING_SNAKE_CASE")]` in the DTO.

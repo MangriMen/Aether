@@ -2,13 +2,7 @@ import type { JSX } from '@solidjs/web';
 
 import { createForm, setInput, Form, Field } from '@formisch/solid/v2';
 import { open } from '@tauri-apps/plugin-dialog';
-import {
-  createSignal,
-  onFlush,
-  type Accessor,
-  type Component,
-  omit,
-} from 'solid-js';
+import { onFlush, type Accessor, type Component, omit } from 'solid-js';
 
 import type { ImportInstance } from '@/features/instance';
 import type {
@@ -57,26 +51,9 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
   const importInstance = useImportInstance();
   const ensurePluginAccess = useEnsurePluginAccess();
 
-  const [isSubmitting, setIsSubmitting] = createSignal(false);
-
+  // No guard against a second submit: the submit button is off while `form.isSubmitting`,
+  // and an early return here would turn the flag off under the submit that still runs.
   const handleSubmit = async (values: ImportInstanceSchemaOutput) => {
-    // A second click while the import runs would only produce a DUPLICATE_REQUEST toast.
-    if (isSubmitting()) {
-      return;
-    }
-
-    // The access check runs a mutation in this same tick, and a mutation holds writes queued
-    // before it: without onFlush the guard above would not see a second click while it runs.
-    onFlush(() => setIsSubmitting(true));
-
-    try {
-      await submit(values);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const submit = async (values: ImportInstanceSchemaOutput) => {
     // The importer reads the file or downloads the URL: the plugin needs the folder or the host
     // first, and the user's yes for it. A path typed by hand is asked about just like a picked
     // one; a no, or a failed grant, starts no import.
@@ -151,7 +128,7 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
           />
         )}
       </Field>
-      <div class='mt-auto'>{props.footerButtons(isSubmitting)}</div>
+      <div class='mt-auto'>{props.footerButtons(() => form.isSubmitting)}</div>
     </Form>
   );
 };
