@@ -1,12 +1,6 @@
 import { createMemo, For, Show, type Component } from 'solid-js';
 
-import {
-  ErrorDetails,
-  getErrorDetails,
-  getTranslatedError,
-  isInternalError,
-  isLauncherError,
-} from '@/features/errors';
+import { InlineError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import {
   Badge,
@@ -186,11 +180,6 @@ const PluginUpdateBody: Component<{
     }
   };
 
-  const errorMessage = (err: Error) =>
-    isLauncherError(err)
-      ? getTranslatedError(err, t)
-      : t('plugins.updateDialog.previewError');
-
   return (
     <>
       <DialogHeader>
@@ -221,17 +210,10 @@ const PluginUpdateBody: Component<{
             }
           >
             {(err) => (
-              <>
-                <p class='text-sm text-destructive'>{errorMessage(err())}</p>
-                <Show when={getErrorDetails(err())}>
-                  {(details) => (
-                    <ErrorDetails
-                      details={details()}
-                      defaultOpen={isInternalError(err())}
-                    />
-                  )}
-                </Show>
-              </>
+              <InlineError
+                error={err()}
+                fallback={t('plugins.updateDialog.previewError')}
+              />
             )}
           </Show>
         }

@@ -16,7 +16,9 @@ export function isLauncherError(error: unknown): error is FrontendError {
     typeof error === 'object' &&
     'type' in error &&
     'payload' in error &&
-    typeof error.type === 'string'
+    typeof error.type === 'string' &&
+    isRecord(error.payload) &&
+    typeof error.payload.code === 'string'
   );
 }
 
