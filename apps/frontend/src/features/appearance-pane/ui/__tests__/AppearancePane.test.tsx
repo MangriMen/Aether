@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 
 import { createSignal, flush, Show } from 'solid-js';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppSettingsDto } from '@/platform/bindings/settings';
 import type * as Ipc from '@/platform/ipc';
@@ -14,6 +14,7 @@ import {
   retryButton,
   setupQueryTest,
 } from '@/test/queryTest';
+import { chooseOption } from '@/test/select';
 import { waitForText, waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
@@ -110,6 +111,9 @@ const alerts = (container: HTMLElement) =>
   container.querySelectorAll('[role="alert"]');
 
 describe('AppearancePane', () => {
+  // The chosen language is stored.
+  afterEach(() => localStorage.clear());
+
   it('should_show_the_theme_at_once_and_the_app_settings_once_they_answer', async () => {
     const { container } = mount();
 
@@ -186,6 +190,60 @@ describe('AppearancePane', () => {
     await settingsCalls.answer(2, saved);
     // The window is transparent now, and turning it off needs a restart.
     await waitForText(document.body, 'Recreate Window');
+    expectNothingLeaked();
+  });
+
+  it('should_name_the_light_and_dark_theme_selects_apart', async () => {
+    const { container } = mount();
+
+    await settingsCalls.answer(0, SETTINGS);
+    container
+      .querySelector<HTMLElement>('[aria-expanded]:not([aria-haspopup])')!
+      .click();
+
+    await waitUntil(() => {
+      expect(controlOf(container, 'Light')).not.toBeNull();
+      expect(controlOf(container, 'Dark')).not.toBeNull();
+    });
+    expect(controlOf(container, 'Light')).not.toBe(
+      controlOf(container, 'Dark'),
+    );
+    expectNothingLeaked();
+  });
+
+  it('should_keep_the_theme_entry_closed_when_a_theme_is_picked', async () => {
+    const { container } = mount();
+    const entry = () =>
+      container.querySelector('[aria-expanded]:not([aria-haspopup])')!;
+
+    await settingsCalls.answer(0, SETTINGS);
+    const select = controlOf(container, 'Color scheme')!;
+
+    select.click();
+    await chooseOption(select, 'System');
+
+    expect(entry().getAttribute('aria-expanded')).toBe('false');
+    expectNothingLeaked();
+  });
+
+  it('should_not_save_a_setting_when_the_language_changes', async () => {
+    const { container } = mount();
+
+    await settingsCalls.answer(0, SETTINGS);
+    await waitUntil(() => expect(transparencySwitch(container)).not.toBeNull());
+    controlOf(
+      container,
+      'Toggle window transparency',
+      'button[aria-expanded]',
+    )!.click();
+    await waitUntil(() =>
+      expect(controlOf(container, 'Window effect')).not.toBeNull(),
+    );
+
+    await chooseOption(controlOf(container, 'Language')!, 'Русский');
+    await waitForText(container, 'Эффект окна');
+
+    expect(commands.editAppSettings).not.toHaveBeenCalled();
     expectNothingLeaked();
   });
 

@@ -5,14 +5,7 @@ import type { Option } from '@/shared/ui-kit';
 
 import { useSetPlatformProvider } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { SettingsEntry, useSettingsEntryLabel } from '@/shared/settings-layout';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui-kit';
+import { SettingsEntry, SettingsSelect } from '@/shared/settings-layout';
 
 import type { PlatformProvider } from '../model/groupProvidersByPlatform';
 
@@ -25,8 +18,8 @@ export type PlatformProviderEntryProps = SettingsEntryProps & {
   onChoose?: (platform: string, providerId: string | null) => void;
 };
 
-// Select values cannot be null, and an empty id never names a provider.
-const AUTOMATIC = '';
+// Select values cannot be null or empty, and a provider id always has a `#`.
+const AUTOMATIC = 'automatic';
 
 export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
   props,
@@ -65,22 +58,8 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
     ];
   });
 
-  const current = createMemo(() =>
-    options().find((o) => o.value === (props.selected ?? AUTOMATIC)),
-  );
-
-  const handleChange = (option: Option<string> | null) => {
-    if (!option) {
-      return;
-    }
-
-    // Kobalte also reports the value it is given back as a change; saving it
-    // again would change the stored choice and loop.
-    if (option.value === current()?.value) {
-      return;
-    }
-
-    const providerId = option.value === AUTOMATIC ? null : option.value;
+  const handleChange = (value: string) => {
+    const providerId = value === AUTOMATIC ? null : value;
 
     if (props.onChoose) {
       props.onChoose(props.platform, providerId);
@@ -98,28 +77,13 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
       })}
       variant={props.variant}
     >
-      <Select
+      <SettingsSelect
         class='w-64'
         options={options()}
-        value={current()}
+        value={props.selected ?? AUTOMATIC}
         onChange={handleChange}
-        optionValue='value'
-        optionTextValue='name'
-        disallowEmptySelection
         disabled={setPlatformProvider.isPending}
-        itemComponent={(itemProps) => (
-          <SelectItem item={itemProps.item}>
-            {itemProps.item.textValue}
-          </SelectItem>
-        )}
-      >
-        <SelectTrigger {...useSettingsEntryLabel()}>
-          <SelectValue<Option<string>>>
-            {(state) => state.selectedOption()?.name}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent />
-      </Select>
+      />
     </SettingsEntry>
   );
 };

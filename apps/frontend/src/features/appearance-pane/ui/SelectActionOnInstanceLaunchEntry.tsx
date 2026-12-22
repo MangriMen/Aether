@@ -1,60 +1,32 @@
-import type { Component } from 'solid-js';
+import { createMemo, type Component } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
+import type { Option } from '@/shared/ui-kit';
 
 import {
   useEditAppSettings,
   type ActionOnInstanceLaunchType,
 } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { SettingsEntry, useSettingsEntryLabel } from '@/shared/settings-layout';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Skeleton,
-  type Option,
-} from '@/shared/ui-kit';
+import { SettingsEntry, SettingsSelect } from '@/shared/settings-layout';
+import { Skeleton } from '@/shared/ui-kit';
 
 import { AppSettingsBoundary } from './AppSettingsBoundary';
 
 export type SelectActionOnInstanceLaunchEntryProps = SettingsEntryProps;
-
-type ActionOnInstanceLaunchName = 'doNothing' | 'hide' | 'close';
-type ActionOnInstanceLaunchOption = Option<
-  ActionOnInstanceLaunchType,
-  ActionOnInstanceLaunchName
->;
-
-const ACTION_ON_INSTANCE_LAUNCH_OPTIONS: ActionOnInstanceLaunchOption[] = [
-  { value: 'nothing', name: 'doNothing' },
-  { value: 'hide', name: 'hide' },
-  { value: 'close', name: 'close' },
-];
 
 export const SelectActionOnInstanceLaunchEntry: Component<
   SelectActionOnInstanceLaunchEntryProps
 > = (props) => {
   const [{ t }] = useTranslation();
 
-  const currentOption = (action: ActionOnInstanceLaunchType) =>
-    ACTION_ON_INSTANCE_LAUNCH_OPTIONS.find((option) => option.value === action);
+  const options = createMemo<Option<ActionOnInstanceLaunchType>[]>(() => [
+    { value: 'nothing', name: t('settings.doNothing') ?? 'doNothing' },
+    { value: 'hide', name: t('settings.hide') ?? 'hide' },
+    { value: 'close', name: t('settings.close') ?? 'close' },
+  ]);
 
   const updateAppSettings = useEditAppSettings();
-
-  const handleChangeActionOnInstanceLaunch = (
-    value: Option<ActionOnInstanceLaunchType> | null,
-  ) => {
-    if (!value) {
-      return;
-    }
-
-    void updateAppSettings.mutate({
-      actionOnInstanceLaunch: value.value,
-    });
-  };
 
   return (
     <SettingsEntry
@@ -66,30 +38,14 @@ export const SelectActionOnInstanceLaunchEntry: Component<
         fallback={<Skeleton class='h-9 w-40 min-w-40 rounded-md' />}
       >
         {(settings) => (
-          <Select
+          <SettingsSelect
             class='w-40 min-w-40'
-            multiple={false}
-            options={ACTION_ON_INSTANCE_LAUNCH_OPTIONS}
-            optionValue='value'
-            optionTextValue='name'
-            value={currentOption(settings().actionOnInstanceLaunch)}
-            onChange={handleChangeActionOnInstanceLaunch}
-            itemComponent={(props) => (
-              <SelectItem item={props.item}>
-                {t(
-                  `settings.${props.item.textValue as ActionOnInstanceLaunchName}`,
-                )}
-              </SelectItem>
-            )}
-          >
-            {/* Under the entry: its title labels the select. */}
-            <SelectTrigger {...useSettingsEntryLabel()}>
-              <SelectValue<ActionOnInstanceLaunchOption>>
-                {(state) => t(`settings.${state.selectedOption().name}`)}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent />
-          </Select>
+            options={options()}
+            value={settings().actionOnInstanceLaunch}
+            onChange={(actionOnInstanceLaunch) =>
+              void updateAppSettings.mutate({ actionOnInstanceLaunch })
+            }
+          />
         )}
       </AppSettingsBoundary>
     </SettingsEntry>

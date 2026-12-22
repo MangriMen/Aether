@@ -1,16 +1,9 @@
 import { createMemo, type Component, omit } from 'solid-js';
 
-import type { Option, KobalteDomProps } from '@/shared/ui-kit';
+import type { KobalteDomProps, Option } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
-import { useSettingsEntryLabel } from '@/shared/settings-layout';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui-kit';
+import { SettingsSelect } from '@/shared/settings-layout';
 import { cn } from '@/shared/utils';
 
 import {
@@ -20,25 +13,8 @@ import {
 
 export type SelectNotificationStyleProps = Omit<
   KobalteDomProps<'div'>,
-  'onChange'
+  'onChange' | 'aria-labelledby'
 >;
-
-type UpdateNotificationStyleName = 'toast' | 'banner';
-type UpdateNotificationStyleOption = Option<
-  UpdateNotificationStyle,
-  UpdateNotificationStyleName
->;
-
-const options: UpdateNotificationStyleOption[] = [
-  {
-    name: 'toast',
-    value: UpdateNotificationStyle.Toast,
-  },
-  {
-    name: 'banner',
-    value: UpdateNotificationStyle.Banner,
-  },
-] as const;
 
 export const SelectNotificationStyle: Component<
   SelectNotificationStyleProps
@@ -49,42 +25,20 @@ export const SelectNotificationStyle: Component<
   const [updateNotificationStyle, setUpdateNotificationStyle] =
     useUpdateNotificationStyle();
 
-  const currentOption = createMemo(() =>
-    options.find((option) => option.value === updateNotificationStyle()),
+  const options = createMemo<Option<UpdateNotificationStyle>[]>(() =>
+    Object.values(UpdateNotificationStyle).map((value) => ({
+      value,
+      name: t(`update.${value}`) ?? value,
+    })),
   );
 
-  const handleChangeNotificationStyle = (
-    style: UpdateNotificationStyleOption | null,
-  ) => {
-    if (style === null) {
-      return;
-    }
-
-    setUpdateNotificationStyle(style.value);
-  };
-
   return (
-    <Select
+    <SettingsSelect
       class={cn('w-40 min-w-40', props.class)}
-      multiple={false}
-      options={options}
-      optionValue='value'
-      optionTextValue='name'
-      value={currentOption()}
-      onChange={handleChangeNotificationStyle}
-      itemComponent={(props) => (
-        <SelectItem item={props.item}>
-          {t(`update.${props.item.textValue as UpdateNotificationStyle}`)}
-        </SelectItem>
-      )}
+      options={options()}
+      value={updateNotificationStyle()}
+      onChange={setUpdateNotificationStyle}
       {...others}
-    >
-      <SelectTrigger {...useSettingsEntryLabel()}>
-        <SelectValue<UpdateNotificationStyleOption>>
-          {(state) => t(`update.${state.selectedOption().name}`)}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent />
-    </Select>
+    />
   );
 };
