@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
-import { alert, deferredCalls, setupQueryTest } from '@/test/queryTest';
+import {
+  alert,
+  deferredCalls,
+  retryButton,
+  setupQueryTest,
+} from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
@@ -106,6 +111,13 @@ describe('ContentProvidersPane', () => {
     await waitUntil(() => expect(alert(container)).not.toBeNull());
 
     expect(view(container)).toBeNull();
+
+    await settings.answer(0, { platformProviders: {} });
+    retryButton(container).click();
+    await providers.answer(1, []);
+    await waitUntil(() => expect(view(container)).not.toBeNull());
+
+    expect(settings.count).toBe(1);
     queryTest.expectNothingLeaked();
   });
 });

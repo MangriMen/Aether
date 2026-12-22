@@ -84,7 +84,11 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
         <Show
           when={!checkCompatibility.isFailed()}
           fallback={
-            <div>{t('instance.unableToGetCompatibilityStatistics')}</div>
+            <LoadError
+              variant='inline'
+              message={t('instance.unableToGetCompatibilityStatistics')}
+              onRetry={checkCompatibility.refetch}
+            />
           }
         >
           <CombinedTextField
