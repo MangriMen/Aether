@@ -1,8 +1,8 @@
 import type { Accessor, Store } from 'solid-js';
 
-import { createContext, useContext } from 'solid-js';
-
 import type { Instance } from '@/features/instance';
+
+import { createRequiredContext } from '@/shared/utils';
 
 import type { ContentFiltersLock } from './contentFiltersLock';
 import type { ContentFilters, ContentItem, ProviderId } from './contentItem';
@@ -42,17 +42,7 @@ export type ContentContextActions = {
 
 export type ContentContextType = [ContentContextValue, ContentContextActions];
 
-// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
-export const ContentContext = createContext<ContentContextType | null>(null);
-
-export const useContentContext = () => {
-  const value = useContext(ContentContext);
-
-  if (!value) {
-    throw new Error(
-      'useContentContext must be used within a ContentContextProvider',
-    );
-  }
-
-  return value;
-};
+export const [ContentContext, useContentContext] =
+  createRequiredContext<ContentContextType>(
+    'useContentContext must be used within a ContentContextProvider',
+  );

@@ -55,8 +55,8 @@ import {
 import { IncludeSnapshotsCheckbox } from './IncludeSnapshotsCheckbox';
 import { LoaderChipsToggleGroup } from './LoaderChipsToggleGroup';
 import { LoaderVersionTypeChipsToggleGroup } from './LoaderVersionTypeChipsToggleGroup';
-import { SelectGameVersion } from './SelectGameVersion';
 import { SelectSpecificLoaderVersion } from './SelectSpecificLoaderVersion';
+import { VirtualizedVersionSelect } from './VirtualizedVersionSelect';
 
 export type CreateCustomInstanceProps = { class?: string } & Pick<
   DialogRootProps,
@@ -274,7 +274,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
         <div class='gap-2 flex items-start'>
           <Field of={form} path={['gameVersion']}>
             {(field) => (
-              <SelectGameVersion
+              <VirtualizedVersionSelect
                 value={filteredGameVersions().find((v) => v.id === field.input)}
                 class='max-w-[31.5ch]'
                 placeholder={

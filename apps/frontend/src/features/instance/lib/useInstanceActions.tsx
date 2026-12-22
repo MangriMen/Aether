@@ -1,4 +1,4 @@
-import { onFlush, useContext } from 'solid-js';
+import { onFlush } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, closeToast, showToast } from '@/shared/ui-kit';
@@ -12,11 +12,11 @@ import {
   isStoppable,
   type RemovalBlock,
 } from '../model/runningInstances';
-import { RunningInstancesContext } from '../model/runningInstancesContext';
+import { useRunningInstancesContext } from '../model/runningInstancesContext';
 
 export const useInstanceActions = () => {
   const [context, { get: getRunningInstance, setIsLoading, refresh }] =
-    useContext(RunningInstancesContext);
+    useRunningInstancesContext();
 
   const launchMutation = useLaunchInstance();
   const { mutate: stopInstance } = useStopInstance();

@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, omit } from 'solid-js';
+import { createMemo, createUniqueId, omit } from 'solid-js';
 
 import { useThemeContext } from '@/features/appearance';
 import { useTranslation } from '@/shared/i18n';
@@ -21,6 +21,9 @@ const SelectThemeForColorMode: Component<SelectThemeForColorModeProps> = (
 
   const [themeContext] = useThemeContext();
 
+  const lightLabelId = createUniqueId();
+  const darkLabelId = createUniqueId();
+
   const isSystemColorMode = createMemo(
     () => themeContext.rawTheme === 'system',
   );
@@ -33,15 +36,21 @@ const SelectThemeForColorMode: Component<SelectThemeForColorModeProps> = (
       )}
       {...others}
     >
-      <FieldLabel class='text-sm'>{t('settings.light')}</FieldLabel>
+      <FieldLabel id={lightLabelId} class='text-sm'>
+        {t('settings.light')}
+      </FieldLabel>
       <SelectThemeByColorMode
         colorMode='light'
+        aria-labelledby={lightLabelId}
         disabled={!isSystemColorMode()}
       />
 
-      <FieldLabel class='text-sm'>{t('settings.dark')}</FieldLabel>
+      <FieldLabel id={darkLabelId} class='text-sm'>
+        {t('settings.dark')}
+      </FieldLabel>
       <SelectThemeByColorMode
         colorMode='dark'
+        aria-labelledby={darkLabelId}
         disabled={!isSystemColorMode()}
       />
     </div>

@@ -1,6 +1,6 @@
 import type { ColorMode } from '@kobalte/core/color-mode';
 
-import { createContext, useContext } from 'solid-js';
+import { createRequiredContext } from '@/shared/utils';
 
 import type { Theme, ThemeConfig } from './theme';
 import type { UiFont } from './uiFont';
@@ -32,18 +32,8 @@ export type ThemeContextActions = {
 
 export type ThemeContextType = [ThemeContextValue, ThemeContextActions];
 
-// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
-export const ThemeContext = createContext<ThemeContextType | null>(null);
-
-export const useThemeContext = () => {
-  const value = useContext(ThemeContext);
-
-  if (!value) {
-    throw new Error('Missing context Provider');
-  }
-
-  return value;
-};
+export const [ThemeContext, useThemeContext] =
+  createRequiredContext<ThemeContextType>('Missing context Provider');
 
 export const COLOR_MODE_TO_THEME_KEY: Record<
   ColorMode,

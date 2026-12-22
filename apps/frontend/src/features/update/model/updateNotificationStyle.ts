@@ -1,7 +1,8 @@
 import type { Accessor, Setter } from 'solid-js';
 
-import { createContext, useContext } from 'solid-js';
 import * as v from 'valibot';
+
+import { createRequiredContext } from '@/shared/utils';
 
 export const UPDATE_NOTIFICATION_STYLE_KEY = 'aether:update-notification-style';
 
@@ -34,16 +35,7 @@ export type UpdateNotificationStyleContextValue = [
   Setter<UpdateNotificationStyle>,
 ];
 
-// A `null` default keeps our own error: Solid 2 throws its generic one for a context without default
-export const UpdateNotificationStyleContext =
-  createContext<UpdateNotificationStyleContextValue | null>(null);
-
-export const useUpdateNotificationStyle = () => {
-  const value = useContext(UpdateNotificationStyleContext);
-
-  if (!value) {
-    throw new Error('Missing UpdateNotificationStyleProvider');
-  }
-
-  return value;
-};
+export const [UpdateNotificationStyleContext, useUpdateNotificationStyle] =
+  createRequiredContext<UpdateNotificationStyleContextValue>(
+    'Missing UpdateNotificationStyleProvider',
+  );

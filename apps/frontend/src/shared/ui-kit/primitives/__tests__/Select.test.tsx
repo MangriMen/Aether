@@ -1,6 +1,8 @@
 import { render } from '@solidjs/web';
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
 
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../Select';
 
@@ -9,83 +11,7 @@ type Opt = { id: string };
 const makeOptions = (count: number): Opt[] =>
   Array.from({ length: count }, (_, i) => ({ id: `v${i}` }));
 
-const VIEWPORT = 170;
-
 let dispose: (() => void) | undefined;
-
-const originals = {
-  getBoundingClientRect: HTMLElement.prototype.getBoundingClientRect,
-  offsetHeight: Object.getOwnPropertyDescriptor(
-    HTMLElement.prototype,
-    'offsetHeight',
-  ),
-  offsetWidth: Object.getOwnPropertyDescriptor(
-    HTMLElement.prototype,
-    'offsetWidth',
-  ),
-  clientHeight: Object.getOwnPropertyDescriptor(
-    Element.prototype,
-    'clientHeight',
-  ),
-};
-
-const hadResizeObserver = 'ResizeObserver' in globalThis;
-
-const fakeLayout = () => {
-  HTMLElement.prototype.getBoundingClientRect = () =>
-    ({
-      width: 200,
-      height: VIEWPORT,
-      top: 0,
-      left: 0,
-      right: 200,
-      bottom: VIEWPORT,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    }) as DOMRect;
-  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-    configurable: true,
-    get: () => VIEWPORT,
-  });
-  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
-    configurable: true,
-    get: () => 200,
-  });
-  Object.defineProperty(Element.prototype, 'clientHeight', {
-    configurable: true,
-    get: () => VIEWPORT,
-  });
-
-  if (!hadResizeObserver) {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-  }
-};
-
-const restoreLayout = () => {
-  HTMLElement.prototype.getBoundingClientRect = originals.getBoundingClientRect;
-
-  for (const [proto, name, desc] of [
-    [HTMLElement.prototype, 'offsetHeight', originals.offsetHeight],
-    [HTMLElement.prototype, 'offsetWidth', originals.offsetWidth],
-    [Element.prototype, 'clientHeight', originals.clientHeight],
-  ] as const) {
-    if (desc) {
-      Object.defineProperty(proto, name, desc);
-    } else {
-      delete (proto as unknown as Record<string, unknown>)[name];
-    }
-  }
-
-  vi.unstubAllGlobals();
-};
 
 const mountVirtualized = (initial: Opt[]) => {
   const [options, setOptions] = createSignal(initial);

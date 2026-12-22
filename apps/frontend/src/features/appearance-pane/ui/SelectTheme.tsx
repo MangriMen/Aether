@@ -1,31 +1,21 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, Show } from 'solid-js';
+import { createMemo } from 'solid-js';
 
 import type { ThemeConfig } from '@/features/appearance';
-import type { SelectRootProps, Option } from '@/shared/ui-kit';
+import type { Option } from '@/shared/ui-kit';
 
 import { getThemeLabel, THEMES, useThemeContext } from '@/features/appearance';
 import { useTranslation } from '@/shared/i18n';
-import { useSettingsEntryLabel } from '@/shared/settings-layout';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Separator,
-} from '@/shared/ui-kit';
+import { SettingsSelect } from '@/shared/settings-layout';
 
 export type SelectThemeProps = Pick<
-  SelectRootProps<Option<ThemeConfig>, never>,
-  'name' | 'id'
+  ComponentProps<'div'>,
+  'onClick' | 'onKeyPress'
 >;
 
-export const SelectTheme: Component<
-  Omit<ComponentProps<'div'>, 'onChange'> & SelectThemeProps
-> = (props) => {
+export const SelectTheme: Component<SelectThemeProps> = (props) => {
   const [{ t }] = useTranslation();
   const [themeContext, { setTheme }] = useThemeContext();
 
@@ -37,43 +27,14 @@ export const SelectTheme: Component<
     { name: t('settings.themes.system') ?? 'system', value: 'system' },
   ]);
 
-  const currentOption = createMemo(() =>
-    themeOptions().find((option) => option.value === themeContext.rawTheme),
-  );
-
-  const handleChangeTheme = (theme: Option<ThemeConfig> | null) => {
-    if (!theme) {
-      return;
-    }
-
-    setTheme(theme.value);
-  };
-
   return (
-    <Select
+    <SettingsSelect<ThemeConfig>
       class='w-32'
       options={themeOptions()}
-      optionValue='name'
-      optionTextValue='name'
-      defaultValue={currentOption()}
-      value={currentOption()}
-      onChange={handleChangeTheme}
-      itemComponent={(props) => (
-        <>
-          <Show when={props.item.rawValue.value === 'system'}>
-            <Separator class='my-1' />
-          </Show>
-          <SelectItem item={props.item}>{props.item.rawValue.name}</SelectItem>
-        </>
-      )}
+      value={themeContext.rawTheme}
+      onChange={setTheme}
+      separatorBefore='system'
       {...props}
-    >
-      <SelectTrigger {...useSettingsEntryLabel()}>
-        <SelectValue<Option<ThemeConfig>>>
-          {(state) => state.selectedOption().name}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent />
-    </Select>
+    />
   );
 };
