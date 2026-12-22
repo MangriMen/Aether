@@ -37,7 +37,8 @@ export const useGeneralSettingsHandler = ({
     instanceToGeneralSettingsValues(instance()),
   );
 
-  const onChange = (values: Partial<GeneralSettingsSchemaOutput>) => {
+  // The form handles a failed rename: it logs it and puts the stored name back.
+  const onChange = async (values: Partial<GeneralSettingsSchemaOutput>) => {
     if (values.icon !== undefined) {
       editInstanceIcon()({
         instanceId: instance().id,
@@ -51,7 +52,7 @@ export const useGeneralSettingsHandler = ({
       return;
     }
 
-    editInstance()({ id: instance().id, edit }).catch(logError);
+    await editInstance()({ id: instance().id, edit });
   };
 
   return { initialValues, onChange };

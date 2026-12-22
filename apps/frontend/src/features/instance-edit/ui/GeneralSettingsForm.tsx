@@ -5,6 +5,7 @@ import { setInput, getInput, Form, Field } from '@formisch/solid/v2';
 import { open } from '@tauri-apps/plugin-dialog';
 import { createSignal, type Component, omit, onFlush } from 'solid-js';
 
+import { revertOnFailure } from '@/features/instance-settings';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { CombinedTextField } from '@/shared/ui-kit';
@@ -31,7 +32,10 @@ export type GeneralSettingsFormProps = Omit<
 > & {
   realIconSrc?: string;
   initialValues: Accessor<Partial<GeneralSettingsSchemaInput> | undefined>;
-  onChangePartial?: (values: Partial<GeneralSettingsSchemaOutput>) => void;
+  /** A returned promise that rejects puts the stored name back into the field. */
+  onChangePartial?: (
+    values: Partial<GeneralSettingsSchemaOutput>,
+  ) => Promise<unknown> | void;
 };
 
 export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
@@ -55,6 +59,14 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
       Extract<InstanceNameValidation, { valid: false }>['errorKey']
     >();
 
+  const revertName = () => {
+    const previousName = props.initialValues()?.name;
+
+    if (previousName !== undefined) {
+      setInput(form, { path: ['name'], input: previousName });
+    }
+  };
+
   // The name is saved as the field loses focus: only a valid, changed one is sent.
   const handleNameBlur = () => {
     const input = getInput(form, { path: ['name'] }) ?? '';
@@ -62,12 +74,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
 
     if (!result.valid) {
       setNameErrorKey(result.errorKey);
-
-      const previousName = props.initialValues()?.name;
-
-      if (previousName !== undefined) {
-        setInput(form, { path: ['name'], input: previousName });
-      }
+      revertName();
 
       return;
     }
@@ -77,7 +84,12 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     if (result.name !== props.initialValues()?.name) {
       // The save is a mutation, which holds writes queued before it in the same tick: onFlush
       // lets the cleared error show before the save ends.
-      onFlush(() => props.onChangePartial?.({ name: result.name }));
+      onFlush(() =>
+        revertOnFailure(
+          props.onChangePartial?.({ name: result.name }),
+          revertName,
+        ),
+      );
     }
   };
 
