@@ -2,9 +2,18 @@ import type { QueryClient } from '@tanstack/solid-query';
 
 import type { InstanceDto } from '@/platform/bindings/instance';
 
+import { instanceCommands } from '@/platform/ipc';
+
 import type { Instance } from '../model/instance';
 
 import { instanceKeys } from './instanceQueryKeys';
+
+export const instanceQueries = {
+  dir: (id: Instance['id']) => ({
+    queryKey: instanceKeys.dir(id),
+    queryFn: () => instanceCommands.getDir(id),
+  }),
+} as const;
 
 export const instanceCache = {
   getData: {

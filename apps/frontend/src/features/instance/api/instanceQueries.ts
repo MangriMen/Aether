@@ -13,7 +13,7 @@ import { useTranslation } from '@/shared/i18n';
 import { useAnsweredQuery } from '@/shared/query';
 
 import { instanceDtoToInstance } from '../model/instanceMappers';
-import { instanceCache } from './instanceCache';
+import { instanceCache, instanceQueries } from './instanceCache';
 import { instanceKeys } from './instanceQueryKeys';
 
 const INSTANCE_RECONCILE = 'id';
@@ -211,8 +211,7 @@ export const useInstanceDir = (id: Accessor<string | undefined>) => {
     const instanceId = id() ?? '';
 
     return {
-      queryKey: [...instanceKeys.dir(instanceId)],
-      queryFn: () => instanceCommands.getDir(instanceId),
+      ...instanceQueries.dir(instanceId),
       enabled: !!instanceId,
     };
   });
