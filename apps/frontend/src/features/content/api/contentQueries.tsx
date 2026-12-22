@@ -21,7 +21,7 @@ import { invalidateInstanceContent } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useQueries, useQuery } from '@/shared/query';
+import { useAnsweredQuery, useQueries, useQuery } from '@/shared/query';
 import { Button, showToast } from '@/shared/ui-kit';
 
 import type { ContentCompatibilityCheckParams } from '../model/compatibility';
@@ -40,7 +40,7 @@ import { CONTENT_QUERY_KEYS } from './contentQueryKeys';
 import { listContentBatched } from './listContentBatched';
 
 export const useContentProviders = () => {
-  return useQuery(() => ({
+  return useAnsweredQuery(() => ({
     queryKey: CONTENT_QUERY_KEYS.PROVIDERS(),
     queryFn: instanceCommands.listContentProviders,
   }));

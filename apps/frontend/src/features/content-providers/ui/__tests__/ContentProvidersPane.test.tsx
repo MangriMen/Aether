@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import type * as Ipc from '@/platform/ipc';
+
+import { alert, deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
+
+const commands = vi.hoisted(() => ({
+  listContentProviders: vi.fn<() => Promise<unknown>>(),
+  get: vi.fn<() => Promise<unknown>>(),
+}));
+
+vi.mock('@/platform/ipc', async (importOriginal) => {
+  const original = await importOriginal<typeof Ipc>();
+
+  return {
+    ...original,
+    instanceCommands: {
+      ...original.instanceCommands,
+      listContentProviders: commands.listContentProviders,
+    },
+    settingsCommands: { ...original.settingsCommands, get: commands.get },
+  };
+});
+
+vi.mock('../ContentProvidersView', () => ({
+  ContentProvidersView: () => <div data-testid='view' />,
+}));
+
+import { ContentProvidersPane } from '../ContentProvidersPane';
+
+const providers = deferredCalls(commands.listContentProviders);
+const settings = deferredCalls(commands.get);
+const queryTest = setupQueryTest();
+
+const mount = () => queryTest.mount(() => <ContentProvidersPane />).container;
+
+const status = (container: HTMLElement) =>
+  container.querySelector('[role="status"]');
+
+const view = (container: HTMLElement) =>
+  container.querySelector('[data-testid="view"]');
+
+describe('ContentProvidersPane', () => {
+  it('should_show_the_view_when_both_answers_have_arrived', async () => {
+    const container = mount();
+
+    expect(status(container)).not.toBeNull();
+
+    await providers.answer(0, []);
+    await settings.answer(0, { platformProviders: {} });
+    await waitUntil(() => expect(view(container)).not.toBeNull());
+
+    expect(status(container)).toBeNull();
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_show_the_failure_when_the_providers_cannot_be_listed', async () => {
+    const container = mount();
+
+    await providers.fail(0);
+    await waitUntil(() => expect(alert(container)).not.toBeNull());
+
+    expect(view(container)).toBeNull();
+    queryTest.expectNothingLeaked();
+  });
+});

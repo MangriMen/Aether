@@ -25,20 +25,20 @@ export const ContentProvidersPane: Component<ContentProvidersPaneProps> = (
   // choice is stored for it, which has to stay visible to be changed.
   const contested = createMemo(() =>
     platformsToChooseFor(
-      groupProvidersByPlatform(providers.data ?? []),
-      settings.data?.platformProviders,
+      groupProvidersByPlatform(providers.data() ?? []),
+      settings.data()?.platformProviders,
     ),
   );
 
   return (
     <SettingsPane label={t('settings.tab.contentProviders')} {...props}>
       <Switch>
-        <Match when={providers.isError || settings.isError}>
+        <Match when={providers.error() || settings.error()}>
           <span role='alert' class='text-destructive'>
             {t('settings.contentProviders.loadFailed')}
           </span>
         </Match>
-        <Match when={providers.isLoading || settings.isLoading}>
+        <Match when={providers.isLoading() || settings.isLoading()}>
           <span role='status' class='text-muted-foreground'>
             {t('common.loading')}
           </span>
@@ -46,7 +46,7 @@ export const ContentProvidersPane: Component<ContentProvidersPaneProps> = (
         <Match when>
           <ContentProvidersView
             groups={contested()}
-            selected={settings.data?.platformProviders}
+            selected={settings.data()?.platformProviders}
           />
         </Match>
       </Switch>
