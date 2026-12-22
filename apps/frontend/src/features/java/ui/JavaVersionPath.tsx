@@ -1,13 +1,7 @@
 import type { JSX } from '@solidjs/web';
 
 import { platform as getOsPlatform } from '@tauri-apps/plugin-os';
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  type Component,
-  omit,
-} from 'solid-js';
+import { createMemo, createSignal, type Component, omit } from 'solid-js';
 
 import type { CombinedTextFieldProps } from '@/shared/ui-kit';
 
@@ -32,7 +26,9 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
   const editJava = useEditJava();
   const removeJava = useRemoveJava();
 
-  const [value, setValue] = createSignal('');
+  // The memo holds back an equal path: a change in another row does not drop what is typed.
+  const savedPath = createMemo(() => props.value ?? '');
+  const [value, setValue] = createSignal(() => savedPath());
 
   const applyPathChange = async (path: string) => {
     const trimmedPath = path.trim();
@@ -73,14 +69,6 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
       void applyPathChange(e.currentTarget.value);
     }
   };
-
-  createEffect(
-    () => props.value ?? '',
-    // An equal value leaves the signal as it is.
-    (remoteValue) => {
-      setValue(remoteValue);
-    },
-  );
 
   const pathPlaceholder = createMemo(() => {
     const platform = getOsPlatform();

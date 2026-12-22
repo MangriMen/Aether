@@ -6,7 +6,7 @@ import type {
 } from '@tanstack/table-core';
 import type { Accessor, Component } from 'solid-js';
 
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal } from 'solid-js';
 
 import type { ContentFile } from '@/features/content';
 
@@ -24,11 +24,26 @@ export interface CreateContentTableProps {
   refetch: () => void;
   /** The selection belongs to one instance, so it is dropped when this changes. */
   instanceId?: Accessor<string>;
+  /** Filters the rows by name. */
+  searchQuery?: Accessor<string | undefined>;
 }
 
 export const createContentTable = (props: CreateContentTableProps) => {
-  const [rowSelection, setRowSelection] = createSignal<RowSelectionState>({});
-  const clearSelection = () => setRowSelection({});
+  const instanceId = createMemo(() => props.instanceId?.());
+  const searchQuery = createMemo(() => props.searchQuery?.());
+  // No search and an empty one filter the same, and a new filter state resets the page.
+  const nameFilter = createMemo(() => searchQuery() ?? '');
+
+  // Empty anew for another instance and for another search: rows the search hides would stay
+  // selected otherwise, and a bulk action would still touch them.
+  const [rowSelection, setRowSelection] = createSignal<RowSelectionState>(
+    () => {
+      instanceId();
+      searchQuery();
+
+      return {};
+    },
+  );
 
   const columns = createMemo(() => {
     const actionsColumn = contentTableColumnHelper.display({
@@ -53,27 +68,13 @@ export const createContentTable = (props: CreateContentTableProps) => {
   const [sorting, setSorting] = createSignal<SortingState>([
     { desc: true, id: 'name' },
   ]);
-  const [columnFilters, setColumnFilters] = createSignal<ColumnFiltersState>(
-    [],
+  const columnFilters = createMemo<ColumnFiltersState>(() =>
+    nameFilter() ? [{ id: 'name', value: nameFilter() }] : [],
   );
   const [pagination, setPagination] = createSignal<PaginationState>({
     pageIndex: 0,
     pageSize: 20,
   });
-
-  // Rows hidden by a filter stay in the selection otherwise, and a bulk action would still touch them.
-  const handleColumnFiltersChange: typeof setColumnFilters = (updater) => {
-    setColumnFilters(updater);
-    clearSelection();
-  };
-
-  createEffect(
-    () => props.instanceId?.(),
-    () => {
-      clearSelection();
-    },
-    { defer: true },
-  );
 
   const table = createTable({
     features: appTableFeatures,
@@ -86,7 +87,6 @@ export const createContentTable = (props: CreateContentTableProps) => {
     onSortingChange: setSorting,
     // Selection is keyed by path, so it survives the data coming back in another order.
     getRowId: (row) => row.contentPath,
-    onColumnFiltersChange: handleColumnFiltersChange,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
     state: {
