@@ -73,7 +73,7 @@ describe('useAnsweredQuery', () => {
     await waitUntil(() => expect(container.textContent).toBe('v1'));
 
     void client.refetchQueries({ queryKey: ['info'] });
-    await waitUntil(() => expect(answered.query.isFetching).toBe(true));
+    await waitUntil(() => expect(answered.isFetching()).toBe(true));
     expect(container.textContent).toBe('v1');
 
     await calls.fail(1);
@@ -157,7 +157,7 @@ describe('useAnsweredQuery', () => {
     flush();
 
     void client.refetchQueries({ queryKey: ['info'] });
-    await waitUntil(() => expect(answered.query.isFetching).toBe(true));
+    await waitUntil(() => expect(answered.isFetching()).toBe(true));
     await calls.answer(1, info('v1', 'v1', 'v2', 'v3'));
     await waitUntil(() => expect(seen.at(-1)).toContain('notes of v3'));
 

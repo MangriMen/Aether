@@ -14,8 +14,8 @@ import { createMemo, createSignal, onCleanup, type Accessor } from 'solid-js';
  * `data`, `isFetching` and `isLoading` are read from the query cache, so reading them never
  * suspends, throws or holds another part of the screen until a fetch is over. `query` is the
  * solid-query 6 query, for `refetch` and the flags of a settled answer (`isError`,
- * `isSuccess`, `fetchStatus`). Do not read its `data`; its `isFetching` and `isLoading` wait
- * forever for a disabled query with nothing cached.
+ * `isSuccess`, `fetchStatus`); its `data` and its fetching flags are left out of the type, as
+ * they wait, forever for a disabled query with nothing cached. `select` must not throw.
  *
  * - `data` is `undefined` until the current key has an answer (a failed first load stays
  *   silent), then the answer, kept through a refetch and its failure. It is the cached object
@@ -31,8 +31,12 @@ export const useAnsweredQuery = <
   TQueryKey extends QueryKey = QueryKey,
 >(
   options: Accessor<
-    ReturnType<
-      UndefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey>
+    Omit<
+      ReturnType<
+        UndefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey>
+      >,
+      // `data` comes from the cache, where a placeholder never is.
+      'placeholderData'
     >
   >,
 ) => {
@@ -52,27 +56,33 @@ export const useAnsweredQuery = <
     }),
   );
 
-  const entry = createMemo(
-    () => {
-      version();
-      observedHash = resolved().queryHash;
+  const found = () => {
+    version();
+    observedHash = resolved().queryHash;
 
-      const found = client.getQueryCache().get<TQueryFnData>(observedHash);
+    return client.getQueryCache().get<TQueryFnData>(observedHash);
+  };
+
+  const cached = createMemo(
+    () => {
+      const entry = found();
 
       return {
-        hash: observedHash,
-        removed: !found,
-        data: found?.state.data,
-        fetching: found?.state.fetchStatus === 'fetching',
+        hash: resolved().queryHash,
+        removed: !entry,
+        data: entry?.state.data,
       };
     },
-    // The entry is a new object every time; its readers compare what they take from it.
-    { equals: false },
+    // Most cache events change none of these.
+    {
+      equals: (a, b) =>
+        a.hash === b.hash && a.removed === b.removed && a.data === b.data,
+    },
   );
 
   const answer = createMemo<{ hash: string; data: TData | undefined }>(
     (previous) => {
-      const { hash, removed, data } = entry();
+      const { hash, removed, data } = cached();
       const kept = previous?.hash === hash ? previous.data : undefined;
 
       if (data === undefined) {
@@ -80,18 +90,28 @@ export const useAnsweredQuery = <
       }
 
       const select = resolved().select;
-      const selected = select ? select(data) : (data as unknown as TData);
 
+      // The cache already keeps the identity of what did not change; `select` does not.
       return {
         hash,
-        data: replaceEqualDeep(kept, selected) as TData,
+        data: select
+          ? (replaceEqualDeep(kept, select(data)) as TData)
+          : (data as unknown as TData),
       };
     },
   );
 
   const data = createMemo(() => answer().data);
-  const isFetching = createMemo(() => entry().fetching);
+  const isFetching = createMemo(
+    () => found()?.state.fetchStatus === 'fetching',
+  );
   const isLoading = createMemo(() => isFetching() && data() === undefined);
 
-  return { query, data, isFetching, isLoading };
+  // Reading these from the solid-query query suspends or holds the screen.
+  const flags = query as Omit<
+    typeof query,
+    'data' | 'isFetching' | 'isLoading' | 'isRefetching'
+  >;
+
+  return { query: flags, data, isFetching, isLoading };
 };

@@ -116,8 +116,8 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   const isUrlPending = () => url() !== debouncedUrl();
 
-  const isListFetching = () => releasesQuery.isFetching();
-  const isPreviewFetching = () => previewQuery.isFetching();
+  const isListFetching = releasesQuery.isFetching;
+  const isPreviewFetching = previewQuery.isFetching;
 
   // Installable only when the preview matches the selected tag and the URL shown. A read that
   // failed keeps the previous answer, which may no longer be what the release holds.
