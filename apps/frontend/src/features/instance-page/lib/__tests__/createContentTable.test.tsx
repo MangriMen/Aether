@@ -28,7 +28,6 @@ const setup = (initial: ContentFile[]) => {
       contentActions: () => null,
       data,
       refetch: () => {},
-      isLoading: () => false,
       instanceId,
     });
     return { table, setData, setInstanceId, dispose };

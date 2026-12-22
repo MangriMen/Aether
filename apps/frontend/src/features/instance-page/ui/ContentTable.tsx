@@ -15,7 +15,6 @@ import { SelectionToolbar } from './SelectionToolbar';
 export type ContentTableProps = {
   data: ContentFile[];
   searchQuery?: string;
-  isLoading?: boolean;
   refetch?: () => void;
   instanceId: string;
   instancePath?: string;
@@ -35,7 +34,6 @@ export const ContentTable: Component<ContentTableProps> = (props) => {
     ),
     data: () => props.data,
     refetch: () => props.refetch?.(),
-    isLoading: () => !!props.isLoading,
     instanceId: () => props.instanceId,
   });
 
@@ -76,7 +74,6 @@ export const ContentTable: Component<ContentTableProps> = (props) => {
       <DataTable
         ref={(element) => (tableElement = element)}
         table={table}
-        isLoading={props.isLoading}
         headerBar={{
           afterColumn: 'select',
           show: selectedRows().rows.length > 0,

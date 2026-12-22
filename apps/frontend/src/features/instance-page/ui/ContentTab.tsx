@@ -1,7 +1,14 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { useNavigate } from '@solidjs/router';
-import { createMemo, createSignal, type Component, omit } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  Match,
+  Switch,
+  type Component,
+  omit,
+} from 'solid-js';
 
 import {
   ContentType,
@@ -10,8 +17,8 @@ import {
 } from '@/features/content';
 import { type Instance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { DelayedShow } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
+import { LoadError, SkeletonList } from '@/shared/ui-kit';
+import { cn, createDelayedFlag } from '@/shared/utils';
 
 import { ContentControls } from './ContentControls';
 import { ContentTable } from './ContentTable';
@@ -35,10 +42,11 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
 
   const instanceContent = useInstanceContents(() => props.instance.id);
   const instanceContentArray = createMemo(() => {
-    const content = instanceContent.data;
+    const content = instanceContent.data();
 
     return content ? Object.values(content) : undefined;
   });
+  const showSkeleton = createDelayedFlag(instanceContent.isLoading);
 
   const [search, setSearch] = createSignal<string | undefined>();
 
@@ -62,14 +70,33 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
 
   return (
     <div class={cn('gap-4 p-1 flex flex-col', props.class)} {...others}>
-      <DelayedShow
-        when={
-          instanceContentArray() !== undefined &&
-          !!instanceContentArray()?.length &&
-          instanceContentArray()
-        }
-        delay={20}
-        fallback={
+      <Switch>
+        <Match
+          when={
+            instanceContentArray()?.length ? instanceContentArray() : undefined
+          }
+        >
+          {(items) => (
+            <>
+              <ContentControls
+                instanceId={props.instance.id}
+                contentsCount={items().length}
+                onSearch={setSearch}
+                onInstallContentClick={handleInstallContent}
+                contentTypes={availableContent()}
+                isInstalling={isInstalling()}
+              />
+              <ContentTable
+                data={items()}
+                refetch={() => void instanceContent.query.refetch()}
+                searchQuery={search()}
+                instanceId={props.instance.id}
+                instancePath={props.instancePath}
+              />
+            </>
+          )}
+        </Match>
+        <Match when={instanceContentArray()}>
           <div class='mt-20 gap-4 mx-auto flex flex-col items-center'>
             <span class='text-lg text-muted-foreground'>
               {t('instance.noContent')}
@@ -81,29 +108,18 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
               disabled={isInstalling()}
             />
           </div>
-        }
-      >
-        {(items) => (
-          <>
-            <ContentControls
-              instanceId={props.instance.id}
-              contentsCount={items().length ?? 0}
-              onSearch={setSearch}
-              onInstallContentClick={handleInstallContent}
-              contentTypes={availableContent()}
-              isInstalling={isInstalling()}
-            />
-            <ContentTable
-              data={items()}
-              refetch={() => instanceContent.refetch()}
-              searchQuery={search()}
-              isLoading={instanceContent.isLoading}
-              instanceId={props.instance.id}
-              instancePath={props.instancePath}
-            />
-          </>
-        )}
-      </DelayedShow>
+        </Match>
+        <Match when={instanceContent.error() !== null}>
+          <LoadError
+            message={t('common.loadFailed')}
+            retryLabel={t('common.retry')}
+            onRetry={() => void instanceContent.query.refetch()}
+          />
+        </Match>
+        <Match when={showSkeleton()}>
+          <SkeletonList itemsCount={5} height={48} radius={6} />
+        </Match>
+      </Switch>
     </div>
   );
 };
