@@ -23,7 +23,6 @@ import type { Instance } from '@/features/instance';
 
 import {
   ContentContext,
-  getContentIdFromUpdateInfo,
   isAtomicContentType,
   useInstallContent,
   useInstancesContents,
@@ -31,6 +30,7 @@ import {
 import { useInstances } from '@/features/instance';
 
 import { getInstallLoader } from '../model/getInstallLoader';
+import { indexInstalledContent } from '../model/indexInstalledContent';
 
 export type ContentContextProviderProps = {
   children: JSX.Element;
@@ -60,51 +60,21 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
   );
 
   const installedContentIndex = createMemo<InstalledContentIndexStore>(() => {
-    const newContentMap: InstalledContentIndexStore['content'] = {};
     const providerId = props.providerId;
-    const list = instances.data();
 
-    if (!providerId || !list) {
-      return { content: newContentMap };
+    if (!providerId) {
+      return { content: {} };
     }
 
-    instancesContents.forEach((contents, index) => {
-      const data = contents.data;
-
-      if (!data) {
-        return;
-      }
-
-      const instance = list[index];
-
-      if (!instance) {
-        return;
-      }
-
-      const instanceId = instance.id;
-
-      for (const content of Object.values(data)) {
-        if (!content.version) {
-          continue;
-        }
-
-        const contentId = getContentIdFromUpdateInfo(content, providerId);
-
-        if (!contentId) {
-          continue;
-        }
-
-        if (!newContentMap[contentId]) {
-          newContentMap[contentId] = {};
-        }
-
-        if (!newContentMap[contentId][instanceId]) {
-          newContentMap[contentId][instanceId] = content.version;
-        }
-      }
-    });
-
-    return { content: newContentMap };
+    return {
+      content: indexInstalledContent(
+        instancesContents().map(({ instanceId, data }) => ({
+          instanceId,
+          files: Object.values(data() ?? {}),
+        })),
+        providerId,
+      ),
+    };
   });
 
   const [store, setStore] = createStore<ContentContextValue>({

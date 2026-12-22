@@ -22,7 +22,6 @@ export interface CreateContentTableProps {
   contentActions: Component<{ file: ContentFile }>;
   data: Accessor<ContentFile[]>;
   refetch: () => void;
-  isLoading: Accessor<boolean>;
   /** The selection belongs to one instance, so it is dropped when this changes. */
   instanceId?: Accessor<string>;
 }

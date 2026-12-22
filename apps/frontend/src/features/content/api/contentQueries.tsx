@@ -3,7 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/solid-query';
-import { type Accessor } from 'solid-js';
+import { mapArray, type Accessor } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 import type {
@@ -21,7 +21,7 @@ import { invalidateInstanceContent } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useAnsweredQuery, useQueries, useQuery } from '@/shared/query';
+import { useAnsweredQuery, useQuery } from '@/shared/query';
 import { Button, showToast } from '@/shared/ui-kit';
 
 import type { ContentCompatibilityCheckParams } from '../model/compatibility';
@@ -71,21 +71,22 @@ const instanceContentsQuery = (id: string | undefined) => ({
   enabled: !!id,
 });
 
-export const useInstanceContents = (id: Accessor<string | undefined>) => {
-  return useQuery(() => instanceContentsQuery(id()));
-};
+export const useInstanceContents = (id: Accessor<string | undefined>) =>
+  useAnsweredQuery(() => instanceContentsQuery(id()), { reconcile: 'id' });
 
 /**
- * The contents of several instances at once, one query each, in the order of `ids`. Queries
- * that start together are answered by one call to the backend.
+ * The contents of several instances at once, one query each. Queries that start together are
+ * answered by one call to the backend. A query belongs to its id, not to a position in `ids`.
  */
 export const useInstancesContents = (ids: Accessor<string[]>) =>
-  useQueries(() =>
-    ids().map((id) => ({
-      ...instanceContentsQuery(id),
-      queryFn: () => listContentBatched(id),
-    })),
-  );
+  mapArray(ids, (instanceId) => {
+    const contents = useAnsweredQuery(() => ({
+      ...instanceContentsQuery(instanceId),
+      queryFn: () => listContentBatched(instanceId),
+    }));
+
+    return { instanceId, data: contents.data };
+  });
 
 export const useDisableContents = () => {
   const queryClient = useQueryClient();
@@ -270,10 +271,9 @@ export const useCheckCompatibility = (
     PartialBy<ContentCompatibilityCheckParams, 'providerId'>
   >,
 ) =>
-  useQuery(() => ({
-    ...CHECK_COMPATIBILITY_QUERY(instanceIds(), checkParams()),
-    placeholderData: keepPreviousData,
-  }));
+  useAnsweredQuery(() =>
+    CHECK_COMPATIBILITY_QUERY(instanceIds(), checkParams()),
+  );
 
 export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
   return useQuery(() => {

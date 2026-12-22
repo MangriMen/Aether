@@ -82,7 +82,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
           <DialogTitle>{t('instance.installContent')}</DialogTitle>
         </DialogHeader>
         <Show
-          when={!checkCompatibility.isError}
+          when={checkCompatibility.error() === null}
           fallback={
             <div>{t('instance.unableToGetCompatibilityStatistics')}</div>
           }
@@ -123,12 +123,8 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
                       item={props.item}
                       instance={instance}
                       manager={props.manager}
-                      checkCompatibilityData={checkCompatibility.data}
-                      // The answer of the previous instances or params is only a placeholder.
-                      isLoadingCheckCompatibilityData={
-                        checkCompatibility.isLoading ||
-                        checkCompatibility.isPlaceholderData
-                      }
+                      checkCompatibilityData={checkCompatibility.data()}
+                      isLoadingCheckCompatibilityData={checkCompatibility.isLoading()}
                       onCloseDialog={() => others.onOpenChange?.(false)}
                     />
                   )}
