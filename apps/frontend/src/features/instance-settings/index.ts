@@ -1,4 +1,4 @@
-export { revertOnFailure } from './lib/createFieldSync';
+export { createFieldSync, revertOnFailure } from './lib/createFieldSync';
 export * from './model/hooksSettingsSchema';
 export * from './model/javaAndMemorySettingsSchema';
 export * from './model/parseEnvVars';

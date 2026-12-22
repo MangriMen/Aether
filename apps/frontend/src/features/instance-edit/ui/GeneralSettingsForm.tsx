@@ -52,20 +52,14 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
   const [{ t }] = useTranslation();
 
   const form = useGeneralSettingsForm();
-  useResetGeneralSettingsFormValues(form, () => props.initialValues());
+  const revertName = useResetGeneralSettingsFormValues(form, () =>
+    props.initialValues(),
+  );
 
   const [nameErrorKey, setNameErrorKey] =
     createSignal<
       Extract<InstanceNameValidation, { valid: false }>['errorKey']
     >();
-
-  const revertName = () => {
-    const previousName = props.initialValues()?.name;
-
-    if (previousName !== undefined) {
-      setInput(form, { path: ['name'], input: previousName });
-    }
-  };
 
   // The name is saved as the field loses focus: only a valid, changed one is sent.
   const handleNameBlur = () => {
