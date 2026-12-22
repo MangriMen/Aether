@@ -40,15 +40,8 @@ export const createLogSources = (instanceId: () => string) => {
 
   // The log shown first for an adopted game is kept after the game ends, so the view does not
   // jump to the console log on its own.
-  const [adoptedDefault, setAdoptedDefault] = createSignal<string>();
-
-  createEffect(
-    () => ({ adopted: isAdopted(), gameLog: adoptedGameLog() }),
-    ({ adopted, gameLog }) => {
-      if (adopted && gameLog && adoptedDefault() === undefined) {
-        setAdoptedDefault(gameLog.id);
-      }
-    },
+  const adoptedDefault = createMemo<string | undefined>(
+    (kept) => kept ?? (isAdopted() ? adoptedGameLog()?.id : undefined),
   );
 
   const selected = () => chosen() ?? adoptedDefault() ?? LIVE;
