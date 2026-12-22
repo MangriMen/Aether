@@ -128,15 +128,10 @@ export const useInstance = (id: Accessor<string | undefined>) => {
   );
 
   const data = createMemo(() => instanceFromList() ?? instanceQuery.data());
-  const isLoading = createMemo(
-    () => instances.isLoading() || instanceQuery.isLoading(),
-  );
-  const isFetching = createMemo(
-    () => instances.isFetching() || instanceQuery.isFetching(),
-  );
-  const isError = createMemo(
-    () => instances.error() !== null || instanceQuery.error() !== null,
-  );
+  const isLoading = () => instances.isLoading() || instanceQuery.isLoading();
+  const isFetching = () => instances.isFetching() || instanceQuery.isFetching();
+  const isError = () =>
+    instances.error() !== null || instanceQuery.error() !== null;
 
   const isNotFound = createMemo(() => {
     const err = instanceQuery.error();
