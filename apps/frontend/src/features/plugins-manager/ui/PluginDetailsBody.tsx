@@ -55,6 +55,8 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
   );
   const [hasChosenTab, setHasChosenTab] = createSignal(false);
 
+  // Kept as an effect and not a writable derived signal: the tab must be registered before it is
+  // selected, else the tabs select the first one instead.
   createEffect(
     () => ({ data: readme.data(), chosen: hasChosenTab() }),
     ({ data, chosen }) => {
