@@ -14,7 +14,11 @@ export const useJavaVersionTesting = () => {
 
   const testJava = useTestJre();
 
+  // The test whose answer may set the status: a reset or a newer test leaves an older one behind.
+  let currentTest = 0;
+
   const resetStatus = () => {
+    currentTest++;
     setTestingStatus(DEFAULT_STATUS);
   };
 
@@ -22,6 +26,14 @@ export const useJavaVersionTesting = () => {
     if (Number.isNaN(majorVersion)) {
       return;
     }
+
+    const thisTest = ++currentTest;
+
+    const finish = (status: JavaTestStatus) => {
+      if (thisTest === currentTest) {
+        setTestingStatus(status);
+      }
+    };
 
     // `mutate` holds writes queued before it: without onFlush the status reads 'testing' only
     // once the test ends, so the loader never shows and the button is not disabled.
@@ -31,9 +43,9 @@ export const useJavaVersionTesting = () => {
       const java = await testJava.mutate(path);
 
       if (majorVersion !== java.majorVersion) {
-        setTestingStatus('version-mismatch');
+        finish('version-mismatch');
       } else {
-        setTestingStatus('valid');
+        finish('valid');
       }
     } catch (e) {
       if (
@@ -41,9 +53,9 @@ export const useJavaVersionTesting = () => {
         e.type === 'java' &&
         e.payload.code === 'INVALID_VERSION'
       ) {
-        setTestingStatus('version-mismatch');
+        finish('version-mismatch');
       } else {
-        setTestingStatus('error');
+        finish('error');
       }
     }
   };
