@@ -17,6 +17,7 @@ export const createLogSources = (instanceId: () => string) => {
     query: sourcesQuery,
     data: sources,
     isFetching: isFetchingSources,
+    isFailed: isSourcesFailed,
   } = useGameLogSources(instanceId);
 
   const [running] = useRunningInstancesContext();
@@ -115,6 +116,7 @@ export const createLogSources = (instanceId: () => string) => {
     sources,
     sourcesQuery,
     isFetchingSources,
+    isSourcesFailed,
     isAdopted,
     isLiveShown: () => currentOption()?.value === LIVE,
     options,

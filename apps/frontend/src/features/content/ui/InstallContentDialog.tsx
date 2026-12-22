@@ -82,7 +82,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
           <DialogTitle>{t('instance.installContent')}</DialogTitle>
         </DialogHeader>
         <Show
-          when={checkCompatibility.error() === null}
+          when={!checkCompatibility.isFailed()}
           fallback={
             <div>{t('instance.unableToGetCompatibilityStatistics')}</div>
           }

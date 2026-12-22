@@ -33,7 +33,7 @@ export const ContentProvidersPane: Component<ContentProvidersPaneProps> = (
   return (
     <SettingsPane label={t('settings.tab.contentProviders')} {...props}>
       <Switch>
-        <Match when={providers.error() || settings.error()}>
+        <Match when={providers.isFailed() || settings.isFailed()}>
           <span role='alert' class='text-destructive'>
             {t('settings.contentProviders.loadFailed')}
           </span>
