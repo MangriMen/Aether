@@ -89,9 +89,10 @@ export default [
                 'useInfiniteQuery',
                 'QueryObserver',
                 'QueriesObserver',
+                'InfiniteQueryObserver',
               ],
               message:
-                'Use useQuery/useQueries from @/shared/query: their reads never wait, throw or hold an update. Under a <Loading>/<Errored> boundary, use useSuspendingQuery from @/shared/query.',
+                'Read queries through @/shared/query, where the doc comments say when a read suspends or throws: useQuery under a QueryBoundary, useAnsweredQuery for a status with no boundary of its own. A new kind of query gets its hook there first.',
             },
           ],
         },

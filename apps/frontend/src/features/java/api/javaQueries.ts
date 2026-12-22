@@ -8,14 +8,14 @@ import {
 import { javaCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logDebug } from '@/shared/log';
-import { useAnsweredQuery, useSuspendingQuery } from '@/shared/query';
+import { useAnsweredQuery, useQuery } from '@/shared/query';
 
 import { javaCache } from './javaCache';
 import { javaKeys } from './javaQueryKeys';
 
 /** Suspends: read its data under a `QueryBoundary`. */
 export const useJavaList = () =>
-  useSuspendingQuery(() => ({
+  useQuery(() => ({
     queryKey: javaKeys.list(),
     queryFn: javaCommands.list,
     reconcile: 'majorVersion',

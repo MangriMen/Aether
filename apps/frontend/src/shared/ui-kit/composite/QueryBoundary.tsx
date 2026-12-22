@@ -21,7 +21,7 @@ export type QueryBoundaryProps<T> = {
   errorClass?: string;
   /**
    * Rendered once the query has data. A function gets the data, never undefined: pass it
-   * down as props rather than observe the query again below (see `useSuspendingQuery`).
+   * down as props rather than observe the query again below (see `useQuery`).
    */
   children: JSX.Element | ((data: Accessor<T>) => JSX.Element);
 };

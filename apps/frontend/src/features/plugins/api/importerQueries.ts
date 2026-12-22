@@ -1,7 +1,7 @@
 import { type QueryClient } from '@tanstack/solid-query';
 
 import { instanceCommands } from '@/platform/ipc';
-import { useSuspendingQuery } from '@/shared/query';
+import { useQuery } from '@/shared/query';
 
 import { pluginKeys } from './pluginKeys';
 
@@ -10,7 +10,7 @@ import { pluginKeys } from './pluginKeys';
  * Suspends: read its data under a `QueryBoundary`.
  */
 export const useImporters = () =>
-  useSuspendingQuery(() => ({
+  useQuery(() => ({
     queryKey: pluginKeys.importerList(),
     queryFn: instanceCommands.listImporters,
   }));
