@@ -143,7 +143,7 @@ describe('useRunningGames with the carry on question', () => {
 
     void client.invalidateQueries({ queryKey: updateKeys.all });
     await vi.waitFor(() => expect(calls.count).toBe(2));
-    await waitUntil(() => expect(watched!.query.isFetching).toBe(true));
+    await waitUntil(() => expect(watched!.isFetching()).toBe(true));
     setIsOpen(true);
     flush();
 

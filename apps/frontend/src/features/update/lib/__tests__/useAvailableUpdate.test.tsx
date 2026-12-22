@@ -110,7 +110,7 @@ describe('useAvailableUpdate', () => {
 
     void client.invalidateQueries({ queryKey: updateKeys.check() });
     await vi.waitFor(() => expect(calls.count).toBe(2));
-    await waitUntil(() => expect(available!.update.isFetching).toBe(true));
+    await waitUntil(() => expect(available!.isFetching()).toBe(true));
     setIsOpen(true);
     flush();
 
@@ -161,7 +161,7 @@ describe('useUpdateSync', () => {
 
     void client.invalidateQueries({ queryKey: updateKeys.check() });
     await vi.waitFor(() => expect(calls.count).toBe(2));
-    await waitUntil(() => expect(available!.update.isFetching).toBe(true));
+    await waitUntil(() => expect(available!.isFetching()).toBe(true));
     style![1](UpdateNotificationStyle.Toast);
     flush();
 

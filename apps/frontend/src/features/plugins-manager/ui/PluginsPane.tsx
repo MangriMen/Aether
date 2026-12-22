@@ -2,9 +2,12 @@ import { createMemo, createSignal, Show, type Component } from 'solid-js';
 
 import type { SettingsPaneProps } from '@/shared/settings-layout';
 
-import { usePluginProviders, usePlugins } from '@/features/plugins';
+import {
+  useAnsweredPluginProviders,
+  usePluginProviders,
+  usePlugins,
+} from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
-import { answeredData } from '@/shared/query';
 import { SettingsPane } from '@/shared/settings-layout';
 import { QueryBoundary, SkeletonList } from '@/shared/ui-kit';
 
@@ -28,7 +31,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
   const plugins = usePlugins();
   const providers = usePluginProviders();
   // The title shows the providers without waiting for them: it is outside the boundary.
-  const answeredProviders = answeredData(providers);
+  const { data: answeredProviders } = useAnsweredPluginProviders();
 
   const [tab, setTab] = createSignal<PluginPaneTab>('view');
 

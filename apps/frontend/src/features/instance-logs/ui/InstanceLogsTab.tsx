@@ -33,6 +33,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
   const {
     sources,
     sourcesQuery,
+    isFetchingSources,
     isAdopted,
     isLiveShown,
     options,
@@ -57,7 +58,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
     }
 
     if (
-      !sourcesQuery.isFetching &&
+      !isFetchingSources() &&
       !sources()?.some((source) => source.id === event.sourceId)
     ) {
       void sourcesQuery.refetch();

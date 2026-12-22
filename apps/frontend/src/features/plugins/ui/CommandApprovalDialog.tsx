@@ -223,7 +223,7 @@ export const CommandApprovalDialog: Component = () => {
     void answer.mutate({ requestId, answer: value });
   };
 
-  // Keyed by id, not by the object: the answer is a copy, and a refetch with the same first
+  // Keyed by id, not by the object: the object may change, and a refetch with the same first
   // request must not remount the dialog (which would restart its arming timer).
   return (
     <Show when={current()?.requestId} keyed>

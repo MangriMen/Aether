@@ -152,7 +152,7 @@ const PluginUpdateBody: Component<{
   // Only a preview of this tag, read to the end, can be confirmed: the update is given the hash
   // of the archive it shows and installs that archive or nothing. A read that failed leaves the
   // previous answer in `data`, which may no longer be what the release holds.
-  const isFetching = () => preview.query.fetchStatus === 'fetching';
+  const { isFetching } = preview;
 
   const ready = createMemo(() => {
     const data = preview.data();
@@ -160,7 +160,7 @@ const PluginUpdateBody: Component<{
     return data &&
       data.release.tag === props.tag &&
       !isFetching() &&
-      !preview.query.error
+      !preview.error()
       ? data
       : undefined;
   });
@@ -215,7 +215,7 @@ const PluginUpdateBody: Component<{
         when={ready()}
         fallback={
           <Show
-            when={!isFetching() && preview.query.error}
+            when={!isFetching() && preview.error()}
             fallback={
               <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
             }

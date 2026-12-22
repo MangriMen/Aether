@@ -6,7 +6,7 @@ import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { answeredData, useSuspendingQuery } from '@/shared/query';
+import { useAnsweredQuery, useSuspendingQuery } from '@/shared/query';
 
 import type { AppSettings } from '../model/appSettings';
 
@@ -19,7 +19,7 @@ export const useAppSettings = () => useSuspendingQuery(appSettingsQueries.get);
  * neither suspends nor throws the app. A refetch error keeps the answer.
  */
 export const useAnsweredAppSettings = (): Accessor<AppSettings | undefined> =>
-  answeredData(useAppSettings());
+  useAnsweredQuery(appSettingsQueries.get).data;
 
 export const useEditAppSettings = (options?: {
   /** For changes the user did not make; a failure is for the log, not a toast. */
