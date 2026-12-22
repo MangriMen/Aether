@@ -45,14 +45,6 @@ export const settingsQueries = {
 
 export const settingsCache = {
   invalidate: {
-    all: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({
-        queryKey: settingsKeys.all,
-      }),
-    get: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({
-        queryKey: settingsKeys.get(),
-      }),
     storageUsage: (queryClient: QueryClient) =>
       queryClient.invalidateQueries({
         queryKey: settingsKeys.storageUsage(),

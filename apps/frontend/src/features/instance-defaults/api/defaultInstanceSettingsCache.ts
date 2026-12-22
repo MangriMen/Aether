@@ -14,10 +14,6 @@ export const defaultInstanceSettingsQueries = {
 
 export const defaultInstanceSettingsCache = {
   invalidate: {
-    all: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({
-        queryKey: defaultInstanceSettingsKeys.all,
-      }),
     get: (queryClient: QueryClient) =>
       queryClient.invalidateQueries({
         queryKey: defaultInstanceSettingsKeys.get(),

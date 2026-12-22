@@ -13,7 +13,7 @@ import { useTranslation } from '@/shared/i18n';
 import { useAnsweredQuery } from '@/shared/query';
 
 import { instanceDtoToInstance } from '../model/instanceMappers';
-import { invalidateInstanceData } from './instanceCache';
+import { instanceCache } from './instanceCache';
 import { instanceKeys } from './instanceQueryKeys';
 
 const INSTANCE_RECONCILE = 'id';
@@ -83,9 +83,7 @@ export const useRemoveBrokenInstance = () => {
     mutationFn: (id: string) => instanceCommands.removeBroken(id),
     // A record with no folder to name sends no event, so the lists are refreshed here.
     onSettled: () => {
-      void queryClient.invalidateQueries({
-        queryKey: instanceKeys.list(),
-      });
+      instanceCache.invalidate.list(queryClient);
     },
     onError: (err, id) => {
       showError({
@@ -177,7 +175,7 @@ export const useEditInstance = () => {
       instanceCommands.edit(id, edit),
     // Read again after a failed edit too, so the forms show what is actually stored.
     onSettled: (_, __, { id }) => {
-      invalidateInstanceData(queryClient, id);
+      instanceCache.invalidate.data(queryClient, id);
     },
     onError: (err, values) => {
       showError({
@@ -196,7 +194,7 @@ export const useRemoveInstance = () => {
   return useMutation(() => ({
     mutationFn: (id: string) => instanceCommands.remove(id),
     onSuccess: (_, id) => {
-      invalidateInstanceData(queryClient, id);
+      instanceCache.invalidate.data(queryClient, id);
     },
     onError: (err, id) => {
       showError({
@@ -227,7 +225,7 @@ export const useEditInstanceIcon = () => {
   return useMutation(() => ({
     mutationFn: instanceCommands.editIcon,
     onSuccess: (_, { instanceId }) => {
-      invalidateInstanceData(queryClient, instanceId);
+      instanceCache.invalidate.data(queryClient, instanceId);
     },
     onError: (err, values) => {
       showError({

@@ -19,7 +19,7 @@ import {
   isLauncherError,
   showError,
 } from '@/features/errors';
-import { invalidateInstanceContent } from '@/features/instance';
+import { instanceCache } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
@@ -98,7 +98,7 @@ export const useDisableContents = () => {
       instanceCommands.disableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      invalidateInstanceContent(queryClient, id);
+      instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
       showError({
@@ -119,7 +119,7 @@ export const useEnableContents = () => {
       instanceCommands.enableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      invalidateInstanceContent(queryClient, id);
+      instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
       showError({
@@ -139,7 +139,7 @@ export const useRemoveContents = () => {
     mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
       instanceCommands.removeContents(id, paths),
     onSuccess: (_, { id }) => {
-      invalidateInstanceContent(queryClient, id);
+      instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
       showError({
@@ -174,7 +174,7 @@ export const useInstallContent = () => {
       instanceCommands.installContent(payload),
     onSuccess: (_, payload) => {
       if (payload.type === 'atomic') {
-        invalidateInstanceContent(queryClient, payload.data.instanceId);
+        instanceCache.invalidate.content(queryClient, payload.data.instanceId);
       }
 
       const contentType =
@@ -225,7 +225,7 @@ export const useImportContents = () => {
       type: ContentType;
     }) => instanceCommands.importContents(id, type, paths),
     onSuccess: (_, { id, type }) => {
-      invalidateInstanceContent(queryClient, id);
+      instanceCache.invalidate.content(queryClient, id);
 
       showToast({
         title: t('content.imported', {

@@ -6,35 +6,32 @@ import type { Instance } from '../model/instance';
 
 import { instanceKeys } from './instanceQueryKeys';
 
-/** For a handler that must not observe the list: none if it has not been read. */
-export const getCachedInstanceIds = (
-  queryClient: QueryClient,
-): Instance['id'][] =>
-  queryClient
-    .getQueryData<InstanceDto[]>(instanceKeys.list())
-    ?.map((instance) => instance.id) ?? [];
-
-export const invalidateInstanceData = (
-  queryClient: QueryClient,
-  id: Instance['id'],
-) => {
-  void queryClient.invalidateQueries({
-    queryKey: instanceKeys.list(),
-  });
-  void queryClient.invalidateQueries({
-    queryKey: instanceKeys.get(id),
-  });
-  void queryClient.invalidateQueries({
-    queryKey: instanceKeys.dir(id),
-  });
-  invalidateInstanceContent(queryClient, id);
-};
-
-export const invalidateInstanceContent = (
-  queryClient: QueryClient,
-  id: Instance['id'],
-) => {
-  void queryClient.invalidateQueries({
-    queryKey: instanceKeys.content(id),
-  });
-};
+export const instanceCache = {
+  getData: {
+    /** For a handler that must not observe the list: none if it has not been read. */
+    ids: (queryClient: QueryClient): Instance['id'][] =>
+      queryClient
+        .getQueryData<InstanceDto[]>(instanceKeys.list())
+        ?.map((instance) => instance.id) ?? [],
+  },
+  invalidate: {
+    data: (queryClient: QueryClient, id: Instance['id']) => {
+      instanceCache.invalidate.list(queryClient);
+      // The folder is under `get(id)`.
+      void queryClient.invalidateQueries({
+        queryKey: instanceKeys.get(id),
+      });
+      instanceCache.invalidate.content(queryClient, id);
+    },
+    content: (queryClient: QueryClient, id: Instance['id']) => {
+      void queryClient.invalidateQueries({
+        queryKey: instanceKeys.content(id),
+      });
+    },
+    list: (queryClient: QueryClient) => {
+      void queryClient.invalidateQueries({
+        queryKey: instanceKeys.list(),
+      });
+    },
+  },
+} as const;

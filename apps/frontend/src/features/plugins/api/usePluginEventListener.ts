@@ -9,7 +9,6 @@ import {
   closeCommandNotAnswered,
   showCommandNotAnswered,
 } from '../ui/showCommandNotAnswered';
-import { invalidateCommandApprovals } from './commandApprovalQueries';
 import { pluginsCache } from './pluginsCache';
 
 export const usePluginEventListener = () => {
@@ -19,7 +18,7 @@ export const usePluginEventListener = () => {
   // The backend loads plugins on its own at startup, possibly before this listener exists.
   void pluginsCache.invalidate.all(queryClient);
   // A question may already wait: the backend runs plugins before this listener exists.
-  void invalidateCommandApprovals(queryClient);
+  void pluginsCache.invalidate.commandApprovals(queryClient);
 
   useEventListener(pluginsEvents.pluginEventDto, (e) => {
     logDebug('[EVENT][DEBUG]', e);
@@ -37,7 +36,7 @@ export const usePluginEventListener = () => {
           .requestUserAttention(UserAttentionType.Informational)
           .catch((err) => logError('requestUserAttention failed', err));
         closeCommandNotAnswered(e.payload.pluginId);
-        void invalidateCommandApprovals(queryClient);
+        void pluginsCache.invalidate.commandApprovals(queryClient);
         break;
       case 'command_approval_resolved':
         // Only a question nobody answered is news: the user caused the other endings.
@@ -50,7 +49,7 @@ export const usePluginEventListener = () => {
           });
         }
 
-        void invalidateCommandApprovals(queryClient);
+        void pluginsCache.invalidate.commandApprovals(queryClient);
         break;
     }
   });
