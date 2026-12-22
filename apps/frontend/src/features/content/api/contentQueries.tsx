@@ -1,8 +1,4 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/solid-query';
+import { useMutation, useQueryClient } from '@tanstack/solid-query';
 import { mapArray, type Accessor } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
@@ -21,7 +17,7 @@ import { invalidateInstanceContent } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useAnsweredQuery, useQuery } from '@/shared/query';
+import { useAnsweredQuery } from '@/shared/query';
 import { Button, showToast } from '@/shared/ui-kit';
 
 import type { ContentCompatibilityCheckParams } from '../model/compatibility';
@@ -46,20 +42,19 @@ export const useContentProviders = () => {
   }));
 };
 
+/** `data` is of the current search only: it is `undefined` while a new one loads. */
 export const useSearchContent = (
-  payload: Accessor<ContentSearchParamsDto | undefined>,
+  params: Accessor<ContentSearchParamsDto | undefined>,
 ) => {
-  return useQuery(() => {
-    const data = payload();
+  return useAnsweredQuery(() => {
+    const params_ = params();
 
     return {
-      queryKey: data
-        ? CONTENT_QUERY_KEYS.SEARCH(data)
+      queryKey: params_
+        ? CONTENT_QUERY_KEYS.SEARCH(params_)
         : CONTENT_QUERY_KEYS.SEARCH_EMPTY(),
-      queryFn: () => instanceCommands.searchContent(data!),
-      enabled: Boolean(data),
-      // The last results stay while the next search loads, so they do not blink out on every key.
-      placeholderData: keepPreviousData,
+      queryFn: () => instanceCommands.searchContent(params_!),
+      enabled: Boolean(params_),
       select: contentSearchResultDtoToContentSearchResult,
     };
   });
@@ -276,7 +271,7 @@ export const useCheckCompatibility = (
   );
 
 export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
-  return useQuery(() => {
+  return useAnsweredQuery(() => {
     const params_ = params();
 
     return {
@@ -292,7 +287,7 @@ export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
 export const useContentVersion = (
   params: Accessor<ContentGetVersionParams | undefined>,
 ) => {
-  return useQuery(() => {
+  return useAnsweredQuery(() => {
     const params_ = params();
 
     return {
@@ -309,7 +304,7 @@ export const useContentVersion = (
 export const useContentVersions = (
   params: Accessor<ContentListVersionParams | undefined>,
 ) => {
-  return useQuery(() => {
+  return useAnsweredQuery(() => {
     const params_ = params();
 
     return {

@@ -1,57 +1,93 @@
-import { render } from '@solidjs/web';
+import type { JSX } from '@solidjs/web';
+
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import type { ContentContextType } from '@/features/content';
+import type {
+  ContentItemDto,
+  ContentVersionDto,
+} from '@/platform/bindings/instance';
 
-const mocks = vi.hoisted(() => ({
-  item: {} as Record<string, unknown>,
-  versions: {} as Record<string, unknown>,
-  refetchItem: vi.fn(),
-  refetchVersions: vi.fn(),
+import {
+  alert,
+  deferredCalls,
+  hasSkeleton,
+  retryButton,
+  setupQueryTest,
+} from '@/test/queryTest';
+import { waitForText, waitUntil } from '@/test/waitUntil';
+
+const commands = vi.hoisted(() => ({
+  getContent: vi.fn(),
+  getContentVersion: vi.fn(),
+  listContentVersion: vi.fn(),
 }));
 
-vi.mock('@solidjs/router', () => ({
-  useParams: () => ({ contentId: 'c1', versionId: undefined }),
-  useMatch: () => () => undefined,
+const route = vi.hoisted(() => ({
+  params: {} as { contentId?: string; versionId?: string },
+}));
+
+vi.mock('@/platform/ipc', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  instanceCommands: commands,
+}));
+
+vi.mock('@solidjs/router', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useParams: () => route.params,
+  useMatch: () => () => route.params.versionId,
   useNavigate: () => vi.fn(),
 }));
 
-vi.mock('@/features/content', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useContent: () => mocks.item,
-  useContentVersions: () => mocks.versions,
-  useContentContext: () => [{ instanceId: 'i1', providerId: 'p1' }],
-}));
-
-vi.mock('../ContentItemPageInfo', () => ({ ContentItemPageInfo: () => null }));
-
-import type { JSX } from '@solidjs/web';
+import { ContentContext } from '@/features/content';
 
 import { ContentItemPage } from '../ContentItemPage';
 import { ContentVersionsTab } from '../ContentVersionsTab';
 
-let dispose: (() => void) | undefined;
+const items = deferredCalls<ContentItemDto>(commands.getContent);
+const versions = deferredCalls<ContentVersionDto>(commands.getContentVersion);
+const lists = deferredCalls<ContentVersionDto[]>(commands.listContentVersion);
+const queryTest = setupQueryTest();
+
+const item = (name: string) =>
+  ({ id: 'c1', name, contentType: 'mod' }) as ContentItemDto;
+
+const version = (id: string, name = id) =>
+  ({
+    id,
+    contentId: 'c1',
+    name,
+    versionNumber: id,
+    versionType: 'release',
+    downloads: '1',
+    datePublished: '2026-01-01T00:00:00Z',
+    gameVersions: [],
+    loaders: [],
+    dependencies: [],
+    files: [],
+  }) as unknown as ContentVersionDto;
 
 const mount = (ui: () => JSX.Element) => {
-  const container = document.createElement('div');
-  document.body.append(container);
-  dispose = render(
-    () => (
-      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        {ui()}
-      </I18nProvider>
-    ),
-    container,
-  );
-  return container;
+  const context = [
+    {
+      instanceId: 'i1',
+      providerId: { pluginId: 'plugin', capabilityId: 'provider' },
+    },
+    {
+      createIsInstalled: () => () => false,
+      createIsInstalling: () => () => false,
+      createInstalledVersion: () => () => undefined,
+    },
+  ] as unknown as ContentContextType;
+
+  return queryTest.mount(() => (
+    <ContentContext value={context}>{ui()}</ContentContext>
+  ));
 };
 
-const retryButton = () =>
-  [...document.querySelectorAll('button')].find((b) =>
-    b.textContent.includes('Retry'),
-  );
-
 beforeEach(() => {
+  route.params = { contentId: 'c1' };
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -60,87 +96,122 @@ beforeEach(() => {
       disconnect() {}
     },
   );
-  mocks.refetchItem.mockReset();
-  mocks.refetchVersions.mockReset();
-  mocks.item = {
-    data: undefined,
-    isError: false,
-    isLoading: false,
-    isFetching: false,
-    refetch: mocks.refetchItem,
-  };
-  mocks.versions = {
-    data: [],
-    isError: false,
-    isLoading: false,
-    isFetching: false,
-    refetch: mocks.refetchVersions,
-  };
 });
 
 afterEach(() => {
-  dispose?.();
-  dispose = undefined;
-  document.body.innerHTML = '';
   vi.unstubAllGlobals();
 });
 
 describe('ContentItemPage', () => {
-  it('should show a load error with retry when the item failed to load', () => {
-    mocks.item = { ...mocks.item, isError: true };
+  it('should_show_the_tabs_before_the_item_and_keep_it_when_a_refresh_failed', async () => {
+    const { client, container } = mount(() => <ContentItemPage />);
 
-    const container = mount(() => <ContentItemPage />);
+    expect(container.querySelector('[role="tablist"]')).not.toBeNull();
 
-    expect(container.querySelector('[role="alert"]')).not.toBeNull();
-    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    await items.answer(0, item('First'));
+    await waitForText(container, 'First');
 
-    retryButton()?.click();
+    void client.refetchQueries();
+    await items.fail(1);
+    await waitUntil(() => expect(client.isFetching()).toBe(0));
 
-    expect(mocks.refetchItem).toHaveBeenCalledOnce();
+    expect(container.textContent).toContain('First');
+    expect(alert(container)).toBeNull();
+    queryTest.expectNothingLeaked();
   });
 
-  it('should keep the shown item when only a refresh failed', () => {
-    mocks.item = {
-      ...mocks.item,
-      // A query that loaded once and failed on a refetch keeps its data.
-      isError: true,
-      data: { id: 'c1', title: 'Item', contentType: 'mod' },
-    };
+  it('should_offer_a_retry_when_the_item_failed_to_load', async () => {
+    const { container } = mount(() => <ContentItemPage />);
 
-    const container = mount(() => <ContentItemPage />);
+    await items.fail(0);
+    await waitUntil(() => expect(alert(container)).not.toBeNull());
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
 
-    expect(container.querySelector('[role="alert"]')).toBeNull();
+    retryButton(container).click();
+    await items.answer(1, item('First'));
+
+    await waitForText(container, 'First');
+    expect(alert(container)).toBeNull();
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_ask_for_the_open_version_without_waiting_for_the_item', async () => {
+    route.params = { contentId: 'c1', versionId: 'v1' };
+
+    const { container } = mount(() => <ContentItemPage />);
+
+    await versions.answer(0, version('v1', 'Version one'));
+    await waitForText(container, 'Version one');
+
+    expect(items.count).toBe(1);
+    queryTest.expectNothingLeaked();
   });
 });
 
 describe('ContentVersionsTab', () => {
-  const item = { id: 'c1', contentType: 'mod' } as never;
+  it('should_keep_the_versions_shown_when_they_are_fetched_again', async () => {
+    const { client, container } = mount(() => (
+      <ContentVersionsTab item={item('First')} />
+    ));
 
-  it('should show a load error with retry when versions failed to load', () => {
-    mocks.versions = { ...mocks.versions, data: undefined, isError: true };
+    expect(hasSkeleton(container)).toBe(true);
+    await lists.answer(0, [version('v1', 'Version one')]);
+    await waitForText(container, 'Version one');
 
-    const container = mount(() => <ContentVersionsTab item={item} />);
+    void client.refetchQueries();
+    await waitUntil(() => expect(lists.count).toBe(2));
+    flush();
 
-    expect(container.querySelector('[role="alert"]')).not.toBeNull();
-
-    retryButton()?.click();
-
-    expect(mocks.refetchVersions).toHaveBeenCalledOnce();
+    expect(hasSkeleton(container)).toBe(false);
+    expect(container.textContent).toContain('Version one');
+    queryTest.expectNothingLeaked();
   });
 
-  it('should not show the skeleton on a background fetch', () => {
-    mocks.versions = { ...mocks.versions, isFetching: true };
+  it('should_offer_a_retry_when_the_versions_failed_to_load', async () => {
+    const { container } = mount(() => (
+      <ContentVersionsTab item={item('First')} />
+    ));
 
-    const container = mount(() => <ContentVersionsTab item={item} />);
+    await lists.fail(0);
+    await waitUntil(() => expect(alert(container)).not.toBeNull());
 
-    expect(container.querySelector('[data-animate]')).toBeNull();
+    retryButton(container).click();
+    await lists.answer(1, [version('v1', 'Version one')]);
+
+    await waitForText(container, 'Version one');
+    queryTest.expectNothingLeaked();
   });
 
-  it('should show the skeleton while loading', () => {
-    mocks.versions = { ...mocks.versions, data: undefined, isLoading: true };
+  it('should_keep_the_open_version_when_a_refresh_of_it_failed', async () => {
+    route.params = { contentId: 'c1', versionId: 'v1' };
 
-    const container = mount(() => <ContentVersionsTab item={item} />);
+    const { client, container } = mount(() => (
+      <ContentVersionsTab item={undefined} />
+    ));
 
-    expect(container.querySelector('[data-animate]')).not.toBeNull();
+    await versions.answer(0, version('v1', 'Version one'));
+    await waitForText(container, 'Version one');
+
+    void client.refetchQueries();
+    await versions.fail(1);
+    await waitUntil(() => expect(client.isFetching()).toBe(0));
+
+    expect(container.textContent).toContain('Version one');
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_say_so_when_the_provider_does_not_show_single_versions', async () => {
+    route.params = { contentId: 'c1', versionId: 'v1' };
+
+    const { container } = mount(() => <ContentVersionsTab item={undefined} />);
+
+    await versions.fail(0, {
+      type: 'instance',
+      payload: { code: 'UNSUPPORTED_OPERATION' },
+    });
+
+    await waitForText(container, 'does not offer a page for a version');
+    expect(container.textContent).not.toContain('Failed to load');
+    queryTest.expectNothingLeaked();
   });
 });

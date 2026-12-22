@@ -34,8 +34,8 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
       : undefined,
   );
 
-  const versionsData = createMemo(() => versions.data ?? []);
-  const hasLoadError = () => versions.isError && !versions.data;
+  const versionsData = createMemo(() => versions.data() ?? []);
+  const hasLoadError = () => versions.error() !== null && !versions.data();
 
   return (
     <div class={cn('flex flex-col', props.class)} {...others}>
@@ -51,7 +51,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
             <LoadError
               message={t('common.loadFailed')}
               retryLabel={t('common.retry')}
-              onRetry={() => void versions.refetch()}
+              onRetry={() => void versions.query.refetch()}
             />
           </div>
         }
@@ -60,7 +60,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
           class={cn({ hidden: Boolean(params.versionId) })}
           data={versionsData()}
           contentType={props.item?.contentType}
-          isLoading={versions.isLoading}
+          isLoading={versions.isLoading()}
         />
       </Show>
       <Show when={params.versionId}>

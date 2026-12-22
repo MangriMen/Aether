@@ -101,6 +101,11 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
     return contentSearchParamsToContentSearchParamsDto(params);
   });
 
+  // The last known count: without it the pagination would turn into a skeleton on every page.
+  const pageCount = createMemo<number | undefined>(
+    (previous) => content.data()?.pageCount ?? previous,
+  );
+
   return (
     <div
       class={cn('gap-3 p-0.5 flex grow flex-col overflow-hidden', props.class)}
@@ -126,10 +131,10 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
         <ContentSearchCard
           page={state.page()}
           pageSize={state.pageSize()}
-          pageCount={content.data?.pageCount}
+          pageCount={pageCount()}
           contentType={state.contentType()}
           searchQuery={localQuery()}
-          isLoading={content.isFetching || props.isProvidersLoading}
+          isLoading={content.isFetching() || props.isProvidersLoading}
           onSearch={handleSearch}
           onPageChange={actions.setPage}
           onPageSizeChange={actions.setPageSize}
@@ -137,13 +142,13 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
       </div>
 
       <ContentList
-        isLoading={content.isFetching || props.isProvidersLoading}
-        isError={content.isError}
+        isLoading={content.isFetching() || props.isProvidersLoading}
+        isError={content.error() !== null}
         isProvidersError={
           props.isProvidersError && props.providers.length === 0
         }
         hasNoProviders={props.providers.length === 0}
-        items={content.data?.items}
+        items={content.data()?.items}
       />
     </div>
   );
