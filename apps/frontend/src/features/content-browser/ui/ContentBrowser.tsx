@@ -101,7 +101,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
     return contentSearchParamsToContentSearchParamsDto(params);
   });
 
-  // The last known count: without it the pagination would unmount on every page and lose focus.
+  // The last known count: without it the pagination would turn into a skeleton on every page.
   const pageCount = createMemo<number | undefined>(
     (previous) => content.data()?.pageCount ?? previous,
   );

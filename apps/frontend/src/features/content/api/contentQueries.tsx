@@ -1,5 +1,5 @@
-import { hashKey, useMutation, useQueryClient } from '@tanstack/solid-query';
-import { createMemo, mapArray, type Accessor } from 'solid-js';
+import { useMutation, useQueryClient } from '@tanstack/solid-query';
+import { mapArray, type Accessor } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 import type {
@@ -42,18 +42,10 @@ export const useContentProviders = () => {
   }));
 };
 
-/** Callers build the params from the URL, which changes while the params stay the same. */
-const createParams = <T,>(params: Accessor<T | undefined>) =>
-  createMemo(params, {
-    equals: (a, b) => hashKey([a]) === hashKey([b]),
-  });
-
 /** `data` is of the current search only: it is `undefined` while a new one loads. */
 export const useSearchContent = (
-  payload: Accessor<ContentSearchParamsDto | undefined>,
+  params: Accessor<ContentSearchParamsDto | undefined>,
 ) => {
-  const params = createParams(payload);
-
   return useAnsweredQuery(() => {
     const params_ = params();
 
@@ -278,9 +270,7 @@ export const useCheckCompatibility = (
     CHECK_COMPATIBILITY_QUERY(instanceIds(), checkParams()),
   );
 
-export const useContent = (payload: Accessor<ContentGetParams | undefined>) => {
-  const params = createParams(payload);
-
+export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
   return useAnsweredQuery(() => {
     const params_ = params();
 
@@ -295,10 +285,8 @@ export const useContent = (payload: Accessor<ContentGetParams | undefined>) => {
 };
 
 export const useContentVersion = (
-  payload: Accessor<ContentGetVersionParams | undefined>,
+  params: Accessor<ContentGetVersionParams | undefined>,
 ) => {
-  const params = createParams(payload);
-
   return useAnsweredQuery(() => {
     const params_ = params();
 
@@ -314,10 +302,8 @@ export const useContentVersion = (
 };
 
 export const useContentVersions = (
-  payload: Accessor<ContentListVersionParams | undefined>,
+  params: Accessor<ContentListVersionParams | undefined>,
 ) => {
-  const params = createParams(payload);
-
   return useAnsweredQuery(() => {
     const params_ = params();
 
