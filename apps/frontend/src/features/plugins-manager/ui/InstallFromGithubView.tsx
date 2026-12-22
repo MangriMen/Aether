@@ -1,10 +1,4 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  Show,
-  type Component,
-} from 'solid-js';
+import { createMemo, createSignal, Show, type Component } from 'solid-js';
 
 import {
   ErrorDetails,
@@ -41,16 +35,12 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
   const [{ t }] = useTranslation();
 
   const [url, setUrl] = createSignal('');
-  const [debouncedUrl, setDebouncedUrl] = createSignal('');
+  // A new object for every applied URL, the same one again included: each starts over with
+  // the default tag.
+  const [applied, setApplied] = createSignal({ url: '' });
+  const debouncedUrl = createMemo(() => applied().url);
 
-  // null until the user picks a tag: the listing says which one to start from.
-  const [pickedTag, setPickedTag] = createSignal<string | null>(null);
-
-  // Reset the picked tag together with the URL, so a new URL is never previewed with the old tag.
-  const applyUrl = (value: string) => {
-    setPickedTag(null);
-    setDebouncedUrl(value);
-  };
+  const applyUrl = (value: string) => setApplied({ url: value });
 
   const debounceUrl = debounce(applyUrl, DEBOUNCE_MS);
 
@@ -75,25 +65,25 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
     return data?.url === debouncedUrl() ? data : undefined;
   };
 
-  // The tag to preview is pinned once the list arrives, so a refreshed list does not change the
-  // release the user is looking at.
-  createEffect(
-    () => {
-      const data = listing();
+  // The tag to preview is pinned once the list of the applied URL arrives, so a refreshed list
+  // does not change the release the user is looking at. It never carries over to another URL.
+  const [pick, setPick] = createSignal<
+    { of: { url: string }; tag: string } | undefined
+  >((previous) => {
+    const of = applied();
+    const data = listing();
 
-      return data && pickedTag() === null ? data.defaultTag : undefined;
-    },
-    (defaultTag) => {
-      if (defaultTag !== undefined) {
-        setPickedTag(defaultTag);
-      }
-    },
-  );
+    if (previous?.of === of) {
+      return previous;
+    }
+
+    return data ? { of, tag: data.defaultTag } : undefined;
+  });
 
   // A pinned tag the list no longer has falls back to the default one.
   const selectedTag = createMemo(() => {
     const data = listing();
-    const picked = pickedTag();
+    const picked = pick()?.tag;
 
     if (!data) {
       return '';
@@ -144,7 +134,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   const handleReleaseChange = (option: ReleaseOption | null) => {
     if (option) {
-      setPickedTag(option.value);
+      setPick({ of: applied(), tag: option.value });
     }
   };
 
