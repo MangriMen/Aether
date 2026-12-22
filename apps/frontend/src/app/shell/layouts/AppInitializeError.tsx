@@ -2,23 +2,30 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { Show, type Component, omit } from 'solid-js';
 
-import { ErrorDetails } from '@/features/errors';
+import {
+  describeError,
+  ErrorDetails,
+  getErrorDetails,
+  isInternalError,
+} from '@/features/errors';
 import { createCopyFeedback } from '@/shared/clipboard';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 export type AppInitializeErrorProps = ComponentProps<'div'> & {
-  error?: string;
-  details?: { text: string; open: boolean } | undefined;
+  /** What was thrown, of any shape. */
+  cause: unknown;
 };
 
 export const AppInitializeError: Component<AppInitializeErrorProps> = (
   props,
 ) => {
   const [{ t }] = useTranslation();
-  const others = omit(props, 'error', 'details', 'class');
+  const others = omit(props, 'cause', 'class');
 
   const { copied, copy } = createCopyFeedback();
+
+  const error = () => describeError(props.cause, t);
 
   return (
     <div
@@ -44,8 +51,8 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
         </div>
       </div>
 
-      <Show when={props.error}>
-        {(error) => (
+      <Show when={error()}>
+        {(message) => (
           <div
             class='
               min-w-96 gap-1 rounded-md border-destructive/20 bg-destructive/15
@@ -66,7 +73,7 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
                     copied(),
                 },
               )}
-              onClick={() => void copy(error())}
+              onClick={() => void copy(message())}
             >
               <Show when={copied()} fallback={t('appInit.copyError')}>
                 {t('appInit.copied')}
@@ -78,13 +85,13 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
                 overflow-y-auto break-all
               '
             >
-              {error()}
+              {message()}
             </p>
-            <Show when={props.details}>
+            <Show when={getErrorDetails(props.cause)}>
               {(details) => (
                 <ErrorDetails
-                  details={details().text}
-                  defaultOpen={details().open}
+                  details={details()}
+                  defaultOpen={isInternalError(props.cause)}
                 />
               )}
             </Show>

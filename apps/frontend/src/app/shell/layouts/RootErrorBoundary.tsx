@@ -3,7 +3,6 @@ import type { ParentProps } from 'solid-js';
 import { Errored, type Component } from 'solid-js';
 
 import { setFallbackAttributes } from '@/features/appearance';
-import { isLauncherError } from '@/features/errors';
 import { showWindow } from '@/platform/window';
 import { logError } from '@/shared/log';
 
@@ -31,23 +30,9 @@ export const RootErrorBoundary: Component<RootErrorBoundaryProps> = (props) => {
 
         logError(errorAccessor());
 
-        const error = () => {
-          const err = errorAccessor();
-
-          if (err instanceof Error) {
-            return err.message;
-          } else if (isLauncherError(err)) {
-            return JSON.stringify(err, null, 2);
-          } else if (typeof err === 'string') {
-            return err;
-          }
-
-          return JSON.stringify(err, null, 2);
-        };
-
         return (
           <AppLayout titleBar={BaseTitleBar}>
-            <AppInitializeError error={error()} />
+            <AppInitializeError cause={errorAccessor()} />
           </AppLayout>
         );
       }}

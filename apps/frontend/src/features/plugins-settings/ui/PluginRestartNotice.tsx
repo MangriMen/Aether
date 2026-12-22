@@ -1,12 +1,6 @@
 import { Show, untrack, type Component } from 'solid-js';
 
-import {
-  ErrorDetails,
-  getErrorDetails,
-  getTranslatedError,
-  isInternalError,
-  isLauncherError,
-} from '@/features/errors';
+import { InlineError } from '@/features/errors';
 import { useLastPluginReload, type Plugin } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
@@ -45,17 +39,9 @@ const RestartNotice: Component<PluginRestartNoticeProps> = (props) => {
   const refusal = () => {
     const reload = lastReload();
 
-    if (
-      reload?.status !== 'error' ||
-      !reload.error ||
-      reload.mutationId === dismissedId
-    ) {
-      return null;
-    }
-
-    return isLauncherError(reload.error)
-      ? getTranslatedError(reload.error, t)
-      : t('plugin.restartFailed');
+    return reload?.status === 'error' && reload.mutationId !== dismissedId
+      ? reload.error
+      : undefined;
   };
 
   return (
@@ -71,17 +57,11 @@ const RestartNotice: Component<PluginRestartNoticeProps> = (props) => {
         <RestartPluginButton pluginId={pluginId()} />
       </div>
       <Show when={refusal()}>
-        {(text) => (
-          <span role='alert' class='text-sm text-destructive'>
-            {text()}
-          </span>
-        )}
-      </Show>
-      <Show when={refusal() ? getErrorDetails(lastReload()?.error) : undefined}>
-        {(details) => (
-          <ErrorDetails
-            details={details()}
-            defaultOpen={isInternalError(lastReload()?.error)}
+        {(error) => (
+          <InlineError
+            error={error()}
+            fallback={t('plugin.restartFailed')}
+            role='alert'
           />
         )}
       </Show>

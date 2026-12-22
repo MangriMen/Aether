@@ -4,13 +4,6 @@ import type { Component } from 'solid-js';
 import { createSignal, onSettled, Show } from 'solid-js';
 
 import { AppInitializeError, AppLayout, BaseTitleBar } from '@/app/shell';
-import {
-  getErrorDetails,
-  getTranslatedError,
-  isInternalError,
-  isLauncherError,
-} from '@/features/errors';
-import { useTranslation } from '@/shared/i18n';
 
 import { setupApp } from './initialize';
 
@@ -20,35 +13,17 @@ export const AppInitializeGuard: Component<AppInitializeGuardProps> = (
   props,
 ) => {
   const [isReady, setIsReady] = createSignal(false);
-  const [error, setError] = createSignal<string | undefined>();
-  const [details, setDetails] = createSignal<
-    { text: string; open: boolean } | undefined
-  >();
-
-  const [{ t }] = useTranslation();
+  // Wrapped, so that a failure is told apart from success whatever was thrown.
+  const [failure, setFailure] = createSignal<{ cause: unknown } | undefined>();
 
   const handleSetup = async () => {
     setIsReady(false);
-    setError(undefined);
-    setDetails(undefined);
+    setFailure(undefined);
 
     try {
       await setupApp();
     } catch (err) {
-      const text = getErrorDetails(err);
-
-      setDetails(text ? { text, open: isInternalError(err) } : undefined);
-      setError(() => {
-        if (err instanceof Error) {
-          return err.message;
-        } else if (isLauncherError(err)) {
-          return getTranslatedError(err, t);
-        } else if (typeof err === 'string') {
-          return err;
-        }
-
-        return JSON.stringify(err, null, 2);
-      });
+      setFailure({ cause: err });
     } finally {
       setIsReady(true);
     }
@@ -61,10 +36,10 @@ export const AppInitializeGuard: Component<AppInitializeGuardProps> = (
   return (
     <Show when={isReady()}>
       <Show
-        when={!error()}
+        when={!failure()}
         fallback={
           <AppLayout titleBar={BaseTitleBar}>
-            <AppInitializeError error={error()} details={details()} />
+            <AppInitializeError cause={failure()?.cause} />
           </AppLayout>
         }
       >

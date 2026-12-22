@@ -1,12 +1,6 @@
 import { createMemo, createSignal, Show, type Component } from 'solid-js';
 
-import {
-  ErrorDetails,
-  getErrorDetails,
-  getTranslatedError,
-  isInternalError,
-  isLauncherError,
-} from '@/features/errors';
+import { InlineError } from '@/features/errors';
 import {
   useInstallPluginFromProvider,
   usePluginPreview,
@@ -97,11 +91,6 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
   const previewQuery = usePluginPreview(PROVIDER, debouncedUrl, selectedTag);
   const installMutation = useInstallPluginFromProvider();
 
-  const errorMessage = (err: Error) =>
-    isLauncherError(err)
-      ? getTranslatedError(err, t)
-      : t('plugins.githubPreviewError');
-
   const failure = () => releasesQuery.error() ?? previewQuery.error();
 
   const isUrlPending = () => url() !== debouncedUrl();
@@ -184,17 +173,10 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
       {/* Error message: of the list, else of the preview */}
       <Show when={failure()}>
         {(err) => (
-          <>
-            <p class='text-sm text-destructive'>{errorMessage(err())}</p>
-            <Show when={getErrorDetails(err())}>
-              {(details) => (
-                <ErrorDetails
-                  details={details()}
-                  defaultOpen={isInternalError(err())}
-                />
-              )}
-            </Show>
-          </>
+          <InlineError
+            error={err()}
+            fallback={t('plugins.githubPreviewError')}
+          />
         )}
       </Show>
 
