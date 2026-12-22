@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/solid-query';
+import { useIsMutating, useMutation } from '@tanstack/solid-query';
 
 import { showError } from '@/features/errors';
 import { updateCommands } from '@/platform/ipc';
@@ -34,10 +34,20 @@ export const useGamesCarryOnUpdate = (games: () => readonly string[]) =>
     refetchInterval: GAMES_CARRY_ON_REFETCH_MS,
   }));
 
+/** Whether an update is being installed, from whichever button started it. */
+export const useIsInstallingUpdate = () => {
+  const installing = useIsMutating(() => ({
+    mutationKey: updateKeys.install(),
+  }));
+
+  return () => installing() > 0;
+};
+
 export const useInstallUpdate = () => {
   const [{ t }] = useTranslation();
 
   return useMutation(() => ({
+    mutationKey: updateKeys.install(),
     /** With `allowRunningGames` the games that run are left running across the restart. */
     mutationFn: (allowRunningGames: boolean) =>
       updateCommands.installUpdate(allowRunningGames),

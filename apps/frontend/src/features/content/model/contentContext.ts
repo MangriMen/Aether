@@ -12,8 +12,6 @@ export type ContentContextValue<
   T extends InstalledContentIndexStore = InstalledContentIndexStore,
 > = {
   installedContentIndex: Store<T>;
-  /** By content id, then by the id of the instance it is installed into. */
-  installingContent: Record<string, Record<string, boolean>>;
   providerId?: ProviderId;
   instanceId?: string;
   filters?: ContentFilters;

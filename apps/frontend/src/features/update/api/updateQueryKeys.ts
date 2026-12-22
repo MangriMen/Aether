@@ -3,4 +3,5 @@ export const updateKeys = {
   check: () => [...updateKeys.all, 'check'] as const,
   gamesCarryOn: (games: readonly string[]) =>
     [...updateKeys.all, 'gamesCarryOn', ...games] as const,
+  install: () => [...updateKeys.all, 'install'] as const,
 };

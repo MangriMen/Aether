@@ -1,12 +1,6 @@
 import type { JSX } from '@solidjs/web';
 
-import {
-  createMemo,
-  type Component,
-  createStore,
-  omit,
-  onFlush,
-} from 'solid-js';
+import { createMemo, type Component, omit } from 'solid-js';
 
 import type {
   ContentContextActions,
@@ -26,14 +20,12 @@ import {
   isAtomicContentType,
   useInstallContent,
   useInstancesContents,
+  usePendingContentInstalls,
 } from '@/features/content';
 import { useInstances } from '@/features/instance';
 
 import { getInstallLoader } from '../model/getInstallLoader';
 import { indexInstalledContent } from '../model/indexInstalledContent';
-
-/** Stands for the instance a modpack install creates: it has no id yet. */
-const NEW_INSTANCE = '';
 
 export type ContentContextProviderProps = {
   children: JSX.Element;
@@ -80,11 +72,10 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     };
   });
 
-  const [store, setStore] = createStore<ContentContextValue>({
+  const value: ContentContextValue = {
     get installedContentIndex() {
       return installedContentIndex();
     },
-    installingContent: {},
     get instanceId() {
       return props.instanceId;
     },
@@ -97,20 +88,10 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     get filtersLock() {
       return props.filtersLock;
     },
-  });
-
-  const setInstalling = (
-    contentId: string,
-    instanceId: Instance['id'],
-    installing: boolean,
-  ) => {
-    setStore((store) => {
-      store.installingContent[contentId] ??= {};
-      store.installingContent[contentId][instanceId] = installing;
-    });
   };
 
   const { mutate: installContent } = useInstallContent();
+  const pendingInstalls = usePendingContentInstalls();
 
   const handleInstallAtomicContent = async (
     item: Pick<ContentItem, 'id' | 'contentType'>,
@@ -129,7 +110,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       ? instances.data()?.find((instance) => instance.id === finalInstanceId)
       : undefined;
 
-    const providerId = store.providerId;
+    const providerId = props.providerId;
 
     const gameVersion =
       instance?.gameVersion ?? props.filters?.gameVersions?.[0];
@@ -159,15 +140,10 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    // `mutate` holds writes queued before it: without onFlush the flag shows only once the install ends.
-    onFlush(() => setInstalling(contentId, finalInstanceId, true));
-
     try {
       await installContent(payload);
     } catch {
       /* empty */
-    } finally {
-      setInstalling(contentId, finalInstanceId, false);
     }
   };
 
@@ -181,7 +157,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       return;
     }
 
-    const providerId = store.providerId;
+    const providerId = props.providerId;
 
     if (!providerId) {
       return;
@@ -196,14 +172,10 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    onFlush(() => setInstalling(contentId, NEW_INSTANCE, true));
-
     try {
       await installContent(payload);
     } catch {
       // empty
-    } finally {
-      setInstalling(contentId, NEW_INSTANCE, false);
     }
   };
 
@@ -238,22 +210,15 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
           return false;
         }
 
-        // Accessing the store key here IS reactive when this returned function
-        // is eventually called inside a component's JSX or createMemo.
-        const installingInto = store.installingContent[contentId_];
-
-        if (!installingInto) {
-          return false;
-        }
-
         const instanceId_ = instanceId();
 
-        if (!instanceId_) {
-          return Object.values(installingInto).some(Boolean);
-        }
-
-        return Boolean(
-          installingInto[instanceId_] || installingInto[NEW_INSTANCE],
+        return pendingInstalls().some(
+          ({ type, data }) =>
+            data.contentId === contentId_ &&
+            // A modpack makes its own instance: it shows as installing in every place.
+            (type === 'modpack' ||
+              !instanceId_ ||
+              data.instanceId === instanceId_),
         );
       };
     },
@@ -305,7 +270,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     },
   };
 
-  const context: ContentContextType = [store, actions];
+  const context: ContentContextType = [value, actions];
 
   return <ContentContext value={context} {...others} />;
 };
