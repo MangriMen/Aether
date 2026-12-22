@@ -27,11 +27,6 @@ export const usePluginSelection = (
     ),
   );
 
-  const selectPlugin = (pluginId: PluginMetadata['id']) =>
-    setSelectedPluginId(pluginId);
-
-  const unselectPlugin = () => setSelectedPluginId(undefined);
-
   const [hasSelectedPlugin, setHasSelectedPlugin] = createSignal<boolean>(
     (previous) => (selectedPlugin() ? (previous ?? false) : false),
   );
@@ -60,8 +55,6 @@ export const usePluginSelection = (
   return {
     selectedPluginId,
     selectedPlugin,
-    selectPlugin,
-    unselectPlugin,
     hasSelectedPlugin,
     selectPluginAnimated,
     unselectPluginAnimated,

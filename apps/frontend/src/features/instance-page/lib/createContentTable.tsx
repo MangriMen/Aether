@@ -34,7 +34,8 @@ export const createContentTable = (props: CreateContentTableProps) => {
   // No search and an empty one filter the same, and a new filter state resets the page.
   const nameFilter = createMemo(() => searchQuery() ?? '');
 
-  // Empty anew for another instance and for another search.
+  // Empty anew for another instance and for another search: rows the search hides would stay
+  // selected otherwise, and a bulk action would still touch them.
   const [rowSelection, setRowSelection] = createSignal<RowSelectionState>(
     () => {
       instanceId();
@@ -43,7 +44,6 @@ export const createContentTable = (props: CreateContentTableProps) => {
       return {};
     },
   );
-  const clearSelection = () => setRowSelection({});
 
   const columns = createMemo(() => {
     const actionsColumn = contentTableColumnHelper.display({
@@ -68,19 +68,13 @@ export const createContentTable = (props: CreateContentTableProps) => {
   const [sorting, setSorting] = createSignal<SortingState>([
     { desc: true, id: 'name' },
   ]);
-  const [columnFilters, setColumnFilters] = createSignal<ColumnFiltersState>(
-    () => (nameFilter() ? [{ id: 'name', value: nameFilter() }] : []),
+  const columnFilters = createMemo<ColumnFiltersState>(() =>
+    nameFilter() ? [{ id: 'name', value: nameFilter() }] : [],
   );
   const [pagination, setPagination] = createSignal<PaginationState>({
     pageIndex: 0,
     pageSize: 20,
   });
-
-  // Rows hidden by a filter stay in the selection otherwise, and a bulk action would still touch them.
-  const handleColumnFiltersChange: typeof setColumnFilters = (updater) => {
-    setColumnFilters(updater);
-    clearSelection();
-  };
 
   const table = createTable({
     features: appTableFeatures,
@@ -93,7 +87,6 @@ export const createContentTable = (props: CreateContentTableProps) => {
     onSortingChange: setSorting,
     // Selection is keyed by path, so it survives the data coming back in another order.
     getRowId: (row) => row.contentPath,
-    onColumnFiltersChange: handleColumnFiltersChange,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
     state: {

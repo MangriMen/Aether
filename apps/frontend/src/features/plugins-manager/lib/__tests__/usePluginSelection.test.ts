@@ -70,6 +70,16 @@ describe('usePluginSelection', () => {
     expect(state()).toEqual(CLOSED);
   });
 
+  it('opens another plugin picked while the panel is closing', () => {
+    const { act, state, selection } = setup({ animated: true });
+
+    act(() => selection.selectPluginAnimated('b'));
+    act(() => selection.selectPluginAnimated('b'));
+    act(() => selection.selectPluginAnimated('c'));
+
+    expect(state()).toEqual(selected('c'));
+  });
+
   it('drops a plugin that left the list and does not pick it again', () => {
     const { act, state, selection, plugins } = setup();
     act(() => selection.selectPluginAnimated('c'));

@@ -23,14 +23,16 @@ const setup = (initial: ContentFile[]) => {
   const ctx = createRoot((dispose) => {
     const [data, setData] = createSignal(initial);
     const [instanceId, setInstanceId] = createSignal('a');
+    const [searchQuery, setSearchQuery] = createSignal<string>();
     const table = createContentTable({
       headerActions: () => null,
       contentActions: () => null,
       data,
       refetch: () => {},
       instanceId,
+      searchQuery,
     });
-    return { table, setData, setInstanceId, dispose };
+    return { table, setData, setInstanceId, setSearchQuery, dispose };
   });
   flush();
   return ctx;
@@ -75,10 +77,10 @@ describe('createContentTable selection', () => {
     ctx.dispose();
   });
 
-  it('narrows the rows to those matching the name filter', () => {
+  it('narrows the rows to those matching the search', () => {
     const ctx = setup(files(12));
 
-    ctx.table.getColumn('name')?.setFilterValue('M1');
+    ctx.setSearchQuery('M1');
     flush();
 
     expect(
@@ -87,13 +89,13 @@ describe('createContentTable selection', () => {
     ctx.dispose();
   });
 
-  it('drops the selection when a filter changes', () => {
+  it('drops the selection when the search changes', () => {
     const ctx = setup(files(5));
     ctx.table.toggleAllRowsSelected(true);
     flush();
     expect(selectedPaths(ctx.table)).toHaveLength(5);
 
-    ctx.table.getColumn('name')?.setFilterValue('m1');
+    ctx.setSearchQuery('m1');
     flush();
 
     expect(selectedPaths(ctx.table)).toEqual([]);

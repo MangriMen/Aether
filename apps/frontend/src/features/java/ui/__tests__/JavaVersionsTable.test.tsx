@@ -198,8 +198,12 @@ describe('JavaVersionsTable', () => {
     await refetch;
     flush();
 
-    expect(paths(container)).toContain('E:/typed');
-    expect(paths(container)).toContain('C:/jdk-8/javaw.exe');
+    expect(paths(container)).toEqual([
+      '',
+      'C:/jdk-21/javaw.exe',
+      'E:/typed',
+      'C:/jdk-8/javaw.exe',
+    ]);
   });
 
   it('puts the saved path back when saving the typed one fails', async () => {

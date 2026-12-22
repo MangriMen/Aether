@@ -89,16 +89,20 @@ const typeUrl = (container: HTMLElement, url: string) => {
   input.dispatchEvent(new InputEvent('input', { bubbles: true }));
 };
 
+/** The release picker of the view. */
+const picker = () =>
+  document.querySelector<HTMLElement>(
+    '[role="combobox"], button[aria-haspopup]',
+  );
+
 const pickTag = async (tag: string) => {
-  document
-    .querySelector<HTMLElement>('[role="combobox"], button[aria-haspopup]')!
-    .dispatchEvent(
-      new PointerEvent('pointerdown', {
-        bubbles: true,
-        button: 0,
-        pointerType: 'mouse',
-      }),
-    );
+  picker()!.dispatchEvent(
+    new PointerEvent('pointerdown', {
+      bubbles: true,
+      button: 0,
+      pointerType: 'mouse',
+    }),
+  );
   await vi.waitFor(() => {
     expect(document.querySelector('[role="option"]')).not.toBeNull();
   });
@@ -191,10 +195,7 @@ describe('InstallFromGithubView', () => {
       );
       // The screen keeps showing the previous preview until the new one has loaded, so the
       // picked tag shown means the preview of it is the one the button installs.
-      expect(
-        container.querySelector('[role="combobox"], button[aria-haspopup]')
-          ?.textContent,
-      ).toContain('v1');
+      expect(picker()?.textContent).toContain('v1');
       expect(findButton(container, 'Install')?.disabled).toBe(false);
     });
 
@@ -216,9 +217,6 @@ describe('InstallFromGithubView picked release', () => {
   const URL = 'https://github.com/o/r';
 
   const lastPreviewed = () => commands.previewPluginRelease.mock.lastCall?.[2];
-
-  const picker = () =>
-    document.querySelector('[role="combobox"], button[aria-haspopup]');
 
   const shows = (container: HTMLElement, tag: string) =>
     waitUntil(() => {
@@ -315,9 +313,6 @@ describe('InstallFromGithubView answers', () => {
 
   const installDisabled = (container: HTMLElement) =>
     findButton(container, 'Install')?.disabled;
-
-  const picker = () =>
-    document.querySelector('[role="combobox"], button[aria-haspopup]');
 
   it('should_show_no_loading_when_the_url_is_cleared', async () => {
     const container = mountView();
