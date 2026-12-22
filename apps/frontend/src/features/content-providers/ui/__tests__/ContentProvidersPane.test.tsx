@@ -55,6 +55,29 @@ describe('ContentProvidersPane', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it('should_keep_the_view_while_the_answers_are_refetched', async () => {
+    const { container, client } = queryTest.mount(() => (
+      <ContentProvidersPane />
+    ));
+
+    await providers.answer(0, []);
+    await settings.answer(0, { platformProviders: {} });
+    await waitUntil(() => expect(view(container)).not.toBeNull());
+
+    const refetch = client.refetchQueries();
+
+    await waitUntil(() => expect(client.isFetching()).toBe(2));
+
+    expect(view(container)).not.toBeNull();
+    expect(status(container)).toBeNull();
+
+    await providers.answer(1, []);
+    await settings.answer(1, { platformProviders: {} });
+    await refetch;
+
+    queryTest.expectNothingLeaked();
+  });
+
   it('should_show_the_failure_when_the_providers_cannot_be_listed', async () => {
     const container = mount();
 
