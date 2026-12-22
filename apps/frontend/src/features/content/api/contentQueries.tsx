@@ -1,9 +1,5 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/solid-query';
-import { mapArray, type Accessor } from 'solid-js';
+import { hashKey, useMutation, useQueryClient } from '@tanstack/solid-query';
+import { createMemo, mapArray, type Accessor } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 import type {
@@ -46,20 +42,27 @@ export const useContentProviders = () => {
   }));
 };
 
+/** Callers build the params from the URL, which changes while the params stay the same. */
+const createParams = <T,>(params: Accessor<T | undefined>) =>
+  createMemo(params, {
+    equals: (a, b) => hashKey([a]) === hashKey([b]),
+  });
+
+/** `data` is of the current search only: it is `undefined` while a new one loads. */
 export const useSearchContent = (
   payload: Accessor<ContentSearchParamsDto | undefined>,
 ) => {
-  return useQuery(() => {
-    const data = payload();
+  const params = createParams(payload);
+
+  return useAnsweredQuery(() => {
+    const params_ = params();
 
     return {
-      queryKey: data
-        ? CONTENT_QUERY_KEYS.SEARCH(data)
+      queryKey: params_
+        ? CONTENT_QUERY_KEYS.SEARCH(params_)
         : CONTENT_QUERY_KEYS.SEARCH_EMPTY(),
-      queryFn: () => instanceCommands.searchContent(data!),
-      enabled: Boolean(data),
-      // The last results stay while the next search loads, so they do not blink out on every key.
-      placeholderData: keepPreviousData,
+      queryFn: () => instanceCommands.searchContent(params_!),
+      enabled: Boolean(params_),
       select: contentSearchResultDtoToContentSearchResult,
     };
   });
