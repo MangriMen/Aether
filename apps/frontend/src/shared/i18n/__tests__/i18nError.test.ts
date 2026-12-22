@@ -1,7 +1,6 @@
-import * as i18n from '@solid-primitives/i18n';
 import { describe, expect, it } from 'vitest';
 
-import type { Dictionary } from '../locales';
+import { tEn as t } from '@/test/translateSchemaError';
 
 import en from '../en.json';
 import {
@@ -9,9 +8,6 @@ import {
   parseI18nError,
   translateFormError,
 } from '../i18nError';
-
-const dictionary: Dictionary = i18n.flatten(en);
-const t = i18n.translator(() => dictionary, i18n.resolveTemplate);
 
 describe('parseI18nError', () => {
   it('should return the key and values when the error was created by createI18nError', () => {

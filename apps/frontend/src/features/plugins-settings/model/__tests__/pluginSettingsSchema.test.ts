@@ -12,13 +12,6 @@ describe('PluginSettingsSchema', () => {
     ).toBe('Enter a host name');
   });
 
-  it('should refuse an empty host with a translation key', () => {
-    const result = v.safeParse(PluginSettingsSchema, { allowedHosts: ['  '] });
-
-    expect(result.success).toBe(false);
-    expect(result.issues?.[0]?.message).toBe('validation.hostRequired');
-  });
-
   it('should trim hosts and let a glob through', () => {
     const result = v.safeParse(PluginSettingsSchema, {
       allowedHosts: [' *.example.com ', '*'],

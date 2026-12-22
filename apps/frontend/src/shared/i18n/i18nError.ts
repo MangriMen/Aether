@@ -10,8 +10,13 @@ const I18nErrorSchema = v.object({
   ),
 });
 
+/** A key of a text; a key of a group of texts is not a message. */
+type MessageKey = {
+  [K in keyof Dictionary]: Dictionary[K] extends string ? K : never;
+}[keyof Dictionary];
+
 export const createI18nError = (
-  key: keyof Dictionary,
+  key: MessageKey,
   values?: Record<string, string | number | boolean>,
 ): string => (values ? JSON.stringify({ key, values }) : key);
 
