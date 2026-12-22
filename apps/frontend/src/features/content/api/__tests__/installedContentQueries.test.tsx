@@ -14,7 +14,11 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
   instanceCommands: commands,
 }));
 
-import { useCheckCompatibility, useInstancesContents } from '../contentQueries';
+import {
+  useCheckCompatibility,
+  useInstancesContents,
+  usePrefetchCompatibility,
+} from '../contentQueries';
 
 const listCalls = deferredCalls(commands.listContents);
 const checkCalls = deferredCalls(commands.checkCompatibility);
@@ -128,6 +132,30 @@ describe('useCheckCompatibility', () => {
       b: { isCompatible: false },
     });
     await waitUntil(() => expect(container.textContent).toBe('idle:a,b'));
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_ask_for_nothing_when_no_provider_is_chosen', async () => {
+    const params = { providerId: undefined, contentItem: { id: 'item' } };
+    let prefetch!: ReturnType<typeof usePrefetchCompatibility>;
+
+    const View = () => {
+      prefetch = usePrefetchCompatibility();
+      const check = useCheckCompatibility(
+        () => ['a'],
+        () => params as never,
+      );
+
+      return <p>{check.isLoading() ? 'loading' : 'idle'}</p>;
+    };
+
+    const { container } = queryTest.mount(() => <View />);
+
+    expect(container.textContent).toBe('idle');
+
+    await prefetch(['a'], params as never);
+
+    expect(checkCalls.count).toBe(0);
     queryTest.expectNothingLeaked();
   });
 });
