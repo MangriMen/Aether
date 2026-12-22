@@ -1,4 +1,4 @@
-import { createRenderEffect, For } from 'solid-js';
+import { createRenderEffect, createSignal, For } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { InstanceDto } from '@/platform/bindings/instance';
@@ -145,6 +145,34 @@ describe('useInstance', () => {
       expect(instance.isError()).toBe(true);
       expect(instance.isNotFound()).toBe(false);
     });
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_leave_the_query_alone_when_what_the_id_is_read_from_changes', async () => {
+    const [url, setUrl] = createSignal(
+      { id: 'b', provider: '' },
+      { ownedWrite: true },
+    );
+
+    const Probe = () => {
+      useInstance(() => url().id);
+
+      return null;
+    };
+
+    const { client } = queryTest.mount(() => <Probe />);
+
+    await list.answer(0, []);
+    await get.answer(0, dto('b'));
+    await waitUntil(() => expect(client.isFetching()).toBe(0));
+
+    const events: string[] = [];
+    client.getQueryCache().subscribe((event) => events.push(event.type));
+    setUrl({ id: 'b', provider: 'modrinth' });
+    // query-core tells the cache listeners in a later task.
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    expect(events).not.toContain('observerOptionsUpdated');
     queryTest.expectNothingLeaked();
   });
 
