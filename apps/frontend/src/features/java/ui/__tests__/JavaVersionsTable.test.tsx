@@ -15,9 +15,10 @@ import { waitUntil } from '@/test/waitUntil';
 
 import type { Java } from '../../model/java';
 
-const { list, getActiveInstallations } = vi.hoisted(() => ({
+const { list, getActiveInstallations, edit } = vi.hoisted(() => ({
   list: vi.fn<() => Promise<Java[]>>(),
   getActiveInstallations: vi.fn<() => Promise<number[]>>(),
+  edit: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -29,6 +30,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
       ...original.javaCommands,
       list,
       getActiveInstallations,
+      edit,
     },
   };
 });
@@ -161,6 +163,45 @@ describe('JavaVersionsTable', () => {
 
     expect(pathInput(1).disabled).toBe(false);
     expectNothingLeaked();
+  });
+
+  const type = (input: HTMLInputElement, value: string) => {
+    input.value = value;
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    flush();
+  };
+
+  it('keeps the typed path while a refetch answers the same list', async () => {
+    const { client, container } = mount();
+
+    await answer(0, LIST);
+    await showsRows(container, ROWS);
+    type(container.querySelectorAll('input')[2]!, 'E:/typed');
+
+    const refetch = client.refetchQueries({ queryKey: javaKeys.list() });
+    await answer(1, [...LIST]);
+    await refetch;
+    flush();
+
+    expect(paths(container)[2]).toBe('E:/typed');
+  });
+
+  it('puts the saved path back when saving the typed one fails', async () => {
+    const { container } = mount();
+    edit.mockRejectedValue(new Error('failed'));
+
+    await answer(0, LIST);
+    await showsRows(container, ROWS);
+
+    const input = container.querySelectorAll('input')[2]!;
+    type(input, 'E:/typed');
+    input.dispatchEvent(new FocusEvent('blur'));
+
+    await showsRows(container, ROWS);
+    expect(edit.mock.calls[0]?.[0]).toEqual({
+      majorVersion: 17,
+      path: 'E:/typed',
+    });
   });
 
   it('keeps the rows when a refetch fails', async () => {

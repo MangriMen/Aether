@@ -212,6 +212,88 @@ describe('InstallFromGithubView', () => {
   });
 });
 
+describe('InstallFromGithubView picked release', () => {
+  const URL = 'https://github.com/o/r';
+
+  const lastPreviewed = () => commands.previewPluginRelease.mock.lastCall?.[2];
+
+  const picker = () =>
+    document.querySelector('[role="combobox"], button[aria-haspopup]');
+
+  const shows = (container: HTMLElement, tag: string) =>
+    waitUntil(() => {
+      expect(picker()?.textContent).toContain(tag);
+      expect(findButton(container, 'Install')?.disabled).toBe(false);
+    });
+
+  const mountWithPickedV1 = async () => {
+    const view = queryTest.mount(() => <InstallFromGithubView />);
+
+    typeUrl(view.container, URL);
+    await shows(view.container, 'v2');
+    await pickTag('v1');
+    await shows(view.container, 'v1');
+
+    return view;
+  };
+
+  it('should_keep_the_tag_when_a_refetched_list_names_another_default', async () => {
+    const { client, container } = queryTest.mount(() => (
+      <InstallFromGithubView />
+    ));
+
+    typeUrl(container, URL);
+    await shows(container, 'v2');
+
+    commands.listPluginReleases.mockResolvedValue({
+      ...listing,
+      releases: [release('v3'), ...releases],
+      defaultTag: 'v3',
+    });
+    await client.refetchQueries();
+    await shows(container, 'v2');
+
+    expect(lastPreviewed()).toBe('v2');
+  });
+
+  it('should_start_from_the_default_when_a_typed_character_is_erased', async () => {
+    const { container } = await mountWithPickedV1();
+
+    typeUrl(container, `${URL}x`);
+    typeUrl(container, URL);
+
+    await shows(container, 'v2');
+    expect(lastPreviewed()).toBe('v2');
+  });
+
+  it('should_start_from_the_default_on_returning_to_a_url', async () => {
+    const { container } = await mountWithPickedV1();
+    commands.listPluginReleases.mockClear();
+
+    typeUrl(container, `${URL}x`);
+    await vi.waitFor(() =>
+      expect(commands.listPluginReleases).toHaveBeenCalled(),
+    );
+    typeUrl(container, URL);
+
+    await shows(container, 'v2');
+    expect(lastPreviewed()).toBe('v2');
+  });
+
+  it('should_start_from_the_default_after_the_url_was_cleared', async () => {
+    const { container } = await mountWithPickedV1();
+
+    findButton(container, 'Clear')!.click();
+    await waitUntil(() =>
+      expect(findButton(container, 'Install')).toBeUndefined(),
+    );
+    typeUrl(container, URL);
+
+    await shows(container, 'v2');
+    expect(lastPreviewed()).toBe('v2');
+  });
+});
+
 describe('InstallFromGithubView answers', () => {
   type Preview = ReturnType<typeof previewOf>;
 
