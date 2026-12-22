@@ -30,7 +30,10 @@ export const useContentItemActions = (
   });
 
   const isInstalling = createMemo(() => {
-    const isInstallingFn = createIsInstalling(() => item()?.id);
+    const isInstallingFn = createIsInstalling(
+      () => item()?.id,
+      () => context.instanceId,
+    );
     return isInstallingFn();
   });
 

@@ -61,7 +61,10 @@ export const useContentVersionInstall = (
   });
 
   const isInstallingMemo = createMemo(() =>
-    createIsInstalling(() => version()?.contentId),
+    createIsInstalling(
+      () => version()?.contentId,
+      () => context.instanceId,
+    ),
   );
 
   return {
