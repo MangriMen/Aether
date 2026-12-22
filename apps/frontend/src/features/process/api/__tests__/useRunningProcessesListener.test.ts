@@ -1,5 +1,7 @@
-import { createRoot } from 'solid-js';
+import { createRoot, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type * as Ipc from '@/platform/ipc';
 
 import type { ProcessEvent } from '../../model/processEvent';
 
@@ -9,18 +11,19 @@ const ipc = vi.hoisted(() => ({
   list: vi.fn(),
 }));
 
-vi.mock('@/platform/ipc', () => ({
+vi.mock('@/platform/ipc', async (importOriginal) => ({
+  ...(await importOriginal<typeof Ipc>()),
   processCommands: { list: ipc.list },
-  processEvents: { processEventDto: {} },
-  useReadyEventListener: (
-    _: unknown,
-    cb: (e: { payload: ProcessEvent }) => void,
-  ) => {
-    ipc.deliver = cb;
+  processEvents: {
+    processEventDto: {
+      listen: (cb: (e: { payload: ProcessEvent }) => void) => {
+        ipc.deliver = cb;
 
-    return new Promise<boolean>((resolve) => {
-      ipc.registered = () => resolve(true);
-    });
+        return new Promise((resolve) => {
+          ipc.registered = () => resolve(() => {});
+        });
+      },
+    },
   },
 }));
 vi.mock('@/shared/log', () => ({ logDebug: vi.fn(), logError: vi.fn() }));
@@ -38,13 +41,16 @@ const snapshotEntry = (
   adopted,
 });
 
+// The backend numbers its events; one that does not follow the last is dropped.
+let seq = 0;
+
 const processEvent = (
   kind: ProcessEvent['event'],
   instanceId: string,
   processId: string,
 ): { payload: ProcessEvent } => ({
   payload: {
-    seq: 1,
+    seq: ++seq,
     event: kind,
     instanceId,
     processId,
@@ -66,6 +72,8 @@ describe('useRunningProcessesListener', () => {
     createRoot(() => {
       useRunningProcessesListener((u) => updates.push(u));
     });
+    // The listener starts on flush.
+    flush();
 
     return updates;
   };

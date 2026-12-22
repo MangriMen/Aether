@@ -93,6 +93,21 @@ describe('useEventListener', () => {
     expect(heard).toEqual([1, 2, 5, 6]);
   });
 
+  it('drops an event that comes after cleanup', () => {
+    const { event, send } = createEvent();
+    const heard: number[] = [];
+    const dispose = createRoot((dispose) => {
+      useEventListener(event, (e) => heard.push(e.payload.seq));
+      return dispose;
+    });
+    flush();
+
+    dispose();
+    send(1);
+
+    expect(heard).toEqual([]);
+  });
+
   it('keeps the count of each listener to itself', () => {
     const first = createEvent();
     const heardFirst: number[] = [];

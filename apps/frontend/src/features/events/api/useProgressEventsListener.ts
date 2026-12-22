@@ -1,6 +1,10 @@
-import { onCleanup, onSettled, reconcile } from 'solid-js';
+import { onCleanup, reconcile } from 'solid-js';
 
-import { useEventListener, eventsCommands, eventsEvents } from '@/platform/ipc';
+import {
+  eventsCommands,
+  eventsEvents,
+  useSnapshotListener,
+} from '@/platform/ipc';
 import { logDebug, logError } from '@/shared/log';
 
 import type { ProgressEvent } from '../model/progressEvent';
@@ -13,10 +17,6 @@ export const useProgressEventsListener = () => {
   // A failed bar is shown by the panel; the toast of the failure is the initiator's
   // (`showError`), so none comes from here.
   const [, setProgressStore] = useProgressStore();
-
-  // Bars updated by live events while the initial snapshot is loading;
-  // the snapshot must not overwrite them. Not needed once it is applied.
-  let liveBarIds: Set<string> | undefined = new Set<string>();
 
   // Bars that have ended, kept after the user clears them. The webview can hand over events it
   // already delivered again, long after the bar ended; a running one must not bring it back.
@@ -84,47 +84,34 @@ export const useProgressEventsListener = () => {
     flushTimer ??= setTimeout(flush, FLUSH_DELAY_MS);
   };
 
-  const fetchEvents = async () => {
-    try {
-      const bars = await eventsCommands.listProgressBars();
+  useSnapshotListener(eventsEvents.progressEventDto, {
+    onEvent: (e) => {
+      logDebug('[EVENT][DEBUG]', e);
+      enqueueEvent(e.payload);
 
-      for (const bar of bars) {
-        if (liveBarIds?.has(bar.id)) {
-          continue;
-        }
-
-        addEvent({
-          event: bar.progressType,
-          progressBarId: bar.id,
-          message: bar.message,
-          fraction:
-            bar.current === null || bar.total === null
-              ? 0
-              : bar.current / bar.total,
-          stage: bar.stage,
-          status: bar.status,
-          parentId: bar.parentId,
-          mirrorOf: bar.mirrorOf,
-          bytesDone: bar.bytesDone,
-          bytesTotal: bar.bytesTotal,
-          speed: bar.speed,
-          cancel: bar.cancel,
-        });
-      }
-    } catch (error) {
-      logError('Failed to list progress bars:', error);
-    } finally {
-      liveBarIds = undefined;
-    }
-  };
-
-  onSettled(() => {
-    void fetchEvents();
-  });
-
-  useEventListener(eventsEvents.progressEventDto, (e) => {
-    logDebug('[EVENT][DEBUG]', e);
-    liveBarIds?.add(e.payload.progressBarId);
-    enqueueEvent(e.payload);
+      // Told of as it arrives, not once flushed: the snapshot must not overtake a queued end.
+      return e.payload.progressBarId;
+    },
+    load: () => eventsCommands.listProgressBars(),
+    keyOf: (bar) => bar.id,
+    apply: (bar) =>
+      addEvent({
+        event: bar.progressType,
+        progressBarId: bar.id,
+        message: bar.message,
+        fraction:
+          bar.current === null || bar.total === null
+            ? 0
+            : bar.current / bar.total,
+        stage: bar.stage,
+        status: bar.status,
+        parentId: bar.parentId,
+        mirrorOf: bar.mirrorOf,
+        bytesDone: bar.bytesDone,
+        bytesTotal: bar.bytesTotal,
+        speed: bar.speed,
+        cancel: bar.cancel,
+      }),
+    errorMessage: 'Failed to list progress bars:',
   });
 };

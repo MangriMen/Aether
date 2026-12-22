@@ -4,7 +4,7 @@ import { onCleanup, onSettled } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
-type ListenableEvent<T> = {
+export type ListenableEvent<T> = {
   listen: (callback: EventCallback<T>) => Promise<UnlistenFn>;
 };
 
@@ -31,6 +31,11 @@ export const useReadyEventListener = <T extends { seq: number }>(
   let lastSeq = 0;
 
   const onEvent: EventCallback<T> = (e) => {
+    // Events still come until the backend has taken the listener off.
+    if (disposed) {
+      return;
+    }
+
     if (e.payload.seq <= lastSeq) {
       logError('[EVENT] dropped an event heard already', e.payload);
       return;
