@@ -69,11 +69,11 @@ export const JavaVersionStatusButton: Component<
 
   const isPathEmpty = createMemo(() => !props.path);
 
-  createEffect(isPathEmpty, (isEmpty) => {
-    if (isEmpty) {
-      resetStatus();
-    }
-  });
+  // The status is of the path it was tested on.
+  createEffect(
+    createMemo(() => props.path),
+    () => resetStatus(),
+  );
 
   const variant = createMemo(() => VARIANT_MAP[ui.uiStatus()] || 'secondary');
 

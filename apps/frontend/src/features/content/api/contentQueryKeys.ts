@@ -40,6 +40,11 @@ export const CONTENT_QUERY_KEYS = {
     ids,
     params.contentItem.id,
   ],
+  COMPATIBILITY_EMPTY: () => [
+    ...CONTENT_QUERY_KEYS.SELF,
+    'compatibility',
+    'empty',
+  ],
   GET: (params: ContentGetParams) => [
     ...CONTENT_QUERY_KEYS.BY_PROVIDER(params.providerId),
     'get',

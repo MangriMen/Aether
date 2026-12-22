@@ -12,7 +12,8 @@ export type ContentContextValue<
   T extends InstalledContentIndexStore = InstalledContentIndexStore,
 > = {
   installedContentIndex: Store<T>;
-  installingContentIds: Record<string, boolean>;
+  /** By content id, then by the id of the instance it is installed into. */
+  installingContent: Record<string, Record<string, boolean>>;
   providerId?: ProviderId;
   instanceId?: string;
   filters?: ContentFilters;
@@ -29,8 +30,10 @@ export type ContentContextActions = {
     contentId: Accessor<string | undefined>,
     instanceId: Accessor<string | undefined>,
   ) => Accessor<boolean>;
+  /** Without an instance: whether the content is being installed into any. */
   createIsInstalling: (
     contentId: Accessor<string | undefined>,
+    instanceId: Accessor<string | undefined>,
   ) => Accessor<boolean>;
   createInstalledVersion: (
     contentId: Accessor<string | undefined>,

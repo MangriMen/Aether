@@ -32,6 +32,9 @@ import { useInstances } from '@/features/instance';
 import { getInstallLoader } from '../model/getInstallLoader';
 import { indexInstalledContent } from '../model/indexInstalledContent';
 
+/** Stands for the instance a modpack install creates: it has no id yet. */
+const NEW_INSTANCE = '';
+
 export type ContentContextProviderProps = {
   children: JSX.Element;
   instanceId: string | undefined;
@@ -81,7 +84,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     get installedContentIndex() {
       return installedContentIndex();
     },
-    installingContentIds: {},
+    installingContent: {},
     get instanceId() {
       return props.instanceId;
     },
@@ -96,9 +99,14 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     },
   });
 
-  const setInstalling = (contentId: string, installing: boolean) => {
+  const setInstalling = (
+    contentId: string,
+    instanceId: Instance['id'],
+    installing: boolean,
+  ) => {
     setStore((store) => {
-      store.installingContentIds[contentId] = installing;
+      store.installingContent[contentId] ??= {};
+      store.installingContent[contentId][instanceId] = installing;
     });
   };
 
@@ -152,14 +160,14 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     };
 
     // `mutate` holds writes queued before it: without onFlush the flag shows only once the install ends.
-    onFlush(() => setInstalling(contentId, true));
+    onFlush(() => setInstalling(contentId, finalInstanceId, true));
 
     try {
       await installContent(payload);
     } catch {
       /* empty */
     } finally {
-      setInstalling(contentId, false);
+      setInstalling(contentId, finalInstanceId, false);
     }
   };
 
@@ -188,14 +196,14 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
       },
     };
 
-    onFlush(() => setInstalling(contentId, true));
+    onFlush(() => setInstalling(contentId, NEW_INSTANCE, true));
 
     try {
       await installContent(payload);
     } catch {
       // empty
     } finally {
-      setInstalling(contentId, false);
+      setInstalling(contentId, NEW_INSTANCE, false);
     }
   };
 
@@ -219,7 +227,7 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
 
   const actions: ContentContextActions = {
     installContent: handleInstallContent,
-    createIsInstalling: (contentId) => {
+    createIsInstalling: (contentId, instanceId) => {
       // We return a standard accessor.
       // The linter complains because it's defined inside an object.
 
@@ -232,7 +240,21 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
 
         // Accessing the store key here IS reactive when this returned function
         // is eventually called inside a component's JSX or createMemo.
-        return store.installingContentIds[contentId_] ?? false;
+        const installingInto = store.installingContent[contentId_];
+
+        if (!installingInto) {
+          return false;
+        }
+
+        const instanceId_ = instanceId();
+
+        if (!instanceId_) {
+          return Object.values(installingInto).some(Boolean);
+        }
+
+        return Boolean(
+          installingInto[instanceId_] || installingInto[NEW_INSTANCE],
+        );
       };
     },
     createIsInstalled: (contentId, instanceId) => {

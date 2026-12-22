@@ -232,21 +232,19 @@ export const useImportContents = () => {
 
 const CHECK_COMPATIBILITY_QUERY = (
   ids: Instance['id'][],
-  params: PartialBy<ContentCompatibilityCheckParams, 'providerId'>,
+  {
+    providerId,
+    contentItem,
+  }: PartialBy<ContentCompatibilityCheckParams, 'providerId'>,
 ) => {
-  const isEnabled = Boolean(params.providerId) && ids.length > 0;
+  const params_ = providerId && { providerId, contentItem };
 
   return {
-    queryKey: CONTENT_QUERY_KEYS.COMPATIBILITY(
-      ids,
-      params as ContentCompatibilityCheckParams,
-    ),
-    queryFn: () =>
-      instanceCommands.checkCompatibility(
-        ids,
-        params as ContentCompatibilityCheckParams,
-      ),
-    enabled: isEnabled,
+    queryKey: params_
+      ? CONTENT_QUERY_KEYS.COMPATIBILITY(ids, params_)
+      : CONTENT_QUERY_KEYS.COMPATIBILITY_EMPTY(),
+    queryFn: () => instanceCommands.checkCompatibility(ids, params_!),
+    enabled: Boolean(params_) && ids.length > 0,
   };
 };
 
@@ -254,10 +252,17 @@ const CHECK_COMPATIBILITY_QUERY = (
 export const usePrefetchCompatibility = () => {
   const queryClient = useQueryClient();
 
-  return (
+  return async (
     ids: Instance['id'][],
     params: PartialBy<ContentCompatibilityCheckParams, 'providerId'>,
-  ) => queryClient.prefetchQuery(CHECK_COMPATIBILITY_QUERY(ids, params));
+  ) => {
+    const query = CHECK_COMPATIBILITY_QUERY(ids, params);
+
+    // `prefetchQuery` does not look at `enabled`.
+    if (query.enabled) {
+      await queryClient.prefetchQuery(query);
+    }
+  };
 };
 
 export const useCheckCompatibility = (
