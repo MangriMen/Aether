@@ -158,11 +158,11 @@ export const useInstance = (id: Accessor<string | undefined>) => {
     isNotFound,
     refetch: () => {
       if (instances.error() !== null) {
-        void instances.query.refetch();
+        instances.refetch();
       }
 
       if (instanceQuery.error() !== null) {
-        void instanceQuery.query.refetch();
+        instanceQuery.refetch();
       }
     },
   };

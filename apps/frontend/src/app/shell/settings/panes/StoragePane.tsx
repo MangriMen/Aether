@@ -24,7 +24,6 @@ export const StoragePane: Component<StoragePaneProps> = (props) => {
         fallback={<Skeleton class='h-24 w-full rounded-lg' />}
         errorVariant='inline'
         errorMessage={t('settings.storage.diskLoadFailed')}
-        retryLabel={t('common.retry')}
       >
         {(data) => <DiskUsage usage={data()} />}
       </QueryBoundary>

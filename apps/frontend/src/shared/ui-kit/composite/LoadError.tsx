@@ -11,7 +11,6 @@ import { useUiKitLabels } from '../primitives/UiKitLabels';
 export type LoadErrorProps = Omit<ComponentProps<'div'>, 'children'> & {
   /** Without it, the generic "failed to load" of the ui-kit labels. */
   message?: string;
-  retryLabel?: string;
   /** Adds the retry button. */
   onRetry?: () => void;
   /** A retry is under way: the button is busy and takes no clicks. */
@@ -25,7 +24,6 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
   const others = omit(
     props,
     'message',
-    'retryLabel',
     'onRetry',
     'retrying',
     'variant',
@@ -44,7 +42,7 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
         loading={props.retrying}
         onClick={() => props.onRetry?.()}
       >
-        {props.retryLabel ?? labels.retry}
+        {labels.retry}
       </Button>
     </Show>
   );

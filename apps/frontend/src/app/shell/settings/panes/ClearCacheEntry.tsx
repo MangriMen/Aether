@@ -45,7 +45,6 @@ export const ClearCacheEntry: Component<ClearCacheEntryProps> = (props) => {
             errorVariant='inline'
             errorClass='mt-2'
             errorMessage={t('settings.storage.loadFailed')}
-            retryLabel={t('common.retry')}
           >
             {(data) => (
               <span class='font-medium block'>

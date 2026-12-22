@@ -14,7 +14,7 @@ export const createLogSources = (instanceId: () => string) => {
   const [{ t }] = useTranslation();
 
   const {
-    query: sourcesQuery,
+    refetch: refetchSources,
     data: sources,
     isFetching: isFetchingSources,
     isFailed: isSourcesFailed,
@@ -28,13 +28,7 @@ export const createLogSources = (instanceId: () => string) => {
     isRunning() && (running.instances[instanceId()]?.adopted ?? false);
 
   // A run starting or ending adds or finishes a console log.
-  createEffect(
-    isRunning,
-    () => {
-      void sourcesQuery.refetch();
-    },
-    { defer: true },
-  );
+  createEffect(isRunning, () => refetchSources(), { defer: true });
 
   const [chosen, setChosen] = createSignal<string>();
 
@@ -114,7 +108,7 @@ export const createLogSources = (instanceId: () => string) => {
 
   return {
     sources,
-    sourcesQuery,
+    refetchSources,
     isFetchingSources,
     isSourcesFailed,
     isAdopted,

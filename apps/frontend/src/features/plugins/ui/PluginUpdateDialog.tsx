@@ -182,7 +182,7 @@ const PluginUpdateBody: Component<{
     } catch {
       // The mutation shows the error. The release may have changed since the preview: what it
       // asks for now is shown again before another try.
-      void preview.query.refetch();
+      preview.refetch();
     }
   };
 

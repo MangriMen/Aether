@@ -36,16 +36,14 @@ describe('LoadError', () => {
   });
 
   it('renders no retry button without a handler', () => {
-    mount(() => <LoadError message='Failed' retryLabel='Retry' />);
+    mount(() => <LoadError message='Failed' />);
 
     expect(document.querySelector('button')).toBeNull();
   });
 
   it('calls the handler when retry is clicked', () => {
     const onRetry = vi.fn();
-    mount(() => (
-      <LoadError message='Failed' retryLabel='Retry' onRetry={onRetry} />
-    ));
+    mount(() => <LoadError message='Failed' onRetry={onRetry} />);
 
     document.querySelector('button')!.click();
 
@@ -54,14 +52,7 @@ describe('LoadError', () => {
 
   it('takes no clicks while retrying', () => {
     const onRetry = vi.fn();
-    mount(() => (
-      <LoadError
-        message='Failed'
-        retryLabel='Retry'
-        onRetry={onRetry}
-        retrying
-      />
-    ));
+    mount(() => <LoadError message='Failed' onRetry={onRetry} retrying />);
 
     document.querySelector('button')!.click();
 

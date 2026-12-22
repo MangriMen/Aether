@@ -32,7 +32,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
   const instanceId = () => props.instance.id;
   const {
     sources,
-    sourcesQuery,
+    refetchSources,
     isFetchingSources,
     isSourcesFailed,
     isAdopted,
@@ -62,7 +62,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
       !isFetchingSources() &&
       !sources()?.some((source) => source.id === event.sourceId)
     ) {
-      void sourcesQuery.refetch();
+      refetchSources();
     }
 
     view.pushLive(event);
@@ -101,7 +101,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
 
   const handleRetry = () => {
     if (isSourcesFailed()) {
-      void sourcesQuery.refetch();
+      refetchSources();
     } else {
       void view.reloadTail();
     }
