@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // ui-kit is a library: its index is its public API, used or not
   "entry": ["src/shared/ui-kit/index.ts"],
-  "project": ["src/**/*.{ts,tsx,css}"],
+  "project": ["src/**/*.{ts,tsx,css,mdx}"],
   "ignore": ["src/platform/bindings/**"],
   // files of Dto aliases that nothing uses yet; the aliases are kept on purpose and marked
   // `@public` (ARCHITECTURE.md, Checks)

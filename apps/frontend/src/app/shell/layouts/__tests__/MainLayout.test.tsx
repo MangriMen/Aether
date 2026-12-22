@@ -1,6 +1,6 @@
 import { createRouter, memoryHistory, useNavigate } from '@solidjs/router';
 import { render } from '@solidjs/web';
-import { createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, untrack } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
@@ -87,7 +87,8 @@ describe('MainLayout', () => {
     const [broken, setBroken] = createSignal(true);
 
     const Page = () => {
-      if (broken()) {
+      // Read once on purpose: the reset is what renders the page again.
+      if (untrack(broken)) {
         throw new Error('boom');
       }
 
