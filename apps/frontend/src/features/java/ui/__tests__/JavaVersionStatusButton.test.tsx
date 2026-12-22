@@ -68,5 +68,7 @@ describe('JavaVersionStatusButton', () => {
     flush();
 
     expect(container.textContent).toBe('Test');
+    // No cooldown for an answer nobody sees: the new path can be tested at once.
+    expect(container.querySelector('button')!.disabled).toBe(false);
   });
 });

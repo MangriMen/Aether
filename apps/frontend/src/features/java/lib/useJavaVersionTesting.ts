@@ -58,6 +58,9 @@ export const useJavaVersionTesting = () => {
         finish('error');
       }
     }
+
+    // `false` tells the caller that the answer was dropped.
+    return thisTest === currentTest;
   };
 
   return {

@@ -10,7 +10,8 @@ import type { JavaTestStatus } from '../model/javaVersion';
 
 interface JavaVersionStatusUiProps {
   testingStatus: Accessor<JavaTestStatus>;
-  onTest: () => Promise<void>;
+  /** Resolves to `false` when the test's answer was dropped. */
+  onTest: () => Promise<boolean | void>;
 }
 
 const LOADER_DELAY = 250;
@@ -48,7 +49,9 @@ export const useJavaVersionStatusUi = (props: JavaVersionStatusUiProps) => {
     // from the last test would go on until this one ends.
     onFlush(() => setIsSuccessSpinning(false));
 
-    await props.onTest();
+    if ((await props.onTest()) === false) {
+      return;
+    }
 
     setIsCoolingDown(true);
     collDownTimer = setTimeout(
