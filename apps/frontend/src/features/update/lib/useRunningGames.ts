@@ -15,7 +15,7 @@ export const useRunningGames = () => {
   const instances = useInstances();
 
   const names = createMemo(() =>
-    getRunningGameNames(running.instances, instances.data),
+    getRunningGameNames(running.instances, instances.data()),
   );
 
   // Not the names alone: a game that has started is another case than one that is launching, and

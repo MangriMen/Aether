@@ -10,7 +10,7 @@ import {
 } from '@/features/errors';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useQuery } from '@/shared/query';
+import { useAnsweredQuery } from '@/shared/query';
 
 import { instanceDtoToInstance } from '../model/instanceMappers';
 import { invalidateInstanceData } from './instanceCache';
@@ -53,21 +53,26 @@ export const useImportInstance = () => {
 };
 
 export const useInstances = () => {
-  return useQuery(() => ({
-    queryKey: INSTANCE_QUERY_KEYS.LIST(),
-    queryFn: instanceCommands.list,
-    reconcile: INSTANCE_RECONCILE,
-    select: (data) => data.map(instanceDtoToInstance),
-  }));
+  return useAnsweredQuery(
+    () => ({
+      queryKey: INSTANCE_QUERY_KEYS.LIST(),
+      queryFn: instanceCommands.list,
+      select: (data) => data.map(instanceDtoToInstance),
+    }),
+    { reconcile: INSTANCE_RECONCILE },
+  );
 };
 
 export const useBrokenInstances = () => {
-  return useQuery(() => ({
-    queryKey: INSTANCE_QUERY_KEYS.BROKEN(),
-    queryFn: instanceCommands.listBroken,
-    // A repair or a delete made outside the launcher sends no event.
-    refetchOnWindowFocus: true,
-  }));
+  return useAnsweredQuery(
+    () => ({
+      queryKey: INSTANCE_QUERY_KEYS.BROKEN(),
+      queryFn: instanceCommands.listBroken,
+      // A repair or a delete made outside the launcher sends no event.
+      refetchOnWindowFocus: true,
+    }),
+    { reconcile: INSTANCE_RECONCILE },
+  );
 };
 
 export const useRemoveBrokenInstance = () => {
@@ -95,36 +100,46 @@ export const useRemoveBrokenInstance = () => {
 export const useInstance = (id: Accessor<string | undefined>) => {
   const instances = useInstances();
 
-  const instanceFromCache = createMemo(() =>
-    instances.data?.find((instance) => instance.id === id()),
+  const instanceFromList = createMemo(() =>
+    instances.data()?.find((instance) => instance.id === id()),
   );
 
+  // Not before the list has answered or failed: it most likely has the instance.
   const shouldFetch = createMemo(
-    () => !instanceFromCache() && !instances.isLoading && !!id(),
+    () =>
+      !!id() &&
+      !instanceFromList() &&
+      (instances.data() !== undefined || instances.error() !== null),
   );
 
-  // Try to fetch instance if not found in cache
-  const instanceQuery = useQuery(() => {
-    const instanceId = id() ?? '';
+  // Try to fetch instance if not found in the list
+  const instanceQuery = useAnsweredQuery(
+    () => {
+      const instanceId = id() ?? '';
 
-    return {
-      queryKey: INSTANCE_QUERY_KEYS.GET(instanceId),
-      queryFn: () => instanceCommands.get(instanceId),
-      enabled: shouldFetch(),
-      reconcile: INSTANCE_RECONCILE,
-      select: (data) => instanceDtoToInstance(data),
-    };
-  });
+      return {
+        queryKey: INSTANCE_QUERY_KEYS.GET(instanceId),
+        queryFn: () => instanceCommands.get(instanceId),
+        enabled: shouldFetch(),
+        select: (data) => instanceDtoToInstance(data),
+      };
+    },
+    { reconcile: INSTANCE_RECONCILE },
+  );
 
-  // Combine query data and save reactivity
-  const data = createMemo(() => instanceFromCache() ?? instanceQuery.data);
+  const data = createMemo(() => instanceFromList() ?? instanceQuery.data());
   const isLoading = createMemo(
-    () => instances.isLoading || instanceQuery.isLoading,
+    () => instances.isLoading() || instanceQuery.isLoading(),
   );
-  const isError = createMemo(() => instances.isError || instanceQuery.isError);
+  const isFetching = createMemo(
+    () => instances.isFetching() || instanceQuery.isFetching(),
+  );
+  const isError = createMemo(
+    () => instances.error() !== null || instanceQuery.error() !== null,
+  );
 
   const isNotFound = createMemo(() => {
-    const err = instanceQuery.error;
+    const err = instanceQuery.error();
 
     return (
       isLauncherError(err) &&
@@ -134,28 +149,18 @@ export const useInstance = (id: Accessor<string | undefined>) => {
   });
 
   return {
-    get data() {
-      return data();
-    },
-    get isLoading() {
-      return isLoading();
-    },
-    get isError() {
-      return isError();
-    },
-    get isNotFound() {
-      return isNotFound();
-    },
-    get isFetching() {
-      return instances.isFetching || instanceQuery.isFetching;
-    },
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    isNotFound,
     refetch: () => {
-      if (instances.isError) {
-        void instances.refetch();
+      if (instances.error() !== null) {
+        void instances.query.refetch();
       }
 
-      if (instanceQuery.isError) {
-        void instanceQuery.refetch();
+      if (instanceQuery.error() !== null) {
+        void instanceQuery.query.refetch();
       }
     },
   };
@@ -202,7 +207,7 @@ export const useRemoveInstance = () => {
 };
 
 export const useInstanceDir = (id: Accessor<string | undefined>) => {
-  return useQuery(() => {
+  return useAnsweredQuery(() => {
     const instanceId = id() ?? '';
 
     return {

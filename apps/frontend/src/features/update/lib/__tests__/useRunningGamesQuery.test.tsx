@@ -22,7 +22,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 });
 vi.mock('@/features/instance', async (importActual) => ({
   ...(await importActual<Record<string, unknown>>()),
-  useInstances: () => ({ data: instances }),
+  useInstances: () => ({ data: () => instances }),
 }));
 
 import { RunningInstancesContext } from '@/features/instance';

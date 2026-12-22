@@ -27,7 +27,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
   const isInstancePage = createMemo(() => Boolean(params().instanceId));
 
   const contentPageState = createMemo(() => {
-    const instanceData = instance.data;
+    const instanceData = instance.data();
     const paramsData = params();
 
     const { filters, filtersLock } = mergeContentFilters(
@@ -62,7 +62,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
       >
         <Show when={isInstancePage()}>
           <>
-            <ContentPageInstanceInfo instance={instance.data} />
+            <ContentPageInstanceInfo instance={instance.data()} />
             <Separator />
           </>
         </Show>

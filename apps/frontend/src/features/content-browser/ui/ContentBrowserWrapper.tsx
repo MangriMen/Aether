@@ -27,7 +27,7 @@ export const ContentBrowserWrapper: Component<
 
   const availableContentTypes = createMemo(() =>
     getAvailableContentTypes(
-      instance.data?.loader,
+      instance.data()?.loader,
       Boolean(context.instanceId),
     ),
   );

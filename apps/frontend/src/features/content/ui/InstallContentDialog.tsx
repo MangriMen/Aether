@@ -46,10 +46,10 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
 
   const [{ t }] = useTranslation();
   const instances = useInstances();
-  const showSkeleton = createDelayedFlag(() => instances.isLoading);
+  const showSkeleton = createDelayedFlag(instances.isLoading);
 
   const instanceIds = createMemo(
-    () => instances.data?.map((instance) => instance.id) ?? [],
+    () => instances.data()?.map((instance) => instance.id) ?? [],
   );
 
   const contentCheckParams = (): PartialBy<
@@ -68,9 +68,11 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
   const [searchQuery, setSearchQuery] = createSignal('');
 
   const filteredInstances = createMemo(() =>
-    instances.data?.filter((instance) =>
-      instance.name.toLowerCase().includes(searchQuery().toLowerCase()),
-    ),
+    instances
+      .data()
+      ?.filter((instance) =>
+        instance.name.toLowerCase().includes(searchQuery().toLowerCase()),
+      ),
   );
 
   return (
@@ -101,17 +103,17 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
           />
           <div class='gap-2 flex flex-col'>
             <Switch>
-              <Match when={instances.isLoading}>
+              <Match when={instances.isLoading()}>
                 <Show when={showSkeleton()}>
                   <SkeletonList itemsCount={3} height={60} radius={6} />
                 </Show>
               </Match>
-              <Match when={instances.isError && !instances.data}>
+              <Match when={instances.error() !== null && !instances.data()}>
                 <LoadError
                   variant='inline'
                   message={t('common.loadFailed')}
                   retryLabel={t('common.retry')}
-                  onRetry={() => void instances.refetch()}
+                  onRetry={() => void instances.query.refetch()}
                 />
               </Match>
               <Match when={(filteredInstances()?.length ?? 0) > 0}>
