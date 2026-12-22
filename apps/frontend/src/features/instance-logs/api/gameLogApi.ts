@@ -10,17 +10,14 @@ import { useAnsweredQuery } from '@/shared/query';
 import type { GameLogEvent, LogSource } from '../model/gameLog';
 
 import { PAGE_BYTES } from '../model/constants';
-
-const GAME_LOG_QUERY_KEYS = {
-  SOURCES: (instanceId: string) => ['instance', 'logs', instanceId, 'sources'],
-};
+import { gameLogKeys } from './gameLogQueryKeys';
 
 export const useGameLogSources = (instanceId: Accessor<string>) =>
   useAnsweredQuery(() => {
     const id = instanceId();
 
     return {
-      queryKey: GAME_LOG_QUERY_KEYS.SOURCES(id),
+      queryKey: gameLogKeys.sources(id),
       queryFn: (): Promise<LogSource[]> => gameLogCommands.listLogs(id),
       // Logs come and go with game runs, not with anything the UI could subscribe to.
       staleTime: 0,
