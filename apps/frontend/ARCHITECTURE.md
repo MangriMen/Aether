@@ -17,6 +17,7 @@ src/
               format/  dayjs, bytes, time
               dialogs/ the global dialog store and its renderer
               utils/   stateless helpers: cn, debounce, noop, isNil, PartialBy, ...
+              clipboard/ copying text and the "copied" feedback
               markdown/ search-params/ settings-layout/ query/
 ```
 

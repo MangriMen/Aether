@@ -4,6 +4,7 @@ import IconMdiContentCopy from '~icons/mdi/content-copy';
 import IconMdiTranslate from '~icons/mdi/translate';
 import { type Component, omit } from 'solid-js';
 
+import { copyText } from '@/shared/clipboard';
 import { useTranslation } from '@/shared/i18n';
 import { MarkdownRenderer } from '@/shared/markdown';
 import { CombinedTooltip, IconButton, showToast } from '@/shared/ui-kit';
@@ -21,13 +22,12 @@ export const WhatsNew: Component<WhatsNewProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const handleCopyText = async () => {
-    try {
-      await navigator.clipboard.writeText(props.changelogBody);
+    if (await copyText(props.changelogBody)) {
       showToast({
         title: t('update.changelogCopiedToClipboard'),
         variant: 'success',
       });
-    } catch {
+    } else {
       showToast({
         title: t('update.failedToCopyChangelogToClipboard'),
         variant: 'destructive',

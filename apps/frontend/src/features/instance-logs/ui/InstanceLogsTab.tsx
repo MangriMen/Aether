@@ -3,6 +3,7 @@ import { createMemo, Show, type Component } from 'solid-js';
 import type { Instance } from '@/features/instance';
 
 import { useRevealInExplorer } from '@/features/instance';
+import { copyText } from '@/shared/clipboard';
 import { useTranslation } from '@/shared/i18n';
 import { LoadError, showToast } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -84,14 +85,13 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
   };
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        visibleLines()
-          .map((line) => line.text)
-          .join('\n'),
-      );
+    const text = visibleLines()
+      .map((line) => line.text)
+      .join('\n');
+
+    if (await copyText(text)) {
       showToast({ title: t('logs.copied'), variant: 'success' });
-    } catch {
+    } else {
       showToast({ title: t('logs.copyFailed'), variant: 'destructive' });
     }
   };
