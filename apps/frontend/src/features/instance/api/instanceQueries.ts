@@ -13,8 +13,8 @@ import { useTranslation } from '@/shared/i18n';
 import { useAnsweredQuery } from '@/shared/query';
 
 import { instanceDtoToInstance } from '../model/instanceMappers';
-import { invalidateInstanceData } from './instanceCache';
-import { INSTANCE_QUERY_KEYS } from './instanceQueryKeys';
+import { instanceCache, instanceQueries } from './instanceCache';
+import { instanceKeys } from './instanceQueryKeys';
 
 const INSTANCE_RECONCILE = 'id';
 
@@ -55,7 +55,7 @@ export const useImportInstance = () => {
 export const useInstances = () => {
   return useAnsweredQuery(
     () => ({
-      queryKey: INSTANCE_QUERY_KEYS.LIST(),
+      queryKey: instanceKeys.list(),
       queryFn: instanceCommands.list,
       select: (data) => data.map(instanceDtoToInstance),
     }),
@@ -66,7 +66,7 @@ export const useInstances = () => {
 export const useBrokenInstances = () => {
   return useAnsweredQuery(
     () => ({
-      queryKey: INSTANCE_QUERY_KEYS.BROKEN(),
+      queryKey: instanceKeys.broken(),
       queryFn: instanceCommands.listBroken,
       // A repair or a delete made outside the launcher sends no event.
       refetchOnWindowFocus: true,
@@ -83,9 +83,7 @@ export const useRemoveBrokenInstance = () => {
     mutationFn: (id: string) => instanceCommands.removeBroken(id),
     // A record with no folder to name sends no event, so the lists are refreshed here.
     onSettled: () => {
-      void queryClient.invalidateQueries({
-        queryKey: INSTANCE_QUERY_KEYS.LIST(),
-      });
+      instanceCache.invalidate.list(queryClient);
     },
     onError: (err, id) => {
       showError({
@@ -122,7 +120,7 @@ export const useInstance = (id: Accessor<string | undefined>) => {
       const staticId = instanceId() ?? '';
 
       return {
-        queryKey: INSTANCE_QUERY_KEYS.GET(staticId),
+        queryKey: instanceKeys.get(staticId),
         queryFn: () => instanceCommands.get(staticId),
         enabled: shouldFetch(),
         select: (data) => instanceDtoToInstance(data),
@@ -177,7 +175,7 @@ export const useEditInstance = () => {
       instanceCommands.edit(id, edit),
     // Read again after a failed edit too, so the forms show what is actually stored.
     onSettled: (_, __, { id }) => {
-      invalidateInstanceData(queryClient, id);
+      instanceCache.invalidate.data(queryClient, id);
     },
     onError: (err, values) => {
       showError({
@@ -196,7 +194,7 @@ export const useRemoveInstance = () => {
   return useMutation(() => ({
     mutationFn: (id: string) => instanceCommands.remove(id),
     onSuccess: (_, id) => {
-      invalidateInstanceData(queryClient, id);
+      instanceCache.invalidate.data(queryClient, id);
     },
     onError: (err, id) => {
       showError({
@@ -213,8 +211,7 @@ export const useInstanceDir = (id: Accessor<string | undefined>) => {
     const instanceId = id() ?? '';
 
     return {
-      queryKey: [...INSTANCE_QUERY_KEYS.DIR(instanceId)],
-      queryFn: () => instanceCommands.getDir(instanceId),
+      ...instanceQueries.dir(instanceId),
       enabled: !!instanceId,
     };
   });
@@ -227,7 +224,7 @@ export const useEditInstanceIcon = () => {
   return useMutation(() => ({
     mutationFn: instanceCommands.editIcon,
     onSuccess: (_, { instanceId }) => {
-      invalidateInstanceData(queryClient, instanceId);
+      instanceCache.invalidate.data(queryClient, instanceId);
     },
     onError: (err, values) => {
       showError({

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/solid-query';
 import { createMemo, createSignal, type Accessor } from 'solid-js';
 
-import { getCachedInstanceIds } from '@/features/instance';
+import { instanceCache } from '@/features/instance';
 import { showDialog } from '@/shared/dialogs';
 
 import { usePrefetchCompatibility } from '../api/contentQueries';
@@ -47,7 +47,7 @@ export const useContentItemActions = (
     setIsPrefetching(true);
 
     try {
-      await prefetchCompatibilityQuery(getCachedInstanceIds(queryClient), {
+      await prefetchCompatibilityQuery(instanceCache.getData.ids(queryClient), {
         providerId: context.providerId,
         contentItem: currentItem,
       });

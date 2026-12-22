@@ -1,7 +1,7 @@
 import type { Instance } from '@/features/instance';
 import type { ContentSearchParamsDto } from '@/platform/bindings/instance';
 
-import { INSTANCE_QUERY_KEYS } from '@/features/instance';
+import { instanceKeys } from '@/features/instance';
 
 import type { ContentCompatibilityCheckParams } from '../model/compatibility';
 import type {
@@ -11,61 +11,59 @@ import type {
   ProviderId,
 } from '../model/contentItem';
 
-export const CONTENT_QUERY_KEYS = {
-  SELF: ['content'],
-  INSTALL: () => [...CONTENT_QUERY_KEYS.SELF, 'install'],
-  BY_INSTANCE: (id: string) => INSTANCE_QUERY_KEYS.CONTENT(id),
-  PROVIDERS: () => [...CONTENT_QUERY_KEYS.SELF, 'providers'],
-  BY_PROVIDER: (provider: ProviderId) => [
-    ...CONTENT_QUERY_KEYS.PROVIDERS(),
-    provider.pluginId,
-    provider.capabilityId,
-  ],
-  SEARCH: (params: ContentSearchParamsDto) => [
-    ...CONTENT_QUERY_KEYS.BY_PROVIDER(params.providerId),
-    'search',
-    params?.page,
-    params?.pageSize,
-    params?.query,
-    params?.contentType,
-    params?.gameVersions?.toString(),
-    params?.loader,
-  ],
-  SEARCH_EMPTY: () => [...CONTENT_QUERY_KEYS.SELF, 'search', 'empty'],
-  COMPATIBILITY: (
+export const contentKeys = {
+  all: ['content'] as const,
+  install: () => [...contentKeys.all, 'install'] as const,
+  byInstance: (id: string) => instanceKeys.content(id),
+  providers: () => [...contentKeys.all, 'providers'] as const,
+  byProvider: (provider: ProviderId) =>
+    [
+      ...contentKeys.providers(),
+      provider.pluginId,
+      provider.capabilityId,
+    ] as const,
+  search: (params: ContentSearchParamsDto) =>
+    [
+      ...contentKeys.byProvider(params.providerId),
+      'search',
+      params?.page,
+      params?.pageSize,
+      params?.query,
+      params?.contentType,
+      params?.gameVersions?.toString(),
+      params?.loader,
+    ] as const,
+  compatibility: (
     ids: Instance['id'][],
     params: ContentCompatibilityCheckParams,
-  ) => [
-    ...CONTENT_QUERY_KEYS.BY_PROVIDER(params.providerId),
-    'compatibility',
-    ids,
-    params.contentItem.id,
-  ],
-  COMPATIBILITY_EMPTY: () => [
-    ...CONTENT_QUERY_KEYS.SELF,
-    'compatibility',
-    'empty',
-  ],
-  GET: (params: ContentGetParams) => [
-    ...CONTENT_QUERY_KEYS.BY_PROVIDER(params.providerId),
-    'get',
-    params.contentId,
-  ],
-  GET_EMPTY: () => [...CONTENT_QUERY_KEYS.SELF, 'get', 'empty'],
-  LIST_CONTENT_VERSION: (params: ContentListVersionParams) => [
-    ...CONTENT_QUERY_KEYS.BY_PROVIDER(params.providerId),
-    'list_version',
-    params.contentId,
-  ],
-  GET_VERSION: (params: ContentGetVersionParams) => [
-    ...CONTENT_QUERY_KEYS.BY_PROVIDER(params.providerId),
-    'get_version',
-    params.versionId,
-  ],
-  GET_VERSION_EMPTY: () => [...CONTENT_QUERY_KEYS.SELF, 'get_version', 'empty'],
-  LIST_CONTENT_VERSION_EMPTY: () => [
-    ...CONTENT_QUERY_KEYS.SELF,
-    'list_version',
-    'empty',
-  ],
+  ) =>
+    [
+      ...contentKeys.byProvider(params.providerId),
+      'compatibility',
+      ids,
+      params.contentItem.id,
+    ] as const,
+  get: (params: ContentGetParams) =>
+    [
+      ...contentKeys.byProvider(params.providerId),
+      'get',
+      params.contentId,
+    ] as const,
+  listContentVersion: (params: ContentListVersionParams) =>
+    [
+      ...contentKeys.byProvider(params.providerId),
+      'list_version',
+      params.contentId,
+    ] as const,
+  getVersion: (params: ContentGetVersionParams) =>
+    [
+      ...contentKeys.byProvider(params.providerId),
+      'get_version',
+      params.versionId,
+    ] as const,
+  /**
+   * The key of a query with no parameters yet (`skipToken`). Never fetch it: an error stored on it
+   * would be seen by every disabled query.
+   */
+  idle: () => [...contentKeys.all, 'idle'] as const,
 } as const;

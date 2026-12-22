@@ -3,7 +3,7 @@ import type { QueryClient, Updater } from '@tanstack/solid-query';
 import { type DefaultInstanceSettingsDto } from '@/platform/bindings/settings';
 import { settingsCommands } from '@/platform/ipc';
 
-import { defaultInstanceSettingsKeys } from './defaultInstanceSettingsKeys';
+import { defaultInstanceSettingsKeys } from './defaultInstanceSettingsQueryKeys';
 
 export const defaultInstanceSettingsQueries = {
   get: () => ({
@@ -14,10 +14,6 @@ export const defaultInstanceSettingsQueries = {
 
 export const defaultInstanceSettingsCache = {
   invalidate: {
-    all: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({
-        queryKey: defaultInstanceSettingsKeys.all,
-      }),
     get: (queryClient: QueryClient) =>
       queryClient.invalidateQueries({
         queryKey: defaultInstanceSettingsKeys.get(),

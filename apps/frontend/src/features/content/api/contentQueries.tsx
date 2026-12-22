@@ -1,4 +1,6 @@
 import {
+  queryOptions,
+  skipToken,
   useMutation,
   useMutationState,
   useQueryClient,
@@ -17,7 +19,7 @@ import {
   isLauncherError,
   showError,
 } from '@/features/errors';
-import { invalidateInstanceContent } from '@/features/instance';
+import { instanceCache } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
@@ -36,12 +38,12 @@ import {
   contentVersionDtoToContentVersion,
 } from '../model/contentItemMappers';
 import { ContentType } from '../model/contentType';
-import { CONTENT_QUERY_KEYS } from './contentQueryKeys';
+import { contentKeys } from './contentQueryKeys';
 import { listContentBatched } from './listContentBatched';
 
 export const useContentProviders = () => {
   return useAnsweredQuery(() => ({
-    queryKey: CONTENT_QUERY_KEYS.PROVIDERS(),
+    queryKey: contentKeys.providers(),
     queryFn: instanceCommands.listContentProviders,
   }));
 };
@@ -54,10 +56,10 @@ export const useSearchContent = (
     const params_ = params();
 
     return {
-      queryKey: params_
-        ? CONTENT_QUERY_KEYS.SEARCH(params_)
-        : CONTENT_QUERY_KEYS.SEARCH_EMPTY(),
-      queryFn: () => instanceCommands.searchContent(params_!),
+      queryKey: params_ ? contentKeys.search(params_) : contentKeys.idle(),
+      queryFn: params_
+        ? () => instanceCommands.searchContent(params_)
+        : skipToken,
       enabled: Boolean(params_),
       select: contentSearchResultDtoToContentSearchResult,
     };
@@ -65,7 +67,7 @@ export const useSearchContent = (
 };
 
 const instanceContentsQuery = (id: string | undefined) => ({
-  queryKey: CONTENT_QUERY_KEYS.BY_INSTANCE(id ?? ''),
+  queryKey: contentKeys.byInstance(id ?? ''),
   queryFn: () => instanceCommands.listContent(id ?? ''),
   enabled: !!id,
 });
@@ -96,7 +98,7 @@ export const useDisableContents = () => {
       instanceCommands.disableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      invalidateInstanceContent(queryClient, id);
+      instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
       showError({
@@ -117,7 +119,7 @@ export const useEnableContents = () => {
       instanceCommands.enableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      invalidateInstanceContent(queryClient, id);
+      instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
       showError({
@@ -137,7 +139,7 @@ export const useRemoveContents = () => {
     mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
       instanceCommands.removeContents(id, paths),
     onSuccess: (_, { id }) => {
-      invalidateInstanceContent(queryClient, id);
+      instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
       showError({
@@ -157,7 +159,7 @@ const isProviderNotChosen = (err: unknown) =>
 /** What is being installed now, from whichever page started it. */
 export const usePendingContentInstalls = () =>
   useMutationState(() => ({
-    filters: { mutationKey: CONTENT_QUERY_KEYS.INSTALL(), status: 'pending' },
+    filters: { mutationKey: contentKeys.install(), status: 'pending' },
     select: (mutation) => mutation.state.variables as ContentInstallParamsDto,
   }));
 
@@ -167,12 +169,12 @@ export const useInstallContent = () => {
   const settingsParams = useSettingsSearchParams();
 
   return useMutation(() => ({
-    mutationKey: CONTENT_QUERY_KEYS.INSTALL(),
+    mutationKey: contentKeys.install(),
     mutationFn: (payload: ContentInstallParamsDto) =>
       instanceCommands.installContent(payload),
     onSuccess: (_, payload) => {
       if (payload.type === 'atomic') {
-        invalidateInstanceContent(queryClient, payload.data.instanceId);
+        instanceCache.invalidate.content(queryClient, payload.data.instanceId);
       }
 
       const contentType =
@@ -223,7 +225,7 @@ export const useImportContents = () => {
       type: ContentType;
     }) => instanceCommands.importContents(id, type, paths),
     onSuccess: (_, { id, type }) => {
-      invalidateInstanceContent(queryClient, id);
+      instanceCache.invalidate.content(queryClient, id);
 
       showToast({
         title: t('content.imported', {
@@ -251,13 +253,16 @@ const CHECK_COMPATIBILITY_QUERY = (
 ) => {
   const params_ = providerId && { providerId, contentItem };
 
-  return {
+  // `queryOptions` keeps `skipToken` from widening to `symbol`.
+  return queryOptions({
     queryKey: params_
-      ? CONTENT_QUERY_KEYS.COMPATIBILITY(ids, params_)
-      : CONTENT_QUERY_KEYS.COMPATIBILITY_EMPTY(),
-    queryFn: () => instanceCommands.checkCompatibility(ids, params_!),
+      ? contentKeys.compatibility(ids, params_)
+      : contentKeys.idle(),
+    queryFn: params_
+      ? () => instanceCommands.checkCompatibility(ids, params_)
+      : skipToken,
     enabled: Boolean(params_) && ids.length > 0,
-  };
+  });
 };
 
 /** Warms the cache of the compatibility check; a failure is left to the check itself. */
@@ -292,10 +297,8 @@ export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
     const params_ = params();
 
     return {
-      queryKey: params_
-        ? CONTENT_QUERY_KEYS.GET(params_)
-        : CONTENT_QUERY_KEYS.GET_EMPTY(),
-      queryFn: () => instanceCommands.getContent(params_!),
+      queryKey: params_ ? contentKeys.get(params_) : contentKeys.idle(),
+      queryFn: params_ ? () => instanceCommands.getContent(params_) : skipToken,
       enabled: Boolean(params_),
     };
   });
@@ -308,10 +311,10 @@ export const useContentVersion = (
     const params_ = params();
 
     return {
-      queryKey: params_
-        ? CONTENT_QUERY_KEYS.GET_VERSION(params_)
-        : CONTENT_QUERY_KEYS.GET_VERSION_EMPTY(),
-      queryFn: () => instanceCommands.getContentVersion(params_!),
+      queryKey: params_ ? contentKeys.getVersion(params_) : contentKeys.idle(),
+      queryFn: params_
+        ? () => instanceCommands.getContentVersion(params_)
+        : skipToken,
       enabled: Boolean(params_),
       select: contentVersionDtoToContentVersion,
     };
@@ -326,9 +329,11 @@ export const useContentVersions = (
 
     return {
       queryKey: params_
-        ? CONTENT_QUERY_KEYS.LIST_CONTENT_VERSION(params_)
-        : CONTENT_QUERY_KEYS.LIST_CONTENT_VERSION_EMPTY(),
-      queryFn: () => instanceCommands.listContentVersion(params_!),
+        ? contentKeys.listContentVersion(params_)
+        : contentKeys.idle(),
+      queryFn: params_
+        ? () => instanceCommands.listContentVersion(params_)
+        : skipToken,
       enabled: Boolean(params_),
       select: (data) => data.map(contentVersionDtoToContentVersion),
     };

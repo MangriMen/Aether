@@ -6,8 +6,7 @@ import type { Plugin } from '../model/plugin';
 import type { PluginId } from '../model/pluginManifest';
 import type { PluginSourceType } from '../model/pluginSource';
 
-import { invalidateImporters } from './importerQueries';
-import { pluginKeys } from './pluginKeys';
+import { pluginKeys } from './pluginQueryKeys';
 
 const PLUGIN_STALE_TIME = 60 * 1000;
 
@@ -64,10 +63,7 @@ const patchList = (
   }
 
   if (state.dataUpdatedAt > getStartedAt) {
-    void queryClient.invalidateQueries({
-      queryKey: pluginKeys.list(),
-      exact: true,
-    });
+    void queryClient.invalidateQueries({ queryKey: pluginKeys.list() });
 
     return;
   }
@@ -176,10 +172,6 @@ export const pluginsCache = {
       pluginsCache.getData
         .list(queryClient)
         ?.find((plugin) => pluginIdOf(plugin) === id),
-    settings: (queryClient: QueryClient, id: PluginId) =>
-      queryClient.getQueryData<
-        Awaited<ReturnType<typeof pluginsCommands.getSettings>>
-      >(pluginKeys.settings(id)),
   },
   invalidate: {
     all: async (queryClient: QueryClient) => {
@@ -187,9 +179,16 @@ export const pluginsCache = {
         queryKey: pluginKeys.all,
       });
     },
+    commandApprovals: (queryClient: QueryClient) =>
+      queryClient.invalidateQueries({
+        queryKey: pluginKeys.commandApprovals(),
+      }),
     // Importers are registered by the plugins that are running, so the list changes
     // with a plugin's state.
-    importers: invalidateImporters,
+    importers: (queryClient: QueryClient) =>
+      queryClient.invalidateQueries({
+        queryKey: pluginKeys.importers(),
+      }),
     list: (queryClient: QueryClient) =>
       queryClient.invalidateQueries({
         queryKey: pluginKeys.list(),

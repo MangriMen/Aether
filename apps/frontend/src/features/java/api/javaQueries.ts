@@ -121,6 +121,6 @@ export const useDiscoverJava = () => {
 
 export const useActiveJavaInstallations = () =>
   useAnsweredQuery(() => ({
-    queryKey: javaKeys.getActiveInstallations(),
+    queryKey: javaKeys.activeInstallations(),
     queryFn: javaCommands.getActiveInstallations,
   }));

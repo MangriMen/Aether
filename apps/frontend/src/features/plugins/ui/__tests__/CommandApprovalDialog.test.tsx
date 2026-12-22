@@ -5,7 +5,7 @@ import { waitUntil } from '@/test/waitUntil';
 
 import type { PendingCommandApproval } from '../../model/commandApproval';
 
-import { pluginKeys } from '../../api/pluginKeys';
+import { pluginKeys } from '../../api/pluginQueryKeys';
 
 const commands = vi.hoisted(() => ({
   listPendingCommandApprovals: vi.fn(),
@@ -17,8 +17,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
   pluginsCommands: commands,
 }));
 
-const { invalidateCommandApprovals } =
-  await import('../../api/commandApprovalQueries');
+const { pluginsCache } = await import('../../api/pluginsCache');
 const { CommandApprovalDialog } = await import('../CommandApprovalDialog');
 
 const calls = deferredCalls<PendingCommandApproval[]>(
@@ -145,7 +144,7 @@ describe('CommandApprovalDialog', () => {
     await waitArmed();
     const allow = button('Allow once');
 
-    void invalidateCommandApprovals(client);
+    void pluginsCache.invalidate.commandApprovals(client);
     await calls.answer(1, [first, approval({ requestId: 'r2' })]);
     await waitUntil(() =>
       expect(document.body.textContent).toContain('1 more'),
@@ -162,7 +161,7 @@ describe('CommandApprovalDialog', () => {
     await waitArmed();
     const allow = button('Allow once');
 
-    void invalidateCommandApprovals(client);
+    void pluginsCache.invalidate.commandApprovals(client);
     await calls.answer(1, [{ ...first }]);
     await waitUntil(() =>
       expect(
@@ -179,7 +178,7 @@ describe('CommandApprovalDialog', () => {
     const { client } = await mountAnswered([approval()]);
     await waitArmed();
 
-    void invalidateCommandApprovals(client);
+    void pluginsCache.invalidate.commandApprovals(client);
     await calls.answer(1, [approval({ requestId: 'r2' })]);
 
     await waitUntil(() => expect(button('Allow once')?.disabled).toBe(true));

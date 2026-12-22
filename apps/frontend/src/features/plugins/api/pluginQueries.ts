@@ -20,7 +20,7 @@ import { showToast } from '@/shared/ui-kit';
 import type { PluginId } from '../model/pluginManifest';
 import type { PluginSourceType } from '../model/pluginSource';
 
-import { pluginKeys } from './pluginKeys';
+import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
 
 /** Suspends: read its data under a `QueryBoundary`. */
@@ -285,7 +285,7 @@ export const useGrantPluginHostAccess = () => {
       dryRun: boolean;
     }) => pluginsCommands.grantHostAccess(id, url, dryRun),
     onGranted: (access, id, queryClient) => {
-      void queryClient.invalidateQueries({ queryKey: pluginKeys.settings(id) });
+      void pluginsCache.invalidate.settings(queryClient, id);
 
       return {
         title: t('pluginSettings.hostAccessGranted'),
@@ -315,7 +315,7 @@ export const useGrantPluginLocalHostAccess = () => {
       dryRun: boolean;
     }) => pluginsCommands.grantLocalHostAccess(id, url, dryRun),
     onGranted: (access, id, queryClient) => {
-      void queryClient.invalidateQueries({ queryKey: pluginKeys.settings(id) });
+      void pluginsCache.invalidate.settings(queryClient, id);
 
       return {
         title: t('pluginSettings.localHostAccessGranted'),

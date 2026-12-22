@@ -9,7 +9,7 @@ import type {
   PluginUpdatePreview,
 } from '../../model/plugin';
 
-import { pluginKeys } from '../../api/pluginKeys';
+import { pluginKeys } from '../../api/pluginQueryKeys';
 
 const commands = vi.hoisted(() => ({
   previewPluginUpdate: vi.fn(),

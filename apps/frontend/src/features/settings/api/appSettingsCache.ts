@@ -13,8 +13,6 @@ export const appSettingsQueries = {
 
 export const appSettingsCache = {
   invalidate: {
-    all: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({ queryKey: appSettingsKeys.all }),
     get: (queryClient: QueryClient) =>
       queryClient.invalidateQueries({ queryKey: appSettingsKeys.get() }),
   },

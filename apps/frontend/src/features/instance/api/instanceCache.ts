@@ -2,39 +2,45 @@ import type { QueryClient } from '@tanstack/solid-query';
 
 import type { InstanceDto } from '@/platform/bindings/instance';
 
+import { instanceCommands } from '@/platform/ipc';
+
 import type { Instance } from '../model/instance';
 
-import { INSTANCE_QUERY_KEYS } from './instanceQueryKeys';
+import { instanceKeys } from './instanceQueryKeys';
 
-/** For a handler that must not observe the list: none if it has not been read. */
-export const getCachedInstanceIds = (
-  queryClient: QueryClient,
-): Instance['id'][] =>
-  queryClient
-    .getQueryData<InstanceDto[]>(INSTANCE_QUERY_KEYS.LIST())
-    ?.map((instance) => instance.id) ?? [];
+export const instanceQueries = {
+  dir: (id: Instance['id']) => ({
+    queryKey: instanceKeys.dir(id),
+    queryFn: () => instanceCommands.getDir(id),
+  }),
+} as const;
 
-export const invalidateInstanceData = (
-  queryClient: QueryClient,
-  id: Instance['id'],
-) => {
-  void queryClient.invalidateQueries({
-    queryKey: INSTANCE_QUERY_KEYS.LIST(),
-  });
-  void queryClient.invalidateQueries({
-    queryKey: INSTANCE_QUERY_KEYS.GET(id),
-  });
-  void queryClient.invalidateQueries({
-    queryKey: INSTANCE_QUERY_KEYS.DIR(id),
-  });
-  invalidateInstanceContent(queryClient, id);
-};
-
-export const invalidateInstanceContent = (
-  queryClient: QueryClient,
-  id: Instance['id'],
-) => {
-  void queryClient.invalidateQueries({
-    queryKey: INSTANCE_QUERY_KEYS.CONTENT(id),
-  });
-};
+export const instanceCache = {
+  getData: {
+    /** For a handler that must not observe the list: none if it has not been read. */
+    ids: (queryClient: QueryClient): Instance['id'][] =>
+      queryClient
+        .getQueryData<InstanceDto[]>(instanceKeys.list())
+        ?.map((instance) => instance.id) ?? [],
+  },
+  invalidate: {
+    data: (queryClient: QueryClient, id: Instance['id']) => {
+      instanceCache.invalidate.list(queryClient);
+      // The folder is under `get(id)`.
+      void queryClient.invalidateQueries({
+        queryKey: instanceKeys.get(id),
+      });
+      instanceCache.invalidate.content(queryClient, id);
+    },
+    content: (queryClient: QueryClient, id: Instance['id']) => {
+      void queryClient.invalidateQueries({
+        queryKey: instanceKeys.content(id),
+      });
+    },
+    list: (queryClient: QueryClient) => {
+      void queryClient.invalidateQueries({
+        queryKey: instanceKeys.list(),
+      });
+    },
+  },
+} as const;

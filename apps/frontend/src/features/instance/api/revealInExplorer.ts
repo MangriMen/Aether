@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/solid-query';
 
 import { showError } from '@/features/errors';
-import { applicationCommands, instanceCommands } from '@/platform/ipc';
+import { applicationCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
-import { INSTANCE_QUERY_KEYS } from './instanceQueryKeys';
+import { instanceQueries } from './instanceCache';
 
 export const useRevealInExplorer = () => {
   const [{ t }] = useTranslation();
@@ -35,8 +35,7 @@ export const useRevealInstanceDir = () => {
 
       try {
         path = await queryClient.fetchQuery({
-          queryKey: [...INSTANCE_QUERY_KEYS.DIR(id)],
-          queryFn: () => instanceCommands.getDir(id),
+          ...instanceQueries.dir(id),
           staleTime: Infinity,
         });
       } catch (err) {

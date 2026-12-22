@@ -3,10 +3,7 @@ import { useQueryClient } from '@tanstack/solid-query';
 import { instanceEvents, useEventListener } from '@/platform/ipc';
 import { logDebug } from '@/shared/log';
 
-import {
-  invalidateInstanceContent,
-  invalidateInstanceData,
-} from './instanceCache';
+import { instanceCache } from './instanceCache';
 
 export const useInstanceEventsListener = () => {
   const queryClient = useQueryClient();
@@ -24,10 +21,10 @@ export const useInstanceEventsListener = () => {
 
     if (e.payload.event === 'content_synced') {
       // Only the content's metadata and icons changed.
-      invalidateInstanceContent(queryClient, e.payload.instanceId);
+      instanceCache.invalidate.content(queryClient, e.payload.instanceId);
       return;
     }
 
-    invalidateInstanceData(queryClient, e.payload.instanceId);
+    instanceCache.invalidate.data(queryClient, e.payload.instanceId);
   });
 };

@@ -26,7 +26,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 });
 
 import { useInstance, useInstances } from '../instanceQueries';
-import { INSTANCE_QUERY_KEYS } from '../instanceQueryKeys';
+import { instanceKeys } from '../instanceQueryKeys';
 
 const list = deferredCalls<InstanceDto[]>(commands.list);
 const get = deferredCalls<InstanceDto>(commands.get);
@@ -69,12 +69,12 @@ describe('useInstances', () => {
     await waitUntil(() => expect(container.textContent).toBe('Alpha'));
     const row = container.querySelector('li');
 
-    void client.invalidateQueries({ queryKey: INSTANCE_QUERY_KEYS.LIST() });
+    void client.invalidateQueries({ queryKey: instanceKeys.list() });
     await list.answer(1, [dto('a', 'Renamed')]);
     await waitUntil(() => expect(container.textContent).toBe('Renamed'));
 
     expect(container.querySelector('li')).toBe(row);
-    expect(client.getQueryData(INSTANCE_QUERY_KEYS.LIST())).toEqual([
+    expect(client.getQueryData(instanceKeys.list())).toEqual([
       dto('a', 'Renamed'),
     ]);
     queryTest.expectNothingLeaked();

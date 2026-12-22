@@ -2,7 +2,7 @@ import { Show, type Component } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
-import { CONTENT_QUERY_KEYS } from '@/features/content';
+import { contentCache } from '@/features/content';
 import {
   useCacheBusy,
   useCacheUsage,
@@ -23,7 +23,7 @@ export const ClearCacheEntry: Component<ClearCacheEntryProps> = (props) => {
 
   // What the content lists showed from the cache is fetched again.
   const clearCache = useClearCache((queryClient) => {
-    void queryClient.invalidateQueries({ queryKey: CONTENT_QUERY_KEYS.SELF });
+    void contentCache.invalidate.all(queryClient);
   });
 
   const isBusy = () => busy.data() === true;

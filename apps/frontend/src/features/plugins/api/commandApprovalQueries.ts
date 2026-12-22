@@ -8,7 +8,8 @@ import { useAnsweredQuery } from '@/shared/query';
 import type { CommandAnswer } from '../model/commandApproval';
 
 import { byExpiry } from '../model/commandApproval';
-import { pluginKeys } from './pluginKeys';
+import { pluginKeys } from './pluginQueryKeys';
+import { pluginsCache } from './pluginsCache';
 
 /** The commands plugins wait to run. The event only says that the list changed. */
 export const useCommandApprovals = () =>
@@ -18,10 +19,6 @@ export const useCommandApprovals = () =>
       byExpiry(await pluginsCommands.listPendingCommandApprovals()),
     staleTime: 0,
   }));
-
-export const invalidateCommandApprovals = (
-  queryClient: ReturnType<typeof useQueryClient>,
-) => queryClient.invalidateQueries({ queryKey: pluginKeys.commandApprovals() });
 
 /** The question closed before the answer arrived: answered elsewhere, timed out, or its plugin stopped. */
 const isQuestionGone = (err: unknown): boolean =>
@@ -41,7 +38,7 @@ export const useAnswerCommandApproval = () => {
       requestId: string;
       answer: CommandAnswer;
     }) => pluginsCommands.answerCommandApproval(requestId, answer),
-    onSettled: () => invalidateCommandApprovals(queryClient),
+    onSettled: () => pluginsCache.invalidate.commandApprovals(queryClient),
     onError: (err) => {
       if (isQuestionGone(err)) {
         return;
