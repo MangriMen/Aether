@@ -1,7 +1,8 @@
-import type { Event, EventCallback, UnlistenFn } from '@tauri-apps/api/event';
-
 import { createRoot, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { deferred } from '@/test/deferred';
+import { createFakeEvent } from '@/test/fakeEvent';
 
 import { useSnapshotListener } from '../useSnapshotListener';
 
@@ -9,39 +10,18 @@ const logError = vi.hoisted(() => vi.fn());
 
 vi.mock('@/shared/log', () => ({ logError }));
 
-type Payload = { seq: number; key?: string };
-
 const settled = () => new Promise((r) => setTimeout(r, 0));
 
 const mount = () => {
-  let register: () => void = () => {};
-  let fail: (error: Error) => void = () => {};
-  let deliver: EventCallback<Payload> = () => {};
-  let answer: (items: string[]) => void = () => {};
-  let refuse: (error: Error) => void = () => {};
-  let seq = 0;
-
-  const event = {
-    listen: (callback: EventCallback<Payload>) =>
-      new Promise<UnlistenFn>((resolve, reject) => {
-        deliver = callback;
-        register = () => resolve(() => {});
-        fail = reject;
-      }),
-  };
-  const load = vi.fn(
-    () =>
-      new Promise<string[]>((resolve, reject) => {
-        answer = resolve;
-        refuse = reject;
-      }),
-  );
+  const fake = createFakeEvent<{ key?: string }>();
+  const answered = deferred<string[]>();
+  const load = vi.fn(() => answered.promise);
   const applied: string[] = [];
   const heard: (string | undefined)[] = [];
 
   const dispose = createRoot((dispose) => {
-    useSnapshotListener(event, {
-      onEvent: (e: Event<Payload>) => {
+    useSnapshotListener(fake.event, {
+      onEvent: (e) => {
         heard.push(e.payload.key);
         return e.payload.key;
       },
@@ -60,25 +40,22 @@ const mount = () => {
     heard,
     dispose,
     register: async () => {
-      register();
+      fake.register();
       await settled();
     },
     failListening: async () => {
-      fail(new Error('no ipc'));
+      fake.fail(new Error('no ipc'));
       await settled();
     },
     answer: async (items: string[]) => {
-      answer(items);
+      answered.resolve(items);
       await settled();
     },
     refuse: async (error: Error) => {
-      refuse(error);
+      answered.reject(error);
       await settled();
     },
-    send: (key?: string) => {
-      seq += 1;
-      deliver({ event: 'test', id: seq, payload: { seq, key } });
-    },
+    send: (key?: string) => fake.send({ key }),
   };
 };
 

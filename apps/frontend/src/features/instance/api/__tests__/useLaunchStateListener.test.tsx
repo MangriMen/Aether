@@ -4,36 +4,26 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
+import { deferred } from '@/test/deferred';
+
 import { useLaunchStateListener } from '../useLaunchStateListener';
 
-type InstanceEvent = {
-  payload: { seq: number; event: string; instanceId: string };
-};
+const ipc = await vi.hoisted(async () => {
+  const { createFakeEvent } = await import('@/test/fakeEvent');
 
-const ipc = vi.hoisted(() => ({
-  handler: undefined as ((e: InstanceEvent) => void) | undefined,
-  registered: undefined as (() => void) | undefined,
-  listLaunching: vi.fn<() => Promise<string[]>>(),
-}));
+  return {
+    events: createFakeEvent<{ event: string; instanceId: string }>(),
+    listLaunching: vi.fn<() => Promise<string[]>>(),
+  };
+});
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<typeof Ipc>()),
-  instanceEvents: {
-    instanceEventDto: {
-      listen: (handler: (e: InstanceEvent) => void) => {
-        ipc.handler = handler;
-
-        return new Promise((resolve) => {
-          ipc.registered = () => resolve(() => {});
-        });
-      },
-    },
-  },
+  instanceEvents: { instanceEventDto: ipc.events.event },
   instanceCommands: { listLaunching: ipc.listLaunching },
 }));
 
 let dispose: (() => void) | undefined;
-let seq = 0;
 
 const mount = (callback: (id: string, isLaunching: boolean) => void) => {
   dispose = render(() => {
@@ -46,19 +36,17 @@ const mount = (callback: (id: string, isLaunching: boolean) => void) => {
 };
 
 const send = (event: string, instanceId: string) =>
-  ipc.handler?.({ payload: { seq: ++seq, event, instanceId } });
+  ipc.events.send({ event, instanceId });
 
 /** Lets the listener be registered and the list be asked for. */
 const register = async () => {
-  ipc.registered?.();
+  ipc.events.register();
   await vi.waitFor(() => expect(ipc.listLaunching).toHaveBeenCalled());
 };
 
 afterEach(() => {
   dispose?.();
   dispose = undefined;
-  ipc.handler = undefined;
-  ipc.registered = undefined;
   ipc.listLaunching.mockReset();
 });
 
@@ -101,18 +89,14 @@ describe('useLaunchStateListener', () => {
   });
 
   it('does not bring back a launch that ended while the list was loading', async () => {
-    let resolve: ((ids: string[]) => void) | undefined;
-    ipc.listLaunching.mockReturnValue(
-      new Promise((done) => {
-        resolve = done;
-      }),
-    );
+    const list = deferred<string[]>();
+    ipc.listLaunching.mockReturnValue(list.promise);
     const callback = vi.fn();
     mount(callback);
     await register();
 
     send('launch_ended', 'a');
-    resolve?.(['a', 'b']);
+    list.resolve(['a', 'b']);
 
     await vi.waitFor(() => expect(callback).toHaveBeenCalledWith('b', true));
     expect(callback).not.toHaveBeenCalledWith('a', true);

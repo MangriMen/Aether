@@ -3,30 +3,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
+import { deferred } from '@/test/deferred';
+
 import type { ProgressEvent } from '../../model/progressEvent';
 
-type Delivered = { payload: ProgressEvent & { seq: number } };
+const ipc = await vi.hoisted(async () => {
+  const { createFakeEvent } = await import('@/test/fakeEvent');
 
-const ipc = vi.hoisted(() => ({
-  handler: undefined as ((e: Delivered) => void) | undefined,
-  registered: undefined as (() => void) | undefined,
-  list: vi.fn(),
-}));
+  return { events: createFakeEvent<ProgressEvent>(), list: vi.fn() };
+});
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<typeof Ipc>()),
   eventsCommands: { listProgressBars: ipc.list },
-  eventsEvents: {
-    progressEventDto: {
-      listen: (handler: (e: Delivered) => void) => {
-        ipc.handler = handler;
-
-        return new Promise((resolve) => {
-          ipc.registered = () => resolve(() => {});
-        });
-      },
-    },
-  },
+  eventsEvents: { progressEventDto: ipc.events.event },
 }));
 vi.mock('@/shared/i18n', () => ({
   useTranslation: () => [{ t: (key: string) => key }],
@@ -56,12 +46,6 @@ const event = (
     cancel: null,
   }) as unknown as ProgressEvent;
 
-// The backend numbers its events; one that does not follow the last is dropped.
-let seq = 0;
-
-const send = (payload: ProgressEvent) =>
-  ipc.handler?.({ payload: { ...payload, seq: ++seq } });
-
 const mount = () => {
   createRoot(() => useProgressEventsListener());
   // The listener starts on flush.
@@ -70,7 +54,7 @@ const mount = () => {
 
 /** Lets the listener be registered and the list be asked for. */
 const register = async () => {
-  ipc.registered?.();
+  ipc.events.register();
   await vi.waitFor(() => expect(ipc.list).toHaveBeenCalled());
 };
 
@@ -93,8 +77,6 @@ const bar = (id: string) => ({
 describe('useProgressEventsListener', () => {
   beforeEach(() => {
     ipc.list.mockReset().mockResolvedValue([]);
-    ipc.handler = undefined;
-    ipc.registered = undefined;
     const [, set] = useProgressStore();
     set((draft) => {
       draft.payloads = {};
@@ -105,10 +87,10 @@ describe('useProgressEventsListener', () => {
     const [store] = useProgressStore();
     mount();
 
-    send(event('m', { type: 'running' }, 's'));
+    ipc.events.send(event('m', { type: 'running' }, 's'));
     await vi.waitFor(() => expect(store.payloads['m']).toBeDefined());
 
-    send(event('m', { type: 'cancelled' }, 's'));
+    ipc.events.send(event('m', { type: 'cancelled' }, 's'));
 
     await vi.waitFor(() => expect(store.payloads['m']).toBeUndefined());
   });
@@ -117,7 +99,7 @@ describe('useProgressEventsListener', () => {
     const [store] = useProgressStore();
     mount();
 
-    send(event('b', { type: 'cancelled' }, null));
+    ipc.events.send(event('b', { type: 'cancelled' }, null));
 
     await vi.waitFor(() =>
       expect(store.payloads['b']?.status.type).toBe('cancelled'),
@@ -139,11 +121,11 @@ describe('useProgressEventsListener', () => {
       fraction,
     });
 
-    send(update('downloading', 0.1));
+    ipc.events.send(update('downloading', 0.1));
     await vi.waitFor(() => expect(store.payloads['u']).toBeDefined());
     const first = store.payloads['u']!.event;
 
-    send(update('installing', 0.9));
+    ipc.events.send(update('installing', 0.9));
     await vi.waitFor(() =>
       expect(store.payloads['u']!.event).toMatchObject({ phase: 'installing' }),
     );
@@ -169,18 +151,14 @@ describe('useProgressEventsListener', () => {
 
   it('should_keep_the_end_of_a_bar_when_it_comes_while_the_list_is_loading', async () => {
     const [store] = useProgressStore();
-    let answer: (bars: unknown[]) => void = () => {};
-    ipc.list.mockReturnValue(
-      new Promise((r) => {
-        answer = r;
-      }),
-    );
+    const list = deferred<unknown[]>();
+    ipc.list.mockReturnValue(list.promise);
     mount();
     await register();
 
     // The list was taken while the bar ran; its end is still queued when the list is applied.
-    send(event('e', { type: 'done' }, null));
-    answer([bar('e')]);
+    ipc.events.send(event('e', { type: 'done' }, null));
+    list.resolve([bar('e')]);
     await new Promise((r) => setTimeout(r, 0));
 
     expect(store.payloads['e']).toBeUndefined();
