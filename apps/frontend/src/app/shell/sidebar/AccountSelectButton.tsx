@@ -10,7 +10,6 @@ import type { CombinedTooltipProps, IconButtonProps } from '@/shared/ui-kit';
 
 import { useChangeAccount, useLogout } from '@/features/account';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import {
   CombinedTooltip,
   IconButton,
@@ -45,23 +44,14 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
 
   const { mutate: changeAccount } = useChangeAccount();
 
-  // The mutations show their own errors; this keeps the rejection from escaping.
-  const handleSelect = async (id: Account['id']) => {
-    try {
-      await changeAccount(id);
-    } catch (error) {
-      logError('Failed to change the account:', error);
-    }
+  const handleSelect = (id: Account['id']) => {
+    void changeAccount(id);
   };
 
   const { mutate: logout } = useLogout();
 
-  const handleLogout = async (uuid: string) => {
-    try {
-      await logout(uuid);
-    } catch (error) {
-      logError('Failed to log out:', error);
-    }
+  const handleLogout = (uuid: string) => {
+    void logout(uuid);
   };
 
   const [accountCreationType, setAccountCreationType] =

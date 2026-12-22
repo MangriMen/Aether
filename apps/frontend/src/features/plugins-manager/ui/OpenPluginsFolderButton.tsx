@@ -6,7 +6,6 @@ import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useOpenPluginFolder } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
 export type OpenPluginsFolderButtonProps = KobalteDomProps<'button'>;
@@ -18,12 +17,8 @@ export const OpenPluginsFolderButton: Component<
 
   const openPluginsFolder = useOpenPluginFolder();
 
-  const handleOpenPluginsFolder = async () => {
-    try {
-      await openPluginsFolder.mutate();
-    } catch (error) {
-      logError('Failed to open the plugins folder:', error);
-    }
+  const handleOpenPluginsFolder = () => {
+    void openPluginsFolder.mutate();
   };
 
   return (

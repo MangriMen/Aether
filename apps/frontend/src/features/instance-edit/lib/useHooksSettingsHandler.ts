@@ -40,7 +40,7 @@ export const useHooksSettingsHandler = ({
     defaultInstanceSettingsToHooksSettingsValues(defaultSettings?.()),
   );
 
-  // The form handles a failed save: it logs it and puts the stored values back.
+  // The form handles a failed save: it puts the stored values back.
   const onChange = async (values: Partial<HooksSettingsSchemaOutput>) => {
     const edit = hooksSettingsValuesToEditInstanceSettings(values);
 

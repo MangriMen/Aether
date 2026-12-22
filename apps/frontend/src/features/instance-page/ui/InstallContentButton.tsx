@@ -74,9 +74,7 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
       return;
     }
 
-    importContents({ id: props.instanceId, paths, type: contentType }).catch(
-      logError,
-    );
+    void importContents({ id: props.instanceId, paths, type: contentType });
   };
 
   return (

@@ -9,7 +9,6 @@ import {
   type BrokenInstance,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { CombinedDialog, ContextMenuTrigger } from '@/shared/ui-kit';
 
 import { BrokenInstanceContextMenu } from './BrokenInstanceContextMenu';
@@ -41,7 +40,7 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
     const dir = props.instance.dir;
 
     if (dir !== null) {
-      revealInExplorer({ path: dir }).catch(logError);
+      void revealInExplorer({ path: dir });
     }
   };
 
@@ -57,9 +56,11 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
   };
 
   const handleRemove = () =>
-    removeBroken(props.instance.id)
-      .then(() => setShowRemoveModal(false))
-      .catch(logError);
+    removeBroken(props.instance.id).then(
+      () => setShowRemoveModal(false),
+      // The dialog stays open; the mutation shows the error.
+      () => {},
+    );
 
   return (
     <>

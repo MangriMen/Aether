@@ -5,13 +5,6 @@ import type { Instance } from '@/features/instance';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
-const logError = vi.hoisted(() => vi.fn());
-
-vi.mock('@/shared/log', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  logError,
-}));
-
 import { GeneralTab } from '../GeneralTab';
 
 const queryTest = setupQueryTest();
@@ -45,11 +38,12 @@ describe('GeneralTab', () => {
     name.dispatchEvent(new InputEvent('input', { bubbles: true }));
     name.dispatchEvent(new FocusEvent('blur'));
 
-    await vi.waitFor(() => expect(logError).toHaveBeenCalledWith(failure));
-    expect(editInstance).toHaveBeenCalledWith({
-      id: 'i1',
-      edit: expect.objectContaining({ name: 'Creative' }),
-    });
+    await vi.waitFor(() =>
+      expect(editInstance).toHaveBeenCalledWith({
+        id: 'i1',
+        edit: expect.objectContaining({ name: 'Creative' }),
+      }),
+    );
     await waitUntil(() => expect(name.value).toBe('Survival'));
   });
 });

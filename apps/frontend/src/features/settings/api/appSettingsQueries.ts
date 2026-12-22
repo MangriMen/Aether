@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from '@tanstack/solid-query';
 import { showError } from '@/features/errors';
 import { settingsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { useAnsweredQuery, useQuery } from '@/shared/query';
 
 import type { AppSettings } from '../model/appSettings';
@@ -32,12 +31,9 @@ export const useEditAppSettings = (options?: {
     mutationFn: settingsCommands.editAppSettings,
     onSuccess: () => appSettingsCache.invalidate.get(queryClient),
     onError: (err) => {
-      if (options?.silent) {
-        logError('Failed to change app settings', err);
-        return;
+      if (!options?.silent) {
+        showError({ title: t('settings.changeError'), err, t });
       }
-
-      showError({ title: t('settings.changeError'), err, t });
     },
   }));
 };

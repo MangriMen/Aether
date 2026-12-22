@@ -4,7 +4,6 @@ import { createMemo } from 'solid-js';
 import { isSystemTheme, useThemeContext } from '@/features/appearance';
 import { useEditAppSettings, type WindowEffect } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
 import { CombinedSelect, Skeleton, type Option } from '@/shared/ui-kit';
 
@@ -59,7 +58,7 @@ export const SelectWindowEffect = () => {
       (opt) => opt.value === WINDOW_EFFECT_MAP[effect],
     ) ?? translatedOptions()[0];
 
-  const handleSetWindowEffect = async (
+  const handleSetWindowEffect = (
     option: Option<GeneralizedWindowEffect> | null,
   ) => {
     if (!option) {
@@ -72,11 +71,9 @@ export const SelectWindowEffect = () => {
       newValue = isSystemTheme(theme.rawTheme) ? 'mica' : `mica_${colorMode()}`;
     }
 
-    updateSettings
-      .mutate({
-        windowEffect: newValue,
-      })
-      .catch(logError);
+    void updateSettings.mutate({
+      windowEffect: newValue,
+    });
   };
 
   return (

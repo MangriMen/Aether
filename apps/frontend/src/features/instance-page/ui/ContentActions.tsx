@@ -14,7 +14,6 @@ import {
 } from '@/features/content';
 import { useRevealInExplorer } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import {
   CombinedTooltip,
   DropdownMenu,
@@ -49,15 +48,15 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
 
   const handleToggleDisable = () => {
     if (props.content.disabled) {
-      enableContents({
+      void enableContents({
         id: props.instanceId,
         paths: [props.content.contentPath],
-      }).catch(logError);
+      });
     } else {
-      disableContents({
+      void disableContents({
         id: props.instanceId,
         paths: [props.content.contentPath],
-      }).catch(logError);
+      });
     }
   };
 
@@ -66,17 +65,17 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
   const handleRemove = () => {
     // `mutate` holds writes queued before it: without onFlush the dialog stays until the removal ends.
     onFlush(() => setConfirmingRemove(false));
-    removeInstanceContents({
+    void removeInstanceContents({
       id: props.instanceId,
       paths: [props.content.contentPath],
-    }).catch(logError);
+    });
   };
 
   const handleShowFile = () => {
-    revealInExplorer({
+    void revealInExplorer({
       path: `${props.instancePath}/${props.content.contentPath}${props.content.disabled ? '.disabled' : ''}`,
       exact: false,
-    }).catch(logError);
+    });
   };
 
   return (

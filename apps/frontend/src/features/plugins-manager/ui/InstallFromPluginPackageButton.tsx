@@ -30,11 +30,7 @@ export const InstallFromPluginPackageButton: Component<
       return;
     }
 
-    try {
-      await importPlugin.mutate(path);
-    } catch {
-      // useImportPlugins reports the failure to the user
-    }
+    void importPlugin.mutate(path);
   };
 
   return (

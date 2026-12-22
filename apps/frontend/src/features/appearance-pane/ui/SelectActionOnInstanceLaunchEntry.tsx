@@ -7,7 +7,6 @@ import {
   type ActionOnInstanceLaunchType,
 } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { SettingsEntry, useSettingsEntryLabel } from '@/shared/settings-layout';
 import {
   Select,
@@ -45,20 +44,16 @@ export const SelectActionOnInstanceLaunchEntry: Component<
 
   const updateAppSettings = useEditAppSettings();
 
-  const handleChangeActionOnInstanceLaunch = async (
+  const handleChangeActionOnInstanceLaunch = (
     value: Option<ActionOnInstanceLaunchType> | null,
   ) => {
     if (!value) {
       return;
     }
 
-    try {
-      await updateAppSettings.mutate({
-        actionOnInstanceLaunch: value.value,
-      });
-    } catch (error) {
-      logError('Failed to save the launch action:', error);
-    }
+    void updateAppSettings.mutate({
+      actionOnInstanceLaunch: value.value,
+    });
   };
 
   return (

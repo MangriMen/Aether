@@ -37,7 +37,7 @@ export const useWindowSettingsHandler = ({
     defaultInstanceSettingsToWindowSettingsValues(defaultSettings?.()),
   );
 
-  // The form handles a failed save: it logs it and puts the stored values back.
+  // The form handles a failed save: it puts the stored values back.
   const onChange = async (values: Partial<WindowSettingsSchemaOutput>) => {
     const edit = windowSettingsValuesToEditInstanceSettings(instance(), values);
 
