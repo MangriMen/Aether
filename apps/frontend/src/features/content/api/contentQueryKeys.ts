@@ -33,7 +33,6 @@ export const contentKeys = {
       params?.gameVersions?.toString(),
       params?.loader,
     ] as const,
-  searchEmpty: () => [...contentKeys.all, 'search', 'empty'] as const,
   compatibility: (
     ids: Instance['id'][],
     params: ContentCompatibilityCheckParams,
@@ -44,15 +43,12 @@ export const contentKeys = {
       ids,
       params.contentItem.id,
     ] as const,
-  compatibilityEmpty: () =>
-    [...contentKeys.all, 'compatibility', 'empty'] as const,
   get: (params: ContentGetParams) =>
     [
       ...contentKeys.byProvider(params.providerId),
       'get',
       params.contentId,
     ] as const,
-  getEmpty: () => [...contentKeys.all, 'get', 'empty'] as const,
   listContentVersion: (params: ContentListVersionParams) =>
     [
       ...contentKeys.byProvider(params.providerId),
@@ -65,7 +61,9 @@ export const contentKeys = {
       'get_version',
       params.versionId,
     ] as const,
-  getVersionEmpty: () => [...contentKeys.all, 'get_version', 'empty'] as const,
-  listContentVersionEmpty: () =>
-    [...contentKeys.all, 'list_version', 'empty'] as const,
+  /**
+   * The key of a query with no parameters yet (`skipToken`). Never fetch it: an error stored on it
+   * would be seen by every disabled query.
+   */
+  idle: () => [...contentKeys.all, 'idle'] as const,
 } as const;

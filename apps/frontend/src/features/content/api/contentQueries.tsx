@@ -1,4 +1,6 @@
 import {
+  queryOptions,
+  skipToken,
   useMutation,
   useMutationState,
   useQueryClient,
@@ -54,10 +56,10 @@ export const useSearchContent = (
     const params_ = params();
 
     return {
-      queryKey: params_
-        ? contentKeys.search(params_)
-        : contentKeys.searchEmpty(),
-      queryFn: () => instanceCommands.searchContent(params_!),
+      queryKey: params_ ? contentKeys.search(params_) : contentKeys.idle(),
+      queryFn: params_
+        ? () => instanceCommands.searchContent(params_)
+        : skipToken,
       enabled: Boolean(params_),
       select: contentSearchResultDtoToContentSearchResult,
     };
@@ -251,13 +253,16 @@ const CHECK_COMPATIBILITY_QUERY = (
 ) => {
   const params_ = providerId && { providerId, contentItem };
 
-  return {
+  // `queryOptions` keeps `skipToken` from widening to `symbol`.
+  return queryOptions({
     queryKey: params_
       ? contentKeys.compatibility(ids, params_)
-      : contentKeys.compatibilityEmpty(),
-    queryFn: () => instanceCommands.checkCompatibility(ids, params_!),
+      : contentKeys.idle(),
+    queryFn: params_
+      ? () => instanceCommands.checkCompatibility(ids, params_)
+      : skipToken,
     enabled: Boolean(params_) && ids.length > 0,
-  };
+  });
 };
 
 /** Warms the cache of the compatibility check; a failure is left to the check itself. */
@@ -292,8 +297,8 @@ export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
     const params_ = params();
 
     return {
-      queryKey: params_ ? contentKeys.get(params_) : contentKeys.getEmpty(),
-      queryFn: () => instanceCommands.getContent(params_!),
+      queryKey: params_ ? contentKeys.get(params_) : contentKeys.idle(),
+      queryFn: params_ ? () => instanceCommands.getContent(params_) : skipToken,
       enabled: Boolean(params_),
     };
   });
@@ -306,10 +311,10 @@ export const useContentVersion = (
     const params_ = params();
 
     return {
-      queryKey: params_
-        ? contentKeys.getVersion(params_)
-        : contentKeys.getVersionEmpty(),
-      queryFn: () => instanceCommands.getContentVersion(params_!),
+      queryKey: params_ ? contentKeys.getVersion(params_) : contentKeys.idle(),
+      queryFn: params_
+        ? () => instanceCommands.getContentVersion(params_)
+        : skipToken,
       enabled: Boolean(params_),
       select: contentVersionDtoToContentVersion,
     };
@@ -325,8 +330,10 @@ export const useContentVersions = (
     return {
       queryKey: params_
         ? contentKeys.listContentVersion(params_)
-        : contentKeys.listContentVersionEmpty(),
-      queryFn: () => instanceCommands.listContentVersion(params_!),
+        : contentKeys.idle(),
+      queryFn: params_
+        ? () => instanceCommands.listContentVersion(params_)
+        : skipToken,
       enabled: Boolean(params_),
       select: (data) => data.map(contentVersionDtoToContentVersion),
     };

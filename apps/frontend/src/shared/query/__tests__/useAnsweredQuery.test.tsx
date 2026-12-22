@@ -1,3 +1,4 @@
+import { skipToken } from '@tanstack/solid-query';
 import {
   createEffect,
   createRoot,
@@ -394,6 +395,40 @@ describe('useAnsweredQuery', () => {
     await waitUntil(() => expect(answered!.isLoading()).toBe(false));
     expect(answered!.isFetching()).toBe(false);
     expect(container.textContent).toBe('none');
+    queryTest.expectNothingLeaked();
+  });
+
+  it('asks nothing under skipToken and has no data once the parameters are gone', async () => {
+    const [param, setParam] = createRoot(() => createSignal<string>());
+
+    const Probe = () => {
+      answered = useAnsweredQuery(() => {
+        const current = param();
+
+        return {
+          queryKey: ['info', current ?? 'idle'] as const,
+          queryFn: current ? () => command(current) : skipToken,
+        };
+      });
+
+      return <p>{answered.data()?.current ?? 'none'}</p>;
+    };
+
+    const { container } = queryTest.mount(() => <Probe />);
+
+    expect(calls.count).toBe(0);
+    expect(answered!.isLoading()).toBe(false);
+    expect(answered!.isFailed()).toBe(false);
+
+    setParam('a');
+    await waitUntil(() => expect(answered!.isLoading()).toBe(true));
+    await calls.answer(0, info('v1'));
+    await waitUntil(() => expect(container.textContent).toBe('v1'));
+
+    setParam(undefined);
+    await waitUntil(() => expect(container.textContent).toBe('none'));
+    expect(answered!.data()).toBeUndefined();
+    expect(calls.count).toBe(1);
     queryTest.expectNothingLeaked();
   });
 
