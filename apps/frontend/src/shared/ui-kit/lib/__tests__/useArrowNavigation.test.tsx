@@ -13,10 +13,10 @@ afterEach(() => {
 
 /** A grid of three columns: the cells are laid out by hand, as jsdom has no layout. */
 const mountGrid = (cells: number) => {
-  const { setRef, onKeyDown } = useArrowNavigation();
+  const Grid = () => {
+    const { setRef, onKeyDown } = useArrowNavigation();
 
-  dispose = render(
-    () => (
+    return (
       <div role='presentation' ref={setRef} onKeyDown={onKeyDown}>
         {Array.from({ length: cells }, (_, i) => (
           <button
@@ -30,9 +30,10 @@ const mountGrid = (cells: number) => {
         ))}
         <button data-testid='extra' />
       </div>
-    ),
-    document.body,
-  );
+    );
+  };
+
+  dispose = render(() => <Grid />, document.body);
 
   return (i: number) =>
     document.querySelector<HTMLElement>(`[data-testid="cell-${i}"]`)!;

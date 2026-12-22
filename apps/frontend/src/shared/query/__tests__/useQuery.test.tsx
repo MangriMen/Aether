@@ -15,6 +15,7 @@ const disposers: (() => void)[] = [];
 afterEach(() => {
   disposers.splice(0).forEach((dispose) => dispose());
   document.body.innerHTML = '';
+  vi.restoreAllMocks();
 });
 
 const newClient = () =>
@@ -110,6 +111,8 @@ describe('useQuery', () => {
   });
 
   it('should_throw_to_the_error_boundary_when_a_load_fails_with_no_data', async () => {
+    // The boundary reports what it caught to the console.
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { answers, queryFn } = answered();
     const container = mount(() => {
       const query = useQuery(() => ({ queryKey: ['n'], queryFn }));
@@ -117,9 +120,12 @@ describe('useQuery', () => {
       return <p>data:{query.data}</p>;
     });
 
-    answers[0]!.reject(new Error('failed'));
+    const failure = new Error('failed');
+
+    answers[0]!.reject(failure);
     await waitForText(container, 'errored');
     expect(container.textContent).not.toContain('data:');
+    expect(reported).toHaveBeenCalledWith(failure);
   });
 
   it('should_wait_until_enabled_when_disabled_with_nothing_cached', async () => {
