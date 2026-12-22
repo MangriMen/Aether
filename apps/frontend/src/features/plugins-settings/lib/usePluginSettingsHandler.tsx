@@ -6,8 +6,6 @@ import type {
   PluginSettings,
 } from '@/features/plugins';
 
-import { logError } from '@/shared/log';
-
 import type {
   PluginSettingsSchemaInput,
   PluginSettingsSchemaOutput,
@@ -39,10 +37,10 @@ export const usePluginSettingsHandler = ({
   );
 
   const onChangePartial = (values: PluginSettingsSchemaInput) => {
-    editPluginSettings()({
+    void editPluginSettings()({
       id: pluginId(),
       editSettings: pluginSettingsValuesToEditPluginSettings(values),
-    }).catch(logError);
+    });
   };
 
   const onSubmit = (values: PluginSettingsSchemaOutput) =>

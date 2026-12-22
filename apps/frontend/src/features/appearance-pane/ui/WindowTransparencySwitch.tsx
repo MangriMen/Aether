@@ -2,7 +2,6 @@ import { createSignal } from 'solid-js';
 
 import { useEditAppSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { useSettingsEntryLabel } from '@/shared/settings-layout';
 import {
   CombinedDialog,
@@ -33,9 +32,8 @@ export const WindowTransparencySwitch = () => {
       await updateSettings.mutate({
         transparent: enabled,
       });
-    } catch (error) {
+    } catch {
       // The mutation shows the toast; no restart is offered for an unsaved setting.
-      logError('Failed to save the transparency setting:', error);
       return;
     }
 
@@ -46,7 +44,7 @@ export const WindowTransparencySwitch = () => {
 
   const handleOk = (e: MouseEvent) => {
     e.stopPropagation();
-    recreateWindow.mutate().catch(logError);
+    void recreateWindow.mutate();
   };
 
   const handleCancel = (e: MouseEvent) => {

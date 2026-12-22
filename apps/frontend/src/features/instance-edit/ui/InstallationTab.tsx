@@ -15,10 +15,8 @@ import {
   useContent,
   useContentVersions,
 } from '@/features/content';
-import { isCancelledError } from '@/features/errors';
 import { useInstallInstance, useUpdateInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import {
   Button,
   CombinedDialog,
@@ -44,18 +42,13 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   const { mutate: installInstance } = useInstallInstance();
   const { mutate: updateInstance } = useUpdateInstance();
 
-  const handleUpdate = async () => {
-    await updateInstance(props.instance.id).catch((error: unknown) => {
-      // Called off by the user: nothing failed.
-      if (!isCancelledError(error)) {
-        logError(error);
-      }
-    });
+  const handleUpdate = () => {
+    void updateInstance(props.instance.id);
   };
 
   const [showRepairDialog, setShowRepairDialog] = createSignal(false);
 
-  const handleRepair = async () => {
+  const handleRepair = () => {
     // `mutate` holds writes queued before it: without onFlush the dialog stays until the install ends.
     onFlush(() => setShowRepairDialog(false));
 
@@ -64,9 +57,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
       return;
     }
 
-    await installInstance({ id: props.instance.id, force: true }).catch(
-      logError,
-    );
+    void installInstance({ id: props.instance.id, force: true });
   };
 
   const isInstalling = createMemo(

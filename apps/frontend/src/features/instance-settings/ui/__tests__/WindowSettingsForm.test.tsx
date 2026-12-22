@@ -2,14 +2,12 @@ import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 
 import { WindowSettingsForm } from '../WindowSettingsForm';
 
 vi.mock('@tauri-apps/api/window', () => ({
   currentMonitor: () => Promise.resolve(null),
 }));
-vi.mock('@/shared/log', () => ({ logError: vi.fn() }));
 
 let dispose: (() => void) | undefined;
 
@@ -51,10 +49,11 @@ describe('WindowSettingsForm', () => {
     expect(width.value).toBe('1280');
     width.dispatchEvent(new FocusEvent('blur'));
 
-    await vi.waitFor(() => expect(logError).toHaveBeenCalledWith(failure));
-    expect(onChangePartial).toHaveBeenCalledWith({
-      resolution: { width: 1280, height: 540 },
-    });
-    expect(width.value).toBe('960');
+    await vi.waitFor(() =>
+      expect(onChangePartial).toHaveBeenCalledWith({
+        resolution: { width: 1280, height: 540 },
+      }),
+    );
+    await vi.waitFor(() => expect(width.value).toBe('960'));
   });
 });

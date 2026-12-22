@@ -63,7 +63,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   const { mutate: revealInstanceDir } = useRevealInstanceDir();
 
   const handleOpenFolder = () => {
-    revealInstanceDir(props.instance.id).catch(logError);
+    void revealInstanceDir(props.instance.id);
   };
 
   const handleOpenSettings = () => {

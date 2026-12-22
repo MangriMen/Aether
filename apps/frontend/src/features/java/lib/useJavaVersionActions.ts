@@ -1,6 +1,5 @@
 import { type Accessor } from 'solid-js';
 
-import { isCancelledError } from '@/features/errors';
 import { closeDialog, showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
@@ -42,8 +41,7 @@ export const useJavaVersionActions = (
     try {
       await editJava.mutate({ majorVersion, path });
       return true;
-    } catch (error) {
-      logError('Failed to update Java path:', error);
+    } catch {
       return false;
     }
   };
@@ -64,8 +62,7 @@ export const useJavaVersionActions = (
     try {
       const discovered = await discoverJava.mutate();
       versions = discovered.filter((v) => v.majorVersion === majorVersion);
-    } catch (error) {
-      logError('Failed to detect Java:', error);
+    } catch {
       return;
     }
 
@@ -99,17 +96,8 @@ export const useJavaVersionActions = (
     }
   };
 
-  const installRecommended = async (majorVersion: number) => {
-    try {
-      await installJava.mutate({ version: majorVersion, force: true });
-    } catch (error) {
-      // Called off by the user: nothing failed.
-      if (isCancelledError(error)) {
-        return;
-      }
-
-      logError('Failed to install Java:', error);
-    }
+  const installRecommended = (majorVersion: number) => {
+    void installJava.mutate({ version: majorVersion, force: true });
   };
 
   return {

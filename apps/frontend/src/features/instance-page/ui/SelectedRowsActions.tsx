@@ -23,7 +23,6 @@ import {
 } from '@/features/content';
 import { type Instance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -71,17 +70,17 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
   const { mutate: removeInstanceContents } = useRemoveContents();
 
   const handleEnableContents = () => {
-    enableInstanceContents({
+    void enableInstanceContents({
       id: props.instanceId,
       paths: getContentIds(),
-    }).catch(logError);
+    });
   };
 
   const handleDisableContents = () => {
-    disableInstanceContents({
+    void disableInstanceContents({
       id: props.instanceId,
       paths: getContentIds(),
-    }).catch(logError);
+    });
   };
 
   const [confirmingRemove, setConfirmingRemove] = createSignal(false);
@@ -93,8 +92,11 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
       id: props.instanceId,
       paths: getContentIds(),
     })
-      .then(() => props.onRemoved?.())
-      .catch(logError);
+      // The selection stays after a failed removal; the mutation shows the error.
+      .then(
+        () => props.onRemoved?.(),
+        () => {},
+      );
   };
 
   return (

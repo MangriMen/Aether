@@ -9,7 +9,6 @@ import type {
 } from '@/features/instance';
 
 import { isEditInstanceEmpty } from '@/features/instance';
-import { logError } from '@/shared/log';
 
 import type { GeneralSettingsSchemaOutput } from '../model/generalValidation';
 
@@ -37,13 +36,13 @@ export const useGeneralSettingsHandler = ({
     instanceToGeneralSettingsValues(instance()),
   );
 
-  // The form handles a failed rename: it logs it and puts the stored name back.
+  // The form handles a failed rename: it puts the stored name back.
   const onChange = async (values: Partial<GeneralSettingsSchemaOutput>) => {
     if (values.icon !== undefined) {
-      editInstanceIcon()({
+      void editInstanceIcon()({
         instanceId: instance().id,
         iconPath: values.icon,
-      }).catch(logError);
+      });
     }
 
     const edit = generalSettingsValuesToEditInstance(values);

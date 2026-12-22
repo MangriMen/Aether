@@ -70,12 +70,8 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
     // `mutate` holds writes queued before it: without onFlush the form closes only once the import ends.
     onFlush(() => props.onSubmit?.());
 
-    try {
-      await importInstance.mutate(dto);
-    } catch (error) {
-      // The mutation shows the error.
-      logError('Failed to import the instance:', error);
-    }
+    // The form's submitting state lasts as long as the import; the mutation shows the error.
+    await importInstance.mutate(dto).catch(() => {});
   };
 
   const handleBrowse = async () => {

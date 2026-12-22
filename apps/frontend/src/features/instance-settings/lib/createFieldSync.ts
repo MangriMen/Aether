@@ -2,8 +2,6 @@ import type { Accessor } from 'solid-js';
 
 import { createEffect, createMemo, untrack } from 'solid-js';
 
-import { logError } from '@/shared/log';
-
 /**
  * Puts one stored setting into its field whenever that stored value changes, and returns a
  * function that puts it there again on demand.
@@ -49,8 +47,5 @@ export const revertOnFailure = (
   saving: Promise<unknown> | void,
   revert: () => void,
 ) => {
-  Promise.resolve(saving).catch((err: unknown) => {
-    logError(err);
-    revert();
-  });
+  Promise.resolve(saving).catch(revert);
 };

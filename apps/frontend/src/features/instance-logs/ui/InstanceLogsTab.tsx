@@ -4,7 +4,6 @@ import type { Instance } from '@/features/instance';
 
 import { useRevealInExplorer } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { LoadError, showToast } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -81,9 +80,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
       return;
     }
 
-    reveal
-      .mutate({ path: logFilePath(props.instancePath, source) })
-      .catch(logError);
+    void reveal.mutate({ path: logFilePath(props.instancePath, source) });
   };
 
   const handleCopy = async () => {
