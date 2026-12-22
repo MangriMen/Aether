@@ -231,7 +231,8 @@ These apply to new and edited code; older code is brought in line when a file is
 ### Form schemas
 
 - A form schema is `export const <Name>Schema` in `model/<name>Schema.ts`.
-- Every message is an i18n key, not finished text; the form translates it with `t()`.
+- Every message is an i18n key, not finished text, made with `createI18nError(key, values?)`; the
+  form translates it with `translateFormError(t, message)`, both from `@/shared/i18n`.
 - `ui/` does not parse a schema (`v.safeParse`); it calls a function from `model/`.
 - Example: `features/instance-settings/model/windowSettingsSchema.ts`.
 

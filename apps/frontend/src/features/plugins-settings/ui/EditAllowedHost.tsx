@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { createEffect, createSignal, type Component, omit } from 'solid-js';
 
-import { useTranslation } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 import { Button, CombinedTextField } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -58,7 +58,7 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
           }}
           value={value()}
           onChange={setValue}
-          errorMessage={props.error ? t('validation.hostRequired') : undefined}
+          errorMessage={translateFormError(t, props.error)}
         />
         <Button class='h-full' size='sm' onClick={handleSubmit}>
           {t('common.ok')}

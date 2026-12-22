@@ -28,7 +28,7 @@ import {
   useLoaderVersionManifest,
   useMinecraftVersionManifest,
 } from '@/features/minecraft';
-import { useTranslation } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 import {
   Button,
   Collapsible,
@@ -41,6 +41,10 @@ import {
 import { cn } from '@/shared/utils';
 
 import { LOADERS, LOADER_VERSION_TYPES } from '../model/constants';
+import {
+  CreateCustomInstanceSchema,
+  type CreateCustomInstanceSchemaOutput,
+} from '../model/createCustomInstanceSchema';
 import { reconcileGameVersion } from '../model/gameVersionSelection';
 import { loaderManifestToMapped } from '../model/loaderManifestToMapped';
 import {
@@ -48,11 +52,6 @@ import {
   filterGameVersionsForLoader,
   getLoaderVersionsForGameVersion,
 } from '../model/utils';
-import {
-  CreateCustomInstanceSchema,
-  isValidationKey,
-  type CreateCustomInstanceSchemaOutput,
-} from '../model/validation';
 import { IncludeSnapshotsCheckbox } from './IncludeSnapshotsCheckbox';
 import { LoaderChipsToggleGroup } from './LoaderChipsToggleGroup';
 import { LoaderVersionTypeChipsToggleGroup } from './LoaderVersionTypeChipsToggleGroup';
@@ -160,9 +159,6 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
 
   const createInstance = useCreateInstance();
 
-  const formatError = (error: string | undefined) =>
-    error !== undefined && isValidationKey(error) ? t(error) : error;
-
   // The selected version is gone from the list once the loader or the snapshot filter
   // changes; keeping it would submit a pair the select no longer shows. The list is empty
   // while a manifest loads, so nothing is judged until it has.
@@ -242,7 +238,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
           <CombinedTextField
             label={t('common.name')}
             value={field.input ?? ''}
-            errorMessage={formatError(field.errors?.[0])}
+            errorMessage={translateFormError(t, field.errors?.[0])}
             inputProps={{
               class: 'max-w-[36ch]',
               maxlength: 64,
@@ -288,7 +284,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
                 }
                 disabled={isLoadingManifests() || hasLoadError()}
                 options={filteredGameVersions()}
-                errorMessage={formatError(field.errors?.[0])}
+                errorMessage={translateFormError(t, field.errors?.[0])}
                 {...field.props}
                 onChange={(value) => {
                   if (value) {
@@ -363,7 +359,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
                         loaderVersions().find((v) => v.id === field.input) ??
                         null
                       }
-                      errorMessage={formatError(field.errors?.[0])}
+                      errorMessage={translateFormError(t, field.errors?.[0])}
                       {...field.props}
                       onChange={(value: ModdedLoaderVersion | null) => {
                         if (value) {

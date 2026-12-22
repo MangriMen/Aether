@@ -11,7 +11,10 @@ const EnvVarsTransformation = v.pipe(
 
     if ('error' in result) {
       addIssue({
-        message: createI18nError(result.error, { part: result.part }),
+        message: createI18nError(
+          `settings.environmentVariablesError.${result.error}`,
+          { part: result.part },
+        ),
       });
 
       return NEVER;

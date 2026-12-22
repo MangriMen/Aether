@@ -6,7 +6,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { createSignal, type Component, omit, onFlush } from 'solid-js';
 
 import { revertOnFailure } from '@/features/instance-settings';
-import { useTranslation } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { CombinedTextField } from '@/shared/ui-kit';
 import { cn, noop } from '@/shared/utils';
@@ -14,16 +14,13 @@ import { cn, noop } from '@/shared/utils';
 import type {
   GeneralSettingsSchemaInput,
   GeneralSettingsSchemaOutput,
-} from '../model/generalValidation';
+} from '../model/generalSettingsSchema';
 
 import {
   useGeneralSettingsForm,
   useResetGeneralSettingsFormValues,
 } from '../lib/useGeneralSettingsForm';
-import {
-  validateInstanceName,
-  type InstanceNameValidation,
-} from '../model/nameValidation';
+import { validateInstanceName } from '../model/nameValidation';
 import { InstanceIconDropdownButton } from './InstanceIconDropdownButton';
 
 export type GeneralSettingsFormProps = Omit<
@@ -56,10 +53,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     props.initialValues(),
   );
 
-  const [nameErrorKey, setNameErrorKey] =
-    createSignal<
-      Extract<InstanceNameValidation, { valid: false }>['errorKey']
-    >();
+  const [nameError, setNameError] = createSignal<string>();
 
   // The name is saved as the field loses focus: only a valid, changed one is sent.
   const handleNameBlur = () => {
@@ -67,13 +61,13 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     const result = validateInstanceName(input);
 
     if (!result.valid) {
-      setNameErrorKey(result.errorKey);
+      setNameError(result.message);
       revertName();
 
       return;
     }
 
-    setNameErrorKey(undefined);
+    setNameError(undefined);
 
     if (result.name !== props.initialValues()?.name) {
       // The save is a mutation, which holds writes queued before it in the same tick: onFlush
@@ -144,7 +138,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
               class='grow'
               label={t('common.name')}
               value={(field.input as string) ?? ''}
-              errorMessage={nameErrorKey() ? t(nameErrorKey()!) : undefined}
+              errorMessage={translateFormError(t, nameError())}
               inputProps={{
                 type: 'text',
                 maxlength: 64,
@@ -154,7 +148,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
 
                   // Drop the stale error as soon as the typed name is valid.
                   if (validateInstanceName(e.currentTarget.value).valid) {
-                    setNameErrorKey(undefined);
+                    setNameError(undefined);
                   }
                 },
                 onBlur: () => {

@@ -16,7 +16,7 @@ import type { EditAllowedItemProps } from '../model/allowedItem';
 import type {
   AllowedPathErrors,
   AllowedPathValue,
-} from '../model/pluginSettingsValidation';
+} from '../model/pluginSettingsSchema';
 
 export type EditAllowedPathProps = ComponentProps<'div'> &
   EditAllowedItemProps<AllowedPathValue, AllowedPathErrors>;

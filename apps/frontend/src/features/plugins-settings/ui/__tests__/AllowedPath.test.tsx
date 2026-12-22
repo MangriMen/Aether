@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
-import type { AllowedPathValue } from '../../model/pluginSettingsValidation';
+import type { AllowedPathValue } from '../../model/pluginSettingsSchema';
 
 import { AllowedPath } from '../AllowedPath';
 

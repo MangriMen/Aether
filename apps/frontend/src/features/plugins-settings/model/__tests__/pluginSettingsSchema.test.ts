@@ -1,14 +1,15 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
 
-import { PluginSettingsSchema } from '../pluginSettingsValidation';
+import { translateSchemaError } from '@/test/translateSchemaError';
+
+import { PluginSettingsSchema } from '../pluginSettingsSchema';
 
 describe('PluginSettingsSchema', () => {
-  it('should refuse an empty host with a translation key', () => {
-    const result = v.safeParse(PluginSettingsSchema, { allowedHosts: ['  '] });
-
-    expect(result.success).toBe(false);
-    expect(result.issues?.[0]?.message).toBe('validation.hostRequired');
+  it('asks for a host name instead of a blank one', () => {
+    expect(
+      translateSchemaError(PluginSettingsSchema, { allowedHosts: ['  '] }),
+    ).toBe('Enter a host name');
   });
 
   it('should trim hosts and let a glob through', () => {

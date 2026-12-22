@@ -13,18 +13,18 @@ describe('validateInstanceName', () => {
   it('rejects an empty or whitespace-only name', () => {
     expect(validateInstanceName('')).toEqual({
       valid: false,
-      errorKey: 'generalSettingsError.name.minLength',
+      message: 'generalSettingsError.name.minLength',
     });
     expect(validateInstanceName('   ')).toEqual({
       valid: false,
-      errorKey: 'generalSettingsError.name.minLength',
+      message: 'generalSettingsError.name.minLength',
     });
   });
 
   it('rejects a name longer than 64 characters', () => {
     expect(validateInstanceName('a'.repeat(65))).toEqual({
       valid: false,
-      errorKey: 'generalSettingsError.name.maxLength',
+      message: 'generalSettingsError.name.maxLength',
     });
   });
 

@@ -8,7 +8,7 @@ import type { RuntimeConfig } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';
 
-import type { PluginSettingsSchemaInput } from '../model/pluginSettingsValidation';
+import type { PluginSettingsSchemaInput } from '../model/pluginSettingsSchema';
 
 import {
   usePluginSettingsForm,

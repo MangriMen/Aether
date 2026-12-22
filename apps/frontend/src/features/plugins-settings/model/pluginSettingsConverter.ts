@@ -1,6 +1,6 @@
 import type { EditPluginSettings, PluginSettings } from '@/features/plugins';
 
-import type { PluginSettingsSchemaInput } from './pluginSettingsValidation';
+import type { PluginSettingsSchemaInput } from './pluginSettingsSchema';
 
 export const pluginSettingsToPluginSettingsValues = (
   settings: PluginSettings | null | undefined,

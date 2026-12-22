@@ -9,7 +9,7 @@ import {
 } from '@formisch/solid/v2';
 import { type Accessor, type Component } from 'solid-js';
 
-import { useTranslation } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 import { CombinedTextField, LabeledField } from '@/shared/ui-kit';
 
 import type { HookFieldConfig } from '../model/hooksFields';
@@ -20,7 +20,6 @@ import type {
 } from '../model/hooksSettingsSchema';
 
 import { getHookDisplayValue } from '../model/hooksDisplay';
-import { HOOK_COMMAND_ERRORS } from '../model/hooksSettingsSchema';
 import { normalizeHookCommand } from '../model/parseCommandLine';
 
 export type HookTextFieldProps = {
@@ -36,14 +35,6 @@ export type HookTextFieldProps = {
 export const HookTextField: Component<HookTextFieldProps> = (props) => {
   const [{ t }] = useTranslation();
 
-  const translateHookError = (message: string | undefined) => {
-    const key = Object.values(HOOK_COMMAND_ERRORS).find(
-      (error) => error === message,
-    );
-
-    return key ? t(key) : message;
-  };
-
   return (
     <LabeledField label={t(props.fieldConfig.labelKey)}>
       <Field of={props.form} path={[props.fieldConfig.key]}>
@@ -58,7 +49,7 @@ export const HookTextField: Component<HookTextFieldProps> = (props) => {
               props.overrideHooksInput,
             )}
             label={t(props.fieldConfig.subLabelKey)}
-            errorMessage={translateHookError(field.errors?.[0])}
+            errorMessage={translateFormError(t, field.errors?.[0])}
             labelProps={{ variant: 'description' }}
             inputProps={{
               ...field.props,

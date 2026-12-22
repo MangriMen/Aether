@@ -1,14 +1,26 @@
 import * as v from 'valibot';
 
+import { createI18nError } from '@/shared/i18n';
+
+const invalidRangeError = createI18nError(
+  'instanceSettings.windowError.resolution.invalidRange',
+);
+
 const ResolutionPartSchema = v.pipe(
   v.string(),
   v.trim(),
-  v.minLength(1, 'instanceSettings.windowError.resolution.emptyValue'),
-  v.regex(/^\d+$/, 'instanceSettings.windowError.resolution.invalidValue'),
+  v.minLength(
+    1,
+    createI18nError('instanceSettings.windowError.resolution.emptyValue'),
+  ),
+  v.regex(
+    /^\d+$/,
+    createI18nError('instanceSettings.windowError.resolution.invalidValue'),
+  ),
   v.transform(Number),
   v.number(),
-  v.minValue(1, 'instanceSettings.windowError.resolution.invalidRange'),
-  v.maxValue(65535, 'instanceSettings.windowError.resolution.invalidRange'),
+  v.minValue(1, invalidRangeError),
+  v.maxValue(65535, invalidRangeError),
 );
 
 const ResolutionSchema = v.object({
