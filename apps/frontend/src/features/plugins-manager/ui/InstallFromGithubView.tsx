@@ -116,10 +116,8 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   const isUrlPending = () => url() !== debouncedUrl();
 
-  // `fetchStatus`, not `isFetching`/`isLoading`: those stay true once the key moves to a
-  // disabled one with nothing cached (the URL cleared).
-  const isListFetching = () => releasesQuery.query.fetchStatus === 'fetching';
-  const isPreviewFetching = () => previewQuery.query.fetchStatus === 'fetching';
+  const isListFetching = () => releasesQuery.isFetching();
+  const isPreviewFetching = () => previewQuery.isFetching();
 
   // Installable only when the preview matches the selected tag and the URL shown. A read that
   // failed keeps the previous answer, which may no longer be what the release holds.

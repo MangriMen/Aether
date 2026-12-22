@@ -22,7 +22,12 @@ export type UpdateAppEntryProps = SettingsEntryProps;
 export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
   const [{ t }] = useTranslation();
 
-  const { update, data: updateData, isUpdateAvailable } = useAvailableUpdate();
+  const {
+    update,
+    data: updateData,
+    isFetching,
+    isUpdateAvailable,
+  } = useAvailableUpdate();
 
   const handleCheckUpdates = async () => {
     const result = await update.refetch();
@@ -66,7 +71,7 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
       >
         <UpdateButton
           isUpdateAvailable={isUpdateAvailable()}
-          isFetching={update.isFetching}
+          isFetching={isFetching()}
           isUpdating={isUpdating()}
           isBlocked={runningGames.isBlocked()}
           onCheckUpdates={handleCheckUpdates}

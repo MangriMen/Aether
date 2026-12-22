@@ -13,7 +13,11 @@ import { LIVE_SOURCE as LIVE } from '../model/constants';
 export const createLogSources = (instanceId: () => string) => {
   const [{ t }] = useTranslation();
 
-  const { query: sourcesQuery, data: sources } = useGameLogSources(instanceId);
+  const {
+    query: sourcesQuery,
+    data: sources,
+    isFetching: isFetchingSources,
+  } = useGameLogSources(instanceId);
 
   const [running] = useRunningInstancesContext();
   const isRunning = () => running.instances[instanceId()]?.isRunning ?? false;
@@ -110,6 +114,7 @@ export const createLogSources = (instanceId: () => string) => {
   return {
     sources,
     sourcesQuery,
+    isFetchingSources,
     isAdopted,
     isLiveShown: () => currentOption()?.value === LIVE,
     options,

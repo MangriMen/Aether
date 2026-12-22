@@ -1,4 +1,4 @@
-import { createEffect, createRoot, createSignal, flush } from 'solid-js';
+import { createEffect, createRoot, createSignal, flush, Show } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
@@ -180,6 +180,122 @@ describe('useAnsweredQuery', () => {
     await calls.answer(1, info('v9'));
     await waitUntil(() => expect(container.textContent).toBe('v9'));
     expect(answered.data()?.current).toBe('v9');
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_show_the_data_of_a_cached_key_whose_fetch_is_in_flight', async () => {
+    const [key, setKey] = createRoot(() => createSignal('a'));
+    const { client, container, answered } = mountAnswered(key);
+
+    await calls.answer(0, info('a1'));
+    await waitUntil(() => expect(container.textContent).toBe('a1'));
+    client.setQueryData(['info', 'b'], info('b1'));
+    void client.prefetchQuery({
+      queryKey: ['info', 'b'],
+      queryFn: () => command('b'),
+    });
+    await vi.waitFor(() => expect(calls.count).toBe(2));
+
+    setKey('b');
+    await waitUntil(() => expect(container.textContent).toBe('b1'));
+    expect(answered.isFetching()).toBe(true);
+    expect(answered.isLoading()).toBe(false);
+
+    await calls.answer(1, info('b2'));
+    await waitUntil(() => expect(container.textContent).toBe('b2'));
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_read_in_a_part_opened_during_a_refetch_without_waiting_for_it', async () => {
+    const [open, setOpen] = createRoot(() => createSignal(false));
+
+    const Probe = () => {
+      answered = useAnsweredQuery(() => ({
+        queryKey: ['info', 'a'] as const,
+        queryFn: () => command('a'),
+      }));
+
+      return (
+        <Show when={open()}>
+          <p>{answered.data()?.current}</p>
+        </Show>
+      );
+    };
+
+    const { client, container } = queryTest.mount(() => <Probe />);
+
+    await calls.answer(0, info('v1'));
+    await waitUntil(() => expect(answered!.data()).toBeDefined());
+    void client.refetchQueries({ queryKey: ['info'] });
+    await waitUntil(() => expect(answered!.isFetching()).toBe(true));
+
+    setOpen(true);
+    await waitUntil(() => expect(container.textContent).toBe('v1'));
+    expect(calls.count).toBe(2);
+
+    await calls.answer(1, info('v2'));
+    await waitUntil(() => expect(container.textContent).toBe('v2'));
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_not_report_loading_when_the_key_moves_to_a_disabled_one', async () => {
+    const [key, setKey] = createRoot(() => createSignal('a'));
+
+    const Probe = () => {
+      answered = useAnsweredQuery(() => ({
+        queryKey: ['info', key()] as const,
+        queryFn: ({ queryKey }) => command(queryKey[1]),
+        enabled: key() !== '',
+      }));
+
+      return <p>{answered.data()?.current ?? 'none'}</p>;
+    };
+
+    const { container } = queryTest.mount(() => <Probe />);
+
+    await waitUntil(() => expect(answered!.isLoading()).toBe(true));
+    setKey('');
+    await waitUntil(() => expect(answered!.isLoading()).toBe(false));
+    expect(answered!.isFetching()).toBe(false);
+    expect(container.textContent).toBe('none');
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_keep_the_answer_after_remove_queries', async () => {
+    const { client, container, answered } = mountAnswered(() => 'a');
+
+    await calls.answer(0, info('v1'));
+    await waitUntil(() => expect(container.textContent).toBe('v1'));
+
+    client.removeQueries({ queryKey: ['info'] });
+    await new Promise((resolve) => setTimeout(resolve));
+    flush();
+
+    expect(answered.data()?.current).toBe('v1');
+    expect(container.textContent).toBe('v1');
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_give_the_selected_data_and_see_every_write', async () => {
+    const Probe = () => {
+      const { data } = useAnsweredQuery(() => ({
+        queryKey: ['info', 'a'] as const,
+        queryFn: () => command('a'),
+        enabled: false,
+        select: (value: Info) => value.current,
+      }));
+
+      return <p>{data() ?? 'none'}</p>;
+    };
+
+    const { client, container } = queryTest.mount(() => <Probe />);
+    // Two writes within one millisecond leave the same `dataUpdatedAt`.
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+
+    client.setQueryData(['info', 'a'], info('v1'));
+    await waitUntil(() => expect(container.textContent).toBe('v1'));
+    client.setQueryData(['info', 'a'], info('v2'));
+    await waitUntil(() => expect(container.textContent).toBe('v2'));
     queryTest.expectNothingLeaked();
   });
 });

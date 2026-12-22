@@ -152,7 +152,7 @@ const PluginUpdateBody: Component<{
   // Only a preview of this tag, read to the end, can be confirmed: the update is given the hash
   // of the archive it shows and installs that archive or nothing. A read that failed leaves the
   // previous answer in `data`, which may no longer be what the release holds.
-  const isFetching = () => preview.query.fetchStatus === 'fetching';
+  const isFetching = () => preview.isFetching();
 
   const ready = createMemo(() => {
     const data = preview.data();

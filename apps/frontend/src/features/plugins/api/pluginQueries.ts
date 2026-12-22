@@ -412,9 +412,13 @@ export const useCheckPluginUpdates = () => {
   }));
 };
 
-/** Suspends: read its data under a `QueryBoundary`, or through `answeredData` outside it. */
+/** Suspends: read its data under a `QueryBoundary`. */
 export const usePluginProviders = () =>
   useSuspendingQuery(pluginsQueries.providers);
+
+/** The providers for what is on screen outside the boundary. */
+export const useAnsweredPluginProviders = () =>
+  useAnsweredQuery(pluginsQueries.providers);
 
 export const usePluginReleases = (
   provider: PluginSourceType,
