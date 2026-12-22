@@ -1,5 +1,7 @@
 import type { TFunction } from '@/shared/i18n';
 
+import { jsonify } from '@/shared/utils';
+
 import { getTranslatedError, isLauncherError } from './launcherError';
 
 /**
@@ -28,5 +30,5 @@ export const describeError = (
   }
 
   // Nothing to serialize for `undefined` or a function.
-  return JSON.stringify(error, null, 2) ?? String(error);
+  return jsonify(error) ?? String(error);
 };

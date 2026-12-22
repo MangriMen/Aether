@@ -18,6 +18,12 @@ describe('describeError', () => {
     );
   });
 
+  it('should_show_an_error_that_only_looks_like_a_launcher_one_as_it_is', () => {
+    expect(describeError({ type: 'x', payload: null }, t)).toContain(
+      '"payload": null',
+    );
+  });
+
   it('should_say_the_fallback_for_any_other_error', () => {
     expect(describeError(new Error('raw'), t, 'fallback')).toBe('fallback');
   });
