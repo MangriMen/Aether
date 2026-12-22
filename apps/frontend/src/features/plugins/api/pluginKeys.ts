@@ -28,4 +28,6 @@ export const pluginKeys = {
   reloadAll: () => [...pluginKeys.all, 'reload'] as const,
   /** Mutation key of every update: the plugin is in the mutation's variables. */
   updateAll: () => [...pluginKeys.all, 'update'] as const,
+  /** Mutation key of every enabling and disabling: the plugin is the mutation's variable. */
+  toggleAll: () => [...pluginKeys.all, 'toggle'] as const,
 } as const;

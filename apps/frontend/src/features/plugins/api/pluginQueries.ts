@@ -72,6 +72,7 @@ export const useEnablePlugin = (options?: { offersForceEnable?: boolean }) => {
   const queryClient = useQueryClient();
 
   return useMutation(() => ({
+    mutationKey: pluginKeys.toggleAll(),
     mutationFn: pluginsCommands.enable,
     onSuccess: (_, id) => pluginsCache.invalidate.full(queryClient, id),
     onError: (err) => {
@@ -89,6 +90,7 @@ export const useForceEnablePlugin = () => {
   const queryClient = useQueryClient();
 
   return useMutation(() => ({
+    mutationKey: pluginKeys.toggleAll(),
     mutationFn: pluginsCommands.forceEnable,
     onSuccess: (_, id) => pluginsCache.invalidate.full(queryClient, id),
     onError: (err) => {
@@ -102,12 +104,23 @@ export const useDisablePlugin = () => {
   const queryClient = useQueryClient();
 
   return useMutation(() => ({
+    mutationKey: pluginKeys.toggleAll(),
     mutationFn: pluginsCommands.disable,
     onSuccess: (_, id) => pluginsCache.invalidate.full(queryClient, id),
     onError: (err) => {
       showError({ title: t('plugin.disableError'), err, t });
     },
   }));
+};
+
+/** Whether the plugin is being enabled or disabled, from whichever button started it. */
+export const useIsTogglingPlugin = (id: Accessor<PluginId>) => {
+  const pending = useMutationState(() => ({
+    filters: { mutationKey: pluginKeys.toggleAll(), status: 'pending' },
+    select: (mutation) => mutation.state.variables,
+  }));
+
+  return () => pending().includes(id());
 };
 
 /**

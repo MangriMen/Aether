@@ -6,8 +6,7 @@ import { createMemo, Show, type Component, omit } from 'solid-js';
 import {
   PluginUpdateButton,
   TogglePluginButton,
-  useDisablePlugin,
-  useEnablePlugin,
+  useIsTogglingPlugin,
   useIsUpdatingPlugin,
   useRemovePlugin,
   useUpdatesData,
@@ -33,16 +32,11 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
 
   const removePlugin = useRemovePlugin();
   const isUpdating = useIsUpdatingPlugin(pluginId);
-  const disablePlugin = useDisablePlugin();
-  const enablePlugin = useEnablePlugin();
+  const isToggling = useIsTogglingPlugin(pluginId);
 
   // Block ALL actions while any mutation is in-flight
   const isMutating = createMemo(
-    () =>
-      isUpdating() ||
-      removePlugin.isPending ||
-      disablePlugin.isPending ||
-      enablePlugin.isPending,
+    () => isUpdating() || removePlugin.isPending || isToggling(),
   );
 
   const handleRemove = () => {
