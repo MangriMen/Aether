@@ -38,7 +38,6 @@ export const DefaultInstanceSettingsBoundary = (
       }
       errorVariant='inline'
       errorMessage={t('settings.defaultInstanceSettingsLoadFailed')}
-      retryLabel={t('common.retry')}
     >
       {/* Declares its parameter, so the boundary passes the settings whatever form the
           caller's function takes (defaults, rest parameters). */}

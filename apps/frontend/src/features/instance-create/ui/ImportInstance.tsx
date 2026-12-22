@@ -30,8 +30,6 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
           </div>
         }
         errorClass='grow justify-center'
-        errorMessage={t('common.loadFailed')}
-        retryLabel={t('common.retry')}
       >
         {(list) => (
           <Show

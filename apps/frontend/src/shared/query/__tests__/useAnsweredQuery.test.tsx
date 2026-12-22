@@ -91,6 +91,54 @@ describe('useAnsweredQuery', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it('should_be_failed_after_a_failed_first_load_and_loading_again_on_refetch', async () => {
+    const { answered } = mountAnswered(() => 'a');
+
+    expect(answered.isFailed()).toBe(false);
+
+    await calls.fail(0);
+    await waitUntil(() => expect(answered.isFailed()).toBe(true));
+
+    answered.refetch();
+    await waitUntil(() => expect(answered.isLoading()).toBe(true));
+    expect(answered.isFailed()).toBe(false);
+
+    await calls.answer(1, info('v1'));
+    await waitUntil(() => expect(answered.data()?.current).toBe('v1'));
+    expect(answered.isFailed()).toBe(false);
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_not_be_failed_when_a_refetch_of_an_answer_fails', async () => {
+    const { answered } = mountAnswered(() => 'a');
+
+    await calls.answer(0, info('v1'));
+    await waitUntil(() => expect(answered.data()?.current).toBe('v1'));
+
+    answered.refetch();
+    await calls.fail(1);
+    await waitUntil(() => expect(answered.error()).not.toBeNull());
+
+    expect(answered.isFailed()).toBe(false);
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_be_failed_for_the_key_that_has_no_answer_only', async () => {
+    const [key, setKey] = createSignal('a', { ownedWrite: true });
+    // eslint-disable-next-line solid/reactivity -- read by the query options
+    const { answered } = mountAnswered(() => key());
+
+    await calls.answer(0, info('v1'));
+    await waitUntil(() => expect(answered.data()?.current).toBe('v1'));
+
+    setKey('b');
+    await calls.fail(1);
+    await waitUntil(() => expect(answered.isFailed()).toBe(true));
+
+    setKey('a');
+    await waitUntil(() => expect(answered.isFailed()).toBe(false));
+  });
+
   it('should_show_cache_writes_when_the_query_only_reads_the_cache', async () => {
     const { client, container } = mountAnswered(() => 'a', { enabled: false });
 

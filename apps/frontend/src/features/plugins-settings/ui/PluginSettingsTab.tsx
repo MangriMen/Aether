@@ -3,7 +3,6 @@ import type { ComponentProps } from '@solidjs/web';
 import { type Component, omit } from 'solid-js';
 
 import { usePluginSettings, type Plugin } from '@/features/plugins';
-import { useTranslation } from '@/shared/i18n';
 import { QueryBoundary, SkeletonList } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -16,8 +15,6 @@ export type PluginSettingsTabProps = ComponentProps<'div'> & {
 
 export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
   const others = omit(props, 'plugin', 'class');
-
-  const [{ t }] = useTranslation();
 
   const pluginSettings = usePluginSettings(
     () => props.plugin.manifest.metadata.id,
@@ -33,8 +30,6 @@ export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
         query={pluginSettings}
         fallback={<SkeletonList itemsCount={2} class='h-20 rounded-md' />}
         errorVariant='inline'
-        errorMessage={t('common.loadFailed')}
-        retryLabel={t('common.retry')}
       >
         {(settings) => (
           <PluginSettingsBody plugin={props.plugin} settings={settings()} />

@@ -16,6 +16,8 @@ export type UiKitLabels = {
   cancel: string;
   browse: string;
   notifications: string;
+  loadFailed: string;
+  retry: string;
 };
 
 const DEFAULT_UI_KIT_LABELS: UiKitLabels = {
@@ -28,6 +30,8 @@ const DEFAULT_UI_KIT_LABELS: UiKitLabels = {
   cancel: 'Cancel',
   browse: 'Browse',
   notifications: 'Notifications',
+  loadFailed: 'Failed to load the data',
+  retry: 'Retry',
 };
 
 const UiKitLabelsContext = createContext<UiKitLabels>(DEFAULT_UI_KIT_LABELS);

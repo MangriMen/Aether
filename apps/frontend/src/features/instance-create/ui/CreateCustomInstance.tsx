@@ -146,15 +146,14 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   };
 
   // A failed refetch keeps the manifest, and the form goes on with it.
-  const hasLoadError = () =>
-    activeQueries().some((q) => q.error() && q.data() === undefined);
+  const hasLoadError = () => activeQueries().some((q) => q.isFailed());
   const isLoadingManifests = () =>
     !hasLoadError() && activeQueries().some((q) => q.data() === undefined);
 
   const retryManifests = () => {
-    for (const { query, error } of activeQueries()) {
+    for (const { refetch, error } of activeQueries()) {
       if (error()) {
-        void query.refetch();
+        refetch();
       }
     }
   };
@@ -235,12 +234,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
       {...others}
     >
       <Show when={hasLoadError()}>
-        <LoadError
-          variant='inline'
-          message={t('common.loadFailed')}
-          retryLabel={t('common.retry')}
-          onRetry={retryManifests}
-        />
+        <LoadError variant='inline' onRetry={retryManifests} />
       </Show>
 
       <Field of={form} path={['name']}>

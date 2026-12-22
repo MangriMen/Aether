@@ -173,11 +173,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
       <Show
         when={!sourcesQuery.isError && !view.error()}
         fallback={
-          <LoadError
-            message={t('logs.loadError')}
-            retryLabel={t('common.retry')}
-            onRetry={handleRetry}
-          />
+          <LoadError message={t('logs.loadError')} onRetry={handleRetry} />
         }
       >
         <LogViewer

@@ -38,7 +38,6 @@ export const AccountsMenu: Component<AccountsMenuProps> = (props) => {
         }
         errorClass='p-3'
         errorMessage={t('account.loadFailed')}
-        retryLabel={t('common.retry')}
       >
         <AccountsList
           class='max-h-48 p-3 overflow-y-auto'

@@ -26,6 +26,15 @@ describe('LoadError', () => {
     );
   });
 
+  it('has its own message and retry label', () => {
+    mount(() => <LoadError onRetry={() => {}} />);
+
+    expect(document.querySelector('p')?.textContent).toBe(
+      'Failed to load the data',
+    );
+    expect(document.querySelector('button')?.textContent).toBe('Retry');
+  });
+
   it('renders no retry button without a handler', () => {
     mount(() => <LoadError message='Failed' retryLabel='Retry' />);
 

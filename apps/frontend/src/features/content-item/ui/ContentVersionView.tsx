@@ -42,7 +42,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
   );
   const versionData = version.data;
   // A failed background refresh keeps the version that is already shown.
-  const loadError = () => (versionData() ? null : version.error());
+  const loadError = () => (version.isFailed() ? version.error() : null);
 
   const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
     useContentVersionInstall(versionData, () => props.item?.contentType);

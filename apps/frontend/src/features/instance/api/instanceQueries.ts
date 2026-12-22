@@ -134,8 +134,11 @@ export const useInstance = (id: Accessor<string | undefined>) => {
   const data = createMemo(() => instanceFromList() ?? instanceQuery.data());
   const isLoading = () => instances.isLoading() || instanceQuery.isLoading();
   const isFetching = () => instances.isFetching() || instanceQuery.isFetching();
-  const isError = () =>
-    instances.error() !== null || instanceQuery.error() !== null;
+  // After a failed list the instance is still being fetched on its own.
+  const isFailed = () =>
+    !data() &&
+    !isLoading() &&
+    (instances.error() !== null || instanceQuery.error() !== null);
 
   const isNotFound = createMemo(() => {
     const err = instanceQuery.error();
@@ -151,7 +154,7 @@ export const useInstance = (id: Accessor<string | undefined>) => {
     data,
     isLoading,
     isFetching,
-    isError,
+    isFailed,
     isNotFound,
     refetch: () => {
       if (instances.error() !== null) {

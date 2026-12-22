@@ -6,10 +6,13 @@ import { Show, type Component, omit } from 'solid-js';
 import { cn } from '@/shared/utils';
 
 import { Button } from '../primitives/Button';
+import { useUiKitLabels } from '../primitives/UiKitLabels';
 
 export type LoadErrorProps = Omit<ComponentProps<'div'>, 'children'> & {
+  /** Without it, the generic "failed to load" of the ui-kit labels. */
   message?: string;
   retryLabel?: string;
+  /** Adds the retry button. */
   onRetry?: () => void;
   /** A retry is under way: the button is busy and takes no clicks. */
   retrying?: boolean;
@@ -29,8 +32,11 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
     'class',
   );
 
+  const labels = useUiKitLabels();
+  const message = () => props.message ?? labels.loadFailed;
+
   const retry = () => (
-    <Show when={props.onRetry && props.retryLabel}>
+    <Show when={props.onRetry}>
       <Button
         variant='secondary'
         size={props.variant === 'inline' ? 'sm' : 'default'}
@@ -38,7 +44,7 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
         loading={props.retrying}
         onClick={() => props.onRetry?.()}
       >
-        {props.retryLabel}
+        {props.retryLabel ?? labels.retry}
       </Button>
     </Show>
   );
@@ -55,7 +61,7 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
           )}
           {...others}
         >
-          <p class='text-sm text-destructive'>{props.message}</p>
+          <p class='text-sm text-destructive'>{message()}</p>
           {retry()}
         </div>
       }
@@ -72,7 +78,7 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
         {...others}
       >
         <IconMdiAlertCircleOutline class='size-5 text-destructive shrink-0' />
-        <p class='text-sm grow'>{props.message}</p>
+        <p class='text-sm grow'>{message()}</p>
         {retry()}
       </div>
     </Show>
