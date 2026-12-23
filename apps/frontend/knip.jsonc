@@ -9,7 +9,6 @@
   "ignoreFiles": [
     "src/features/events/model/progressBar.ts",
     "src/features/events/model/warningEvent.ts",
-    "src/features/instance/model/installStage.ts",
     "src/features/instance/model/instanceEvent.ts",
     "src/features/instance/model/loaderVersionPreference.ts",
     "src/features/instance/model/packInfo.ts",
