@@ -1,6 +1,6 @@
 import type { Accessor } from 'solid-js';
 
-import { useSearchParams } from '@solidjs/router';
+import { useLocation, useSearchParams } from '@solidjs/router';
 import { createMemo } from 'solid-js';
 
 import type { ContentPageSearchParams } from '@/features/content';
@@ -15,6 +15,7 @@ export const useContentPageSearchParams = (): [
   (value: ContentPageSearchParams) => void,
 ] => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
   const params = createMemo(() => decodeContentSearchParams(searchParams));
 
@@ -23,9 +24,14 @@ export const useContentPageSearchParams = (): [
   );
 
   const setParams = (params: ContentPageSearchParams) => {
-    setSearchParams(encodeContentSearchParams(params), {
-      replace: isInitialSetup(),
-    });
+    // A write under an open dialog is a correction by the page, not a step of the user. It replaces
+    // the entry and keeps its state, which the dialog closes by.
+    setSearchParams(
+      encodeContentSearchParams(params),
+      searchParams.modal !== undefined || isInitialSetup()
+        ? { replace: true, state: location.state }
+        : { replace: false },
+    );
   };
 
   return [params, setParams];
