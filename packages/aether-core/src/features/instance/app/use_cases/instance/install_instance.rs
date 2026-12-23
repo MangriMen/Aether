@@ -220,8 +220,9 @@ impl InstallInstanceUseCase {
         // From the start: a removal that comes while the loader version is still resolved
         // calls this install off too.
         let removal = self.cancellations.register(&instance_id);
-        // Kept until `Installing` is written, which refuses the launches that come later.
-        let repair_lock = if force {
+        // Held for the whole repair: an update or another repair queued behind it would
+        // otherwise start over it and write the stage that lets the instance be launched.
+        let _repair_lock = if force {
             Some(self.lock_for_repair(&instance_id).await?)
         } else {
             None
@@ -238,7 +239,6 @@ impl InstallInstanceUseCase {
                 }),
             )
             .await?;
-        drop(repair_lock);
         let pack_pending = previous_stage == InstanceInstallStage::PackInstalling;
         self.pin_loader_version(&mut instance).await;
 

@@ -251,6 +251,44 @@ async fn should_refuse_a_repair_when_the_launch_it_waited_for_started_the_game()
     );
 }
 
+#[tokio::test]
+async fn should_hold_the_instance_lock_while_a_repair_installs() {
+    let temp = TempDir::new().unwrap();
+    let instance = InstanceBuilder::new(
+        InstanceId::try_from("inst").unwrap(),
+        InstanceName::parse("inst").unwrap(),
+        GameVersion::from_static("1.20.1"),
+        ModLoader::Vanilla,
+    )
+    .build();
+    let id = instance.id().clone();
+    let minecraft = Arc::new(HangingInstall(tokio::sync::Notify::new()));
+    let locks = Arc::new(InstanceLocks::default());
+    let use_case = InstallInstanceUseCase::new(
+        Arc::new(MemStorage {
+            instances: Mutex::new(vec![instance]),
+        }),
+        Arc::new(NoLoaders),
+        minecraft.clone(),
+        Arc::new(NoProgress),
+        Arc::new(LocationInfo::new(
+            temp.path().join("settings"),
+            temp.path().to_path_buf(),
+        )),
+        locks.clone(),
+        Arc::new(Games::default()),
+    );
+
+    let repair = use_case.execute(id.clone(), true, None);
+    tokio::pin!(repair);
+    tokio::select! {
+        result = &mut repair => panic!("the install cannot end by itself: {result:?}"),
+        () = minecraft.0.notified() => {}
+    }
+
+    assert!(locks.try_lock(&id).is_err());
+}
+
 fn pack_info() -> PackInfo {
     PackInfo {
         provider_id: ProviderId::from_parts("aether", "modrinth").unwrap(),
