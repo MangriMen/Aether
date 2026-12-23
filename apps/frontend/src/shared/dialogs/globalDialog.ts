@@ -112,6 +112,25 @@ export const closeDialog = (
   );
 };
 
+/** Closes a dialog as Escape would: its owner is told first. */
+export const dismissDialog = (id: string) => {
+  const [store] = getOrCreateDialogStore();
+  const dialog = store.dialogs[id];
+
+  dialog?.props?.onOpenChange?.(false);
+  closeDialog(id, dialog?.preventRemove);
+};
+
+export const dismissDialogsExcept = (keptIds: readonly string[]) => {
+  const [store] = getOrCreateDialogStore();
+
+  for (const [id, dialog] of Object.entries(store.dialogs)) {
+    if (dialog.open && !keptIds.includes(id)) {
+      dismissDialog(id);
+    }
+  }
+};
+
 export const useGlobalDialog = () => {
   return getOrCreateDialogStore();
 };

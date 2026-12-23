@@ -3,6 +3,7 @@ import { createSignal } from 'solid-js';
 
 import { instanceCache } from '@/features/instance';
 import { showDialog } from '@/shared/dialogs';
+import { createIsDisposed } from '@/shared/utils';
 
 import { usePrefetchCompatibility } from '../api/contentQueries';
 import { useContentContext } from '../model/contentContext';
@@ -24,6 +25,9 @@ export const useInstallContentDialog = () => {
   const prefetchCompatibilityQuery = usePrefetchCompatibility();
   const queryClient = useQueryClient();
 
+  // The check takes a while: a user who has left the page by then is not interrupted.
+  const isLeft = createIsDisposed();
+
   const open = async (item: ContentItem, versionId?: ContentVersion['id']) => {
     if (isPrefetching()) {
       return;
@@ -41,6 +45,10 @@ export const useInstallContentDialog = () => {
       /* The dialog shows the failure of the check. */
     } finally {
       setIsPrefetching(false);
+    }
+
+    if (isLeft()) {
+      return;
     }
 
     showDialog('installContent', InstallContentDialog, {

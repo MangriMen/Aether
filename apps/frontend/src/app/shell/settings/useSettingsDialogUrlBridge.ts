@@ -2,11 +2,11 @@ import { useSearchParams } from '@solidjs/router';
 import { createEffect } from 'solid-js';
 
 import { useSettingsSearchParams } from '@/features/settings';
-import { closeDialog, showDialog } from '@/shared/dialogs';
+import { closeDialog, showDialog, URL_DIALOG_IDS } from '@/shared/dialogs';
 
 import { SettingsDialog } from './SettingsDialog';
 
-const modalId = 'global-settings';
+const modalId = URL_DIALOG_IDS.settings;
 
 export const useSettingsDialogUrlBridge = () => {
   const [searchParams] = useSearchParams();

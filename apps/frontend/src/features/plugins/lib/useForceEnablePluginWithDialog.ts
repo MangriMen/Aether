@@ -1,6 +1,7 @@
 import { onFlush } from 'solid-js';
 
 import { closeDialog, showDialog } from '@/shared/dialogs';
+import { createIsDisposed } from '@/shared/utils';
 
 import {
   isIncompatibleApiVersionError,
@@ -28,7 +29,9 @@ const showForceEnableDialog = (
 
 /** Enables a plugin, offering to force it when its API version is incompatible. */
 export const useForceEnablePluginWithDialog = () => {
-  const enablePlugin = useEnablePlugin({ offersForceEnable: true });
+  // With the toggle gone there is no one to offer the dialog, so the refusal is shown as any other.
+  const isLeft = createIsDisposed();
+  const enablePlugin = useEnablePlugin({ offersForceEnable: () => !isLeft() });
   const forceEnablePlugin = useForceEnablePlugin();
 
   const tryEnable = async (plugin: {
@@ -41,7 +44,7 @@ export const useForceEnablePluginWithDialog = () => {
       await enablePlugin.mutate(id);
     } catch (err: unknown) {
       // Every other refusal is shown by the mutation.
-      if (isIncompatibleApiVersionError(err)) {
+      if (!isLeft() && isIncompatibleApiVersionError(err)) {
         showForceEnableDialog(plugin.manifest.metadata.name, () => {
           void forceEnablePlugin.mutate(id);
         });
