@@ -5,15 +5,38 @@ import type { Component } from 'solid-js';
 
 import * as DialogPrimitive from '@kobalte/core/dialog';
 import { cva } from 'class-variance-authority';
-import { Show, omit } from 'solid-js';
+import { createEffect, Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
 import { IconButton } from '../composite/IconButton';
 import { createResizableWidth } from '../lib/createResizableWidth';
+import { registerOpenDialog } from '../lib/openDialogs';
 import { useUiKitLabels } from './UiKitLabels';
 
-const Dialog = DialogPrimitive.Root;
+type DialogProps = DialogPrimitive.DialogRootProps & {
+  /** The URL opens and closes this dialog. */
+  urlBound?: boolean;
+};
+
+// Keeps the list of open dialogs, which Back closes from the top.
+const Dialog: Component<DialogProps> = (props) => {
+  const rest = omit(props, 'urlBound');
+
+  createEffect(
+    () => ({ open: props.open, urlBound: props.urlBound ?? false }),
+    ({ open, urlBound }) =>
+      open
+        ? registerOpenDialog({
+            urlBound,
+            dismiss: () => props.onOpenChange?.(false),
+          })
+        : undefined,
+  );
+
+  return <DialogPrimitive.Root {...rest} />;
+};
+
 const DialogTrigger = DialogPrimitive.Trigger;
 
 const DialogPortal: Component<DialogPrimitive.DialogPortalProps> = (props) => {

@@ -3,11 +3,16 @@ import { createEffect } from 'solid-js';
 
 import { INSTANCE_ROUTE_PATTERNS, INSTANCE_ROUTES } from '@/features/instance';
 import { InstanceSettingsDialog } from '@/features/instance-edit';
-import { closeDialog, showDialog, useCloseUrlDialog } from '@/shared/dialogs';
+import {
+  closeDialog,
+  showDialog,
+  URL_DIALOG_IDS,
+  useCloseUrlDialog,
+} from '@/shared/dialogs';
 
 import { APP_ROUTES } from '../appRoutes';
 
-const dialogId = 'instance-settings';
+const dialogId = URL_DIALOG_IDS.instanceSettings;
 
 export const useInstanceSettingsDialogUrlBridge = () => {
   const overHome = useMatch(() => INSTANCE_ROUTE_PATTERNS.INSTANCE_DIALOG);

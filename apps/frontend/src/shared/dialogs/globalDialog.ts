@@ -112,6 +112,18 @@ export const closeDialog = (
   );
 };
 
+/** Closes every open dialog but the ones named, telling each as Escape would. */
+export const dismissDialogsExcept = (keptIds: readonly string[]) => {
+  const [store] = getOrCreateDialogStore();
+
+  for (const [id, dialog] of Object.entries(store.dialogs)) {
+    if (dialog.open && !keptIds.includes(id)) {
+      dialog.props?.onOpenChange?.(false);
+      closeDialog(id, dialog.preventRemove);
+    }
+  }
+};
+
 export const useGlobalDialog = () => {
   return getOrCreateDialogStore();
 };

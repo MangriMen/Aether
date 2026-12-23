@@ -1,4 +1,4 @@
-import { type Accessor } from 'solid-js';
+import { type Accessor, onCleanup } from 'solid-js';
 
 import { closeDialog, showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
@@ -26,6 +26,12 @@ export const useJavaVersionActions = (
   const discoverJava = useDiscoverJava();
 
   const activeInstallations = useActiveJavaInstallations();
+
+  // The search takes a while: a user who has left by then is not interrupted.
+  let isLeft = false;
+  onCleanup(() => {
+    isLeft = true;
+  });
 
   const checkIsInstalling = (majorVersion: number) => {
     return activeInstallations.data()?.includes(majorVersion) ?? false;
@@ -63,6 +69,10 @@ export const useJavaVersionActions = (
       const discovered = await discoverJava.mutate();
       versions = discovered.filter((v) => v.majorVersion === majorVersion);
     } catch {
+      return;
+    }
+
+    if (isLeft) {
       return;
     }
 

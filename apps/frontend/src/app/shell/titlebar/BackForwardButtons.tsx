@@ -6,7 +6,7 @@ import IconMdiArrowRight from '~icons/mdi/arrow-right';
 import { type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
-import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
+import { CombinedTooltip, dismissTopDialog, IconButton } from '@/shared/ui-kit';
 
 export type BackForwardButtonsProps = ComponentProps<'div'>;
 
@@ -17,7 +17,13 @@ export const BackForwardButtons: Component<BackForwardButtonsProps> = (
 
   const [{ t }] = useTranslation();
 
-  const handleGoBack = () => navigate(-1);
+  // With a dialog on top, Back closes it, also where there is no page to go back to.
+  const handleGoBack = () => {
+    if (!dismissTopDialog()) {
+      navigate(-1);
+    }
+  };
+
   const handleGoForward = () => navigate(1);
 
   return (
