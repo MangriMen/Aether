@@ -62,6 +62,7 @@ use reqwest_retry::policies::ExponentialBackoff;
 use sqlx::SqlitePool;
 
 use super::busy_events::spawn_busy_events;
+use super::java_events::spawn_java_events;
 use super::ordered_events::ordered_sink;
 
 type PBarStorage = InMemoryProgressBarStorage;
@@ -370,7 +371,7 @@ pub async fn build_container(
             instance_file_service,
             java_storage,
             java_installation_service,
-            java_installation_tracker,
+            java_installation_tracker: java_installation_tracker.clone(),
             jre_provider,
             metadata_storage,
             assets_storage,
@@ -410,6 +411,7 @@ pub async fn build_container(
     // ── Post-construction wiring ────────────────────────────────────
     extism_loader.set_container(&container);
     spawn_busy_events(&container.activity_gate(), event_emitter.clone());
+    spawn_java_events(&java_installation_tracker, event_emitter.clone());
 
     instance_watcher_service
         .watch_instances()

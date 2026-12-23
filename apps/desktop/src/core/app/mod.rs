@@ -1,5 +1,6 @@
 mod busy_events;
 mod container;
+mod java_events;
 mod ordered_events;
 mod use_cases;
 

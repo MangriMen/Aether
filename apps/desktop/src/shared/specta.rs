@@ -47,7 +47,11 @@ pub fn get_all_features_builders() -> Vec<(&'static str, tauri_specta::Builder<t
             instance::get_specta_commands(),
             Some(instance::get_specta_events()),
         ),
-        (JAVA_PLUGIN_NAME, java::get_specta_commands(), None),
+        (
+            JAVA_PLUGIN_NAME,
+            java::get_specta_commands(),
+            Some(java::get_specta_events()),
+        ),
         (
             MINECRAFT_PLUGIN_NAME,
             minecraft::get_specta_commands(),

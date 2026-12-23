@@ -6,6 +6,7 @@ use crate::features::{
     events::infra::{CacheEventDto, ProgressEventDto, WarningEventDto, WithSeq},
     game_log::infra::GameLogEventDto,
     instance::infra::InstanceEventDto,
+    java::JavaEventDto,
     plugins::infra::PluginEventDto,
     process::infra::ProcessEventDto,
 };
@@ -33,6 +34,7 @@ impl CoreEventExt for CoreEvent {
             CoreEvent::Warning(e) => WarningEventDto::from(e.clone()).with_seq(seq).emit(handle),
             CoreEvent::Cache(e) => CacheEventDto::from(e.clone()).with_seq(seq).emit(handle),
             CoreEvent::GameLog(e) => GameLogEventDto::from(e.clone()).with_seq(seq).emit(handle),
+            CoreEvent::Java(e) => JavaEventDto::from(e.clone()).with_seq(seq).emit(handle),
         }
     }
 }

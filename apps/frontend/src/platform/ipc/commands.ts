@@ -12,7 +12,10 @@ import {
   commands as instanceRawCommands,
   events as instanceRawEvents,
 } from '@/platform/bindings/instance';
-import { commands as javaRawCommands } from '@/platform/bindings/java';
+import {
+  commands as javaRawCommands,
+  events as javaRawEvents,
+} from '@/platform/bindings/java';
 import { commands as minecraftRawCommands } from '@/platform/bindings/minecraft';
 import {
   commands as pluginsRawCommands,
@@ -171,3 +174,4 @@ export const instanceEvents = instanceRawEvents;
 export const gameLogEvents = gameLogRawEvents;
 export const processEvents = processRawEvents;
 export const eventsEvents = eventsRawEvents;
+export const javaEvents = javaRawEvents;
