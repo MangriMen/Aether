@@ -1,6 +1,4 @@
-import type { EventCallback } from '@tauri-apps/api/event';
-
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
@@ -9,20 +7,20 @@ import {
   newQueryClient,
   setupQueryTest,
 } from '@/test/queryTest';
-import { waitUntil } from '@/test/waitUntil';
 
-type ProgressEvent = {
-  seq: number;
-  fraction: number | null;
-  event: { type: 'java_download'; version: number };
-};
+const ipc = await vi.hoisted(async () => {
+  const { createFakeEvent } = await import('@/test/fakeEvent');
 
-const { list, getActiveInstallations, install, listener } = vi.hoisted(() => ({
-  list: vi.fn<() => Promise<unknown[]>>(),
-  getActiveInstallations: vi.fn<() => Promise<number[]>>(),
-  install: vi.fn<() => Promise<unknown>>(),
-  listener: { send: undefined as EventCallback<unknown> | undefined },
-}));
+  return {
+    events: createFakeEvent<{
+      fraction: number | null;
+      event: { type: 'java_download'; version: number };
+    }>(),
+    list: vi.fn<() => Promise<unknown[]>>(),
+    getActiveInstallations: vi.fn<() => Promise<number[]>>(),
+    install: vi.fn<() => Promise<unknown>>(),
+  };
+});
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
   const original = await importOriginal<typeof Ipc>();
@@ -31,42 +29,34 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
     ...original,
     javaCommands: {
       ...original.javaCommands,
-      list,
-      getActiveInstallations,
-      install,
+      list: ipc.list,
+      getActiveInstallations: ipc.getActiveInstallations,
+      install: ipc.install,
     },
-    eventsEvents: {
-      progressEventDto: {
-        listen: (callback: EventCallback<unknown>) => {
-          listener.send = callback;
-
-          return Promise.resolve(() => {});
-        },
-      },
-    },
+    eventsEvents: { progressEventDto: ipc.events.event },
   };
 });
 
 import { useInstallJava, useJavaList } from '../javaQueries';
 import { useJavaInstallationListener } from '../useJavaInstallationListener';
 
-const listCalls = deferredCalls(list);
-const active = deferredCalls(getActiveInstallations);
-const installs = deferredCalls(install);
+const listCalls = deferredCalls(ipc.list);
+const active = deferredCalls(ipc.getActiveInstallations);
+const installs = deferredCalls(ipc.install);
 const queryTest = setupQueryTest();
 const { expectNothingLeaked } = queryTest;
 
-let seq = 0;
+// The waits below move the fake clock, so a poll costs no real time.
+beforeEach(() => {
+  vi.useFakeTimers();
+});
 
-const send = (version: number, fraction: number | null) => {
-  const payload: ProgressEvent = {
-    seq: ++seq,
-    fraction,
-    event: { type: 'java_download', version },
-  };
+afterEach(() => {
+  vi.useRealTimers();
+});
 
-  listener.send!({ event: 'progress', id: seq, payload });
-};
+const send = (version: number, fraction: number | null) =>
+  ipc.events.send({ fraction, event: { type: 'java_download', version } });
 
 const mount = () => {
   let installJava: ReturnType<typeof useInstallJava>;
@@ -85,16 +75,16 @@ const mount = () => {
   return { install: () => installJava.mutate({ version: 21, force: true }) };
 };
 
-/** Past one poll interval. */
-const NEXT_POLL = { timeout: 2000 };
+const waitForCalls = (command: typeof ipc.list, count: number) =>
+  vi.waitFor(() => expect(command).toHaveBeenCalledTimes(count));
 
-const waitForCalls = (command: typeof list, count: number) =>
-  vi.waitFor(() => expect(command).toHaveBeenCalledTimes(count), NEXT_POLL);
+/** Past one poll interval of the fake clock. */
+const nextPoll = () => vi.advanceTimersByTimeAsync(1000);
 
 const ready = async (versions: number[]) => {
   await listCalls.answer(0, []);
   await active.answer(0, versions);
-  await waitUntil(() => expect(listener.send).toBeDefined());
+  ipc.events.register();
 };
 
 describe('useJavaInstallationListener', () => {
@@ -102,36 +92,52 @@ describe('useJavaInstallationListener', () => {
     mount();
     await ready([17, 21]);
 
-    await waitForCalls(getActiveInstallations, 2);
+    await nextPoll();
     await active.answer(1, [17, 21]);
-    expect(list).toHaveBeenCalledTimes(1);
+    expect(ipc.list).toHaveBeenCalledTimes(1);
 
-    await waitForCalls(getActiveInstallations, 3);
+    await nextPoll();
     await active.answer(2, [17]);
-    await waitForCalls(list, 2);
+    await waitForCalls(ipc.list, 2);
     await listCalls.answer(1, []);
 
-    await waitForCalls(getActiveInstallations, 4);
+    await nextPoll();
     await active.answer(3, []);
-    await waitForCalls(list, 3);
+    await waitForCalls(ipc.list, 3);
     await listCalls.answer(2, []);
 
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    expect(getActiveInstallations).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(ipc.getActiveInstallations).toHaveBeenCalledTimes(4);
     expectNothingLeaked();
   });
 
-  it('asks at once on the first and the last event of an install', async () => {
+  it('asks at once on the first event, and reloads the list once the version is gone', async () => {
     mount();
     await ready([]);
 
     send(21, 0.1);
+    send(21, 0.2);
+    expect(ipc.getActiveInstallations).toHaveBeenCalledTimes(2);
     await active.answer(1, [21]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    send(21, null);
+    expect(ipc.getActiveInstallations).toHaveBeenCalledTimes(3);
+    expect(ipc.list).toHaveBeenCalledTimes(1);
+
+    await active.answer(2, []);
+    await waitForCalls(ipc.list, 2);
+    expectNothingLeaked();
+  });
+
+  it('reloads the list after an install too short to be seen as active', async () => {
+    mount();
+    await ready([]);
+
     send(21, null);
 
-    await waitForCalls(list, 2);
-    await waitForCalls(getActiveInstallations, 3);
-    expect(list).toHaveBeenCalledTimes(2);
+    await waitForCalls(ipc.list, 2);
+    expect(ipc.getActiveInstallations).toHaveBeenCalledTimes(2);
     expectNothingLeaked();
   });
 
@@ -145,10 +151,10 @@ describe('useJavaInstallationListener', () => {
     const result = view.install().catch(() => {});
     await installs.fail(0, error);
 
-    await waitForCalls(getActiveInstallations, 2);
+    await waitForCalls(ipc.getActiveInstallations, 2);
     await active.answer(1, []);
     await result;
 
-    expect(getActiveInstallations).toHaveBeenCalledTimes(2);
+    expect(ipc.getActiveInstallations).toHaveBeenCalledTimes(2);
   });
 });

@@ -36,11 +36,14 @@ export const useJavaInstallationListener = () => {
     const isFinal = e.payload.fraction === null;
 
     if (!isTracked || isFinal) {
-      void javaCache.invalidate.activeInstallations(queryClient);
+      // Progress comes often: it joins the request in flight instead of restarting it.
+      void javaCache.invalidate.activeInstallations(queryClient, {
+        cancelRefetch: isFinal,
+      });
     }
 
     // An install too short to be seen as active leaves only this to go by.
-    if (isFinal) {
+    if (isFinal && !isTracked) {
       void javaCache.invalidate.list(queryClient);
     }
   });
