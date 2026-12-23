@@ -24,9 +24,12 @@ export const isIncompatibleApiVersionError = (err: unknown): boolean =>
 /**
  * The core refuses to enable a plugin with a reason (hash mismatch, missing host function, id
  * clash...); it is shown here. A caller that offers to force-enable on an incompatible API
- * version says so with `offersForceEnable`, and that refusal is left to its dialog.
+ * version says so with `offersForceEnable`, and that refusal is left to its dialog for as long as
+ * the answer is true.
  */
-export const useEnablePlugin = (options?: { offersForceEnable?: boolean }) => {
+export const useEnablePlugin = (options?: {
+  offersForceEnable?: () => boolean;
+}) => {
   const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
 
@@ -35,7 +38,10 @@ export const useEnablePlugin = (options?: { offersForceEnable?: boolean }) => {
     mutationFn: pluginsCommands.enable,
     onSuccess: (_, id) => pluginsCache.invalidate.full(queryClient, id),
     onError: (err) => {
-      if (options?.offersForceEnable && isIncompatibleApiVersionError(err)) {
+      if (
+        options?.offersForceEnable?.() &&
+        isIncompatibleApiVersionError(err)
+      ) {
         return;
       }
 

@@ -29,10 +29,10 @@ const showForceEnableDialog = (
 
 /** Enables a plugin, offering to force it when its API version is incompatible. */
 export const useForceEnablePluginWithDialog = () => {
-  const enablePlugin = useEnablePlugin({ offersForceEnable: true });
-  const forceEnablePlugin = useForceEnablePlugin();
-
+  // With the toggle gone there is no one to offer the dialog, so the refusal is shown as any other.
   const isLeft = createIsDisposed();
+  const enablePlugin = useEnablePlugin({ offersForceEnable: () => !isLeft() });
+  const forceEnablePlugin = useForceEnablePlugin();
 
   const tryEnable = async (plugin: {
     state: string;
