@@ -134,7 +134,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           pageCount={pageCount()}
           contentType={state.contentType()}
           searchQuery={localQuery()}
-          isLoading={content.isFetching() || props.isProvidersLoading}
+          isLoading={content.isLoading() || props.isProvidersLoading}
           onSearch={handleSearch}
           onPageChange={actions.setPage}
           onPageSizeChange={actions.setPageSize}
@@ -142,7 +142,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
       </div>
 
       <ContentList
-        isLoading={content.isFetching() || props.isProvidersLoading}
+        isLoading={content.isLoading() || props.isProvidersLoading}
         isError={content.isFailed()}
         isProvidersError={props.isProvidersError}
         hasNoProviders={props.providers.length === 0}
