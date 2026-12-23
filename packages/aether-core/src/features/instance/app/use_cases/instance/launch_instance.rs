@@ -4,6 +4,7 @@ use async_trait::async_trait;
 use process_wrap::tokio::{ChildWrapper, CommandWrap};
 use tokio_util::sync::CancellationToken;
 
+use crate::features::instance::app::ensure_not_running;
 use crate::shared::limits::PRELAUNCH_HOOK_TIMEOUT;
 use crate::{
     features::{
@@ -202,12 +203,7 @@ impl LaunchInstanceUseCase {
 
         // Done late so a quick double call doesn't launch two instances. A game an earlier
         // launcher left running counts too, also before it is taken over.
-        if let Some(process_id) = self.running_games.running_game(&instance_id).await? {
-            return Err(InstanceError::InstanceAlreadyRunning {
-                instance_id: instance_id.to_string(),
-                process_id,
-            });
-        }
+        ensure_not_running(self.running_games.as_ref(), &instance_id).await?;
 
         // Stat-only health check before launch (uses MinecraftHealthService).
         // Checks every library, client.jar, Java binary, and asset index.

@@ -3,6 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use tokio_util::sync::CancellationToken;
 
+use crate::features::instance::app::ensure_not_running;
 use crate::features::{
     events::{ProgressBarId, ProgressEventType, ProgressService, ProgressServiceExt},
     instance::{
@@ -206,13 +207,8 @@ impl InstallInstanceUseCase {
         instance_id: &InstanceId,
     ) -> Result<InstanceLockGuard, InstanceError> {
         let lock = self.instance_locks.lock(instance_id).await;
-        match self.running_games.running_game(instance_id).await? {
-            Some(process_id) => Err(InstanceError::InstanceAlreadyRunning {
-                instance_id: instance_id.to_string(),
-                process_id,
-            }),
-            None => Ok(lock),
-        }
+        ensure_not_running(self.running_games.as_ref(), instance_id).await?;
+        Ok(lock)
     }
 
     pub async fn execute(

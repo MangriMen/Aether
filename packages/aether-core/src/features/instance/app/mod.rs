@@ -2,6 +2,7 @@ mod content_icon_housekeeping;
 mod content_metadata_service;
 mod di;
 mod dtos;
+mod ensure_not_running;
 mod extensions;
 mod icon_asset_reaper;
 mod install_cancellations;
@@ -17,6 +18,7 @@ pub use di::{
     InstanceLifecyclePort, InstanceServicesPort,
 };
 pub use dtos::*;
+pub(crate) use ensure_not_running::ensure_not_running;
 pub use extensions::*;
 pub use icon_asset_reaper::{IconAssetGuard, IconAssetReaper};
 pub use install_cancellations::{InstallCancellations, RegisteredInstall};
