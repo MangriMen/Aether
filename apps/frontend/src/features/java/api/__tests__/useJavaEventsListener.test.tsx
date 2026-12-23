@@ -33,7 +33,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 });
 
 import { useActiveJavaInstallations, useJavaList } from '../javaQueries';
-import { useJavaInstallationListener } from '../useJavaInstallationListener';
+import { useJavaEventsListener } from '../useJavaEventsListener';
 
 const listCalls = deferredCalls(ipc.list);
 const active = deferredCalls(ipc.getActiveInstallations);
@@ -42,7 +42,7 @@ const { expectNothingLeaked } = queryTest;
 
 const mount = () => {
   const View = () => {
-    useJavaInstallationListener();
+    useJavaEventsListener();
     // Observed, so an invalidation asks again; not read, so nothing suspends.
     useJavaList();
     useActiveJavaInstallations();
@@ -64,7 +64,20 @@ const answer = async (call: number) => {
   await active.answer(call, []);
 };
 
-describe('useJavaInstallationListener', () => {
+describe('useJavaEventsListener', () => {
+  it('reads once more after a first load that was in flight', async () => {
+    mount();
+    await waitForCalls(1);
+
+    ipc.events.send({ type: 'installations_changed' });
+    await answer(0);
+
+    await waitForCalls(2);
+    await answer(1);
+    expect(ipc.getActiveInstallations).toHaveBeenCalledTimes(2);
+    expectNothingLeaked();
+  });
+
   it('reads again once it listens, and on each event after', async () => {
     mount();
     await answer(0);

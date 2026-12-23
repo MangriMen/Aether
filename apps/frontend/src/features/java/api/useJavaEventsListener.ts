@@ -4,7 +4,7 @@ import { javaEvents, useReadyEventListener } from '@/platform/ipc';
 
 import { javaCache } from './javaCache';
 
-export const useJavaInstallationListener = () => {
+export const useJavaEventsListener = () => {
   const queryClient = useQueryClient();
 
   const reload = () => {
