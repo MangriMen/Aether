@@ -1,0 +1,88 @@
+import type { TFunction } from '@/shared/i18n';
+
+import { getTranslatedError } from '@/features/errors';
+
+import type { ProgressEvent } from './progressEvent';
+
+const getOwnTitle = ({ event }: ProgressEvent, t: TFunction) => {
+  switch (event.type) {
+    case 'java_download':
+      return t('events.javaDownloading', { version: event.version });
+    case 'minecraft_version_download':
+      return t('events.minecraftDownloading', { version: event.version });
+    case 'minecraft_assets_download':
+      return t('events.minecraftAssets', { count: event.fileCount });
+    case 'file_download':
+      return event.fileName;
+    case 'minecraft_download':
+      return t('events.gameInstalling');
+    case 'instance_update':
+    case 'zip_extract':
+      return event.instanceName;
+    case 'pack_download':
+      return t('events.installing', { name: event.packName });
+    case 'pack_file_download':
+      return event.packName;
+    case 'plugin_download':
+      return t('events.pluginDownload', { name: event.pluginName });
+    case 'launcher_update':
+      return t('events.launcherUpdating', { version: event.version });
+  }
+};
+
+export const getProgressTitle = (payload: ProgressEvent, t: TFunction) => {
+  const title = getOwnTitle(payload, t);
+
+  // A mirror shows a shared download its install waits on.
+  return payload.mirrorOf === null
+    ? title
+    : t('events.waitingFor', { name: title ?? '' });
+};
+
+export const getProgressMessage = (payload: ProgressEvent, t: TFunction) => {
+  const { status, stage, event } = payload;
+
+  if (status.type === 'failed') {
+    return getTranslatedError(status.error, t);
+  }
+
+  if (status.type === 'done') {
+    return t('events.completed');
+  }
+
+  if (status.type === 'cancelled') {
+    return t('events.cancelled');
+  }
+
+  if (payload.cancel === 'requested') {
+    return t('events.cancelling');
+  }
+
+  if (event.type === 'launcher_update') {
+    return t(`update.events.phase.${event.phase}`);
+  }
+
+  return stage ? t(`events.stage.${stage}`) : payload.message;
+};
+
+export const isProgressError = ({ status, event }: ProgressEvent) =>
+  status.type === 'failed' ||
+  (event.type === 'launcher_update' && event.phase === 'error');
+
+/** Neither a plugin, which reports no steps, nor a plan still being resolved has a count. */
+export const hasProgressPercent = ({ stage }: ProgressEvent) =>
+  stage !== 'by_plugin' && stage !== 'preparing';
+
+export const getCancelLabel = (
+  cancel: ProgressEvent['cancel'],
+  t: TFunction,
+) => {
+  switch (cancel) {
+    case 'requested':
+      return t('events.cancelling');
+    case 'closed':
+      return t('events.cannotCancel');
+    default:
+      return t('events.cancel');
+  }
+};

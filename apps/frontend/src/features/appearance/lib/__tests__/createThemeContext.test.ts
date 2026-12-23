@@ -72,7 +72,6 @@ describe('createThemeContext', () => {
       theme: 'aether-light',
       rawTheme: 'aether-light',
       lightTheme: 'aether-light',
-      transparencyEnabled: true,
       transparency: 0.5,
     };
 

@@ -11,7 +11,6 @@ export type ThemeContextValue = {
   lightTheme: Theme;
   darkTheme: Theme;
   isActualTransparent: boolean;
-  transparencyEnabled: boolean;
   transparency: number;
   disableAnimations: boolean;
   prefersReducedMotion: boolean;
@@ -23,7 +22,6 @@ export type ThemeContextActions = {
   setTheme: (theme: ThemeConfig) => void;
   setThemeByColorMode: (colorMode: ColorMode, theme: Theme) => void;
   setIsActualTransparent: (isActualTransparent: boolean) => void;
-  setTransparencyEnabled: (isEnabled: boolean) => void;
   setTransparency: (transparency: number) => void;
   setDisableAnimations: (disableAnimations: boolean) => void;
   setUiFont: (uiFont: UiFont) => void;

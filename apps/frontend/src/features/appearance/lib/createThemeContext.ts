@@ -37,7 +37,6 @@ export const createThemeContext = (
     setTheme,
     setThemeByColorMode,
     setIsActualTransparent,
-    setTransparencyEnabled,
     setTransparency,
     setDisableAnimations,
     setPrefersReducedMotion,
@@ -135,7 +134,6 @@ export const createThemeContext = (
     setTheme: setRawTheme,
     setThemeByColorMode,
     setIsActualTransparent,
-    setTransparencyEnabled,
     setTransparency,
     setDisableAnimations,
     setUiFont,
@@ -177,9 +175,6 @@ const createContext = (themeStateKey: Accessor<string>) => {
   const setIsActualTransparent = (isActualTransparent: boolean) =>
     set('isActualTransparent', isActualTransparent);
 
-  const setTransparencyEnabled = (isEnabled: boolean) =>
-    set('transparencyEnabled', isEnabled);
-
   const setTransparency = (transparency: number) =>
     set('transparency', Math.max(Math.min(transparency, 1), 0));
 
@@ -200,7 +195,6 @@ const createContext = (themeStateKey: Accessor<string>) => {
     setTheme,
     setThemeByColorMode,
     setIsActualTransparent,
-    setTransparencyEnabled,
     setTransparency,
     setDisableAnimations,
     setPrefersReducedMotion,
