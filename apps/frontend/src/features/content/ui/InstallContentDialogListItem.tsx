@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, Show, omit } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import {
   InstanceIcon,
@@ -45,21 +45,11 @@ export const InstallContentDialogListItem: Component<
 
   const [{ t }] = useTranslation();
 
-  const isInstalledMemo = createMemo(() =>
-    props.manager.createIsInstalled(
-      () => props.item.id,
-      () => props.instance.id,
-    ),
-  );
-  const isInstalled = () => isInstalledMemo()();
+  const isInstalled = () =>
+    props.manager.isInstalled(props.item.id, props.instance.id);
 
-  const isInstallingMemo = createMemo(() =>
-    props.manager.createIsInstalling(
-      () => props.item.id,
-      () => props.instance.id,
-    ),
-  );
-  const isInstalling = () => isInstallingMemo()();
+  const isInstalling = () =>
+    props.manager.isInstalling(props.item.id, props.instance.id);
 
   const isCompatible = () =>
     props.checkCompatibilityData?.[props.instance.id]?.isCompatible;

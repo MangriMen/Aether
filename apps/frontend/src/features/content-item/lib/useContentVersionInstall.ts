@@ -21,10 +21,7 @@ export const useContentVersionInstall = (
   version: Accessor<Pick<ContentVersion, 'id' | 'contentId'> | undefined>,
   item: Accessor<ContentItem | undefined>,
 ) => {
-  const [
-    context,
-    { installContent, createInstalledVersion, createIsInstalling },
-  ] = useContentContext();
+  const [context, actions] = useContentContext();
 
   const { open: openInstallDialog, isPrefetching } = useInstallContentDialog();
 
@@ -46,20 +43,16 @@ export const useContentVersionInstall = (
       return;
     }
 
-    void installContent(
+    actions.installContent(
       { id: current.contentId, contentType: currentItem.contentType },
       undefined,
       current.id,
     );
   };
 
-  const installedVersionMemo = createMemo(() =>
-    createInstalledVersion(
-      () => version()?.contentId,
-      () => context.instanceId,
-    ),
+  const installedVersion = createMemo(() =>
+    actions.installedVersion(version()?.contentId, context.instanceId),
   );
-  const installedVersion = () => installedVersionMemo()();
 
   const isCurrentVersionInstalled = createMemo(
     () =>
@@ -77,11 +70,8 @@ export const useContentVersionInstall = (
     return isSwap() ? IconMdiSwapVertical : IconMdiDownload;
   });
 
-  const isInstallingMemo = createMemo(() =>
-    createIsInstalling(
-      () => version()?.contentId,
-      () => context.instanceId,
-    ),
+  const isInstalling = createMemo(() =>
+    actions.isInstalling(version()?.contentId, context.instanceId),
   );
 
   return {
@@ -89,6 +79,6 @@ export const useContentVersionInstall = (
     icon,
     isCurrentVersionInstalled,
     isSwap,
-    isInstalling: () => isPrefetching() || isInstallingMemo()(),
+    isInstalling: () => isPrefetching() || isInstalling(),
   };
 };

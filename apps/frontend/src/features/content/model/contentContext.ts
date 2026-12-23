@@ -1,17 +1,11 @@
-import type { Accessor, Store } from 'solid-js';
-
 import type { Instance } from '@/features/instance';
 
 import { createRequiredContext } from '@/shared/utils';
 
 import type { ContentFiltersLock } from './contentFiltersLock';
 import type { ContentFilters, ContentItem, ProviderId } from './contentItem';
-import type { InstalledContentIndexStore } from './installedContentIndexStore';
 
-export type ContentContextValue<
-  T extends InstalledContentIndexStore = InstalledContentIndexStore,
-> = {
-  installedContentIndex: Store<T>;
+export type ContentContextValue = {
   providerId?: ProviderId;
   instanceId?: string;
   filters?: ContentFilters;
@@ -19,24 +13,25 @@ export type ContentContextValue<
 };
 
 export type ContentContextActions = {
+  /** Without an instance, the one of the page. A failure is reported, not thrown. */
   installContent: (
     item: Pick<ContentItem, 'id' | 'contentType'>,
     instanceId?: Instance['id'],
     contentVersion?: string,
-  ) => Promise<void>;
-  createIsInstalled: (
-    contentId: Accessor<string | undefined>,
-    instanceId: Accessor<string | undefined>,
-  ) => Accessor<boolean>;
+  ) => void;
+  isInstalled: (
+    contentId: string | undefined,
+    instanceId: string | undefined,
+  ) => boolean;
   /** Without an instance: whether the content is being installed into any. */
-  createIsInstalling: (
-    contentId: Accessor<string | undefined>,
-    instanceId: Accessor<string | undefined>,
-  ) => Accessor<boolean>;
-  createInstalledVersion: (
-    contentId: Accessor<string | undefined>,
-    instanceId: Accessor<string | undefined>,
-  ) => Accessor<string | undefined>;
+  isInstalling: (
+    contentId: string | undefined,
+    instanceId: string | undefined,
+  ) => boolean;
+  installedVersion: (
+    contentId: string | undefined,
+    instanceId: string | undefined,
+  ) => string | undefined;
   setFilters?: (filters: ContentFilters) => void;
 };
 

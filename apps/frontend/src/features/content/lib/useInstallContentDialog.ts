@@ -16,12 +16,7 @@ import { InstallContentDialog } from '../ui/InstallContentDialog';
 export const useInstallContentDialog = () => {
   const [
     context,
-    {
-      installContent,
-      createIsInstalling,
-      createIsInstalled,
-      createInstalledVersion,
-    },
+    { installContent, isInstalling, isInstalled, installedVersion },
   ] = useContentContext();
 
   const [isPrefetching, setIsPrefetching] = createSignal(false);
@@ -55,15 +50,12 @@ export const useInstallContentDialog = () => {
         providerId: () => context.providerId,
         installContent: (content, instanceId) =>
           installContent(content, instanceId, versionId),
-        createIsInstalling,
+        isInstalling,
         // With a version asked for, another one installed is not "installed": it gets swapped.
-        createIsInstalled: versionId
-          ? (contentId, instanceId) => {
-              const installed = createInstalledVersion(contentId, instanceId);
-
-              return () => installed() === versionId;
-            }
-          : createIsInstalled,
+        isInstalled: versionId
+          ? (contentId, instanceId) =>
+              installedVersion(contentId, instanceId) === versionId
+          : isInstalled,
       },
     });
   };

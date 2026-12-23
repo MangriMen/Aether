@@ -20,7 +20,7 @@ import { ContentVersionActions } from '../ContentVersionActions';
 
 const queryTest = setupQueryTest();
 
-const installContent = vi.fn(() => Promise.resolve());
+const installContent = vi.fn();
 
 const version = {
   id: 'v1',
@@ -40,12 +40,11 @@ const mount = (options: {
     { instanceId: options.instanceId },
     {
       installContent,
-      createIsInstalled: () => () => options.installed !== undefined,
-      createIsInstalling: () => () => false,
+      isInstalled: () => options.installed !== undefined,
+      isInstalling: () => false,
       // As the provider: without an instance nothing is installed anywhere.
-      createInstalledVersion:
-        (_: unknown, instanceId: () => string | undefined) => () =>
-          instanceId() ? options.installed : undefined,
+      installedVersion: (_: unknown, instanceId: string | undefined) =>
+        instanceId ? options.installed : undefined,
     },
   ] as unknown as ContentContextType;
 
@@ -97,19 +96,11 @@ describe('installing a version', () => {
 
       const { manager } = showDialog.mock.calls[0]![2] as {
         manager: {
-          createIsInstalled: (
-            contentId: () => string,
-            instanceId: () => string,
-          ) => () => boolean;
+          isInstalled: (contentId: string, instanceId: string) => boolean;
         };
       };
 
-      expect(
-        manager.createIsInstalled(
-          () => 'c1',
-          () => 'i2',
-        )(),
-      ).toBe(expected);
+      expect(manager.isInstalled('c1', 'i2')).toBe(expected);
     },
   );
 
@@ -141,8 +132,8 @@ describe('installing a version', () => {
       { instanceId: 'i1' },
       {
         installContent,
-        createIsInstalling: () => () => isInstalling(),
-        createInstalledVersion: () => () => installed(),
+        isInstalling: () => isInstalling(),
+        installedVersion: () => installed(),
       },
     ] as unknown as ContentContextType;
 

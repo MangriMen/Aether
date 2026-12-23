@@ -75,9 +75,9 @@ const mount = (ui: () => JSX.Element) => {
       providerId: { pluginId: 'plugin', capabilityId: 'provider' },
     },
     {
-      createIsInstalled: () => () => false,
-      createIsInstalling: () => () => false,
-      createInstalledVersion: () => () => undefined,
+      isInstalled: () => false,
+      isInstalling: () => false,
+      installedVersion: () => undefined,
     },
   ] as unknown as ContentContextType;
 

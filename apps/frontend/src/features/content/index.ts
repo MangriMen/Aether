@@ -11,6 +11,5 @@ export * from './model/contentPageSearchParams';
 export * from './model/contentRoutes';
 export * from './model/contentSearchParams';
 export * from './model/contentType';
-export * from './model/installedContentIndexStore';
 export * from './model/instanceToContentGetParams';
 export * from './ui/ContentInstallButton';

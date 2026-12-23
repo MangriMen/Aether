@@ -38,8 +38,8 @@ describe('InstallContentDialogListItem', () => {
     const installContent = vi.fn();
     const manager = {
       installContent,
-      createIsInstalling: () => () => isInstalling(),
-      createIsInstalled: () => () => isInstalled(),
+      isInstalling: () => isInstalling(),
+      isInstalled: () => isInstalled(),
     } as unknown as ContentManager;
 
     const { container } = queryTest.mount(() => (
