@@ -1,6 +1,11 @@
-// The URLs that show the instance settings dialog, over the home page and over the instance page.
+// The routes of the instance page, and the two URLs that show the settings dialog: over that page
+// (INSTANCE_SETTINGS) and over the home page (INSTANCE_DIALOG).
 export const INSTANCE_ROUTE_PATTERNS = {
-  INSTANCE_SETTINGS: '/instances/:id/settings',
+  INSTANCE: '/instances/:id',
+  INSTANCE_SETTINGS_REL: 'settings',
+  get INSTANCE_SETTINGS() {
+    return `${this.INSTANCE}/${this.INSTANCE_SETTINGS_REL}`;
+  },
   INSTANCE_DIALOG: '/instance-settings/:id',
 } as const;
 
