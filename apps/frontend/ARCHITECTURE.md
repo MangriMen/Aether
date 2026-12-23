@@ -239,7 +239,7 @@ These apply to new and edited code; older code is brought in line when a file is
 ### Mappers and event listeners
 
 - A mapper is named `<source>To<Target>`. Dto ↔ model conversion lives in `model/<x>Mappers.ts`, model ↔ form in `model/<x>Converter.ts`.
-- A hook that listens to a whole backend event (`<Domain>EventDto`) is `use<Domain>EventsListener`, in `api/`. It listens through `useEventListener` from `platform/ipc`, which drops an event whose `seq` it has seen. A hook that also needs the state the backend holds on mount uses `useSnapshotListener`, which takes the snapshot only after the listener is registered. A hook that reacts to one part of an event is named for what it does (`useLaunchStateListener`).
+- A hook that listens to a whole backend event (`<Domain>EventDto`) is `use<Domain>EventsListener`, in `api/`. It listens through `useEventListener` from `platform/ipc`, which drops an event whose `seq` it has seen. A hook that also needs the state the backend holds on mount uses `useSnapshotListener`, which takes the snapshot only after the listener is registered. One that only invalidates queries uses `useReadyEventListener` and invalidates once more when it is ready (`useJavaInstallationListener`). A hook that reacts to one part of an event is named for what it does (`useLaunchStateListener`).
 
 ## Checks
 

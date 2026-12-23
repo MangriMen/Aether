@@ -22,31 +22,15 @@ pub fn spawn_java_events(
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
-    use aether_core::features::events::{Event, EventEmitter, EventError};
+    use aether_core::features::events::Event;
     use aether_core::features::java::infra::MemoryJavaInstallationTracker;
     use tokio::sync::mpsc;
 
+    use super::super::test_support::{ChannelEmitter, next_event};
     use super::*;
 
-    struct ChannelEmitter(mpsc::UnboundedSender<Event>);
-
-    #[async_trait::async_trait]
-    impl EventEmitter<Event> for ChannelEmitter {
-        async fn emit(&self, event: Event) -> Result<(), EventError> {
-            let _ = self.0.send(event);
-            Ok(())
-        }
-
-        fn listen(&self, _handler: Box<dyn Fn(Event) + Send + Sync + 'static>) {}
-    }
-
     async fn expect_change(receiver: &mut mpsc::UnboundedReceiver<Event>) {
-        let event = tokio::time::timeout(Duration::from_secs(5), receiver.recv())
-            .await
-            .expect("an event arrives")
-            .expect("the emitter lives");
+        let event = next_event(receiver).await;
         assert!(
             matches!(event, Event::Java(JavaEvent::InstallationsChanged)),
             "unexpected event: {event:?}"
