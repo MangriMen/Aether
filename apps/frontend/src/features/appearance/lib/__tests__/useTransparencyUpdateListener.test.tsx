@@ -13,7 +13,6 @@ import { waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({
   setIsActualTransparent: vi.fn(),
-  setTransparencyEnabled: vi.fn(),
 }));
 
 const commands = vi.hoisted(() => ({
@@ -63,7 +62,6 @@ const settingsState = (client: ReturnType<typeof mount>['client']) =>
 
 const expectNothingWritten = () => {
   expect(mocks.setIsActualTransparent).not.toHaveBeenCalled();
-  expect(mocks.setTransparencyEnabled).not.toHaveBeenCalled();
 };
 
 beforeEach(() => {
@@ -85,7 +83,6 @@ describe('useTransparencyUpdateListener', () => {
     await waitUntil(() =>
       expect(mocks.setIsActualTransparent).toHaveBeenCalledWith(true),
     );
-    expect(mocks.setTransparencyEnabled).toHaveBeenCalledWith(false);
     expectNothingLeaked();
   });
 
@@ -104,24 +101,24 @@ describe('useTransparencyUpdateListener', () => {
     await calls.answer(1, SETTINGS);
 
     await waitUntil(() =>
-      expect(mocks.setTransparencyEnabled).toHaveBeenCalledWith(false),
+      expect(mocks.setIsActualTransparent).toHaveBeenCalledWith(true),
     );
     expectNothingLeaked();
   });
 
-  it('should_follow_a_refetch_and_keep_the_values_when_it_fails', async () => {
+  it('should_follow_a_refetch_and_keep_the_value_when_it_fails', async () => {
     const { client } = mount();
 
     await calls.answer(0, SETTINGS);
     await waitUntil(() =>
-      expect(mocks.setTransparencyEnabled).toHaveBeenCalledWith(false),
+      expect(mocks.setIsActualTransparent).toHaveBeenCalledWith(true),
     );
 
     void appSettingsCache.invalidate.get(client);
-    await calls.answer(1, { ...SETTINGS, transparent: true });
+    await calls.answer(1, { ...SETTINGS, isActualTransparent: false });
 
     await waitUntil(() =>
-      expect(mocks.setTransparencyEnabled).toHaveBeenLastCalledWith(true),
+      expect(mocks.setIsActualTransparent).toHaveBeenLastCalledWith(false),
     );
 
     vi.clearAllMocks();
@@ -132,13 +129,8 @@ describe('useTransparencyUpdateListener', () => {
     );
     flush();
 
-    // The end of the refetch may write again, but only the values already there.
-    for (const call of [
-      ...mocks.setIsActualTransparent.mock.calls,
-      ...mocks.setTransparencyEnabled.mock.calls,
-    ]) {
-      expect(call).toEqual([true]);
-    }
+    // The value did not change, so nothing is written.
+    expectNothingWritten();
 
     expectNothingLeaked();
   });

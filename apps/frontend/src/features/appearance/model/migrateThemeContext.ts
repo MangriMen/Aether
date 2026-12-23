@@ -29,7 +29,6 @@ export const migrateThemeContext = (value: unknown): ThemeContextValue => {
     lightTheme: pick('lightTheme'),
     darkTheme: pick('darkTheme'),
     isActualTransparent: pick('isActualTransparent'),
-    transparencyEnabled: pick('transparencyEnabled'),
     transparency: pick('transparency'),
     disableAnimations: pick('disableAnimations'),
     prefersReducedMotion: pick('prefersReducedMotion'),

@@ -4,7 +4,6 @@ import type { Component } from 'solid-js';
 import IconClose from '~icons/mdi/close';
 import { createMemo, Show, omit } from 'solid-js';
 
-import { getTranslatedError } from '@/features/errors';
 import { formatBytes } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -19,6 +18,13 @@ import type { ProgressEvent } from '../model/progressEvent';
 
 import { cancelProgress } from '../api/cancelProgress';
 import { formatProgressBytes } from '../model/progressBytes';
+import {
+  getCancelLabel,
+  getProgressMessage,
+  getProgressTitle,
+  hasProgressPercent,
+  isProgressError,
+} from '../model/progressCard';
 
 export type ProgressCardProps = ComponentProps<'div'> & {
   payload: ProgressEvent;
@@ -33,97 +39,17 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
 
   const clampedValue = createMemo(() => props.payload.fraction ?? 1);
 
-  const ownTitle = createMemo(() => {
-    switch (props.payload.event.type) {
-      case 'java_download':
-        return t('events.javaDownloading', {
-          version: props.payload.event.version,
-        });
-      case 'minecraft_version_download':
-        return t('events.minecraftDownloading', {
-          version: props.payload.event.version,
-        });
-      case 'minecraft_assets_download':
-        return t('events.minecraftAssets', {
-          count: props.payload.event.fileCount,
-        });
-      case 'file_download':
-        return props.payload.event.fileName;
-      case 'minecraft_download':
-        return t('events.gameInstalling');
-      case 'instance_update':
-      case 'zip_extract':
-        return props.payload.event.instanceName;
-      case 'pack_download':
-        return t('events.installing', { name: props.payload.event.packName });
-      case 'pack_file_download':
-        return props.payload.event.packName;
-      case 'plugin_download':
-        return t('events.pluginDownload', {
-          name: props.payload.event.pluginName,
-        });
-      case 'launcher_update':
-        return t('events.launcherUpdating', {
-          version: props.payload.event.version,
-        });
-      // default: {
-      //   const _exhaustiveCheck: never = local.payload.event.type;
-      //   return _exhaustiveCheck;
-      // }
-    }
-  });
+  const title = createMemo(() => getProgressTitle(props.payload, t));
 
-  // A mirror shows a shared download its install waits on.
-  const title = createMemo(() =>
-    props.payload.mirrorOf === null
-      ? ownTitle()
-      : t('events.waitingFor', { name: ownTitle() ?? '' }),
-  );
+  const message = createMemo(() => getProgressMessage(props.payload, t));
 
-  const message = createMemo(() => {
-    const { status, stage, event } = props.payload;
-
-    if (status.type === 'failed') {
-      return getTranslatedError(status.error, t);
-    }
-
-    if (status.type === 'done') {
-      return t('events.completed');
-    }
-
-    if (status.type === 'cancelled') {
-      return t('events.cancelled');
-    }
-
-    if (props.payload.cancel === 'requested') {
-      return t('events.cancelling');
-    }
-
-    if (event.type === 'launcher_update') {
-      return t(`update.events.phase.${event.phase}`);
-    }
-
-    return stage ? t(`events.stage.${stage}`) : props.payload.message;
-  });
-
-  const isError = createMemo(
-    () =>
-      props.payload.status.type === 'failed' ||
-      (props.payload.event.type === 'launcher_update' &&
-        props.payload.event.phase === 'error'),
-  );
+  const isError = createMemo(() => isProgressError(props.payload));
 
   const [isTitleOverflowed, titleRef, updateTitleOverflow] = useIsOverflow();
 
   const percentStr = createMemo(() => `${Math.round(clampedValue() * 100)}%`);
 
-  // Neither says anything then: a plugin reports no steps, and while the plan is resolved
-  // (a pack's archive downloads) the bar has none to count yet.
-  const showsPercent = createMemo(
-    () =>
-      props.payload.stage !== 'by_plugin' &&
-      props.payload.stage !== 'preparing',
-  );
+  const showsPercent = createMemo(() => hasProgressPercent(props.payload));
 
   const bytesStr = createMemo(() =>
     formatProgressBytes(props.payload, {
@@ -143,16 +69,7 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
     props.payload.status.type === 'running' ? props.payload.cancel : null,
   );
 
-  const cancelLabel = createMemo(() => {
-    switch (cancelState()) {
-      case 'requested':
-        return t('events.cancelling');
-      case 'closed':
-        return t('events.cannotCancel');
-      default:
-        return t('events.cancel');
-    }
-  });
+  const cancelLabel = createMemo(() => getCancelLabel(cancelState(), t));
 
   // A compact bar that is over drops its track and fades, so it stays in its place as a line.
   const isSettled = createMemo(
