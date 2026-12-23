@@ -1,5 +1,6 @@
 use crate::features::events::{
-    CacheEvent, GameLogEvent, InstanceEvent, PluginEvent, ProcessEvent, ProgressEvent, WarningEvent,
+    CacheEvent, GameLogEvent, InstanceEvent, JavaEvent, PluginEvent, ProcessEvent, ProgressEvent,
+    WarningEvent,
 };
 
 // Progress events are throttled and short-lived, so their size is not worth a box on every match.
@@ -12,6 +13,24 @@ pub enum Event {
     Warning(WarningEvent),
     Cache(CacheEvent),
     GameLog(GameLogEvent),
+    Java(JavaEvent),
+}
+
+impl From<JavaEvent> for Event {
+    fn from(value: JavaEvent) -> Self {
+        Self::Java(value)
+    }
+}
+
+impl TryFrom<Event> for JavaEvent {
+    type Error = ();
+
+    fn try_from(value: Event) -> Result<Self, Self::Error> {
+        match value {
+            Event::Java(p) => Ok(p),
+            _ => Err(()),
+        }
+    }
 }
 
 impl From<CacheEvent> for Event {

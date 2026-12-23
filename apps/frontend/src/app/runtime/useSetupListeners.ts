@@ -7,7 +7,7 @@ import {
   useProgressEventsListener,
 } from '@/features/events';
 import { useInstanceEventsListener } from '@/features/instance';
-import { useJavaInstallationListener } from '@/features/java';
+import { useJavaEventsListener } from '@/features/java';
 import {
   useAllowBlockedAddress,
   useAllowRefusedHost,
@@ -31,7 +31,7 @@ export const useSetupListeners = () => {
   useAllowBlockedAddress();
   useProcessCrashListener();
   usePostExitHookFailedListener();
-  useJavaInstallationListener();
+  useJavaEventsListener();
   useCacheEventListener();
 
   useMicaUpdateListener();

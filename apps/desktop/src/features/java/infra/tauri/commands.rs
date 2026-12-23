@@ -6,7 +6,7 @@ use tauri::State;
 use crate::{
     FrontendResult,
     core::ContainerState,
-    features::java::{EditJavaDto, InstallJavaDto, JavaDto},
+    features::java::{EditJavaDto, InstallJavaDto, JavaDto, JavaEventDto},
     shared::{
         IdempotencyManager, RequestId, TauriIdempotencyExt,
         commands::{JAVA_PLUGIN_NAME, java_commands},
@@ -23,6 +23,11 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 #[must_use]
 pub fn get_specta_commands<R: tauri::Runtime>() -> tauri_specta::Commands<R> {
     java_commands!(tauri_specta::collect_commands!)
+}
+
+#[must_use]
+pub fn get_specta_events() -> tauri_specta::Events {
+    tauri_specta::collect_events![JavaEventDto]
 }
 
 #[tauri::command]

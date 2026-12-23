@@ -1,2 +1,2 @@
-export * from './api/useJavaInstallationListener';
+export * from './api/useJavaEventsListener';
 export * from './ui/JavaPane';

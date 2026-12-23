@@ -15,9 +15,9 @@ pub use app::{CancellableBar, EventEmitterExt, EventsFeature, ProgressBarId, Pro
 // Domain models — explicitly re-exported for cross-feature use
 pub use domain::{
     CacheEvent, CancelState, CommandApprovalOutcome, Event, EventError, GameLogEvent,
-    InstanceEvent, InstanceEventType, PluginEvent, ProcessEvent, ProcessEventType, ProgressBar,
-    ProgressBarStorageError, ProgressEvent, ProgressEventType, ProgressFailure, ProgressStage,
-    ProgressStatus, SharedDownload, SharedProgressWait, WarningEvent,
+    InstanceEvent, InstanceEventType, JavaEvent, PluginEvent, ProcessEvent, ProcessEventType,
+    ProgressBar, ProgressBarStorageError, ProgressEvent, ProgressEventType, ProgressFailure,
+    ProgressStage, ProgressStatus, SharedDownload, SharedProgressWait, WarningEvent,
 };
 
 #[cfg(test)]
