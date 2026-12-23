@@ -31,7 +31,7 @@ export const CreateInstanceDialog: Component<DialogRootProps> = (props) => {
   const [{ t }] = useTranslation();
 
   return (
-    <Dialog {...props}>
+    <Dialog {...props} urlBound>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('createInstance.title')}</DialogTitle>

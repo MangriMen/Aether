@@ -1,0 +1,103 @@
+import type { DialogRootProps } from '@kobalte/core/dialog';
+
+import { createRouter } from '@solidjs/router';
+import { render } from '@solidjs/web';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  GlobalDialogRenderer,
+  URL_DIALOG_IDS,
+  useGlobalDialog,
+  useModalDialogUrl,
+} from '@/shared/dialogs';
+import { settle } from '@/test/settle';
+import { waitUntil } from '@/test/waitUntil';
+
+vi.mock('@/features/instance-create', () => ({
+  CreateInstanceDialog: (props: DialogRootProps) => (
+    <button data-testid='dialog' onClick={() => props.onOpenChange?.(false)}>
+      {props.open ? 'open' : ''}
+    </button>
+  ),
+}));
+
+import { useCreateInstanceDialogUrlBridge } from '../useCreateInstanceDialogUrlBridge';
+
+let dispose: (() => void) | undefined;
+let modal: ReturnType<typeof useModalDialogUrl>;
+
+const Bridge = () => {
+  modal = useModalDialogUrl(URL_DIALOG_IDS.createInstance);
+  useCreateInstanceDialogUrlBridge();
+
+  return <GlobalDialogRenderer />;
+};
+
+// The real history of the window: the memory one drops the state the bridge closes by.
+const mount = (url: string) => {
+  window.history.replaceState(null, '', url);
+  // The router reads the navigation entry, which the test environment does not provide.
+  Object.defineProperty(performance, 'getEntriesByType', {
+    configurable: true,
+    value: () => [],
+  });
+
+  const Router = createRouter({ routes: [{ path: '/' }] });
+
+  const container = document.createElement('div');
+  document.body.append(container);
+  dispose = render(() => <Router>{() => <Bridge />}</Router>, container);
+  settle();
+
+  return () =>
+    container.querySelector<HTMLButtonElement>('[data-testid="dialog"]');
+};
+
+const expectDialog = (find: ReturnType<typeof mount>, text: string) =>
+  waitUntil(() => expect(find()?.textContent ?? '').toBe(text));
+
+const expectSearch = (search: string) =>
+  waitUntil(() => expect(window.location.search).toBe(search));
+
+afterEach(() => {
+  dispose?.();
+  dispose = undefined;
+  document.body.innerHTML = '';
+
+  const [, setStore] = useGlobalDialog();
+  setStore((store) => {
+    store.dialogs = {};
+  });
+  settle();
+});
+
+describe('useCreateInstanceDialogUrlBridge', () => {
+  it('should_add_one_history_entry_and_step_back_on_close', async () => {
+    const find = mount('/?q=1');
+
+    const { length } = window.history;
+    modal.open();
+    await expectDialog(find, 'open');
+    await expectSearch('?q=1&modal=create-instance');
+    expect(window.history).toHaveLength(length + 1);
+
+    find()?.click();
+    await expectSearch('?q=1');
+    await expectDialog(find, '');
+
+    window.history.forward();
+    await expectDialog(find, 'open');
+  });
+
+  it('should_ignore_a_close_that_comes_after_the_dialog_is_gone', async () => {
+    mount('/');
+    const step = vi.spyOn(window.history, 'go');
+
+    modal.close();
+    settle();
+
+    expect(step).not.toHaveBeenCalled();
+    expect(window.location.search).toBe('');
+    step.mockRestore();
+  });
+});
