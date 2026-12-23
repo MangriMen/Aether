@@ -1,13 +1,13 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiDelete from '~icons/mdi/delete';
-import { createMemo, Show, type Component, omit } from 'solid-js';
+import { createMemo, createSignal, Show, type Component, omit } from 'solid-js';
 
 import {
   PluginUpdateButton,
+  PluginUpdateDialog,
   TogglePluginButton,
-  useIsTogglingPlugin,
-  useIsUpdatingPlugin,
+  useIsPluginBusy,
   useRemovePlugin,
   useUpdatesData,
   type Plugin,
@@ -31,13 +31,10 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
   const pluginId = () => props.plugin.manifest.metadata.id;
 
   const removePlugin = useRemovePlugin();
-  const isUpdating = useIsUpdatingPlugin(pluginId);
-  const isToggling = useIsTogglingPlugin(pluginId);
+  const isBusy = useIsPluginBusy(pluginId);
 
-  // Block ALL actions while any mutation is in-flight
-  const isMutating = createMemo(
-    () => isUpdating() || removePlugin.isPending || isToggling(),
-  );
+  // The release the update dialog shows; null while it is closed.
+  const [updateTag, setUpdateTag] = createSignal<string | null>(null);
 
   const handleRemove = () => {
     void removePlugin.mutate(props.plugin.manifest.metadata.id);
@@ -48,8 +45,8 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
 
   return (
     <div class={cn('gap-2 flex items-center', props.class)} {...others}>
-      <PluginUpdateButton plugin={props.plugin} />
-      <TogglePluginButton plugin={props.plugin} disabled={isMutating()} />
+      <PluginUpdateButton plugin={props.plugin} onUpdate={setUpdateTag} />
+      <TogglePluginButton plugin={props.plugin} />
 
       <div class='rounded-md flex overflow-hidden border'>
         <Button
@@ -58,15 +55,25 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
           class={cn('rounded-none', { 'border-0': hasChecked() })}
           leadingIcon={IconMdiDelete}
           onClick={handleRemove}
-          disabled={isMutating()}
+          disabled={isBusy()}
         >
           {t('common.remove')}
         </Button>
         <Show when={hasChecked()}>
           <Separator orientation='vertical' />
         </Show>
-        <PluginVersionDropdown plugin={props.plugin} disabled={isMutating()} />
+        <PluginVersionDropdown
+          plugin={props.plugin}
+          onSelectVersion={setUpdateTag}
+        />
       </div>
+
+      {/* Outside the `Show`: an update drops the check while its dialog is still open. */}
+      <PluginUpdateDialog
+        plugin={props.plugin}
+        tag={updateTag()}
+        onClose={() => setUpdateTag(null)}
+      />
     </div>
   );
 };

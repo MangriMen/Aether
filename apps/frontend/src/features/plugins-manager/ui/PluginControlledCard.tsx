@@ -5,10 +5,9 @@ import type { PluginCardBaseProps } from '@/features/plugins';
 import {
   PluginCard,
   PluginContextMenu,
-  useDisablePlugin,
-  useForceEnablePluginWithDialog,
   usePluginStates,
   useRemovePlugin,
+  useTogglePlugin,
 } from '@/features/plugins';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 
@@ -25,27 +24,7 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
     () => props.plugin.state,
   );
 
-  const { tryEnable } = useForceEnablePluginWithDialog();
-  const disablePlugin = useDisablePlugin();
-
-  const handleToggleEnabled = async () => {
-    if (isLoading()) {
-      return;
-    }
-
-    try {
-      const id = props.plugin.manifest.metadata.id;
-
-      if (isEnabled()) {
-        await disablePlugin.mutate(id);
-      } else {
-        await tryEnable(props.plugin);
-      }
-    } catch {
-      /* empty */
-    }
-  };
-
+  const { toggle, isBusy } = useTogglePlugin(() => props.plugin);
   const removePlugin = useRemovePlugin();
 
   const handleRemove = () => {
@@ -54,10 +33,11 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
 
   return (
     <PluginContextMenu
-      onToggleEnabled={handleToggleEnabled}
+      onToggleEnabled={toggle}
       onRemove={handleRemove}
       isDisabled={isDisabled()}
       isLoading={isLoading()}
+      isBusy={isBusy()}
       isEnabled={isEnabled()}
     >
       <ContextMenuTrigger

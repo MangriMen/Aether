@@ -30,4 +30,6 @@ export const pluginKeys = {
   updateAll: () => [...pluginKeys.all, 'update'] as const,
   /** Mutation key of every enabling and disabling: the plugin is the mutation's variable. */
   toggleAll: () => [...pluginKeys.all, 'toggle'] as const,
+  /** Mutation key of every removal: the plugin is the mutation's variable. */
+  removeAll: () => [...pluginKeys.all, 'remove'] as const,
 } as const;
