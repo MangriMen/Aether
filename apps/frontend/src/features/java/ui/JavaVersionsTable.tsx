@@ -1,9 +1,9 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { type Component, omit } from 'solid-js';
+import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
-import { DataTable, QueryBoundary } from '@/shared/ui-kit';
+import { DataTable, LoadError } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { useJavaList } from '../api/javaQueries';
@@ -18,22 +18,35 @@ export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const javaVersions = useJavaList();
-  const tableData = useJavaVersionsTableData(() => javaVersions.data);
+  const tableData = useJavaVersionsTableData(javaVersions.data);
 
   const table = createJavaVersionsTable({
     data: tableData,
   });
 
+  // A retry is a first load again: the error stays, its button busy, until the answer.
+  const showsError = createMemo<boolean>(
+    (shown) => javaVersions.isFailed() || (!!shown && javaVersions.isLoading()),
+  );
+
   return (
     <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
-      <QueryBoundary
-        query={javaVersions}
-        fallback={<DataTable table={table} isLoading />}
-        errorVariant='inline'
-        errorMessage={t('java.loadFailed')}
+      <Show
+        when={!showsError()}
+        fallback={
+          <LoadError
+            variant='inline'
+            message={t('java.loadFailed')}
+            retrying={javaVersions.isFetching()}
+            onRetry={javaVersions.refetch}
+          />
+        }
       >
-        <DataTable table={table} />
-      </QueryBoundary>
+        <DataTable
+          table={table}
+          isLoading={javaVersions.data() === undefined}
+        />
+      </Show>
     </div>
   );
 };

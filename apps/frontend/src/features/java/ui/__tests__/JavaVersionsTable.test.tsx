@@ -94,11 +94,16 @@ describe('JavaVersionsTable', () => {
     flush();
     expect(list).toHaveBeenCalledTimes(2);
 
-    await answer(1, LIST);
+    await fail(1);
+    await waitUntil(() => expect(retryButton(container).disabled).toBe(false));
+
+    retryButton(container).click();
+    await waitUntil(() => expect(retryButton(container).disabled).toBe(true));
+    await answer(2, LIST);
     await showsRows(container, ROWS);
 
     expect(alert(container)).toBeNull();
-    expect(list).toHaveBeenCalledTimes(2);
+    expect(list).toHaveBeenCalledTimes(3);
     expect(state.outerFallbackShown).toBe(false);
   });
 

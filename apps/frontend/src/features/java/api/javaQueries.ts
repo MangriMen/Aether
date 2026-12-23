@@ -8,17 +8,15 @@ import {
 import { javaCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logDebug } from '@/shared/log';
-import { useAnsweredQuery, useQuery } from '@/shared/query';
+import { useAnsweredQuery } from '@/shared/query';
 
 import { javaCache } from './javaCache';
 import { javaKeys } from './javaQueryKeys';
 
-/** Suspends: read its data under a `QueryBoundary`. */
 export const useJavaList = () =>
-  useQuery(() => ({
+  useAnsweredQuery(() => ({
     queryKey: javaKeys.list(),
     queryFn: javaCommands.list,
-    reconcile: 'majorVersion',
   }));
 
 export const useInstallJava = () => {
