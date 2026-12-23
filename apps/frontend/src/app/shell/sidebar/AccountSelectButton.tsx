@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import IconMdiAccount from '~icons/mdi/account';
-import { createSignal, omit } from 'solid-js';
+import { omit } from 'solid-js';
 
 import type { Account, AccountType } from '@/features/account';
 import type { CombinedTooltipProps, IconButtonProps } from '@/shared/ui-kit';
@@ -12,6 +12,7 @@ import {
   useChangeAccount,
   useLogout,
 } from '@/features/account';
+import { showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import {
   CombinedTooltip,
@@ -39,7 +40,10 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
   const [{ t }] = useTranslation();
 
   const handleCreate = (type: AccountType) => {
-    setAccountCreationType(type);
+    // Only offline accounts have a creation dialog.
+    if (type === 'offline') {
+      showDialog('createOfflineAccount', CreateOfflineAccountDialog);
+    }
   };
 
   const { mutate: changeAccount } = useChangeAccount();
@@ -54,43 +58,29 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
     void logout(uuid);
   };
 
-  const [accountCreationType, setAccountCreationType] =
-    createSignal<AccountType | null>(null);
-
-  const closeAccountCreationDialog = () => {
-    setAccountCreationType(null);
-  };
-
   return (
-    <>
-      <Popover>
-        <PopoverTrigger
-          as={(props: CombinedTooltipProps) => (
-            <CombinedTooltip
-              label={t('common.account')}
-              placement='right'
-              as={IconButton}
-              variant='ghost'
-              size='lg'
-              icon={IconMdiAccount}
-              {...others}
-              {...props}
-            />
-          )}
-        />
-        <PopoverContent class='p-0 w-max'>
-          <props.accountsMenu
-            onCreate={handleCreate}
-            onActivate={handleSelect}
-            onLogout={handleLogout}
+    <Popover>
+      <PopoverTrigger
+        as={(props: CombinedTooltipProps) => (
+          <CombinedTooltip
+            label={t('common.account')}
+            placement='right'
+            as={IconButton}
+            variant='ghost'
+            size='lg'
+            icon={IconMdiAccount}
+            {...others}
+            {...props}
           />
-        </PopoverContent>
-      </Popover>
-
-      <CreateOfflineAccountDialog
-        open={accountCreationType() === 'offline'}
-        onOpenChange={closeAccountCreationDialog}
+        )}
       />
-    </>
+      <PopoverContent class='p-0 w-max'>
+        <props.accountsMenu
+          onCreate={handleCreate}
+          onActivate={handleSelect}
+          onLogout={handleLogout}
+        />
+      </PopoverContent>
+    </Popover>
   );
 };

@@ -1,6 +1,11 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import { createEffect, createSignal, type Component } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  onCleanup,
+  type Component,
+} from 'solid-js';
 
 import { getTranslatedError, isLauncherError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
@@ -28,10 +33,19 @@ export const CreateOfflineAccountDialog: Component<
     Record<string, string> | undefined
   >(undefined);
 
+  // A closed global dialog is removed, and its late success must not close the one opened after it.
+  let isRemoved = false;
+  onCleanup(() => {
+    isRemoved = true;
+  });
+
   const handleCreate = async (username: string) => {
     try {
       await createOfflineAccount.mutate(username);
-      closeDialog();
+
+      if (!isRemoved) {
+        closeDialog();
+      }
     } catch (err) {
       if (
         isLauncherError(err) &&
