@@ -5,7 +5,7 @@ import { registerErrorAction } from '@/features/errors';
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 
-import { useGrantPluginLocalHostAccess } from '../api/pluginQueries';
+import { useGrantPluginLocalHostAccess } from '../api/pluginAccessQueries';
 import { pluginsCache } from '../api/pluginsCache';
 import { AllowHostButton } from '../ui/AllowHostButton';
 

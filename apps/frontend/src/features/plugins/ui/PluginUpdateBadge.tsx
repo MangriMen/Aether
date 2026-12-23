@@ -7,7 +7,7 @@ import { cn } from '@/shared/utils';
 
 import type { Plugin } from '../model/plugin';
 
-import { useUpdatesData } from '../api/pluginQueries';
+import { useUpdatesData } from '../api/pluginUpdateQueries';
 
 export type PluginUpdateBadgeProps = ComponentProps<'span'> & {
   plugin: Plugin;

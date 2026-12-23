@@ -2,7 +2,7 @@ import type { Accessor } from 'solid-js';
 
 import type { Plugin } from '../model/plugin';
 
-import { useDisablePlugin, useIsPluginBusy } from '../api/pluginQueries';
+import { useDisablePlugin, useIsPluginBusy } from '../api/pluginStateQueries';
 import { useForceEnablePluginWithDialog } from './useForceEnablePluginWithDialog';
 import { usePluginStates } from './usePluginStates';
 
