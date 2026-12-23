@@ -11,7 +11,7 @@ use async_trait::async_trait;
 use crate::{
     features::{
         events::ProgressBarId,
-        instance::{ContentInstallParams, InstallContentUseCasePort, InstanceError},
+        instance::{ContentInstallParams, ContentType, InstallContentUseCasePort, InstanceError},
         java::{InstallJava, Java, JavaApplicationError, JavaInstallService},
         minecraft::{
             GameDownloadParams, InstallMinecraftParams, MinecraftApplicationError,
@@ -69,7 +69,10 @@ impl MinecraftInstallService for Leased<dyn MinecraftInstallService> {
 
 #[async_trait]
 impl InstallContentUseCasePort for Leased<dyn InstallContentUseCasePort> {
-    async fn execute(&self, install_params: ContentInstallParams) -> Result<(), InstanceError> {
+    async fn execute(
+        &self,
+        install_params: ContentInstallParams,
+    ) -> Result<Option<ContentType>, InstanceError> {
         let _lease = self.gate.lease().await;
         self.inner.execute(install_params).await
     }

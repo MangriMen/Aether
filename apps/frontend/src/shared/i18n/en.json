@@ -492,6 +492,7 @@
     "allFiles": "All files"
   },
   "content": {
+    "addDataPackToWorld": "To use it, add the data pack to a world.",
     "backToInstance": "Back to instance",
     "datapack": "Data Pack",
     "dataPacks": "Data Packs",

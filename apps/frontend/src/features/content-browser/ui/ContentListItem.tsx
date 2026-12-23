@@ -29,6 +29,7 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
     createContentPageHref(props.item.id, {
       instanceId: context.instanceId,
       providerId: context.providerId,
+      contentType: context.filters?.contentType,
     }),
   );
 

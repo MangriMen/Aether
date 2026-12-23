@@ -118,9 +118,12 @@ impl TryFrom<ContentSearchParams> for ProjectSearchParams {
 }
 
 impl ProjectSearchResponse {
+    /// `searched` is the content type asked for. Modrinth reports a datapack as a mod, so a
+    /// search for datapacks says what its items are.
     pub(crate) fn into_content_search(
         self,
         provider_id: ProviderId,
+        searched: ContentType,
     ) -> Result<ContentSearchResult, ContentProviderRejection> {
         let page_size = PageSize::parse(i64::from(self.limit))?;
         let (page, page_count) = calculate_pagination(self.offset, self.limit, self.total_hits);
@@ -128,7 +131,13 @@ impl ProjectSearchResponse {
         let items = self
             .hits
             .into_iter()
-            .filter_map(|hit| hit.try_into().ok())
+            .filter_map(|hit| ContentItem::try_from(hit).ok())
+            .map(|mut item| {
+                if searched == ContentType::DataPack && item.content_type == ContentType::Mod {
+                    item.content_type = ContentType::DataPack;
+                }
+                item
+            })
             .collect();
 
         Ok(ContentSearchResult {
@@ -461,7 +470,7 @@ mod tests {
     #[test]
     fn should_count_the_page_and_the_pages_when_a_search_answers() {
         let result = response(40, 20, 95)
-            .into_content_search(provider())
+            .into_content_search(provider(), ContentType::Mod)
             .unwrap();
 
         assert_eq!(result.page, PageIndex::parse(3).unwrap());
@@ -469,9 +478,37 @@ mod tests {
         assert_eq!(result.page_count, 5);
     }
 
+    #[rstest::rstest]
+    #[case::datapack_search(ContentType::DataPack, ContentType::DataPack)]
+    #[case::mod_search(ContentType::Mod, ContentType::Mod)]
+    fn should_call_a_hit_a_datapack_when_datapacks_were_searched(
+        #[case] searched: ContentType,
+        #[case] expected: ContentType,
+    ) {
+        let mut answer = response(0, 20, 1);
+        answer.hits = vec![
+            serde_json::from_value(serde_json::json!({
+                "project_id": "EWEOjn2I", "project_type": "mod", "slug": "pack", "author": "a",
+                "title": "Pack", "description": "d", "categories": [], "display_categories": [],
+                "versions": [], "downloads": 0, "follows": 0,
+                "icon_url": "https://cdn.modrinth.com/icon.png", "date_created": "",
+                "date_modified": "", "latest_version": "", "license": "MIT",
+                "client_side": "required", "server_side": "optional", "gallery": [],
+                "featured_gallery": null, "color": null
+            }))
+            .unwrap(),
+        ];
+
+        let result = answer.into_content_search(provider(), searched).unwrap();
+
+        assert_eq!(result.items[0].content_type, expected);
+    }
+
     #[test]
     fn should_count_no_pages_when_a_search_finds_nothing() {
-        let result = response(0, 20, 0).into_content_search(provider()).unwrap();
+        let result = response(0, 20, 0)
+            .into_content_search(provider(), ContentType::Mod)
+            .unwrap();
 
         assert_eq!(result.page, PageIndex::FIRST);
         assert_eq!(result.page_count, 0);
@@ -480,7 +517,7 @@ mod tests {
     #[test]
     fn should_refuse_the_answer_when_its_limit_is_zero() {
         let err = response(0, 0, 0)
-            .into_content_search(provider())
+            .into_content_search(provider(), ContentType::Mod)
             .unwrap_err();
 
         assert!(matches!(

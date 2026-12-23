@@ -11,7 +11,7 @@ use crate::features::instance::app::{
     EditInstanceIcon, ImportContent, ImportInstance, RemoveContent,
 };
 use crate::features::instance::domain::{
-    BrokenInstance, ContentFileView, ContentItem, ContentProviderCapabilityMetadata,
+    BrokenInstance, ContentFileView, ContentItem, ContentProviderCapabilityMetadata, ContentType,
     ContentVersion, ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError, InstanceGame,
     InstanceId, NewInstance, PlanOrigin, ResolveTarget,
 };
@@ -173,7 +173,10 @@ pub trait GetContentUseCasePort: Send + Sync {
 
 #[async_trait]
 pub trait InstallContentUseCasePort: Send + Sync {
-    async fn execute(&self, install_params: ContentInstallParams) -> Result<(), InstanceError>;
+    async fn execute(
+        &self,
+        install_params: ContentInstallParams,
+    ) -> Result<Option<ContentType>, InstanceError>;
 }
 
 /// Carries out an [`InstallPlan`]: the one path for installing

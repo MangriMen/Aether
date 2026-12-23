@@ -88,6 +88,8 @@ export const encodeContentSearchParams = (
 type ContentHrefParams = {
   instanceId: string | undefined;
   providerId: { pluginId: string; capabilityId: string } | undefined;
+  /** The section browsed: the content's page installs a datapack from it. */
+  contentType?: ContentPageSearchParams['contentType'];
 };
 
 const withContentQuery = (baseUrl: string, params: ContentHrefParams) => {
@@ -95,6 +97,7 @@ const withContentQuery = (baseUrl: string, params: ContentHrefParams) => {
     encodeContentSearchParams({
       instanceId: params.instanceId,
       providerId: params.providerId,
+      contentType: params.contentType,
     }),
   );
 

@@ -419,7 +419,7 @@ async fn install_content(
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
-) -> FrontendResult<()> {
+) -> FrontendResult<Option<ContentTypeDto>> {
     let _guard = idempotency.lock_cmd(request_id)?;
 
     let container = container.0.clone();
@@ -427,7 +427,8 @@ async fn install_content(
         .install_content_use_case()
         .execute(ContentInstallParams::try_from(payload).map_err(aether_core::Error::from)?)
         .await
-        .map_err(aether_core::Error::from)?)
+        .map_err(aether_core::Error::from)?
+        .map(ContentTypeDto::from))
 }
 
 #[tauri::command]

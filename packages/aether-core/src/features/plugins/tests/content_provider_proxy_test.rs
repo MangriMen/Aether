@@ -220,6 +220,7 @@ fn plan_params(target: ResolveTarget) -> ResolveInstallPlanParams {
         content_id: ContentId::try_from("238222").unwrap(),
         version: Some(ContentVersionId::try_from("4512345").unwrap()),
         installed_version: None,
+        content_type: None,
         target,
     }
 }

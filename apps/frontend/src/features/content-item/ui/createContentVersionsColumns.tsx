@@ -44,6 +44,7 @@ export const createContentVersionsColumns = () =>
             {
               instanceId: context.instanceId,
               providerId: context.providerId,
+              contentType: context.filters?.contentType,
             },
           );
 

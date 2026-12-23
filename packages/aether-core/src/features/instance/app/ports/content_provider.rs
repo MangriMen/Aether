@@ -274,6 +274,7 @@ mod tests {
                             content_id: ContentId::try_from("AANobbMI").unwrap(),
                             version: None,
                             installed_version: None,
+                            content_type: None,
                             target: ResolveTarget::New,
                         },
                         &|_| {},

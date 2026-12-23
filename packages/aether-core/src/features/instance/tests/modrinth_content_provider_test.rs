@@ -15,6 +15,7 @@ use std::{
 
 use async_trait::async_trait;
 use bytes::Bytes;
+use rstest::rstest;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha512};
 use tempfile::TempDir;
@@ -315,6 +316,7 @@ fn params(content_id: &str, target: ResolveTarget) -> ResolveInstallPlanParams {
         content_id: content_id.try_into().unwrap(),
         version: None,
         installed_version: None,
+        content_type: None,
         target,
     }
 }
@@ -1547,11 +1549,15 @@ async fn should_answer_for_the_named_version_alone_when_checking_compatibility()
         version_id: None,
     };
 
-    for (asked, expected) in [
-        (None, true),
-        (Some("FABRIC01"), false),
-        (Some("DATAPACK"), true),
+    for (content_type, asked, expected) in [
+        (ContentType::Mod, None, true),
+        (ContentType::Mod, Some("FABRIC01"), false),
+        (ContentType::Mod, Some("DATAPACK"), true),
+        (ContentType::DataPack, None, true),
+        // A named version is judged by itself, whatever it was asked as.
+        (ContentType::DataPack, Some("FABRIC01"), false),
     ] {
+        params.content_item.content_type = content_type;
         params.version_id = asked.map(|id| ContentVersionId::try_from(id).unwrap());
 
         let result = fixture
@@ -1560,8 +1566,122 @@ async fn should_answer_for_the_named_version_alone_when_checking_compatibility()
             .await
             .unwrap();
 
-        assert_eq!(result[instance.id()].is_compatible, expected, "{asked:?}");
+        assert_eq!(
+            result[instance.id()].is_compatible,
+            expected,
+            "{content_type:?} {asked:?}"
+        );
     }
+}
+
+/// A fixture of one project with these versions, each `(id, loaders, file name)`.
+fn serve_builds(versions: &[(&str, &[&str], &str)]) -> Fixture {
+    let fixture = Fixture::new();
+    fixture.http.serve_json(
+        &format!("{API}/project/terralith"),
+        &project("TERRA001", "terralith", "mod"),
+    );
+    let versions: Vec<Value> = versions
+        .iter()
+        .map(|(id, loaders, name)| {
+            version(
+                id,
+                "TERRA001",
+                &["1.21.1"],
+                loaders,
+                file(SODIUM_URL, name, b"terralith"),
+            )
+        })
+        .collect();
+    fixture
+        .http
+        .serve_json(&format!("{API}/project/TERRA001/version"), &json!(versions));
+    fixture
+}
+
+async fn planned_path(
+    fixture: &Fixture,
+    content_type: ContentType,
+    loader: Option<ModLoader>,
+) -> Result<String, InstanceError> {
+    let target = ResolveTarget::Existing {
+        instance_id: InstanceId::try_from("instance").unwrap(),
+        game_version: GameVersion::from_static("1.21.1"),
+        loader,
+    };
+    let plan = fixture
+        .provider
+        .resolve_install_plan(
+            ResolveInstallPlanParams {
+                content_type: Some(content_type),
+                ..params("terralith", target)
+            },
+            &|_| {},
+        )
+        .await?;
+
+    Ok(plan.files[0].relative_path.as_str().to_owned())
+}
+
+#[rstest]
+#[case::asked_as_datapack(ContentType::DataPack, Some(ModLoader::Fabric), "datapacks/pack.zip")]
+#[case::asked_as_mod(ContentType::Mod, Some(ModLoader::Fabric), "mods/mod.jar")]
+#[case::no_mod_for_the_loader(ContentType::Mod, Some(ModLoader::Forge), "datapacks/pack.zip")]
+#[case::no_loader(ContentType::Mod, None, "datapacks/pack.zip")]
+#[tokio::test]
+async fn should_put_each_build_in_its_folder_when_a_project_is_a_mod_and_a_datapack(
+    #[case] content_type: ContentType,
+    #[case] loader: Option<ModLoader>,
+    #[case] expected: &str,
+) {
+    let fixture = serve_builds(&[
+        ("MODBUILD", &["fabric"], "mod.jar"),
+        ("PACKBUIL", &["datapack"], "pack.zip"),
+    ]);
+
+    let path = planned_path(&fixture, content_type, loader).await.unwrap();
+
+    assert_eq!(path, expected);
+}
+
+#[rstest]
+#[case::asked_as_datapack(ContentType::DataPack, Some(ModLoader::Fabric))]
+#[case::another_loader(ContentType::Mod, Some(ModLoader::Forge))]
+#[case::no_loader(ContentType::Mod, None)]
+#[tokio::test]
+async fn should_not_pick_a_jar_tagged_datapack_when_there_is_no_mod_to_fit(
+    #[case] content_type: ContentType,
+    #[case] loader: Option<ModLoader>,
+) {
+    let fixture = serve_builds(&[("DUALJAR1", &["fabric", "datapack"], "dual.jar")]);
+
+    let result = planned_path(&fixture, content_type, loader).await;
+
+    assert!(
+        matches!(
+            result,
+            Err(InstanceError::ContentForGameVersionNotFound { .. })
+        ),
+        "{result:?}"
+    );
+}
+
+#[rstest]
+#[case::zip("dual.zip", "datapacks/dual.zip")]
+#[case::jar("dual.jar", "mods/dual.jar")]
+#[tokio::test]
+async fn should_tell_a_build_tagged_both_ways_by_its_file(
+    #[case] file_name: &str,
+    #[case] expected: &str,
+) {
+    let fixture = serve_builds(&[("DUAL0001", &["fabric", "datapack"], file_name)]);
+
+    // Asked as a mod on its own loader, a zip is no mod and is the datapack instead.
+    let path = planned_path(&fixture, ContentType::Mod, Some(ModLoader::Fabric))
+        .await
+        .unwrap();
+
+    assert_eq!(path, expected);
 }
 
 #[tokio::test]

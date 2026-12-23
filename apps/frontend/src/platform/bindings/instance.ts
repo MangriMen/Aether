@@ -37,7 +37,7 @@ export const commands = {
 	 *  contents cannot be listed is left out of the answer, the others are not held back by it.
 	 */
 	listContents: (ids: string[]) => __TAURI_INVOKE<{ [key in string]: { [key in string]: ContentFileDto } }>("plugin:instance|list_contents", { ids }),
-	installContent: (payload: ContentInstallParamsDto, requestId: string & { readonly __brand: "RequestId" }) => __TAURI_INVOKE<null>("plugin:instance|install_content", { payload, requestId }),
+	installContent: (payload: ContentInstallParamsDto, requestId: string & { readonly __brand: "RequestId" }) => __TAURI_INVOKE<"modpack" | "mod" | "datapack" | "resourcepack" | "shaderpack" | null>("plugin:instance|install_content", { payload, requestId }),
 	enableContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }) => __TAURI_INVOKE<null>("plugin:instance|enable_contents", { id, contentPaths, requestId }),
 	disableContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }) => __TAURI_INVOKE<null>("plugin:instance|disable_contents", { id, contentPaths, requestId }),
 	removeContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }) => __TAURI_INVOKE<null>("plugin:instance|remove_contents", { id, contentPaths, requestId }),

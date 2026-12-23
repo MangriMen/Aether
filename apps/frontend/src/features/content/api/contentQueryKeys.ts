@@ -42,6 +42,7 @@ export const contentKeys = {
       'compatibility',
       ids,
       params.contentItem.id,
+      params.contentItem.contentType,
       params.versionId,
     ] as const,
   get: (params: ContentGetParams) =>

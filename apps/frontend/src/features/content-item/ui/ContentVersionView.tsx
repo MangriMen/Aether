@@ -51,6 +51,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
     createContentVersionsHref(props.item?.id ?? '', {
       instanceId: context.instanceId,
       providerId: context.providerId,
+      contentType: context.filters?.contentType,
     });
 
   const installLabel = () => {
