@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use tracing::warn;
 
 use crate::features::instance::app::ports::RemoveInstanceUseCasePort;
-use crate::features::instance::app::{IconAssetReaper, InstanceFileService};
+use crate::features::instance::app::{IconAssetReaper, InstanceFileService, ensure_not_running};
 use crate::features::instance::{
     InstallCancellations, InstanceError, InstanceId, InstanceLocks, InstanceStorage,
     InstanceWatcherService, PackStorage,
@@ -46,18 +46,6 @@ impl RemoveInstanceUseCase {
         }
     }
 
-    /// Looked up by instance id rather than read from the instance, so a broken instance is checked
-    /// too. A game only a saved record tells of counts, as for a launch.
-    async fn ensure_not_running(&self, instance_id: &InstanceId) -> Result<(), InstanceError> {
-        match self.running_games.running_game(instance_id).await? {
-            Some(process_id) => Err(InstanceError::InstanceAlreadyRunning {
-                instance_id: instance_id.to_string(),
-                process_id,
-            }),
-            None => Ok(()),
-        }
-    }
-
     /// Remove under a registry shared with the runs for instances, so that a run going on for
     /// the instance is called off.
     #[must_use]
@@ -71,13 +59,13 @@ impl RemoveInstanceUseCase {
 impl RemoveInstanceUseCasePort for RemoveInstanceUseCase {
     async fn execute(&self, instance_id: InstanceId) -> Result<(), InstanceError> {
         // Before the removal is announced, so a refusal does not call off a legitimate install.
-        self.ensure_not_running(&instance_id).await?;
+        ensure_not_running(self.running_games.as_ref(), &instance_id).await?;
         // Before the lock, which a launch holds through its install. Waited for: the install
         // restores the stage of the instance as it stops, which must come before the removal.
         let _removal = self.cancellations.begin_removal(&instance_id).await;
         let _lock = self.instance_locks.lock(&instance_id).await;
         // A launch may have started the game while the lock was awaited.
-        self.ensure_not_running(&instance_id).await?;
+        ensure_not_running(self.running_games.as_ref(), &instance_id).await?;
 
         let previous_icon = match self.storage.get(&instance_id).await {
             Ok(instance) => instance.icon_path().map(ToOwned::to_owned),

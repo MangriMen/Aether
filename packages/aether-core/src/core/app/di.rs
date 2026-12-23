@@ -420,6 +420,8 @@ impl AetherContainer {
                         self.minecraft_install_use_case(),
                         self.progress_service().clone(),
                         self.location_info().clone(),
+                        self.instance_locks.clone(),
+                        self.running_game_service(),
                     )
                     .with_cancellations(self.install_cancellations.clone()),
                 )

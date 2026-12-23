@@ -3,16 +3,19 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use tokio_util::sync::CancellationToken;
 
+use crate::features::instance::app::ensure_not_running;
 use crate::features::{
     events::{ProgressBarId, ProgressEventType, ProgressService, ProgressServiceExt},
     instance::{
         InstallCancellations, Instance, InstanceError, InstanceId, InstanceInstallService,
-        InstanceInstallStage, InstanceStorage, InstanceStorageExt,
+        InstanceInstallStage, InstanceLockGuard, InstanceLocks, InstanceStorage,
+        InstanceStorageExt,
     },
     minecraft::{
         InstallMinecraftParams, LoaderVersionId, LoaderVersionPreference, LoaderVersionService,
         MinecraftInstallService, ModLoader,
     },
+    process::RunningGameService,
     settings::LocationInfo,
 };
 
@@ -22,6 +25,8 @@ pub struct InstallInstanceUseCase {
     install_minecraft_service: Arc<dyn MinecraftInstallService>,
     progress_service: Arc<dyn ProgressService>,
     location_info: Arc<LocationInfo>,
+    instance_locks: Arc<InstanceLocks>,
+    running_games: Arc<dyn RunningGameService>,
     cancellations: Arc<InstallCancellations>,
 }
 
@@ -32,6 +37,8 @@ impl InstallInstanceUseCase {
         install_minecraft_service: Arc<dyn MinecraftInstallService>,
         progress_service: Arc<dyn ProgressService>,
         location_info: Arc<LocationInfo>,
+        instance_locks: Arc<InstanceLocks>,
+        running_games: Arc<dyn RunningGameService>,
     ) -> Self {
         Self {
             instance_storage,
@@ -39,6 +46,8 @@ impl InstallInstanceUseCase {
             install_minecraft_service,
             progress_service,
             location_info,
+            instance_locks,
+            running_games,
             cancellations: Arc::default(),
         }
     }
@@ -190,6 +199,18 @@ impl InstallInstanceUseCase {
         }
     }
 
+    /// A forced install, which only a repair asks for, rewrites files a running game has open,
+    /// so it is refused while there is one. Taking the lock waits out a launch, which holds it
+    /// until its game is started. Only for callers that do not hold the lock already.
+    async fn lock_for_repair(
+        &self,
+        instance_id: &InstanceId,
+    ) -> Result<InstanceLockGuard, InstanceError> {
+        let lock = self.instance_locks.lock(instance_id).await;
+        ensure_not_running(self.running_games.as_ref(), instance_id).await?;
+        Ok(lock)
+    }
+
     pub async fn execute(
         &self,
         instance_id: InstanceId,
@@ -199,6 +220,13 @@ impl InstallInstanceUseCase {
         // From the start: a removal that comes while the loader version is still resolved
         // calls this install off too.
         let removal = self.cancellations.register(&instance_id);
+        // Held for the whole repair: an update or another repair queued behind it would
+        // otherwise start over it and write the stage that lets the instance be launched.
+        let _repair_lock = if force {
+            Some(self.lock_for_repair(&instance_id).await?)
+        } else {
+            None
+        };
         let mut previous_stage = InstanceInstallStage::NotInstalled;
         let mut instance = self
             .instance_storage

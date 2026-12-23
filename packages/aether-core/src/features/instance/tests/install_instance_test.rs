@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use tempfile::TempDir;
+use uuid::Uuid;
 
 use crate::features::{
     events::{
@@ -15,13 +16,14 @@ use crate::features::{
     },
     instance::{
         InstallInstanceUseCase, Instance, InstanceBuilder, InstanceError, InstanceId,
-        InstanceInstallStage, InstanceStorage, PackInfo, ProviderId,
+        InstanceInstallStage, InstanceLocks, InstanceStorage, PackInfo, ProviderId,
     },
     minecraft::{
         GameDownloadParams, InstallMinecraftParams, LoaderVersionId, LoaderVersionPreference,
         LoaderVersionService, MinecraftApplicationError, MinecraftDomainError,
         MinecraftInstallService, ModLoader, modded,
     },
+    process::{ProcessError, RunningGameService},
     settings::LocationInfo,
 };
 
@@ -176,6 +178,117 @@ impl ProgressService for NoProgress {
     }
 }
 
+/// The game running for the instance, none unless one is put in.
+#[derive(Default)]
+struct Games(Mutex<Option<Uuid>>);
+
+#[async_trait]
+impl RunningGameService for Games {
+    async fn running_game(&self, _: &InstanceId) -> Result<Option<Uuid>, ProcessError> {
+        Ok(*self.0.lock().unwrap())
+    }
+
+    async fn any_running(&self) -> Result<bool, ProcessError> {
+        unimplemented!("an install asks about its own instance")
+    }
+
+    async fn running_games_carry_on(&self) -> Result<bool, ProcessError> {
+        unimplemented!("an install asks about its own instance")
+    }
+}
+
+/// A repair waits out the launch holding the instance, and leaves the game it started alone.
+#[tokio::test]
+async fn should_refuse_a_repair_when_the_launch_it_waited_for_started_the_game() {
+    let temp = TempDir::new().unwrap();
+    let location_info = Arc::new(LocationInfo::new(
+        temp.path().join("settings"),
+        temp.path().to_path_buf(),
+    ));
+    let mut instance = InstanceBuilder::new(
+        InstanceId::try_from("inst").unwrap(),
+        InstanceName::parse("inst").unwrap(),
+        GameVersion::from_static("1.20.1"),
+        ModLoader::Vanilla,
+    )
+    .build();
+    instance.install_stage = InstanceInstallStage::Installed;
+    let id = instance.id().clone();
+    let storage = Arc::new(MemStorage {
+        instances: Mutex::new(vec![instance]),
+    });
+    let probe = Arc::new(StageProbe {
+        storage: storage.clone(),
+        seen: Mutex::default(),
+    });
+    let locks = Arc::new(InstanceLocks::default());
+    let games = Arc::new(Games::default());
+    let use_case = InstallInstanceUseCase::new(
+        storage.clone(),
+        Arc::new(NoLoaders),
+        probe.clone(),
+        Arc::new(NoProgress),
+        location_info,
+        locks.clone(),
+        games.clone(),
+    );
+    let launch = locks.lock(&id).await;
+    let process_id = Uuid::new_v4();
+
+    let (result, ()) = tokio::join!(use_case.execute(id.clone(), true, None), async {
+        *games.0.lock().unwrap() = Some(process_id);
+        drop(launch);
+    });
+
+    assert!(matches!(
+        result,
+        Err(InstanceError::InstanceAlreadyRunning { process_id: p, .. }) if p == process_id
+    ));
+    assert_eq!(*probe.seen.lock().unwrap(), []);
+    assert_eq!(
+        storage.get(&id).await.unwrap().install_stage,
+        InstanceInstallStage::Installed
+    );
+}
+
+#[tokio::test]
+async fn should_hold_the_instance_lock_while_a_repair_installs() {
+    let temp = TempDir::new().unwrap();
+    let instance = InstanceBuilder::new(
+        InstanceId::try_from("inst").unwrap(),
+        InstanceName::parse("inst").unwrap(),
+        GameVersion::from_static("1.20.1"),
+        ModLoader::Vanilla,
+    )
+    .build();
+    let id = instance.id().clone();
+    let minecraft = Arc::new(HangingInstall(tokio::sync::Notify::new()));
+    let locks = Arc::new(InstanceLocks::default());
+    let use_case = InstallInstanceUseCase::new(
+        Arc::new(MemStorage {
+            instances: Mutex::new(vec![instance]),
+        }),
+        Arc::new(NoLoaders),
+        minecraft.clone(),
+        Arc::new(NoProgress),
+        Arc::new(LocationInfo::new(
+            temp.path().join("settings"),
+            temp.path().to_path_buf(),
+        )),
+        locks.clone(),
+        Arc::new(Games::default()),
+    );
+
+    let repair = use_case.execute(id.clone(), true, None);
+    tokio::pin!(repair);
+    tokio::select! {
+        result = &mut repair => panic!("the install cannot end by itself: {result:?}"),
+        () = minecraft.0.notified() => {}
+    }
+
+    assert!(locks.try_lock(&id).is_err());
+}
+
 fn pack_info() -> PackInfo {
     PackInfo {
         provider_id: ProviderId::from_parts("aether", "modrinth").unwrap(),
@@ -215,6 +328,8 @@ async fn run_install(
         Arc::new(StubMinecraftInstall { fail }),
         Arc::new(NoProgress),
         location_info,
+        Arc::default(),
+        Arc::new(Games::default()),
     );
 
     let result = use_case.execute(id.clone(), false, None).await;
@@ -336,6 +451,8 @@ async fn should_be_installing_while_a_working_instance_is_reinstalled() {
         probe.clone(),
         Arc::new(NoProgress),
         location_info,
+        Arc::default(),
+        Arc::new(Games::default()),
     );
 
     use_case.execute(id.clone(), true, None).await.unwrap();
@@ -503,6 +620,8 @@ async fn should_put_the_bar_of_the_game_under_the_parent_bar_when_there_is_one()
         minecraft.clone(),
         progress.clone(),
         location_info,
+        Arc::default(),
+        Arc::new(Games::default()),
     );
     let pack = progress
         .init_progress(
@@ -593,6 +712,8 @@ async fn should_keep_an_edit_made_while_the_game_installs() {
         Arc::new(RenameDuringInstall(storage.clone())),
         Arc::new(NoProgress),
         location_info,
+        Arc::default(),
+        Arc::new(Games::default()),
     );
 
     use_case.execute(id.clone(), false, None).await.unwrap();
@@ -628,6 +749,8 @@ async fn loader_version_after_install(
         Arc::new(StubMinecraftInstall { fail: false }),
         Arc::new(NoProgress),
         location_info,
+        Arc::default(),
+        Arc::new(Games::default()),
     );
 
     use_case.execute(id.clone(), false, None).await.unwrap();
@@ -717,6 +840,8 @@ async fn call_off_install(
         minecraft.clone(),
         progress.clone(),
         location_info,
+        Arc::default(),
+        Arc::new(Games::default()),
     );
 
     let run = use_case.execute(id.clone(), false, None);
@@ -791,6 +916,8 @@ async fn should_end_cancelled_when_the_instance_is_removed_while_the_game_instal
             temp.path().join("settings"),
             temp.path().to_path_buf(),
         )),
+        Arc::default(),
+        Arc::new(Games::default()),
     )
     .with_cancellations(removals.clone());
 
@@ -848,6 +975,8 @@ async fn should_end_cancelled_when_the_instance_is_gone_by_the_time_the_install_
             temp.path().join("settings"),
             temp.path().to_path_buf(),
         )),
+        Arc::default(),
+        Arc::new(Games::default()),
     )
     .with_cancellations(removals.clone());
     // Under the bar of a pack, as when a pack installs the game.
