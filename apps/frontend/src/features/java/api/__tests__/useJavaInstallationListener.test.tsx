@@ -130,6 +130,22 @@ describe('useJavaInstallationListener', () => {
     expectNothingLeaked();
   });
 
+  it('keeps asking when another install of the same version takes over', async () => {
+    mount();
+    await ready([21]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    // The first install is over, and the one waiting for it holds the version now.
+    send(21, null);
+    await active.answer(1, [21]);
+    expect(ipc.list).toHaveBeenCalledTimes(1);
+
+    await nextPoll();
+    await active.answer(2, []);
+    await waitForCalls(ipc.list, 2);
+    expectNothingLeaked();
+  });
+
   it('reloads the list after an install too short to be seen as active', async () => {
     mount();
     await ready([]);
