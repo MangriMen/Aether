@@ -1,6 +1,9 @@
-import { createMemo, type Accessor } from 'solid-js';
+import type { Accessor } from 'solid-js';
 
-import type { WindowSettingsSchemaOutput } from '@/features/instance-settings';
+import {
+  createSettingsHandler,
+  type WindowSettingsSchemaOutput,
+} from '@/features/instance-settings';
 
 import { useEditDefaultInstanceSettings } from '../api/defaultInstanceSettingsQueries';
 import {
@@ -17,23 +20,12 @@ export const useDefaultWindowSettingsHandler = (
 ) => {
   const editSettings = useEditDefaultInstanceSettings();
 
-  const initialValues = createMemo(() =>
-    defaultInstanceSettingsToWindowSettingsValues(settings()),
-  );
-
-  // The form handles a failed save: it puts the stored values back.
-  const onChange = async (values: Partial<WindowSettingsSchemaOutput>) => {
-    const dto = windowSettingsValuesToEditDefaultInstanceSettings(
-      settings(),
-      values,
-    );
-
-    if (isEditDefaultInstanceSettingsEmpty(dto)) {
-      return;
-    }
-
-    await editSettings.mutate(dto);
-  };
-
-  return { initialValues, onChange };
+  return createSettingsHandler({
+    settings,
+    toValues: defaultInstanceSettingsToWindowSettingsValues,
+    toEdit: (values: Partial<WindowSettingsSchemaOutput>, current) =>
+      windowSettingsValuesToEditDefaultInstanceSettings(current, values),
+    isEmpty: isEditDefaultInstanceSettingsEmpty,
+    save: (edit) => editSettings.mutate(edit),
+  });
 };

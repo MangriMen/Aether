@@ -1,4 +1,5 @@
 export { createFieldSync, revertOnFailure } from './lib/createFieldSync';
+export { createSettingsHandler } from './lib/createSettingsHandler';
 export * from './model/hooksSettingsSchema';
 export * from './model/javaAndMemorySettingsSchema';
 export * from './model/parseEnvVars';

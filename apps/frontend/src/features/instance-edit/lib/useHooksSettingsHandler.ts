@@ -2,8 +2,6 @@ import type { Accessor } from 'solid-js';
 
 import { createMemo } from 'solid-js';
 
-import type { HooksSettingsSchemaOutput } from '@/features/instance-settings';
-
 import {
   type EditInstance,
   isEditInstanceSettingsEmpty,
@@ -13,6 +11,7 @@ import {
   defaultInstanceSettingsToHooksSettingsValues,
   type DefaultInstanceSettings,
 } from '@/features/instance-defaults';
+import { createSettingsHandler } from '@/features/instance-settings';
 
 import {
   hooksSettingsValuesToEditInstanceSettings,
@@ -32,24 +31,17 @@ export const useHooksSettingsHandler = ({
   defaultSettings,
   editInstance,
 }: UseHooksSettingsHandler) => {
-  const initialValues = createMemo(() =>
-    instanceSettingsToHooksSettingsValues(instance()),
-  );
-
   const defaultValues = createMemo(() =>
     defaultInstanceSettingsToHooksSettingsValues(defaultSettings?.()),
   );
 
-  // The form handles a failed save: it puts the stored values back.
-  const onChange = async (values: Partial<HooksSettingsSchemaOutput>) => {
-    const edit = hooksSettingsValuesToEditInstanceSettings(values);
+  const handler = createSettingsHandler({
+    settings: instance,
+    toValues: instanceSettingsToHooksSettingsValues,
+    toEdit: hooksSettingsValuesToEditInstanceSettings,
+    isEmpty: isEditInstanceSettingsEmpty,
+    save: (edit) => editInstance()({ id: instance().id, edit }),
+  });
 
-    if (isEditInstanceSettingsEmpty(edit)) {
-      return;
-    }
-
-    await editInstance()({ id: instance().id, edit });
-  };
-
-  return { initialValues, defaultValues, onChange };
+  return { ...handler, defaultValues };
 };

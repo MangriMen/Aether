@@ -20,7 +20,6 @@ export type OverridableMemoryFieldProps = Omit<
   'onChange'
 > & {
   value?: number;
-  defaultValue?: number;
   overridable?: boolean;
   isOverridden?: boolean;
   onChange?: (value: number) => void;
@@ -33,7 +32,6 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
   const others = omit(
     props,
     'value',
-    'defaultValue',
     'overridable',
     'isOverridden',
     'onChange',
@@ -67,14 +65,6 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
   const value = createMemo(() =>
     props.value != null ? [props.value] : undefined,
   );
-
-  const defaultMemory = createMemo(() => {
-    if (props.defaultValue === undefined) {
-      return [minMemory()];
-    }
-
-    return [props.defaultValue];
-  });
 
   const getClampedMemory = (value: number) => {
     return Math.max(minMemory(), Math.min(value, ramMemory() ?? value));
@@ -113,7 +103,6 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
       <MemoryInput
         disabled={isInheritance()}
         value={value()}
-        defaultValue={defaultMemory()}
         minValue={minMemory()}
         maxValue={sliderMaxMemory()}
         warningValue={warningMemory()}

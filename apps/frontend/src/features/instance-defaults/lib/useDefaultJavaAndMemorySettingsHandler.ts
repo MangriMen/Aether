@@ -1,6 +1,6 @@
-import { createMemo, type Accessor } from 'solid-js';
+import type { Accessor } from 'solid-js';
 
-import type { JavaAndMemorySettingsSchemaOutput } from '@/features/instance-settings';
+import { createSettingsHandler } from '@/features/instance-settings';
 
 import { useEditDefaultInstanceSettings } from '../api/defaultInstanceSettingsQueries';
 import {
@@ -17,23 +17,11 @@ export const useDefaultJavaAndMemorySettingsHandler = (
 ) => {
   const editSettings = useEditDefaultInstanceSettings();
 
-  const initialValues = createMemo(() =>
-    defaultInstanceSettingsToJavaAndMemorySettingsValues(settings()),
-  );
-
-  // The form handles a failed save: it puts the stored values back.
-  const onChange = async (
-    values: Partial<JavaAndMemorySettingsSchemaOutput>,
-  ) => {
-    const dto =
-      javaAndMemorySettingsValuesToEditDefaultInstanceSettings(values);
-
-    if (isEditDefaultInstanceSettingsEmpty(dto)) {
-      return;
-    }
-
-    await editSettings.mutate(dto);
-  };
-
-  return { initialValues, onChange };
+  return createSettingsHandler({
+    settings,
+    toValues: defaultInstanceSettingsToJavaAndMemorySettingsValues,
+    toEdit: javaAndMemorySettingsValuesToEditDefaultInstanceSettings,
+    isEmpty: isEditDefaultInstanceSettingsEmpty,
+    save: (edit) => editSettings.mutate(edit),
+  });
 };

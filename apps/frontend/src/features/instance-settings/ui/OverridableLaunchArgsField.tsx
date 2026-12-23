@@ -16,7 +16,6 @@ export type OverridableLaunchArgsFieldProps = Omit<
   'onChange' | 'onBlur'
 > & {
   value: string | null | undefined;
-  defaultValue?: string;
   onChange?: (value: string | null) => void;
   inputProps?: CombinedTextFieldProps['inputProps'];
   overridable?: boolean;
@@ -30,7 +29,6 @@ export const OverridableLaunchArgsField: Component<
   const others = omit(
     props,
     'value',
-    'defaultValue',
     'onChange',
     'inputProps',
     'overridable',
@@ -40,8 +38,6 @@ export const OverridableLaunchArgsField: Component<
   );
 
   const [{ t }] = useTranslation();
-
-  const value = createMemo(() => props.value ?? props.defaultValue ?? '');
 
   const isInheritance = createMemo(
     () => props.overridable && !props.isOverridden,
@@ -64,7 +60,7 @@ export const OverridableLaunchArgsField: Component<
       </Show>
       <CombinedTextField
         disabled={isInheritance()}
-        value={value()}
+        value={props.value ?? ''}
         onChange={props.onChange}
         inputProps={{
           type: 'text',
