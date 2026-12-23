@@ -3,7 +3,9 @@ use std::sync::Arc;
 use async_trait::async_trait;
 
 use super::super::content_provider::PlanProgress;
+use crate::features::instance::app::ensure_not_running;
 use crate::features::instance::app::ports::{InstallPlanExecutorPort, UpdateInstanceUseCasePort};
+use crate::features::process::RunningGameService;
 use crate::{
     features::{
         instance::{
@@ -23,13 +25,14 @@ use crate::{
 /// itself (packwiz) goes through that plugin's [`Updater`].
 ///
 /// The whole update runs under the instance's lock ([`InstanceLocks`]): another plan waits for
-/// it, and the instance is not launched halfway through.
+/// it, and the instance is not launched halfway through. It is refused while the game runs.
 pub struct UpdateInstanceUseCase {
     instance_storage: Arc<dyn InstanceStorage>,
     updaters_registry: Arc<dyn CapabilityRegistry<Arc<dyn Updater>>>,
     provider_registry: Arc<dyn CapabilityRegistry<Arc<dyn ContentProvider>>>,
     plan_executor: Arc<dyn InstallPlanExecutorPort>,
     instance_locks: Arc<InstanceLocks>,
+    running_games: Arc<dyn RunningGameService>,
 }
 
 /// How an update went through.
@@ -49,6 +52,7 @@ impl UpdateInstanceUseCase {
         provider_registry: Arc<dyn CapabilityRegistry<Arc<dyn ContentProvider>>>,
         plan_executor: Arc<dyn InstallPlanExecutorPort>,
         instance_locks: Arc<InstanceLocks>,
+        running_games: Arc<dyn RunningGameService>,
     ) -> Self {
         Self {
             instance_storage,
@@ -56,6 +60,7 @@ impl UpdateInstanceUseCase {
             provider_registry,
             plan_executor,
             instance_locks,
+            running_games,
         }
     }
 
@@ -210,6 +215,8 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
     async fn execute(&self, instance_id: InstanceId) -> Result<(), InstanceError> {
         // Taken before the instance is read: a plan that ran meanwhile changes its stage.
         let _lock = self.instance_locks.lock(&instance_id).await;
+        // Under the lock, so that a launch waited for is seen as the game it started.
+        ensure_not_running(self.running_games.as_ref(), &instance_id).await?;
         let instance = self.instance_storage.get(&instance_id).await?;
 
         let original_stage = instance.install_stage;

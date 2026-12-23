@@ -16,6 +16,9 @@ use std::{
 
 use async_trait::async_trait;
 use tempfile::TempDir;
+use uuid::Uuid;
+
+use super::install_instance_test::Games;
 
 use crate::features::instance::{CapabilityId, PluginId};
 use crate::{
@@ -526,6 +529,7 @@ struct Fixture {
     install: Arc<StageKeepingInstall>,
     updater: Arc<RecordingUpdater>,
     locks: Arc<InstanceLocks>,
+    games: Arc<Games>,
     use_case: UpdateInstanceUseCase,
 }
 
@@ -609,12 +613,14 @@ impl Fixture {
         ));
 
         let locks = Arc::new(InstanceLocks::new());
+        let games = Arc::new(Games::default());
         let use_case = UpdateInstanceUseCase::new(
             storage.clone(),
             updaters,
             providers,
             executor,
             locks.clone(),
+            games.clone(),
         );
 
         Self {
@@ -625,6 +631,7 @@ impl Fixture {
             install,
             updater,
             locks,
+            games,
             use_case,
         }
     }
@@ -762,6 +769,35 @@ async fn should_wait_for_the_instance_lock_when_another_plan_holds_it() {
             .try_lock(&InstanceId::try_from(INSTANCE_ID).unwrap())
             .is_ok()
     );
+}
+
+/// An update waits out the launch holding the instance, and leaves the game it started alone.
+#[tokio::test]
+async fn should_refuse_an_update_when_the_launch_it_waited_for_started_the_game() {
+    let provider = Arc::new(PackProvider::v1_and_v2(None));
+    let fixture = Fixture::new(Some(provider.clone())).await;
+    fixture.put_v1(Some(origin())).await;
+    let launch = fixture
+        .locks
+        .lock(&InstanceId::try_from(INSTANCE_ID).unwrap())
+        .await;
+    let process_id = Uuid::new_v4();
+
+    let (result, ()) = tokio::join!(fixture.update(), async {
+        *fixture.games.0.lock().unwrap() = Some(process_id);
+        drop(launch);
+    });
+
+    assert!(matches!(
+        result,
+        Err(InstanceError::InstanceAlreadyRunning { process_id: p, .. }) if p == process_id
+    ));
+    assert!(provider.asked_plans().is_empty());
+    assert_eq!(
+        fixture.storage.instance().install_stage,
+        InstanceInstallStage::Installed
+    );
+    assert_eq!(fixture.version_id(), "v1");
 }
 
 /// A version on another game moves the instance to it; installing the game keeps the instance
