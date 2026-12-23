@@ -405,6 +405,13 @@ export const useUpdatesData = (id: Accessor<PluginId>) => {
   return (): PluginUpdateInfoDto | undefined => data();
 };
 
+/** Whether the check that follows an update is under way: it is not the mutation below. */
+export const useIsRecheckingUpdates = (id: Accessor<PluginId>) =>
+  useAnsweredQuery(() => ({
+    ...pluginsQueries.updates(id()),
+    enabled: false,
+  })).isFetching;
+
 /** Manually check for updates and cache the result. */
 export const useCheckPluginUpdates = () => {
   const queryClient = useQueryClient();

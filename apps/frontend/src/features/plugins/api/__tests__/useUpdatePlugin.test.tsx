@@ -27,7 +27,11 @@ vi.mock('@/features/errors', async (importOriginal) => ({
   showError,
 }));
 
-import { useUpdatePlugin, useUpdatesData } from '../pluginQueries';
+import {
+  useIsRecheckingUpdates,
+  useUpdatePlugin,
+  useUpdatesData,
+} from '../pluginQueries';
 import { pluginKeys } from '../pluginQueryKeys';
 
 const checks = deferredCalls<PluginUpdateInfoDto>(commands.checkForUpdates);
@@ -49,9 +53,11 @@ const mount = () => {
 
   let updates!: ReturnType<typeof useUpdatesData>;
   let updatePlugin!: ReturnType<typeof useUpdatePlugin>;
+  let isRechecking!: ReturnType<typeof useIsRecheckingUpdates>;
 
   const Probe = () => {
     updates = useUpdatesData(() => 'packwiz');
+    isRechecking = useIsRecheckingUpdates(() => 'packwiz');
     updatePlugin = useUpdatePlugin();
 
     return null;
@@ -61,6 +67,7 @@ const mount = () => {
 
   return {
     updates: () => updates(),
+    isRechecking: () => isRechecking(),
     update: () =>
       updatePlugin.mutate({
         id: 'packwiz',
@@ -85,15 +92,19 @@ describe('useUpdatePlugin', () => {
   });
 
   it('should_show_what_the_check_after_an_update_finds', async () => {
-    const { updates, update } = mount();
+    const { updates, isRechecking, update } = mount();
 
     const done = update();
+    await done;
+    flush();
+
+    expect(isRechecking()).toBe(true);
+
     await checks.answer(0, {
       ...found,
       currentTag: 'v2.0.0',
       hasUpdate: false,
     });
-    await done;
 
     await vi.waitFor(() => {
       flush();
