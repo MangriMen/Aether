@@ -15,10 +15,11 @@ import { waitUntil } from '@/test/waitUntil';
 
 import type { Java } from '../../model/java';
 
-const { list, getActiveInstallations, edit } = vi.hoisted(() => ({
+const { list, getActiveInstallations, edit, testJre } = vi.hoisted(() => ({
   list: vi.fn<() => Promise<Java[]>>(),
   getActiveInstallations: vi.fn<() => Promise<number[]>>(),
   edit: vi.fn(),
+  testJre: vi.fn<() => Promise<Java>>(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -31,6 +32,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
       list,
       getActiveInstallations,
       edit,
+      testJre,
     },
   };
 });
@@ -94,11 +96,16 @@ describe('JavaVersionsTable', () => {
     flush();
     expect(list).toHaveBeenCalledTimes(2);
 
-    await answer(1, LIST);
+    await fail(1);
+    await waitUntil(() => expect(retryButton(container).disabled).toBe(false));
+
+    retryButton(container).click();
+    await waitUntil(() => expect(retryButton(container).disabled).toBe(true));
+    await answer(2, LIST);
     await showsRows(container, ROWS);
 
     expect(alert(container)).toBeNull();
-    expect(list).toHaveBeenCalledTimes(2);
+    expect(list).toHaveBeenCalledTimes(3);
     expect(state.outerFallbackShown).toBe(false);
   });
 
@@ -204,6 +211,36 @@ describe('JavaVersionsTable', () => {
       'E:/typed',
       'C:/jdk-8/javaw.exe',
     ]);
+  });
+
+  it('keeps the test result and the typed path when another row changes', async () => {
+    const { client, container } = mount();
+    testJre.mockResolvedValue(java(17, 'C:/jdk-17/javaw.exe'));
+
+    await answer(0, LIST);
+    await showsRows(container, ROWS);
+
+    const testButton = () =>
+      container.querySelectorAll('tbody tr')[2]!.querySelector('button')!;
+    const idle = testButton().textContent;
+
+    testButton().click();
+    await waitUntil(() => expect(testButton().textContent).not.toBe(idle));
+    const tested = testButton().textContent;
+    type(container.querySelectorAll('input')[2]!, 'E:/typed');
+
+    const refetch = client.refetchQueries({ queryKey: javaKeys.list() });
+    await answer(1, [java(21, 'D:/jdk-21/javaw.exe'), LIST[1]!]);
+    await refetch;
+    flush();
+
+    expect(paths(container)).toEqual([
+      '',
+      'D:/jdk-21/javaw.exe',
+      'E:/typed',
+      '',
+    ]);
+    expect(testButton().textContent).toBe(tested);
   });
 
   it('puts the saved path back when saving the typed one fails', async () => {
