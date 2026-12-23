@@ -8,26 +8,17 @@ import { useInstallContentDialog } from './useInstallContentDialog';
 export const useContentItemActions = (
   item: Accessor<ContentItem | undefined>,
 ) => {
-  const [context, { installContent, createIsInstalling, createIsInstalled }] =
-    useContentContext();
+  const [context, actions] = useContentContext();
 
   const { open: openInstallDialog, isPrefetching } = useInstallContentDialog();
 
-  const isInstalled = createMemo(() => {
-    const isInstalledFn = createIsInstalled(
-      () => item()?.id,
-      () => context.instanceId,
-    );
-    return isInstalledFn();
-  });
+  const isInstalled = createMemo(() =>
+    actions.isInstalled(item()?.id, context.instanceId),
+  );
 
-  const isInstalling = createMemo(() => {
-    const isInstallingFn = createIsInstalling(
-      () => item()?.id,
-      () => context.instanceId,
-    );
-    return isInstallingFn();
-  });
+  const isInstalling = createMemo(() =>
+    actions.isInstalling(item()?.id, context.instanceId),
+  );
 
   const requestInstall = async () => {
     const currentItem = item();
@@ -40,7 +31,7 @@ export const useContentItemActions = (
     const isModpack = currentItem.contentType === ContentType.Modpack;
 
     if (isSpecificInstancePage || isModpack) {
-      void installContent(currentItem);
+      actions.installContent(currentItem);
     } else {
       await openInstallDialog(currentItem);
     }

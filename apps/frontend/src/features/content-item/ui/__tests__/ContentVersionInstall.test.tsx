@@ -1,9 +1,11 @@
+import { createSignal } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentContextType, ContentItem } from '@/features/content';
 import type { ContentVersion } from '@/features/content';
 
 import { setupQueryTest } from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
 
 const showDialog = vi.hoisted(() => vi.fn());
 
@@ -18,7 +20,7 @@ import { ContentVersionActions } from '../ContentVersionActions';
 
 const queryTest = setupQueryTest();
 
-const installContent = vi.fn(() => Promise.resolve());
+const installContent = vi.fn();
 
 const version = {
   id: 'v1',
@@ -38,12 +40,11 @@ const mount = (options: {
     { instanceId: options.instanceId },
     {
       installContent,
-      createIsInstalled: () => () => options.installed !== undefined,
-      createIsInstalling: () => () => false,
+      isInstalled: () => options.installed !== undefined,
+      isInstalling: () => false,
       // As the provider: without an instance nothing is installed anywhere.
-      createInstalledVersion:
-        (_: unknown, instanceId: () => string | undefined) => () =>
-          instanceId() ? options.installed : undefined,
+      installedVersion: (_: unknown, instanceId: string | undefined) =>
+        instanceId ? options.installed : undefined,
     },
   ] as unknown as ContentContextType;
 
@@ -95,19 +96,11 @@ describe('installing a version', () => {
 
       const { manager } = showDialog.mock.calls[0]![2] as {
         manager: {
-          createIsInstalled: (
-            contentId: () => string,
-            instanceId: () => string,
-          ) => () => boolean;
+          isInstalled: (contentId: string, instanceId: string) => boolean;
         };
       };
 
-      expect(
-        manager.createIsInstalled(
-          () => 'c1',
-          () => 'i2',
-        )(),
-      ).toBe(expected);
+      expect(manager.isInstalled('c1', 'i2')).toBe(expected);
     },
   );
 
@@ -130,5 +123,38 @@ describe('installing a version', () => {
 
   it('should_offer_nothing_until_the_item_has_arrived', () => {
     expect(mount({}).disabled).toBe(true);
+  });
+
+  it('should_follow_the_context_when_the_install_starts_and_ends', async () => {
+    const [isInstalling, setIsInstalling] = createSignal(false);
+    const [installed, setInstalled] = createSignal<string>();
+    const context = [
+      { instanceId: 'i1' },
+      {
+        installContent,
+        isInstalling: () => isInstalling(),
+        installedVersion: () => installed(),
+      },
+    ] as unknown as ContentContextType;
+
+    const { container } = queryTest.mount(() => (
+      <ContentContext value={context}>
+        <ContentVersionActions version={version} item={item('mod')} />
+      </ContentContext>
+    ));
+    const button = () => container.querySelector('button')!;
+
+    expect(button().getAttribute('aria-label')).toBe('Install');
+    expect(button().disabled).toBe(false);
+
+    setIsInstalling(true);
+    await waitUntil(() => expect(button().disabled).toBe(true));
+
+    setInstalled('v1');
+    setIsInstalling(false);
+    await waitUntil(() =>
+      expect(button().getAttribute('aria-label')).toBe('Installed'),
+    );
+    expect(button().disabled).toBe(true);
   });
 });

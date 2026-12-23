@@ -1,0 +1,65 @@
+import type {
+  ContentFilters,
+  ContentItem,
+  InstallContentParams,
+  ProviderId,
+} from '@/features/content';
+import type { Instance } from '@/features/instance';
+
+import { isAtomicContentType } from '@/features/content';
+
+import { getInstallLoader } from './getInstallLoader';
+
+export type InstallRequest = {
+  item: Pick<ContentItem, 'id' | 'contentType'>;
+  contentVersion: string | undefined;
+  providerId: ProviderId | undefined;
+  /** A modpack makes its own instance: it takes none of the three below. */
+  instanceId: string | undefined;
+  instance: Pick<Instance, 'gameVersion' | 'loader'> | undefined;
+  filters: ContentFilters | undefined;
+};
+
+/** What to ask the backend to install, unless something needed for it is missing. */
+export const getInstallPayload = ({
+  item,
+  contentVersion,
+  providerId,
+  instanceId,
+  instance,
+  filters,
+}: InstallRequest): InstallContentParams | undefined => {
+  if (!item.id || !providerId) {
+    return undefined;
+  }
+
+  if (item.contentType === 'modpack') {
+    return {
+      type: 'modpack',
+      data: { contentVersion, contentId: item.id, providerId },
+    };
+  }
+
+  const gameVersion = instance?.gameVersion ?? filters?.gameVersions?.[0];
+
+  if (!instanceId || !gameVersion || !isAtomicContentType(item.contentType)) {
+    return undefined;
+  }
+
+  return {
+    type: 'atomic',
+    data: {
+      instanceId,
+      gameVersion,
+      loader: getInstallLoader(
+        item.contentType,
+        instance?.loader,
+        filters?.loaders?.[0],
+      ),
+      contentId: item.id,
+      contentType: item.contentType,
+      contentVersion,
+      providerId,
+    },
+  };
+};

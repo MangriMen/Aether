@@ -63,8 +63,8 @@ const mount = (props: ContentBrowserProps) => {
     store,
     {
       setFilters,
-      createIsInstalled: () => () => false,
-      createIsInstalling: () => () => false,
+      isInstalled: () => false,
+      isInstalling: () => false,
     },
   ] as unknown as ContentContextType;
 

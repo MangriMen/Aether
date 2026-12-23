@@ -1,23 +1,12 @@
 import type { Accessor } from 'solid-js';
 
-import type { Instance } from '@/features/instance';
+import type { ContentContextActions } from './contentContext';
+import type { ProviderId } from './contentItem';
 
-import type { ContentItem, ProviderId } from './contentItem';
-
-export interface ContentManager {
-  // Getters
+/** What the install dialog needs: it lives outside the context of the page. */
+export interface ContentManager extends Pick<
+  ContentContextActions,
+  'installContent' | 'isInstalling' | 'isInstalled'
+> {
   providerId: Accessor<ProviderId | undefined>;
-  // Actions
-  installContent: (
-    item: ContentItem,
-    instanceId?: Instance['id'],
-  ) => Promise<void>;
-  createIsInstalling: (
-    contentId: Accessor<ContentItem['id'] | undefined>,
-    instanceId: Accessor<Instance['id'] | undefined>,
-  ) => Accessor<boolean>;
-  createIsInstalled: (
-    contentId: Accessor<ContentItem['id'] | undefined>,
-    instanceId: Accessor<Instance['id'] | undefined>,
-  ) => Accessor<boolean>;
 }
