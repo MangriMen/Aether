@@ -492,6 +492,7 @@
     "allFiles": "Все файлы"
   },
   "content": {
+    "addDataPackToWorld": "Чтобы он заработал, добавьте дата пак в мир.",
     "backToInstance": "Вернуться к инстансу",
     "datapack": "Дата пак",
     "dataPacks": "Дата паки",

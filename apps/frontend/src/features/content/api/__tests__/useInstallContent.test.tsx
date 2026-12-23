@@ -75,4 +75,28 @@ describe('useInstallContent', () => {
       expect.objectContaining({ variant: 'success' }),
     );
   });
+
+  it('tells to add a data pack to a world when one was installed for a mod', async () => {
+    installContent.mockResolvedValue('datapack');
+
+    await mountInstall().mutate({
+      type: 'atomic',
+      data: {
+        instanceId: 'instance',
+        gameVersion: '1.21.1',
+        loader: 'fabric',
+        contentId: 'pack',
+        contentType: 'mod',
+        contentVersion: undefined,
+        providerId: { pluginId: 'aether', capabilityId: 'modrinth' },
+      },
+    });
+
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Data Pack installed successfully',
+        description: 'To use it, add the data pack to a world.',
+      }),
+    );
+  });
 });

@@ -141,6 +141,7 @@ impl UpdateInstanceUseCase {
                     content_id: pack_info.modpack_id.clone(),
                     version: version_id.clone(),
                     installed_version: installed_version_of(pack_info),
+                    content_type: None,
                     target: requested.clone(),
                 },
             )

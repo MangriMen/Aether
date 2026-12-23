@@ -16,11 +16,27 @@ import type {
   ProviderIdDto,
 } from '@/platform/bindings/instance';
 
-import type { ContentType } from './contentType';
+import { ContentType } from './contentType';
 
 export type ProviderId = ProviderIdDto;
 
 export type ContentItem = ContentItemDto;
+
+/**
+ * Modrinth reports a datapack as a mod, and a single item does not say which
+ * section it was opened from: the built-in provider installs it as that section.
+ */
+export const toSectionContentItem = (
+  item: ContentItem,
+  section: ContentType | undefined,
+  providerId: ProviderId | undefined,
+): ContentItem =>
+  section === ContentType.DataPack &&
+  item.contentType === ContentType.Mod &&
+  providerId?.pluginId === 'aether' &&
+  providerId.capabilityId === 'modrinth'
+    ? { ...item, contentType: ContentType.DataPack }
+    : item;
 
 export interface ContentSearchParams extends Omit<
   ContentSearchParamsDto,

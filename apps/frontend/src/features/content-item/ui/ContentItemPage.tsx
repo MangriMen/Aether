@@ -13,6 +13,7 @@ import {
   CONTENT_ROUTES,
   createContentPageHref,
   createContentVersionsHref,
+  toSectionContentItem,
   useContent,
   useContentContext,
 } from '@/features/content';
@@ -64,6 +65,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
     const hrefParams = {
       instanceId: context.instanceId,
       providerId: context.providerId,
+      contentType: context.filters?.contentType,
     };
     const contentId = params.contentId ?? '';
 
@@ -75,7 +77,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
     );
   };
 
-  const item = useContent(() =>
+  const content = useContent(() =>
     params.contentId && context.providerId
       ? {
           contentId: params.contentId,
@@ -84,20 +86,35 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
       : undefined,
   );
 
+  const sectionItem = () => {
+    const data = content.data();
+    return (
+      data &&
+      toSectionContentItem(
+        data,
+        context.filters?.contentType,
+        context.providerId,
+      )
+    );
+  };
+
   return (
     <div
       class={cn('gap-4 p-0.5 flex grow flex-col overflow-hidden', props.class)}
       {...others}
     >
       <Show
-        when={!item.isFailed()}
+        when={!content.isFailed()}
         fallback={
           <div class='flex grow items-center justify-center'>
-            <LoadError onRetry={item.refetch} />
+            <LoadError onRetry={content.refetch} />
           </div>
         }
       >
-        <ContentItemPageInfo item={item.data()} isLoading={item.isLoading()} />
+        <ContentItemPageInfo
+          item={sectionItem()}
+          isLoading={content.isLoading()}
+        />
         <Separator />
 
         <Tabs
@@ -124,7 +141,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
                 <Dynamic
                   class='flex flex-1 flex-col overflow-hidden'
                   component={tab.component}
-                  item={item.data()}
+                  item={sectionItem()}
                 />
               </TabsContent>
             )}

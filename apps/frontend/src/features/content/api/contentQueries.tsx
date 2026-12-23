@@ -172,20 +172,25 @@ export const useInstallContent = () => {
     mutationKey: contentKeys.install(),
     mutationFn: (payload: ContentInstallParamsDto) =>
       instanceCommands.installContent(payload),
-    onSuccess: (_, payload) => {
+    onSuccess: (installedAs, payload) => {
       if (payload.type === 'atomic') {
         instanceCache.invalidate.content(queryClient, payload.data.instanceId);
       }
 
+      // The backend says what was installed: a datapack may stand in for a mod.
       const contentType =
         payload.type === 'atomic'
-          ? payload.data.contentType
+          ? (installedAs ?? payload.data.contentType)
           : ContentType.Modpack;
 
       showToast({
         title: t('content.installed', {
           contentType: t(`content.${contentType}`) || '',
         }),
+        description:
+          contentType === ContentType.DataPack
+            ? t('content.addDataPackToWorld')
+            : undefined,
         variant: 'success',
       });
     },

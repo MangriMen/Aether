@@ -716,6 +716,7 @@ async fn should_update_the_pack_through_a_plan_and_record_its_version_when_a_new
             content_id: PACK_ID.try_into().unwrap(),
             version: Some(ContentVersionId::try_from("v2").unwrap()),
             installed_version: Some(ContentVersionId::try_from("v1").unwrap()),
+            content_type: None,
             target: ResolveTarget::Existing {
                 instance_id: InstanceId::try_from(INSTANCE_ID).unwrap(),
                 game_version: GameVersion::from_static("1.21.1"),

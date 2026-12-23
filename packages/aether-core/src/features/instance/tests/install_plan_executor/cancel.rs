@@ -684,6 +684,7 @@ async fn should_count_the_bytes_of_the_bar_when_the_plan_is_resolved_with_a_down
                 content_id: ContentId::try_from("pack").unwrap(),
                 version: None,
                 installed_version: None,
+                content_type: None,
                 target: ResolveTarget::New,
             },
         )

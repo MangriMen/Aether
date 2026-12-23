@@ -15,7 +15,7 @@ use crate::{
     shared::{hash::FileHash, web_url::HttpsUrl},
 };
 
-use super::{ContentId, ContentSource, ContentVersionId, InstallTarget, InstanceGame};
+use super::{ContentId, ContentSource, ContentType, ContentVersionId, InstallTarget, InstanceGame};
 
 /// The input of `resolve_install_plan`: which content to install, and into what.
 ///
@@ -33,6 +33,9 @@ pub struct ResolveInstallPlanParams {
     /// a mod's from its pack-file record, a pack's from the instance's `pack_info`. Without a
     /// `version` it sets the release channel and keeps an update from rolling back.
     pub installed_version: Option<ContentVersionId>,
+    /// What the caller asked to install the content as, which decides between the builds of a
+    /// project that has several (a mod and a datapack). Not sent to plugins.
+    pub content_type: Option<ContentType>,
     pub target: ResolveTarget,
 }
 
@@ -238,6 +241,7 @@ mod tests {
             content_id: ContentId::try_from("AANobbMI").unwrap(),
             version: None,
             installed_version: None,
+            content_type: None,
             target: ResolveTarget::Existing {
                 instance_id: InstanceId::try_from("instance").unwrap(),
                 game_version: GameVersion::from_static("1.21.1"),
@@ -314,6 +318,7 @@ mod tests {
             content_id: content_id.clone(),
             version: metadata.version_id.clone(),
             installed_version: None,
+            content_type: None,
             target: ResolveTarget::New,
         };
         let pack_info = PackInfo {

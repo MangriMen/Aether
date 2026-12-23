@@ -43,7 +43,13 @@ impl InstallContentUseCase {
     /// Content installed into an existing instance is installed under the instance's lock
     /// ([`InstanceLocks`]): after any plan already running there, and never while the instance
     /// is being launched. A modpack makes an instance of its own.
-    pub async fn execute(&self, install_params: ContentInstallParams) -> Result<(), InstanceError> {
+    ///
+    /// Answers what the content was installed as, when it is a single file in an existing
+    /// instance: that may differ from what was asked for.
+    pub async fn execute(
+        &self,
+        install_params: ContentInstallParams,
+    ) -> Result<Option<ContentType>, InstanceError> {
         let _lock = match &install_params {
             ContentInstallParams::Atomic(params) => {
                 Some(self.instance_locks.lock(&params.instance_id).await)
@@ -116,7 +122,7 @@ impl InstallContentUseCase {
         requested: &ResolveTarget,
         content_id: ContentId,
         progress: &PlanProgress,
-    ) -> Result<(), InstanceError> {
+    ) -> Result<Option<ContentType>, InstanceError> {
         // The plugin proxy checks this for plugins; a built-in provider is not behind it, and
         // a plan for another instance than the one asked about would install into it.
         if !requested.is_answered_by(&plan.target) {
@@ -154,6 +160,10 @@ impl InstallContentUseCase {
             }
         };
 
+        let installed_as = match (&plan.target, plan.files.as_slice()) {
+            (InstallTarget::Existing { .. }, [file]) => Some(file.content_type),
+            _ => None,
+        };
         let origin = PlanOrigin {
             provider_id,
             content_id,
@@ -163,7 +173,8 @@ impl InstallContentUseCase {
             .execute_in(plan, origin.clone(), progress)
             .await?;
 
-        self.finish_pack_install(&instance_id, &origin).await
+        self.finish_pack_install(&instance_id, &origin).await?;
+        Ok(installed_as)
     }
 
     /// A pack's instance stays `PackInstalling` until a plan of that very pack has run through:
@@ -224,12 +235,13 @@ fn resolve_params_of(params: &ContentInstallParams) -> (ResolveInstallPlanParams
             instance_id,
             game_version,
             loader,
-            ..
+            content_type,
         }) => (
             ResolveInstallPlanParams {
                 content_id: base.content_id.clone(),
                 version: base.content_version.clone(),
                 installed_version: None,
+                content_type: Some(*content_type),
                 target: ResolveTarget::Existing {
                     instance_id: instance_id.clone(),
                     game_version: game_version.clone(),
@@ -244,6 +256,7 @@ fn resolve_params_of(params: &ContentInstallParams) -> (ResolveInstallPlanParams
                 content_id: base.content_id.clone(),
                 version: base.content_version.clone(),
                 installed_version: None,
+                content_type: None,
                 target: ResolveTarget::New,
             },
             base.content_id.clone(),
@@ -253,7 +266,10 @@ fn resolve_params_of(params: &ContentInstallParams) -> (ResolveInstallPlanParams
 
 #[async_trait]
 impl InstallContentUseCasePort for InstallContentUseCase {
-    async fn execute(&self, install_params: ContentInstallParams) -> Result<(), InstanceError> {
+    async fn execute(
+        &self,
+        install_params: ContentInstallParams,
+    ) -> Result<Option<ContentType>, InstanceError> {
         self.execute(install_params).await
     }
 }

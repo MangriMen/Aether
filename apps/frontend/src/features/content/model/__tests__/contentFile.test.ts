@@ -229,6 +229,20 @@ describe('getContentFileVersionHref', () => {
     ).toBe(`/content/abc/versions/v2${query}`);
   });
 
+  it("keeps the file's content type, so its page installs the same way", () => {
+    const file = makeFile({
+      contentType: 'datapack',
+      updateProviderId: provider,
+      update: [
+        { providerId: provider, info: { contentId: 'abc', version: 'v' } },
+      ],
+    });
+
+    expect(getContentFileVersionHref(file)).toBe(
+      '/content/abc?plugin=modrinth&capability=content&contentType=datapack',
+    );
+  });
+
   it('has no link without a provider or content id', () => {
     expect(getContentFileVersionHref(makeFile({}))).toBeUndefined();
     expect(

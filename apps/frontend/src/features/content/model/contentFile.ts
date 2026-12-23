@@ -96,6 +96,7 @@ export const getContentFileVersionHref = (
     instance: instanceId,
     plugin: providerId.pluginId,
     capability: providerId.capabilityId,
+    contentType: contentFile.contentType,
   });
 
   const versionId =
