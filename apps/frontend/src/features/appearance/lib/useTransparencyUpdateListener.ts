@@ -10,7 +10,7 @@ export const useTransparencyUpdateListener = () => {
   const appSettings = useAnsweredAppSettings();
 
   // Until the settings answer the stored theme keeps its value: writing false meanwhile would
-  // flash an opaque window on start. A refetch that ends may write the same value again.
+  // flash an opaque window on start.
   createEffect(
     () => appSettings()?.isActualTransparent,
     (isActualTransparent) => {

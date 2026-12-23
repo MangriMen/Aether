@@ -129,10 +129,8 @@ describe('useTransparencyUpdateListener', () => {
     );
     flush();
 
-    // The end of the refetch may write again, but only the value already there.
-    for (const call of mocks.setIsActualTransparent.mock.calls) {
-      expect(call).toEqual([false]);
-    }
+    // The value did not change, so nothing is written.
+    expectNothingWritten();
 
     expectNothingLeaked();
   });
