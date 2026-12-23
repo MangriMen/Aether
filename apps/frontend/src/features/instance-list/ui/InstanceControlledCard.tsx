@@ -14,6 +14,7 @@ import {
   useRunningInstancesContext,
   INSTANCE_ROUTES,
 } from '@/features/instance';
+import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import {
@@ -67,7 +68,9 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   };
 
   const handleOpenSettings = () => {
-    navigate(INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id));
+    navigate(INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id), {
+      state: OPENED_IN_APP_STATE,
+    });
   };
 
   const goToInstancePage = () => {

@@ -114,6 +114,23 @@ describe('GlobalDialogRenderer', () => {
     expect(show).toBeTypeOf('function');
   });
 
+  it('should_keep_the_other_dialogs_when_one_fails_to_render', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const BrokenDialog = () => {
+      throw new Error('boom');
+    };
+
+    const state = mount();
+
+    showDialog(id, StubDialog);
+    showDialog('broken', BrokenDialog);
+
+    expect(state()).toBe('open');
+    expect(document.body.querySelector('[role="alert"]')).not.toBeNull();
+    error.mockRestore();
+  });
+
   it('should_close_a_dialog_shown_in_the_same_tick', () => {
     vi.useFakeTimers();
     const state = mount();

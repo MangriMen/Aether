@@ -107,6 +107,52 @@ describe('resizable DialogContent', () => {
   });
 });
 
+describe('DialogContent outside press', () => {
+  const press = async (button: number, inTitleBar = false) => {
+    const onOpenChange = vi.fn();
+    dispose = render(
+      () => (
+        <>
+          <div data-ignore-outside-click={inTitleBar || undefined}>
+            <span id='outside'>outside</span>
+          </div>
+          <Dialog open onOpenChange={onOpenChange}>
+            <DialogContent>body</DialogContent>
+          </Dialog>
+        </>
+      ),
+      document.body,
+    );
+    flush();
+    // The dialog starts listening for outside presses a tick after it is shown.
+    await new Promise((resolve) => setTimeout(resolve));
+
+    document
+      .getElementById('outside')!
+      .dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, button }),
+      );
+    flush();
+
+    return onOpenChange;
+  };
+
+  it('should_close_when_the_main_button_is_pressed_outside', async () => {
+    expect(await press(0)).toHaveBeenCalledWith(false);
+  });
+
+  it.each([3, 4])(
+    'should_stay_open_when_the_mouse_navigation_button_%i_is_pressed',
+    async (button) => {
+      expect(await press(button)).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should_stay_open_when_pressed_inside_a_marked_area', async () => {
+    expect(await press(0, true)).not.toHaveBeenCalled();
+  });
+});
+
 describe('DialogContent focus', () => {
   const mountControlled = (onCloseAutoFocus?: (e: Event) => void) => {
     const [open, setOpen] = createSignal(false);
