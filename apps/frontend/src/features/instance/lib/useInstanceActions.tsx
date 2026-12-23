@@ -16,7 +16,8 @@ import {
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 
 export const useInstanceActions = () => {
-  const [context, { setIsLoading, refresh }] = useRunningInstancesContext();
+  const [, { get: getRunningInstance, setIsLoading, refresh }] =
+    useRunningInstancesContext();
 
   const launchMutation = useLaunchInstance();
   const { mutate: stopInstance } = useStopInstance();
@@ -25,7 +26,7 @@ export const useInstanceActions = () => {
   const [{ t }] = useTranslation();
 
   const launch = (instance: Instance) => {
-    const runningInstance = context.instances[instance.id];
+    const runningInstance = getRunningInstance(instance.id);
 
     if (
       !isInstalled(instance.installStage) ||
@@ -43,7 +44,7 @@ export const useInstanceActions = () => {
 
   /** Stops the game of the instance, or calls its launch off while it has no game yet. */
   const stop = async (instance: Instance) => {
-    if (!isStoppable(context.instances[instance.id])) {
+    if (!isStoppable(getRunningInstance(instance.id))) {
       return;
     }
 
@@ -118,7 +119,7 @@ export const useInstanceActions = () => {
   };
 
   const currentRemovalBlock = (instance: Instance) =>
-    getRemovalBlock(instance.installStage, context.instances[instance.id]);
+    getRemovalBlock(instance.installStage, getRunningInstance(instance.id));
 
   /** Tells why a removal that cannot go on is refused; false when it may be asked for. */
   const notifyRemovalBlocked = (instance: Instance): boolean => {

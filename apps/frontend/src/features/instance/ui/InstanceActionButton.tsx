@@ -21,10 +21,8 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
 ) => {
   const others = omit(props, 'instance');
 
-  const [context] = useRunningInstancesContext();
-  const runningInstance = createMemo(
-    () => context.instances[props.instance.id],
-  );
+  const [, { get }] = useRunningInstancesContext();
+  const runningInstance = createMemo(() => get(props.instance.id));
 
   const { launch: launchInstance, stop: stopInstance } = useInstanceActions();
 

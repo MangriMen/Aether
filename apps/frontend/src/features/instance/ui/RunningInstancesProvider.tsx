@@ -23,6 +23,7 @@ export const RunningInstancesProvider: Component<
   const context: RunningInstancesContextValue = [
     store.state,
     {
+      get: (id) => store.state.instances[id],
       setIsLoading: store.applyLoadingChange,
       refresh: async () => {
         try {

@@ -39,8 +39,8 @@ const INSTANCE_ID = 'instance-1';
 const PROCESS_ID = 'process-1';
 
 const Consumer = () => {
-  const [context, { refresh }] = useRunningInstancesContext();
-  const running = () => context.instances[INSTANCE_ID];
+  const [, { get, refresh }] = useRunningInstancesContext();
+  const running = () => get(INSTANCE_ID);
 
   return (
     <div>

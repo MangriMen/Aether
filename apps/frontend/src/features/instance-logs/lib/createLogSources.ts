@@ -20,12 +20,11 @@ export const createLogSources = (instanceId: () => string) => {
     isFailed: isSourcesFailed,
   } = useGameLogSources(instanceId);
 
-  const [running] = useRunningInstancesContext();
-  const isRunning = () => running.instances[instanceId()]?.isRunning ?? false;
+  const [, { get }] = useRunningInstancesContext();
+  const isRunning = () => get(instanceId())?.isRunning ?? false;
   // The launcher restarted while the game ran: its console log stops where the old launcher
   // did, and only the game's own latest.log goes on.
-  const isAdopted = () =>
-    isRunning() && (running.instances[instanceId()]?.adopted ?? false);
+  const isAdopted = () => isRunning() && (get(instanceId())?.adopted ?? false);
 
   // A run starting or ending adds or finishes a console log.
   createEffect(isRunning, () => refetchSources(), { defer: true });
