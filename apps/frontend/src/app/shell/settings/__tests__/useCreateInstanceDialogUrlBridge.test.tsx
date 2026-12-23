@@ -89,6 +89,25 @@ describe('useCreateInstanceDialogUrlBridge', () => {
     await expectDialog(find, 'open');
   });
 
+  it('should_keep_the_dialog_while_the_settings_are_open_over_it', async () => {
+    const find = mount('/');
+    modal.open();
+    await expectDialog(find, 'open');
+    const dialog = find();
+
+    window.history.pushState(null, '', '/?modal=settings');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await expectSearch('?modal=settings');
+    settle();
+    expect(find()).toBe(dialog);
+    expect(find()?.textContent).toBe('open');
+
+    window.history.back();
+    await expectSearch('?modal=create-instance');
+    await expectDialog(find, 'open');
+    expect(find()).toBe(dialog);
+  });
+
   it('should_ignore_a_close_that_comes_after_the_dialog_is_gone', async () => {
     mount('/');
     const step = vi.spyOn(window.history, 'go');

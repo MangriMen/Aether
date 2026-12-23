@@ -23,7 +23,9 @@ export const useCreateInstanceDialogUrlBridge = () => {
         showDialog(modalId, CreateInstanceDialog, {
           onOpenChange: () => close(),
         });
-      } else {
+      } else if (modal !== 'settings') {
+        // The settings open over this dialog (the update banner stays clickable), and its form
+        // must be there when they close.
         closeDialog(modalId);
       }
     },
