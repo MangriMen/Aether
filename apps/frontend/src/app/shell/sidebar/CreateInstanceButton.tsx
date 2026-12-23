@@ -1,21 +1,15 @@
-import type { DialogRootProps } from '@kobalte/core/dialog';
-import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import IconMdiPlus from '~icons/mdi/plus';
-import { createSignal, omit } from 'solid-js';
+import { createSignal } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
 
+import { CreateInstanceDialog } from '@/features/instance-create';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
-export type CreateInstanceButtonProps = IconButtonProps & {
-  createInstanceDialog: Component<ComponentProps<'div'> & DialogRootProps>;
-};
-
-const CreateInstanceButton: Component<CreateInstanceButtonProps> = (props) => {
-  const others = omit(props, 'createInstanceDialog');
+const CreateInstanceButton: Component<IconButtonProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const [isCreateInstanceDialogOpen, setIsCreateInstanceDialogOpen] =
@@ -32,9 +26,9 @@ const CreateInstanceButton: Component<CreateInstanceButtonProps> = (props) => {
         size='lg'
         onClick={handleClick}
         icon={IconMdiPlus}
-        {...others}
+        {...props}
       />
-      <props.createInstanceDialog
+      <CreateInstanceDialog
         open={isCreateInstanceDialogOpen()}
         onOpenChange={setIsCreateInstanceDialogOpen}
       />

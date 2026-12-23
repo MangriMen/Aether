@@ -5,12 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
-vi.mock('@/features/account', () => ({
-  CreateOfflineAccountDialog: () => null,
-}));
-vi.mock('@/features/instance-create', () => ({
-  CreateInstanceDialog: () => null,
-}));
 // A test sets `data` to make the sidebar wait on it.
 const sidebar = vi.hoisted(() => ({
   data: undefined as Promise<string> | undefined,

@@ -6,8 +6,6 @@ import { AccountsMenu } from '@/features/account';
 import { Separator } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import type { AccountSelectButtonProps } from './AccountSelectButton';
-import type { CreateInstanceButtonProps } from './CreateInstanceButton';
 import type { SidebarProps } from './Sidebar';
 
 import { AccountSelectButton } from './AccountSelectButton';
@@ -17,17 +15,10 @@ import HomeButton from './HomeButton';
 import SettingsButton from './SettingsButton';
 import { Sidebar } from './Sidebar';
 
-export type AppSidebarProps = SidebarProps &
-  Pick<CreateInstanceButtonProps, 'createInstanceDialog'> &
-  Pick<AccountSelectButtonProps, 'createOfflineAccountDialog'>;
+export type AppSidebarProps = SidebarProps;
 
 export const AppSidebar: Component<AppSidebarProps> = (props) => {
-  const others = omit(
-    props,
-    'createInstanceDialog',
-    'createOfflineAccountDialog',
-    'class',
-  );
+  const others = omit(props, 'class');
 
   return (
     <Sidebar
@@ -38,15 +29,10 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
         <HomeButton />
         <ContentButton />
         <Separator />
-        <CreateInstanceButton
-          createInstanceDialog={props.createInstanceDialog}
-        />
+        <CreateInstanceButton />
       </div>
       <div class='gap-2 flex flex-col items-center'>
-        <AccountSelectButton
-          accountsMenu={AccountsMenu}
-          createOfflineAccountDialog={props.createOfflineAccountDialog}
-        />
+        <AccountSelectButton accountsMenu={AccountsMenu} />
         <SettingsButton />
       </div>
     </Sidebar>

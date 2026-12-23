@@ -1,4 +1,3 @@
-import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
@@ -8,7 +7,11 @@ import { createSignal, omit } from 'solid-js';
 import type { Account, AccountType } from '@/features/account';
 import type { CombinedTooltipProps, IconButtonProps } from '@/shared/ui-kit';
 
-import { useChangeAccount, useLogout } from '@/features/account';
+import {
+  CreateOfflineAccountDialog,
+  useChangeAccount,
+  useLogout,
+} from '@/features/account';
 import { useTranslation } from '@/shared/i18n';
 import {
   CombinedTooltip,
@@ -26,15 +29,12 @@ export type AccountSelectButtonProps = IconButtonProps & {
       onLogout: (uuid: string) => void;
     }
   >;
-  createOfflineAccountDialog: Component<
-    ComponentProps<'div'> & DialogRootProps
-  >;
 };
 
 export const AccountSelectButton: Component<AccountSelectButtonProps> = (
   props,
 ) => {
-  const others = omit(props, 'accountsMenu', 'createOfflineAccountDialog');
+  const others = omit(props, 'accountsMenu');
 
   const [{ t }] = useTranslation();
 
@@ -87,7 +87,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
         </PopoverContent>
       </Popover>
 
-      <props.createOfflineAccountDialog
+      <CreateOfflineAccountDialog
         open={accountCreationType() === 'offline'}
         onOpenChange={closeAccountCreationDialog}
       />
