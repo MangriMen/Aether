@@ -177,6 +177,26 @@ describe('CreateCustomInstance submit', () => {
 
   afterEach(() => restoreLayout());
 
+  it('should_ask_for_a_game_version_before_a_loader_version', async () => {
+    const container = await mountLoaded();
+    const hint = 'Select a game version before you select a loader version';
+
+    button(container, 'Forge').click();
+    flush();
+    button(container, 'Show advanced').click();
+    flush();
+    button(container, 'Other').click();
+    flush();
+
+    expect(container.textContent).toContain(hint);
+    expect(select(container, 'Select loader version')).toBeUndefined();
+
+    await chooseGameVersion(container);
+
+    expect(container.textContent).not.toContain(hint);
+    expect(select(container, 'Select loader version')).toBeDefined();
+  });
+
   it('should_send_no_loader_version_for_vanilla', async () => {
     const container = await mountLoaded();
 

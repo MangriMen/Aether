@@ -54,7 +54,8 @@ export const AdvancedLoaderVersionFields: Component<
         }
       >
         <Show
-          when={getInput(props.form, { path: ['gameVersion'] }) !== undefined}
+          // An untouched field holds '', not `undefined`.
+          when={getInput(props.form, { path: ['gameVersion'] })}
           fallback={
             <span class='italic'>
               {t('createInstance.loaderVersionNoGameVersion')}
