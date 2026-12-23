@@ -1,5 +1,8 @@
 import { Dynamic } from '@solidjs/web';
-import { createMemo, For, Loading, merge } from 'solid-js';
+import { createMemo, Errored, For, Loading, merge } from 'solid-js';
+
+import { logError } from '@/shared/log';
+import { Dialog, DialogContent, LoadError } from '@/shared/ui-kit';
 
 import { closeDialog, useGlobalDialog } from './globalDialog';
 
@@ -27,11 +30,29 @@ export const GlobalDialogRenderer = () => {
           },
         });
 
-        // Its own boundary: a dialog waiting on data neither holds the others nor the page.
+        // Its own boundaries: a dialog waiting on data or failing to render neither holds nor
+        // breaks the others and the page.
         return (
-          <Loading>
-            <Dynamic component={item()?.dialog} {...finalProps} />
-          </Loading>
+          <Errored
+            fallback={(err, reset) => {
+              logError(err());
+
+              return (
+                <Dialog
+                  open={finalProps.open}
+                  onOpenChange={finalProps.onOpenChange}
+                >
+                  <DialogContent>
+                    <LoadError onRetry={reset} />
+                  </DialogContent>
+                </Dialog>
+              );
+            }}
+          >
+            <Loading>
+              <Dynamic component={item()?.dialog} {...finalProps} />
+            </Loading>
+          </Errored>
         );
       }}
     </For>

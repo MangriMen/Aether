@@ -125,12 +125,20 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     e: Parameters<
       NonNullable<DialogPrimitive.DialogContentOptions['onPointerDownOutside']>
     >[0],
-  ) =>
-    e.target &&
-    e.target instanceof HTMLElement &&
-    e.target.dataset['ignoreOutsideClick']
-      ? e.preventDefault()
-      : undefined;
+  ) => {
+    const { button } = e.detail.originalEvent;
+
+    // The mouse's back and forward buttons navigate: closing here too would step back twice. The
+    // same goes for a press inside the title bar, whose arrows do their own navigation.
+    if (
+      button === 3 ||
+      button === 4 ||
+      (e.target instanceof Element &&
+        e.target.closest('[data-ignore-outside-click]'))
+    ) {
+      e.preventDefault();
+    }
+  };
 
   const labels = useUiKitLabels();
 

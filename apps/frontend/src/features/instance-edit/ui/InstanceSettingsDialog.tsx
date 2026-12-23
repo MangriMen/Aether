@@ -1,16 +1,8 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { Component, ParentComponent } from 'solid-js';
 
-import { useNavigate } from '@solidjs/router';
 import { useQueryClient } from '@tanstack/solid-query';
-import {
-  createMemo,
-  createSignal,
-  Match,
-  onSettled,
-  Switch,
-  omit,
-} from 'solid-js';
+import { Match, onSettled, Switch, omit } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 
@@ -38,41 +30,20 @@ export type InstanceSettingsDialogProps = DialogRootProps & {
 export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
   props,
 ) => {
-  const others = omit(props, 'instanceId', 'onOpenChange');
+  const others = omit(props, 'instanceId');
 
   const [{ t }] = useTranslation();
 
-  const [isOpen, setIsOpen] = createSignal(true);
-
-  const navigate = useNavigate();
-
-  const instanceId = createMemo(
-    () =>
-      // router 2 hands out decoded params
-      props.instanceId || undefined,
-  );
-
   const queryClient = useQueryClient();
 
-  const instance = useInstance(() => instanceId());
-
-  const onOpenChange = (open: boolean) => {
-    if (props.onOpenChange) {
-      props.onOpenChange(open);
-    } else {
-      setIsOpen(false);
-      setTimeout(() => {
-        navigate(-1);
-      }, 200);
-    }
-  };
+  const instance = useInstance(() => props.instanceId || undefined);
 
   onSettled(() => {
     void settingsCache.prefetch.maxRam(queryClient);
   });
 
   return (
-    <Dialog open={isOpen()} onOpenChange={onOpenChange} {...others}>
+    <Dialog {...others}>
       <DialogContent
         class='
         w-225 pb-0 pl-0 flex max-w-[calc(100%-80px)] flex-col

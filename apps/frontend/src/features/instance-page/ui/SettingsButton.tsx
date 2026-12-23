@@ -8,6 +8,7 @@ import { type Component, omit } from 'solid-js';
 import type { Instance } from '@/features/instance';
 
 import { INSTANCE_ROUTES } from '@/features/instance';
+import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import {
   CombinedTooltip,
@@ -27,7 +28,9 @@ export const SettingsButton: Component<SettingsButtonProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const handleClick = () =>
-    navigate(INSTANCE_ROUTES.INSTANCE_SETTINGS(props.instanceId));
+    navigate(INSTANCE_ROUTES.INSTANCE_SETTINGS(props.instanceId), {
+      state: OPENED_IN_APP_STATE,
+    });
 
   return (
     <CombinedTooltip
