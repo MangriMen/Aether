@@ -103,7 +103,6 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
       <MemoryInput
         disabled={isInheritance()}
         value={value()}
-        defaultValue={[minMemory()]}
         minValue={minMemory()}
         maxValue={sliderMaxMemory()}
         warningValue={warningMemory()}

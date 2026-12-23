@@ -3,14 +3,16 @@ import type { Accessor } from 'solid-js';
 import { createMemo } from 'solid-js';
 
 import type { EditInstance, Instance } from '@/features/instance';
-import type { WindowSettingsSchemaOutput } from '@/features/instance-settings';
 
 import { isEditInstanceSettingsEmpty } from '@/features/instance';
 import {
   defaultInstanceSettingsToWindowSettingsValues,
   type DefaultInstanceSettings,
 } from '@/features/instance-defaults';
-import { createSettingsHandler } from '@/features/instance-settings';
+import {
+  createSettingsHandler,
+  type WindowSettingsSchemaOutput,
+} from '@/features/instance-settings';
 
 import {
   instanceSettingsToWindowSettingsValues,

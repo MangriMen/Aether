@@ -1,8 +1,9 @@
 import type { Accessor } from 'solid-js';
 
-import type { WindowSettingsSchemaOutput } from '@/features/instance-settings';
-
-import { createSettingsHandler } from '@/features/instance-settings';
+import {
+  createSettingsHandler,
+  type WindowSettingsSchemaOutput,
+} from '@/features/instance-settings';
 
 import { useEditDefaultInstanceSettings } from '../api/defaultInstanceSettingsQueries';
 import {
