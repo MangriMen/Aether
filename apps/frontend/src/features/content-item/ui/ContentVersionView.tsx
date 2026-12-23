@@ -45,7 +45,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
   const loadError = () => (version.isFailed() ? version.error() : null);
 
   const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
-    useContentVersionInstall(versionData, () => props.item?.contentType);
+    useContentVersionInstall(versionData, () => props.item);
 
   const versionsHref = () =>
     createContentVersionsHref(props.item?.id ?? '', {

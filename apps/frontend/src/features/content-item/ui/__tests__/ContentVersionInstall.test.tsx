@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ContentContextType, ContentItem } from '@/features/content';
+import type { ContentVersion } from '@/features/content';
+
+import { setupQueryTest } from '@/test/queryTest';
+
+const showDialog = vi.hoisted(() => vi.fn());
+
+vi.mock('@/shared/dialogs', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  showDialog,
+}));
+
+import { ContentContext } from '@/features/content';
+
+import { ContentVersionActions } from '../ContentVersionActions';
+
+const queryTest = setupQueryTest();
+
+const installContent = vi.fn(() => Promise.resolve());
+
+const version = {
+  id: 'v1',
+  contentId: 'c1',
+  webUrl: '',
+} as ContentVersion;
+
+const item = (contentType: ContentItem['contentType']) =>
+  ({ id: 'c1', contentType }) as ContentItem;
+
+const mount = (options: {
+  instanceId?: string;
+  item?: ContentItem;
+  installed?: string;
+}) => {
+  const context = [
+    { instanceId: options.instanceId },
+    {
+      installContent,
+      createIsInstalled: () => () => options.installed !== undefined,
+      createIsInstalling: () => () => false,
+      // As the provider: without an instance nothing is installed anywhere.
+      createInstalledVersion:
+        (_: unknown, instanceId: () => string | undefined) => () =>
+          instanceId() ? options.installed : undefined,
+    },
+  ] as unknown as ContentContextType;
+
+  const { container } = queryTest.mount(() => (
+    <ContentContext value={context}>
+      <ContentVersionActions version={version} item={options.item} />
+    </ContentContext>
+  ));
+
+  return container.querySelector('button')!;
+};
+
+beforeEach(() => {
+  showDialog.mockClear();
+  installContent.mockClear();
+});
+
+describe('installing a version', () => {
+  it('should_ask_for_the_instance_when_the_page_has_none', async () => {
+    mount({ item: item('mod') }).click();
+
+    await vi.waitFor(() => expect(showDialog).toHaveBeenCalled());
+    expect(showDialog.mock.calls[0]![2]).toMatchObject({ versionId: 'v1' });
+    expect(installContent).not.toHaveBeenCalled();
+  });
+
+  it('should_install_the_asked_version_from_the_dialog_into_the_chosen_instance', async () => {
+    mount({ item: item('mod') }).click();
+    await vi.waitFor(() => expect(showDialog).toHaveBeenCalled());
+
+    const { manager } = showDialog.mock.calls[0]![2] as {
+      manager: {
+        installContent: (content: ContentItem, instanceId: string) => void;
+      };
+    };
+    manager.installContent(item('mod'), 'i2');
+
+    expect(installContent).toHaveBeenCalledWith(item('mod'), 'i2', 'v1');
+  });
+
+  it.each([
+    ['v1', true],
+    ['v0', false],
+  ])(
+    'should_count_only_the_asked_version_as_installed_when_%s_is_there',
+    async (installed, expected) => {
+      mount({ item: item('mod'), installed }).click();
+      await vi.waitFor(() => expect(showDialog).toHaveBeenCalled());
+
+      const { manager } = showDialog.mock.calls[0]![2] as {
+        manager: {
+          createIsInstalled: (
+            contentId: () => string,
+            instanceId: () => string,
+          ) => () => boolean;
+        };
+      };
+
+      expect(
+        manager.createIsInstalled(
+          () => 'c1',
+          () => 'i2',
+        )(),
+      ).toBe(expected);
+    },
+  );
+
+  it.each([
+    ['the page has an instance', 'i1', 'mod'],
+    ['a modpack makes its own', undefined, 'modpack'],
+  ] as const)(
+    'should_install_at_once_when_%s',
+    (_, instanceId, contentType) => {
+      mount({ instanceId, item: item(contentType) }).click();
+
+      expect(installContent).toHaveBeenCalledWith(
+        { id: 'c1', contentType },
+        undefined,
+        'v1',
+      );
+      expect(showDialog).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should_offer_nothing_until_the_item_has_arrived', () => {
+    expect(mount({}).disabled).toBe(true);
+  });
+});

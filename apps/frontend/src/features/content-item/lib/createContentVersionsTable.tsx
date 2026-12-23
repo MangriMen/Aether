@@ -8,7 +8,7 @@ import type { Accessor } from 'solid-js';
 
 import { createMemo, createSignal } from 'solid-js';
 
-import type { ContentType, ContentVersion } from '@/features/content';
+import type { ContentItem, ContentVersion } from '@/features/content';
 
 import { appTableFeatures, createTable } from '@/shared/ui-kit';
 
@@ -18,7 +18,7 @@ import { createContentVersionsColumns } from '../ui/createContentVersionsColumns
 
 export interface ContentVersionsTableProps {
   data: Accessor<ContentVersion[]>;
-  contentType: Accessor<ContentType | undefined>;
+  item: Accessor<ContentItem | undefined>;
 }
 
 export const createContentVersionsTable = (
@@ -45,7 +45,7 @@ export const createContentVersionsTable = (
           <ContentVersionActions
             class='justify-end'
             version={cellProps.row.original}
-            contentType={props.contentType()}
+            item={props.item()}
           />
         ),
       }),

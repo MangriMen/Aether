@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { type Component, omit } from 'solid-js';
 
-import type { ContentType, ContentVersion } from '@/features/content';
+import type { ContentItem, ContentVersion } from '@/features/content';
 
 import { CombinedPagination, DataTable } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -12,17 +12,17 @@ import { createContentVersionsTable } from '../lib/createContentVersionsTable';
 export type ContentVersionsTableProps = ComponentProps<'div'> & {
   data: ContentVersion[];
   isLoading?: boolean;
-  contentType?: ContentType;
+  item?: ContentItem;
 };
 
 export const ContentVersionsTable: Component<ContentVersionsTableProps> = (
   props,
 ) => {
-  const others = omit(props, 'data', 'isLoading', 'contentType', 'class');
+  const others = omit(props, 'data', 'isLoading', 'item', 'class');
 
   const table = createContentVersionsTable({
     data: () => props.data,
-    contentType: () => props.contentType,
+    item: () => props.item,
   });
 
   return (

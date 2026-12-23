@@ -28,7 +28,7 @@ import {
 import { createDelayedFlag } from '@/shared/utils';
 
 import type { ContentCompatibilityCheckParams } from '../model/compatibility';
-import type { ContentItem } from '../model/contentItem';
+import type { ContentItem, ContentVersion } from '../model/contentItem';
 import type { ContentManager } from '../model/contentManager';
 
 import { useCheckCompatibility } from '../api/contentQueries';
@@ -36,13 +36,15 @@ import { InstallContentDialogListItem } from './InstallContentDialogListItem';
 
 export type InstallContentDialogProps = DialogRootProps & {
   item: ContentItem;
+  /** Only instances this version fits are offered; any version of the item without it. */
+  versionId?: ContentVersion['id'];
   manager: ContentManager;
 };
 
 export const InstallContentDialog: Component<InstallContentDialogProps> = (
   props,
 ) => {
-  const others = omit(props, 'item', 'manager');
+  const others = omit(props, 'item', 'versionId', 'manager');
 
   const [{ t }] = useTranslation();
   const instances = useInstances();
@@ -58,6 +60,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
   > => ({
     providerId: props.manager.providerId(),
     contentItem: props.item,
+    versionId: props.versionId ?? null,
   });
 
   const checkCompatibility = useCheckCompatibility(

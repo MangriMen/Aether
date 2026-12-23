@@ -1,6 +1,7 @@
 export * from './api/contentCache';
 export * from './api/contentQueries';
 export * from './lib/useContentItemActions';
+export * from './lib/useInstallContentDialog';
 export * from './model/contentContext';
 export * from './model/contentFile';
 export * from './model/contentFiltersLock';
