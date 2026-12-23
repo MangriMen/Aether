@@ -29,9 +29,9 @@ export const useSettingsSearchParams = (): {
   const setParams = (next: SettingsSearchParams) => {
     setSearchParams(
       encodeSettingsSearchParams(next),
-      searchParams.modal === 'settings'
-        ? { replace: true, state: location.state }
-        : { state: OPENED_IN_APP_STATE },
+      next.modal !== undefined && searchParams.modal !== 'settings'
+        ? { state: OPENED_IN_APP_STATE }
+        : { replace: true, state: location.state },
     );
   };
 
