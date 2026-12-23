@@ -28,6 +28,9 @@ export const useInstallJava = () => {
   return useMutation(() => ({
     mutationFn: javaCommands.install,
     onSuccess: () => javaCache.invalidate.list(queryClient),
+    onSettled: () => {
+      void javaCache.invalidate.activeInstallations(queryClient);
+    },
     onError: (err) => {
       if (isCancelledError(err)) {
         return;
@@ -119,8 +122,17 @@ export const useDiscoverJava = () => {
   }));
 };
 
-export const useActiveJavaInstallations = () =>
+type ActiveJavaInstallationsOptions = {
+  /** Asks again this often while the answer is not empty: no event says an install is over. */
+  pollInterval?: number;
+};
+
+export const useActiveJavaInstallations = ({
+  pollInterval,
+}: ActiveJavaInstallationsOptions = {}) =>
   useAnsweredQuery(() => ({
     queryKey: javaKeys.activeInstallations(),
     queryFn: javaCommands.getActiveInstallations,
+    refetchInterval: ({ state }) =>
+      pollInterval !== undefined && state.data?.length ? pollInterval : false,
   }));

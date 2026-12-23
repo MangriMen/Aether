@@ -1,41 +1,47 @@
 import { useQueryClient } from '@tanstack/solid-query';
-import { onCleanup } from 'solid-js';
+import { createEffect } from 'solid-js';
 
-import { PROGRESS_EVENT_REMOVE_DELAY } from '@/features/events';
 import { eventsEvents, useEventListener } from '@/platform/ipc';
 
 import { javaCache } from './javaCache';
 import { useActiveJavaInstallations } from './javaQueries';
 
+const ACTIVE_INSTALLATIONS_POLL_INTERVAL = 1000;
+
 export const useJavaInstallationListener = () => {
   const queryClient = useQueryClient();
-  const activeInstallations = useActiveJavaInstallations();
+  const activeInstallations = useActiveJavaInstallations({
+    pollInterval: ACTIVE_INSTALLATIONS_POLL_INTERVAL,
+  });
 
-  let removeTimeoutId: number | undefined = undefined;
+  // A version is active until the backend has stored it, so the list is up to date once the
+  // version is gone. The last progress event comes earlier than that.
+  createEffect(
+    () => activeInstallations.data(),
+    (current, previous) => {
+      if (previous?.some((version) => !current?.includes(version))) {
+        void javaCache.invalidate.list(queryClient);
+      }
+    },
+  );
 
   useEventListener(eventsEvents.progressEventDto, (e) => {
     if (e.payload.event.type !== 'java_download') {
       return;
     }
 
-    const version = e.payload.event.version;
+    const isTracked = activeInstallations
+      .data()
+      ?.includes(e.payload.event.version);
+    const isFinal = e.payload.fraction === null;
 
-    const currentActive = activeInstallations.data() ?? [];
-    const isAlreadyTracked = currentActive.includes(version);
-
-    if (!isAlreadyTracked) {
+    if (!isTracked || isFinal) {
       void javaCache.invalidate.activeInstallations(queryClient);
     }
 
-    if (e.payload.fraction === null) {
-      clearTimeout(removeTimeoutId);
-
-      removeTimeoutId = window.setTimeout(() => {
-        void javaCache.invalidate.list(queryClient);
-        void javaCache.invalidate.activeInstallations(queryClient);
-      }, PROGRESS_EVENT_REMOVE_DELAY);
+    // An install too short to be seen as active leaves only this to go by.
+    if (isFinal) {
+      void javaCache.invalidate.list(queryClient);
     }
   });
-
-  onCleanup(() => clearTimeout(removeTimeoutId));
 };
