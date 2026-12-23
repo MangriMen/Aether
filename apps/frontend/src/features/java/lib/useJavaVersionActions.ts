@@ -1,8 +1,9 @@
-import { type Accessor, onCleanup } from 'solid-js';
+import { type Accessor } from 'solid-js';
 
 import { closeDialog, showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
+import { createIsDisposed } from '@/shared/utils';
 
 import type { JavaVersion, StrictJavaVersion } from '../model/javaVersion';
 
@@ -28,10 +29,7 @@ export const useJavaVersionActions = (
   const activeInstallations = useActiveJavaInstallations();
 
   // The search takes a while: a user who has left by then is not interrupted.
-  let isLeft = false;
-  onCleanup(() => {
-    isLeft = true;
-  });
+  const isLeft = createIsDisposed();
 
   const checkIsInstalling = (majorVersion: number) => {
     return activeInstallations.data()?.includes(majorVersion) ?? false;
@@ -72,7 +70,7 @@ export const useJavaVersionActions = (
       return;
     }
 
-    if (isLeft) {
+    if (isLeft()) {
       return;
     }
 

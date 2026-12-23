@@ -4,7 +4,8 @@ import { createMemo, Errored, For, Loading, merge } from 'solid-js';
 import { logError } from '@/shared/log';
 import { Dialog, DialogContent, LoadError } from '@/shared/ui-kit';
 
-import { closeDialog, useGlobalDialog } from './globalDialog';
+import { dismissDialog, useGlobalDialog } from './globalDialog';
+import { isUrlDialogId } from './urlDialog';
 
 export const GlobalDialogRenderer = () => {
   const [store] = useGlobalDialog();
@@ -22,10 +23,10 @@ export const GlobalDialogRenderer = () => {
             return item()?.open ?? false;
           },
           onOpenChange: (isOpen: boolean) => {
-            item()?.props?.onOpenChange?.(isOpen);
-
-            if (!isOpen) {
-              closeDialog(id, item()?.preventRemove);
+            if (isOpen) {
+              item()?.props?.onOpenChange?.(true);
+            } else {
+              dismissDialog(id);
             }
           },
         });
@@ -39,6 +40,7 @@ export const GlobalDialogRenderer = () => {
 
               return (
                 <Dialog
+                  urlBound={isUrlDialogId(id)}
                   open={finalProps.open}
                   onOpenChange={finalProps.onOpenChange}
                 >

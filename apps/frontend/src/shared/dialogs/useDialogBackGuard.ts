@@ -26,13 +26,12 @@ export const useDialogBackGuard = () => {
         return;
       }
 
-      // A dialog the URL drives is on top: the step itself closes it.
-      if (event.to < 0 && dismissTopDialog()) {
-        event.preventDefault();
-        return;
-      }
-
       if (event.to < 0) {
+        // False with a dialog the URL drives on top: the step itself closes that one.
+        if (dismissTopDialog()) {
+          event.preventDefault();
+        }
+
         return;
       }
     } else if (

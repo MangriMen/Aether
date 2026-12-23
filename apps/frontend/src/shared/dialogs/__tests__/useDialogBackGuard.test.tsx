@@ -7,9 +7,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Dialog, DialogContent } from '@/shared/ui-kit';
 import { settle } from '@/test/settle';
+import { waitUntil } from '@/test/waitUntil';
 
 import { showDialog, useGlobalDialog } from '../globalDialog';
 import { GlobalDialogRenderer } from '../GlobalDialogRenderer';
+import { URL_DIALOG_IDS } from '../urlDialog';
 import { useDialogBackGuard } from '../useDialogBackGuard';
 
 const StoreDialog = (props: DialogRootProps) => (
@@ -62,7 +64,7 @@ const mount = async () => {
 };
 
 const expectPath = (path: string) =>
-  vi.waitFor(() => expect(window.location.pathname).toBe(path));
+  waitUntil(() => expect(window.location.pathname).toBe(path));
 
 const shown = () => document.body.textContent ?? '';
 
@@ -89,12 +91,12 @@ describe('useDialogBackGuard', () => {
     settle();
 
     back();
-    await vi.waitFor(() => expect(inlineOpen()).toBe(false));
+    await waitUntil(() => expect(inlineOpen()).toBe(false));
     await expectPath('/page');
     expect(shown()).toContain('store dialog');
 
     back();
-    await vi.waitFor(() => expect(shown()).not.toContain('store dialog'));
+    await waitUntil(() => expect(shown()).not.toContain('store dialog'));
     await expectPath('/page');
 
     back();
@@ -108,11 +110,29 @@ describe('useDialogBackGuard', () => {
     settle();
 
     navigate('/page?tab=a');
-    await vi.waitFor(() => expect(window.location.search).toBe('?tab=a'));
+    await waitUntil(() => expect(window.location.search).toBe('?tab=a'));
     expect(onOpenChange).not.toHaveBeenCalled();
 
     navigate('/other');
     await expectPath('/other');
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('should_leave_a_url_dialog_that_failed_to_render_to_the_history_step', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await mount();
+    const onOpenChange = vi.fn();
+    showDialog(
+      URL_DIALOG_IDS.settings,
+      (): never => {
+        throw new Error('broken');
+      },
+      { onOpenChange },
+    );
+    settle();
+
+    back();
+    await expectPath('/');
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

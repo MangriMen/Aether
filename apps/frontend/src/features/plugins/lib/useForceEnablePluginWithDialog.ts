@@ -1,6 +1,7 @@
-import { onCleanup, onFlush } from 'solid-js';
+import { onFlush } from 'solid-js';
 
 import { closeDialog, showDialog } from '@/shared/dialogs';
+import { createIsDisposed } from '@/shared/utils';
 
 import {
   isIncompatibleApiVersionError,
@@ -31,10 +32,7 @@ export const useForceEnablePluginWithDialog = () => {
   const enablePlugin = useEnablePlugin({ offersForceEnable: true });
   const forceEnablePlugin = useForceEnablePlugin();
 
-  let isLeft = false;
-  onCleanup(() => {
-    isLeft = true;
-  });
+  const isLeft = createIsDisposed();
 
   const tryEnable = async (plugin: {
     state: string;
@@ -46,7 +44,7 @@ export const useForceEnablePluginWithDialog = () => {
       await enablePlugin.mutate(id);
     } catch (err: unknown) {
       // Every other refusal is shown by the mutation.
-      if (!isLeft && isIncompatibleApiVersionError(err)) {
+      if (!isLeft() && isIncompatibleApiVersionError(err)) {
         showForceEnableDialog(plugin.manifest.metadata.name, () => {
           void forceEnablePlugin.mutate(id);
         });

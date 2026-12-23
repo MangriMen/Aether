@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/solid-query';
-import { createSignal, onCleanup } from 'solid-js';
+import { createSignal } from 'solid-js';
 
 import { instanceCache } from '@/features/instance';
 import { showDialog } from '@/shared/dialogs';
+import { createIsDisposed } from '@/shared/utils';
 
 import { usePrefetchCompatibility } from '../api/contentQueries';
 import { useContentContext } from '../model/contentContext';
@@ -25,10 +26,7 @@ export const useInstallContentDialog = () => {
   const queryClient = useQueryClient();
 
   // The check takes a while: a user who has left the page by then is not interrupted.
-  let isLeft = false;
-  onCleanup(() => {
-    isLeft = true;
-  });
+  const isLeft = createIsDisposed();
 
   const open = async (item: ContentItem, versionId?: ContentVersion['id']) => {
     if (isPrefetching()) {
@@ -49,7 +47,7 @@ export const useInstallContentDialog = () => {
       setIsPrefetching(false);
     }
 
-    if (isLeft) {
+    if (isLeft()) {
       return;
     }
 
