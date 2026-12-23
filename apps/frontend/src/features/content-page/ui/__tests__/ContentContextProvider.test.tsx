@@ -2,6 +2,7 @@ import { createSignal, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
+  ContentContextActions,
   ContentFilters,
   ContentItem,
   ProviderId,
@@ -71,20 +72,6 @@ beforeEach(() => {
   commands.listContents.mockResolvedValue({ a: {}, b: {} });
 });
 
-/** The API of the context, behind one adapter for the whole file. */
-const createApi = () => {
-  const [, actions] = useContentContext();
-
-  return {
-    install: actions.installContent,
-    isInstalling: (instanceId?: string) =>
-      actions.isInstalling('c1', instanceId),
-    isInstalled: (instanceId?: string) => actions.isInstalled('c1', instanceId),
-    installedVersion: (instanceId?: string) =>
-      actions.installedVersion('c1', instanceId),
-  };
-};
-
 type Options = {
   instanceId?: string;
   providerId?: ProviderId | null;
@@ -93,7 +80,7 @@ type Options = {
 
 /** Shows which of the asked places install `c1`, and which version each instance has. */
 const mount = async (options: Options = {}) => {
-  let api!: ReturnType<typeof createApi>;
+  let actions!: ContentContextActions;
   const [instanceId, setInstanceId] = createSignal(options.instanceId);
   const [provider, setProvider] = createSignal(
     options.providerId === null
@@ -103,18 +90,18 @@ const mount = async (options: Options = {}) => {
   const [filters, setFilters] = createSignal(options.filters);
 
   const Probe = () => {
-    api = createApi();
+    actions = useContentContext()[1];
 
     const installing = () =>
       [undefined, 'a', 'b']
-        .filter((id) => api.isInstalling(id))
+        .filter((id) => actions.isInstalling('c1', id))
         .map((id) => id ?? 'any')
         .join();
 
     const installed = () =>
       [undefined, 'a', 'b']
-        .filter((id) => api.isInstalled(id))
-        .map((id) => `${id ?? 'any'}=${api.installedVersion(id)}`)
+        .filter((id) => actions.isInstalled('c1', id))
+        .map((id) => `${id ?? 'any'}=${actions.installedVersion('c1', id)}`)
         .join();
 
     return (
@@ -142,7 +129,7 @@ const mount = async (options: Options = {}) => {
     container.querySelector(`[data-testid="${name}"]`)!.textContent;
 
   return {
-    api,
+    actions,
     installing: () => text('installing'),
     installed: () => text('installed'),
     set: {
@@ -173,7 +160,7 @@ describe('ContentContextProvider', () => {
   it('should_show_an_install_only_for_its_instance_when_another_one_exists', async () => {
     const view = await mount();
 
-    view.api.install(item('mod'), 'a');
+    view.actions.installContent(item('mod'), 'a');
     await waitUntil(() => expect(view.installing()).toBe('any,a'));
 
     await installs.answer(0, undefined);
@@ -184,9 +171,9 @@ describe('ContentContextProvider', () => {
   it('should_keep_showing_an_install_when_the_same_content_ends_in_another_instance', async () => {
     const view = await mount();
 
-    view.api.install(item('mod'), 'a');
+    view.actions.installContent(item('mod'), 'a');
     flush();
-    view.api.install(item('mod'), 'b');
+    view.actions.installContent(item('mod'), 'b');
     await waitUntil(() => expect(view.installing()).toBe('any,a,b'));
 
     await installs.answer(0, undefined);
@@ -199,7 +186,7 @@ describe('ContentContextProvider', () => {
   it('should_show_a_modpack_install_everywhere_when_it_belongs_to_no_instance', async () => {
     const view = await mount({ instanceId: 'a' });
 
-    view.api.install(item('modpack'));
+    view.actions.installContent(item('modpack'));
     await waitUntil(() => expect(view.installing()).toBe('any,a,b'));
 
     await installs.answer(0, undefined);
@@ -212,7 +199,7 @@ describe('ContentContextProvider', () => {
       filters: { gameVersions: ['1.0'], loaders: ['forge'] },
     });
 
-    view.api.install(item('mod'), undefined, 'v7');
+    view.actions.installContent(item('mod'), undefined, 'v7');
 
     expect(await sentData()).toEqual({
       type: 'atomic',
@@ -233,7 +220,7 @@ describe('ContentContextProvider', () => {
       filters: { gameVersions: ['1.0'], loaders: ['forge'] },
     });
 
-    view.api.install(item('mod'), 'gone');
+    view.actions.installContent(item('mod'), 'gone');
 
     expect((await sentData()).data).toMatchObject({
       instanceId: 'gone',
@@ -245,7 +232,7 @@ describe('ContentContextProvider', () => {
   it('should_install_into_the_given_instance_when_the_page_has_another', async () => {
     const view = await mount({ instanceId: 'a' });
 
-    view.api.install(item('mod'), 'b');
+    view.actions.installContent(item('mod'), 'b');
 
     expect((await sentData()).data).toMatchObject({
       instanceId: 'b',
@@ -256,7 +243,7 @@ describe('ContentContextProvider', () => {
   it('should_send_a_modpack_without_an_instance_or_a_game_version', async () => {
     const view = await mount();
 
-    view.api.install(item('modpack'), undefined, 'v7');
+    view.actions.installContent(item('modpack'), undefined, 'v7');
 
     expect(await sentData()).toEqual({
       type: 'modpack',
@@ -273,7 +260,7 @@ describe('ContentContextProvider', () => {
     async (_, options, instanceId) => {
       const view = await mount(options);
 
-      view.api.install(item('mod'), instanceId);
+      view.actions.installContent(item('mod'), instanceId);
 
       await expectNothingSent();
     },
@@ -293,20 +280,20 @@ describe('ContentContextProvider', () => {
     flush();
     await waitUntil(() => expect(view.installed()).toBe('a=v1'));
 
-    view.api.install(item('mod'));
+    view.actions.installContent(item('mod'));
     expect((await sentData(0)).data).toMatchObject({ instanceId: 'a' });
 
     view.set.instanceId(undefined);
     view.set.filters({ gameVersions: ['1.0'] });
     flush();
-    view.api.install(item('mod'), 'gone');
+    view.actions.installContent(item('mod'), 'gone');
     expect((await sentData(1)).data).toMatchObject({ gameVersion: '1.0' });
   });
 
   it('should_show_the_installed_version_when_an_install_ends', async () => {
     const view = await mount({ instanceId: 'a' });
 
-    view.api.install(item('mod'));
+    view.actions.installContent(item('mod'));
     commands.listContents.mockResolvedValue({
       a: { 'mods/c1.jar': installedFile('v2') },
       b: {},
@@ -319,7 +306,7 @@ describe('ContentContextProvider', () => {
   it('should_stop_showing_an_install_and_report_it_when_it_fails', async () => {
     const view = await mount();
 
-    view.api.install(item('mod'), 'a');
+    view.actions.installContent(item('mod'), 'a');
     await waitUntil(() => expect(view.installing()).toBe('any,a'));
     await installs.fail(0);
 

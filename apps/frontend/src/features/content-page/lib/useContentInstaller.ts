@@ -2,44 +2,37 @@ import type { Accessor } from 'solid-js';
 
 import type {
   ContentContextActions,
-  ContentFilters,
-  ProviderId,
+  ContentContextValue,
 } from '@/features/content';
+import type { Instance } from '@/features/instance';
 
 import {
   useInstallContent,
   usePendingContentInstalls,
 } from '@/features/content';
-import { useInstances } from '@/features/instance';
 
 import { getInstallPayload } from '../model/getInstallPayload';
 
-export type ContentInstallerPage = {
-  instanceId: Accessor<string | undefined>;
-  providerId: Accessor<ProviderId | undefined>;
-  filters: Accessor<ContentFilters | undefined>;
-};
-
 /** Installing from a page of content, and what is being installed now. */
 export const useContentInstaller = (
-  page: ContentInstallerPage,
+  /** Read at the time of an install: the page changes under the hook. */
+  page: Pick<ContentContextValue, 'instanceId' | 'providerId' | 'filters'>,
+  instances: Accessor<Instance[] | undefined>,
 ): Pick<ContentContextActions, 'installContent' | 'isInstalling'> => {
-  const instances = useInstances();
-
   const { mutate } = useInstallContent();
   const pendingInstalls = usePendingContentInstalls();
 
   return {
     installContent: (item, instanceId, contentVersion) => {
-      const targetId = instanceId ?? page.instanceId();
+      const targetId = instanceId ?? page.instanceId;
 
       const payload = getInstallPayload({
         item,
         contentVersion,
-        providerId: page.providerId(),
+        providerId: page.providerId,
         instanceId: targetId,
-        instance: instances.data()?.find(({ id }) => id === targetId),
-        filters: page.filters(),
+        instance: instances()?.find(({ id }) => id === targetId),
+        filters: page.filters,
       });
 
       if (payload) {

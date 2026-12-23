@@ -1,9 +1,9 @@
 import { createMemo, type Accessor } from 'solid-js';
 
 import type { ContentContextActions, ProviderId } from '@/features/content';
+import type { Instance } from '@/features/instance';
 
 import { useInstancesContents } from '@/features/content';
-import { useInstances } from '@/features/instance';
 
 import {
   indexInstalledContent,
@@ -13,11 +13,10 @@ import {
 /** What the instances already have of the provider's projects. */
 export const useInstalledIndex = (
   providerId: Accessor<ProviderId | undefined>,
+  instances: Accessor<Instance[] | undefined>,
 ): Pick<ContentContextActions, 'isInstalled' | 'installedVersion'> => {
-  const instances = useInstances();
-
   const instancesContents = useInstancesContents(() =>
-    (instances.data() ?? []).map((instance) => instance.id),
+    (instances() ?? []).map((instance) => instance.id),
   );
 
   const index = createMemo<InstalledContentIndex>(() => {

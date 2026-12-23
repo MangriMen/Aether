@@ -11,6 +11,7 @@ import type {
 } from '@/features/content';
 
 import { ContentContext } from '@/features/content';
+import { useInstances } from '@/features/instance';
 
 import { useContentInstaller } from '../lib/useContentInstaller';
 import { useInstalledIndex } from '../lib/useInstalledIndex';
@@ -51,15 +52,13 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     },
   };
 
+  const instances = useInstances();
+
   const context: ContentContextType = [
     value,
     {
-      ...useInstalledIndex(() => props.providerId),
-      ...useContentInstaller({
-        instanceId: () => props.instanceId,
-        providerId: () => props.providerId,
-        filters: () => props.filters,
-      }),
+      ...useInstalledIndex(() => props.providerId, instances.data),
+      ...useContentInstaller(value, instances.data),
       setFilters: (filters) => {
         props.onFiltersChange?.(filters);
       },
