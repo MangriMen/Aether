@@ -3,7 +3,7 @@ import type { Accessor } from 'solid-js';
 import { useLocation, useSearchParams } from '@solidjs/router';
 import { createMemo } from 'solid-js';
 
-import { OPENED_IN_APP_STATE, useCloseUrlDialog } from '@/shared/dialogs';
+import { useModalDialogUrl } from '@/shared/dialogs';
 
 import type { SettingsSearchParams } from '../model/settingsSearchParams';
 
@@ -21,31 +21,22 @@ export const useSettingsSearchParams = (): {
 } => {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
-  const closeUrlDialog = useCloseUrlDialog();
+  const { open: openModal, close } = useModalDialogUrl('settings');
 
   const params = createMemo(() => decodeSettingsSearchParams(searchParams));
 
-  // Opening is one history entry: a tab change stays in it, so one step back leaves the settings.
   const setParams = (next: SettingsSearchParams) => {
-    setSearchParams(
-      encodeSettingsSearchParams(next),
-      next.modal !== undefined && searchParams.modal !== 'settings'
-        ? { state: OPENED_IN_APP_STATE }
-        : { replace: true, state: location.state },
-    );
+    const encoded = encodeSettingsSearchParams(next);
+
+    if (next.modal === undefined) {
+      setSearchParams(encoded, { replace: true, state: location.state });
+    } else {
+      openModal(encoded);
+    }
   };
 
   const open = (tab?: SettingsTab) => {
     setParams({ modal: 'settings', tab: tab ?? DEFAULT_SETTINGS_TAB });
-  };
-
-  const close = () => {
-    const query = new URLSearchParams(location.search);
-    query.delete('modal');
-    query.delete('tab');
-    const search = query.size ? `?${query.toString()}` : '';
-
-    closeUrlDialog(`${location.pathname}${search}${location.hash}`);
   };
 
   return { params, setParams, open, close };
