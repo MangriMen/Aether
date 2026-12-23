@@ -10,6 +10,7 @@ import type { ContentItem } from '@/features/content';
 import {
   createContentVersionsHref,
   useContentContext,
+  useContentHrefParams,
   useContentVersion,
 } from '@/features/content';
 import { isUnsupportedOperationError } from '@/features/errors';
@@ -44,23 +45,17 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
   // A failed background refresh keeps the version that is already shown.
   const loadError = () => (version.isFailed() ? version.error() : null);
 
-  const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
-    useContentVersionInstall(versionData, () => props.item);
+  const {
+    install,
+    icon,
+    installLabel,
+    isCurrentVersionInstalled,
+    isInstalling,
+  } = useContentVersionInstall(versionData, () => props.item);
 
+  const hrefParams = useContentHrefParams();
   const versionsHref = () =>
-    createContentVersionsHref(props.item?.id ?? '', {
-      instanceId: context.instanceId,
-      providerId: context.providerId,
-      contentType: context.filters?.contentType,
-    });
-
-  const installLabel = () => {
-    if (isCurrentVersionInstalled()) {
-      return t('common.installed');
-    }
-
-    return isSwap() ? t('contentVersion.switchToVersion') : t('common.install');
-  };
+    createContentVersionsHref(props.item?.id ?? '', hrefParams());
 
   return (
     <div class={cn('gap-4 p-0.5 flex flex-col', props.class)} {...others}>

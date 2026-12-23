@@ -24,19 +24,16 @@ export const ContentVersionActions: Component<ContentVersionActionsProps> = (
 
   const [{ t }] = useTranslation();
 
-  const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
-    useContentVersionInstall(
-      () => props.version,
-      () => props.item,
-    );
-
-  const installLabel = () => {
-    if (isCurrentVersionInstalled()) {
-      return t('common.installed');
-    }
-
-    return isSwap() ? t('common.swapVersion') : t('common.install');
-  };
+  const {
+    install,
+    icon,
+    installLabel,
+    isCurrentVersionInstalled,
+    isInstalling,
+  } = useContentVersionInstall(
+    () => props.version,
+    () => props.item,
+  );
 
   return (
     <div class={cn('gap-1 flex', props.class)} {...others}>

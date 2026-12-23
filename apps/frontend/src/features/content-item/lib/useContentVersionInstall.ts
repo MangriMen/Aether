@@ -10,6 +10,7 @@ import {
   useContentContext,
   useInstallContentDialog,
 } from '@/features/content';
+import { useTranslation } from '@/shared/i18n';
 
 /**
  * Installing a version into the instance of the page, or swapping the
@@ -21,6 +22,7 @@ export const useContentVersionInstall = (
   version: Accessor<Pick<ContentVersion, 'id' | 'contentId'> | undefined>,
   item: Accessor<ContentItem | undefined>,
 ) => {
+  const [{ t }] = useTranslation();
   const [context, actions] = useContentContext();
 
   const { open: openInstallDialog, isPrefetching } = useInstallContentDialog();
@@ -70,6 +72,14 @@ export const useContentVersionInstall = (
     return isSwap() ? IconMdiSwapVertical : IconMdiDownload;
   });
 
+  const installLabel = () => {
+    if (isCurrentVersionInstalled()) {
+      return t('common.installed');
+    }
+
+    return isSwap() ? t('common.swapVersion') : t('common.install');
+  };
+
   const isInstalling = createMemo(() =>
     actions.isInstalling(version()?.contentId, context.instanceId),
   );
@@ -77,8 +87,8 @@ export const useContentVersionInstall = (
   return {
     install,
     icon,
+    installLabel,
     isCurrentVersionInstalled,
-    isSwap,
     isInstalling: () => isPrefetching() || isInstalling(),
   };
 };

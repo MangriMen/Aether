@@ -22,6 +22,12 @@ export type ProviderId = ProviderIdDto;
 
 export type ContentItem = ContentItemDto;
 
+export const isSameProvider = (
+  a: ProviderId | undefined,
+  b: ProviderId | undefined,
+): boolean =>
+  a?.pluginId === b?.pluginId && a?.capabilityId === b?.capabilityId;
+
 /**
  * Modrinth reports a datapack as a mod, and a single item does not say which
  * section it was opened from: the built-in provider installs it as that section.
@@ -33,8 +39,7 @@ export const toSectionContentItem = (
 ): ContentItem =>
   section === ContentType.DataPack &&
   item.contentType === ContentType.Mod &&
-  providerId?.pluginId === 'aether' &&
-  providerId.capabilityId === 'modrinth'
+  isSameProvider(providerId, { pluginId: 'aether', capabilityId: 'modrinth' })
     ? { ...item, contentType: ContentType.DataPack }
     : item;
 
