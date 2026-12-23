@@ -13,10 +13,12 @@ import {
 import { isModLoader } from '@/features/minecraft';
 import { cn, debounce } from '@/shared/utils';
 
-import type { ContentProviderEntry } from '../model/contentProviderMapper';
-
 import { useContentBrowserFilters } from '../lib/useContentBrowserFilters';
 import { SEARCH_QUERY_DEBOUNCE_DELAY } from '../model/contentBrowserConstants';
+import {
+  type ContentProviderEntry,
+  toProviderId,
+} from '../model/contentProviderMapper';
 import { ContentList } from './ContentList';
 import { ContentProviderSelect } from './ContentProviderSelect';
 import { ContentSearchCard } from './ContentSearchCard';
@@ -78,10 +80,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
 
       return {
         contentType,
-        providerId: {
-          pluginId: currentProvider.pluginId,
-          capabilityId: currentProvider.capability.id,
-        },
+        providerId: toProviderId(currentProvider),
         page: state.page(),
         pageSize: state.pageSize(),
         query: state.query(),

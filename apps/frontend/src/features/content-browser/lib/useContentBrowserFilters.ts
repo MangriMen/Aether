@@ -5,11 +5,12 @@ import { createEffect, createMemo, untrack } from 'solid-js';
 import type { ContentFilters, ContentType } from '@/features/content';
 import type { Option } from '@/shared/ui-kit';
 
-import { useContentContext } from '@/features/content';
+import { isSameProvider, useContentContext } from '@/features/content';
 
 import type { ContentProviderEntry } from '../model/contentProviderMapper';
 
 import { DEFAULT_FORM_VALUES } from '../model/contentBrowserConstants';
+import { toProviderId } from '../model/contentProviderMapper';
 import { isFiltersEqual } from '../model/isFilterEqual';
 import { resolveContentFilters } from '../model/resolveContentFilters';
 
@@ -56,22 +57,15 @@ export const useContentBrowserFilters = (
         return;
       }
 
-      return currentProviders.find(
-        (p) =>
-          p.value.pluginId === providerId.pluginId &&
-          p.value.capability.id === providerId.capabilityId,
+      return currentProviders.find((p) =>
+        isSameProvider(toProviderId(p.value), providerId),
       );
     },
   );
 
   const setProvider = (provider: Option<ContentProviderEntry> | null) => {
     if (provider) {
-      setFilters({
-        providerId: {
-          pluginId: provider.value.pluginId,
-          capabilityId: provider.value.capability.id,
-        },
-      });
+      setFilters({ providerId: toProviderId(provider.value) });
     }
   };
 

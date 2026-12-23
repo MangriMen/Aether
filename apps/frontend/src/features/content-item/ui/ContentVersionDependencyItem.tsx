@@ -6,6 +6,7 @@ import {
   createContentPageHref,
   useContent,
   useContentContext,
+  useContentHrefParams,
 } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
 import { Badge } from '@/shared/ui-kit';
@@ -20,6 +21,7 @@ export const ContentVersionDependencyItem: Component<
 > = (props) => {
   const [{ t }] = useTranslation();
   const [context] = useContentContext();
+  const hrefParams = useContentHrefParams();
 
   const project = useContent(() =>
     props.dependency.contentId && context.providerId
@@ -39,9 +41,10 @@ export const ContentVersionDependencyItem: Component<
 
   const href = () =>
     props.dependency.contentId
-      ? createContentPageHref(props.dependency.contentId, {
-          instanceId: context.instanceId,
-          providerId: context.providerId,
+      ? // Without the section: a dependency may belong to another one.
+        createContentPageHref(props.dependency.contentId, {
+          ...hrefParams(),
+          contentType: undefined,
         })
       : undefined;
 

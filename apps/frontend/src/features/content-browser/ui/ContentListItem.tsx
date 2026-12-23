@@ -6,7 +6,7 @@ import {
   ContentInstallButton,
   type ContentItem,
   createContentPageHref,
-  useContentContext,
+  useContentHrefParams,
   useContentItemActions,
 } from '@/features/content';
 import { cn } from '@/shared/utils';
@@ -20,17 +20,13 @@ export type ContentListItemProps = ComponentProps<'div'> & {
 export const ContentListItem: Component<ContentListItemProps> = (props) => {
   const others = omit(props, 'item', 'class');
 
-  const [context] = useContentContext();
+  const hrefParams = useContentHrefParams();
 
   const { isInstalled, isInstalling, isPrefetching, requestInstall } =
     useContentItemActions(() => props.item);
 
   const contentPageHref = createMemo(() =>
-    createContentPageHref(props.item.id, {
-      instanceId: context.instanceId,
-      providerId: context.providerId,
-      contentType: context.filters?.contentType,
-    }),
+    createContentPageHref(props.item.id, hrefParams()),
   );
 
   const handleInstall = (e: MouseEvent) => {

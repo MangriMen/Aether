@@ -16,6 +16,7 @@ import {
   toSectionContentItem,
   useContent,
   useContentContext,
+  useContentHrefParams,
 } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -43,6 +44,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const [context] = useContentContext();
+  const hrefParams = useContentHrefParams();
 
   const params = useParams();
   const navigate = useNavigate();
@@ -62,17 +64,12 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
       return;
     }
 
-    const hrefParams = {
-      instanceId: context.instanceId,
-      providerId: context.providerId,
-      contentType: context.filters?.contentType,
-    };
     const contentId = params.contentId ?? '';
 
     navigate(
       value === ContentItemPageTab.Versions
-        ? createContentVersionsHref(contentId, hrefParams)
-        : createContentPageHref(contentId, hrefParams),
+        ? createContentVersionsHref(contentId, hrefParams())
+        : createContentPageHref(contentId, hrefParams()),
       { replace: true },
     );
   };

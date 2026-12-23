@@ -2,8 +2,7 @@ import type { ContentFileDto } from '@/platform/bindings/instance';
 
 import { searchParamsToQueryString } from '@/shared/search-params';
 
-import type { ProviderId } from './contentItem';
-
+import { isSameProvider, type ProviderId } from './contentItem';
 import { CONTENT_ROUTES } from './contentRoutes';
 
 export type ContentFile = ContentFileDto;
@@ -12,10 +11,8 @@ export const getContentIdFromUpdateInfo = (
   contentFile: ContentFile,
   providerId: ProviderId,
 ): string | undefined =>
-  contentFile.update?.find(
-    ({ providerId: id }) =>
-      id.pluginId === providerId.pluginId &&
-      id.capabilityId === providerId.capabilityId,
+  contentFile.update?.find(({ providerId: id }) =>
+    isSameProvider(id, providerId),
   )?.info.contentId;
 
 /** Project name from the provider, then the file's own name, if any. */

@@ -1,4 +1,4 @@
-import type { ContentFilters } from '@/features/content';
+import { type ContentFilters, isSameProvider } from '@/features/content';
 
 export const isFiltersEqual = (
   a: Partial<ContentFilters> | undefined,
@@ -23,10 +23,7 @@ export const isFiltersEqual = (
       const pA = valA as ContentFilters['providerId'];
       const pB = valB as ContentFilters['providerId'];
 
-      if (
-        pA?.pluginId !== pB?.pluginId ||
-        pA?.capabilityId !== pB?.capabilityId
-      ) {
+      if (!isSameProvider(pA, pB)) {
         return false;
       }
 

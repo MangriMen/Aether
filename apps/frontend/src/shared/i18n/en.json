@@ -1114,7 +1114,6 @@
       "incompatible": "Incompatible",
       "embedded": "Embedded"
     },
-    "switchToVersion": "Switch to this version",
     "unsupported": "This provider does not offer a page for a version",
     "loadFailed": "Failed to load the version"
   },

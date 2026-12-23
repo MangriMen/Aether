@@ -2,7 +2,7 @@ import { createMemo } from 'solid-js';
 
 import {
   createContentVersionHref,
-  useContentContext,
+  useContentHrefParams,
 } from '@/features/content';
 import { dayjs, formatRelativeTime, formatTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
@@ -36,16 +36,12 @@ export const createContentVersionsColumns = () =>
           () => props.row.original.versionNumber,
         );
 
-        const [context] = useContentContext();
+        const hrefParams = useContentHrefParams();
         const href = () =>
           createContentVersionHref(
             props.row.original.contentId,
             props.row.original.id,
-            {
-              instanceId: context.instanceId,
-              providerId: context.providerId,
-              contentType: context.filters?.contentType,
-            },
+            hrefParams(),
           );
 
         return (
