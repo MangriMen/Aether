@@ -27,12 +27,12 @@ vi.mock('@/features/errors', async (importOriginal) => ({
   showError,
 }));
 
+import { pluginKeys } from '../pluginQueryKeys';
 import {
   useIsRecheckingUpdates,
   useUpdatePlugin,
   useUpdatesData,
-} from '../pluginQueries';
-import { pluginKeys } from '../pluginQueryKeys';
+} from '../pluginUpdateQueries';
 
 const checks = deferredCalls<PluginUpdateInfoDto>(commands.checkForUpdates);
 const queryTest = setupQueryTest();

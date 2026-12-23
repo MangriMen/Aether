@@ -20,7 +20,7 @@ import {
   useIsUpdatingPlugin,
   usePluginUpdatePreview,
   useUpdatePlugin,
-} from '../api/pluginQueries';
+} from '../api/pluginUpdateQueries';
 import { PluginAllowedHostsSection } from './PluginAllowedHostsSection';
 import { PluginCapabilitiesSection } from './PluginCapabilitiesSection';
 import { PluginHostFunctionsSection } from './PluginHostFunctionsSection';

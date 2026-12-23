@@ -26,7 +26,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
 }));
 
 // The update itself is not under test: only the preview it is confirmed from.
-vi.mock('../../api/pluginQueries', async (importOriginal) => ({
+vi.mock('../../api/pluginUpdateQueries', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useUpdatePlugin: () => ({
     mutate: state.mutate,

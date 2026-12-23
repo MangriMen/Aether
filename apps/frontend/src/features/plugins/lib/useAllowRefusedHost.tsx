@@ -3,7 +3,7 @@ import { onCleanup } from 'solid-js';
 import { registerErrorAction } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 
-import { useGrantPluginHostAccess } from '../api/pluginQueries';
+import { useGrantPluginHostAccess } from '../api/pluginAccessQueries';
 import { AllowHostButton } from '../ui/AllowHostButton';
 
 /**

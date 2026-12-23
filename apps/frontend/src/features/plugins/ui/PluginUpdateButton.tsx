@@ -7,13 +7,13 @@ import { Button } from '@/shared/ui-kit';
 
 import type { Plugin } from '../model/plugin';
 
+import { useIsPluginBusy } from '../api/pluginStateQueries';
 import {
   useCheckPluginUpdates,
-  useIsPluginBusy,
   useIsRecheckingUpdates,
   useIsUpdatingPlugin,
   useUpdatesData,
-} from '../api/pluginQueries';
+} from '../api/pluginUpdateQueries';
 
 export type PluginUpdateButtonProps = ComponentProps<'div'> & {
   plugin: Plugin;

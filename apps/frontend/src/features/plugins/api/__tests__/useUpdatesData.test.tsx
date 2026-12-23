@@ -20,9 +20,9 @@ vi.mock('@/platform/ipc', () => ({
   importersCommands: {},
 }));
 
-import { useUpdatesData } from '../pluginQueries';
 import { pluginKeys } from '../pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from '../pluginsCache';
+import { useUpdatesData } from '../pluginUpdateQueries';
 
 const queryTest = setupQueryTest();
 

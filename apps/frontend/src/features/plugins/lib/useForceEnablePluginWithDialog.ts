@@ -6,7 +6,7 @@ import {
   isIncompatibleApiVersionError,
   useEnablePlugin,
   useForceEnablePlugin,
-} from '../api/pluginQueries';
+} from '../api/pluginStateQueries';
 import { ForceEnablePluginDialog } from '../ui/ForceEnablePluginDialog';
 
 const FORCE_ENABLE_DIALOG_ID = 'forceEnablePlugin';
