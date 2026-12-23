@@ -113,16 +113,6 @@ export const useDisablePlugin = () => {
   }));
 };
 
-/** Whether the plugin is being enabled or disabled, from whichever button started it. */
-export const useIsTogglingPlugin = (id: Accessor<PluginId>) => {
-  const pending = useMutationState(() => ({
-    filters: { mutationKey: pluginKeys.toggleAll(), status: 'pending' },
-    select: (mutation) => mutation.state.variables,
-  }));
-
-  return () => pending().includes(id());
-};
-
 /**
  * Restarts a running plugin, so that changed folders take effect. A busy plugin refuses
  * (`Busy`) and the refusal is shown, not retried. Attempts share one mutation key so that
@@ -369,6 +359,7 @@ export const useRemovePlugin = () => {
   const queryClient = useQueryClient();
 
   return useMutation(() => ({
+    mutationKey: pluginKeys.removeAll(),
     mutationFn: pluginsCommands.remove,
     onSuccess: (_, id) => pluginsCache.remove.plugin(queryClient, id),
     onError: (err, id) => {
@@ -458,6 +449,26 @@ export const useIsUpdatingPlugin = (id: Accessor<PluginId>) => {
   }));
 
   return () => pending().includes(id());
+};
+
+/**
+ * Whether the plugin is being enabled, disabled, updated or removed, from whichever button
+ * started it: no other of these may start meanwhile.
+ */
+export const useIsPluginBusy = (id: Accessor<PluginId>) => {
+  // Each of these has the plugin itself as its variable.
+  const toggling = useMutationState(() => ({
+    filters: { mutationKey: pluginKeys.toggleAll(), status: 'pending' },
+    select: (mutation) => mutation.state.variables,
+  }));
+  const removing = useMutationState(() => ({
+    filters: { mutationKey: pluginKeys.removeAll(), status: 'pending' },
+    select: (mutation) => mutation.state.variables,
+  }));
+  const isUpdating = useIsUpdatingPlugin(id);
+
+  return () =>
+    isUpdating() || toggling().includes(id()) || removing().includes(id());
 };
 
 /** What release `tag` of an installed plugin asks for, against the installed version. */

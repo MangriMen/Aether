@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, createSignal, Show, type Component } from 'solid-js';
+import { createMemo, Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
@@ -9,21 +9,23 @@ import type { Plugin } from '../model/plugin';
 
 import {
   useCheckPluginUpdates,
+  useIsPluginBusy,
   useIsRecheckingUpdates,
   useIsUpdatingPlugin,
   useUpdatesData,
 } from '../api/pluginQueries';
-import { PluginUpdateDialog } from './PluginUpdateDialog';
 
 export type PluginUpdateButtonProps = ComponentProps<'div'> & {
   plugin: Plugin;
+  /** Asked to update to `tag`, the latest release. */
+  onUpdate: (tag: string) => void;
 };
 
 /**
  * Update button shown in plugin details action bar.
  * Reads cached update data; user must click "Check for updates" to fetch.
- * The update goes through a dialog that shows what the latest release asks for; the core reloads
- * an enabled plugin itself once it is updated.
+ * The caller shows what the release asks for before updating; the core reloads an enabled plugin
+ * itself once it is updated.
  */
 export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
   props,
@@ -34,11 +36,9 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
   const updates = useUpdatesData(pluginId);
   const checkUpdates = useCheckPluginUpdates();
   const isUpdating = useIsUpdatingPlugin(pluginId);
+  const isBusy = useIsPluginBusy(pluginId);
   const isRechecking = useIsRecheckingUpdates(pluginId);
   const isChecking = () => checkUpdates.isPending || isRechecking();
-
-  // The release the dialog shows; null while it is closed.
-  const [updateTag, setUpdateTag] = createSignal<string | null>(null);
 
   const hasChecked = createMemo(() => updates() != null);
   const latestTag = createMemo(() => {
@@ -52,7 +52,11 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
   };
 
   const handleUpdate = () => {
-    setUpdateTag(latestTag());
+    const tag = latestTag();
+
+    if (tag) {
+      props.onUpdate(tag);
+    }
   };
 
   return (
@@ -72,7 +76,7 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
         <Button
           size='sm'
           onClick={handleUpdate}
-          disabled={checkUpdates.isPending || isUpdating()}
+          disabled={checkUpdates.isPending || isBusy()}
           loading={isUpdating()}
         >
           {t('plugins.update')}
@@ -90,12 +94,6 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
           {t('plugins.upToDate')}
         </Button>
       </Show>
-
-      <PluginUpdateDialog
-        plugin={props.plugin}
-        tag={updateTag()}
-        onClose={() => setUpdateTag(null)}
-      />
     </>
   );
 };

@@ -8,6 +8,7 @@ import { waitUntil } from '@/test/waitUntil';
 const commands = vi.hoisted(() => ({
   enable: vi.fn(),
   disable: vi.fn(),
+  remove: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
@@ -32,6 +33,28 @@ const button = (container: Element, text: string) =>
   )!;
 
 describe('PluginDetailsActions', () => {
+  it('should_block_the_toggle_from_elsewhere_while_the_plugin_is_being_removed', async () => {
+    commands.remove.mockReturnValue(new Promise(() => {}));
+    const { container } = queryTest.mount(() => (
+      <>
+        <section>
+          <PluginDetailsActions plugin={plugin('a', 'loaded')} />
+        </section>
+        <section>
+          <PluginDetailsActions plugin={plugin('a', 'loaded')} />
+        </section>
+      </>
+    ));
+    const [first, second] = container.querySelectorAll('section');
+
+    button(first!, 'Remove').click();
+
+    await waitUntil(() =>
+      expect(button(second!, 'Disable').disabled).toBe(true),
+    );
+    expect(button(second!, 'Remove').disabled).toBe(true);
+  });
+
   it.each([
     { label: 'Disable', state: 'loaded', command: 'disable' },
     { label: 'Enable', state: 'not_loaded', command: 'enable' },

@@ -18,6 +18,7 @@ export type PluginContextMenuProps = ContextMenuRootProps & {
   isDisabled?: boolean;
   isLoading?: boolean;
   isEnabled?: boolean;
+  isBusy?: boolean;
 };
 
 export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
@@ -28,6 +29,7 @@ export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
     'isDisabled',
     'isLoading',
     'isEnabled',
+    'isBusy',
     'children',
   );
 
@@ -47,7 +49,7 @@ export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
             w-full
           '
           onSelect={props.onToggleEnabled}
-          disabled={props.isLoading}
+          disabled={props.isLoading || props.isBusy}
         >
           <Switch>
             <Match when={props.isDisabled || props.isLoading}>
@@ -63,7 +65,7 @@ export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
             w-full
           '
           onSelect={props.onRemove}
-          disabled={props.isLoading}
+          disabled={props.isLoading || props.isBusy}
         >
           {t('common.remove')}
         </ContextMenuItem>
