@@ -1,11 +1,6 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import {
-  createEffect,
-  createSignal,
-  onCleanup,
-  type Component,
-} from 'solid-js';
+import { onCleanup, type Component } from 'solid-js';
 
 import { getTranslatedError, isLauncherError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
@@ -29,10 +24,6 @@ export const CreateOfflineAccountDialog: Component<
 
   const createOfflineAccount = useCreateOfflineAccount();
 
-  const [externalErrors, setExternalErrors] = createSignal<
-    Record<string, string> | undefined
-  >(undefined);
-
   // A closed global dialog is removed, and its late success must not close the one opened after it.
   let isRemoved = false;
   onCleanup(() => {
@@ -52,7 +43,7 @@ export const CreateOfflineAccountDialog: Component<
         err.type === 'auth' &&
         isAuthValidationError(err.payload)
       ) {
-        setExternalErrors({ username: getTranslatedError(err, t) });
+        return getTranslatedError(err, t);
       }
     }
   };
@@ -60,19 +51,6 @@ export const CreateOfflineAccountDialog: Component<
   const closeDialog = () => {
     props.onOpenChange?.(false);
   };
-
-  const resetExternalErrors = () => {
-    setExternalErrors(undefined);
-  };
-
-  createEffect(
-    () => props.open,
-    (open) => {
-      if (!open) {
-        resetExternalErrors();
-      }
-    },
-  );
 
   return (
     <Dialog {...props}>
@@ -83,8 +61,6 @@ export const CreateOfflineAccountDialog: Component<
         <CreateOfflineAccountForm
           onCreate={handleCreate}
           onCancel={closeDialog}
-          externalErrors={externalErrors()}
-          onClearErrors={resetExternalErrors}
           isLoading={createOfflineAccount.isPending}
         />
       </DialogContent>
