@@ -2,8 +2,6 @@ import type { Accessor } from 'solid-js';
 
 import { createMemo } from 'solid-js';
 
-import type { JavaAndMemorySettingsSchemaOutput } from '@/features/instance-settings';
-
 import {
   type EditInstance,
   isEditInstanceSettingsEmpty,
@@ -13,6 +11,7 @@ import {
   defaultInstanceSettingsToJavaAndMemorySettingsValues,
   type DefaultInstanceSettings,
 } from '@/features/instance-defaults';
+import { createSettingsHandler } from '@/features/instance-settings';
 
 import {
   instanceSettingsToJavaAndMemorySettingsValues,
@@ -32,26 +31,17 @@ export const useJavaAndMemorySettingsHandler = ({
   defaultSettings,
   editInstance,
 }: UseJavaAndMemorySettingsHandler) => {
-  const initialValues = createMemo(() =>
-    instanceSettingsToJavaAndMemorySettingsValues(instance()),
-  );
-
   const defaultValues = createMemo(() =>
     defaultInstanceSettingsToJavaAndMemorySettingsValues(defaultSettings?.()),
   );
 
-  // The form handles a failed save: it puts the stored values back.
-  const onChange = async (
-    values: Partial<JavaAndMemorySettingsSchemaOutput>,
-  ) => {
-    const edit = javaAndMemorySettingsValuesToEditInstanceSettings(values);
+  const handler = createSettingsHandler({
+    settings: instance,
+    toValues: instanceSettingsToJavaAndMemorySettingsValues,
+    toEdit: javaAndMemorySettingsValuesToEditInstanceSettings,
+    isEmpty: isEditInstanceSettingsEmpty,
+    save: (edit) => editInstance()({ id: instance().id, edit }),
+  });
 
-    if (isEditInstanceSettingsEmpty(edit)) {
-      return;
-    }
-
-    await editInstance()({ id: instance().id, edit });
-  };
-
-  return { initialValues, defaultValues, onChange };
+  return { ...handler, defaultValues };
 };

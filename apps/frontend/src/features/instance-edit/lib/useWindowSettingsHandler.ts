@@ -10,6 +10,7 @@ import {
   defaultInstanceSettingsToWindowSettingsValues,
   type DefaultInstanceSettings,
 } from '@/features/instance-defaults';
+import { createSettingsHandler } from '@/features/instance-settings';
 
 import {
   instanceSettingsToWindowSettingsValues,
@@ -29,24 +30,18 @@ export const useWindowSettingsHandler = ({
   defaultSettings,
   editInstance,
 }: UseWindowSettingsHandler) => {
-  const initialValues = createMemo(() =>
-    instanceSettingsToWindowSettingsValues(instance()),
-  );
-
   const defaultValues = createMemo(() =>
     defaultInstanceSettingsToWindowSettingsValues(defaultSettings?.()),
   );
 
-  // The form handles a failed save: it puts the stored values back.
-  const onChange = async (values: Partial<WindowSettingsSchemaOutput>) => {
-    const edit = windowSettingsValuesToEditInstanceSettings(instance(), values);
+  const handler = createSettingsHandler({
+    settings: instance,
+    toValues: instanceSettingsToWindowSettingsValues,
+    toEdit: (values: Partial<WindowSettingsSchemaOutput>, current) =>
+      windowSettingsValuesToEditInstanceSettings(current, values),
+    isEmpty: isEditInstanceSettingsEmpty,
+    save: (edit) => editInstance()({ id: instance().id, edit }),
+  });
 
-    if (isEditInstanceSettingsEmpty(edit)) {
-      return;
-    }
-
-    await editInstance()({ id: instance().id, edit });
-  };
-
-  return { initialValues, defaultValues, onChange };
+  return { ...handler, defaultValues };
 };

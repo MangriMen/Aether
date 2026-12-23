@@ -16,7 +16,6 @@ export type OverridableEnvVarsFieldProps = Omit<
   'onChange' | 'onBlur'
 > & {
   value: string | null | undefined;
-  defaultValue?: string;
   onChange?: (value: string | null) => void;
   errorMessage?: string;
   inputProps?: CombinedTextFieldProps['inputProps'];
@@ -31,7 +30,6 @@ export const OverridableEnvVarsField: Component<
   const others = omit(
     props,
     'value',
-    'defaultValue',
     'onChange',
     'errorMessage',
     'inputProps',
@@ -42,8 +40,6 @@ export const OverridableEnvVarsField: Component<
   );
 
   const [{ t }] = useTranslation();
-
-  const value = createMemo(() => props.value ?? props.defaultValue ?? '');
 
   const isInheritance = createMemo(
     () => props.overridable && !props.isOverridden,
@@ -68,7 +64,7 @@ export const OverridableEnvVarsField: Component<
 
       <CombinedTextField
         disabled={isInheritance()}
-        value={value()}
+        value={props.value ?? ''}
         onChange={props.onChange}
         errorMessage={props.errorMessage}
         inputProps={{
