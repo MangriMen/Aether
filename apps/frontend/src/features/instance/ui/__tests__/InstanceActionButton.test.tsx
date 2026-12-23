@@ -6,8 +6,6 @@ import type { Instance } from '../../model/instance';
 
 import { InstanceActionButton } from '../InstanceActionButton';
 
-const play = vi.hoisted(() => ({ loading: undefined as boolean | undefined }));
-
 vi.mock('../InstancePlayButton', () => ({
   InstancePlayButton: (props: { loading?: boolean }) => (
     <div data-testid='loading'>{String(props.loading === true)}</div>
@@ -19,7 +17,7 @@ vi.mock('../InstanceStopButton', () => ({
 }));
 
 vi.mock('../../lib/useInstanceActions', () => ({
-  useInstanceActions: () => play,
+  useInstanceActions: () => ({ launch: vi.fn(), stop: vi.fn() }),
 }));
 
 let dispose: (() => void) | undefined;
