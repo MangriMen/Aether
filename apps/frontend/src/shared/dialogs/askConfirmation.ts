@@ -14,6 +14,8 @@ export const askConfirmation = (texts: {
   description?: string;
   allow?: string;
   deny?: string;
+  /** The answer "yes" loses something for good. */
+  destructive?: boolean;
 }) =>
   new Promise<boolean>((resolve) => {
     const dialogId = `askConfirmation-${++dialogCounter}`;
@@ -29,7 +31,11 @@ export const askConfirmation = (texts: {
       resolve(allowed);
     };
 
+    const variant = texts.destructive ? 'destructive' : undefined;
+
     showDialog(dialogId, CombinedDialog, {
+      variant,
+      buttonOkVariant: variant,
       header: texts.header,
       description: texts.description,
       buttonOkText: texts.allow,
