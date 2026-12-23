@@ -480,7 +480,7 @@ export const useUpdatePlugin = () => {
     }) => pluginsCommands.updatePlugin(id, tag, archiveSha256),
     onSuccess: async (_, { id }) => {
       await pluginsCache.invalidate.full(queryClient, id);
-      await queryClient.fetchQuery(pluginsQueries.updates(id));
+      await pluginsCache.refresh.updates(queryClient, id);
     },
     onError: (err, { id }) => {
       const plugin = pluginsCache.getData.detail(queryClient, id);
