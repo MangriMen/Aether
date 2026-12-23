@@ -70,89 +70,92 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
   };
 
   return (
-    <Show when={hasChecked() || checkUpdates.isPending}>
+    <>
+      {/* Outside the `Show`: an update drops the check while its dialog is still open. */}
       <PluginUpdateDialog
         plugin={props.plugin}
         tag={switchTag()}
         onClose={() => setSwitchTag(null)}
       />
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          as={Button<'button'>}
-          variant='destructive'
-          size='sm'
-          class='p-0 text-base aspect-square rounded-none border-0'
-          aria-label={t('plugins.switchVersion')}
-          disabled={isDisabled()}
-        >
-          <Show when={isUpdating()} fallback={<IconMdiChevronDown />}>
-            <IconMdiLoading class='animate-spin' />
-          </Show>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent class='min-w-52 rounded-lg'>
-          <Show
-            when={hasChecked()}
-            fallback={
-              <div class='p-2'>
-                <Button
-                  variant='default'
-                  size='sm'
-                  class='w-full'
-                  onClick={handleCheckUpdates}
-                  disabled={checkUpdates.isPending}
-                  loading={checkUpdates.isPending}
-                >
-                  {t('plugins.checkUpdates')}
-                </Button>
-              </div>
-            }
+      <Show when={hasChecked() || checkUpdates.isPending}>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            as={Button<'button'>}
+            variant='destructive'
+            size='sm'
+            class='p-0 text-base aspect-square rounded-none border-0'
+            aria-label={t('plugins.switchVersion')}
+            disabled={isDisabled()}
           >
-            <Show when={(updates()?.allReleases.length ?? 0) > 0}>
-              <CombinedTextField
-                class='p-1'
-                value={searchQuery()}
-                onChange={setSearchQuery}
-                inputProps={{
-                  placeholder: t('plugins.searchVersion'),
-                }}
-              />
-              <DropdownMenuSeparator />
-              <div class='max-h-60 overflow-y-auto'>
-                <For each={filteredVersions()}>
-                  {(release) => (
-                    <DropdownMenuItem
-                      as={Button}
-                      variant='ghost'
-                      class='w-full justify-start'
-                      onSelect={() => handleSwitchVersion(release.tagName)}
-                      disabled={
-                        isDisabled() ||
-                        release.tagName === updates()?.currentTag
-                      }
-                    >
-                      <span>{release.tagName}</span>
-                      <Show when={release.tagName === updates()?.currentTag}>
-                        <span class='text-xs text-muted-foreground ml-auto'>
-                          {t('common.current')}
-                        </span>
-                      </Show>
-                    </DropdownMenuItem>
-                  )}
-                </For>
-                <Show when={filteredVersions().length === 0}>
-                  <div
-                    class='
+            <Show when={isUpdating()} fallback={<IconMdiChevronDown />}>
+              <IconMdiLoading class='animate-spin' />
+            </Show>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent class='min-w-52 rounded-lg'>
+            <Show
+              when={hasChecked()}
+              fallback={
+                <div class='p-2'>
+                  <Button
+                    variant='default'
+                    size='sm'
+                    class='w-full'
+                    onClick={handleCheckUpdates}
+                    disabled={checkUpdates.isPending}
+                    loading={checkUpdates.isPending}
+                  >
+                    {t('plugins.checkUpdates')}
+                  </Button>
+                </div>
+              }
+            >
+              <Show when={(updates()?.allReleases.length ?? 0) > 0}>
+                <CombinedTextField
+                  class='p-1'
+                  value={searchQuery()}
+                  onChange={setSearchQuery}
+                  inputProps={{
+                    placeholder: t('plugins.searchVersion'),
+                  }}
+                />
+                <DropdownMenuSeparator />
+                <div class='max-h-60 overflow-y-auto'>
+                  <For each={filteredVersions()}>
+                    {(release) => (
+                      <DropdownMenuItem
+                        as={Button}
+                        variant='ghost'
+                        class='w-full justify-start'
+                        onSelect={() => handleSwitchVersion(release.tagName)}
+                        disabled={
+                          isDisabled() ||
+                          release.tagName === updates()?.currentTag
+                        }
+                      >
+                        <span>{release.tagName}</span>
+                        <Show when={release.tagName === updates()?.currentTag}>
+                          <span class='text-xs text-muted-foreground ml-auto'>
+                            {t('common.current')}
+                          </span>
+                        </Show>
+                      </DropdownMenuItem>
+                    )}
+                  </For>
+                  <Show when={filteredVersions().length === 0}>
+                    <div
+                      class='
                     px-2 py-3 text-sm text-muted-foreground text-center
                   '
-                  >
-                    {t('plugins.noVersionsFound')}
-                  </div>
-                </Show>
-              </div>
+                    >
+                      {t('plugins.noVersionsFound')}
+                    </div>
+                  </Show>
+                </div>
+              </Show>
             </Show>
-          </Show>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </Show>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </Show>
+    </>
   );
 };

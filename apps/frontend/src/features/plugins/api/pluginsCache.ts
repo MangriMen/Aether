@@ -224,6 +224,14 @@ export const pluginsCache = {
   },
   refresh: {
     /**
+     * Drops what the last check found, which was about the version before, and checks again
+     * without being waited for. A check that fails leaves the plugin as not checked.
+     */
+    updates: async (queryClient: QueryClient, id: PluginId) => {
+      await queryClient.resetQueries({ queryKey: pluginKeys.updates(id) });
+      void queryClient.prefetchQuery(pluginsQueries.updates(id));
+    },
+    /**
      * Asks for the plugin again and hands the answer to the list too. A plugin that cannot be
      * read any more (removed meanwhile) is for the list to settle.
      */

@@ -9,6 +9,7 @@ import type { Plugin } from '../model/plugin';
 
 import {
   useCheckPluginUpdates,
+  useIsRecheckingUpdates,
   useIsUpdatingPlugin,
   useUpdatesData,
 } from '../api/pluginQueries';
@@ -33,6 +34,8 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
   const updates = useUpdatesData(pluginId);
   const checkUpdates = useCheckPluginUpdates();
   const isUpdating = useIsUpdatingPlugin(pluginId);
+  const isRechecking = useIsRecheckingUpdates(pluginId);
+  const isChecking = () => checkUpdates.isPending || isRechecking();
 
   // The release the dialog shows; null while it is closed.
   const [updateTag, setUpdateTag] = createSignal<string | null>(null);
@@ -58,8 +61,8 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
         <Button
           size='sm'
           onClick={handleCheckUpdates}
-          disabled={checkUpdates.isPending}
-          loading={checkUpdates.isPending}
+          disabled={isChecking()}
+          loading={isChecking()}
         >
           {t('plugins.checkUpdates')}
         </Button>
