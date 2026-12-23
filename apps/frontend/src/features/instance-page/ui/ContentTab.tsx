@@ -15,7 +15,7 @@ import {
   useInstanceContents,
   CONTENT_ROUTES,
 } from '@/features/content';
-import { type Instance } from '@/features/instance';
+import { isInstalled, type Instance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { LoadError, SkeletonList } from '@/shared/ui-kit';
 import { cn, createDelayedFlag } from '@/shared/utils';
@@ -37,7 +37,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const isInstalling = createMemo(
-    () => props.instance.installStage !== 'installed',
+    () => !isInstalled(props.instance.installStage),
   );
 
   const instanceContent = useInstanceContents(() => props.instance.id);

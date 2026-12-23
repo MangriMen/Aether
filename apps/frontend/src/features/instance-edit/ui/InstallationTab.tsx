@@ -1,35 +1,15 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import IconMdiHammer from '~icons/mdi/hammer';
-import {
-  createMemo,
-  createSignal,
-  onFlush,
-  Show,
-  type Component,
-  omit,
-} from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
-import {
-  instanceToContentGetParams,
-  useContent,
-  useContentVersions,
-} from '@/features/content';
-import { useInstallInstance, useUpdateInstance } from '@/features/instance';
-import { useTranslation } from '@/shared/i18n';
-import {
-  Button,
-  CombinedDialog,
-  Image,
-  LabeledField,
-  Skeleton,
-} from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import {
   INSTANCE_SETTINGS_TAB_PROP_KEYS,
   type InstanceSettingsTabProps,
 } from '../model/instanceSettingsTabProps';
+import { ModpackCard } from './ModpackCard';
+import { RepairCard } from './RepairCard';
 
 export type InstallationTabProps = ComponentProps<'div'> &
   InstanceSettingsTabProps;
@@ -37,148 +17,13 @@ export type InstallationTabProps = ComponentProps<'div'> &
 export const InstallationTab: Component<InstallationTabProps> = (props) => {
   const others = omit(props, ...INSTANCE_SETTINGS_TAB_PROP_KEYS, 'class');
 
-  const [{ t }] = useTranslation();
-
-  const { mutate: installInstance } = useInstallInstance();
-  const { mutate: updateInstance } = useUpdateInstance();
-
-  const handleUpdate = () => {
-    void updateInstance(props.instance.id);
-  };
-
-  const [showRepairDialog, setShowRepairDialog] = createSignal(false);
-
-  const handleRepair = () => {
-    // `mutate` holds writes queued before it: without onFlush the dialog stays until the install ends.
-    onFlush(() => setShowRepairDialog(false));
-
-    // The dialog stays mounted while it closes: a second click must not start another install.
-    if (isRepairBlocked()) {
-      return;
-    }
-
-    void installInstance({ id: props.instance.id, force: true });
-  };
-
-  const isInstalling = createMemo(
-    () => props.instance.installStage !== 'installed',
-  );
-
-  // A not installed instance is what repair is for; only a running install blocks it.
-  const isRepairBlocked = createMemo(
-    () =>
-      props.instance.installStage === 'installing' ||
-      props.instance.installStage === 'pack_installing',
-  );
-
-  const content = useContent(() => instanceToContentGetParams(props.instance));
-
-  const versions = useContentVersions(() =>
-    instanceToContentGetParams(props.instance),
-  );
-
-  const currentVersion = createMemo(() =>
-    versions.data()?.find((v) => props.instance.packInfo?.version === v.id),
-  );
-
   return (
     <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
-      <LabeledField
-        label={
-          <span class='text-lg font-medium'>
-            {t('instance.instanceSettings.currentlyInstalled')}
-          </span>
-        }
-      >
-        <div
-          class='
-            gap-3 rounded-md bg-card/card p-3 text-muted-foreground flex
-            items-center
-          '
-        >
-          <Image class='size-12 p-1' />
-          <div class='flex flex-col'>
-            <div class='text-base font-medium'>
-              Minecraft {props.instance.gameVersion}
-            </div>
-            <div class='capitalize'>
-              {props.instance.loader}&nbsp;{props.instance.loaderVersion}
-            </div>
-          </div>
-          <div class='gap-1 ml-auto flex items-center'>
-            <Button
-              size='sm'
-              variant='ghostWarning'
-              leadingIcon={IconMdiHammer}
-              onClick={() => setShowRepairDialog(true)}
-              disabled={isRepairBlocked()}
-            >
-              {t('common.repair')}
-            </Button>
-          </div>
-        </div>
-      </LabeledField>
-
-      <CombinedDialog
-        variant='destructive'
-        open={showRepairDialog()}
-        onOpenChange={setShowRepairDialog}
-        header={t('instance.instanceSettings.repairTitle')}
-        description={t('instance.instanceSettings.repairDescription')}
-        buttonOkVariant='destructive'
-        buttonOkText={t('common.repair')}
-        onOk={handleRepair}
-        onCancel={() => setShowRepairDialog(false)}
-      />
+      <RepairCard instance={props.instance} />
 
       <Show when={props.instance.packInfo}>
         {(packInfo) => (
-          <LabeledField
-            label={
-              <span class='text-lg font-medium'>
-                {t('instance.instanceSettings.modpack')}
-              </span>
-            }
-          >
-            <div
-              class='
-                gap-3 rounded-md bg-card/card p-3 text-muted-foreground flex
-                items-center
-              '
-            >
-              <Image class='size-12 p-1' src={content.data()?.iconUrl} />
-
-              <div class='flex flex-col'>
-                <span class='text-base font-medium capitalize'>
-                  <Show
-                    when={!content.isLoading()}
-                    fallback={
-                      <Skeleton
-                        class='rounded-sm w-full'
-                        height={18}
-                        width={128}
-                      />
-                    }
-                  >
-                    {content.data()?.name ?? packInfo().modpackId}
-                  </Show>
-                </span>
-                <span>
-                  {currentVersion()?.versionNumber ?? packInfo().version}
-                </span>
-              </div>
-              <div class='gap-1 ml-auto flex items-center'>
-                <Button
-                  size='sm'
-                  variant='ghost'
-                  onClick={handleUpdate}
-                  disabled={isInstalling()}
-                >
-                  {t('common.update')}
-                </Button>
-              </div>
-            </div>
-          </LabeledField>
+          <ModpackCard instance={props.instance} packInfo={packInfo()} />
         )}
       </Show>
     </div>

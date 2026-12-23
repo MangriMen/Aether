@@ -8,6 +8,7 @@ export * from './lib/useInstanceActions';
 export * from './model/brokenInstance';
 export * from './model/capabilities';
 export * from './model/dto';
+export * from './model/installStage';
 export * from './model/instance';
 export * from './model/instanceRoutes';
 export * from './model/runningInstancesContext';

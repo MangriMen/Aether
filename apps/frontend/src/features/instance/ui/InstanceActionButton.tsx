@@ -7,6 +7,7 @@ import type { IconButtonProps } from '@/shared/ui-kit';
 import type { Instance } from '../model/instance';
 
 import { useInstanceActions } from '../lib/useInstanceActions';
+import { isInstalled } from '../model/installStage';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 import { InstancePlayButton } from './InstancePlayButton';
 import { InstanceStopButton } from './InstanceStopButton';
@@ -20,13 +21,15 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
 ) => {
   const others = omit(props, 'instance');
 
-  const [context, { get }] = useRunningInstancesContext();
-  const runningInstance = createMemo(() => get(context, props.instance.id));
+  const [context] = useRunningInstancesContext();
+  const runningInstance = createMemo(
+    () => context.instances[props.instance.id],
+  );
 
   const { launch: launchInstance, stop: stopInstance } = useInstanceActions();
 
-  const isInstanceInstalled = createMemo(
-    () => props.instance.installStage === 'installed',
+  const isInstanceInstalled = createMemo(() =>
+    isInstalled(props.instance.installStage),
   );
 
   const isInstanceInstalling = createMemo(

@@ -1,11 +1,12 @@
 import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { useRunningProcessesListener } from '@/features/process';
-import { processCommands } from '@/platform/ipc';
+import {
+  listRunningProcesses,
+  useRunningProcessesListener,
+} from '@/features/process';
 import { logError } from '@/shared/log';
 
-import type { Instance } from '../model/instance';
 import type { RunningInstancesContextValue } from '../model/runningInstancesContext';
 
 import { useLaunchStateListener } from '../api/useLaunchStateListener';
@@ -22,21 +23,10 @@ export const RunningInstancesProvider: Component<
   const context: RunningInstancesContextValue = [
     store.state,
     {
-      get: (context: RunningInstancesContextValue[0], id: Instance['id']) => {
-        return context.instances[id];
-      },
       setIsLoading: store.applyLoadingChange,
       refresh: async () => {
         try {
-          const processes = await processCommands.list();
-
-          store.applyProcessSnapshot(
-            processes.map((p) => ({
-              instanceId: p.instanceId,
-              processId: p.uuid,
-              adopted: p.adopted,
-            })),
-          );
+          store.applyProcessSnapshot(await listRunningProcesses());
         } catch (error) {
           logError('Failed to list running processes:', error);
         }

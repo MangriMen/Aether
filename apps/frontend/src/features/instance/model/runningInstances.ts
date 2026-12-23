@@ -4,6 +4,8 @@ import type { RunningProcessUpdate } from '@/features/process';
 
 import type { RunningInstancesContextValue } from './runningInstancesContext';
 
+import { isInstalled, type InstanceInstallStage } from './installStage';
+
 export type RunningInstancesState =
   RunningInstancesContextValue[0]['instances'];
 
@@ -85,7 +87,7 @@ export type RemovalBlock = 'running' | 'launching' | 'notInstalled';
  * by force; removing a game that runs or launches would pull its files from under it.
  */
 export const getRemovalBlock = (
-  installStage: string,
+  installStage: InstanceInstallStage,
   running: { isLoading: boolean; isRunning: boolean } | undefined,
 ): RemovalBlock | undefined => {
   if (running?.isRunning) {
@@ -96,7 +98,7 @@ export const getRemovalBlock = (
     return 'launching';
   }
 
-  return installStage === 'installed' ? undefined : 'notInstalled';
+  return isInstalled(installStage) ? undefined : 'notInstalled';
 };
 
 /**
