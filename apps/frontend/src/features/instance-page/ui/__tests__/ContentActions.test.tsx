@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentFile } from '@/features/content';
 
+import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
 const mocks = vi.hoisted(() => ({
@@ -64,6 +65,7 @@ beforeEach(() => {
       <QueryClientProvider client={new QueryClient()}>
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
           <ContentActions instanceId='inst' content={content} />
+          <GlobalDialogRenderer />
         </I18nProvider>
       </QueryClientProvider>
     ),
@@ -76,6 +78,12 @@ afterEach(() => {
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';
+
+  const [, setStore] = useGlobalDialog();
+  setStore((store) => {
+    store.dialogs = {};
+  });
+  flush();
 });
 
 const clickRemoveIcon = () => {

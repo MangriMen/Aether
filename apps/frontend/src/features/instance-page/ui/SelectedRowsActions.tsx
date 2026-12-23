@@ -4,14 +4,7 @@ import type { RowModel } from '@tanstack/table-core';
 import IconMdiCancel from '~icons/mdi/cancel';
 import IconMdiCheck from '~icons/mdi/check';
 import IconMdiDelete from '~icons/mdi/delete';
-import {
-  createMemo,
-  createSignal,
-  onFlush,
-  Show,
-  type Component,
-  omit,
-} from 'solid-js';
+import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import type { AppTableFeatures } from '@/shared/ui-kit';
 
@@ -26,7 +19,7 @@ import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { RemoveContentsDialog } from './RemoveContentsDialog';
+import { useConfirmRemoveContents } from '../lib/useConfirmRemoveContents';
 
 export type SelectedRowsActionsProps = ComponentProps<'div'> & {
   instanceId: Instance['id'];
@@ -83,15 +76,18 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
     });
   };
 
-  const [confirmingRemove, setConfirmingRemove] = createSignal(false);
+  const confirmRemove = useConfirmRemoveContents();
 
-  const handleDeleteContents = () => {
-    // `mutate` holds writes queued before it: without onFlush the dialog stays until the removal ends.
-    onFlush(() => setConfirmingRemove(false));
-    removeInstanceContents({
-      id: props.instanceId,
-      paths: getContentIds(),
-    })
+  const handleDeleteContents = async () => {
+    // As asked about: the selection may change while the question is open.
+    const id = props.instanceId;
+    const paths = getContentIds();
+
+    if (!(await confirmRemove(selectedContents()))) {
+      return;
+    }
+
+    removeInstanceContents({ id, paths })
       // The selection stays after a failed removal; the mutation shows the error.
       .then(
         () => props.onRemoved?.(),
@@ -133,13 +129,7 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
         variant='destructive'
         size='sm'
         icon={IconMdiDelete}
-        onClick={() => setConfirmingRemove(true)}
-      />
-      <RemoveContentsDialog
-        open={confirmingRemove()}
-        onOpenChange={setConfirmingRemove}
-        files={selectedContents()}
-        onConfirm={handleDeleteContents}
+        onClick={() => void handleDeleteContents()}
       />
     </div>
   );

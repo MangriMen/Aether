@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentFile } from '@/features/content';
 import type { AppTableFeatures } from '@/shared/ui-kit';
 
+import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
 const mocks = vi.hoisted(() => ({ remove: vi.fn() }));
@@ -49,6 +50,7 @@ const mount = (paths: string[], total: number) => {
           onSelectAll={onSelectAll}
           onClear={onClear}
         />
+        <GlobalDialogRenderer />
       </I18nProvider>
     ),
     document.body,
@@ -69,6 +71,12 @@ afterEach(() => {
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';
+
+  const [, setStore] = useGlobalDialog();
+  setStore((store) => {
+    store.dialogs = {};
+  });
+  flush();
 });
 
 describe('SelectionToolbar', () => {

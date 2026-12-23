@@ -5,6 +5,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Instance, InstanceInstallStage } from '@/features/instance';
 import type * as InstanceFeature from '@/features/instance';
 
+import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
+import { waitUntil } from '@/test/waitUntil';
+
 import { InstallationTab } from '../InstallationTab';
 
 const mutations = vi.hoisted(() => ({
@@ -59,10 +62,13 @@ const mount = (
 
   dispose = render(
     () => (
-      <InstallationTab
-        instance={instance}
-        editInstance={() => Promise.resolve()}
-      />
+      <>
+        <InstallationTab
+          instance={instance}
+          editInstance={() => Promise.resolve()}
+        />
+        <GlobalDialogRenderer />
+      </>
     ),
     container,
   );
@@ -91,6 +97,12 @@ afterEach(() => {
   mutations.install.mockReset();
   mutations.update.mockReset();
   document.body.innerHTML = '';
+
+  const [, setStore] = useGlobalDialog();
+  setStore((store) => {
+    store.dialogs = {};
+  });
+  flush();
 });
 
 describe('InstallationTab', () => {
@@ -103,7 +115,7 @@ describe('InstallationTab', () => {
     },
   );
 
-  it('should_repair_a_not_installed_instance_when_confirmed', () => {
+  it('should_repair_a_not_installed_instance_when_confirmed', async () => {
     const container = mount('not_installed');
 
     button(container, 'common.repair')?.click();
@@ -112,12 +124,12 @@ describe('InstallationTab', () => {
       '[role="dialog"], [role="alertdialog"]',
     );
     button(dialog!, 'common.repair')?.click();
-    flush();
-
-    expect(mutations.install).toHaveBeenCalledExactlyOnceWith({
-      id: 'instance-1',
-      force: true,
-    });
+    await waitUntil(() =>
+      expect(mutations.install).toHaveBeenCalledExactlyOnceWith({
+        id: 'instance-1',
+        force: true,
+      }),
+    );
   });
 
   it('should_show_no_modpack_card_when_the_instance_has_no_pack', () => {

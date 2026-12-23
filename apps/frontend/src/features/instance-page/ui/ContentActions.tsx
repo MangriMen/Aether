@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 
 import IconMdiDelete from '~icons/mdi/delete';
 import IconMdiMore from '~icons/mdi/dots-vertical';
-import { createSignal, omit, onFlush } from 'solid-js';
+import { omit } from 'solid-js';
 
 import {
   getContentFileTitle,
@@ -27,7 +27,7 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { RemoveContentsDialog } from './RemoveContentsDialog';
+import { useConfirmRemoveContents } from '../lib/useConfirmRemoveContents';
 
 export type ContentActionsProps = ComponentProps<'div'> & {
   instanceId: string;
@@ -60,15 +60,16 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
     }
   };
 
-  const [confirmingRemove, setConfirmingRemove] = createSignal(false);
+  const confirmRemove = useConfirmRemoveContents();
 
-  const handleRemove = () => {
-    // `mutate` holds writes queued before it: without onFlush the dialog stays until the removal ends.
-    onFlush(() => setConfirmingRemove(false));
-    void removeInstanceContents({
-      id: props.instanceId,
-      paths: [props.content.contentPath],
-    });
+  const handleRemove = async () => {
+    // As asked about: the row may show another file by the time of the answer.
+    const id = props.instanceId;
+    const paths = [props.content.contentPath];
+
+    if (await confirmRemove([props.content])) {
+      void removeInstanceContents({ id, paths });
+    }
   };
 
   const handleShowFile = () => {
@@ -101,13 +102,7 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
           enabled:active:bg-destructive/solid-active
         '
         icon={IconMdiDelete}
-        onClick={() => setConfirmingRemove(true)}
-      />
-      <RemoveContentsDialog
-        open={confirmingRemove()}
-        onOpenChange={setConfirmingRemove}
-        files={[props.content]}
-        onConfirm={handleRemove}
+        onClick={() => void handleRemove()}
       />
       <DropdownMenu>
         <DropdownMenuTrigger
