@@ -5,6 +5,7 @@ import type * as Errors from '@/features/errors';
 import type * as Dialogs from '@/shared/dialogs';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({ enable: vi.fn() }));
@@ -62,7 +63,10 @@ const mountToggle = () => {
 
   return {
     enable: () => tryEnable(plugin),
-    leave: () => setIsShown(false),
+    leave: () => {
+      setIsShown(false);
+      settle();
+    },
   };
 };
 
@@ -87,6 +91,8 @@ describe('useForceEnablePluginWithDialog', () => {
     const toggle = mountToggle();
 
     const enabled = toggle.enable();
+    // The user leaves in a later tick: a write made in the same one waits for the mutation.
+    settle();
     toggle.leave();
     await enabling.fail(0, INCOMPATIBLE);
     await enabled;
