@@ -139,13 +139,18 @@ describe('ContentBrowser', () => {
     queryTest.expectNothingLeaked();
   });
 
-  it('should_keep_the_items_when_a_refetch_fails', async () => {
+  it('should_keep_the_items_while_a_refetch_runs_and_when_it_fails', async () => {
     const { container, client } = mount({ providers: PROVIDERS });
 
     await searches.answer(0, page('First'));
     await waitForText(container, 'First');
 
     const refetch = client.refetchQueries();
+    await vi.waitFor(() => expect(searches.count).toBe(2));
+    flush();
+
+    expect(hasSkeleton(container)).toBe(false);
+    expect(container.textContent).toContain('First');
 
     await searches.fail(1);
     await refetch;
