@@ -79,7 +79,6 @@ const mount = async (instanceId?: string) => {
       instanceId={instanceId}
       providerId={{ pluginId: 'plugin', capabilityId: 'provider' }}
       filters={undefined}
-      filtersLock={undefined}
     >
       <Probe />
     </ContentContextProvider>

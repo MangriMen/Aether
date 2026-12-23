@@ -9,9 +9,7 @@ import { useInstance } from '@/features/instance';
 import { Separator } from '@/shared/ui-kit';
 
 import { useContentPageSearchParams } from '../lib/useContentPageSearchParams';
-import { getFiltersFromInstance } from '../model/getFiltersFromInstance';
-import { getFiltersFromSearchParams } from '../model/getFiltersFromSearchParams';
-import { mergeContentFilters } from '../model/mergeContentFilters';
+import { resolveFilters } from '../model/resolveFilters';
 import { ContentContextProvider } from './ContentContextProvider';
 import { ContentPageInstanceInfo } from './ContentPageInstanceInfo';
 
@@ -26,20 +24,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
 
   const isInstancePage = createMemo(() => Boolean(params().instanceId));
 
-  const contentPageState = createMemo(() => {
-    const instanceData = instance.data();
-    const paramsData = params();
-
-    const { filters, filtersLock } = mergeContentFilters(
-      getFiltersFromInstance(instanceData),
-      getFiltersFromSearchParams(paramsData),
-    );
-
-    return {
-      filters,
-      filtersLock,
-    };
-  });
+  const filters = createMemo(() => resolveFilters(instance.data(), params()));
 
   const handleFiltersChange = (filters: ContentFilters) => {
     const instanceId = params().instanceId;
@@ -56,8 +41,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
     <ContentContextProvider
       instanceId={params().instanceId}
       providerId={params().providerId}
-      filters={contentPageState().filters}
-      filtersLock={contentPageState().filtersLock}
+      filters={filters()}
       onFiltersChange={handleFiltersChange}
     >
       <div

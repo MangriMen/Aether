@@ -5,7 +5,6 @@ export * from './createRootUnder';
 export * from './debounce';
 export * from './isNil';
 export * from './jsonify';
-export * from './mergeDefined';
 export * from './noop';
 export * from './pick';
 export * from './stopPropagation';

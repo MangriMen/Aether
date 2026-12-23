@@ -7,7 +7,6 @@ import type {
   ContentContextType,
   ContentContextValue,
   ContentFilters,
-  ContentFiltersLock,
   ContentItem,
   InstalledContentIndexStore,
   InstallContentParams,
@@ -32,7 +31,6 @@ export type ContentContextProviderProps = {
   instanceId: string | undefined;
   providerId: ProviderId | undefined;
   filters: ContentFilters | undefined;
-  filtersLock: ContentFiltersLock | undefined;
   onFiltersChange?: (filters: ContentFilters) => void;
 };
 
@@ -44,7 +42,6 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     'instanceId',
     'providerId',
     'filters',
-    'filtersLock',
     'onFiltersChange',
   );
 
@@ -84,9 +81,6 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
     },
     get filters() {
       return props.filters;
-    },
-    get filtersLock() {
-      return props.filtersLock;
     },
   };
 

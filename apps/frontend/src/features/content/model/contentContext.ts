@@ -4,7 +4,6 @@ import type { Instance } from '@/features/instance';
 
 import { createRequiredContext } from '@/shared/utils';
 
-import type { ContentFiltersLock } from './contentFiltersLock';
 import type { ContentFilters, ContentItem, ProviderId } from './contentItem';
 import type { InstalledContentIndexStore } from './installedContentIndexStore';
 
@@ -15,7 +14,6 @@ export type ContentContextValue<
   providerId?: ProviderId;
   instanceId?: string;
   filters?: ContentFilters;
-  filtersLock?: ContentFiltersLock;
 };
 
 export type ContentContextActions = {

@@ -4,7 +4,6 @@ export * from './lib/useContentItemActions';
 export * from './lib/useInstallContentDialog';
 export * from './model/contentContext';
 export * from './model/contentFile';
-export * from './model/contentFiltersLock';
 export * from './model/contentItem';
 export * from './model/contentItemMappers';
 export * from './model/contentPageSearchParams';
