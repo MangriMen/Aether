@@ -43,25 +43,23 @@ export const useProgressEventsListener = () => {
       return;
     }
 
-    // A bar that goes on running keeps its status and event objects, so what reads the status of
-    // the bars (the failure of a subtree, say) is not woken by every step of every download, and
-    // only the changed fields of the event (the phase of an update) are written.
+    // A known bar is written into, never replaced. It keeps its status and event objects, so what
+    // reads the status of the bars (the failure of a subtree, say) is not woken by every step of
+    // every download, and only the changed fields of them are written.
     // Decided on the draft: a burst applies several events of one bar in the same tick, and
     // the store reads as it was before all of them.
     setProgressStore((store) => {
       const current = store.payloads[id];
 
-      if (
-        payload.status.type === 'running' &&
-        current?.status.type === 'running'
-      ) {
-        const { status: _, event, ...step } = payload;
-        Object.assign(current, step);
-        reconcile(event)(current.event);
+      if (!current) {
+        store.payloads[id] = payload;
         return;
       }
 
-      store.payloads[id] = payload;
+      const { status, event, ...step } = payload;
+      Object.assign(current, step);
+      reconcile(event)(current.event);
+      reconcile(status)(current.status);
     });
   };
 

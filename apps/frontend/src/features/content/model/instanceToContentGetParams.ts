@@ -13,6 +13,8 @@ export const instanceToContentGetParams = (
 
   return {
     contentId: packInfo.modpackId,
-    providerId: packInfo.providerId,
+    // A copy: the params go into a command, and serializing a store proxy there is an
+    // untracked read.
+    providerId: { ...packInfo.providerId },
   };
 };

@@ -11,7 +11,7 @@ export const GlobalDialogRenderer = () => {
   return (
     <For each={dialogIds()}>
       {(id) => {
-        // Read on each use: showing a dialog again under the same id puts a new entry in place.
+        // Read on each use: showing a dialog again under the same id changes its entry.
         const item = () => store.dialogs[id];
 
         const finalProps = merge(() => item()?.props || {}, {

@@ -10,6 +10,7 @@ import {
   Switch,
   type Component,
   omit,
+  snapshot,
 } from 'solid-js';
 
 import type { PartialBy } from '@/shared/utils';
@@ -58,8 +59,9 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
     ContentCompatibilityCheckParams,
     'providerId'
   > => ({
-    providerId: props.manager.providerId(),
-    contentItem: props.item,
+    // Copies: both go into a command, and serializing a store proxy there is an untracked read.
+    providerId: snapshot(props.manager.providerId()),
+    contentItem: snapshot(props.item),
     versionId: props.versionId ?? null,
   });
 
