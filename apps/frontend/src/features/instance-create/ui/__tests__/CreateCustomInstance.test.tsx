@@ -195,12 +195,15 @@ describe('CreateCustomInstance submit', () => {
 
     expect(container.textContent).not.toContain(hint);
     expect(select(container, 'Select loader version')).toBeDefined();
+    queryTest.expectNothingLeaked();
   });
 
-  it('should_send_no_loader_version_for_vanilla', async () => {
+  it('should_send_vanilla_although_the_hidden_section_still_asks_for_a_version', async () => {
     const container = await mountLoaded();
 
-    await chooseGameVersion(container);
+    await chooseForgeOther(container);
+    button(container, 'Vanilla').click();
+    flush();
 
     expect(await submitted(container)).toEqual({
       name: 'My instance',
@@ -222,6 +225,7 @@ describe('CreateCustomInstance submit', () => {
       modLoader: 'forge',
       loaderVersion: '51.0.1',
     });
+    queryTest.expectNothingLeaked();
   });
 
   it('should_drop_the_picked_loader_version_when_advanced_is_hidden', async () => {
