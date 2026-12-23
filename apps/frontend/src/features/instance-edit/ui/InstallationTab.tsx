@@ -73,18 +73,9 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
 
   const content = useContent(() => instanceToContentGetParams(props.instance));
 
-  const versions = useContentVersions(() => {
-    const packInfo = props.instance.packInfo;
-
-    if (!packInfo) {
-      return;
-    }
-
-    return {
-      contentId: packInfo.modpackId,
-      providerId: packInfo.providerId,
-    };
-  });
+  const versions = useContentVersions(() =>
+    instanceToContentGetParams(props.instance),
+  );
 
   const currentVersion = createMemo(() =>
     versions.data()?.find((v) => props.instance.packInfo?.version === v.id),
