@@ -134,6 +134,44 @@ describe('useProgressEventsListener', () => {
     expect(store.payloads['u']!.fraction).toBeCloseTo(0.9);
   });
 
+  it.each([
+    { type: 'done' },
+    { type: 'failed', error: 'boom' },
+  ] as unknown as ProgressEvent['status'][])(
+    'should_write_the_end_$type_into_the_status_of_a_running_bar',
+    async (end) => {
+      const [store] = useProgressStore();
+      mount();
+
+      ipc.events.send(event('r', { type: 'running' }, null));
+      await vi.waitFor(() => expect(store.payloads['r']).toBeDefined());
+      const status = store.payloads['r']!.status;
+
+      ipc.events.send({ ...event('r', end, null), fraction: 1 });
+      await vi.waitFor(() => expect(store.payloads['r']!.status).toEqual(end));
+
+      expect(store.payloads['r']!.status).toBe(status);
+      expect(store.payloads['r']!.fraction).toBe(1);
+    },
+  );
+
+  it('should_apply_a_burst_of_one_bar_in_order', async () => {
+    const [store] = useProgressStore();
+    mount();
+
+    ipc.events.send(event('q', { type: 'running' }, null));
+    ipc.events.send({
+      ...event('q', { type: 'running' }, null),
+      fraction: 0.5,
+    });
+    ipc.events.send({ ...event('q', { type: 'done' }, null), fraction: 1 });
+
+    await vi.waitFor(() =>
+      expect(store.payloads['q']?.status.type).toBe('done'),
+    );
+    expect(store.payloads['q']!.fraction).toBe(1);
+  });
+
   it('should_list_the_bars_only_once_the_listener_is_registered', async () => {
     const [store] = useProgressStore();
     ipc.list.mockResolvedValue([bar('s')]);
