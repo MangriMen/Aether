@@ -85,6 +85,18 @@ describe('GlobalDialogRenderer', () => {
     expect(state()).toBe('open');
   });
 
+  it('should_take_the_new_props_alone_when_shown_again', () => {
+    const [store] = useGlobalDialog();
+    mount();
+
+    showDialog<DialogRootProps>(id, StubDialog, { modal: true }, true);
+    closeDialog(id, true);
+    showDialog<DialogRootProps>(id, StubDialog, { preventScroll: true }, true);
+    settle();
+
+    expect(store.dialogs[id]?.props).toEqual({ preventScroll: true });
+  });
+
   it('should_close_a_dialog_shown_in_the_same_tick', () => {
     vi.useFakeTimers();
     const state = mount();

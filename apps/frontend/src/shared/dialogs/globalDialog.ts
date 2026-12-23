@@ -53,12 +53,20 @@ export const showDialog = <T extends DialogComponentProps>(
   cancelRemoval(id);
 
   setStore((store) => {
-    store.dialogs[id] = {
+    const entry: NonNullableDialogItem = {
       dialog: dialog as Component<DialogComponentProps>,
       props,
       open: true,
       preventRemove,
     };
+    const current = store.dialogs[id];
+
+    // A kept entry is written into, never replaced; its props are not merged with the new ones.
+    if (current) {
+      Object.assign(current, entry);
+    } else {
+      store.dialogs[id] = entry;
+    }
   });
 };
 
