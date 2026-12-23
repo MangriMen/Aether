@@ -12,13 +12,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/features/instance', () => ({
   useRunningInstancesContext: () => [
-    {
-      instances: {
-        get a() {
-          return mocks.running!();
-        },
-      },
-    },
+    {},
+    { get: (id: string) => (id === 'a' ? mocks.running!() : undefined) },
   ],
 }));
 vi.mock('@/shared/i18n', () => ({

@@ -24,7 +24,10 @@ vi.mock('../../api/useLaunchStateListener', () => ({
   },
 }));
 
+const processes = vi.hoisted(() => ({ list: vi.fn() }));
+
 vi.mock('@/features/process', () => ({
+  listRunningProcesses: processes.list,
   useRunningProcessesListener: (
     callback: (update: RunningProcessUpdate) => void,
   ) => {
@@ -36,11 +39,12 @@ const INSTANCE_ID = 'instance-1';
 const PROCESS_ID = 'process-1';
 
 const Consumer = () => {
-  const [context, { get }] = useRunningInstancesContext();
-  const running = () => get(context, INSTANCE_ID);
+  const [, { get, refresh }] = useRunningInstancesContext();
+  const running = () => get(INSTANCE_ID);
 
   return (
     <div>
+      <button onClick={() => void refresh()} />
       <div data-testid='process-id'>{running()?.processId ?? 'none'}</div>
       <div data-testid='launching'>{String(running()?.isLaunching)}</div>
     </div>
@@ -84,6 +88,17 @@ describe('RunningInstancesProvider', () => {
       processId: PROCESS_ID,
       isRunning: true,
     });
+
+    await expect.poll(() => container.textContent).toContain(PROCESS_ID);
+  });
+
+  it('should_take_the_running_processes_on_refresh', async () => {
+    processes.list.mockResolvedValue([
+      { instanceId: INSTANCE_ID, processId: PROCESS_ID, adopted: false },
+    ]);
+    const container = mount();
+
+    container.querySelector('button')?.click();
 
     await expect.poll(() => container.textContent).toContain(PROCESS_ID);
   });

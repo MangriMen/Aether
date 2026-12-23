@@ -74,8 +74,8 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
     navigate(INSTANCE_ROUTES.INSTANCE(props.instance.id));
   };
 
-  const context = useRunningInstancesContext();
-  const runningInstanceData = createMemo(() => context[0].instances[id()]);
+  const [, { get }] = useRunningInstancesContext();
+  const runningInstanceData = createMemo(() => get(id()));
 
   return (
     <>

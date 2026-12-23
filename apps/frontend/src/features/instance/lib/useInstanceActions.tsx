@@ -7,6 +7,7 @@ import type { Instance } from '../model/instance';
 
 import { useLaunchInstance, useStopInstance } from '../api/instanceLaunch';
 import { useRemoveInstance } from '../api/instanceQueries';
+import { isInstalled } from '../model/installStage';
 import {
   getRemovalBlock,
   isStoppable,
@@ -15,7 +16,7 @@ import {
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 
 export const useInstanceActions = () => {
-  const [context, { get: getRunningInstance, setIsLoading, refresh }] =
+  const [, { get: getRunningInstance, setIsLoading, refresh }] =
     useRunningInstancesContext();
 
   const launchMutation = useLaunchInstance();
@@ -25,10 +26,10 @@ export const useInstanceActions = () => {
   const [{ t }] = useTranslation();
 
   const launch = (instance: Instance) => {
-    const runningInstance = getRunningInstance(context, instance.id);
+    const runningInstance = getRunningInstance(instance.id);
 
     if (
-      instance.installStage !== 'installed' ||
+      !isInstalled(instance.installStage) ||
       runningInstance?.isLoading ||
       runningInstance?.isRunning ||
       // The backend has not told yet that this launch began: a second click must not start one more.
@@ -43,7 +44,7 @@ export const useInstanceActions = () => {
 
   /** Stops the game of the instance, or calls its launch off while it has no game yet. */
   const stop = async (instance: Instance) => {
-    if (!isStoppable(getRunningInstance(context, instance.id))) {
+    if (!isStoppable(getRunningInstance(instance.id))) {
       return;
     }
 
@@ -118,10 +119,7 @@ export const useInstanceActions = () => {
   };
 
   const currentRemovalBlock = (instance: Instance) =>
-    getRemovalBlock(
-      instance.installStage,
-      getRunningInstance(context, instance.id),
-    );
+    getRemovalBlock(instance.installStage, getRunningInstance(instance.id));
 
   /** Tells why a removal that cannot go on is refused; false when it may be asked for. */
   const notifyRemovalBlocked = (instance: Instance): boolean => {
