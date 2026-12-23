@@ -180,7 +180,7 @@ impl ProgressService for NoProgress {
 
 /// The game running for the instance, none unless one is put in.
 #[derive(Default)]
-struct Games(Mutex<Option<Uuid>>);
+pub(super) struct Games(pub(super) Mutex<Option<Uuid>>);
 
 #[async_trait]
 impl RunningGameService for Games {
