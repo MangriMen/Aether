@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { createForm, reset, setErrors, Form, Field } from '@formisch/solid/v2';
-import { createEffect, omit } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { translateFormError, useTranslation } from '@/shared/i18n';
 import { Button, CombinedTextField, DialogFooter } from '@/shared/ui-kit';
@@ -12,46 +12,33 @@ import type { CreateOfflineAccountFormValues } from '../model/createOfflineAccou
 import { CreateOfflineAccountSchema } from '../model/createOfflineAccountSchema';
 
 export type CreateOfflineAccountFormProps = ComponentProps<'div'> & {
-  onCreate: (username: string) => void;
+  /** Resolves to why the name was refused, to show under the field. */
+  onCreate: (username: string) => Promise<string | undefined>;
   onCancel: () => void;
   isLoading?: boolean;
-  externalErrors?: Record<string, string>;
-  onClearErrors?: () => void;
 };
 
 export const CreateOfflineAccountForm: Component<
   CreateOfflineAccountFormProps
 > = (props) => {
-  const others = omit(
-    props,
-    'onCreate',
-    'onCancel',
-    'isLoading',
-    'externalErrors',
-    'onClearErrors',
-  );
+  const others = omit(props, 'onCreate', 'onCancel', 'isLoading');
 
   const [{ t }] = useTranslation();
 
   const form = createForm({ schema: CreateOfflineAccountSchema });
 
-  const handleSubmit = (values: CreateOfflineAccountFormValues) => {
-    props.onCreate(values.username);
+  const handleSubmit = async (values: CreateOfflineAccountFormValues) => {
+    const refusal = await props.onCreate(values.username);
+
+    if (refusal) {
+      setErrors(form, { path: ['username'], errors: [refusal] });
+    }
   };
 
   const handleCancel = () => {
     reset(form);
     props.onCancel();
   };
-
-  createEffect(
-    () => props.externalErrors,
-    (errors) => {
-      if (errors?.username) {
-        setErrors(form, { path: ['username'], errors: [errors.username] });
-      }
-    },
-  );
 
   return (
     <Form of={form} onSubmit={handleSubmit}>

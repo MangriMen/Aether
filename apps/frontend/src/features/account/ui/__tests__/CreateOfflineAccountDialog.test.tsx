@@ -9,7 +9,9 @@ vi.mock('../../api/accountQueries', () => ({
   useCreateOfflineAccount: () => ({ mutate, isPending: false }),
 }));
 vi.mock('../CreateOfflineAccountForm', () => ({
-  CreateOfflineAccountForm: (props: { onCreate: (name: string) => void }) => (
+  CreateOfflineAccountForm: (props: {
+    onCreate: (name: string) => Promise<string | undefined>;
+  }) => (
     <button data-testid='submit' onClick={() => props.onCreate('player')} />
   ),
 }));

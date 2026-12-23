@@ -1,4 +1,4 @@
-import { createSignal, onFlush, type Owner } from 'solid-js';
+import type { Owner } from 'solid-js';
 
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
@@ -7,8 +7,7 @@ import { createRootUnder } from '@/shared/utils';
 
 import type { UpdateStatus } from '../model/update';
 
-import { useRunningGames } from '../lib/useRunningGames';
-import { useUpdate } from '../lib/useUpdate';
+import { useUpdateConfirmation } from '../lib/useUpdateConfirmation';
 import { RunningGamesHint } from './RunningGamesHint';
 import { UpdateAndRestartWarningDialog } from './UpdateAndRestartWarningDialog';
 
@@ -46,30 +45,13 @@ export const showUpdateAvailable = (
 
     const [{ t }] = useTranslation();
 
-    const { isUpdating, updateAndRestart } = useUpdate();
-
-    const runningGames = useRunningGames();
-
-    const [isDialogOpen, setIsDialogOpen] = createSignal(false);
-
-    const handleOpenDialog = () => {
-      setIsDialogOpen(true);
-    };
-
-    // A failed install leaves the toast up, to try again from it; the error has been shown.
-    const handleInstallUpdate = async () => {
-      // `mutate` holds writes queued before it: without onFlush the dialog stays until the install ends.
-      onFlush(() => setIsDialogOpen(false));
-
-      if (await updateAndRestart(update, runningGames.keepsGames())) {
+    const confirmation = useUpdateConfirmation(
+      () => update,
+      () => {
         closeToast(number);
         cleanup();
-      }
-    };
-
-    const handleCancel = () => {
-      setIsDialogOpen(false);
-    };
+      },
+    );
 
     return {
       cleanup,
@@ -86,9 +68,9 @@ export const showUpdateAvailable = (
             <Button
               class='h-auto'
               size='sm'
-              loading={isUpdating()}
-              disabled={runningGames.isBlocked()}
-              onClick={handleOpenDialog}
+              loading={confirmation.isUpdating()}
+              disabled={confirmation.isBlocked()}
+              onClick={confirmation.ask}
             >
               {t('settings.update')}
             </Button>
@@ -101,16 +83,8 @@ export const showUpdateAvailable = (
               {t('settings.goToUpdatePage')}
             </Button>
           </div>
-          <RunningGamesHint
-            games={runningGames.isBlocked() ? runningGames.names() : []}
-          />
-          <UpdateAndRestartWarningDialog
-            open={isDialogOpen()}
-            keptGames={runningGames.keepsGames() ? runningGames.names() : []}
-            onOpenChange={setIsDialogOpen}
-            onOk={handleInstallUpdate}
-            onCancel={handleCancel}
-          />
+          <RunningGamesHint games={confirmation.blockingGames()} />
+          <UpdateAndRestartWarningDialog {...confirmation.dialogProps} />
         </div>
       ),
     };

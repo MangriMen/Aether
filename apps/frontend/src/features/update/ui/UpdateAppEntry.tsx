@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createSignal, onFlush, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
@@ -10,8 +10,7 @@ import { SettingsEntry } from '@/shared/settings-layout';
 import { Button } from '@/shared/ui-kit';
 
 import { useAvailableUpdate } from '../lib/useAvailableUpdate';
-import { useRunningGames } from '../lib/useRunningGames';
-import { useUpdate } from '../lib/useUpdate';
+import { useUpdateConfirmation } from '../lib/useUpdateConfirmation';
 import { RunningGamesHint } from './RunningGamesHint';
 import { UpdateAndRestartWarningDialog } from './UpdateAndRestartWarningDialog';
 import { UpdateDescription } from './UpdateDescription';
@@ -37,24 +36,7 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
     }
   };
 
-  const { isUpdating, updateAndRestart } = useUpdate();
-
-  const runningGames = useRunningGames();
-
-  const [isDialogOpen, setIsDialogOpen] = createSignal(false);
-
-  const handleInstallUpdate = async () => {
-    // `mutate` holds writes queued before it: without onFlush the dialog stays until the install ends.
-    onFlush(() => setIsDialogOpen(false));
-
-    const data = updateData();
-
-    if (!data) {
-      return;
-    }
-
-    await updateAndRestart(data, runningGames.keepsGames());
-  };
+  const confirmation = useUpdateConfirmation(updateData);
 
   return (
     <div>
@@ -73,24 +55,16 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
         <UpdateButton
           isUpdateAvailable={isUpdateAvailable()}
           isFetching={isFetching()}
-          isUpdating={isUpdating()}
-          isBlocked={runningGames.isBlocked()}
+          isUpdating={confirmation.isUpdating()}
+          isBlocked={confirmation.isBlocked()}
           onCheckUpdates={handleCheckUpdates}
-          onSubmitUpdate={() => setIsDialogOpen(true)}
+          onSubmitUpdate={confirmation.ask}
         />
       </SettingsEntry>
       <Show when={isUpdateAvailable()}>
-        <RunningGamesHint
-          games={runningGames.isBlocked() ? runningGames.names() : []}
-        />
+        <RunningGamesHint games={confirmation.blockingGames()} />
       </Show>
-      <UpdateAndRestartWarningDialog
-        open={isDialogOpen()}
-        keptGames={runningGames.keepsGames() ? runningGames.names() : []}
-        onOpenChange={setIsDialogOpen}
-        onOk={handleInstallUpdate}
-        onCancel={() => setIsDialogOpen(false)}
-      />
+      <UpdateAndRestartWarningDialog {...confirmation.dialogProps} />
       <Show when={updateData()?.body}>
         {(body) => <WhatsNew changelogBody={body()} />}
       </Show>
