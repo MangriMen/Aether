@@ -249,9 +249,10 @@ const CHECK_COMPATIBILITY_QUERY = (
   {
     providerId,
     contentItem,
+    versionId,
   }: PartialBy<ContentCompatibilityCheckParams, 'providerId'>,
 ) => {
-  const params_ = providerId && { providerId, contentItem };
+  const params_ = providerId && { providerId, contentItem, versionId };
 
   // `queryOptions` keeps `skipToken` from widening to `symbol`.
   return queryOptions({

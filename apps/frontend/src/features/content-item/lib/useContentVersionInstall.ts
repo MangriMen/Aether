@@ -3,34 +3,51 @@ import IconMdiDownload from '~icons/mdi/download';
 import IconMdiSwapVertical from '~icons/mdi/swap-vertical';
 import { createMemo, type Accessor } from 'solid-js';
 
-import type { ContentType, ContentVersion } from '@/features/content';
+import type { ContentItem, ContentVersion } from '@/features/content';
 
-import { useContentContext } from '@/features/content';
+import {
+  ContentType,
+  useContentContext,
+  useInstallContentDialog,
+} from '@/features/content';
 
 /**
  * Installing a version into the instance of the page, or swapping the
- * installed one for it. Shared by the rows of the versions table and the page
- * of a version, so they offer the same thing in the same state.
+ * installed one for it; without one, asking for the instance first. Shared by
+ * the rows of the versions table and the page of a version, so they offer the
+ * same thing in the same state.
  */
 export const useContentVersionInstall = (
   version: Accessor<Pick<ContentVersion, 'id' | 'contentId'> | undefined>,
-  contentType: Accessor<ContentType | undefined>,
+  item: Accessor<ContentItem | undefined>,
 ) => {
   const [
     context,
     { installContent, createInstalledVersion, createIsInstalling },
   ] = useContentContext();
 
+  const { open: openInstallDialog, isPrefetching } = useInstallContentDialog();
+
   const install = () => {
     const current = version();
-    const type = contentType();
+    const currentItem = item();
 
-    if (!current || !type) {
+    if (!current || !currentItem) {
+      return;
+    }
+
+    // A modpack makes its own instance.
+    if (
+      !context.instanceId &&
+      currentItem.contentType !== ContentType.Modpack
+    ) {
+      void openInstallDialog(currentItem, current.id);
+
       return;
     }
 
     void installContent(
-      { id: current.contentId, contentType: type },
+      { id: current.contentId, contentType: currentItem.contentType },
       undefined,
       current.id,
     );
@@ -72,6 +89,6 @@ export const useContentVersionInstall = (
     icon,
     isCurrentVersionInstalled,
     isSwap,
-    isInstalling: () => isInstallingMemo()(),
+    isInstalling: () => isPrefetching() || isInstallingMemo()(),
   };
 };

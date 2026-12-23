@@ -743,10 +743,12 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
             .map_err(api_failure)?;
 
         let mut compatibility_map = HashMap::new();
+        let asked = check_params.version_id.as_ref();
 
         for instance in instances {
             let is_compatible = project_versions
                 .iter()
+                .filter(|version| asked.is_none_or(|id| version.id == id.as_str()))
                 .any(|version| is_version_compatible(version, &project, instance));
 
             compatibility_map.insert(

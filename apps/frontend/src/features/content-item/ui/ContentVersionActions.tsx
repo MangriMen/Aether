@@ -3,7 +3,7 @@ import type { ComponentProps } from '@solidjs/web';
 import IconMdiOpenInNew from '~icons/mdi/open-in-new';
 import { Show, type Component, omit } from 'solid-js';
 
-import type { ContentType, ContentVersion } from '@/features/content';
+import type { ContentItem, ContentVersion } from '@/features/content';
 
 import { useTranslation } from '@/shared/i18n';
 import { IconButton } from '@/shared/ui-kit';
@@ -13,20 +13,21 @@ import { useContentVersionInstall } from '../lib/useContentVersionInstall';
 
 export type ContentVersionActionsProps = ComponentProps<'div'> & {
   version: ContentVersion;
-  contentType?: ContentType;
+  /** Nothing to install until it has arrived. */
+  item?: ContentItem;
 };
 
 export const ContentVersionActions: Component<ContentVersionActionsProps> = (
   props,
 ) => {
-  const others = omit(props, 'version', 'contentType', 'class');
+  const others = omit(props, 'version', 'item', 'class');
 
   const [{ t }] = useTranslation();
 
   const { install, icon, isCurrentVersionInstalled, isSwap, isInstalling } =
     useContentVersionInstall(
       () => props.version,
-      () => props.contentType,
+      () => props.item,
     );
 
   const installLabel = () => {
@@ -49,7 +50,7 @@ export const ContentVersionActions: Component<ContentVersionActionsProps> = (
         aria-label={installLabel()}
         onClick={install}
         loading={isInstalling()}
-        disabled={isCurrentVersionInstalled()}
+        disabled={isCurrentVersionInstalled() || !props.item}
       />
       <Show when={props.version.webUrl}>
         {(href) => (

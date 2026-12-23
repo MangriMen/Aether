@@ -704,6 +704,7 @@ async fn should_read_the_results_of_a_compatibility_answer_by_instance() {
             versions: Vec::new(),
             content_type: ContentType::Mod,
         },
+        version_id: None,
     };
 
     let results = fixture
@@ -1459,6 +1460,7 @@ async fn should_refuse_a_compatibility_answer_when_a_key_is_not_a_plain_name() {
             versions: Vec::new(),
             content_type: ContentType::Mod,
         },
+        version_id: None,
     };
 
     let err = fixture

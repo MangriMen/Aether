@@ -159,6 +159,7 @@ export type CommandRefusalDto = { code: "DENIED" } | { code: "TIMED_OUT" } | { c
 export type ContentCompatibilityCheckParamsDto = {
 	providerId: ProviderIdDto,
 	contentItem: ContentItemDto,
+	versionId: string | null,
 };
 
 export type ContentCompatibilityResultDto = {

@@ -26,9 +26,10 @@ use crate::{
             ContentAuthor, ContentCompatibilityCheckParams, ContentDownloadFailure,
             ContentIdentity, ContentItem, ContentMetadata, ContentProvider,
             ContentProviderRejection, ContentSource, ContentType, ContentVersionFile,
-            ContentVersionMetadata, FileSide, InstallTarget, InstanceError, InstanceGame,
-            InstanceId, OverrideLocation, OverrideSource, PackInfo, PackMetadata, PackSource,
-            ProviderId, ResolveInstallPlanParams, ResolveTarget, infra::ModrinthContentProvider,
+            ContentVersionMetadata, FileSide, InstallTarget, InstanceBuilder, InstanceError,
+            InstanceGame, InstanceId, InstanceName, OverrideLocation, OverrideSource, PackInfo,
+            PackMetadata, PackSource, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            infra::ModrinthContentProvider,
         },
         minecraft::{LoaderVersionPreference, ModLoader},
         settings::LocationInfo,
@@ -1497,6 +1498,73 @@ async fn should_fail_to_give_a_version_when_modrinth_does_not_know_it() {
 }
 
 #[tokio::test]
+async fn should_answer_for_the_named_version_alone_when_checking_compatibility() {
+    let fixture = Fixture::new();
+    fixture.http.serve_json(
+        &format!("{API}/project/sodium"),
+        &project("AANobbMI", "sodium", "mod"),
+    );
+    fixture.http.serve_json(
+        &format!("{API}/project/AANobbMI/version"),
+        &json!([
+            version(
+                "FABRIC01",
+                "AANobbMI",
+                &["1.21.1"],
+                &["fabric"],
+                file(SODIUM_URL, "sodium.jar", b"sodium"),
+            ),
+            version(
+                "DATAPACK",
+                "AANobbMI",
+                &["1.21.1"],
+                &["datapack"],
+                file(SODIUM_URL, "sodium.zip", b"sodium"),
+            ),
+        ]),
+    );
+    let instance = InstanceBuilder::new(
+        InstanceId::try_from("forge").unwrap(),
+        InstanceName::parse("Forge").unwrap(),
+        GameVersion::from_static("1.21.1"),
+        ModLoader::Forge,
+    )
+    .build();
+    let mut params = ContentCompatibilityCheckParams {
+        provider_id: ProviderId::from_parts("plugin", "modrinth").unwrap(),
+        content_item: ContentItem {
+            id: "AANobbMI".to_owned(),
+            slug: "sodium".to_owned(),
+            name: "Sodium".to_owned(),
+            description: None,
+            long_description: None,
+            author: "jellysquid3".to_owned(),
+            url: None,
+            icon_url: None,
+            versions: vec![],
+            content_type: ContentType::Mod,
+        },
+        version_id: None,
+    };
+
+    for (asked, expected) in [
+        (None, true),
+        (Some("FABRIC01"), false),
+        (Some("DATAPACK"), true),
+    ] {
+        params.version_id = asked.map(|id| ContentVersionId::try_from(id).unwrap());
+
+        let result = fixture
+            .provider
+            .check_compatibility(std::slice::from_ref(&instance), &params)
+            .await
+            .unwrap();
+
+        assert_eq!(result[instance.id()].is_compatible, expected, "{asked:?}");
+    }
+}
+
+#[tokio::test]
 async fn should_refuse_the_check_without_a_request_when_the_slug_is_not_an_id() {
     let fixture = Fixture::new();
     let params = ContentCompatibilityCheckParams {
@@ -1513,6 +1581,7 @@ async fn should_refuse_the_check_without_a_request_when_the_slug_is_not_an_id() 
             versions: vec![],
             content_type: ContentType::Mod,
         },
+        version_id: None,
     };
 
     let result = fixture.provider.check_compatibility(&[], &params).await;
