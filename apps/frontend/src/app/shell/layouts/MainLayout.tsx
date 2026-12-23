@@ -4,8 +4,6 @@ import type { Component } from 'solid-js';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { Errored, Loading, omit } from 'solid-js';
 
-import { CreateOfflineAccountDialog } from '@/features/account';
-import { CreateInstanceDialog } from '@/features/instance-create';
 import { logError } from '@/shared/log';
 
 import { APP_ROUTES } from '../appRoutes';
@@ -37,10 +35,7 @@ export const MainLayout: Component<MainLayoutProps> = (props) => {
     <div id='main-layout' class='flex h-full' {...others}>
       {/* Its own boundary: the sidebar waiting on data does not hold the page, and the reverse. */}
       <Loading>
-        <AppSidebar
-          createInstanceDialog={CreateInstanceDialog}
-          createOfflineAccountDialog={CreateOfflineAccountDialog}
-        />
+        <AppSidebar />
       </Loading>
       <div class='size-full overflow-hidden'>
         {/* A render error in a page keeps the sidebar; leaving the route clears it. */}

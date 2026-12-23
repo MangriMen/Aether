@@ -97,6 +97,23 @@ describe('GlobalDialogRenderer', () => {
     expect(store.dialogs[id]?.props).toEqual({ preventScroll: true });
   });
 
+  // A type check: tsc fails the unused `@ts-expect-error` if the props become optional.
+  it('should_not_type_check_a_dialog_without_its_required_props', () => {
+    const NamedDialog = (props: DialogRootProps & { name: string }) => (
+      <div>{props.name}</div>
+    );
+
+    const show = () => {
+      // @ts-expect-error the props are missing
+      showDialog(id, NamedDialog);
+      // @ts-expect-error `null` is not the props
+      showDialog(id, NamedDialog, null);
+      showDialog(id, NamedDialog, { name: 'a' });
+    };
+
+    expect(show).toBeTypeOf('function');
+  });
+
   it('should_close_a_dialog_shown_in_the_same_tick', () => {
     vi.useFakeTimers();
     const state = mount();

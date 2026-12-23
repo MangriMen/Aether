@@ -42,11 +42,16 @@ const getOrCreateDialogStore = () => {
   return globalDialogStore;
 };
 
+// A dialog with required props of its own cannot be shown without them.
+type ShowDialogArgs<T> =
+  Partial<T> extends T
+    ? [props?: T | null, preventRemove?: boolean]
+    : [props: T, preventRemove?: boolean];
+
 export const showDialog = <T extends DialogComponentProps>(
   id: string,
   dialog: Component<T>,
-  props: T | null = null,
-  preventRemove: boolean = false,
+  ...[props = null, preventRemove = false]: ShowDialogArgs<NoInfer<T>>
 ) => {
   const [, setStore] = getOrCreateDialogStore();
 
