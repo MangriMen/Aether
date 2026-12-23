@@ -254,7 +254,7 @@ describe('ContentContextProvider', () => {
   it.each<[string, Options, string | undefined]>([
     ['provider', { instanceId: 'a', providerId: null }, undefined],
     ['instance', { filters: { gameVersions: ['1.0'] } }, undefined],
-    ['game version', {}, 'gone'],
+    ['game_version', {}, 'gone'],
   ])(
     'should_install_nothing_when_there_is_no_%s',
     async (_, options, instanceId) => {
