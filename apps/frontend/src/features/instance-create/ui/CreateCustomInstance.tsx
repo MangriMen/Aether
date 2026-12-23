@@ -21,13 +21,9 @@ import {
 } from 'solid-js';
 
 import type { NewInstance } from '@/features/instance';
-import type { ModdedLoaderVersion, ModLoader } from '@/features/minecraft';
+import type { ModLoader } from '@/features/minecraft';
 
 import { useCreateInstance } from '@/features/instance';
-import {
-  useLoaderVersionManifest,
-  useMinecraftVersionManifest,
-} from '@/features/minecraft';
 import { translateFormError, useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -45,17 +41,16 @@ import {
   CreateCustomInstanceSchema,
   type CreateCustomInstanceSchemaOutput,
 } from '../model/createCustomInstanceSchema';
+import { createLoaderManifests } from '../model/createLoaderManifests';
 import { reconcileGameVersion } from '../model/gameVersionSelection';
-import { loaderManifestToMapped } from '../model/loaderManifestToMapped';
 import {
   filterGameVersions,
   filterGameVersionsForLoader,
   getLoaderVersionsForGameVersion,
 } from '../model/utils';
+import { AdvancedLoaderVersionFields } from './AdvancedLoaderVersionFields';
 import { IncludeSnapshotsCheckbox } from './IncludeSnapshotsCheckbox';
 import { LoaderChipsToggleGroup } from './LoaderChipsToggleGroup';
-import { LoaderVersionTypeChipsToggleGroup } from './LoaderVersionTypeChipsToggleGroup';
-import { SelectSpecificLoaderVersion } from './SelectSpecificLoaderVersion';
 import { VirtualizedVersionSelect } from './VirtualizedVersionSelect';
 
 export type CreateCustomInstanceProps = { class?: string } & Pick<
@@ -83,79 +78,29 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   const [shouldIncludeSnapshots, setShouldIncludeSnapshots] =
     createSignal(false);
 
-  const versionManifest = useMinecraftVersionManifest();
-
-  const forgeVersions = useLoaderVersionManifest(() => 'forge');
-  const fabricVersions = useLoaderVersionManifest(() => 'fabric');
-  const quiltVersions = useLoaderVersionManifest(() => 'quilt');
-  const neoforgeVersions = useLoaderVersionManifest(() => 'neoforge');
-
-  const mapLoaded = (query: typeof forgeVersions) =>
-    createMemo(() => {
-      const data = query.data();
-
-      return data ? loaderManifestToMapped(data) : undefined;
-    });
-
-  const forgeVersionsMapped = mapLoaded(forgeVersions);
-  const fabricVersionsMapped = mapLoaded(fabricVersions);
-  const quiltVersionsMapped = mapLoaded(quiltVersions);
-  const neoforgeVersionsMapped = mapLoaded(neoforgeVersions);
-
-  const mappedLoaderVersions = () => ({
-    fabric: fabricVersionsMapped(),
-    forge: forgeVersionsMapped(),
-    quilt: quiltVersionsMapped(),
-    neoforge: neoforgeVersionsMapped(),
-  });
+  const manifests = createLoaderManifests(() =>
+    getInput(form, { path: ['loader'] }),
+  );
 
   const loaderVersions = createMemo(() =>
     getLoaderVersionsForGameVersion(
       getInput(form, { path: ['loader'] }),
       getInput(form, { path: ['gameVersion'] }),
-      mappedLoaderVersions(),
+      manifests.loaderVersions(),
     ),
   );
-
-  const gameVersions = createMemo(() => versionManifest.data()?.versions ?? []);
 
   const loaderGameVersions = createMemo(() =>
     filterGameVersionsForLoader(
       getInput(form, { path: ['loader'] }),
-      gameVersions(),
-      mappedLoaderVersions(),
+      manifests.gameVersions(),
+      manifests.loaderVersions(),
     ),
   );
 
   const filteredGameVersions = createMemo(() =>
     filterGameVersions(loaderGameVersions(), shouldIncludeSnapshots()),
   );
-
-  // Only the manifests the selected loader needs matter for the select.
-  const activeQueries = () => {
-    const loader = getInput(form, { path: ['loader'] });
-    const loaderQuery = {
-      fabric: fabricVersions,
-      forge: forgeVersions,
-      quilt: quiltVersions,
-      neoforge: neoforgeVersions,
-    }[loader as 'fabric' | 'forge' | 'quilt' | 'neoforge'];
-
-    return loaderQuery ? [versionManifest, loaderQuery] : [versionManifest];
-  };
-
-  // A failed refetch keeps the manifest, and the form goes on with it.
-  const hasLoadError = () => activeQueries().some((q) => q.isFailed());
-  const isLoadingManifests = () =>
-    !hasLoadError() && activeQueries().some((q) => q.data() === undefined);
-
-  const retryManifests = () => {
-    for (const { refetch, error } of activeQueries()) {
-      if (error()) {
-        refetch();
-      }
-    }
-  };
 
   const createInstance = useCreateInstance();
 
@@ -164,7 +109,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
   // while a manifest loads, so nothing is judged until it has.
   createEffect(
     () => {
-      if (isLoadingManifests() || hasLoadError()) {
+      if (manifests.isLoading() || manifests.hasLoadError()) {
         return undefined;
       }
 
@@ -229,8 +174,8 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
       onSubmit={handleSubmit}
       {...others}
     >
-      <Show when={hasLoadError()}>
-        <LoadError variant='inline' onRetry={retryManifests} />
+      <Show when={manifests.hasLoadError()}>
+        <LoadError variant='inline' onRetry={manifests.retry} />
       </Show>
 
       <Field of={form} path={['name']}>
@@ -278,11 +223,11 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
                 value={filteredGameVersions().find((v) => v.id === field.input)}
                 class='max-w-[31.5ch]'
                 placeholder={
-                  isLoadingManifests()
+                  manifests.isLoading()
                     ? t('common.loading')
                     : t('createInstance.gameVersionPlaceholder')
                 }
-                disabled={isLoadingManifests() || hasLoadError()}
+                disabled={manifests.isLoading() || manifests.hasLoadError()}
                 options={filteredGameVersions()}
                 errorMessage={translateFormError(t, field.errors?.[0])}
                 {...field.props}
@@ -316,65 +261,10 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
         }
       >
         <CollapsibleContent class='p-2'>
-          <LabeledField label={t('createInstance.loaderVersion')}>
-            <Field of={form} path={['loaderVersionType']}>
-              {(field) => (
-                <LoaderVersionTypeChipsToggleGroup
-                  loaderTypes={LOADER_VERSION_TYPES}
-                  value={field.input ?? ''}
-                  onChange={(value) => {
-                    if (value) {
-                      setInput(form, {
-                        path: ['loaderVersionType'],
-                        input: value,
-                      });
-                    }
-                  }}
-                />
-              )}
-            </Field>
-          </LabeledField>
-
-          <Show
-            when={
-              (getInput(form, { path: ['loaderVersionType'] }) ?? '') ===
-              'other'
-            }
-          >
-            <Show
-              when={getInput(form, { path: ['gameVersion'] }) !== undefined}
-              fallback={
-                <span class='italic'>
-                  {t('createInstance.loaderVersionNoGameVersion')}
-                </span>
-              }
-            >
-              <LabeledField label={t('createInstance.loaderVersion')}>
-                <Field of={form} path={['loaderVersion']}>
-                  {(field) => (
-                    <SelectSpecificLoaderVersion
-                      placeholder={t('createInstance.loaderVersionPlaceholder')}
-                      options={loaderVersions()}
-                      value={
-                        loaderVersions().find((v) => v.id === field.input) ??
-                        null
-                      }
-                      errorMessage={translateFormError(t, field.errors?.[0])}
-                      {...field.props}
-                      onChange={(value: ModdedLoaderVersion | null) => {
-                        if (value) {
-                          setInput(form, {
-                            path: ['loaderVersion'],
-                            input: value.id,
-                          });
-                        }
-                      }}
-                    />
-                  )}
-                </Field>
-              </LabeledField>
-            </Show>
-          </Show>
+          <AdvancedLoaderVersionFields
+            form={form}
+            versions={loaderVersions()}
+          />
         </CollapsibleContent>
       </Collapsible>
 
@@ -396,7 +286,11 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
 
         <Button
           type='submit'
-          disabled={form.isSubmitting || isLoadingManifests() || hasLoadError()}
+          disabled={
+            form.isSubmitting ||
+            manifests.isLoading() ||
+            manifests.hasLoadError()
+          }
         >
           {t('common.create')}
         </Button>
