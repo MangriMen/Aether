@@ -1,13 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { flush } from 'solid-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
+import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
 import {
   alert,
   deferredCalls,
   retryButton,
   setupQueryTest,
 } from '@/test/queryTest';
+import { chooseOption } from '@/test/select';
 import { waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
@@ -24,8 +27,10 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
   };
 });
 
+const createInstance = vi.hoisted(() => vi.fn());
+
 vi.mock('@/features/instance', () => ({
-  useCreateInstance: () => ({ mutate: vi.fn() }),
+  useCreateInstance: () => ({ mutate: createInstance }),
 }));
 
 import { CreateCustomInstance } from '../CreateCustomInstance';
@@ -96,5 +101,122 @@ describe('CreateCustomInstance manifests', () => {
     expect(submit(container).disabled).toBe(false);
     expect(alert(container)).toBeNull();
     queryTest.expectNothingLeaked();
+  });
+});
+
+const forgeManifest = {
+  gameVersions: [
+    {
+      id: '1.21',
+      stable: true,
+      versionGroup: null,
+      loaders: [
+        { id: '51.0.0', url: '', stable: true },
+        { id: '51.0.1', url: '', stable: false },
+      ],
+    },
+  ],
+  versionGroups: [],
+};
+
+const button = (container: HTMLElement, text: string) =>
+  [...container.querySelectorAll('button')].find(
+    (element) => element.textContent === text,
+  )!;
+
+/** The select that shows `placeholder`. */
+const select = (container: HTMLElement, placeholder: string) =>
+  [...container.querySelectorAll('button')].find((element) =>
+    element.textContent?.startsWith(placeholder),
+  )!;
+
+const mountLoaded = async () => {
+  const { container } = mount();
+
+  await versions.answer(0, manifest);
+  await loaders.answer(0, forgeManifest);
+
+  for (const index of [1, 2, 3]) {
+    await loaders.answer(index, { gameVersions: [], versionGroups: [] });
+  }
+
+  await waitUntil(() => expect(submit(container).disabled).toBe(false));
+
+  const name = container.querySelector('input')!;
+
+  name.value = 'My instance';
+  name.dispatchEvent(new InputEvent('input', { bubbles: true }));
+
+  return container;
+};
+
+const chooseGameVersion = (container: HTMLElement) =>
+  chooseOption(select(container, 'Select game version'), '1.21');
+
+const chooseForgeOther = async (container: HTMLElement) => {
+  button(container, 'Forge').click();
+  await chooseGameVersion(container);
+  button(container, 'Show advanced').click();
+  flush();
+  button(container, 'Other').click();
+  flush();
+};
+
+const submitted = async (container: HTMLElement) => {
+  submit(container).click();
+  await waitUntil(() => expect(createInstance).toHaveBeenCalledTimes(1));
+
+  return createInstance.mock.calls[0]![0] as unknown;
+};
+
+describe('CreateCustomInstance submit', () => {
+  beforeEach(() => {
+    createInstance.mockReset();
+    fakeLayout();
+  });
+
+  afterEach(() => restoreLayout());
+
+  it('should_send_no_loader_version_for_vanilla', async () => {
+    const container = await mountLoaded();
+
+    await chooseGameVersion(container);
+
+    expect(await submitted(container)).toEqual({
+      name: 'My instance',
+      gameVersion: '1.21',
+      modLoader: 'vanilla',
+      loaderVersion: undefined,
+    });
+  });
+
+  it('should_send_the_picked_loader_version', async () => {
+    const container = await mountLoaded();
+
+    await chooseForgeOther(container);
+    await chooseOption(select(container, 'Select loader version'), '51.0.1');
+
+    expect(await submitted(container)).toEqual({
+      name: 'My instance',
+      gameVersion: '1.21',
+      modLoader: 'forge',
+      loaderVersion: '51.0.1',
+    });
+  });
+
+  it('should_drop_the_picked_loader_version_when_advanced_is_hidden', async () => {
+    const container = await mountLoaded();
+
+    await chooseForgeOther(container);
+    await chooseOption(select(container, 'Select loader version'), '51.0.1');
+    button(container, 'Hide advanced').click();
+    flush();
+
+    expect(await submitted(container)).toEqual({
+      name: 'My instance',
+      gameVersion: '1.21',
+      modLoader: 'forge',
+      loaderVersion: undefined,
+    });
   });
 });
