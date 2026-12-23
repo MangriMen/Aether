@@ -85,6 +85,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "@tanstack/solid-query@6.0.0-rc.7": "patches/@tanstack%2Fsolid-query@6.0.0-rc.7.patch",
+  },
   "overrides": {
     "minimatch": "^11.0.1",
     "parse5": "^8.1.1",
