@@ -7,7 +7,7 @@ import {
   useParams,
 } from '@solidjs/router';
 import { Dynamic } from '@solidjs/web';
-import { For, Show, type Component, omit } from 'solid-js';
+import { For, Show, type Component, createMemo, omit } from 'solid-js';
 
 import {
   CONTENT_ROUTES,
@@ -86,7 +86,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
       : undefined,
   );
 
-  const sectionItem = () => {
+  const sectionItem = createMemo(() => {
     const data = content.data();
     return (
       data &&
@@ -96,7 +96,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
         context.providerId,
       )
     );
-  };
+  });
 
   return (
     <div

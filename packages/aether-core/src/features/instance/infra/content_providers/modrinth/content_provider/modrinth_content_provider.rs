@@ -41,7 +41,8 @@ use super::{
     mapper::{AuthorRef, organization_ref, team_ref},
     mrpack, mrpack_cache,
     version_selection::{
-        find_best_version, get_first_file_from_project_version, installs_as, is_version_compatible,
+        find_best_version, get_first_file_from_project_version, installs_as, is_datapack_build,
+        is_version_compatible,
     },
 };
 
@@ -142,21 +143,29 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
         loader: Option<&str>,
         installed: Option<&str>,
     ) -> Result<ProjectVersionResponse, InstanceError> {
-        self.best_version(project_id, game_version, loader, installed, |_| true)
-            .await?
-            .ok_or_else(|| no_version_for(game_version))
+        let loaders = loader.map(|l| vec![l.to_owned()]);
+        let (versions, installed) = self
+            .versions_for(project_id, game_version, loaders, installed)
+            .await?;
+
+        find_best_version(&versions, game_version, loader, installed.as_ref(), |_| {
+            true
+        })
+        .cloned()
+        .ok_or_else(|| no_version_for(game_version))
     }
 
-    async fn best_version(
+    /// The project's versions for `game_version` and any of `loaders`, to choose from, and the
+    /// installed one.
+    async fn versions_for(
         &self,
         project_id: &str,
         game_version: &GameVersion,
-        loader: Option<&str>,
+        loaders: Option<Vec<String>>,
         installed: Option<&str>,
-        wanted: impl Fn(&ProjectVersionResponse) -> bool + Send,
-    ) -> Result<Option<ProjectVersionResponse>, InstanceError> {
+    ) -> Result<(Vec<ProjectVersionResponse>, Option<ProjectVersionResponse>), InstanceError> {
         let request_params = ProjectVersionsRequest {
-            loaders: loader.map(|l| vec![l.to_owned()]),
+            loaders,
             game_versions: Some(vec![game_version.to_string()]),
             include_changelog: false,
             ..Default::default()
@@ -172,7 +181,7 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
             .installed_version(project_id, installed, &versions)
             .await;
 
-        Ok(find_best_version(&versions, game_version, loader, installed.as_ref(), wanted).cloned())
+        Ok((versions, installed))
     }
 
     /// The version to install of a project Modrinth calls a mod, which may be a datapack or
@@ -186,36 +195,25 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
         loader: Option<&str>,
         installed: Option<&str>,
     ) -> Result<ProjectVersionResponse, InstanceError> {
-        let is = |content_type| {
-            move |version: &ProjectVersionResponse| {
-                installs_as(version, ContentType::Mod) == content_type
-            }
+        let datapack = ContentType::DataPack.to_str();
+        let mod_loader = loader.filter(|_| requested != Some(ContentType::DataPack));
+        let loaders = mod_loader
+            .into_iter()
+            .chain([datapack])
+            .map(str::to_owned)
+            .collect();
+        let (versions, installed) = self
+            .versions_for(project_id, game_version, Some(loaders), installed)
+            .await?;
+
+        let best = |loader, wanted: fn(&ProjectVersionResponse) -> bool| {
+            find_best_version(&versions, game_version, loader, installed.as_ref(), wanted)
         };
-
-        if requested != Some(ContentType::DataPack)
-            && let Some(loader) = loader
-            && let Some(version) = self
-                .best_version(
-                    project_id,
-                    game_version,
-                    Some(loader),
-                    installed,
-                    is(ContentType::Mod),
-                )
-                .await?
-        {
-            return Ok(version);
-        }
-
-        self.best_version(
-            project_id,
-            game_version,
-            Some(ContentType::DataPack.to_str()),
-            installed,
-            is(ContentType::DataPack),
-        )
-        .await?
-        .ok_or_else(|| no_version_for(game_version))
+        mod_loader
+            .and_then(|loader| best(Some(loader), |version| !is_datapack_build(version)))
+            .or_else(|| best(Some(datapack), is_datapack_build))
+            .cloned()
+            .ok_or_else(|| no_version_for(game_version))
     }
 
     /// A version of `content_id`, refusing one of another project: a ref or a request naming
@@ -819,10 +817,7 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
             let is_compatible = project_versions
                 .iter()
                 .filter(|version| asked.is_none_or(|id| version.id == id.as_str()))
-                .filter(|version| {
-                    !datapacks_only
-                        || installs_as(version, ContentType::Mod) == ContentType::DataPack
-                })
+                .filter(|version| !datapacks_only || is_datapack_build(version))
                 .any(|version| is_version_compatible(version, &project, instance));
 
             compatibility_map.insert(

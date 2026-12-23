@@ -17,23 +17,26 @@ pub(super) fn get_first_file_from_project_version(
         .or_else(|| version.files.first())
 }
 
-/// What a version of a project of `project_type` installs as. Modrinth reports a datapack
-/// project as a mod, so the version tells them apart: one tagged `datapack` is a datapack when
-/// it has no other loader or its file is a zip. A jar tagged both ways is a mod.
-pub(super) fn installs_as(
-    version: &ProjectVersionResponse,
-    project_type: ContentType,
-) -> ContentType {
+/// Modrinth reports a datapack project as a mod, so the version tells them apart: one tagged
+/// `datapack` is a datapack when it has no other loader or its file is a zip. A jar tagged both
+/// ways is a mod.
+pub(super) fn is_datapack_build(version: &ProjectVersionResponse) -> bool {
     let datapack = ContentType::DataPack.to_str();
-    let is_datapack = version.loaders.iter().any(|l| l == datapack)
+    version.loaders.iter().any(|l| l == datapack)
         && (version.loaders.iter().all(|l| l == datapack)
             || get_first_file_from_project_version(version).is_some_and(|file| {
                 std::path::Path::new(&file.filename)
                     .extension()
                     .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"))
-            }));
+            }))
+}
 
-    if is_datapack {
+/// What a version of a project of `project_type` installs as ([`is_datapack_build`]).
+pub(super) fn installs_as(
+    version: &ProjectVersionResponse,
+    project_type: ContentType,
+) -> ContentType {
+    if is_datapack_build(version) {
         ContentType::DataPack
     } else {
         project_type
@@ -95,7 +98,7 @@ pub(super) fn is_version_compatible(
 
     if project.project_type == ContentType::Mod.to_str() {
         // A datapack fits any loader.
-        installs_as(version, ContentType::Mod) == ContentType::DataPack
+        is_datapack_build(version)
             || version
                 .loaders
                 .iter()
