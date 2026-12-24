@@ -5,7 +5,7 @@ import { DiskUsage } from './DiskUsage';
 const MB = 1024 * 1024;
 
 const meta: Meta<typeof DiskUsage> = {
-  title: 'shell/DiskUsage',
+  title: 'settings-storage/DiskUsage',
   component: DiskUsage,
   tags: ['autodocs'],
   argTypes: {

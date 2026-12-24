@@ -16,10 +16,10 @@ import { DefaultInstanceSettingsPane } from '@/features/instance-defaults';
 import { JavaPane } from '@/features/java';
 import { PluginsPane } from '@/features/plugins-manager';
 import { SettingsTab } from '@/features/settings';
+import { StoragePane } from '@/features/settings-storage';
 import { UpdatePane } from '@/features/update';
 
 import { ExperimentalPane } from './panes/ExperimentalPane';
-import { StoragePane } from './panes/StoragePane';
 
 export const SETTINGS_TABS_DEFINITION = [
   {
