@@ -4,7 +4,7 @@ import { createEffect } from 'solid-js';
 import { SETTINGS_MODAL, useSettingsSearchParams } from '@/features/settings';
 import { closeDialog, showDialog, URL_DIALOG_IDS } from '@/shared/dialogs';
 
-import { SettingsDialog } from './SettingsDialog';
+import { SettingsDialog } from '../settings/SettingsDialog';
 
 const modalId = URL_DIALOG_IDS.settings;
 

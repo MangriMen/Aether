@@ -12,3 +12,4 @@ export * from './model/settings';
 export * from './model/settingsSearchParams';
 export * from './model/settingsTabs';
 export * from './ui/DeveloperModeProvider';
+export * from './ui/ExperimentalPane';

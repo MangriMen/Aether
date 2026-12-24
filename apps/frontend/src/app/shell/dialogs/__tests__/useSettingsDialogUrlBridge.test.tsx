@@ -13,7 +13,7 @@ import {
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
-vi.mock('../SettingsDialog', () => ({
+vi.mock('../../settings/SettingsDialog', () => ({
   SettingsDialog: (props: DialogRootProps) => (
     <button data-testid='dialog' onClick={() => props.onOpenChange?.(false)}>
       {props.open ? 'open' : ''}

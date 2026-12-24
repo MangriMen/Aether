@@ -3,11 +3,10 @@ import type { Component } from 'solid-js';
 
 import { omit } from 'solid-js';
 
-import { AccountsMenu } from '@/features/account';
+import { AccountSelectButton } from '@/features/account';
 import { Separator } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { AccountSelectButton } from './AccountSelectButton';
 import { ContentButton } from './ContentButton';
 import { CreateInstanceButton } from './CreateInstanceButton';
 import { HomeButton } from './HomeButton';
@@ -33,7 +32,7 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
         <CreateInstanceButton />
       </div>
       <div class='gap-2 flex flex-col items-center'>
-        <AccountSelectButton accountsMenu={AccountsMenu} />
+        <AccountSelectButton />
         <SettingsButton />
       </div>
     </div>
