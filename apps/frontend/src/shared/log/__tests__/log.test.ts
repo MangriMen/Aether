@@ -82,18 +82,21 @@ describe('logError', () => {
     expect(errorMock).toHaveBeenCalledTimes(2);
   });
 
-  it('sends at most 20 records per minute', async () => {
+  it('sends at most 20 records per minute and says once that it skips', async () => {
     const { logError } = await load();
 
     for (let i = 0; i < 30; i++) {
       logError(`message ${i}`);
     }
 
-    expect(errorMock).toHaveBeenCalledTimes(20);
+    expect(errorMock).toHaveBeenCalledTimes(21);
+    expect(errorMock).toHaveBeenLastCalledWith(
+      '[LOG] rate limit reached, some records are skipped',
+    );
 
     vi.advanceTimersByTime(61_000);
     logError('later');
-    expect(errorMock).toHaveBeenCalledTimes(21);
+    expect(errorMock).toHaveBeenCalledTimes(22);
   });
 
   it('does not throw when the plugin rejects', async () => {

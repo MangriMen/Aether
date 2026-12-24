@@ -10,6 +10,7 @@ const MAX_PER_WINDOW = 20;
 
 const lastSeen = new Map<string, number>();
 let sentAt: number[] = [];
+let limitNoticedAt = -Infinity;
 
 const isLauncherErrorLike = (
   value: unknown,
@@ -80,6 +81,21 @@ export const formatLogData = (data: unknown[]): string => {
     : text;
 };
 
+const write = (message: string) => {
+  // Nothing may be logged on failure: the logger would recurse into itself
+  void error(message).catch(() => {});
+};
+
+// Says once per window that the log is incomplete, so that a missing record is not read as
+// nothing having happened. Outside the limit, and written at once: a timer would not outlive
+// a reload.
+const noticeLimit = (now: number) => {
+  if (now - limitNoticedAt >= RATE_WINDOW_MS) {
+    limitNoticedAt = now;
+    write('[LOG] rate limit reached, some records are skipped');
+  }
+};
+
 const shouldSend = (message: string): boolean => {
   const now = Date.now();
 
@@ -96,6 +112,7 @@ const shouldSend = (message: string): boolean => {
   sentAt = sentAt.filter((time) => now - time < RATE_WINDOW_MS);
 
   if (sentAt.length >= MAX_PER_WINDOW) {
+    noticeLimit(now);
     return false;
   }
 
@@ -114,8 +131,7 @@ export const logError = (...data: unknown[]) => {
     const message = formatLogData(data);
 
     if (shouldSend(message)) {
-      // Nothing may be logged on failure: the logger would recurse into itself
-      void error(message).catch(() => {});
+      write(message);
     }
   } catch {
     // Outside Tauri (tests, web mode) the plugin throws synchronously
