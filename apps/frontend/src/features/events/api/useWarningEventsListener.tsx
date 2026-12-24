@@ -34,8 +34,9 @@ export const useWarningEventsListener = () => {
     const details = getReasonDetails(warning);
 
     showToast({
-      title: t('warnings.title'),
-      description: getTranslatedWarning(warning, t),
+      // Accessors: a message that stays until closed follows a change of language.
+      title: () => t('warnings.title'),
+      description: () => getTranslatedWarning(warning, t),
       action: details
         ? () => <ErrorDetails details={details} t={t} />
         : undefined,
