@@ -38,7 +38,7 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
       )}
       {...others}
     >
-      <div class='gap-2 flex flex-col items-center justify-center'>
+      <div class='gap-2 flex flex-col items-center justify-center text-center'>
         <h1 class='text-4xl font-bold text-destructive'>
           {t('appInit.title')}
         </h1>

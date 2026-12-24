@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { useQueryClient } from '@tanstack/solid-query';
-import { For, createMemo, onSettled } from 'solid-js';
+import { For, Show, createMemo, onSettled } from 'solid-js';
 
 import {
   DEFAULT_SETTINGS_TAB,
@@ -75,10 +75,9 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
                   leadingIcon={tab.icon}
                   children={
                     <span class='overflow-hidden text-ellipsis'>
-                      <UpdateBadge
-                        class='inset-y-0 right-2 absolute my-auto'
-                        isAbleToShow={tab.value === SettingsTab.Update}
-                      />
+                      <Show when={tab.value === SettingsTab.Update}>
+                        <UpdateBadge class='inset-y-0 right-2 absolute my-auto' />
+                      </Show>
                       {t(`settings.tab.${tab.label}`)}
                     </span>
                   }

@@ -12,7 +12,9 @@ vi.mock('@/features/settings', async (importActual) => ({
   ...(await importActual<Record<string, unknown>>()),
   useDeveloperMode: () => [() => developerMode.enabled],
 }));
-vi.mock('@/features/update', () => ({ UpdateBadge: () => null }));
+vi.mock('@/features/update', () => ({
+  UpdateBadge: () => <i data-testid='update-badge' />,
+}));
 vi.mock('@/shared/i18n', () => ({
   useTranslation: () => [{ t: (key: string) => key }],
 }));
@@ -22,12 +24,14 @@ vi.mock('../settingsTabs', () => {
   const Pane = () => null;
 
   return {
-    SETTINGS_TABS_DEFINITION: ['appearance', 'experimental'].map((value) => ({
-      value,
-      label: value,
-      icon: Icon,
-      component: Pane,
-    })),
+    SETTINGS_TABS_DEFINITION: ['appearance', 'update', 'experimental'].map(
+      (value) => ({
+        value,
+        label: value,
+        icon: Icon,
+        component: Pane,
+      }),
+    ),
   };
 });
 
@@ -93,7 +97,18 @@ describe('SettingsView', () => {
 
     expect(tabs().map((tab) => tab.textContent)).toEqual([
       `settings.tab.${SettingsTab.Appearance}`,
+      `settings.tab.${SettingsTab.Update}`,
     ]);
+  });
+
+  it('should_put_the_update_badge_on_the_update_tab_only', () => {
+    prefetchMaxRam();
+
+    const { tabs } = mount();
+
+    expect(
+      tabs().map((tab) => !!tab.querySelector('[data-testid="update-badge"]')),
+    ).toEqual([false, true]);
   });
 
   it('should_show_the_experimental_tab_in_developer_mode', () => {
@@ -104,6 +119,7 @@ describe('SettingsView', () => {
 
     expect(tabs().map((tab) => tab.textContent)).toEqual([
       `settings.tab.${SettingsTab.Appearance}`,
+      `settings.tab.${SettingsTab.Update}`,
       `settings.tab.${SettingsTab.Experimental}`,
     ]);
   });

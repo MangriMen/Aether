@@ -39,11 +39,7 @@ vi.mock('@tauri-apps/api/window', () => ({
 
 import {
   ColorModeProvider,
-  DISABLE_ANIMATIONS_ATTRIBUTE,
-  THEME_ATTRIBUTE,
-  THEME_STATE_LS_KEY,
   ThemeProvider,
-  TRANSPARENCY_PROPERTY,
   useMicaUpdateListener,
   useTransparencyUpdateListener,
 } from '@/features/appearance';
@@ -71,14 +67,7 @@ const mount = (view: () => JSX.Element = () => <AppearancePane />) => {
   return queryTest.mount(
     () => (
       <ColorModeProvider>
-        <ThemeProvider
-          themeStateKey={THEME_STATE_LS_KEY}
-          themeAttribute={THEME_ATTRIBUTE}
-          disableAnimationsAttribute={DISABLE_ANIMATIONS_ATTRIBUTE}
-          transparencyProperty={TRANSPARENCY_PROPERTY}
-        >
-          {view()}
-        </ThemeProvider>
+        <ThemeProvider>{view()}</ThemeProvider>
       </ColorModeProvider>
     ),
     newQueryClient({ staleTime: 60_000 }),

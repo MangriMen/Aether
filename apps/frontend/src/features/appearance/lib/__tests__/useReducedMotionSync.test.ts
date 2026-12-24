@@ -15,9 +15,8 @@ vi.mock('../../ui/showPrefersReducedMotionInfo', () => ({
   showPrefersReducedMotionInfo: showInfo,
 }));
 
+import { THEME_STATE_LS_KEY } from '../../model/themeConstants';
 import { createThemeContext } from '../createThemeContext';
-
-const KEY = 'theme-state-test';
 
 let dispose: (() => void) | undefined;
 let listeners: ((event: MediaQueryListEvent) => void)[] = [];
@@ -42,18 +41,13 @@ const start = (system: boolean, stored?: Partial<ThemeContextValue>) => {
   stubSystemPreference(system);
 
   if (stored) {
-    localStorage.setItem(KEY, JSON.stringify(stored));
+    localStorage.setItem(THEME_STATE_LS_KEY, JSON.stringify(stored));
   }
 
   const state = createRoot((d) => {
     dispose = d;
 
-    return createThemeContext(
-      () => KEY,
-      () => 'data-theme',
-      () => 'data-disable-animations',
-      () => '--transparency',
-    )[0];
+    return createThemeContext()[0];
   });
 
   flush();

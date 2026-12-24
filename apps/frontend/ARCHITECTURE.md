@@ -7,7 +7,7 @@ src/
   index.tsx   entry point
   app/        composition: shell/ (titlebar, sidebar, layouts, settings screen, URL
               dialogs), runtime/ (bootstrap, init guard, global listeners), and at the top
-              App, AppRoot, AppRouter
+              App, AppRoot, AppRouter, routePatterns.ts and app.css
   platform/   the Tauri side: bindings/ (generated), ipc/ (commands, events), window/
   features/   one folder per domain: instance, content, plugins, settings, java, errors, ...
   shared/     code that knows nothing about Aether, one module per folder:
@@ -158,7 +158,7 @@ features/instance-edit/
   lib/
     useJavaAndMemorySettingsHandler.ts
   ui/
-    InstanceSettingsDialog.tsx  exported through index.ts, the route is in app/AppRouter.tsx
+    InstanceSettingsDialog.tsx  exported through index.ts, shown by a URL bridge in app/shell
     GeneralTab.tsx
     JavaAndMemoryTab.tsx        renders JavaAndMemorySettingsForm from instance-settings
 
@@ -278,7 +278,7 @@ The checks cover every file under `src/`.
 
 ## Storybook
 
-Components of `shared/ui-kit` are shown in Storybook, and so are app-level components that
+Components of `shared/ui-kit` are shown in Storybook, and so are feature components that
 are worth looking at on their own (`ContentProvidersView`, `DiskUsage`), with
 `title: '<module>/<Name>'`. `preview.tsx` also provides i18n and a query client, so such a
 component needs no mocks of its own.

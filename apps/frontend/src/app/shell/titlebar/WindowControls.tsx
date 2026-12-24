@@ -2,7 +2,6 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import IconMdiClose from '~icons/mdi/close';
 import IconMdiMinimize from '~icons/mdi/minus';
 import IconMdiSquareRounded from '~icons/mdi/square-rounded';
@@ -11,7 +10,12 @@ import { Show, omit } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
 
-import { toggleMaximize, useIsWindowMaximized } from '@/platform/window';
+import {
+  closeWindow,
+  minimizeWindow,
+  toggleMaximize,
+  useIsWindowMaximized,
+} from '@/platform/window';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { IconButton } from '@/shared/ui-kit';
@@ -47,16 +51,20 @@ export const WindowControls: Component<WindowControlsProps> = (props) => {
   const others = omit(props, 'class');
   const isMaximized = useIsWindowMaximized();
 
-  const appWindow = getCurrentWebviewWindow();
-
   const handleMinimize = () => {
-    appWindow.minimize().catch((err: unknown) => {
+    minimizeWindow().catch((err: unknown) => {
       logError('Failed to minimize the window:', err);
     });
   };
 
+  const handleToggleMaximize = () => {
+    toggleMaximize().catch((err: unknown) => {
+      logError('Failed to maximize or restore the window:', err);
+    });
+  };
+
   const handleClose = () => {
-    appWindow.close().catch((err: unknown) => {
+    closeWindow().catch((err: unknown) => {
       logError('Failed to close the window:', err);
     });
   };
@@ -69,7 +77,10 @@ export const WindowControls: Component<WindowControlsProps> = (props) => {
       <TitleBarButton title={t('common.minimize')} onClick={handleMinimize}>
         <IconMdiMinimize class={iconClass} />
       </TitleBarButton>
-      <TitleBarButton title={t('common.maximize')} onClick={toggleMaximize}>
+      <TitleBarButton
+        title={t('common.maximize')}
+        onClick={handleToggleMaximize}
+      >
         <Show
           when={isMaximized()}
           fallback={<IconMdiSquareRoundedOutline class={iconClass} />}

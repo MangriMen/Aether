@@ -1,8 +1,13 @@
-import { createEffect, type Accessor } from 'solid-js';
+import { createEffect } from 'solid-js';
 
 import type { ThemeContextValue } from '../model/themeContext';
 
-import { FONT_SANS_PROPERTY } from '../model/themeConstants';
+import {
+  DISABLE_ANIMATIONS_ATTRIBUTE,
+  FONT_SANS_PROPERTY,
+  THEME_ATTRIBUTE,
+  TRANSPARENCY_PROPERTY,
+} from '../model/themeConstants';
 import {
   setAnimationDisabledToDocument,
   setFontSansToDocument,
@@ -11,26 +16,18 @@ import {
 } from '../model/themeDom';
 import { resolveFontSans } from '../model/uiFont';
 
-export const useThemeContextDomSync = (
-  state: ThemeContextValue,
-  themeAttribute: Accessor<string>,
-  disableAnimationsAttribute: Accessor<string>,
-  transparencyProperty: Accessor<string>,
-) => {
+export const useThemeContextDomSync = (state: ThemeContextValue) => {
   createEffect(
-    () => ({ attribute: themeAttribute(), theme: state.theme }),
-    ({ attribute, theme }) => {
-      setThemeToDocument(attribute, theme);
+    () => state.theme,
+    (theme) => {
+      setThemeToDocument(THEME_ATTRIBUTE, theme);
     },
   );
 
   createEffect(
-    () => ({
-      property: transparencyProperty(),
-      transparency: state.isActualTransparent ? state.transparency : 1,
-    }),
-    ({ property, transparency }) => {
-      setTransparencyToDocument(property, transparency);
+    () => (state.isActualTransparent ? state.transparency : 1),
+    (transparency) => {
+      setTransparencyToDocument(TRANSPARENCY_PROPERTY, transparency);
     },
   );
 
@@ -42,12 +39,9 @@ export const useThemeContextDomSync = (
   );
 
   createEffect(
-    () => ({
-      attribute: disableAnimationsAttribute(),
-      disabled: state.disableAnimations,
-    }),
-    ({ attribute, disabled }) => {
-      setAnimationDisabledToDocument(attribute, disabled);
+    () => state.disableAnimations,
+    (disabled) => {
+      setAnimationDisabledToDocument(DISABLE_ANIMATIONS_ATTRIBUTE, disabled);
     },
   );
 };

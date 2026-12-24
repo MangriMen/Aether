@@ -16,14 +16,7 @@ import {
   MainLayout,
   RootErrorBoundary,
 } from '@/app/shell';
-import {
-  ColorModeProvider,
-  DISABLE_ANIMATIONS_ATTRIBUTE,
-  THEME_ATTRIBUTE,
-  THEME_STATE_LS_KEY,
-  ThemeProvider,
-  TRANSPARENCY_PROPERTY,
-} from '@/features/appearance';
+import { ColorModeProvider, ThemeProvider } from '@/features/appearance';
 import { isCancelledError } from '@/features/errors';
 import { RunningInstancesProvider } from '@/features/instance';
 import { CommandApprovalDialog } from '@/features/plugins';
@@ -47,12 +40,7 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
         <RootErrorBoundary>
           <ColorModeProvider>
             <UiKitLabelsFromI18n>
-              <ThemeProvider
-                themeStateKey={THEME_STATE_LS_KEY}
-                themeAttribute={THEME_ATTRIBUTE}
-                disableAnimationsAttribute={DISABLE_ANIMATIONS_ATTRIBUTE}
-                transparencyProperty={TRANSPARENCY_PROPERTY}
-              >
+              <ThemeProvider>
                 <AppInitializeGuard>
                   <QueryClientProvider client={queryClient}>
                     {/* Above the globals: the update toast is made by them and reads the running games. */}

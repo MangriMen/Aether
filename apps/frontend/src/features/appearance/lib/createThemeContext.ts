@@ -1,5 +1,4 @@
 import type { ColorMode, ConfigColorMode } from '@kobalte/core/color-mode';
-import type { Accessor } from 'solid-js';
 
 import { makePersisted } from '@solid-primitives/storage';
 import { createEffect, onCleanup, createStore, untrack } from 'solid-js';
@@ -19,18 +18,14 @@ import { isSystemTheme, THEME_TO_COLOR_MODE } from '../model/theme';
 import {
   COLOR_MODE_CHANGE_DEBOUNCE_DELAY,
   DEFAULT_THEME_CONTEXT_VALUE,
+  THEME_STATE_LS_KEY,
 } from '../model/themeConstants';
 import { COLOR_MODE_TO_THEME_KEY } from '../model/themeContext';
 import { useThemeContextDomSync } from './useDomThemeSync';
 import { useGlobalColorMode } from './useGlobalColorMode';
 import { useReducedMotionSync } from './useReducedMotionSync';
 
-export const createThemeContext = (
-  themeStateKey: Accessor<string>,
-  themeAttribute: Accessor<string>,
-  disableAnimationsAttribute: Accessor<string>,
-  transparencyProperty: Accessor<string>,
-): ThemeContextType => {
+export const createThemeContext = (): ThemeContextType => {
   const {
     state,
     setRawTheme,
@@ -42,14 +37,9 @@ export const createThemeContext = (
     setPrefersReducedMotion,
     setUiFont,
     setCustomFontFamily,
-  } = createContext(themeStateKey);
+  } = createContext();
 
-  useThemeContextDomSync(
-    state,
-    themeAttribute,
-    disableAnimationsAttribute,
-    transparencyProperty,
-  );
+  useThemeContextDomSync(state);
 
   useReducedMotionSync(state, setPrefersReducedMotion, setDisableAnimations);
 
@@ -143,12 +133,12 @@ export const createThemeContext = (
   return [state, actions];
 };
 
-const createContext = (themeStateKey: Accessor<string>) => {
+const createContext = () => {
   const [state, setState] = makePersisted(
     // A copy: the store writes into the object it is given.
     createStore<ThemeContextValue>({ ...DEFAULT_THEME_CONTEXT_VALUE }),
     {
-      name: themeStateKey(),
+      name: THEME_STATE_LS_KEY,
       // The entry is migrated as it is read: an entry stored by an older version lacks the new
       // keys. A migration written into the store afterwards could read the defaults before the
       // stored entry lands and persist them over it.
