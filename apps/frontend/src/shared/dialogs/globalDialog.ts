@@ -11,7 +11,6 @@ type NonNullableDialogItem<
   dialog: Component<T>;
   props: DialogComponentProps | null;
   open: boolean;
-  preventRemove: boolean;
 };
 
 type GlobalDialogType<T extends DialogComponentProps = DialogComponentProps> = {
@@ -43,15 +42,12 @@ const getOrCreateDialogStore = () => {
 };
 
 // A dialog with required props of its own cannot be shown without them.
-type ShowDialogArgs<T> =
-  Partial<T> extends T
-    ? [props?: T | null, preventRemove?: boolean]
-    : [props: T, preventRemove?: boolean];
+type ShowDialogArgs<T> = Partial<T> extends T ? [props?: T | null] : [props: T];
 
 export const showDialog = <T extends DialogComponentProps>(
   id: string,
   dialog: Component<T>,
-  ...[props = null, preventRemove = false]: ShowDialogArgs<NoInfer<T>>
+  ...[props = null]: ShowDialogArgs<NoInfer<T>>
 ) => {
   const [, setStore] = getOrCreateDialogStore();
 
@@ -62,11 +58,11 @@ export const showDialog = <T extends DialogComponentProps>(
       dialog: dialog as Component<DialogComponentProps>,
       props,
       open: true,
-      preventRemove,
     };
     const current = store.dialogs[id];
 
-    // A kept entry is written into, never replaced; its props are not merged with the new ones.
+    // A dialog not removed yet is written into, never replaced; its props are not merged with the
+    // new ones.
     if (current) {
       Object.assign(current, entry);
     } else {
@@ -75,11 +71,7 @@ export const showDialog = <T extends DialogComponentProps>(
   });
 };
 
-export const closeDialog = (
-  id: string,
-  preventRemove: boolean = false,
-  timeout: number = 200,
-) => {
+export const closeDialog = (id: string, timeout: number = 200) => {
   const [, setStore] = getOrCreateDialogStore();
   let closed = false;
 
@@ -96,7 +88,7 @@ export const closeDialog = (
     closed = true;
   });
 
-  if (!closed || preventRemove) {
+  if (!closed) {
     return;
   }
 
@@ -118,7 +110,7 @@ export const dismissDialog = (id: string) => {
   const dialog = store.dialogs[id];
 
   dialog?.props?.onOpenChange?.(false);
-  closeDialog(id, dialog?.preventRemove);
+  closeDialog(id);
 };
 
 export const dismissDialogsExcept = (keptIds: readonly string[]) => {

@@ -16,12 +16,7 @@ export const useSettingsDialogUrlBridge = () => {
     () => searchParams.modal,
     (modal) => {
       if (modal === 'settings') {
-        showDialog(
-          modalId,
-          SettingsDialog,
-          { onOpenChange: () => close() },
-          true,
-        );
+        showDialog(modalId, SettingsDialog, { onOpenChange: () => close() });
       } else {
         closeDialog(modalId);
       }

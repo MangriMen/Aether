@@ -7,10 +7,12 @@ import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 vi.mock('@/features/appearance', () => ({
   setFallbackAttributes: () => {},
 }));
-vi.mock('@/platform/window', () => ({
-  showWindow: () => Promise.resolve(),
+const { showWindow, logError } = vi.hoisted(() => ({
+  showWindow: vi.fn(() => Promise.resolve()),
+  logError: vi.fn(),
 }));
-vi.mock('@/shared/log', () => ({ logError: () => {} }));
+vi.mock('@/platform/window', () => ({ showWindow }));
+vi.mock('@/shared/log', () => ({ logError }));
 vi.mock('../../titlebar/BaseTitleBar', () => ({ BaseTitleBar: () => null }));
 vi.mock('../AppLayout', () => ({
   AppLayout: (props: { children?: unknown }) => <>{props.children}</>,
@@ -24,6 +26,8 @@ afterEach(() => {
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';
+  vi.clearAllMocks();
+  vi.useRealTimers();
 });
 
 const Broken = (): never => {
@@ -38,22 +42,41 @@ const Broken = (): never => {
   };
 };
 
-describe('RootErrorBoundary', () => {
-  it('should_translate_a_launcher_error_and_show_its_details', () => {
-    const container = document.createElement('div');
-    document.body.append(container);
+const mountBroken = () => {
+  const container = document.createElement('div');
+  document.body.append(container);
 
-    dispose = render(
-      () => (
-        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <RootErrorBoundary>
-            <Broken />
-          </RootErrorBoundary>
-        </I18nProvider>
-      ),
-      container,
-    );
-    flush();
+  dispose = render(
+    () => (
+      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+        <RootErrorBoundary>
+          <Broken />
+        </RootErrorBoundary>
+      </I18nProvider>
+    ),
+    container,
+  );
+  flush();
+
+  return container;
+};
+
+describe('RootErrorBoundary', () => {
+  it('should_show_the_hidden_window_and_log_when_that_fails', async () => {
+    vi.useFakeTimers();
+    const failure = new Error('no window');
+    showWindow.mockRejectedValueOnce(failure);
+
+    mountBroken();
+    expect(showWindow).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(showWindow).toHaveBeenCalled();
+    expect(logError).toHaveBeenCalledWith(failure);
+  });
+
+  it('should_translate_a_launcher_error_and_show_its_details', () => {
+    const container = mountBroken();
 
     expect(container.textContent).not.toContain('"payload"');
     expect(container.textContent).toContain('raw failure text');

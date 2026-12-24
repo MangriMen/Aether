@@ -45,25 +45,12 @@ const mount = () => {
 };
 
 describe('GlobalDialogRenderer', () => {
-  it('should_open_a_kept_dialog_again_after_it_was_closed', () => {
-    const state = mount();
-
-    showDialog(id, StubDialog, null, true);
-    expect(state()).toBe('open');
-
-    closeDialog(id, true);
-    expect(state()).toBe('closed');
-
-    showDialog(id, StubDialog, null, true);
-    expect(state()).toBe('open');
-  });
-
   it('should_remove_a_closed_dialog_after_the_timeout_and_show_it_again', () => {
     vi.useFakeTimers();
     const state = mount();
 
     showDialog(id, StubDialog);
-    closeDialog(id, false, CLOSE_TIMEOUT_MS);
+    closeDialog(id, CLOSE_TIMEOUT_MS);
     expect(state()).toBe('closed');
 
     vi.advanceTimersByTime(CLOSE_TIMEOUT_MS);
@@ -78,7 +65,7 @@ describe('GlobalDialogRenderer', () => {
     const state = mount();
 
     showDialog(id, StubDialog);
-    closeDialog(id, false, CLOSE_TIMEOUT_MS);
+    closeDialog(id, CLOSE_TIMEOUT_MS);
     showDialog(id, StubDialog);
 
     vi.advanceTimersByTime(CLOSE_TIMEOUT_MS);
@@ -89,9 +76,9 @@ describe('GlobalDialogRenderer', () => {
     const [store] = useGlobalDialog();
     mount();
 
-    showDialog<DialogRootProps>(id, StubDialog, { modal: true }, true);
-    closeDialog(id, true);
-    showDialog<DialogRootProps>(id, StubDialog, { preventScroll: true }, true);
+    showDialog<DialogRootProps>(id, StubDialog, { modal: true });
+    closeDialog(id);
+    showDialog<DialogRootProps>(id, StubDialog, { preventScroll: true });
     settle();
 
     expect(store.dialogs[id]?.props).toEqual({ preventScroll: true });
@@ -136,7 +123,7 @@ describe('GlobalDialogRenderer', () => {
     const state = mount();
 
     showDialog(id, StubDialog);
-    closeDialog(id, false, CLOSE_TIMEOUT_MS);
+    closeDialog(id, CLOSE_TIMEOUT_MS);
     expect(state()).toBe('closed');
 
     vi.advanceTimersByTime(CLOSE_TIMEOUT_MS);
