@@ -22,6 +22,16 @@ mod csp_tests {
     }
 
     #[test]
+    fn should_not_let_a_form_be_sent_anywhere_in_csp() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let csp = conf["app"]["security"]["csp"].as_str().unwrap();
+
+        // `default-src` does not cover `form-action`
+        assert!(csp.split(';').any(|d| d.trim() == "form-action 'none'"));
+    }
+
+    #[test]
     fn should_allow_https_media_but_not_plaintext_http_in_csp() {
         let conf: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();

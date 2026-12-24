@@ -1,7 +1,7 @@
 use tauri::{AppHandle, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_window_state::StateFlags;
 
-use super::close_guard::guard_close_with_running_games;
+use super::{close_guard::guard_close_with_running_games, navigation_guard::guard_navigation};
 
 const WINDOW_TITLE: &str = "Aether";
 
@@ -49,7 +49,14 @@ pub fn build_main_window<R: tauri::Runtime>(
         builder = builder.transparent(transparent);
     }
 
-    let window = builder.build()?;
+    // The address stays in the config of a release build, where it must not be allowed
+    let dev_url = app_handle
+        .config()
+        .build
+        .dev_url
+        .clone()
+        .filter(|_| tauri::is_dev());
+    let window = guard_navigation(builder, dev_url).build()?;
     guard_close_with_running_games(&window);
 
     Ok(window)

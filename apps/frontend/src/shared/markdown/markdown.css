@@ -3,6 +3,10 @@
 @layer utilities {
   .markdown {
     line-height: 1.5;
+    /* Third-party styles stay inside the block, `position: fixed` included. A wide table, clipped
+       by the containment, scrolls. */
+    contain: content;
+    overflow-x: auto;
 
     :where(strong) {
       color: var(--color-muted-foreground);
