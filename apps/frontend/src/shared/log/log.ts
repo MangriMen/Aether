@@ -30,22 +30,31 @@ const isLauncherErrorLike = (
 
 const safeStringify = (value: unknown): string => {
   try {
-    const seen = new WeakSet<object>();
-    const json = JSON.stringify(value, (_key, v: unknown) => {
-      if (typeof v === 'bigint') {
-        return v.toString();
-      }
-
-      if (typeof v === 'object' && v !== null) {
-        if (seen.has(v)) {
-          return '[Circular]';
+    // The objects the current key is inside of: only a reference back to one of them is a cycle
+    const ancestors: unknown[] = [];
+    const json = JSON.stringify(
+      value,
+      function (this: unknown, _key, v: unknown) {
+        if (typeof v === 'bigint') {
+          return v.toString();
         }
 
-        seen.add(v);
-      }
+        if (typeof v === 'object' && v !== null) {
+          // `this` holds the key: what was entered after it has been left
+          while (ancestors.length > 0 && ancestors.at(-1) !== this) {
+            ancestors.pop();
+          }
 
-      return v;
-    });
+          if (ancestors.includes(v)) {
+            return '[Circular]';
+          }
+
+          ancestors.push(v);
+        }
+
+        return v;
+      },
+    );
     // JSON.stringify yields undefined for undefined, functions and symbols
     return json ?? String(value);
   } catch {

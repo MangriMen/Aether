@@ -50,6 +50,15 @@ describe('formatLogData', () => {
     expect(formatLogData([a])).toBe('{"self":"[Circular]"}');
   });
 
+  it('serializes an object referred to twice both times', async () => {
+    const { formatLogData } = await load();
+    const shared = { a: { b: 1 } };
+
+    expect(formatLogData([{ x: shared, y: shared, list: [shared] }])).toBe(
+      '{"x":{"a":{"b":1}},"y":{"a":{"b":1}},"list":[{"a":{"b":1}}]}',
+    );
+  });
+
   it('truncates the result to 2000 characters', async () => {
     const { formatLogData } = await load();
 
