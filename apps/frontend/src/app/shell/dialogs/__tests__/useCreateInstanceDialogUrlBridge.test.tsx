@@ -6,20 +6,26 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   GlobalDialogRenderer,
-  URL_DIALOG_IDS,
   useGlobalDialog,
   useModalDialogUrl,
 } from '@/shared/dialogs';
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
-vi.mock('@/features/instance-create', () => ({
-  CreateInstanceDialog: (props: DialogRootProps) => (
-    <button data-testid='dialog' onClick={() => props.onOpenChange?.(false)}>
+vi.mock('@/features/instance-create', async (importActual) => ({
+  ...(await importActual<object>()),
+  CreateInstanceDialog: (props: DialogRootProps & { urlBound?: boolean }) => (
+    <button
+      data-testid='dialog'
+      data-url-bound={String(props.urlBound === true)}
+      onClick={() => props.onOpenChange?.(false)}
+    >
       {props.open ? 'open' : ''}
     </button>
   ),
 }));
+
+import { CREATE_INSTANCE_MODAL } from '@/features/instance-create';
 
 import { useCreateInstanceDialogUrlBridge } from '../useCreateInstanceDialogUrlBridge';
 
@@ -27,7 +33,7 @@ let dispose: (() => void) | undefined;
 let modal: ReturnType<typeof useModalDialogUrl>;
 
 const Bridge = () => {
-  modal = useModalDialogUrl(URL_DIALOG_IDS.createInstance);
+  modal = useModalDialogUrl(CREATE_INSTANCE_MODAL);
   useCreateInstanceDialogUrlBridge();
 
   return <GlobalDialogRenderer />;
@@ -79,6 +85,7 @@ describe('useCreateInstanceDialogUrlBridge', () => {
     modal.open();
     await expectDialog(find, 'open');
     await expectSearch('?q=1&modal=create-instance');
+    expect(find()?.dataset.urlBound).toBe('true');
     expect(window.history).toHaveLength(length + 1);
 
     find()?.click();

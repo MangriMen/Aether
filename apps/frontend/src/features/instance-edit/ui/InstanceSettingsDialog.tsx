@@ -43,7 +43,7 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
   });
 
   return (
-    <Dialog {...others} urlBound>
+    <Dialog {...others}>
       <DialogContent
         class='
         w-225 pb-0 pl-0 flex max-w-[calc(100%-80px)] flex-col

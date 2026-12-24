@@ -5,7 +5,6 @@ import { logError } from '@/shared/log';
 import { Dialog, DialogContent, LoadError } from '@/shared/ui-kit';
 
 import { dismissDialog, useGlobalDialog } from './globalDialog';
-import { isUrlDialogId } from './urlDialog';
 
 export const GlobalDialogRenderer = () => {
   const [store] = useGlobalDialog();
@@ -21,6 +20,11 @@ export const GlobalDialogRenderer = () => {
         const finalProps = merge(() => item()?.props || {}, {
           get open() {
             return item()?.open ?? false;
+          },
+          // Must not read `props`: a change would re-register the ui-kit Dialog, which jumps to
+          // the top of the open ones.
+          get urlBound() {
+            return item()?.urlBound ?? false;
           },
           onOpenChange: (isOpen: boolean) => {
             if (isOpen) {
@@ -40,7 +44,7 @@ export const GlobalDialogRenderer = () => {
 
               return (
                 <Dialog
-                  urlBound={isUrlDialogId(id)}
+                  urlBound={finalProps.urlBound}
                   open={finalProps.open}
                   onOpenChange={finalProps.onOpenChange}
                 >

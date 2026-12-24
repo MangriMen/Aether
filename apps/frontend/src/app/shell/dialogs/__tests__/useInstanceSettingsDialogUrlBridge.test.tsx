@@ -12,8 +12,14 @@ import {
 import { settle } from '@/test/settle';
 
 vi.mock('@/features/instance-edit', () => ({
-  InstanceSettingsDialog: (props: DialogRootProps & { instanceId: string }) => (
-    <button data-testid='dialog' onClick={() => props.onOpenChange?.(false)}>
+  InstanceSettingsDialog: (
+    props: DialogRootProps & { instanceId: string; urlBound?: boolean },
+  ) => (
+    <button
+      data-testid='dialog'
+      data-url-bound={String(props.urlBound === true)}
+      onClick={() => props.onOpenChange?.(false)}
+    >
       {props.open ? props.instanceId : ''}
     </button>
   ),
@@ -79,6 +85,7 @@ describe('useInstanceSettingsDialogUrlBridge', () => {
 
     navigate('/instances/a%20b/settings', { state: OPENED_IN_APP_STATE });
     await expectDialog(find, 'a b');
+    expect(find()?.dataset.urlBound).toBe('true');
 
     find()?.click();
     await vi.waitFor(() =>

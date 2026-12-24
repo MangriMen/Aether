@@ -47,7 +47,7 @@ export const SettingsDialog: Component<SettingsDialogProps> = (props) => {
   };
 
   return (
-    <Dialog {...props} urlBound>
+    <Dialog {...props}>
       <DialogContent
         class={cn('p-0 pt-6 @container/tabs-root flex flex-col', {
           'modal-adaptive-bounds': !isFullScreen(),

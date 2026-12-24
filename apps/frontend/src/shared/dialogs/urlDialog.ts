@@ -10,16 +10,6 @@ import {
 // replaces the URL of an open dialog has to pass the entry's state on, or the mark is lost.
 export const OPENED_IN_APP_STATE = { openedInApp: true };
 
-// The ids of the dialogs the URL opens and closes: navigation leaves them to their bridges.
-export const URL_DIALOG_IDS = {
-  settings: 'global-settings',
-  instanceSettings: 'instance-settings',
-  createInstance: 'create-instance',
-} as const;
-
-export const isUrlDialogId = (id: string) =>
-  Object.values<string>(URL_DIALOG_IDS).includes(id);
-
 // A step back made to close a dialog that is closed already: it must not close another one.
 let isSteppingBack = false;
 
