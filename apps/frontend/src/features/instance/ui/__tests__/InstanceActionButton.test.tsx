@@ -1,13 +1,12 @@
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { runningInstancesValue } from '@/test/runningInstances';
+
 import type { InstanceInstallStage } from '../../model/installStage';
 import type { Instance } from '../../model/instance';
 
-import {
-  RunningInstancesContext,
-  type RunningInstancesContextValue,
-} from '../../model/runningInstancesContext';
+import { RunningInstancesContext } from '../../model/runningInstancesContext';
 import { InstanceActionButton } from '../InstanceActionButton';
 
 vi.mock('../InstancePlayButton', () => ({
@@ -24,16 +23,6 @@ vi.mock('../../lib/useInstanceActions', () => ({
   useInstanceActions: () => ({ launch: vi.fn(), stop: vi.fn() }),
 }));
 
-/** No game runs and none launches. */
-const NOTHING_RUNS: RunningInstancesContextValue = [
-  { instances: {} },
-  {
-    get: () => undefined,
-    setIsLoading: () => undefined,
-    refresh: () => Promise.resolve(),
-  },
-];
-
 let dispose: (() => void) | undefined;
 
 const mount = (installStage: InstanceInstallStage) => {
@@ -44,7 +33,7 @@ const mount = (installStage: InstanceInstallStage) => {
 
   dispose = render(
     () => (
-      <RunningInstancesContext value={NOTHING_RUNS}>
+      <RunningInstancesContext value={runningInstancesValue()}>
         <InstanceActionButton instance={instance} />
       </RunningInstancesContext>
     ),

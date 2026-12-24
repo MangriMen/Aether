@@ -42,8 +42,8 @@ vi.mock('../UpdateAndRestartWarningDialog', () => ({
 }));
 
 import { RunningInstancesContext } from '@/features/instance';
+import { runningInstancesValue } from '@/test/runningInstances';
 
-import { runningInstancesValue } from '../../lib/__tests__/runningInstances';
 import { showUpdateAvailable } from '../showUpdateAvailable';
 
 const calls = deferredCalls(gamesCarryOnUpdate);
