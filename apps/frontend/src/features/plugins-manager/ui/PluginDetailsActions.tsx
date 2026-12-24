@@ -14,7 +14,7 @@ import {
 } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { Button, Separator } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
+import { cn, isNil } from '@/shared/utils';
 
 import { PluginVersionDropdown } from './PluginVersionDropdown';
 
@@ -41,7 +41,7 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
   };
 
   const updates = useUpdatesData(pluginId);
-  const hasChecked = createMemo(() => updates() != null);
+  const hasChecked = createMemo(() => !isNil(updates()));
 
   return (
     <div class={cn('gap-2 flex items-center', props.class)} {...others}>

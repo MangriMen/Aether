@@ -192,6 +192,8 @@ in PascalCase (`MarkdownRenderer.tsx`) or a `create`/`show` builder, a `.ts` is 
 - A new helper goes to the module of its topic. `utils/` takes only stateless helpers that
   know no other module (`cn`, `debounce`, `isNil`); anything with state (`log/` and its
   debug flag) or a topic of its own gets its own module.
+- "Is there a value at all" is `isNil(x)`, not `== null` or a pair of checks; a value to
+  use instead is `??`. A check for exactly `null` or `undefined` stays `===`.
 - `ui-kit/` is the one big module, so it has fixed folders, like a feature:
 
 | Folder        | Holds                                                                             |

@@ -5,7 +5,7 @@ import { createMemo, Show, omit } from 'solid-js';
 
 import { useMaxRam } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { cn } from '@/shared/utils';
+import { cn, isNil } from '@/shared/utils';
 
 import { bytesToMegabytes, MIN_JRE_MEMORY } from '../model/memory';
 import { InheritanceLabel } from './InheritanceLabel';
@@ -63,7 +63,7 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
   });
 
   const value = createMemo(() =>
-    props.value != null ? [props.value] : undefined,
+    isNil(props.value) ? undefined : [props.value],
   );
 
   const getClampedMemory = (value: number) => {

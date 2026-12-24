@@ -4,7 +4,7 @@ import { createMemo, For, Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { FieldLabel } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
+import { cn, isNil } from '@/shared/utils';
 
 import type {
   ContentProviderCapability,
@@ -28,14 +28,14 @@ export const PluginCapabilitiesSection: Component<
   const caps = createMemo(() => props.capabilities);
 
   const hasImporters = createMemo(
-    () => caps()?.importers != null && caps()!.importers!.length > 0,
+    () => !isNil(caps()?.importers) && caps()!.importers!.length > 0,
   );
   const hasUpdaters = createMemo(
-    () => caps()?.updaters != null && caps()!.updaters!.length > 0,
+    () => !isNil(caps()?.updaters) && caps()!.updaters!.length > 0,
   );
   const hasContentProviders = createMemo(
     () =>
-      caps()?.contentProviders != null && caps()!.contentProviders!.length > 0,
+      !isNil(caps()?.contentProviders) && caps()!.contentProviders!.length > 0,
   );
 
   return (

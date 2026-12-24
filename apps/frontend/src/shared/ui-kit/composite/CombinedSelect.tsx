@@ -7,6 +7,8 @@ import { Show, omit } from 'solid-js';
 
 import type { PartialBy } from '@/shared/utils';
 
+import { isNil } from '@/shared/utils';
+
 import type { CollectionNode } from '../model/collection';
 import type { SelectRootProps } from '../primitives/Select';
 
@@ -49,7 +51,7 @@ export const CombinedSelect = <
   const getSelectedValue = (state: SelectValueState<Option>): string | null => {
     const selected = state.selectedOption();
 
-    if (selected == null) {
+    if (isNil(selected)) {
       return null;
     }
 
@@ -66,7 +68,7 @@ export const CombinedSelect = <
     ) {
       const text = (selected as Record<PropertyKey, unknown>)[optionTextValue];
 
-      return text == null ? null : String(text);
+      return isNil(text) ? null : String(text);
     }
 
     if (

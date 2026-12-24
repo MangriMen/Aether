@@ -100,7 +100,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
       return;
     }
 
-    if (file === null || !file) {
+    if (!file) {
       return;
     }
 

@@ -1,4 +1,5 @@
 import { logError } from '@/shared/log';
+import { isNil } from '@/shared/utils';
 
 import type { ThemeContextValue } from './themeContext';
 
@@ -8,7 +9,7 @@ import { isUiFont } from './uiFont';
 export const migrateThemeContext = (value: unknown): ThemeContextValue => {
   const defaults = DEFAULT_THEME_CONTEXT_VALUE;
 
-  if (value === null || value === undefined || typeof value !== 'object') {
+  if (isNil(value) || typeof value !== 'object') {
     return DEFAULT_THEME_CONTEXT_VALUE;
   }
 

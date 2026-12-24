@@ -9,6 +9,8 @@ import type {
 
 import { createMemo, Match, Switch } from 'solid-js';
 
+import { isNil } from '@/shared/utils';
+
 // Port of the Solid 2 adapter in TanStack/table#6648 (ryansolid/table@solid-table-solid-2).
 
 /**
@@ -27,7 +29,7 @@ const flexRender = <TProps,>(
   Comp: ((props: TProps) => JSX.Element) | JSX.Element | undefined,
   props: TProps,
 ): JSX.Element => {
-  if (Comp === null || Comp === undefined) {
+  if (isNil(Comp)) {
     return null;
   }
 
