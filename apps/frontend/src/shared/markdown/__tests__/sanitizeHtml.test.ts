@@ -111,11 +111,14 @@ describe('markup of third-party text', () => {
   it.each([
     'app-region: drag',
     '-webkit-app-region: drag',
+    'APP-REGION: drag',
     'app\\-region: drag !important',
-  ])('removes `%s` from a style', async (declaration) => {
+    // Becomes a declaration once the parsed style is written out and read again
+    "--y:' &quot;; app-region: drag; ' !important; --x:&quot;abc",
+  ])('drops the whole style with `%s`', async (declaration) => {
     const box = await render(`<div style="color: red; ${declaration}">a</div>`);
 
-    expect(box.querySelector('div')?.getAttribute('style')).toBe('color: red;');
+    expect(box.querySelector('div')?.hasAttribute('style')).toBe(false);
   });
 
   it('keeps the language of a code block', async () => {

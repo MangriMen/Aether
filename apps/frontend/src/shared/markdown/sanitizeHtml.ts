@@ -6,6 +6,14 @@ const EXTERNAL_PROTOCOLS: readonly string[] = ['http:', 'https:', 'mailto:'];
 /** The one kind of class a text may carry: the language of a code block. */
 const LANGUAGE_CLASS = /^language-[\w+#-]+$/;
 
+/**
+ * `app-region: drag` turns an area into a title bar, which no containment clips. CSS can spell
+ * the property only literally or with a backslash escape, so a style with either is dropped
+ * whole. Rewriting it instead is unsafe: a parsed style does not always serialize back to the
+ * same declarations.
+ */
+const DRAG_REGION_STYLE = /app-region|\\/i;
+
 // The text is third-party: nothing in it may act, cover the app or pass for a part of it
 const CONFIG: Config = {
   // No SVG and MathML
@@ -91,24 +99,14 @@ const keepLanguageClasses = (element: Element) => {
   }
 };
 
-/**
- * `app-region: drag` turns an area into a title bar, which no containment clips. The attribute
- * is rewritten from what the engine has parsed, so no spelling of the property gets through.
- */
-const dropDragRegion = (element: HTMLElement) => {
-  element.style.removeProperty('app-region');
-  element.style.removeProperty('-webkit-app-region');
-  element.setAttribute('style', element.style.cssText);
-};
-
 // An instance of its own: the hooks must not reach other users of DOMPurify
 const purifier = createDOMPurify(window);
 
 purifier.addHook('afterSanitizeAttributes', (element) => {
   keepLanguageClasses(element);
 
-  if (element.hasAttribute('style')) {
-    dropDragRegion(element as HTMLElement);
+  if (DRAG_REGION_STYLE.test(element.getAttribute('style') ?? '')) {
+    element.removeAttribute('style');
   }
 
   if (element.matches('a, area')) {
