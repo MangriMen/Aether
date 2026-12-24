@@ -20,7 +20,7 @@ type SelectThemeByColorModeProps = {
   'aria-labelledby': string;
 };
 
-const SelectThemeByColorMode: Component<SelectThemeByColorModeProps> = (
+export const SelectThemeByColorMode: Component<SelectThemeByColorModeProps> = (
   props,
 ) => {
   const [themeContext, { setThemeByColorMode }] = useThemeContext();
@@ -45,5 +45,3 @@ const SelectThemeByColorMode: Component<SelectThemeByColorModeProps> = (
     />
   );
 };
-
-export default SelectThemeByColorMode;

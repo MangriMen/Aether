@@ -8,13 +8,13 @@ import { useTranslation } from '@/shared/i18n';
 import { FieldLabel } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import SelectThemeByColorMode from './SelectThemeByColorMode';
+import { SelectThemeByColorMode } from './SelectThemeByColorMode';
 
 type SelectThemeForColorModeProps = ComponentProps<'div'>;
 
-const SelectThemeForColorMode: Component<SelectThemeForColorModeProps> = (
-  props,
-) => {
+export const SelectThemeForColorMode: Component<
+  SelectThemeForColorModeProps
+> = (props) => {
   const others = omit(props, 'class');
 
   const [{ t }] = useTranslation();
@@ -56,5 +56,3 @@ const SelectThemeForColorMode: Component<SelectThemeForColorModeProps> = (
     </div>
   );
 };
-
-export default SelectThemeForColorMode;

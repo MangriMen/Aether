@@ -9,7 +9,7 @@ import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry } from '@/shared/settings-layout';
 import { cn } from '@/shared/utils';
 
-import SelectThemeForColorMode from './SelectThemeForColorMode';
+import { SelectThemeForColorMode } from './SelectThemeForColorMode';
 
 export type SelectThemeForColorModeEntryProps = SettingsEntryProps;
 
