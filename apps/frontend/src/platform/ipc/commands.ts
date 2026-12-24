@@ -30,8 +30,8 @@ import { commands as updateRawCommands } from '@/platform/bindings/update';
 
 import { withIdempotency } from './tauri';
 
-// Every command that changes something goes through `withIdempotency`; one that only reads
-// does not.
+// Every command that changes something goes through `withIdempotency`; one that only reads,
+// or refreshes what it reads, does not.
 
 export const authCommands = {
   listAccounts: authRawCommands.listAccounts,
