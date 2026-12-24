@@ -1,9 +1,9 @@
-import { getCurrentWindow } from '@tauri-apps/api/window';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 
 let isShown = false;
 
 export const showWindow = async () => {
-  await getCurrentWindow().show();
+  await getCurrentWebviewWindow().show();
   isShown = true;
 };
 
