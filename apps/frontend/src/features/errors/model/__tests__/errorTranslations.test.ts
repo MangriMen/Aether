@@ -1,7 +1,7 @@
 import * as i18n from '@solid-primitives/i18n';
 import { describe, expect, it } from 'vitest';
 
-import bindings from '@/platform/bindings/application.ts?raw';
+import bindings from '@/platform/bindings/errors.ts?raw';
 import eventBindings from '@/platform/bindings/events.ts?raw';
 import pluginBindings from '@/platform/bindings/plugin.ts?raw';
 import { enDictionary, ruDictionary } from '@/shared/i18n';

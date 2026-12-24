@@ -1,4 +1,4 @@
-import type { AuthErrorDto } from '@/platform/bindings/auth';
+import type { AuthErrorDto } from '@/platform/bindings/errors';
 
 export const isAuthValidationError = (error: AuthErrorDto) =>
   error.code === 'INVALID_USERNAME_CHARS' ||

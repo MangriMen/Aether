@@ -36,7 +36,8 @@ src/
    `@/platform/ipc`, `@/app/shell`). Inside a module, imports are relative and point at
    files, not at the module's own index. The one exception is `platform/bindings`: it is
    generated, every file exports `commands` and `events`, so it is imported per domain
-   (`@/platform/bindings/instance`).
+   (`@/platform/bindings/instance`). `bindings/errors` holds only types: the error every
+   command throws and its parts.
 3. Modules form no cycles, type-only imports included. If two features need each other,
    move the shared part down or let `app/runtime` coordinate them.
 4. `invoke` and `listen` are called only in `platform/` and in a feature's `api/`. Other
