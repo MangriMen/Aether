@@ -25,7 +25,6 @@ pub fn get_specta_commands<R: tauri::Runtime>() -> tauri_specta::Commands<R> {
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn create_offline_account(
     username: String,
     request_id: RequestId,
@@ -44,7 +43,6 @@ async fn create_offline_account(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn list_accounts(container: State<'_, ContainerState>) -> FrontendResult<Vec<AccountDto>> {
     let container = container.0.clone();
     Ok(container
@@ -58,7 +56,6 @@ async fn list_accounts(container: State<'_, ContainerState>) -> FrontendResult<V
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn change_account(
     id: Uuid,
     request_id: RequestId,
@@ -77,7 +74,6 @@ async fn change_account(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn logout(
     id: Uuid,
     request_id: RequestId,

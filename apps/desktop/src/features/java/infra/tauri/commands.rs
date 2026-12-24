@@ -31,7 +31,6 @@ pub fn get_specta_events() -> tauri_specta::Events {
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn list(container: State<'_, ContainerState>) -> FrontendResult<Vec<JavaDto>> {
     let container = container.0.clone();
 
@@ -46,7 +45,6 @@ async fn list(container: State<'_, ContainerState>) -> FrontendResult<Vec<JavaDt
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn edit(
     edit_java: EditJavaDto,
     request_id: RequestId,
@@ -70,7 +68,6 @@ async fn edit(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn remove(
     version: u32,
     request_id: RequestId,
@@ -89,7 +86,6 @@ async fn remove(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn install(
     install_java: InstallJavaDto,
     request_id: RequestId,
@@ -109,7 +105,6 @@ async fn install(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn test_jre(path: PathBuf, container: State<'_, ContainerState>) -> FrontendResult<JavaDto> {
     let container = container.0.clone();
 
@@ -122,7 +117,6 @@ async fn test_jre(path: PathBuf, container: State<'_, ContainerState>) -> Fronte
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn discover(container: State<'_, ContainerState>) -> FrontendResult<Vec<JavaDto>> {
     let container = container.0.clone();
 
@@ -137,7 +131,6 @@ async fn discover(container: State<'_, ContainerState>) -> FrontendResult<Vec<Ja
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn get_active_installations(
     container: State<'_, ContainerState>,
 ) -> FrontendResult<HashSet<u32>> {

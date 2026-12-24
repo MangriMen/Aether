@@ -1,3 +1,5 @@
+import { isNil } from '@/shared/utils';
+
 import type { ProgressEvent } from './progressEvent';
 
 type BarId = ProgressEvent['progressBarId'];
@@ -32,7 +34,7 @@ export const buildProgressIndex = (
   const mirrors = new Map<BarId, number>();
 
   for (const p of payloads) {
-    if (p.parentId === null) {
+    if (isNil(p.parentId)) {
       roots.push(p);
     } else {
       const siblings = children.get(p.parentId);
@@ -45,7 +47,7 @@ export const buildProgressIndex = (
     }
 
     // A mirror that ended (its install was called off, or the download is over) waits on nothing.
-    if (p.mirrorOf !== null && p.status.type === 'running') {
+    if (!isNil(p.mirrorOf) && p.status.type === 'running') {
       mirrors.set(p.mirrorOf, (mirrors.get(p.mirrorOf) ?? 0) + 1);
     }
   }
@@ -80,7 +82,7 @@ export const buildProgressIndex = (
     othersWaitingOn: (id) =>
       descendantsOf(id).reduce(
         (most, p) =>
-          p.mirrorOf === null || p.status.type !== 'running'
+          isNil(p.mirrorOf) || p.status.type !== 'running'
             ? most
             : Math.max(most, mirrorCount(p.mirrorOf) - 1),
         0,

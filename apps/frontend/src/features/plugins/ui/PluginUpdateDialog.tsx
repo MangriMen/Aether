@@ -13,6 +13,7 @@ import {
   DialogTitle,
   FieldLabel,
 } from '@/shared/ui-kit';
+import { isNil } from '@/shared/utils';
 
 import type { Plugin, PluginUpdateDiff } from '../model/plugin';
 
@@ -89,7 +90,7 @@ const PluginUpdateDiffView: Component<{ diff: PluginUpdateDiff }> = (props) => {
           label={t('plugins.updateDialog.addedHostFunctions')}
           items={props.diff.addedHostFunctions.map((f) => ({
             text: f.name,
-            warn: f.risk !== null,
+            warn: !isNil(f.risk),
             mono: true,
           }))}
         />

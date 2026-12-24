@@ -7,6 +7,42 @@ type DropRequestId<T extends unknown[]> = T extends [
   ? Rest
   : never;
 
+// Stops at the first optional element, which in a generated command is the trailing `options`.
+type WithoutInvokeOptions<T extends unknown[]> = T extends [
+  infer Head,
+  ...infer Tail,
+]
+  ? [Head, ...WithoutInvokeOptions<Tail>]
+  : [];
+
+// oxlint-disable-next-line @typescript-eslint/no-explicit-any
+type Command = (...args: any[]) => Promise<unknown>;
+
+type StrippedCommands<T extends Record<string, Command>> = {
+  [K in keyof T]: (
+    ...args: WithoutInvokeOptions<Parameters<T[K]>>
+  ) => ReturnType<T[K]>;
+};
+
+// Every generated command ends with `options?: InvokeOptions`. TanStack Query hands `queryFn`
+// and `mutationFn` a context after their own arguments, which would be sent as those options.
+export const withoutInvokeOptions = <T extends Record<string, Command>>(
+  commands: T,
+): StrippedCommands<T> =>
+  Object.fromEntries(
+    Object.entries(commands).map(([name, command]) => {
+      const length = command.length - 1;
+      const stripped = (...args: unknown[]) =>
+        command(...args.slice(0, length));
+
+      // `withIdempotency` counts a command's arguments by its `length`.
+      return [
+        name,
+        Object.defineProperty(stripped, 'length', { value: length }),
+      ];
+    }),
+  ) as unknown as StrippedCommands<T>;
+
 // Guards against one call reaching the backend as two requests: Tauri sends the same message
 // again over `postMessage` when its `ipc://` fetch fails (a page reload), and the backend
 // rejects an id that is running or has recently finished; the resend gets that error, not the

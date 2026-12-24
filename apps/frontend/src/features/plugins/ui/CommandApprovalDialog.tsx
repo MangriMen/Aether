@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui-kit';
+import { isNil } from '@/shared/utils';
 
 import type {
   CommandAnswer,
@@ -195,7 +196,7 @@ const CommandApprovalBody: Component<{
         </Button>
         <Button
           variant='secondary'
-          disabled={props.busy || !armed() || props.approval.onceOnly !== null}
+          disabled={props.busy || !armed() || !isNil(props.approval.onceOnly)}
           onClick={() => props.onAnswer('always')}
         >
           {t('plugin.commandApproval.always')}

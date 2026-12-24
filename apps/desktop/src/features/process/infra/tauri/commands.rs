@@ -32,7 +32,6 @@ pub fn get_specta_events() -> tauri_specta::Events {
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn list(
     container: State<'_, ContainerState>,
 ) -> FrontendResult<Vec<MinecraftProcessMetadataDto>> {
@@ -50,7 +49,6 @@ async fn list(
 /// The notices of skipped post-exit hooks that came before the window listened to events, to
 /// be shown as warnings. Taken once: every later notice comes as a warning event.
 #[tauri::command]
-#[specta::specta]
 async fn take_skipped_hook_notices(
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,

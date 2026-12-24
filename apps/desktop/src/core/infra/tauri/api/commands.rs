@@ -24,7 +24,6 @@ pub fn get_specta_commands() -> tauri_specta::Commands<tauri::Wry> {
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn reveal_in_explorer(
     location_info: State<'_, LocationInfoState>,
     path: String,
@@ -42,7 +41,6 @@ async fn reveal_in_explorer(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn recreate_window(
     app_settings_storage: State<'_, AppSettingsStorageState>,
     window_manager: State<'_, WindowManagerState<tauri::Wry>>,
@@ -61,7 +59,6 @@ async fn recreate_window(
 
 /// Ends the launcher, as the user agreed to when asked about the game that runs.
 #[tauri::command]
-#[specta::specta]
 async fn quit_app(
     app: tauri::AppHandle,
     request_id: RequestId,
@@ -76,7 +73,6 @@ async fn quit_app(
 /// The frontend tells whether it listens for the close confirmation, see
 /// [`CloseConfirmationState`].
 #[tauri::command]
-#[specta::specta]
 async fn set_close_confirmation_ready(
     state: State<'_, crate::core::CloseConfirmationState>,
     ready: bool,

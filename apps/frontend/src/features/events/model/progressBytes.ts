@@ -1,3 +1,5 @@
+import { isNil } from '@/shared/utils';
+
 import type { ProgressEvent } from './progressEvent';
 
 export interface ProgressBytesFormatters {
@@ -12,11 +14,11 @@ export const formatProgressBytes = (
 ): string => {
   const { bytesDone, bytesTotal, speed } = payload;
 
-  if (bytesDone === null || bytesTotal === null) {
+  if (isNil(bytesDone) || isNil(bytesTotal)) {
     return '';
   }
 
   const size = `${formatSize(bytesDone)} / ${formatSize(bytesTotal)}`;
 
-  return speed === null ? size : `${size} · ${formatSpeed(speed)}`;
+  return isNil(speed) ? size : `${size} · ${formatSpeed(speed)}`;
 };

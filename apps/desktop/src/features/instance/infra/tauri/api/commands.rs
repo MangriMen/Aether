@@ -50,7 +50,6 @@ pub fn get_specta_events() -> tauri_specta::Events {
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn create(
     new_instance: NewInstanceDto,
@@ -73,7 +72,6 @@ async fn create(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn import(
     import_instance: ImportInstanceDto,
@@ -92,7 +90,6 @@ async fn import(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_importers(
     container: State<'_, ContainerState>,
@@ -109,7 +106,6 @@ async fn list_importers(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list(container: State<'_, ContainerState>) -> FrontendResult<Vec<InstanceDto>> {
     let container = container.0.clone();
@@ -125,7 +121,6 @@ async fn list(container: State<'_, ContainerState>) -> FrontendResult<Vec<Instan
 
 /// The instances that are stored but cannot be read, with why.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_broken(
     container: State<'_, ContainerState>,
@@ -143,7 +138,6 @@ async fn list_broken(
 
 /// Removes a broken instance by the id `list_broken` gave. Not an instance that is readable.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn remove_broken(
     id: String,
@@ -162,7 +156,6 @@ async fn remove_broken(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get(id: String, container: State<'_, ContainerState>) -> FrontendResult<InstanceDto> {
     let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
@@ -176,7 +169,6 @@ async fn get(id: String, container: State<'_, ContainerState>) -> FrontendResult
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get_dir(id: String, container: State<'_, ContainerState>) -> FrontendResult<PathBuf> {
     let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
@@ -185,7 +177,6 @@ async fn get_dir(id: String, container: State<'_, ContainerState>) -> FrontendRe
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn install(
     id: String,
@@ -206,7 +197,6 @@ async fn install(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn update(
     id: String,
@@ -226,7 +216,6 @@ async fn update(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn edit(
     id: String,
@@ -248,7 +237,6 @@ async fn edit(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn remove(
     id: String,
@@ -268,7 +256,6 @@ async fn remove(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn launch(
     id: String,
@@ -291,7 +278,6 @@ async fn launch(
 /// The instances being launched, which `stop` calls off. The page asks it when it opens, for a
 /// launch that began before it was reloaded; `LaunchStarted` and `LaunchEnded` tell the rest.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_launching(container: State<'_, ContainerState>) -> FrontendResult<Vec<String>> {
     Ok(container
@@ -306,7 +292,6 @@ async fn list_launching(container: State<'_, ContainerState>) -> FrontendResult<
 /// Stops the instance: calls its launch off while it has no game yet, or ends its game. Nothing
 /// to stop is no error.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn stop(
     id: String,
@@ -326,7 +311,6 @@ async fn stop(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn import_contents(
     instance_id: String,
@@ -352,7 +336,6 @@ async fn import_contents(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_content(
     id: String,
@@ -373,7 +356,6 @@ async fn list_content(
 /// The contents of several instances in one call, listed side by side. An instance whose
 /// contents cannot be listed is left out of the answer, the others are not held back by it.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_contents(
     ids: Vec<String>,
@@ -412,7 +394,6 @@ async fn list_contents(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn install_content(
     payload: ContentInstallParamsDto,
@@ -432,7 +413,6 @@ async fn install_content(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn enable_contents(
     id: String,
@@ -458,7 +438,6 @@ async fn enable_contents(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn disable_contents(
     id: String,
@@ -484,7 +463,6 @@ async fn disable_contents(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn remove_contents(
     id: String,
@@ -506,7 +484,6 @@ async fn remove_contents(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_content_providers(
     container: State<'_, ContainerState>,
@@ -523,7 +500,6 @@ async fn list_content_providers(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn search_content(
     payload: ContentSearchParamsDto,
@@ -539,7 +515,6 @@ async fn search_content(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn check_compatibility(
     instance_ids: HashSet<String>,
@@ -567,7 +542,6 @@ async fn check_compatibility(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get_content(
     params: ContentGetParamsDto,
@@ -583,7 +557,6 @@ async fn get_content(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_content_version(
     params: ContentListVersionParamsDto,
@@ -601,7 +574,6 @@ async fn list_content_version(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get_content_version(
     params: ContentGetVersionParamsDto,
@@ -617,7 +589,6 @@ async fn get_content_version(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn edit_icon(
     edit_instance_icon: EditInstanceIconDto,
