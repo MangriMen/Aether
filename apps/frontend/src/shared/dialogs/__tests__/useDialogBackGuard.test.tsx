@@ -20,6 +20,16 @@ const StoreDialog = (props: DialogRootProps) => (
   </Dialog>
 );
 
+const UrlDialog = (props: DialogRootProps) => (
+  <Dialog {...props} urlBound>
+    <DialogContent>url dialog</DialogContent>
+  </Dialog>
+);
+
+// The one place these tests mark a dialog as opened and closed by the URL.
+const showUrlDialog = (onOpenChange: (open: boolean) => void) =>
+  showDialog(URL_DIALOG_IDS.settings, UrlDialog, { onOpenChange });
+
 let dispose: (() => void) | undefined;
 let navigate: ReturnType<typeof useNavigate>;
 let inlineOpen: () => boolean;
@@ -116,6 +126,52 @@ describe('useDialogBackGuard', () => {
     navigate('/other');
     await expectPath('/other');
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('should_close_only_the_dialogs_without_a_url_when_the_page_changes', async () => {
+    await mount();
+    const onUrlOpenChange = vi.fn();
+    const onOpenChange = vi.fn();
+    showUrlDialog(onUrlOpenChange);
+    showDialog('first', StoreDialog, { onOpenChange });
+    settle();
+
+    navigate('/other');
+    await expectPath('/other');
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onUrlOpenChange).not.toHaveBeenCalled();
+    expect(shown()).toContain('url dialog');
+  });
+
+  it('should_step_back_in_history_when_a_url_dialog_is_on_top', async () => {
+    await mount();
+    const onUrlOpenChange = vi.fn();
+    showDialog('first', StoreDialog);
+    settle();
+    showUrlDialog(onUrlOpenChange);
+    settle();
+
+    back();
+    await expectPath('/');
+
+    expect(onUrlOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('should_close_only_the_dialog_over_a_url_dialog_on_back', async () => {
+    await mount();
+    const onUrlOpenChange = vi.fn();
+    showUrlDialog(onUrlOpenChange);
+    settle();
+    showDialog('first', StoreDialog);
+    settle();
+
+    back();
+    await waitUntil(() => expect(shown()).not.toContain('store dialog'));
+    await expectPath('/page');
+
+    expect(shown()).toContain('url dialog');
+    expect(onUrlOpenChange).not.toHaveBeenCalled();
   });
 
   it('should_leave_a_url_dialog_that_failed_to_render_to_the_history_step', async () => {
