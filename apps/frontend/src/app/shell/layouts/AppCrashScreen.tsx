@@ -8,18 +8,18 @@ import {
   getErrorDetails,
   isInternalError,
 } from '@/features/errors';
+import { reloadApp } from '@/platform/window';
 import { createCopyFeedback } from '@/shared/clipboard';
 import { useTranslation } from '@/shared/i18n';
+import { Button } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-export type AppInitializeErrorProps = ComponentProps<'div'> & {
+export type AppCrashScreenProps = ComponentProps<'div'> & {
   /** What was thrown, of any shape. */
   cause: unknown;
 };
 
-export const AppInitializeError: Component<AppInitializeErrorProps> = (
-  props,
-) => {
+export const AppCrashScreen: Component<AppCrashScreenProps> = (props) => {
   const [{ t }] = useTranslation();
   const others = omit(props, 'cause', 'class');
 
@@ -40,15 +40,19 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
     >
       <div class='gap-2 flex flex-col items-center justify-center text-center'>
         <h1 class='text-4xl font-bold text-destructive'>
-          {t('appInit.title')}
+          {t('appCrash.title')}
         </h1>
 
         <div class='gap-0.5 flex flex-col items-center'>
-          <p class='text-xl'>{t('appInit.description')}</p>
+          <p class='text-xl'>{t('appCrash.description')}</p>
           <p class='text-lg text-muted-foreground'>
-            {t('appInit.hint')} <b>{t('appInit.hintEmphasis')}</b>.
+            {t('appCrash.hint')} <b>{t('appCrash.hintEmphasis')}</b>.
           </p>
         </div>
+
+        <Button class='mt-2' onClick={reloadApp}>
+          {t('appCrash.reload')}
+        </Button>
       </div>
 
       <Show when={error()}>
@@ -75,8 +79,8 @@ export const AppInitializeError: Component<AppInitializeErrorProps> = (
               )}
               onClick={() => void copy(message())}
             >
-              <Show when={copied()} fallback={t('appInit.copyError')}>
-                {t('appInit.copied')}
+              <Show when={copied()} fallback={t('appCrash.copyError')}>
+                {t('appCrash.copied')}
               </Show>
             </button>
             <p
