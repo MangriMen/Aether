@@ -1,3 +1,4 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { omit } from 'solid-js';
@@ -6,23 +7,23 @@ import { AccountsMenu } from '@/features/account';
 import { Separator } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import type { SidebarProps } from './Sidebar';
-
 import { AccountSelectButton } from './AccountSelectButton';
 import { ContentButton } from './ContentButton';
-import CreateInstanceButton from './CreateInstanceButton';
-import HomeButton from './HomeButton';
-import SettingsButton from './SettingsButton';
-import { Sidebar } from './Sidebar';
+import { CreateInstanceButton } from './CreateInstanceButton';
+import { HomeButton } from './HomeButton';
+import { SettingsButton } from './SettingsButton';
 
-export type AppSidebarProps = SidebarProps;
+export type AppSidebarProps = ComponentProps<'div'>;
 
 export const AppSidebar: Component<AppSidebarProps> = (props) => {
-  const others = omit(props, 'class');
+  const others = omit(props, 'class', 'children');
 
   return (
-    <Sidebar
-      class={cn('pr-1 pb-4 pl-4 justify-between pt-px', props.class)}
+    <div
+      class={cn(
+        'flex flex-col items-center justify-between pt-px pr-1 pb-4 pl-4',
+        props.class,
+      )}
       {...others}
     >
       <div class='gap-2 flex flex-col items-center'>
@@ -35,6 +36,6 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
         <AccountSelectButton accountsMenu={AccountsMenu} />
         <SettingsButton />
       </div>
-    </Sidebar>
+    </div>
   );
 };

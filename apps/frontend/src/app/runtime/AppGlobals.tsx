@@ -7,11 +7,12 @@ import { getOrCreateFeatureFlagsStore } from '@/features/settings';
 
 import { useSetupListeners } from './useSetupListeners';
 
-export type AppGlobalsProviderProps = { children?: JSX.Element };
+export type AppGlobalsProps = { children?: JSX.Element };
 
-export const AppGlobalsProvider = (props: AppGlobalsProviderProps) => {
+export const AppGlobals = (props: AppGlobalsProps) => {
   useSetupListeners();
 
+  // No flags exist yet: a deliberate placeholder for when they do.
   onSettled(() => {
     getOrCreateFeatureFlagsStore();
   });

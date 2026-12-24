@@ -2,6 +2,7 @@ import { useSearchParams } from '@solidjs/router';
 import { createEffect } from 'solid-js';
 
 import { CreateInstanceDialog } from '@/features/instance-create';
+import { SETTINGS_MODAL } from '@/features/settings';
 import {
   closeDialog,
   showDialog,
@@ -23,7 +24,7 @@ export const useCreateInstanceDialogUrlBridge = () => {
         showDialog(modalId, CreateInstanceDialog, {
           onOpenChange: () => close(),
         });
-      } else if (modal !== 'settings') {
+      } else if (modal !== SETTINGS_MODAL) {
         // The settings open over this dialog (the update banner stays clickable), and its form
         // must be there when they close.
         closeDialog(modalId);

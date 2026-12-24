@@ -8,8 +8,8 @@ import { logError } from '@/shared/log';
 
 import { APP_ROUTES } from '../appRoutes';
 import { AppSidebar } from '../sidebar/AppSidebar';
-import { AppErrorBoundary } from './AppErrorBoundary';
 import { DelayedPageFallback } from './DelayedPageFallback';
+import { ErrorFallback } from './ErrorFallback';
 
 export type MainLayoutProps = ComponentProps<'div'>;
 
@@ -43,7 +43,7 @@ export const MainLayout: Component<MainLayoutProps> = (props) => {
           fallback={(err, reset) => {
             logError(err());
             resetBoundary = reset;
-            return <AppErrorBoundary reset={handleReset} />;
+            return <ErrorFallback reset={handleReset} />;
           }}
         >
           {/* Re-armed per route: a page still loading shows the fallback, not the old page. */}

@@ -5,13 +5,13 @@ import { Errored, type Component } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
-import type { TitleBarProps } from '../titlebar/TitleBar';
+import type { BaseTitleBarProps } from '../titlebar/BaseTitleBar';
 
-import { AppErrorBoundary } from './AppErrorBoundary';
+import { ErrorFallback } from './ErrorFallback';
 
 export type AppLayoutProps = {
   children?: JSX.Element;
-  titleBar: Component<TitleBarProps>;
+  titleBar: Component<BaseTitleBarProps>;
 };
 
 export const AppLayout: Component<AppLayoutProps> = (props) => {
@@ -22,7 +22,7 @@ export const AppLayout: Component<AppLayoutProps> = (props) => {
         <Errored
           fallback={(err, reset) => {
             logError(err());
-            return <AppErrorBoundary reset={reset} />;
+            return <ErrorFallback reset={reset} />;
           }}
         >
           {props.children}

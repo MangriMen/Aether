@@ -12,7 +12,7 @@ import { APP_ROUTES } from '../appRoutes';
 
 type HomeButtonProps = IconButtonProps;
 
-const HomeButton: Component<HomeButtonProps> = (props) => {
+export const HomeButton: Component<HomeButtonProps> = (props) => {
   const navigate = useNavigate();
   const [{ t }] = useTranslation();
 
@@ -31,5 +31,3 @@ const HomeButton: Component<HomeButtonProps> = (props) => {
     />
   );
 };
-
-export default HomeButton;

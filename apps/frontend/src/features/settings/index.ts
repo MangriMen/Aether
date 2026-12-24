@@ -9,5 +9,6 @@ export * from './model/appSettings';
 export * from './model/developerMode';
 export * from './model/featureFlags';
 export * from './model/settings';
+export * from './model/settingsSearchParams';
 export * from './model/settingsTabs';
 export * from './ui/DeveloperModeProvider';

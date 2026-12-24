@@ -8,7 +8,7 @@ import { URL_DIALOG_IDS, useModalDialogUrl } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
-const CreateInstanceButton: Component<IconButtonProps> = (props) => {
+export const CreateInstanceButton: Component<IconButtonProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const { open } = useModalDialogUrl(URL_DIALOG_IDS.createInstance);
@@ -28,5 +28,3 @@ const CreateInstanceButton: Component<IconButtonProps> = (props) => {
     />
   );
 };
-
-export default CreateInstanceButton;

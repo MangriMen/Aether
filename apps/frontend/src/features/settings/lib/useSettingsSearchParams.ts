@@ -5,8 +5,10 @@ import { createMemo } from 'solid-js';
 
 import { useModalDialogUrl } from '@/shared/dialogs';
 
-import type { SettingsSearchParams } from '../model/settingsSearchParams';
-
+import {
+  SETTINGS_MODAL,
+  type SettingsSearchParams,
+} from '../model/settingsSearchParams';
 import {
   decodeSettingsSearchParams,
   encodeSettingsSearchParams,
@@ -21,7 +23,7 @@ export const useSettingsSearchParams = (): {
 } => {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
-  const { open: openModal, close } = useModalDialogUrl('settings');
+  const { open: openModal, close } = useModalDialogUrl(SETTINGS_MODAL);
 
   const params = createMemo(() => decodeSettingsSearchParams(searchParams));
 
@@ -36,7 +38,7 @@ export const useSettingsSearchParams = (): {
   };
 
   const open = (tab?: SettingsTab) => {
-    setParams({ modal: 'settings', tab: tab ?? DEFAULT_SETTINGS_TAB });
+    setParams({ modal: SETTINGS_MODAL, tab: tab ?? DEFAULT_SETTINGS_TAB });
   };
 
   return { params, setParams, open, close };

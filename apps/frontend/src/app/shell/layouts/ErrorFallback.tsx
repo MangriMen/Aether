@@ -6,11 +6,11 @@ import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-export type AppErrorBoundaryProps = ComponentProps<'div'> & {
+export type ErrorFallbackProps = ComponentProps<'div'> & {
   reset: () => void;
 };
 
-export const AppErrorBoundary: Component<AppErrorBoundaryProps> = (props) => {
+export const ErrorFallback: Component<ErrorFallbackProps> = (props) => {
   const others = omit(props, 'reset', 'class');
 
   const [{ t }] = useTranslation();

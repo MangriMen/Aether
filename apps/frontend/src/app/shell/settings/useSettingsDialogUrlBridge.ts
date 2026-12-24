@@ -1,7 +1,7 @@
 import { useSearchParams } from '@solidjs/router';
 import { createEffect } from 'solid-js';
 
-import { useSettingsSearchParams } from '@/features/settings';
+import { SETTINGS_MODAL, useSettingsSearchParams } from '@/features/settings';
 import { closeDialog, showDialog, URL_DIALOG_IDS } from '@/shared/dialogs';
 
 import { SettingsDialog } from './SettingsDialog';
@@ -15,7 +15,7 @@ export const useSettingsDialogUrlBridge = () => {
   createEffect(
     () => searchParams.modal,
     (modal) => {
-      if (modal === 'settings') {
+      if (modal === SETTINGS_MODAL) {
         showDialog(modalId, SettingsDialog, { onOpenChange: () => close() });
       } else {
         closeDialog(modalId);

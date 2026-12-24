@@ -1,11 +1,14 @@
 import type { Component } from 'solid-js';
 
-import { For, createMemo } from 'solid-js';
+import { useQueryClient } from '@tanstack/solid-query';
+import { For, createMemo, onSettled } from 'solid-js';
 
 import {
   DEFAULT_SETTINGS_TAB,
   resolveSettingsTab,
+  settingsCache,
   SettingsTab,
+  useDeveloperMode,
 } from '@/features/settings';
 import { UpdateBadge } from '@/features/update';
 import { useTranslation } from '@/shared/i18n';
@@ -17,8 +20,7 @@ import {
 import { Button, Tabs } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { useOnMountSettingsPage } from './useOnMountSettingsPage';
-import { useSettingsPageTabs } from './useSettingsPageTabs';
+import { SETTINGS_TABS_DEFINITION } from './settingsTabs';
 import { VersionInfo } from './VersionInfo';
 
 export type SettingsViewProps = {
@@ -36,9 +38,22 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
     props.onChangeTab?.(resolveSettingsTab(tab) ?? DEFAULT_SETTINGS_TAB);
   };
 
-  const tabs = useSettingsPageTabs();
+  const [isDeveloperMode] = useDeveloperMode();
 
-  useOnMountSettingsPage();
+  const tabs = createMemo(() =>
+    isDeveloperMode()
+      ? SETTINGS_TABS_DEFINITION
+      : SETTINGS_TABS_DEFINITION.filter(
+          (tab) => tab.value !== SettingsTab.Experimental,
+        ),
+  );
+
+  const queryClient = useQueryClient();
+
+  // Fetched ahead, so that the memory settings do not wait for it when their tab is opened.
+  onSettled(() => {
+    void settingsCache.prefetch.maxRam(queryClient);
+  });
 
   return (
     <div class={cn('flex flex-col overflow-hidden', props.class)}>
@@ -46,7 +61,6 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
         class='p-0.5 flex grow overflow-hidden'
         value={currentTab()}
         onChange={handleChangeTab}
-        defaultValue={DEFAULT_SETTINGS_TAB}
         orientation='vertical'
       >
         <div class='w-56 pb-6 flex flex-col'>
