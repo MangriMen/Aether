@@ -1,17 +1,9 @@
-import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import IconMdiAccount from '~icons/mdi/account';
-import { omit } from 'solid-js';
 
-import type { Account, AccountType } from '@/features/account';
 import type { CombinedTooltipProps, IconButtonProps } from '@/shared/ui-kit';
 
-import {
-  CreateOfflineAccountDialog,
-  useChangeAccount,
-  useLogout,
-} from '@/features/account';
 import { showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -22,21 +14,17 @@ import {
   PopoverTrigger,
 } from '@/shared/ui-kit';
 
-export type AccountSelectButtonProps = IconButtonProps & {
-  accountsMenu: Component<
-    ComponentProps<'div'> & {
-      onActivate: (id: Account['id']) => void;
-      onCreate: (type: AccountType) => void;
-      onLogout: (uuid: string) => void;
-    }
-  >;
-};
+import type { Account, AccountType } from '../model/account';
+
+import { useChangeAccount, useLogout } from '../api/accountQueries';
+import { AccountsMenu } from './AccountsMenu';
+import { CreateOfflineAccountDialog } from './CreateOfflineAccountDialog';
+
+export type AccountSelectButtonProps = IconButtonProps;
 
 export const AccountSelectButton: Component<AccountSelectButtonProps> = (
   props,
 ) => {
-  const others = omit(props, 'accountsMenu');
-
   const [{ t }] = useTranslation();
 
   const handleCreate = (type: AccountType) => {
@@ -61,7 +49,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
   return (
     <Popover>
       <PopoverTrigger
-        as={(props: CombinedTooltipProps) => (
+        as={(triggerProps: CombinedTooltipProps) => (
           <CombinedTooltip
             label={t('common.account')}
             placement='right'
@@ -69,13 +57,13 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
             variant='ghost'
             size='lg'
             icon={IconMdiAccount}
-            {...others}
             {...props}
+            {...triggerProps}
           />
         )}
       />
       <PopoverContent class='p-0 w-max'>
-        <props.accountsMenu
+        <AccountsMenu
           onCreate={handleCreate}
           onActivate={handleSelect}
           onLogout={handleLogout}
