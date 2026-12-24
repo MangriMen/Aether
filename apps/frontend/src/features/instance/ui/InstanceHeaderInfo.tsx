@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 
 import { merge, Show, omit } from 'solid-js';
 
-import { CombinedTooltip, DelayedShow, Skeleton } from '@/shared/ui-kit';
+import { CombinedTooltip, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import type { Instance } from '../model/instance';
@@ -31,7 +31,7 @@ export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
       )}
       {...others}
     >
-      <DelayedShow
+      <Show
         when={merged.instance?.name}
         fallback={<Skeleton class='mb-1' width={96} height={20} radius={4} />}
       >
@@ -47,10 +47,10 @@ export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
             {name()}
           </CombinedTooltip>
         )}
-      </DelayedShow>
+      </Show>
 
       <div class='gap-4 flex'>
-        <DelayedShow
+        <Show
           when={merged.instance}
           fallback={<Skeleton width={128} height={16} radius={4} />}
         >
@@ -60,10 +60,10 @@ export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
               gameVersion={instance().gameVersion}
             />
           )}
-        </DelayedShow>
+        </Show>
 
         <Show when={merged.showTimePlayed}>
-          <DelayedShow
+          <Show
             when={merged.instance}
             fallback={<Skeleton width={128} height={16} radius={4} />}
           >
@@ -73,7 +73,7 @@ export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
                 timePlayed={instance().timePlayed ?? undefined}
               />
             )}
-          </DelayedShow>
+          </Show>
         </Show>
       </div>
     </div>

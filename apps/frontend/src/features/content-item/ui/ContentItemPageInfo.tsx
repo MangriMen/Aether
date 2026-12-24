@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 
 import MdiDownloadIcon from '~icons/mdi/download';
 import MdiOpenInNewIcon from '~icons/mdi/open-in-new';
-import { createMemo, omit } from 'solid-js';
+import { createMemo, Show, omit } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
@@ -12,12 +12,11 @@ import { useTranslation } from '@/shared/i18n';
 import {
   Button,
   CombinedTooltip,
-  DelayedShow,
   IconButton,
   Image,
   Skeleton,
 } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
+import { cn, createDelayedFlag } from '@/shared/utils';
 
 export type ContentItemPageInfoProps = {
   item: ContentItem | undefined;
@@ -36,7 +35,17 @@ export const ContentItemPageInfo: Component<
     () => props.item,
   );
 
-  const itemIsLoading = createMemo(() => !props.item && props.isLoading);
+  const itemIsLoading = createMemo(() => !props.item && !!props.isLoading);
+  const showSkeleton = createDelayedFlag(itemIsLoading);
+
+  // Holds the place of the text before it shows, so the header does not jump.
+  const textSkeleton = () => (
+    <Skeleton
+      class={cn({ invisible: !showSkeleton() })}
+      width={256}
+      height={32}
+    />
+  );
 
   return (
     <div class={cn('gap-3 flex', props.class)} {...others}>
@@ -48,20 +57,14 @@ export const ContentItemPageInfo: Component<
         <div class='flex grow justify-between'>
           <div class='max-w-lg flex flex-col'>
             <h1 class='text-2xl font-bold text-foreground'>
-              <DelayedShow
-                when={!itemIsLoading()}
-                fallback={<Skeleton width={256} height={32} />}
-              >
+              <Show when={!itemIsLoading()} fallback={textSkeleton()}>
                 {props.item?.name}
-              </DelayedShow>
+              </Show>
             </h1>
             <span class='text-muted-foreground'>
-              <DelayedShow
-                when={!itemIsLoading()}
-                fallback={<Skeleton width={256} height={32} />}
-              >
+              <Show when={!itemIsLoading()} fallback={textSkeleton()}>
                 {props.item?.description}
-              </DelayedShow>
+              </Show>
             </span>
           </div>
           <div class='gap-2 flex'>

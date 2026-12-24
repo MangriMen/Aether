@@ -6,7 +6,6 @@ export * from './composite/CombinedSelect';
 export * from './composite/CombinedSlider';
 export * from './composite/CombinedTextField';
 export * from './composite/CombinedTooltip';
-export * from './composite/DelayedShow';
 export * from './composite/FieldLabel';
 export { FlexRender } from './composite/FlexRender';
 export * from './composite/IconButton';
