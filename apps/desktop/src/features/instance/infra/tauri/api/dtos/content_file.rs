@@ -154,7 +154,7 @@ impl From<ContentFileUpdateInfo> for ContentFileUpdateInfoDto {
     fn from(value: ContentFileUpdateInfo) -> Self {
         Self {
             content_id: value.content_id.into(),
-            version: value.version.map(String::from).unwrap_or_default(),
+            version: value.version.map_or_default(String::from),
         }
     }
 }

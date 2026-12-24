@@ -1,4 +1,7 @@
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    str::FromStr,
+};
 
 use super::ManifestError;
 use crate::shared::safe_path::{self, Separators};
@@ -47,6 +50,14 @@ impl TryFrom<&str> for PluginFilePath {
 
     fn try_from(path: &str) -> Result<Self, Self::Error> {
         Self::try_from(PathBuf::from(path))
+    }
+}
+
+impl FromStr for PluginFilePath {
+    type Err = ManifestError;
+
+    fn from_str(path: &str) -> Result<Self, Self::Err> {
+        Self::try_from(path)
     }
 }
 

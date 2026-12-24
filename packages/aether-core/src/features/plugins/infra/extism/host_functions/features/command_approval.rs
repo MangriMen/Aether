@@ -102,8 +102,7 @@ async fn authorize(
         current_dir: host_command
             .current_dir
             .as_ref()
-            .map(|dir| dir.to_string_lossy().into_owned())
-            .unwrap_or_default(),
+            .map_or_default(|dir| dir.to_string_lossy().into_owned()),
         arguments: command.args.clone(),
         jar: inspected.jar.clone(),
         always: inspected.always.clone(),

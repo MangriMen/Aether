@@ -51,7 +51,7 @@ impl PluginHosts {
     pub(crate) fn effective(manifest: &PluginManifest, settings: Option<&PluginSettings>) -> Self {
         Self {
             allowed: effective_allowed_hosts(manifest, settings),
-            local: settings.map(|s| s.local_hosts.clone()).unwrap_or_default(),
+            local: settings.map_or_default(|s| s.local_hosts.clone()),
         }
     }
 

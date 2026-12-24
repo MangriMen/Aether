@@ -212,7 +212,7 @@ impl From<ContentVersion> for ContentVersionDto {
             date_published: value.date_published,
             downloads: value.downloads,
             files: value.files.into_iter().map(Into::into).collect(),
-            web_url: value.web_url.map(String::from).unwrap_or_default(),
+            web_url: value.web_url.map_or_default(String::from),
         }
     }
 }

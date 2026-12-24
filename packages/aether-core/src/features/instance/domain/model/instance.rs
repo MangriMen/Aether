@@ -95,7 +95,7 @@ impl Instance {
 
     /// `None` clears the path.
     pub fn update_java_path_data(&mut self, path: Option<JavaPath>) -> bool {
-        let data = path.map(String::from).unwrap_or_default();
+        let data = path.map_or_default(String::from);
         if self.java_path.data != data {
             self.java_path.data = data;
             return true;

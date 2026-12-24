@@ -53,8 +53,7 @@ fn render_event(raw: &str) -> Option<Vec<String>> {
     let time = attribute(open_tag, "timestamp")
         .and_then(|ts| ts.parse::<i64>().ok())
         .and_then(DateTime::from_timestamp_millis)
-        .map(|utc| utc.with_timezone(&Local).format("%H:%M:%S").to_string())
-        .unwrap_or_default();
+        .map_or_default(|utc| utc.with_timezone(&Local).format("%H:%M:%S").to_string());
 
     let message = element_text(raw, "log4j:Message").unwrap_or_default();
     let mut lines = Vec::new();

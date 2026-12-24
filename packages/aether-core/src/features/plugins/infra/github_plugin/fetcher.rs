@@ -192,9 +192,7 @@ impl GitHubPluginFetcher {
                     is_prerelease: r.prerelease,
                     published_at: r.published_at,
                     html_url: r.html_url,
-                    zip_download_url: zip_asset
-                        .map(|a| a.browser_download_url.clone())
-                        .unwrap_or_default(),
+                    zip_download_url: zip_asset.map_or_default(|a| a.browser_download_url.clone()),
                 }
             })
             .collect())

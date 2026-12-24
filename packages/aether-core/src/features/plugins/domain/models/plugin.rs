@@ -59,6 +59,17 @@ impl std::fmt::Display for PluginStateReason {
     }
 }
 
+#[derive(Clone)]
+pub struct Plugin {
+    pub manifest: PluginManifest,
+    pub capabilities: Option<PluginCapabilities>,
+    pub hash: String,
+    /// Whether a trust-on-first-use record exists for this plugin, i.e. it was
+    /// installed through a remote provider and its `.wasm` is checked on load.
+    pub verified: bool,
+    pub state: PluginState,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -86,15 +97,4 @@ mod tests {
             "{reason}"
         );
     }
-}
-
-#[derive(Clone)]
-pub struct Plugin {
-    pub manifest: PluginManifest,
-    pub capabilities: Option<PluginCapabilities>,
-    pub hash: String,
-    /// Whether a trust-on-first-use record exists for this plugin, i.e. it was
-    /// installed through a remote provider and its `.wasm` is checked on load.
-    pub verified: bool,
-    pub state: PluginState,
 }
