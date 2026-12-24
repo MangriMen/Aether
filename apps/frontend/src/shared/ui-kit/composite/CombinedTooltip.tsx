@@ -66,7 +66,12 @@ export const CombinedTooltip = <T extends ValidComponent = 'button'>(
   const hasText = () =>
     resolved
       .toArray()
-      .some((node) => typeof node === 'string' || typeof node === 'number');
+      .some(
+        (node) =>
+          typeof node === 'string' ||
+          typeof node === 'number' ||
+          (node instanceof Element && !!node.textContent?.trim()),
+      );
   return (
     <Tooltip
       {...tooltipRoot}
