@@ -52,7 +52,10 @@ export const useArrowNavigation = (
   let containerRef: HTMLDivElement | undefined;
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!ARROW_KEYS.includes(e.key) || !containerRef) {
+    // A modified arrow is a shortcut (Alt+Left goes back), not a move.
+    const isShortcut = e.altKey || e.ctrlKey || e.metaKey;
+
+    if (!ARROW_KEYS.includes(e.key) || isShortcut || !containerRef) {
       return;
     }
 

@@ -1,12 +1,20 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { type RouteSectionProps } from '@solidjs/router';
-import { createMemo, Show, type Component, omit } from 'solid-js';
+import {
+  createMemo,
+  Match,
+  Show,
+  Switch,
+  type Component,
+  omit,
+} from 'solid-js';
 
 import type { ContentFilters } from '@/features/content';
 
 import { useInstance } from '@/features/instance';
-import { Separator } from '@/shared/ui-kit';
+import { useTranslation } from '@/shared/i18n';
+import { LoadError, Separator } from '@/shared/ui-kit';
 
 import { useContentPageSearchParams } from '../lib/useContentPageSearchParams';
 import { getFiltersFromInstance } from '../model/getFiltersFromInstance';
@@ -21,6 +29,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
   const others = omit(props, 'params', 'location', 'data', 'children');
 
   const [params, setParams] = useContentPageSearchParams();
+  const [{ t }] = useTranslation();
 
   const instance = useInstance(() => params().instanceId);
 
@@ -66,7 +75,19 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
       >
         <Show when={isInstancePage()}>
           <>
-            <ContentPageInstanceInfo instance={instance.data()} />
+            <Switch
+              fallback={<ContentPageInstanceInfo instance={instance.data()} />}
+            >
+              {/* The list may still hold an instance its own request no longer finds. */}
+              <Match when={!instance.data() && instance.isNotFound()}>
+                <p class='text-muted-foreground'>
+                  {t('instance.notFound', { id: params().instanceId ?? '' })}
+                </p>
+              </Match>
+              <Match when={instance.isFailed()}>
+                <LoadError variant='inline' onRetry={instance.refetch} />
+              </Match>
+            </Switch>
             <Separator />
           </>
         </Show>

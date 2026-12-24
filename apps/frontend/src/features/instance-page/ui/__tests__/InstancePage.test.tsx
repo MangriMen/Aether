@@ -80,7 +80,7 @@ describe('InstancePage', () => {
     await list.fail(0);
     await waitUntil(() => expect(get.count).toBe(1));
 
-    expect(hasSkeleton(container)).toBe(true);
+    await waitUntil(() => expect(hasSkeleton(container)).toBe(true));
     expect(alert(container)).toBeNull();
   });
 });

@@ -86,6 +86,24 @@ describe('useArrowNavigation', () => {
     expect(document.activeElement).toBe(cell(3));
   });
 
+  it('leaves an arrow with Alt, Ctrl or Meta to the window', () => {
+    const cell = mountGrid(3);
+    cell(1).focus();
+
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        [modifier]: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      cell(1).dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(cell(1));
+    }
+  });
+
   it('ignores a key pressed on something that is not an item', () => {
     mountGrid(3);
     const extra = document.querySelector<HTMLElement>('[data-testid="extra"]')!;

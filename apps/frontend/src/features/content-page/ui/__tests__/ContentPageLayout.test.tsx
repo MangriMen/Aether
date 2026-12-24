@@ -9,11 +9,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentContextActions } from '@/features/content';
 import type { InstanceDto } from '@/platform/bindings/instance';
 
-import { setupQueryTest } from '@/test/queryTest';
-import { waitUntil } from '@/test/waitUntil';
+import { hasSkeleton, retryButton, setupQueryTest } from '@/test/queryTest';
+import { waitForText, waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
   list: vi.fn(),
+  get: vi.fn(),
   listContents: vi.fn(),
 }));
 
@@ -90,6 +91,7 @@ const mount = (path: string) => {
 
   return {
     client,
+    container,
     setFilters: (...args: Parameters<typeof setFilters>) => setFilters(...args),
     filters: () => container.querySelector('output')?.textContent,
     search: () => container.querySelector('code')?.textContent,
@@ -116,6 +118,34 @@ describe('ContentPageLayout', () => {
     void page.client.invalidateQueries();
 
     await waitUntil(() => expect(page.filters()).toBe('1.21.4,fabric,map'));
+  });
+
+  it('should_say_the_instance_is_not_found_instead_of_loading_forever', async () => {
+    commands.list.mockResolvedValue([]);
+    commands.get.mockRejectedValue({
+      type: 'instance',
+      payload: { code: 'NOT_FOUND' },
+    });
+
+    const page = mount('/content?instance=i1');
+
+    await waitForText(page.container, 'not found');
+    expect(hasSkeleton(page.container)).toBe(false);
+    expect(page.container.querySelector('button')).toBeNull();
+  });
+
+  it('should_offer_a_retry_when_the_instance_fails_to_load', async () => {
+    commands.list.mockResolvedValue([]);
+    commands.get.mockRejectedValue(new Error('failed'));
+
+    const page = mount('/content?instance=i1');
+    await waitForText(page.container, 'Retry');
+
+    commands.get.mockResolvedValue(instance('1.20.1', 'forge'));
+    retryButton(page.container).click();
+
+    await waitForText(page.container, 'Survival');
+    expect(page.container.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('should_keep_the_version_and_loader_of_the_url_when_there_is_no_instance', async () => {

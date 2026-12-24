@@ -2,11 +2,12 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { type RouteSectionProps } from '@solidjs/router';
-import { createMemo, Match, Switch, omit } from 'solid-js';
+import { createMemo, Match, Show, Switch, omit } from 'solid-js';
 
 import { useInstance, useInstanceDir } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { DelayedShow, LoadError, Separator, Skeleton } from '@/shared/ui-kit';
+import { LoadError, Separator, Skeleton } from '@/shared/ui-kit';
+import { createDelayedFlag } from '@/shared/utils';
 
 import { Body } from './Body';
 import { Header } from './Header';
@@ -26,16 +27,19 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
 
   const instance = useInstance(() => id());
   const instancePath = useInstanceDir(() => id());
+  const showSkeleton = createDelayedFlag(instance.isLoading);
 
   return (
     <div class='gap-4 p-page flex size-full flex-col' {...others}>
-      <DelayedShow
+      <Show
         when={instance.data()}
         fallback={
           <Switch>
             <Match when={instance.isLoading()}>
-              <Skeleton class='w-full' height={96} radius={8} />
-              <Skeleton class='grow' radius={8} />
+              <Show when={showSkeleton()}>
+                <Skeleton class='w-full' height={96} radius={8} />
+                <Skeleton class='grow' radius={8} />
+              </Show>
             </Match>
             <Match when={instance.isNotFound()}>
               <h2
@@ -60,7 +64,7 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
             <Body instance={instance()} instancePath={instancePath.data()} />
           </>
         )}
-      </DelayedShow>
+      </Show>
       {props.children}
     </div>
   );

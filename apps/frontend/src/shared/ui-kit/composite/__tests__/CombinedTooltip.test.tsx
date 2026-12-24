@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 
 import { render } from '@solidjs/web';
-import { flush } from 'solid-js';
+import { createMemo, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CombinedTooltip } from '../CombinedTooltip';
@@ -65,6 +65,25 @@ describe('CombinedTooltip', () => {
       <CombinedTooltip label='Game version'>
         <svg />
         fabric 1.20.1
+      </CombinedTooltip>
+    ));
+
+    expect(trigger().hasAttribute('aria-label')).toBe(false);
+  });
+
+  it('should_keep_the_text_of_a_nested_element_as_the_name', () => {
+    // Inserted by the element's own effect, after the element exists.
+    const Name = () => {
+      const name = createMemo(() => 'Steve');
+
+      return <span>{name()}</span>;
+    };
+
+    mount(() => (
+      <CombinedTooltip label='Activate'>
+        <div>
+          <Name />
+        </div>
       </CombinedTooltip>
     ));
 
