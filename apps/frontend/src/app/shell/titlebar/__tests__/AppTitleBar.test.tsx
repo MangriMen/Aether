@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { render } from '@solidjs/web';
-import { flush, omit } from 'solid-js';
+import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@solidjs/router', () => ({ useNavigate: () => vi.fn() }));
@@ -20,18 +20,13 @@ const { progressMenu, logError } = vi.hoisted(() => ({
 }));
 vi.mock('@/shared/log', () => ({ logError }));
 vi.mock('@/features/events', () => ({
-  ProgressMenuButton: (
-    props: ComponentProps<'button'> & { popoverComponent: unknown },
-  ) => {
+  ProgressMenuButton: (props: ComponentProps<'button'>) => {
     if (progressMenu.error) {
       throw progressMenu.error;
     }
 
-    const others = omit(props, 'popoverComponent');
-
-    return <button {...others} />;
+    return <button {...props} />;
   },
-  ProgressPopover: () => null,
 }));
 vi.mock('@/features/update', () => ({
   UpdateBanner: () => <button />,

@@ -8,7 +8,6 @@ import type { ProgressEvent } from '../../model/progressEvent';
 
 import { useProgressStore } from '../../model/progressStore';
 import { ProgressMenuButton } from '../ProgressMenuButton';
-import { ProgressPopover } from '../ProgressPopover';
 
 const runningBar = (id: string): ProgressEvent =>
   ({
@@ -39,7 +38,7 @@ describe('ProgressMenuButton', () => {
     dispose = render(
       () => (
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <ProgressMenuButton popoverComponent={ProgressPopover} />
+          <ProgressMenuButton />
         </I18nProvider>
       ),
       document.body,
@@ -50,7 +49,7 @@ describe('ProgressMenuButton', () => {
     );
   });
 
-  it('should_show_the_popover_component_inside_the_menu_when_it_opens', async () => {
+  it('should_list_the_ongoing_tasks_in_the_menu_when_it_opens', async () => {
     const [, setStore] = useProgressStore();
     setStore((draft) => {
       draft.payloads = { bar: runningBar('bar') };
@@ -59,11 +58,7 @@ describe('ProgressMenuButton', () => {
     dispose = render(
       () => (
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <ProgressMenuButton
-            popoverComponent={(props) => (
-              <div data-testid='popover-body'>{props.payloads().length}</div>
-            )}
-          />
+          <ProgressMenuButton />
         </I18nProvider>
       ),
       document.body,
@@ -72,10 +67,9 @@ describe('ProgressMenuButton', () => {
 
     // A new bar opens the menu by itself.
     await vi.waitFor(() =>
-      expect(
-        document.querySelector('[role=dialog] [data-testid=popover-body]')
-          ?.textContent,
-      ).toBe('1'),
+      expect(document.querySelector('[role=dialog]')?.textContent).toContain(
+        'Ongoing tasks',
+      ),
     );
 
     setStore((draft) => {
