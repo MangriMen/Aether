@@ -132,6 +132,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     'minWidth',
     'onOpenAutoFocus',
     'onCloseAutoFocus',
+    'onPointerDownOutside',
   );
 
   const resize = createResizableWidth({
@@ -144,7 +145,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     storageKey: props.resizeStorageKey,
   });
 
-  const onPointerDownOutsideGuard = (
+  const handlePointerDownOutside = (
     e: Parameters<
       NonNullable<DialogPrimitive.DialogContentOptions['onPointerDownOutside']>
     >[0],
@@ -161,6 +162,8 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     ) {
       e.preventDefault();
     }
+
+    props.onPointerDownOutside?.(e);
   };
 
   const labels = useUiKitLabels();
@@ -193,7 +196,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
       <DialogOverlay variant={props.variant} />
       {/* A new duration here goes into DIALOG_CLOSE_MS of `shared/dialogs` too. */}
       <DialogPrimitive.Content
-        onPointerDownOutside={onPointerDownOutsideGuard}
+        onPointerDownOutside={handlePointerDownOutside}
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
         class={cn(
