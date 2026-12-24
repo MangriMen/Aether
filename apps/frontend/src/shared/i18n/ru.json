@@ -38,7 +38,7 @@
     "application": {
       "IO": "Ошибка файловой системы",
       "INTERNAL": "Непредвиденная ошибка",
-      "DUPLICATE_REQUEST": "Это действие уже выполняется"
+      "DUPLICATE_REQUEST": "Это действие уже отправлено"
     },
     "moreItems": "и ещё {{count}}",
     "cause": {

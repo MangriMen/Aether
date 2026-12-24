@@ -7,6 +7,6 @@ pub struct ActiveRequest<'a> {
 
 impl Drop for ActiveRequest<'_> {
     fn drop(&mut self) {
-        self.manager.remove(&self.id);
+        self.manager.finish(&self.id);
     }
 }

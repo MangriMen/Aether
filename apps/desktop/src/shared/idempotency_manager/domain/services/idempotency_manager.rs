@@ -1,32 +1,48 @@
-use std::{collections::HashSet, sync::Mutex};
+use std::{
+    collections::{HashSet, VecDeque},
+    sync::Mutex,
+};
 
 use crate::shared::{IdempotencyManagerError, RequestId, idempotency_manager::ActiveRequest};
 
+/// How many finished ids are kept. A resend follows its original at once, so
+/// this only has to outlast the commands that finish in between.
+const FINISHED_LIMIT: usize = 512;
+
 #[derive(Default)]
-pub struct IdempotencyManager(Mutex<HashSet<RequestId>>);
-
-impl IdempotencyManager {
-    pub fn register(&self, id: RequestId) -> bool {
-        let mut set = self.0.lock().unwrap();
-        set.insert(id)
-    }
-
-    pub fn remove(&self, id: &RequestId) {
-        if let Ok(mut set) = self.0.lock() {
-            set.remove(id);
-        }
-    }
+struct Requests {
+    /// Every id that is running or recently finished.
+    known: HashSet<RequestId>,
+    /// The finished ones, oldest first.
+    finished: VecDeque<RequestId>,
 }
+
+#[derive(Default)]
+pub struct IdempotencyManager(Mutex<Requests>);
 
 impl IdempotencyManager {
     pub fn lock_request(
         &self,
         id: RequestId,
     ) -> Result<ActiveRequest<'_>, IdempotencyManagerError> {
-        if self.register(id.clone()) {
+        if self.0.lock().unwrap().known.insert(id.clone()) {
             Ok(ActiveRequest { manager: self, id })
         } else {
             Err(IdempotencyManagerError::DuplicateRequest { id })
+        }
+    }
+
+    pub(crate) fn finish(&self, id: &RequestId) {
+        let Ok(mut requests) = self.0.lock() else {
+            return;
+        };
+
+        requests.finished.push_back(id.clone());
+
+        if requests.finished.len() > FINISHED_LIMIT
+            && let Some(oldest) = requests.finished.pop_front()
+        {
+            requests.known.remove(&oldest);
         }
     }
 }
@@ -37,42 +53,6 @@ mod tests {
 
     fn make_id(s: &str) -> RequestId {
         RequestId::new(s.to_string())
-    }
-
-    #[test]
-    fn register_new_id_returns_true() {
-        let manager = IdempotencyManager::default();
-        assert!(manager.register(make_id("first")));
-    }
-
-    #[test]
-    fn register_duplicate_id_returns_false() {
-        let manager = IdempotencyManager::default();
-        let id = make_id("dup");
-        assert!(manager.register(id.clone()));
-        assert!(!manager.register(id));
-    }
-
-    #[test]
-    fn remove_existing_id_allows_reregister() {
-        let manager = IdempotencyManager::default();
-        let id = make_id("removable");
-        assert!(manager.register(id.clone()));
-        manager.remove(&id);
-        assert!(
-            manager.register(id),
-            "After remove, should be able to register again"
-        );
-    }
-
-    #[test]
-    fn lock_request_new_id_returns_active_request() {
-        let manager = IdempotencyManager::default();
-        let id = make_id("new");
-
-        let _active = manager.lock_request(id.clone()).unwrap();
-
-        assert!(!manager.register(id), "The id must be held while active");
     }
 
     #[test]
@@ -87,18 +67,41 @@ mod tests {
         ));
     }
 
-    #[test]
-    fn active_request_drop_releases_lock() {
-        let manager = IdempotencyManager::default();
-        let id = make_id("temp");
+    fn run(manager: &IdempotencyManager, id: &str) {
+        drop(manager.lock_request(make_id(id)).unwrap());
+    }
 
-        {
-            let _guard = manager.lock_request(id.clone()).unwrap();
-            // Duplicate should fail while guard is alive
-            assert!(manager.lock_request(id.clone()).is_err());
+    #[test]
+    fn finished_request_is_still_rejected() {
+        let manager = IdempotencyManager::default();
+
+        run(&manager, "done");
+
+        assert!(manager.lock_request(make_id("done")).is_err());
+    }
+
+    #[test]
+    fn oldest_finished_id_is_forgotten_past_the_limit() {
+        let manager = IdempotencyManager::default();
+
+        for i in 0..=FINISHED_LIMIT {
+            run(&manager, &i.to_string());
         }
-        // After guard drops, should be able to lock again
-        assert!(manager.lock_request(id).is_ok());
+
+        assert!(manager.lock_request(make_id("1")).is_err());
+        assert!(manager.lock_request(make_id("0")).is_ok());
+    }
+
+    #[test]
+    fn running_request_is_never_forgotten() {
+        let manager = IdempotencyManager::default();
+        let _running = manager.lock_request(make_id("long")).unwrap();
+
+        for i in 0..=FINISHED_LIMIT {
+            run(&manager, &i.to_string());
+        }
+
+        assert!(manager.lock_request(make_id("long")).is_err());
     }
 
     #[test]
@@ -112,20 +115,5 @@ mod tests {
         // Each should be locked: duplicates fail
         assert!(manager.lock_request(id1.clone()).is_err());
         assert!(manager.lock_request(id2.clone()).is_err());
-    }
-
-    #[test]
-    fn remove_nonexistent_id_does_nothing() {
-        let manager = IdempotencyManager::default();
-        let id = make_id("ghost");
-        let other = make_id("other");
-        assert!(manager.register(other.clone()));
-
-        manager.remove(&id);
-
-        assert!(!manager.register(other), "Other ids must stay registered");
-        assert!(manager.register(id.clone()), "An unknown id must stay free");
-        manager.remove(&id);
-        assert!(manager.register(id), "Removing twice must stay harmless");
     }
 }
