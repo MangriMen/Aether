@@ -10,7 +10,7 @@ import { Dynamic } from '@solidjs/web';
 import { For, Show, type Component, createMemo, omit } from 'solid-js';
 
 import {
-  CONTENT_ROUTES,
+  CONTENT_ROUTE_PATTERNS,
   createContentPageHref,
   createContentVersionsHref,
   toSectionContentItem,
@@ -49,8 +49,9 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
   const params = useParams();
   const navigate = useNavigate();
 
+  // A pattern, not this item's address: an encoded id would not match its own decoded form.
   const versionsMatch = useMatch(
-    () => `${CONTENT_ROUTES.CONTENT_ITEM_VERSIONS(params.contentId ?? '')}/*`,
+    () => CONTENT_ROUTE_PATTERNS.CONTENT_ITEM_VERSIONS,
   );
 
   // The address picks the tab, so a link can land on a version and Back works.
