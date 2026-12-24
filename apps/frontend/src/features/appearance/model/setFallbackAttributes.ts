@@ -2,7 +2,11 @@ import { KB_THEME_ATTRIBUTE, THEME_ATTRIBUTE } from './themeConstants';
 import { setThemeToDocument } from './themeDom';
 
 export const setFallbackAttributes = () => {
-  if (typeof document === 'undefined') {
+  // A theme already on the page is the user's own: it stays.
+  if (
+    typeof document === 'undefined' ||
+    document.documentElement.hasAttribute(THEME_ATTRIBUTE)
+  ) {
     return;
   }
 

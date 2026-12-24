@@ -14,10 +14,19 @@ vi.mock('@/platform/window', () => ({
 vi.mock('@/shared/i18n', () => ({
   useTranslation: () => [{ t: (key: string) => key }],
 }));
+const { progressMenu, logError } = vi.hoisted(() => ({
+  progressMenu: { error: undefined as Error | undefined },
+  logError: vi.fn(),
+}));
+vi.mock('@/shared/log', () => ({ logError }));
 vi.mock('@/features/events', () => ({
   ProgressMenuButton: (
     props: ComponentProps<'button'> & { popoverComponent: unknown },
   ) => {
+    if (progressMenu.error) {
+      throw progressMenu.error;
+    }
+
     const others = omit(props, 'popoverComponent');
 
     return <button {...others} />;
@@ -38,9 +47,21 @@ afterEach(() => {
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';
+  progressMenu.error = undefined;
 });
 
 describe('AppTitleBar', () => {
+  it('should_keep_the_rest_of_the_title_bar_when_the_progress_menu_fails', () => {
+    progressMenu.error = new Error('no progress');
+    const container = document.createElement('div');
+    document.body.append(container);
+    dispose = render(() => <AppTitleBar />, container);
+    flush();
+
+    expect(container.querySelectorAll('button')).toHaveLength(6);
+    expect(logError).toHaveBeenCalledWith(progressMenu.error);
+  });
+
   it('should_keep_presses_on_any_of_its_elements_from_closing_a_dialog', () => {
     const container = document.createElement('div');
     document.body.append(container);

@@ -1163,11 +1163,12 @@
     "INSTANCE_ICON_NOT_SUPPORTED": "The icon is not a PNG, JPEG, GIF, WebP or SVG image; the instance was created without it",
     "POST_EXIT_HOOK_SKIPPED": "The post-exit command of {{instanceName}} did not run: the game was started before the launcher restarted, and how it ended is unknown"
   },
-  "appInit": {
-    "title": "Initialization Error",
-    "description": "The app encountered a problem during startup.",
-    "hint": "Try restarting the app. If the issue persists, please reinstall it or",
+  "appCrash": {
+    "title": "Something went wrong",
+    "description": "The app ran into a problem.",
+    "hint": "Reload it. If the issue persists, please reinstall the app or",
     "hintEmphasis": "send the log files to the developer",
+    "reload": "Reload",
     "copyError": "Copy error",
     "copied": "Copied!"
   }

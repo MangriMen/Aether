@@ -1,4 +1,4 @@
-import { createMemo, Show, type Component } from 'solid-js';
+import { createMemo, Errored, Show, type Component } from 'solid-js';
 
 import { ProgressMenuButton, ProgressPopover } from '@/features/events';
 import {
@@ -6,11 +6,17 @@ import {
   UpdateNotificationStyle,
   useUpdateNotificationStyle,
 } from '@/features/update';
+import { logError } from '@/shared/log';
 
 import { BackForwardButtons } from './BackForwardButtons';
 import { BaseTitleBar, type BaseTitleBarProps } from './BaseTitleBar';
 
 export type AppTitleBarProps = BaseTitleBarProps;
+
+const logAndHide = (error: () => unknown) => {
+  logError(error());
+  return null;
+};
 
 export const AppTitleBar: Component<AppTitleBarProps> = (props) => {
   const [updateNotificationStyle] = useUpdateNotificationStyle();
@@ -27,11 +33,19 @@ export const AppTitleBar: Component<AppTitleBarProps> = (props) => {
         </div>
       </div>
       <div class='pointer-events-none flex grow justify-center'>
-        <Show when={isUpdateBannerEnabled()}>
-          <UpdateBanner class='pointer-events-auto' />
-        </Show>
+        {/* A boundary each: a failed one leaves the rest of the app in place. */}
+        <Errored fallback={logAndHide}>
+          <Show when={isUpdateBannerEnabled()}>
+            <UpdateBanner class='pointer-events-auto' />
+          </Show>
+        </Errored>
       </div>
-      <ProgressMenuButton class='self-end' popoverComponent={ProgressPopover} />
+      <Errored fallback={logAndHide}>
+        <ProgressMenuButton
+          class='self-end'
+          popoverComponent={ProgressPopover}
+        />
+      </Errored>
     </BaseTitleBar>
   );
 };
