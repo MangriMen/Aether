@@ -2,7 +2,6 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { Dynamic } from '@solidjs/web';
 import { createMemo, createSignal, omit } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
@@ -16,21 +15,18 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import type { ProgressPopover } from './ProgressPopover';
-
 import { useProgressMenuShowActions } from '../lib/useProgressMenuShowActions';
 import { useProgressIndex } from '../model/progressStore';
 import { ProgressBadge } from './ProgressBadge';
+import { ProgressPopover } from './ProgressPopover';
 
 export type ProgressMenuButtonProps<T extends ValidComponent = 'button'> =
-  PolymorphicProps<T, IconButtonProps<T>> & {
-    popoverComponent: typeof ProgressPopover;
-  };
+  PolymorphicProps<T, IconButtonProps<T>>;
 
 export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   props,
 ) => {
-  const others = omit(props, 'popoverComponent', 'class');
+  const others = omit(props, 'class');
 
   const [{ t }] = useTranslation();
   const index = useProgressIndex();
@@ -62,7 +58,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
         class='w-80 px-1 py-3'
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <Dynamic component={props.popoverComponent} payloads={payloadValues} />
+        <ProgressPopover payloads={payloadValues} />
       </PopoverContent>
     </Popover>
   );

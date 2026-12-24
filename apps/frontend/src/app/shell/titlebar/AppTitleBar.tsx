@@ -1,6 +1,6 @@
 import { createMemo, Errored, Show, type Component } from 'solid-js';
 
-import { ProgressMenuButton, ProgressPopover } from '@/features/events';
+import { ProgressMenuButton } from '@/features/events';
 import {
   UpdateBanner,
   UpdateNotificationStyle,
@@ -41,10 +41,7 @@ export const AppTitleBar: Component<AppTitleBarProps> = (props) => {
         </Errored>
       </div>
       <Errored fallback={logAndHide}>
-        <ProgressMenuButton
-          class='self-end'
-          popoverComponent={ProgressPopover}
-        />
+        <ProgressMenuButton class='self-end' />
       </Errored>
     </BaseTitleBar>
   );
