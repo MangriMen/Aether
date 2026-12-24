@@ -36,13 +36,13 @@ fn manifest(version: &str, hosts: &str) -> String {
 
 fn plugin_zip(version: &str, hosts: &str) -> Vec<u8> {
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    // A fixed timestamp: the tests build the same archive twice and compare its hashes.
+    let options = SimpleFileOptions::default().last_modified_time(zip::DateTime::default());
     for (name, data) in [
         ("manifest.json", manifest(version, hosts).into_bytes()),
         ("plugin.wasm", b"\0asm".to_vec()),
     ] {
-        writer
-            .start_file(name, SimpleFileOptions::default())
-            .unwrap();
+        writer.start_file(name, options).unwrap();
         writer.write_all(&data).unwrap();
     }
     writer.finish().unwrap().into_inner()
