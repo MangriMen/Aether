@@ -35,7 +35,7 @@ vi.mock('@tauri-apps/api/window', () => ({
   currentMonitor: () => Promise.resolve(null),
 }));
 
-import InstanceSettingsDialogBody from '../InstanceSettingsDialogBody';
+import { InstanceSettingsDialogBody } from '../InstanceSettingsDialogBody';
 
 // The instance icon is sized by a ResizeObserver, which jsdom lacks.
 beforeAll(() => {

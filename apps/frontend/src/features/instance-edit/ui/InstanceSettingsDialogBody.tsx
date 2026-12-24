@@ -31,7 +31,7 @@ type InstanceSettingsDialogBodyProps<T extends ValidComponent = 'div'> =
     instance: Instance;
   };
 
-const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
+export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, InstanceSettingsDialogBodyProps<T>>,
 ) => {
   const others = omit(props, 'instance', 'onChange', 'class');
@@ -97,5 +97,3 @@ const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
     </Tabs>
   );
 };
-
-export default InstanceSettingsDialogBody;

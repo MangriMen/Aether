@@ -14,7 +14,7 @@ type InstanceSettingsDialogHeaderProps = ComponentProps<'div'> & {
   onTabListOpenChange?: (open: boolean) => void;
 };
 
-const InstanceSettingsDialogHeader: Component<
+export const InstanceSettingsDialogHeader: Component<
   InstanceSettingsDialogHeaderProps
 > = (props) => {
   const others = omit(
@@ -52,5 +52,3 @@ const InstanceSettingsDialogHeader: Component<
     </DialogHeader>
   );
 };
-
-export default InstanceSettingsDialogHeader;

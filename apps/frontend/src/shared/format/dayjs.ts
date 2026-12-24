@@ -15,4 +15,4 @@ dayjsExtend(timezone);
 dayjsExtend(utc);
 dayjs.extend(localizedFormat);
 
-export default dayjs;
+export { dayjs };

@@ -5,7 +5,8 @@
     "unicorn",
     "jsx-a11y",
     "react",
-    "vitest"
+    "vitest",
+    "import"
   ],
   "categories": {
     "correctness": "off"
@@ -29,6 +30,7 @@
   ],
   "rules": {
     "vitest/consistent-test-it": ["error", { "fn": "it", "withinDescribe": "it" }],
+    "import/no-default-export": "error",
     "no-unused-vars": [
       "error",
       {
@@ -304,6 +306,12 @@
     "prefer-spread": "error"
   },
   "overrides": [
+    {
+      "files": ["**/*.stories.tsx", "*.config.ts", ".storybook/*.{ts,tsx}"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    },
     {
       "files": [
         "**/*.ts",

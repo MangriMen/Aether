@@ -11,8 +11,8 @@ import { settingsCache } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { Dialog, DialogContent, LoadError } from '@/shared/ui-kit';
 
-import InstanceSettingsDialogBody from './InstanceSettingsDialogBody';
-import InstanceSettingsDialogHeader from './InstanceSettingsDialogHeader';
+import { InstanceSettingsDialogBody } from './InstanceSettingsDialogBody';
+import { InstanceSettingsDialogHeader } from './InstanceSettingsDialogHeader';
 
 // The settings body is h-98 under a 32px header and 8px gap, and the dialog content has no left
 // padding, so a state shown instead of the settings takes the same total height (h-108) and brings
