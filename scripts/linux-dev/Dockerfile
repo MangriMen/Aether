@@ -33,7 +33,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         openjdk-21-jre libgl1 libgl1-mesa-dri libglx-mesa0 libopenal1 \
         libxrandr2 libxxf86vm1 libxcursor1 xdotool xvfb xserver-xephyr x11-apps imagemagick scrot unzip \
     && rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
+RUN curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 # github.com release downloads from inside Docker are flaky; the npm registry is not

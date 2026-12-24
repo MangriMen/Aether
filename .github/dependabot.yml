@@ -22,7 +22,7 @@ updates:
         update-types: [minor, patch]
         exclude-patterns: ['@tauri-apps/*']
     ignore:
-      # Keep @types/node on the same major as the Node.js we run (24)
+      # Keep @types/node on the same major as the Node.js we run (26)
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
       # `typescript` is the TS 6 compat package for JS API users (typescript-eslint

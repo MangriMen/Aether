@@ -47,12 +47,12 @@ const toastVariants = cva(
 );
 type ToastVariant = NonNullable<VariantProps<typeof toastVariants>['variant']>;
 
-type ToastListProps<T extends ValidComponent = 'ol'> =
+type ToastListProps<T extends ValidComponent = 'div'> =
   ToastPrimitive.ToastListProps<T> & {
     class?: string | undefined;
   };
 
-const Toaster = <T extends ValidComponent = 'ol'>(
+const Toaster = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ToastListProps<T>>,
 ) => {
   const others = omit(props as ToastListProps, 'class');
@@ -80,11 +80,11 @@ const Toaster = <T extends ValidComponent = 'ol'>(
   );
 };
 
-type ToastRootProps<T extends ValidComponent = 'li'> =
+type ToastRootProps<T extends ValidComponent = 'div'> =
   ToastPrimitive.ToastRootProps<T> &
     VariantProps<typeof toastVariants> & { class?: string | undefined };
 
-const Toast = <T extends ValidComponent = 'li'>(
+const Toast = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ToastRootProps<T>>,
 ) => {
   const others = omit(props as ToastRootProps, 'class', 'variant');

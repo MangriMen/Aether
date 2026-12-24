@@ -10,7 +10,7 @@ const mount = () => {
 };
 
 const closeButton = () =>
-  document.querySelector<HTMLButtonElement>('li button');
+  document.querySelector<HTMLButtonElement>('[role="status"] button');
 
 afterEach(() => {
   dispose?.();
