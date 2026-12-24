@@ -91,7 +91,7 @@ export const showUrlDialog = <T extends DialogComponentProps>(
   ...[props = null]: ShowDialogArgs<NoInfer<T>>
 ) => openDialog(id, dialog, props, true);
 
-export const closeDialog = (id: string, timeout: number = DIALOG_CLOSE_MS) => {
+export const closeDialog = (id: string) => {
   const [, setStore] = getOrCreateDialogStore();
   let closed = false;
 
@@ -120,7 +120,7 @@ export const closeDialog = (id: string, timeout: number = DIALOG_CLOSE_MS) => {
       setStore((store) => {
         delete store.dialogs[id];
       });
-    }, timeout),
+    }, DIALOG_CLOSE_MS),
   );
 };
 
