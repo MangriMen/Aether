@@ -12,9 +12,10 @@ runs:
         path: |
           ~/.cargo/bin/sqlx
           ~/.cargo/bin/cargo-sqlx
-        key: sqlx-cli-0.9.0-${{ runner.os }}
+        key: sqlx-cli-0.9.1-${{ runner.os }}
 
     - name: Install sqlx-cli
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
-      run: cargo install sqlx-cli --version 0.9.0 --locked --no-default-features --features sqlite,rustls,sqlx-toml
+      # --force: another restored cache may already have put an older binary in ~/.cargo/bin
+      run: cargo install sqlx-cli --version 0.9.1 --force --locked --no-default-features --features sqlite,rustls,sqlx-toml
