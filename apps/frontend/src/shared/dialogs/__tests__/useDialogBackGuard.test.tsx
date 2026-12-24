@@ -174,6 +174,23 @@ describe('useDialogBackGuard', () => {
     expect(onUrlOpenChange).not.toHaveBeenCalled();
   });
 
+  it('should_keep_a_dialog_on_top_of_a_url_dialog_shown_again', async () => {
+    await mount();
+    showUrlDialog(vi.fn());
+    settle();
+    showDialog('first', StoreDialog);
+    settle();
+    const onUrlOpenChange = vi.fn();
+    showUrlDialog(onUrlOpenChange);
+    settle();
+
+    back();
+    await waitUntil(() => expect(shown()).not.toContain('store dialog'));
+    await expectPath('/page');
+
+    expect(onUrlOpenChange).not.toHaveBeenCalled();
+  });
+
   it('should_leave_a_url_dialog_that_failed_to_render_to_the_history_step', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await mount();
