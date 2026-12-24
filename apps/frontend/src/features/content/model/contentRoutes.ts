@@ -1,5 +1,13 @@
-export const CONTENT_ROUTES = {
+// The routes of the content page: the browser, an item in it, and a version of that item. The
+// patterns are relative to the route they nest in; keep them in step with CONTENT_ROUTES.
+export const CONTENT_ROUTE_PATTERNS = {
   CONTENT: '/content',
+  CONTENT_ITEM_REL: '/:contentId',
+  CONTENT_ITEM_VERSIONS_REL: '/versions/:versionId?',
+} as const;
+
+export const CONTENT_ROUTES = {
+  CONTENT: CONTENT_ROUTE_PATTERNS.CONTENT,
 
   CONTENT_ITEM: (id: string) => `/content/${id}`,
   CONTENT_ITEM_VERSIONS: (id: string) => `/content/${id}/versions`,

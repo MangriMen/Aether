@@ -10,8 +10,8 @@ import { createMemo } from 'solid-js';
 
 const OS_PLATFORM_TO_DISPLAY: Record<Platform, string> = {
   linux: 'Linux',
-  macos: 'MacOS',
-  ios: 'IOS',
+  macos: 'macOS',
+  ios: 'iOS',
   freebsd: 'FreeBSD',
   dragonfly: 'DragonFly',
   netbsd: 'NetBSD',
