@@ -1,10 +1,10 @@
 import type { Dayjs } from 'dayjs';
 
-import { dayjs } from './dayjs';
+// The formats below come from the plugins registered there.
+import './dayjs';
 
 export const formatTime = (time: Dayjs) => {
-  const tz = dayjs.tz.guess();
-  return time.tz(tz).format('LLL');
+  return time.format('LLL');
 };
 
 export const formatRelativeTime = (time: Dayjs) => {
