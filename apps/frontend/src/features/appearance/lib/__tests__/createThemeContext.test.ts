@@ -16,27 +16,25 @@ vi.mock('../useReducedMotionSync', () => ({ useReducedMotionSync: vi.fn() }));
 
 import { settle } from '@/test/settle';
 
-import { DEFAULT_THEME_CONTEXT_VALUE } from '../../model/themeConstants';
+import {
+  DEFAULT_THEME_CONTEXT_VALUE,
+  THEME_STATE_LS_KEY,
+} from '../../model/themeConstants';
 import { createThemeContext } from '../createThemeContext';
-
-const KEY = 'theme-state-test';
 
 let dispose: (() => void) | undefined;
 
 const create = () =>
   createRoot((d) => {
     dispose = d;
-    const [state] = createThemeContext(
-      () => KEY,
-      () => 'data-theme',
-      () => 'data-disable-animations',
-      () => '--transparency',
-    );
+    const [state] = createThemeContext();
     return state;
   });
 
 const stored = () =>
-  JSON.parse(localStorage.getItem(KEY) ?? 'null') as ThemeContextValue | null;
+  JSON.parse(
+    localStorage.getItem(THEME_STATE_LS_KEY) ?? 'null',
+  ) as ThemeContextValue | null;
 
 afterEach(() => {
   dispose?.();
@@ -50,7 +48,7 @@ afterEach(() => {
 describe('createThemeContext', () => {
   it('should_restore_an_entry_of_an_older_version_without_writing_the_defaults_over_it', async () => {
     localStorage.setItem(
-      KEY,
+      THEME_STATE_LS_KEY,
       JSON.stringify({
         theme: 'aether-light',
         rawTheme: 'aether-light',
@@ -82,7 +80,7 @@ describe('createThemeContext', () => {
   });
 
   it('should_start_from_the_defaults_when_the_entry_cannot_be_read', () => {
-    localStorage.setItem(KEY, '{not json');
+    localStorage.setItem(THEME_STATE_LS_KEY, '{not json');
 
     const state = create();
     settle();
