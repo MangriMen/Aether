@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'solid-js';
+import { createRequiredContext } from '@/shared/utils';
 
 import type { Instance } from './instance';
 
@@ -25,16 +25,7 @@ export type RunningInstancesContextValue = [
   },
 ];
 
-const DEFAULT_VALUE: RunningInstancesContextValue = [
-  { instances: {} },
-  {
-    get: (_id: Instance['id']) => undefined,
-    setIsLoading: (_id: Instance['id'], _value: boolean) => undefined,
-    refresh: () => Promise.resolve(),
-  },
-];
-
-export const RunningInstancesContext = createContext(DEFAULT_VALUE);
-
-export const useRunningInstancesContext = () =>
-  useContext(RunningInstancesContext);
+export const [RunningInstancesContext, useRunningInstancesContext] =
+  createRequiredContext<RunningInstancesContextValue>(
+    'Missing RunningInstancesProvider',
+  );

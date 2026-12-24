@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { InstanceInstallStage } from '../../model/installStage';
 import type { Instance } from '../../model/instance';
 
+import {
+  RunningInstancesContext,
+  type RunningInstancesContextValue,
+} from '../../model/runningInstancesContext';
 import { InstanceActionButton } from '../InstanceActionButton';
 
 vi.mock('../InstancePlayButton', () => ({
@@ -20,6 +24,16 @@ vi.mock('../../lib/useInstanceActions', () => ({
   useInstanceActions: () => ({ launch: vi.fn(), stop: vi.fn() }),
 }));
 
+/** No game runs and none launches. */
+const NOTHING_RUNS: RunningInstancesContextValue = [
+  { instances: {} },
+  {
+    get: () => undefined,
+    setIsLoading: () => undefined,
+    refresh: () => Promise.resolve(),
+  },
+];
+
 let dispose: (() => void) | undefined;
 
 const mount = (installStage: InstanceInstallStage) => {
@@ -29,7 +43,11 @@ const mount = (installStage: InstanceInstallStage) => {
   const instance = { id: 'instance-1', installStage } as Instance;
 
   dispose = render(
-    () => <InstanceActionButton instance={instance} />,
+    () => (
+      <RunningInstancesContext value={NOTHING_RUNS}>
+        <InstanceActionButton instance={instance} />
+      </RunningInstancesContext>
+    ),
     container,
   );
 

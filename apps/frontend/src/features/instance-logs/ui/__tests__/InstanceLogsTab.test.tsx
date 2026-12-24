@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Instance } from '@/features/instance';
 import type * as Ipc from '@/platform/ipc';
 
+import {
+  type Instance,
+  RunningInstancesContext,
+  type RunningInstancesContextValue,
+} from '@/features/instance';
 import {
   alert,
   deferredCalls,
@@ -50,13 +54,27 @@ const EMPTY_PAGE: LogPage = {
   size: 0,
 };
 
+/** No game runs and none launches. */
+const NOTHING_RUNS: RunningInstancesContextValue = [
+  { instances: {} },
+  {
+    get: () => undefined,
+    setIsLoading: () => undefined,
+    refresh: () => Promise.resolve(),
+  },
+];
+
 const lists = deferredCalls(ipc.listLogs);
 const queryTest = setupQueryTest();
 
 const mount = () => {
   ipc.readLog.mockResolvedValue(EMPTY_PAGE);
 
-  return queryTest.mount(() => <InstanceLogsTab instance={INSTANCE} />);
+  return queryTest.mount(() => (
+    <RunningInstancesContext value={NOTHING_RUNS}>
+      <InstanceLogsTab instance={INSTANCE} />
+    </RunningInstancesContext>
+  ));
 };
 
 const NO_LOG = 'There is no log yet';
