@@ -91,7 +91,6 @@ const SliderThumb = <T extends ValidComponent = 'span'>(
           block rounded-full border-[3px] transition-colors
           focus-visible:ring-2 focus-visible:ring-offset-0
           focus-visible:outline-none
-          disabled:pointer-events-none disabled:opacity-50
         `,
         props.class,
       )}
