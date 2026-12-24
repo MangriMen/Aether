@@ -6,7 +6,7 @@ import { createSignal, onSettled, Show } from 'solid-js';
 import { showWindow } from '@/platform/window';
 import { logError } from '@/shared/log';
 
-import { exposeWindowMethods } from './exposeWindowMethods';
+import { exposeWindowMethods } from './aether';
 
 export type AppInitializeGuardProps = { children?: JSX.Element };
 

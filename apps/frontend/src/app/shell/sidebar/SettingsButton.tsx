@@ -14,7 +14,7 @@ import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 type SettingsButtonProps<T extends ValidComponent = 'button'> =
   PolymorphicProps<T, IconButtonProps<T>>;
 
-const SettingsButton: Component<SettingsButtonProps> = (props) => {
+export const SettingsButton: Component<SettingsButtonProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const { isUpdateAvailable } = useAvailableUpdate();
@@ -30,7 +30,7 @@ const SettingsButton: Component<SettingsButtonProps> = (props) => {
       label={
         isUpdateAvailable()
           ? `${t('settings.title')} (${t('settings.updateAvailable')})`
-          : `${t('settings.title')}`
+          : t('settings.title')
       }
       placement='right'
       as={IconButton}
@@ -45,5 +45,3 @@ const SettingsButton: Component<SettingsButtonProps> = (props) => {
     </CombinedTooltip>
   );
 };
-
-export default SettingsButton;

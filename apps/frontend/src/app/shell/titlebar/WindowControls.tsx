@@ -1,3 +1,4 @@
+import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
@@ -8,16 +9,38 @@ import IconMdiSquareRounded from '~icons/mdi/square-rounded';
 import IconMdiSquareRoundedOutline from '~icons/mdi/square-rounded-outline';
 import { Show, omit } from 'solid-js';
 
+import type { IconButtonProps } from '@/shared/ui-kit';
+
 import { toggleMaximize, useIsWindowMaximized } from '@/platform/window';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
+import { IconButton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
-
-import { TitleBarButton } from './TitleBarButton';
 
 export type WindowControlsProps = ComponentProps<'div'>;
 
 const iconClass = 'pointer-events-none fill-current text-sm';
+
+const TitleBarButton: Component<PolymorphicProps<'button', IconButtonProps>> = (
+  props,
+) => {
+  const others = omit(props, 'class');
+
+  return (
+    <IconButton
+      class={cn(
+        `
+          size-10
+          hover:text-primary-foreground
+          min-w-max
+        `,
+        props.class,
+      )}
+      variant='ghost'
+      {...others}
+    />
+  );
+};
 
 export const WindowControls: Component<WindowControlsProps> = (props) => {
   const [{ t }] = useTranslation();
@@ -41,21 +64,12 @@ export const WindowControls: Component<WindowControlsProps> = (props) => {
   return (
     <div
       class={cn('text-muted-foreground flex h-full', props.class)}
-      data-ignore-outside-click
       {...others}
     >
-      <TitleBarButton
-        title={t('common.minimize')}
-        onClick={handleMinimize}
-        data-ignore-outside-click
-      >
+      <TitleBarButton title={t('common.minimize')} onClick={handleMinimize}>
         <IconMdiMinimize class={iconClass} />
       </TitleBarButton>
-      <TitleBarButton
-        title={t('common.maximize')}
-        onClick={toggleMaximize}
-        data-ignore-outside-click
-      >
+      <TitleBarButton title={t('common.maximize')} onClick={toggleMaximize}>
         <Show
           when={isMaximized()}
           fallback={<IconMdiSquareRoundedOutline class={iconClass} />}
@@ -67,7 +81,6 @@ export const WindowControls: Component<WindowControlsProps> = (props) => {
         class='enabled:hover:bg-destructive/75'
         title={t('common.close')}
         onClick={handleClose}
-        data-ignore-outside-click
       >
         <IconMdiClose class={iconClass} />
       </TitleBarButton>

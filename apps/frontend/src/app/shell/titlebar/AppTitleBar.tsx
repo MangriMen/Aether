@@ -7,12 +7,10 @@ import {
   useUpdateNotificationStyle,
 } from '@/features/update';
 
-import type { TitleBarProps } from './TitleBar';
-
 import { BackForwardButtons } from './BackForwardButtons';
-import { BaseTitleBar } from './BaseTitleBar';
+import { BaseTitleBar, type BaseTitleBarProps } from './BaseTitleBar';
 
-export type AppTitleBarProps = TitleBarProps;
+export type AppTitleBarProps = BaseTitleBarProps;
 
 export const AppTitleBar: Component<AppTitleBarProps> = (props) => {
   const [updateNotificationStyle] = useUpdateNotificationStyle();
@@ -33,11 +31,7 @@ export const AppTitleBar: Component<AppTitleBarProps> = (props) => {
           <UpdateBanner class='pointer-events-auto' />
         </Show>
       </div>
-      <ProgressMenuButton
-        class='self-end'
-        popoverComponent={ProgressPopover}
-        data-ignore-outside-click
-      />
+      <ProgressMenuButton class='self-end' popoverComponent={ProgressPopover} />
     </BaseTitleBar>
   );
 };

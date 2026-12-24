@@ -1,34 +1,33 @@
+import type { ComponentProps } from '@solidjs/web';
+
 import { type Component, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-import { TitleBar, type TitleBarProps } from './TitleBar';
 import { WindowControls } from './WindowControls';
 
-export type BaseTitleBarProps = TitleBarProps;
+export type BaseTitleBarProps = ComponentProps<'div'>;
 
 export const BaseTitleBar: Component<BaseTitleBarProps> = (props) => {
   const others = omit(props, 'class', 'children');
 
   return (
-    <TitleBar
+    <div
       id='title-bar'
       class={cn(
         `
-          inset-x-0 top-0 gap-2 pointer-events-auto fixed z-100 items-center
-          bg-transparent
+          h-titlebar inset-x-0 top-0 gap-2 pointer-events-auto fixed z-100 flex
+          items-center bg-transparent select-none
         `,
         props.class,
       )}
+      // Covers every control inside: a press here must not close an open dialog.
       data-ignore-outside-click
       data-tauri-drag-region
       {...others}
     >
       {props.children}
-      <WindowControls
-        class='w-30.25 min-w-30.25 ml-auto self-end pt-px pr-px'
-        data-ignore-outside-click
-      />
-    </TitleBar>
+      <WindowControls class='w-30.25 min-w-30.25 ml-auto self-end pt-px pr-px' />
+    </div>
   );
 };

@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/solid-query';
 import { Loading, type Component } from 'solid-js';
 
 import {
-  AppGlobalsProvider,
+  AppGlobals,
   AppInitializeGuard,
   UiKitLabelsFromI18n,
   useSetup,
@@ -60,7 +60,7 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                       {/* Above the globals: their update sync reads the notification style. */}
                       <UpdateNotificationStyleProvider>
                         <DeveloperModeProvider>
-                          <AppGlobalsProvider>
+                          <AppGlobals>
                             <AppLayout titleBar={AppTitleBar}>
                               {/* Last resort: the page and the sidebar have their own boundaries inside. The title bar stays outside, so the window can be moved and closed while the first data loads. */}
                               <Loading>
@@ -74,7 +74,7 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                               <DialogUrlBridge />
                             </AppLayout>
                             <Toaster />
-                          </AppGlobalsProvider>
+                          </AppGlobals>
                         </DeveloperModeProvider>
                       </UpdateNotificationStyleProvider>
                     </RunningInstancesProvider>

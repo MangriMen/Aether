@@ -3,7 +3,6 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 import { makePersisted } from '@solid-primitives/storage';
 import IconMdiFullscreen from '~icons/mdi/fullscreen';
 import IconMdiFullscreenExit from '~icons/mdi/fullscreen-exit';
-// import IconMdiMenu from '~icons/mdi/menu';
 import { createMemo, createSignal, type Component } from 'solid-js';
 
 import type { SettingsTab } from '@/features/settings';
@@ -19,8 +18,9 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { IS_SETTINGS_MODAL_FULLSCREEN_KEY } from './settingsDialogConstants';
 import { SettingsView } from './SettingsView';
+
+const IS_SETTINGS_MODAL_FULLSCREEN_KEY = 'aether:settings-modal-fullscreen';
 
 export type SettingsDialogProps = DialogRootProps;
 
