@@ -458,8 +458,7 @@ impl MemoryPluginSettings {
             .lock()
             .unwrap()
             .as_ref()
-            .map(|settings| settings.allowed_paths.clone())
-            .unwrap_or_default()
+            .map_or_default(|settings| settings.allowed_paths.clone())
     }
 }
 
@@ -483,8 +482,7 @@ impl MemoryPluginSettings {
             .lock()
             .unwrap()
             .as_ref()
-            .map(|settings| settings.allowed_hosts.clone())
-            .unwrap_or_default()
+            .map_or_default(|settings| settings.allowed_hosts.clone())
     }
 }
 
@@ -513,18 +511,13 @@ impl Harness {
 impl MemoryPluginSettings {
     /// The local hosts as the settings write them.
     pub(super) fn local_hosts(&self) -> Vec<String> {
-        self.0
-            .lock()
-            .unwrap()
-            .as_ref()
-            .map(|settings| {
-                settings
-                    .local_hosts
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect()
-            })
-            .unwrap_or_default()
+        self.0.lock().unwrap().as_ref().map_or_default(|settings| {
+            settings
+                .local_hosts
+                .iter()
+                .map(ToString::to_string)
+                .collect()
+        })
     }
 }
 

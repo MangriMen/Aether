@@ -634,8 +634,7 @@ mod tests {
                 system.refresh_processes(sysinfo::ProcessesToUpdate::Some(&[pid]), true);
                 grandchild = system
                     .process(pid)
-                    .map(|process| vec![(pid, process.start_time())])
-                    .unwrap_or_default();
+                    .map_or_default(|process| vec![(pid, process.start_time())]);
             }
             !grandchild.is_empty()
         })

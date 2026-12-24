@@ -123,8 +123,7 @@ impl LogSink {
         let (file, source_id) = match open_run_file(dir).await {
             Ok((file, name)) => {
                 let id = LogSourceRef::new(LogSourceKind::Console, name)
-                    .map(|source| source.id())
-                    .unwrap_or_default();
+                    .map_or_default(|source| source.id());
                 (Some(file), id)
             }
             Err(err) => {

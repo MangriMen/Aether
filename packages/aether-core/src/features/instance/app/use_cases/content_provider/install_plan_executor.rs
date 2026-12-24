@@ -412,8 +412,7 @@ impl PlanProgress {
                             pack_version: entry
                                 .resolved
                                 .as_ref()
-                                .map(|resolved| resolved.version.to_string())
-                                .unwrap_or_default(),
+                                .map_or_default(|resolved| resolved.version.to_string()),
                         },
                         1.0,
                         "Downloading".to_owned(),

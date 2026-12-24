@@ -268,8 +268,8 @@ impl From<ContentItem> for ContentItemDto {
             description: value.description,
             long_description: value.long_description,
             author: value.author,
-            url: value.url.map(String::from).unwrap_or_default(),
-            icon_url: value.icon_url.map(String::from).unwrap_or_default(),
+            url: value.url.map_or_default(String::from),
+            icon_url: value.icon_url.map_or_default(String::from),
             versions: value.versions,
             content_type: value.content_type.into(),
         }

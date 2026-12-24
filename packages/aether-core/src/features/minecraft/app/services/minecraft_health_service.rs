@@ -167,11 +167,7 @@ fn should_check_library(
     }
 
     // A natives-only library has no main jar to look for.
-    if !library.downloadable || library.is_natives_only() {
-        return false;
-    }
-
-    true
+    library.downloadable && !library.is_natives_only()
 }
 
 #[cfg(test)]

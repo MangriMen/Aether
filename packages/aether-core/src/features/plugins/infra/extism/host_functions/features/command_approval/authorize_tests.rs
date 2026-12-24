@@ -158,8 +158,7 @@ impl Fixture {
             .lock()
             .unwrap()
             .clone()
-            .map(|settings| settings.command_approvals)
-            .unwrap_or_default()
+            .map_or_default(|settings| settings.command_approvals)
     }
 
     async fn authorize(

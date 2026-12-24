@@ -72,14 +72,15 @@ fn show_on_gtk_main_thread(level: rfd::MessageLevel, message: &str) -> bool {
 /// for it forever, so a panic would hang instead of ending the process.
 fn can_show_dialog() -> bool {
     #[cfg(target_os = "linux")]
-    if !gtk::is_initialized_main_thread()
-        && std::env::var_os("DISPLAY").is_none()
-        && std::env::var_os("WAYLAND_DISPLAY").is_none()
     {
-        return false;
+        gtk::is_initialized_main_thread()
+            || std::env::var_os("DISPLAY").is_some()
+            || std::env::var_os("WAYLAND_DISPLAY").is_some()
     }
-
-    true
+    #[cfg(not(target_os = "linux"))]
+    {
+        true
+    }
 }
 
 /// Logs every panic and, in release, shows it before the process aborts

@@ -2,6 +2,7 @@ use std::{
     fmt,
     ops::Deref,
     path::{Component, Path},
+    str::FromStr,
 };
 
 use serde::{Deserialize, Serialize};
@@ -99,6 +100,14 @@ impl TryFrom<&str> for InstanceId {
 
     fn try_from(id: &str) -> Result<Self, Self::Error> {
         Self::try_from(id.to_owned())
+    }
+}
+
+impl FromStr for InstanceId {
+    type Err = InstanceError;
+
+    fn from_str(id: &str) -> Result<Self, Self::Err> {
+        Self::try_from(id)
     }
 }
 

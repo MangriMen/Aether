@@ -226,7 +226,7 @@ impl From<PackFile> for PackFileV2 {
                             k.to_string(),
                             ContentFileUpdateInfoV1 {
                                 content_id: v.content_id.into(),
-                                version: v.version.map(String::from).unwrap_or_default(),
+                                version: v.version.map_or_default(String::from),
                             },
                         )
                     })

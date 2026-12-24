@@ -926,6 +926,14 @@ mod tests {
         }
     }
 
+    impl std::str::FromStr for Number {
+        type Err = ContentProviderRejection;
+
+        fn from_str(raw: &str) -> Result<Self, Self::Err> {
+            Self::try_from(raw)
+        }
+    }
+
     #[test]
     fn should_leave_out_only_the_entries_that_fail_to_map() {
         let mapped: Vec<u32> = ["1", "oops", "3"]
