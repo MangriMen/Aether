@@ -107,6 +107,22 @@ describe('resizable DialogContent', () => {
   });
 });
 
+// The flash itself needs real painting: a layer is removed a frame or more after its exit
+// animation ends, and without the fill it is drawn whole again in between.
+describe('Dialog exit animation', () => {
+  it('should_hold_the_last_frame_on_the_content_and_the_overlay', () => {
+    mount();
+
+    const animated = [...document.querySelectorAll('[class*="animate-out"]')];
+
+    expect(animated).toHaveLength(2);
+
+    for (const layer of animated) {
+      expect(layer.className).toContain('data-closed:fill-mode-forwards');
+    }
+  });
+});
+
 describe('DialogContent outside press', () => {
   const press = async (button: number, inTitleBar = false) => {
     const onOpenChange = vi.fn();
