@@ -5,9 +5,7 @@ import type { Component } from 'solid-js';
 
 import { Show, omit } from 'solid-js';
 
-import type { PartialBy } from '@/shared/utils';
-
-import { isNil } from '@/shared/utils';
+import { isNil, type PartialBy } from '@/shared/utils';
 
 import type { CollectionNode } from '../model/collection';
 import type { SelectRootProps } from '../primitives/Select';
