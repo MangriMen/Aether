@@ -3,6 +3,9 @@ import type { ComponentProps, JSX, ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import * as ContextMenuPrimitive from '@kobalte/core/context-menu';
+import IconMdiCheck from '~icons/mdi/check';
+import IconMdiChevronRight from '~icons/mdi/chevron-right';
+import IconMdiCircle from '~icons/mdi/circle';
 import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
@@ -126,18 +129,7 @@ const ContextMenuSubTrigger = <T extends ValidComponent = 'div'>(
       {...others}
     >
       {props.children}
-      <svg
-        xmlns='http://www.w3.org/2000/svg'
-        viewBox='0 0 24 24'
-        fill='none'
-        stroke='currentColor'
-        stroke-width='2'
-        stroke-linecap='round'
-        stroke-linejoin='round'
-        class='size-4 ml-auto'
-      >
-        <path d='M9 6l6 6l-6 6' />
-      </svg>
+      <IconMdiChevronRight class='size-4 ml-auto' />
     </ContextMenuPrimitive.SubTrigger>
   );
 };
@@ -200,18 +192,7 @@ const ContextMenuCheckboxItem = <T extends ValidComponent = 'div'>(
     >
       <span class='left-2 size-3.5 absolute flex items-center justify-center'>
         <ContextMenuPrimitive.ItemIndicator>
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            stroke-width='2'
-            stroke-linecap='round'
-            stroke-linejoin='round'
-            class='size-4'
-          >
-            <path d='M5 12l5 5l10 -10' />
-          </svg>
+          <IconMdiCheck class='size-4' />
         </ContextMenuPrimitive.ItemIndicator>
       </span>
       {props.children}
@@ -266,18 +247,7 @@ const ContextMenuRadioItem = <T extends ValidComponent = 'div'>(
     >
       <span class='left-2 size-3.5 absolute flex items-center justify-center'>
         <ContextMenuPrimitive.ItemIndicator>
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            stroke-width='2'
-            stroke-linecap='round'
-            stroke-linejoin='round'
-            class='size-2 fill-current'
-          >
-            <path d='M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0' />
-          </svg>
+          <IconMdiCircle class='size-2' />
         </ContextMenuPrimitive.ItemIndicator>
       </span>
       {props.children}

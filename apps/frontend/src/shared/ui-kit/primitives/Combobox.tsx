@@ -5,6 +5,7 @@ import type { Component } from 'solid-js';
 
 import * as ComboboxPrimitive from '@kobalte/core/combobox';
 import { Dynamic } from '@solidjs/web';
+import IconMdiCheck from '~icons/mdi/check';
 import { For, Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
@@ -316,19 +317,7 @@ const ComboboxItem = <T extends ValidComponent = 'li'>(
           right-2 size-3.5 absolute flex items-center justify-center
         '
       >
-        <svg
-          xmlns='http://www.w3.org/2000/svg'
-          viewBox='0 0 24 24'
-          fill='none'
-          stroke='currentColor'
-          stroke-width='2'
-          stroke-linecap='round'
-          stroke-linejoin='round'
-          class='size-4'
-        >
-          <path stroke='none' d='M0 0h24v24H0z' fill='none' />
-          <path d='M5 12l5 5l10 -10' />
-        </svg>
+        <IconMdiCheck class='size-4' />
       </ComboboxPrimitive.ItemIndicator>
       <ComboboxPrimitive.ItemLabel>
         {props.children}
