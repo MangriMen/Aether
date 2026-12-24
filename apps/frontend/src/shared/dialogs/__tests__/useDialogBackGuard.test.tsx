@@ -9,11 +9,7 @@ import { Dialog, DialogContent } from '@/shared/ui-kit';
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
-import {
-  showDialog,
-  showUrlDialog as showUrlBoundDialog,
-  useGlobalDialog,
-} from '../globalDialog';
+import { showDialog, showUrlDialog, useGlobalDialog } from '../globalDialog';
 import { GlobalDialogRenderer } from '../GlobalDialogRenderer';
 import { useDialogBackGuard } from '../useDialogBackGuard';
 
@@ -29,9 +25,8 @@ const UrlDialog = (props: DialogRootProps) => (
   </Dialog>
 );
 
-// The one place these tests mark a dialog as opened and closed by the URL.
-const showUrlDialog = (onOpenChange: (open: boolean) => void) =>
-  showUrlBoundDialog('url', UrlDialog, { onOpenChange });
+const showStubUrlDialog = (onOpenChange: (open: boolean) => void) =>
+  showUrlDialog('url', UrlDialog, { onOpenChange });
 
 let dispose: (() => void) | undefined;
 let navigate: ReturnType<typeof useNavigate>;
@@ -135,7 +130,7 @@ describe('useDialogBackGuard', () => {
     await mount();
     const onUrlOpenChange = vi.fn();
     const onOpenChange = vi.fn();
-    showUrlDialog(onUrlOpenChange);
+    showStubUrlDialog(onUrlOpenChange);
     showDialog('first', StoreDialog, { onOpenChange });
     settle();
 
@@ -152,7 +147,7 @@ describe('useDialogBackGuard', () => {
     const onUrlOpenChange = vi.fn();
     showDialog('first', StoreDialog);
     settle();
-    showUrlDialog(onUrlOpenChange);
+    showStubUrlDialog(onUrlOpenChange);
     settle();
 
     back();
@@ -164,7 +159,7 @@ describe('useDialogBackGuard', () => {
   it('should_close_only_the_dialog_over_a_url_dialog_on_back', async () => {
     await mount();
     const onUrlOpenChange = vi.fn();
-    showUrlDialog(onUrlOpenChange);
+    showStubUrlDialog(onUrlOpenChange);
     settle();
     showDialog('first', StoreDialog);
     settle();
@@ -179,12 +174,12 @@ describe('useDialogBackGuard', () => {
 
   it('should_keep_a_dialog_on_top_of_a_url_dialog_shown_again', async () => {
     await mount();
-    showUrlDialog(vi.fn());
+    showStubUrlDialog(vi.fn());
     settle();
     showDialog('first', StoreDialog);
     settle();
     const onUrlOpenChange = vi.fn();
-    showUrlDialog(onUrlOpenChange);
+    showStubUrlDialog(onUrlOpenChange);
     settle();
 
     back();
@@ -194,11 +189,28 @@ describe('useDialogBackGuard', () => {
     expect(onUrlOpenChange).not.toHaveBeenCalled();
   });
 
+  it('should_keep_the_dialog_order_when_a_covered_dialog_is_shown_again', async () => {
+    await mount();
+    const onCoveredOpenChange = vi.fn();
+    const onTopOpenChange = vi.fn();
+    showDialog('covered', StoreDialog);
+    settle();
+    showDialog('top', StoreDialog, { onOpenChange: onTopOpenChange });
+    settle();
+    showDialog('covered', StoreDialog, { onOpenChange: onCoveredOpenChange });
+    settle();
+
+    back();
+    await waitUntil(() => expect(onTopOpenChange).toHaveBeenCalledWith(false));
+
+    expect(onCoveredOpenChange).not.toHaveBeenCalled();
+  });
+
   it('should_leave_a_url_dialog_that_failed_to_render_to_the_history_step', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await mount();
     const onOpenChange = vi.fn();
-    showUrlBoundDialog(
+    showUrlDialog(
       'url',
       (): never => {
         throw new Error('broken');

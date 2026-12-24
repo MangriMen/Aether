@@ -72,7 +72,8 @@ A dialog the URL opens and closes is added in four places:
 - a bridge in `app/shell/dialogs` watches the URL and shows the dialog with `showUrlDialog`,
   so that Back and navigation leave it to the bridge;
 - the dialog spreads its props into `<Dialog>`;
-- the `?modal=` constant lives in the feature of the dialog (`CREATE_INSTANCE_MODAL`);
+- for a `?modal=` dialog, the constant lives in its feature (`CREATE_INSTANCE_MODAL`); a
+  dialog with a route of its own has the route patterns there instead;
 - the bridge is called from `DialogUrlBridge`.
 
 ## Inside a feature
