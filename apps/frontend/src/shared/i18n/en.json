@@ -477,6 +477,7 @@
     "noData": "No data to display",
     "notifications": "Notifications",
     "loading": "Loading...",
+    "localeCode": "en",
     "loadFailed": "Failed to load the data",
     "retry": "Retry",
     "clear": "Clear",

@@ -4,7 +4,7 @@ import { For, type Component, omit } from 'solid-js';
 
 import type { CommandApproval } from '@/features/plugins';
 
-import { dayjs, formatTime } from '@/shared/format';
+import { formatTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { Button, FieldLabel } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -23,7 +23,7 @@ export const PluginCommandApprovalsSection: Component<
   PluginCommandApprovalsSectionProps
 > = (props) => {
   const others = omit(props, 'approvals', 'onRevoke', 'disabled', 'class');
-  const [{ t }] = useTranslation();
+  const [{ t, locale }] = useTranslation();
 
   return (
     <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
@@ -40,7 +40,7 @@ export const PluginCommandApprovalsSection: Component<
                 <span class='text-xs text-muted-foreground'>
                   {t('pluginSettings.commandApprovals.details', {
                     hash: approval.jarSha256.slice(0, SHORT_HASH_LENGTH),
-                    date: formatTime(dayjs(approval.approvedAt)),
+                    date: formatTime(approval.approvedAt, locale()),
                   })}
                   {approval.jvmOptions.length > 0
                     ? ` · ${approval.jvmOptions.join(' ')}`

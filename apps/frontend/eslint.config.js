@@ -13,6 +13,21 @@ import sonarjs from 'eslint-plugin-sonarjs';
 const tauriInModelMessage =
   'model/ is plain code: call Tauri from api/ (or from the component or primitive that needs it).';
 
+// shared/format takes the language as an argument, so that what is on the screen follows it.
+const localeFormattingMessage =
+  'Format dates, numbers and durations through @/shared/format, passing locale() from useTranslation.';
+
+const localeFormattingSyntax = [
+  {
+    selector: "MemberExpression[object.name='Intl']",
+    message: localeFormattingMessage,
+  },
+  {
+    selector: 'MemberExpression[property.name=/^toLocale(Date|Time)?String$/]',
+    message: localeFormattingMessage,
+  },
+];
+
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   { files: ['**/*.{js,jsx,ts,tsx}'] },
@@ -75,11 +90,14 @@ export default [
     // Here and not in .oxlintrc.json: oxlint replaces no-restricted-imports per override block
     // instead of merging it, so this rule would have to be repeated in each of them.
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/shared/query/**', '**/__tests__/**'],
+    ignores: ['src/shared/query/**', 'src/shared/format/**', '**/__tests__/**'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
+          patterns: [
+            { group: ['dayjs', 'dayjs/*'], message: localeFormattingMessage },
+          ],
           paths: [
             {
               name: '@tanstack/solid-query',
@@ -100,6 +118,13 @@ export default [
     },
   },
   {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/shared/format/**', '**/__tests__/**'],
+    rules: {
+      'no-restricted-syntax': ['error', ...localeFormattingSyntax],
+    },
+  },
+  {
     // Oxlint's no-restricted-imports sees only static imports and import('literal');
     // the template-literal form of a dynamic import is checked here.
     files: ['src/features/*/model/**/*.{ts,tsx}'],
@@ -107,6 +132,8 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
+        // This block replaces the one above for model/ files, so its selectors come along.
+        ...localeFormattingSyntax,
         {
           selector:
             'ImportExpression[source.quasis.0.value.raw=/^@tauri-apps/]',

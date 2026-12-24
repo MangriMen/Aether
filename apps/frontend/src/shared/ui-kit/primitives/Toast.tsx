@@ -171,8 +171,9 @@ const ToastDescription = <T extends ValidComponent = 'div'>(
 };
 
 interface ShowToastParams {
-  title?: JSX.Element;
-  description?: JSX.Element;
+  /** A function is read while the toast renders, so the text follows what it reads. */
+  title?: JSX.Element | (() => JSX.Element);
+  description?: JSX.Element | (() => JSX.Element);
   variant?: ToastVariant;
   duration?: number;
   persistent?: boolean;
@@ -199,9 +200,17 @@ function showToast(props: ShowToastParams) {
       onEscapeKeyDown={() => props.onDismiss?.()}
     >
       <div class='gap-1 grid w-full'>
-        {props.title && <ToastTitle>{props.title}</ToastTitle>}
+        {props.title && (
+          <ToastTitle>
+            {typeof props.title === 'function' ? props.title() : props.title}
+          </ToastTitle>
+        )}
         {props.description && (
-          <ToastDescription>{props.description}</ToastDescription>
+          <ToastDescription>
+            {typeof props.description === 'function'
+              ? props.description()
+              : props.description}
+          </ToastDescription>
         )}
         {typeof props.action === 'function' ? props.action() : props.action}
       </div>

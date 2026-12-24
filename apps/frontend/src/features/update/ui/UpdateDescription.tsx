@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 
 import { createMemo, Show, omit } from 'solid-js';
 
-import { dayjs, formatTime } from '@/shared/format';
+import { formatTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
@@ -28,11 +28,11 @@ export const UpdateDescription: Component<UpdateDescriptionProps> = (props) => {
     'class',
   );
 
-  const [{ t }] = useTranslation();
+  const [{ t, locale }] = useTranslation();
 
   const version = createMemo(() => props.update?.version);
   const date = createMemo(() =>
-    props.update?.date ? formatTime(dayjs(props.update.date)) : undefined,
+    props.update?.date ? formatTime(props.update.date, locale()) : undefined,
   );
 
   return (

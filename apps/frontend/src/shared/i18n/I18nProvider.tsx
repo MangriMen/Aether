@@ -2,15 +2,7 @@ import type { JSX } from '@solidjs/web';
 
 import * as i18n from '@solid-primitives/i18n';
 import { makePersisted } from '@solid-primitives/storage';
-import {
-  createMemo,
-  createEffect,
-  createSignal,
-  onSettled,
-  omit,
-} from 'solid-js';
-
-import { dayjs } from '@/shared/format';
+import { createMemo, createEffect, createSignal, omit } from 'solid-js';
 
 import type { I18nContextType } from './i18nContext';
 import type { Dictionary, Locale, RawDictionary } from './locales';
@@ -74,7 +66,6 @@ export const I18nProvider = (
   const t = i18n.translator(dict, i18n.resolveTemplate);
 
   const setLocale = (locale: Locale) => {
-    dayjs.locale(locale);
     // oxlint-disable-next-line @typescript-eslint/no-unsafe-function-type
     setLocale_(locale as Exclude<Locale, Function>);
   };
@@ -89,10 +80,6 @@ export const I18nProvider = (
       setLocale,
     },
   ];
-
-  onSettled(() => {
-    dayjs.locale(locale());
-  });
 
   createEffect(locale, (current) => {
     document.documentElement.lang = current;

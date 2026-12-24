@@ -41,11 +41,11 @@ export const usePluginEventListener = () => {
       case 'command_approval_resolved':
         // Only a question nobody answered is news: the user caused the other endings.
         if (e.payload.outcome === 'timed_out') {
-          showCommandNotAnswered(e.payload.pluginId, {
-            title: t('plugin.commandApproval.notAnsweredTitle', {
-              plugin: e.payload.pluginId,
-            }),
-            description: t('plugin.commandApproval.notAnswered'),
+          const plugin = e.payload.pluginId;
+          showCommandNotAnswered(plugin, {
+            title: () =>
+              t('plugin.commandApproval.notAnsweredTitle', { plugin }),
+            description: () => t('plugin.commandApproval.notAnswered'),
           });
         }
 

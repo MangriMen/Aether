@@ -4,7 +4,7 @@ import { For, Show, type Component, omit } from 'solid-js';
 
 import type { ContentVersion } from '@/features/content';
 
-import { dayjs, formatBytes, formatTime } from '@/shared/format';
+import { formatBytes, formatTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { Badge } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -56,7 +56,7 @@ export const ContentVersionDetails: Component<ContentVersionDetailsProps> = (
       <Section title={t('contentVersion.details')}>
         <dl class='gap-3 flex flex-col'>
           <Field label={t('contentVersion.published')}>
-            {formatTime(dayjs(props.version.datePublished))}
+            {formatTime(props.version.datePublished, locale())}
           </Field>
 
           <Show when={props.version.gameVersions.length > 0}>

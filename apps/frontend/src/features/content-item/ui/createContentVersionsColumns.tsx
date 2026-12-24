@@ -4,12 +4,15 @@ import {
   createContentVersionHref,
   useContentHrefParams,
 } from '@/features/content';
-import { dayjs, formatRelativeTime, formatTime } from '@/shared/format';
+import {
+  formatCompactNumber,
+  formatRelativeTime,
+  formatTime,
+} from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
 
 import { contentVersionsColumnHelper } from '../model/contentVersionsColumnHelper';
-import { formatDownloads } from '../model/formatDownloads';
 import { ContentVersionBadgeList } from './ContentVersionBadgeList';
 import { ContentVersionTypeBadge } from './ContentVersionTypeBadge';
 
@@ -77,14 +80,11 @@ export const createContentVersionsColumns = () =>
         return t(`contentVersion.published`);
       },
       cell: (info) => {
-        const time = createMemo(() => {
-          const date = dayjs(info.getValue());
-
-          return {
-            time: formatTime(date),
-            relative: formatRelativeTime(date),
-          };
-        });
+        const [{ locale }] = useTranslation();
+        const time = createMemo(() => ({
+          time: formatTime(info.getValue(), locale()),
+          relative: formatRelativeTime(info.getValue(), locale()),
+        }));
 
         return (
           <CombinedTooltip label={time().time} as='span'>
@@ -102,7 +102,7 @@ export const createContentVersionsColumns = () =>
       cell: (info) => {
         const [{ locale }] = useTranslation();
         const formatted = createMemo(() =>
-          formatDownloads(info.getValue(), locale()),
+          formatCompactNumber(info.getValue(), locale()),
         );
 
         return <span>{formatted()}</span>;

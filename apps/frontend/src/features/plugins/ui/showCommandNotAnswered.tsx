@@ -1,9 +1,9 @@
+import type { ShowToastParams } from '@/shared/ui-kit';
+
 import { closeToast, showToast } from '@/shared/ui-kit';
 
-interface CommandNotAnsweredText {
-  title: string | undefined;
-  description: string | undefined;
-}
+/** The message stays for as long as the user likes, so pass accessors: the text then follows a change of language. */
+type CommandNotAnsweredText = Pick<ShowToastParams, 'title' | 'description'>;
 
 /** The toast each plugin has up, so that several expired questions leave one message. */
 const shown = new Map<string, number>();

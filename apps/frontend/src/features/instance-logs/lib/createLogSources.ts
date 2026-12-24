@@ -3,7 +3,7 @@ import { createEffect, createMemo, createSignal } from 'solid-js';
 import type { Option } from '@/shared/ui-kit';
 
 import { useRunningInstancesContext } from '@/features/instance';
-import { dayjs } from '@/shared/format';
+import { formatShortDateTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 
 import { useGameLogSources } from '../api/gameLogApi';
@@ -11,7 +11,7 @@ import { LIVE_SOURCE as LIVE } from '../model/constants';
 
 /** The logs of an instance as the options of one select, and which of them is shown. */
 export const createLogSources = (instanceId: () => string) => {
-  const [{ t }] = useTranslation();
+  const [{ t, locale }] = useTranslation();
 
   const {
     refetch: refetchSources,
@@ -69,7 +69,7 @@ export const createLogSources = (instanceId: () => string) => {
       }
 
       const when = source.modified
-        ? ` (${dayjs(source.modified).format('L LT')})`
+        ? ` (${formatShortDateTime(source.modified, locale())})`
         : '';
 
       return {

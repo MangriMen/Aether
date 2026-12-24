@@ -178,11 +178,14 @@ describe('error translations', () => {
       },
     } as unknown as LauncherError;
 
-    for (const t of [tEn, tRu]) {
+    for (const [t, duration] of [
+      [tEn, '15 seconds'],
+      [tRu, '15 секунд'],
+    ] as const) {
       const text = getTranslatedError(error, t);
 
       expect(text).toContain('/jre/bin/java');
-      expect(text).toContain('15');
+      expect(text).toContain(duration);
       expect(text).not.toContain('{{');
     }
   });
