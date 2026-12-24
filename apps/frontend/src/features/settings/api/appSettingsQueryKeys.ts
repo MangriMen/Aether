@@ -1,4 +1,4 @@
 export const appSettingsKeys = {
-  all: ['app_settings'] as const,
+  all: ['appSettings'] as const,
   get: () => [...appSettingsKeys.all, 'get'] as const,
 } as const;
