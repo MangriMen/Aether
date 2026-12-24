@@ -3,6 +3,10 @@
 @layer utilities {
   .markdown {
     line-height: 1.5;
+    /* Third-party styles stay inside the block, `position: fixed` included. A wide table, clipped
+       by the containment, scrolls. */
+    contain: content;
+    overflow-x: auto;
 
     :where(strong) {
       color: var(--color-muted-foreground);
@@ -124,7 +128,14 @@
     }
 
     /* Link style follows Modrinth, where much of the rendered text comes from */
-    a {
+    /* A link whose address was removed reads as plain text, `prose` included */
+    a:not([href]) {
+      color: inherit;
+      font-weight: inherit;
+      text-decoration: none;
+    }
+
+    a[href] {
       cursor: pointer;
       font-weight: 400;
       text-decoration: none;

@@ -1,4 +1,3 @@
-import type { Config as DOMPurifyConfig } from 'dompurify';
 import type { Renderer, Tokens } from 'marked';
 
 /** Hosts whose images are embedded directly; every other host goes through the wsrv.nl proxy. */
@@ -35,21 +34,13 @@ export const lazyParseMarkdown = async (text: string): Promise<string> => {
 };
 
 export const lazySanitizeText = async (text: string): Promise<string> => {
-  const DOMPurify = await import('dompurify');
-  return DOMPurify.default.sanitize(text, DEFAULT_SANITIZE_CONFIG);
+  const { sanitizeHtml } = await import('./sanitizeHtml');
+  return sanitizeHtml(text);
 };
 
 const createDefaultRenderer = async (): Promise<Renderer<string, string>> => {
   const { marked } = await import('marked');
   const renderer = new marked.Renderer<string, string>();
-
-  const originalLink = renderer.link.bind(renderer);
-
-  // Safely modify links to open in the system browser (critical for Tauri)
-  renderer.link = (token: Tokens.Link): string => {
-    const defaultHtml = originalLink(token);
-    return defaultHtml.replace('<a ', '<a target="_blank" rel="noreferrer" ');
-  };
 
   // Custom image renderer mirrorring Modrinth proxy logic
   renderer.image = ({ href, title, text }: Tokens.Image): string => {
@@ -73,10 +64,4 @@ const createDefaultRenderer = async (): Promise<Renderer<string, string>> => {
   };
 
   return renderer;
-};
-
-const DEFAULT_SANITIZE_CONFIG: DOMPurifyConfig = {
-  // Allow attributes for images and links
-  ADD_ATTR: ['target', 'rel', 'src', 'alt', 'title', 'width', 'height'],
-  ADD_TAGS: ['img', 'picture', 'source'],
 };
