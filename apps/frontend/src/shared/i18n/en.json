@@ -38,7 +38,7 @@
     "application": {
       "IO": "File system error",
       "INTERNAL": "Unexpected error",
-      "DUPLICATE_REQUEST": "This action is already in progress"
+      "DUPLICATE_REQUEST": "This action was already sent"
     },
     "moreItems": "and {{count}} more",
     "cause": {

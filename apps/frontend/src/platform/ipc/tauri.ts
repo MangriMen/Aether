@@ -9,8 +9,9 @@ type DropRequestId<T extends unknown[]> = T extends [
 
 // Guards against one call reaching the backend as two requests: Tauri sends the same message
 // again over `postMessage` when its `ipc://` fetch fails (a page reload), and the backend
-// rejects an id that is running or has recently finished. It does not stop a double click:
-// every call gets a new id, so that is left to the state of the button (`isPending`).
+// rejects an id that is running or has recently finished; the resend gets that error, not the
+// first result. It does not stop a double click: every call gets a new id, so that is left to
+// the state of the button (`isPending`).
 export const withIdempotency = <
   // oxlint-disable-next-line @typescript-eslint/no-explicit-any
   Fn extends (...args: any[]) => Promise<unknown>,
