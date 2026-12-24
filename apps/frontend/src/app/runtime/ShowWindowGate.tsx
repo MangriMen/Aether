@@ -6,18 +6,13 @@ import { createSignal, onSettled, Show } from 'solid-js';
 import { showWindow } from '@/platform/window';
 import { logError } from '@/shared/log';
 
-import { exposeWindowMethods } from './aether';
+export type ShowWindowGateProps = { children?: JSX.Element };
 
-export type AppInitializeGuardProps = { children?: JSX.Element };
-
-export const AppInitializeGuard: Component<AppInitializeGuardProps> = (
-  props,
-) => {
+/** The window starts hidden: shows it, and renders the children once it is shown. */
+export const ShowWindowGate: Component<ShowWindowGateProps> = (props) => {
   const [isReady, setIsReady] = createSignal(false);
 
-  const handleSetup = async () => {
-    exposeWindowMethods();
-
+  const handleShow = async () => {
     try {
       await showWindow();
     } catch (e) {
@@ -28,7 +23,7 @@ export const AppInitializeGuard: Component<AppInitializeGuardProps> = (
   };
 
   onSettled(() => {
-    void handleSetup();
+    void handleShow();
   });
 
   return <Show when={isReady()}>{props.children}</Show>;

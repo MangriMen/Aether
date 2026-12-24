@@ -2,13 +2,13 @@ import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { useSetup } from '../useSetup';
+import { useBlockContextMenu } from '../useBlockContextMenu';
 
 let dispose: (() => void) | undefined;
 
 const mount = () => {
   dispose = render(() => {
-    useSetup();
+    useBlockContextMenu();
     return null;
   }, document.createElement('div'));
   flush();
@@ -29,7 +29,7 @@ const append = <K extends keyof HTMLElementTagNameMap>(
   parent: Node = document.body,
 ) => parent.appendChild(document.createElement(tag));
 
-describe('useSetup context menu', () => {
+describe('useBlockContextMenu', () => {
   afterEach(() => {
     dispose?.();
     dispose = undefined;

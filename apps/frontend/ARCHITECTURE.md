@@ -6,7 +6,7 @@ The frontend is organised by domain: each feature keeps its UI, state and API ca
 src/
   index.tsx   entry point
   app/        composition: shell/ (titlebar, sidebar, layouts, settings screen, URL
-              dialogs), runtime/ (bootstrap, init guard, global listeners), and at the top
+              dialogs), runtime/ (bootstrap, window gate, global listeners), and at the top
               App, AppRoot, AppRouter, routePatterns.ts and app.css
   platform/   the Tauri side: bindings/ (generated), ipc/ (commands, events), window/
   features/   one folder per domain: instance, content, plugins, settings, java, errors, ...
