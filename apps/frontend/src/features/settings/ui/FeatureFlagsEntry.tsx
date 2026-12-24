@@ -4,10 +4,14 @@ import { For, type Component, omit } from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
-import { featureFlagsActions, useFeatureFlagsStore } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry, useSettingsEntryLabel } from '@/shared/settings-layout';
 import { Switch, SwitchControl, SwitchThumb } from '@/shared/ui-kit';
+
+import {
+  featureFlagsActions,
+  useFeatureFlagsStore,
+} from '../model/featureFlags';
 
 export type FeatureFlagsEntryProps = ComponentProps<'div'> & SettingsEntryProps;
 
