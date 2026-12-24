@@ -4,7 +4,6 @@ import { setInput, Field } from '@formisch/solid/v2';
 import {
   type Accessor,
   type Component,
-  createMemo,
   onCleanup,
   runWithOwner,
 } from 'solid-js';
@@ -31,14 +30,19 @@ type Props = {
 };
 
 export const MemoryFieldSection: Component<Props> = (props) => {
-  const debouncedOnChange = createMemo(() =>
-    debounce(props.onChangePartial, MEMORY_SLIDER_HANDLE_DEBOUNCE),
+  // Made with no owner: under one, disposal would drop the pending save before it is made below.
+  const debouncedOnChange = runWithOwner(null, () =>
+    debounce(
+      (values: Partial<JavaAndMemorySettingsSchemaOutput>) =>
+        props.onChangePartial(values),
+      MEMORY_SLIDER_HANDLE_DEBOUNCE,
+    ),
   );
   // The pending value is saved when the field goes away. The save is meant for event handlers (a
   // mutation, started from onFlush), which Solid refuses or warns about inside the owner being
   // disposed, so it is called with no owner.
   onCleanup(() => {
-    runWithOwner(null, () => debouncedOnChange().callAndClear());
+    runWithOwner(null, () => debouncedOnChange.callAndClear());
   });
 
   return (
@@ -62,7 +66,7 @@ export const MemoryFieldSection: Component<Props> = (props) => {
                   path: ['memory', 'maximum'],
                   input: value,
                 });
-                debouncedOnChange()({ memory: { maximum: value } });
+                debouncedOnChange({ memory: { maximum: value } });
               }}
               onOverrideChange={(value) => {
                 setInput(props.form, {

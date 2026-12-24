@@ -1,4 +1,3 @@
-import { isServer } from '@solidjs/web';
 import { getOwner, onCleanup } from 'solid-js';
 
 export type ScheduleCallback = <Args extends unknown[]>(
@@ -11,21 +10,23 @@ interface Scheduled<Args extends unknown[]> {
   callAndClear: VoidFunction;
 }
 
+/**
+ * Calls the callback with the last arguments once `wait` passes without a call. `clear` forgets
+ * the pending call, `callAndClear` makes it at once. Under an owner, disposal clears.
+ */
 export const debounce: ScheduleCallback = (callback, wait) => {
-  if (isServer) {
-    return Object.assign(() => void 0, {
-      clear: () => void 0,
-      callAndClear: () => void 0,
-    });
-  }
-
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  let timeoutFn: (() => void) | undefined;
-  const clear = () => clearTimeout(timeoutId);
+  let pending: (() => void) | undefined;
+
+  const clear = () => {
+    clearTimeout(timeoutId);
+    pending = undefined;
+  };
 
   const callAndClear = () => {
-    timeoutFn?.();
+    const call = pending;
     clear();
+    call?.();
   };
 
   if (getOwner()) {
@@ -33,16 +34,9 @@ export const debounce: ScheduleCallback = (callback, wait) => {
   }
 
   const debounced: typeof callback = (...args) => {
-    if (timeoutId !== undefined) {
-      clear();
-    }
-
-    timeoutFn = () => {
-      callback(...args);
-      timeoutFn = undefined;
-    };
-
-    timeoutId = setTimeout(timeoutFn, wait);
+    clear();
+    pending = () => callback(...args);
+    timeoutId = setTimeout(callAndClear, wait);
   };
 
   return Object.assign(debounced, { clear, callAndClear });
