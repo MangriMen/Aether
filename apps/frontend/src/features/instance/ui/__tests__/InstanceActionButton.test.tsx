@@ -1,9 +1,12 @@
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { runningInstancesValue } from '@/test/runningInstances';
+
 import type { InstanceInstallStage } from '../../model/installStage';
 import type { Instance } from '../../model/instance';
 
+import { RunningInstancesContext } from '../../model/runningInstancesContext';
 import { InstanceActionButton } from '../InstanceActionButton';
 
 vi.mock('../InstancePlayButton', () => ({
@@ -29,7 +32,11 @@ const mount = (installStage: InstanceInstallStage) => {
   const instance = { id: 'instance-1', installStage } as Instance;
 
   dispose = render(
-    () => <InstanceActionButton instance={instance} />,
+    () => (
+      <RunningInstancesContext value={runningInstancesValue()}>
+        <InstanceActionButton instance={instance} />
+      </RunningInstancesContext>
+    ),
     container,
   );
 

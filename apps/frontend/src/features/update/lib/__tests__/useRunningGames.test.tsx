@@ -23,12 +23,12 @@ vi.mock('../../api/updateQueries', () => ({
 }));
 
 import { RunningInstancesContext } from '@/features/instance';
-
-import { useRunningGames } from '../useRunningGames';
 import {
   type RunningGameState,
   runningInstancesValue,
-} from './runningInstances';
+} from '@/test/runningInstances';
+
+import { useRunningGames } from '../useRunningGames';
 
 type State = RunningGameState;
 

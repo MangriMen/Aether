@@ -26,14 +26,14 @@ vi.mock('@/features/instance', async (importActual) => ({
 }));
 
 import { RunningInstancesContext } from '@/features/instance';
+import {
+  type RunningGameState,
+  runningInstancesValue,
+} from '@/test/runningInstances';
 
 import { useGamesCarryOnUpdate } from '../../api/updateQueries';
 import { updateKeys } from '../../api/updateQueryKeys';
 import { useRunningGames } from '../useRunningGames';
-import {
-  type RunningGameState,
-  runningInstancesValue,
-} from './runningInstances';
 
 const calls = deferredCalls(gamesCarryOnUpdate);
 const { answer, fail } = calls;

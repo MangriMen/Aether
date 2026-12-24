@@ -1,14 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Instance } from '@/features/instance';
 import type * as Ipc from '@/platform/ipc';
 
+import { type Instance, RunningInstancesContext } from '@/features/instance';
 import {
   alert,
   deferredCalls,
   retryButton,
   setupQueryTest,
 } from '@/test/queryTest';
+import { runningInstancesValue } from '@/test/runningInstances';
 import { waitUntil } from '@/test/waitUntil';
 
 import type { GameLogEvent, LogPage, LogSource } from '../../model/gameLog';
@@ -56,7 +57,11 @@ const queryTest = setupQueryTest();
 const mount = () => {
   ipc.readLog.mockResolvedValue(EMPTY_PAGE);
 
-  return queryTest.mount(() => <InstanceLogsTab instance={INSTANCE} />);
+  return queryTest.mount(() => (
+    <RunningInstancesContext value={runningInstancesValue()}>
+      <InstanceLogsTab instance={INSTANCE} />
+    </RunningInstancesContext>
+  ));
 };
 
 const NO_LOG = 'There is no log yet';
