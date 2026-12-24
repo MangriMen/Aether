@@ -59,7 +59,7 @@ const DialogPortal: Component<DialogPrimitive.DialogPortalProps> = (props) => {
 const dialogOverlayVariants = cva(
   `
     inset-0 backdrop-blur-sm
-    data-closed:animate-out data-closed:fade-out-0
+    data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards
     data-expanded:animate-in data-expanded:fade-in-0
     fixed z-50
   `,
@@ -200,7 +200,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
             `
               max-w-lg gap-2 bg-popover/hard p-6 shadow-lg
               data-closed:animate-out data-closed:fade-out-0
-              data-closed:zoom-out-95
+              data-closed:zoom-out-95 data-closed:fill-mode-forwards
               data-expanded:animate-in data-expanded:fade-in-0
               data-expanded:zoom-in-95
               sm:rounded-lg
