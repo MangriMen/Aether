@@ -53,7 +53,7 @@ export const ContentTypeTabs: Component<ContentTypeTabsProps> = (props) => {
         when={!props.isLoading}
         fallback={
           <div class='flex'>
-            <Skeleton width={360} radius={6} />
+            <Skeleton width={360} height={36} radius={6} />
           </div>
         }
       >
