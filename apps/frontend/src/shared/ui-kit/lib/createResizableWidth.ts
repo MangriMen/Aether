@@ -55,6 +55,10 @@ export const createResizableWidth = (options: ResizableWidthOptions) => {
   /** Handlers for the edge on `side`: -1 for the left one, 1 for the right one. */
   const edgeHandlers = (side: -1 | 1) => ({
     onPointerDown: (e: PointerEvent) => {
+      if (e.button !== 0) {
+        return;
+      }
+
       const handle = e.currentTarget as HTMLElement;
       const startX = e.clientX;
       // What is on screen, which the window may have narrowed since the width was set.

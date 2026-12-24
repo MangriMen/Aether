@@ -93,6 +93,25 @@ describe('resizable DialogContent', () => {
     expect(localStorage.getItem(KEY)).toBe('500');
   });
 
+  it.each([1, 2])(
+    'should_not_resize_when_an_edge_is_dragged_with_button_%i',
+    (button) => {
+      mount();
+      const [, right] = edges();
+      const init = { bubbles: true, button };
+
+      right.dispatchEvent(
+        new MouseEvent('pointerdown', { ...init, clientX: 100 }),
+      );
+      right.dispatchEvent(
+        new MouseEvent('pointermove', { ...init, clientX: 150 }),
+      );
+      flush();
+
+      expect(content().style.width).toBe('500px');
+    },
+  );
+
   it('has no edges when it is not resizable', () => {
     dispose = render(
       () => (
