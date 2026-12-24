@@ -56,6 +56,29 @@ describe('MarkdownRenderer', () => {
     expect(container.querySelector('strong')?.textContent).toBe('bold');
   });
 
+  it('should show placeholder lines until the markdown is parsed', async () => {
+    let finish: ((html: string) => void) | undefined;
+    parser.impl = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+
+    const { container } = renderMarkdown('text');
+    const placeholders = () => container.querySelectorAll('[data-animate]');
+
+    await vi.waitFor(() => {
+      expect(finish).toBeDefined();
+    });
+    expect(placeholders()).toHaveLength(3);
+
+    finish?.('<p>text</p>');
+
+    await vi.waitFor(() => {
+      expect(markdownHtml(container)).toBe('<p>text</p>');
+    });
+    expect(placeholders()).toHaveLength(0);
+  });
+
   it('should render the latest text when an earlier parse finishes last', async () => {
     const pending = new Map<string, (html: string) => void>();
     parser.impl = (text) =>
