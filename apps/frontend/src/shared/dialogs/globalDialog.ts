@@ -22,6 +22,10 @@ type GlobalDialogType<T extends DialogComponentProps = DialogComponentProps> = {
 // where a show right after a close (in the same tick) sees the timer it has to stop.
 const removalTimers = new Map<string, number>();
 
+// How long a closed dialog stays for its exit animation: keep in step with `duration-200` of
+// `DialogContent`. A timer, since with animations disabled no animation event ever fires.
+export const DIALOG_CLOSE_MS = 200;
+
 const cancelRemoval = (id: string) => {
   clearTimeout(removalTimers.get(id));
   removalTimers.delete(id);
@@ -87,7 +91,7 @@ export const showUrlDialog = <T extends DialogComponentProps>(
   ...[props = null]: ShowDialogArgs<NoInfer<T>>
 ) => openDialog(id, dialog, props, true);
 
-export const closeDialog = (id: string, timeout: number = 200) => {
+export const closeDialog = (id: string, timeout: number = DIALOG_CLOSE_MS) => {
   const [, setStore] = getOrCreateDialogStore();
   let closed = false;
 
