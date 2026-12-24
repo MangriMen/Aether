@@ -150,19 +150,35 @@ const ESTIMATED_ROW_HEIGHT = 32;
 const ComboboxContent = <Option, T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ComboboxContentProps<Option, T>>,
 ) => {
+  // The DOM handlers come with the polymorphic part of the props.
+  const contentProps = props as ComboboxContentProps<Option> &
+    Pick<JSX.HTMLAttributes<HTMLElement>, 'onMouseDown'>;
   const others = omit(
-    props as ComboboxContentProps<Option>,
+    contentProps,
     'class',
     'virtualized',
     'itemComponent',
+    'onMouseDown',
   );
+
+  // A press on the list must not take the focus off the input: leaving the field is what
+  // applies a typed name, and choosing an option must not do that first.
+  const handleMouseDown = (
+    e: MouseEvent & { currentTarget: HTMLElement; target: Element },
+  ) => {
+    e.preventDefault();
+
+    const callerHandler = contentProps.onMouseDown;
+
+    if (typeof callerHandler === 'function') {
+      callerHandler(e);
+    }
+  };
 
   return (
     <ComboboxPrimitive.Portal>
       <ComboboxPrimitive.Content
-        // A press on the list must not take the focus off the input: leaving the field is what
-        // applies a typed name, and choosing an option must not do that first.
-        onMouseDown={(e: MouseEvent) => e.preventDefault()}
+        onMouseDown={handleMouseDown}
         class={cn(
           `
             min-w-32 animate-content-hide rounded-md bg-popover/hard

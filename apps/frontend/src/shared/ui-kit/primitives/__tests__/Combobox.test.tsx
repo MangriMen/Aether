@@ -1,6 +1,6 @@
 import { render } from '@solidjs/web';
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
 
@@ -18,7 +18,11 @@ const makeOptions = (count: number): string[] =>
 
 let dispose: (() => void) | undefined;
 
-const mount = (initial: string[], virtualized: boolean) => {
+const mount = (
+  initial: string[],
+  virtualized: boolean,
+  onMouseDown?: (event: MouseEvent) => void,
+) => {
   const [options, setOptions] = createSignal(initial);
 
   dispose = render(
@@ -38,6 +42,7 @@ const mount = (initial: string[], virtualized: boolean) => {
         <ComboboxContent<string>
           class='h-42.5'
           virtualized={virtualized}
+          onMouseDown={onMouseDown}
           itemComponent={(props) => (
             <ComboboxItem item={props.item} style={props.style}>
               {props.item.rawValue}
@@ -95,6 +100,23 @@ describe('Combobox', () => {
     await tick();
 
     expect(itemTexts()).toHaveLength(60);
+  });
+
+  // A press that moved the focus would apply the typed name before the choice.
+  it('keeps the focus guard when the caller passes its own handler', async () => {
+    const onMouseDown = vi.fn();
+    mount(makeOptions(3), false, onMouseDown);
+    await tick();
+
+    const event = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+    });
+    // The content around the list: the list has a guard of its own.
+    listbox()!.parentElement!.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(onMouseDown).toHaveBeenCalled();
   });
 });
 
