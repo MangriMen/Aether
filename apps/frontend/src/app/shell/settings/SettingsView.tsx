@@ -9,6 +9,7 @@ import {
   settingsCache,
   SettingsTab,
   useDeveloperMode,
+  VersionInfo,
 } from '@/features/settings';
 import { UpdateBadge } from '@/features/update';
 import { useTranslation } from '@/shared/i18n';
@@ -21,7 +22,6 @@ import { Button, Tabs } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { SETTINGS_TABS_DEFINITION } from './settingsTabs';
-import { VersionInfo } from './VersionInfo';
 
 export type SettingsViewProps = {
   class?: string;
