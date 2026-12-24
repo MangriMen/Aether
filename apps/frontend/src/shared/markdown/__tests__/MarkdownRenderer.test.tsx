@@ -2,6 +2,8 @@ import { render } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { deferred } from '@/test/deferred';
+
 import type * as ParseMarkdownModule from '../parseMarkdown';
 
 // A test sets `impl` to control how the markdown is parsed.
@@ -57,21 +59,19 @@ describe('MarkdownRenderer', () => {
   });
 
   it('should show placeholder lines until the markdown is parsed', async () => {
-    let finish: ((html: string) => void) | undefined;
-    parser.impl = () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      });
+    const parsed = deferred<string>();
+    const parse = vi.fn(() => parsed.promise);
+    parser.impl = parse;
 
     const { container } = renderMarkdown('text');
     const placeholders = () => container.querySelectorAll('[data-animate]');
 
     await vi.waitFor(() => {
-      expect(finish).toBeDefined();
+      expect(parse).toHaveBeenCalled();
     });
     expect(placeholders()).toHaveLength(3);
 
-    finish?.('<p>text</p>');
+    parsed.resolve('<p>text</p>');
 
     await vi.waitFor(() => {
       expect(markdownHtml(container)).toBe('<p>text</p>');
