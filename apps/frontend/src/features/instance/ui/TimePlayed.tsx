@@ -19,14 +19,14 @@ export type LastPlayedDateProps = ComponentProps<'span'> & {
 export const TimePlayed: Component<LastPlayedDateProps> = (props) => {
   const others = omit(props, 'lastPlayed', 'timePlayed', 'class');
 
-  const [{ t }] = useTranslation();
+  const [{ t, locale }] = useTranslation();
 
   const lastPlayedDate = createMemo(() => {
     return props.lastPlayed ? dayjs(props.lastPlayed) : undefined;
   });
 
   const lastPlayedText = createMemo(() =>
-    formatTimePlayedHumanized(props.timePlayed),
+    formatTimePlayedHumanized(props.timePlayed, locale()),
   );
 
   const lastPlayedDateTitle = createMemo(() => {
