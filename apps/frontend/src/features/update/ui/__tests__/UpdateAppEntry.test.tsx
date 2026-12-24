@@ -29,6 +29,11 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
   };
 });
 vi.mock('@/features/errors', () => errors);
+const logError = vi.hoisted(() => vi.fn());
+vi.mock('@/shared/log', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  logError,
+}));
 vi.mock('../../lib/useRunningGames', () => ({
   useRunningGames: () => ({
     names: () => [],
@@ -65,6 +70,12 @@ describe('UpdateAppEntry', () => {
       expect(errors.showError).toHaveBeenCalledWith(
         expect.objectContaining({ title: 'Failed to check updates' }),
       ),
+    );
+    // A query, so the query client logs nothing for it. The first check, which nobody asked
+    // for, leaves no record.
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      'Failed to check for updates:',
+      expect.anything(),
     );
 
     button(container, 'Check for updates').click();

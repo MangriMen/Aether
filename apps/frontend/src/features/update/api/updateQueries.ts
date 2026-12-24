@@ -51,7 +51,6 @@ export const useInstallUpdate = () => {
     /** With `allowRunningGames` the games that run are left running across the restart. */
     mutationFn: (allowRunningGames: boolean) =>
       updateCommands.installUpdate(allowRunningGames),
-    // `showError` logs what the backend did not (an error that is not a launcher one).
     onError: (err) => {
       showError({ title: t('update.updateError'), err, t });
     },

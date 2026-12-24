@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TFunction } from '@/shared/i18n';
 
 const showToast = vi.hoisted(() => vi.fn());
+const logError = vi.hoisted(() => vi.fn());
 
 vi.mock('@/shared/ui-kit', () => ({ showToast }));
-vi.mock('@/shared/log', () => ({ logError: vi.fn() }));
+vi.mock('@/shared/log', () => ({ logError }));
 
 import { showError } from '../showError';
 
@@ -47,5 +48,13 @@ describe('showError', () => {
     showError({ err: refused, t, action: own });
 
     expect(toastAction()).toBe(own);
+  });
+
+  // The query client logs a failed mutation: a record here would be a second one.
+  it('should_log_nothing_when_the_error_is_not_a_launcher_one', () => {
+    showError({ err: new Error('ipc failed'), t });
+
+    expect(showToast).toHaveBeenCalledOnce();
+    expect(logError).not.toHaveBeenCalled();
   });
 });
