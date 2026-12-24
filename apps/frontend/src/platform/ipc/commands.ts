@@ -30,6 +30,9 @@ import { commands as updateRawCommands } from '@/platform/bindings/update';
 
 import { withIdempotency } from './tauri';
 
+// Every command that changes something goes through `withIdempotency`; one that only reads,
+// or refreshes what it reads, does not.
+
 export const authCommands = {
   listAccounts: authRawCommands.listAccounts,
   createOfflineAccount: withIdempotency(authRawCommands.createOfflineAccount),
@@ -63,11 +66,12 @@ export const pluginsCommands = {
     pluginsRawCommands.grantLocalHostAccess,
   ),
   isWideAllowedHost: pluginsRawCommands.isWideAllowedHost,
-  openPluginsFolder: pluginsRawCommands.openPluginsFolder,
+  openPluginsFolder: withIdempotency(pluginsRawCommands.openPluginsFolder),
   getApiVersion: pluginsRawCommands.getApiVersion,
   listPendingCommandApprovals: pluginsRawCommands.listPendingCommandApprovals,
-  // Not behind the idempotency lock: a second answer to a question is a harmless NOT_FOUND.
-  answerCommandApproval: pluginsRawCommands.answerCommandApproval,
+  answerCommandApproval: withIdempotency(
+    pluginsRawCommands.answerCommandApproval,
+  ),
   getPluginSource: pluginsRawCommands.getPluginSource,
   checkForUpdates: pluginsRawCommands.checkForUpdates,
   previewPluginUpdate: pluginsRawCommands.previewPluginUpdate,
@@ -158,14 +162,16 @@ export const processCommands = {
 
 export const eventsCommands = {
   listProgressBars: eventsRawCommands.listProgressBars,
-  cancelProgress: eventsRawCommands.cancelProgress,
+  cancelProgress: withIdempotency(eventsRawCommands.cancelProgress),
 };
 
 export const applicationCommands = {
-  recreateWindow: applicationRawCommands.recreateWindow,
-  revealInExplorer: applicationRawCommands.revealInExplorer,
-  quitApp: applicationRawCommands.quitApp,
-  setCloseConfirmationReady: applicationRawCommands.setCloseConfirmationReady,
+  recreateWindow: withIdempotency(applicationRawCommands.recreateWindow),
+  revealInExplorer: withIdempotency(applicationRawCommands.revealInExplorer),
+  quitApp: withIdempotency(applicationRawCommands.quitApp),
+  setCloseConfirmationReady: withIdempotency(
+    applicationRawCommands.setCloseConfirmationReady,
+  ),
 };
 
 // Re-export events from bindings

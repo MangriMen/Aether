@@ -380,7 +380,13 @@ fn is_wide_allowed_host(entry: &str) -> bool {
 #[tauri::command]
 #[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
-async fn open_plugins_folder(container: State<'_, ContainerState>) -> FrontendResult<()> {
+async fn open_plugins_folder(
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
     let container = container.0.clone();
     let plugins_path = container.location_info().plugins_dir();
 
@@ -592,14 +598,18 @@ async fn list_pending_command_approvals(
 #[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn answer_command_approval(
-    request_id: String,
+    approval_id: String,
     answer: CommandAnswerDto,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
 ) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
     let not_found = || PluginError::CommandApprovalNotFound {
-        request_id: request_id.clone(),
+        request_id: approval_id.clone(),
     };
-    let id = request_id
+    let id = approval_id
         .parse()
         .map_err(|_| aether_core::Error::from(not_found()))?;
     container
