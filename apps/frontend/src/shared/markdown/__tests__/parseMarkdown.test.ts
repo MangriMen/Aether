@@ -30,6 +30,43 @@ describe('lazyParseMarkdown image hosts', () => {
   });
 });
 
+describe('lazyParseMarkdown image attributes', () => {
+  const image = async (markdown: string) => {
+    const box = document.createElement('div');
+    box.innerHTML = await lazyParseMarkdown(markdown);
+    return box.querySelector('img')!;
+  };
+
+  it('keeps a quoted word in the caption and the title', async () => {
+    const img = await image(
+      `![The "best" mod](https://img.shields.io/a.svg 'Say "hi"')`,
+    );
+
+    expect(img.getAttribute('alt')).toBe('The "best" mod');
+    expect(img.getAttribute('title')).toBe('Say "hi"');
+  });
+
+  it('keeps a quote in the address', async () => {
+    const img = await image('![a](https://img.shields.io/a.svg?x="y)');
+
+    expect(img.getAttribute('src')).toBe('https://img.shields.io/a.svg?x="y');
+  });
+
+  it('reads an entity in the address once', async () => {
+    const img = await image('![a](https://img.shields.io/a.svg?x=1&amp;y=2)');
+
+    expect(img.getAttribute('src')).toBe(
+      'https://img.shields.io/a.svg?x=1&y=2',
+    );
+  });
+
+  it('gives an image without a title no tooltip', async () => {
+    const img = await image('![a](https://img.shields.io/a.svg)');
+
+    expect(img.hasAttribute('title')).toBe(false);
+  });
+});
+
 describe('lazyParseMarkdown embedded frames', () => {
   it('should_strip_an_iframe_when_the_markdown_embeds_one', async () => {
     const html = await lazySanitizeText(

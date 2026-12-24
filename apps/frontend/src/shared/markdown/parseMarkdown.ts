@@ -38,6 +38,12 @@ export const lazySanitizeText = async (text: string): Promise<string> => {
   return sanitizeHtml(text);
 };
 
+/**
+ * Keeps a value inside its double-quoted attribute. Only the quote can end it, and `&` stays as
+ * it is: authors write entities, `&amp;` in an address above all.
+ */
+const quoted = (value: string) => value.replaceAll('"', '&quot;');
+
 const createDefaultRenderer = async (): Promise<Renderer<string, string>> => {
   const { marked } = await import('marked');
   const renderer = new marked.Renderer<string, string>();
@@ -60,7 +66,9 @@ const createDefaultRenderer = async (): Promise<Renderer<string, string>> => {
       // Ignore relative paths
     }
 
-    return `<img src="${finalSrc}" alt="${text || ''}" title="${title || ''}" loading="lazy" />`;
+    const titleAttribute = title ? ` title="${quoted(title)}"` : '';
+
+    return `<img src="${quoted(finalSrc)}" alt="${quoted(text)}"${titleAttribute} loading="lazy" />`;
   };
 
   return renderer;
