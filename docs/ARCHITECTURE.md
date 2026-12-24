@@ -203,7 +203,7 @@ A URL that comes from a plugin, from provider metadata or from Markdown is fetch
 ### 12.1. Commands
 
 - Every feature is a Tauri plugin with `init()` and a `#[must_use] get_specta_commands()`, plus `get_specta_events()` when it has events. Commands are listed in a `<x>_commands!` macro (`apps/desktop/src/shared/commands.rs`), not registered by hand.
-- A command is a private `async fn` with `#[tauri::command] #[specta::specta]`, named `verb[_object]` without the feature prefix. It returns `FrontendResult<T>` and converts a core error with `.map_err(aether_core::Error::from)?`.
+- A command is a private `async fn` with `#[tauri::command]`, named `verb[_object]` without the feature prefix. It returns `FrontendResult<T>` and converts a core error with `.map_err(aether_core::Error::from)?`.
 - A command that changes state takes `request_id: RequestId` and starts with `idempotency.lock_cmd(request_id)?`.
 - A synchronous command is not allowed: it runs on the main thread.
 - Example: `apps/desktop/src/features/instance/infra/tauri/api/commands.rs`.

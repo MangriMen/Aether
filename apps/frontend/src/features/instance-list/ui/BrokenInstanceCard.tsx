@@ -10,6 +10,7 @@ import {
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedDialog, ContextMenuTrigger } from '@/shared/ui-kit';
+import { isNil } from '@/shared/utils';
 
 import { BrokenInstanceContextMenu } from './BrokenInstanceContextMenu';
 import { BrokenInstanceDetailsDialog } from './BrokenInstanceDetailsDialog';
@@ -39,7 +40,7 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
   const handleOpenFolder = () => {
     const dir = props.instance.dir;
 
-    if (dir !== null) {
+    if (!isNil(dir)) {
       void revealInExplorer({ path: dir });
     }
   };
@@ -68,7 +69,7 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
         <BrokenInstanceContextMenu
           onOpenFolder={handleOpenFolder}
           onRemove={askToRemove}
-          disableOpenFolder={props.instance.dir === null}
+          disableOpenFolder={isNil(props.instance.dir)}
         >
           <ContextMenuTrigger
             as={BrokenInstanceTile}
@@ -96,7 +97,7 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
         onOpenChange={setShowRemoveModal}
         header={t('instance.broken.removeTitle', { id: props.instance.id })}
         description={
-          props.instance.dir === null
+          isNil(props.instance.dir)
             ? t('instance.broken.removeRecord')
             : t('instance.broken.removeFolder')
         }

@@ -50,7 +50,6 @@ fn parse_id(id: String) -> Result<PluginId, aether_core::Error> {
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn import(
     paths: Vec<PathBuf>,
@@ -69,7 +68,6 @@ async fn import(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn sync(
     request_id: RequestId,
@@ -87,7 +85,6 @@ async fn sync(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list(container: State<'_, ContainerState>) -> FrontendResult<Vec<PluginDto>> {
     let container = container.0.clone();
@@ -102,7 +99,6 @@ async fn list(container: State<'_, ContainerState>) -> FrontendResult<Vec<Plugin
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_skipped_dirs(
     container: State<'_, ContainerState>,
@@ -119,7 +115,6 @@ async fn list_skipped_dirs(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get(id: String, container: State<'_, ContainerState>) -> FrontendResult<PluginDto> {
     let id = parse_id(id)?;
@@ -133,7 +128,6 @@ async fn get(id: String, container: State<'_, ContainerState>) -> FrontendResult
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn remove(
     id: String,
@@ -153,7 +147,6 @@ async fn remove(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn enable(
     id: String,
@@ -173,7 +166,6 @@ async fn enable(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn force_enable(
     id: String,
@@ -193,7 +185,6 @@ async fn force_enable(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn disable(
     id: String,
@@ -215,7 +206,6 @@ async fn disable(
 /// Restarts a running plugin, so that folders changed in its settings take effect. A plugin in
 /// the middle of a call refuses with `Busy` and goes on as it was.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn reload(
     id: String,
@@ -235,7 +225,6 @@ async fn reload(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get_settings(
     id: String,
@@ -252,7 +241,6 @@ async fn get_settings(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get_readme(
     id: String,
@@ -268,7 +256,6 @@ async fn get_readme(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn edit_settings(
     id: String,
@@ -293,7 +280,6 @@ async fn edit_settings(
 /// plugin if it runs. The UI asks the user first: with `dry_run` nothing changes, and the answer
 /// says whether there is anything to ask (`needed`) or the plugin can already read the file.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn grant_folder_access(
     id: String,
@@ -319,7 +305,6 @@ async fn grant_folder_access(
 /// read its hosts on every call. As with folders, the UI asks the user first, and `dry_run`
 /// tells it whether there is anything to ask.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn grant_host_access(
     id: String,
@@ -346,7 +331,6 @@ async fn grant_host_access(
 /// plugin cannot do for them; `dry_run` tells the UI whether there is anything to ask. No
 /// restart: the plugin's requests read its hosts on every call.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn grant_local_host_access(
     id: String,
@@ -371,14 +355,12 @@ async fn grant_local_host_access(
 /// Whether an `allowed_hosts` entry admits far more than one site. The core owns the rule, so
 /// the settings form asks it rather than carrying a copy; a pure check, nothing is stored.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 fn is_wide_allowed_host(entry: &str) -> bool {
     aether_core::features::plugins::is_wide_allowed_host(entry)
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn open_plugins_folder(
     request_id: RequestId,
@@ -404,7 +386,6 @@ async fn open_plugins_folder(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get_api_version(container: State<'_, ContainerState>) -> FrontendResult<semver::Version> {
     let container = container.0.clone();
@@ -418,7 +399,6 @@ async fn get_api_version(container: State<'_, ContainerState>) -> FrontendResult
 // ── Provider factory commands ──
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get_available_providers(
     container: State<'_, ContainerState>,
@@ -435,7 +415,6 @@ async fn get_available_providers(
 // ── Remote source commands ──
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn get_plugin_source(
     id: String,
@@ -452,7 +431,6 @@ async fn get_plugin_source(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn check_for_updates(
     id: String,
@@ -471,7 +449,6 @@ async fn check_for_updates(
 /// What release `tag` of an installed plugin asks for, and how that differs from the version
 /// installed. The tag is one `check_for_updates` listed.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn preview_plugin_update(
     id: String,
@@ -491,7 +468,6 @@ async fn preview_plugin_update(
 /// Installs release `tag` over the plugin, provided its archive is the one
 /// `preview_plugin_update` read: `archive_sha256` is the hash that preview gave.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn update_plugin(
     id: String,
@@ -517,7 +493,6 @@ async fn update_plugin(
 /// The releases of a plugin that can be installed. Downloads nothing: the archive of a release is
 /// read by `preview_plugin_release`.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_plugin_releases(
     source_type: PluginSourceTypeDto,
@@ -535,7 +510,6 @@ async fn list_plugin_releases(
 
 /// What the archive of release `tag` asks for. The tag is one `list_plugin_releases` gave.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn preview_plugin_release(
     source_type: PluginSourceTypeDto,
@@ -553,7 +527,6 @@ async fn preview_plugin_release(
 }
 
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn install_plugin_from_provider(
     source_type: PluginSourceTypeDto,
@@ -578,7 +551,6 @@ async fn install_plugin_from_provider(
 /// The commands plugins wait to run, oldest first: the frontend reads them when it starts and
 /// after an event, since the event carries no arguments.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_pending_command_approvals(
     container: State<'_, ContainerState>,
@@ -595,7 +567,6 @@ async fn list_pending_command_approvals(
 /// Answers a waiting command. A question that is gone (answered elsewhere, timed out, its plugin
 /// stopped) is reported as `COMMAND_APPROVAL_NOT_FOUND`, which the caller may ignore.
 #[tauri::command]
-#[specta::specta]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn answer_command_approval(
     approval_id: String,

@@ -48,7 +48,7 @@ fn create_app() -> Builder<Wry> {
         .pipe(configure_single_instance)
         .setup(move |app| {
             for (_, builder) in &builders_with_name {
-                builder.mount_events(app);
+                builder.mount_events(app)?;
             }
 
             initialize_app(app);

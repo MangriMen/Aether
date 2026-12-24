@@ -1,6 +1,7 @@
 import type { TFunction } from '@/shared/i18n';
 
 import { getTranslatedError } from '@/features/errors';
+import { isNil } from '@/shared/utils';
 
 import type { ProgressEvent } from './progressEvent';
 
@@ -34,7 +35,7 @@ export const getProgressTitle = (payload: ProgressEvent, t: TFunction) => {
   const title = getOwnTitle(payload, t);
 
   // A mirror shows a shared download its install waits on.
-  return payload.mirrorOf === null
+  return isNil(payload.mirrorOf)
     ? title
     : t('events.waitingFor', { name: title ?? '' });
 };

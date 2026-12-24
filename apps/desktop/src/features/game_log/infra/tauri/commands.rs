@@ -26,7 +26,6 @@ pub fn get_specta_events() -> tauri_specta::Events {
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn list_logs(
     id: String,
     container: State<'_, ContainerState>,
@@ -42,7 +41,6 @@ async fn list_logs(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn read_log(
     id: String,
     source_id: String,

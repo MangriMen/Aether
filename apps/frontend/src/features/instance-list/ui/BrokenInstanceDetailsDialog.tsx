@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui-kit';
+import { isNil } from '@/shared/utils';
 
 export type BrokenInstanceDetailsDialogProps = {
   instance: BrokenInstance;
@@ -55,7 +56,7 @@ export const BrokenInstanceDetailsDialog: Component<
           <Button variant='destructive' onClick={props.onRemove}>
             {t('common.remove')}
           </Button>
-          <Show when={props.instance.dir !== null}>
+          <Show when={!isNil(props.instance.dir)}>
             <Button variant='outline' onClick={props.onOpenFolder}>
               {t('instance.openFolder')}
             </Button>
