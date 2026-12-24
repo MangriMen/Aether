@@ -5,11 +5,10 @@ import { flush, omit } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@solidjs/router', () => ({ useNavigate: () => vi.fn() }));
-vi.mock('@tauri-apps/api/webviewWindow', () => ({
-  getCurrentWebviewWindow: () => ({ minimize: vi.fn(), close: vi.fn() }),
-}));
 vi.mock('@/platform/window', () => ({
+  minimizeWindow: vi.fn(),
   toggleMaximize: vi.fn(),
+  closeWindow: vi.fn(),
   useIsWindowMaximized: () => () => false,
 }));
 vi.mock('@/shared/i18n', () => ({

@@ -20,6 +20,10 @@ export const toggleMaximize = async () => {
   }
 };
 
+export const minimizeWindow = () => getCurrentWebviewWindow().minimize();
+
+export const closeWindow = () => getCurrentWebviewWindow().close();
+
 /** `useIsWindowMaximized`: whether the window is maximized, as `WindowStateProvider` observes it. */
 export const [WindowMaximizedContext, useIsWindowMaximized] =
   createRequiredContext<Accessor<boolean>>('Missing WindowStateProvider');
