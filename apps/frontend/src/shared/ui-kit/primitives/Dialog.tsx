@@ -4,14 +4,15 @@ import type { VariantProps } from 'class-variance-authority';
 import type { Component } from 'solid-js';
 
 import * as DialogPrimitive from '@kobalte/core/dialog';
+import IconMdiClose from '~icons/mdi/close';
 import { cva } from 'class-variance-authority';
 import { createEffect, Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-import { IconButton } from '../composite/IconButton';
 import { createResizableWidth } from '../lib/createResizableWidth';
 import { registerOpenDialog } from '../lib/openDialogs';
+import { IconButton } from './IconButton';
 import { useUiKitLabels } from './UiKitLabels';
 
 type DialogProps = DialogPrimitive.DialogRootProps & {
@@ -132,6 +133,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     'minWidth',
     'onOpenAutoFocus',
     'onCloseAutoFocus',
+    'onPointerDownOutside',
   );
 
   const resize = createResizableWidth({
@@ -144,7 +146,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     storageKey: props.resizeStorageKey,
   });
 
-  const onPointerDownOutsideGuard = (
+  const handlePointerDownOutside = (
     e: Parameters<
       NonNullable<DialogPrimitive.DialogContentOptions['onPointerDownOutside']>
     >[0],
@@ -161,6 +163,8 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     ) {
       e.preventDefault();
     }
+
+    props.onPointerDownOutside?.(e);
   };
 
   const labels = useUiKitLabels();
@@ -193,7 +197,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
       <DialogOverlay variant={props.variant} />
       {/* A new duration here goes into DIALOG_CLOSE_MS of `shared/dialogs` too. */}
       <DialogPrimitive.Content
-        onPointerDownOutside={onPointerDownOutsideGuard}
+        onPointerDownOutside={handlePointerDownOutside}
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
         class={cn(
@@ -243,19 +247,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
               '
               title={labels.close}
             >
-              <svg
-                xmlns='http://www.w3.org/2000/svg'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                stroke-width='2'
-                stroke-linecap='round'
-                stroke-linejoin='round'
-                class='size-4'
-              >
-                <path d='M18 6l-12 12' />
-                <path d='M6 6l12 12' />
-              </svg>
+              <IconMdiClose class='size-4' />
               <span class='sr-only'>{labels.close}</span>
             </DialogPrimitive.CloseButton>
           </div>

@@ -2,6 +2,9 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { JSX, ValidComponent } from '@solidjs/web';
 
 import * as PaginationPrimitive from '@kobalte/core/pagination';
+import IconMdiChevronLeft from '~icons/mdi/chevron-left';
+import IconMdiChevronRight from '~icons/mdi/chevron-right';
+import IconMdiDotsHorizontal from '~icons/mdi/dots-horizontal';
 import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
@@ -68,20 +71,7 @@ const PaginationEllipsis = <T extends ValidComponent = 'div'>(
       class={cn('size-9 flex items-center justify-center', props.class)}
       {...others}
     >
-      <svg
-        xmlns='http://www.w3.org/2000/svg'
-        viewBox='0 0 24 24'
-        fill='none'
-        stroke='currentColor'
-        stroke-width='2'
-        stroke-linecap='round'
-        stroke-linejoin='round'
-        class='size-4'
-      >
-        <circle cx='12' cy='12' r='1' />
-        <circle cx='19' cy='12' r='1' />
-        <circle cx='5' cy='12' r='1' />
-      </svg>
+      <IconMdiDotsHorizontal class='size-4' />
       <span class='sr-only'>{labels.morePages}</span>
     </PaginationPrimitive.Ellipsis>
   );
@@ -113,18 +103,7 @@ const PaginationPrevious = <T extends ValidComponent = 'button'>(
     >
       {props.children ?? (
         <>
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            stroke-width='2'
-            stroke-linecap='round'
-            stroke-linejoin='round'
-            class='size-4'
-          >
-            <path d='M15 6l-6 6l6 6' />
-          </svg>
+          <IconMdiChevronLeft class='size-4' />
           <span class='sr-only'>{labels.previous}</span>
         </>
       )}
@@ -159,18 +138,7 @@ const PaginationNext = <T extends ValidComponent = 'button'>(
       {props.children ?? (
         <>
           <span class='sr-only'>{labels.next}</span>
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            stroke-width='2'
-            stroke-linecap='round'
-            stroke-linejoin='round'
-            class='size-4'
-          >
-            <path d='M9 6l6 6l-6 6' />
-          </svg>
+          <IconMdiChevronRight class='size-4' />
         </>
       )}
     </PaginationPrimitive.Next>

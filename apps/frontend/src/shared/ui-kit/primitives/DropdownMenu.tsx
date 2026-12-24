@@ -3,6 +3,9 @@ import type { ComponentProps, JSX, ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import * as DropdownMenuPrimitive from '@kobalte/core/dropdown-menu';
+import IconMdiCheck from '~icons/mdi/check';
+import IconMdiChevronRight from '~icons/mdi/chevron-right';
+import IconMdiCircle from '~icons/mdi/circle';
 import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
@@ -144,18 +147,7 @@ const DropdownMenuSubTrigger = <T extends ValidComponent = 'div'>(
       {...rest}
     >
       {props.children}
-      <svg
-        xmlns='http://www.w3.org/2000/svg'
-        viewBox='0 0 24 24'
-        fill='none'
-        stroke='currentColor'
-        stroke-width='2'
-        stroke-linecap='round'
-        stroke-linejoin='round'
-        class='size-4 ml-auto'
-      >
-        <path d='M9 6l6 6l-6 6' />
-      </svg>
+      <IconMdiChevronRight class='size-4 ml-auto' />
     </DropdownMenuPrimitive.SubTrigger>
   );
 };
@@ -218,18 +210,7 @@ const DropdownMenuCheckboxItem = <T extends ValidComponent = 'div'>(
     >
       <span class='left-2 size-3.5 absolute flex items-center justify-center'>
         <DropdownMenuPrimitive.ItemIndicator>
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            stroke-width='2'
-            stroke-linecap='round'
-            stroke-linejoin='round'
-            class='size-4'
-          >
-            <path d='M5 12l5 5l10 -10' />
-          </svg>
+          <IconMdiCheck class='size-4' />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {props.children}
@@ -284,18 +265,7 @@ const DropdownMenuRadioItem = <T extends ValidComponent = 'div'>(
     >
       <span class='left-2 size-3.5 absolute flex items-center justify-center'>
         <DropdownMenuPrimitive.ItemIndicator>
-          <svg
-            xmlns='http://www.w3.org/2000/svg'
-            viewBox='0 0 24 24'
-            fill='none'
-            stroke='currentColor'
-            stroke-width='2'
-            stroke-linecap='round'
-            stroke-linejoin='round'
-            class='size-2 fill-current'
-          >
-            <path d='M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0' />
-          </svg>
+          <IconMdiCircle class='size-2' />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {props.children}

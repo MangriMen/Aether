@@ -5,6 +5,7 @@ import type { Component } from 'solid-js';
 
 import * as ComboboxPrimitive from '@kobalte/core/combobox';
 import { Dynamic } from '@solidjs/web';
+import IconMdiCheck from '~icons/mdi/check';
 import { For, Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
@@ -149,19 +150,35 @@ const ESTIMATED_ROW_HEIGHT = 32;
 const ComboboxContent = <Option, T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ComboboxContentProps<Option, T>>,
 ) => {
+  // The DOM handlers come with the polymorphic part of the props.
+  const contentProps = props as ComboboxContentProps<Option> &
+    Pick<JSX.HTMLAttributes<HTMLElement>, 'onMouseDown'>;
   const others = omit(
-    props as ComboboxContentProps<Option>,
+    contentProps,
     'class',
     'virtualized',
     'itemComponent',
+    'onMouseDown',
   );
+
+  // A press on the list must not take the focus off the input: leaving the field is what
+  // applies a typed name, and choosing an option must not do that first.
+  const handleMouseDown = (
+    e: MouseEvent & { currentTarget: HTMLElement; target: Element },
+  ) => {
+    e.preventDefault();
+
+    const callerHandler = contentProps.onMouseDown;
+
+    if (typeof callerHandler === 'function') {
+      callerHandler(e);
+    }
+  };
 
   return (
     <ComboboxPrimitive.Portal>
       <ComboboxPrimitive.Content
-        // A press on the list must not take the focus off the input: leaving the field is what
-        // applies a typed name, and choosing an option must not do that first.
-        onMouseDown={(e: MouseEvent) => e.preventDefault()}
+        onMouseDown={handleMouseDown}
         class={cn(
           `
             min-w-32 animate-content-hide rounded-md bg-popover/hard
@@ -316,19 +333,7 @@ const ComboboxItem = <T extends ValidComponent = 'li'>(
           right-2 size-3.5 absolute flex items-center justify-center
         '
       >
-        <svg
-          xmlns='http://www.w3.org/2000/svg'
-          viewBox='0 0 24 24'
-          fill='none'
-          stroke='currentColor'
-          stroke-width='2'
-          stroke-linecap='round'
-          stroke-linejoin='round'
-          class='size-4'
-        >
-          <path stroke='none' d='M0 0h24v24H0z' fill='none' />
-          <path d='M5 12l5 5l10 -10' />
-        </svg>
+        <IconMdiCheck class='size-4' />
       </ComboboxPrimitive.ItemIndicator>
       <ComboboxPrimitive.ItemLabel>
         {props.children}

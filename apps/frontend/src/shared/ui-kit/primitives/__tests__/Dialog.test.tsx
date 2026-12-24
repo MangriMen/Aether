@@ -135,7 +135,11 @@ describe('Dialog exit animation', () => {
 });
 
 describe('DialogContent outside press', () => {
-  const press = async (button: number, inTitleBar = false) => {
+  const press = async (
+    button: number,
+    inTitleBar = false,
+    onPointerDownOutside?: () => void,
+  ) => {
     const onOpenChange = vi.fn();
     dispose = render(
       () => (
@@ -144,7 +148,9 @@ describe('DialogContent outside press', () => {
             <span id='outside'>outside</span>
           </div>
           <Dialog open onOpenChange={onOpenChange}>
-            <DialogContent>body</DialogContent>
+            <DialogContent onPointerDownOutside={onPointerDownOutside}>
+              body
+            </DialogContent>
           </Dialog>
         </>
       ),
@@ -177,6 +183,13 @@ describe('DialogContent outside press', () => {
 
   it('should_stay_open_when_pressed_inside_a_marked_area', async () => {
     expect(await press(0, true)).not.toHaveBeenCalled();
+  });
+
+  it('should_keep_the_guard_when_the_caller_passes_its_own_handler', async () => {
+    const onPointerDownOutside = vi.fn();
+
+    expect(await press(3, false, onPointerDownOutside)).not.toHaveBeenCalled();
+    expect(onPointerDownOutside).toHaveBeenCalled();
   });
 });
 

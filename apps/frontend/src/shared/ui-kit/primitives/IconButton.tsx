@@ -11,7 +11,7 @@ import { Match, Switch, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-import { buttonVariants } from '../primitives/Button';
+import { buttonVariants } from './Button';
 
 const SVG_CHILD_FILL_VARIANTS = {
   background: '[&_svg]:fill-background',

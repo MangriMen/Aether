@@ -4,6 +4,7 @@ import type { VariantProps } from 'class-variance-authority';
 
 import * as ToastPrimitive from '@kobalte/core/toast';
 import { Portal } from '@solidjs/web';
+import IconMdiClose from '~icons/mdi/close';
 import { cva } from 'class-variance-authority';
 import { Match, Switch, omit } from 'solid-js';
 
@@ -121,19 +122,7 @@ const ToastClose = <T extends ValidComponent = 'button'>(
       )}
       {...others}
     >
-      <svg
-        xmlns='http://www.w3.org/2000/svg'
-        viewBox='0 0 24 24'
-        fill='none'
-        stroke='currentColor'
-        stroke-width='2'
-        stroke-linecap='round'
-        stroke-linejoin='round'
-        class='size-4'
-      >
-        <path d='M18 6l-12 12' />
-        <path d='M6 6l12 12' />
-      </svg>
+      <IconMdiClose class='size-4' />
     </ToastPrimitive.CloseButton>
   );
 };

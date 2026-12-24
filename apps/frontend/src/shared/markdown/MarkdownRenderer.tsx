@@ -4,7 +4,7 @@ import type { Component } from 'solid-js';
 import { createMemo, Errored, Loading, omit } from 'solid-js';
 
 import { logError } from '@/shared/log';
-import { ProgressCircle } from '@/shared/ui-kit';
+import { Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { lazyParseMarkdown, lazySanitizeText } from './parseMarkdown';
@@ -35,7 +35,15 @@ export const MarkdownRenderer: Component<MarkdownRendererProps> = (props) => {
         );
       }}
     >
-      <Loading fallback={<ProgressCircle />}>
+      <Loading
+        fallback={
+          <div class={cn('space-y-2', props.class)}>
+            <Skeleton class='h-4 w-full rounded-sm' />
+            <Skeleton class='h-4 w-11/12 rounded-sm' />
+            <Skeleton class='h-4 w-2/3 rounded-sm' />
+          </div>
+        }
+      >
         <div
           class={classes()}
           // Mute warning because we are use sanitized text in inner html
