@@ -5,14 +5,13 @@ import { INSTANCE_ROUTE_PATTERNS, INSTANCE_ROUTES } from '@/features/instance';
 import { InstanceSettingsDialog } from '@/features/instance-edit';
 import {
   closeDialog,
-  showDialog,
-  URL_DIALOG_IDS,
+  showUrlDialog,
   useCloseUrlDialog,
 } from '@/shared/dialogs';
 
 import { APP_ROUTES } from '../appRoutes';
 
-const dialogId = URL_DIALOG_IDS.instanceSettings;
+const dialogId = 'instance-settings';
 
 export const useInstanceSettingsDialogUrlBridge = () => {
   const overHome = useMatch(() => INSTANCE_ROUTE_PATTERNS.INSTANCE_DIALOG);
@@ -27,7 +26,7 @@ export const useInstanceSettingsDialogUrlBridge = () => {
         return;
       }
 
-      showDialog(dialogId, InstanceSettingsDialog, {
+      showUrlDialog(dialogId, InstanceSettingsDialog, {
         instanceId,
         onOpenChange: (open) => {
           if (!open) {

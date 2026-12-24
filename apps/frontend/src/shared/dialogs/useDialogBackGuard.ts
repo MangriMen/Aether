@@ -3,8 +3,8 @@ import { onSettled } from 'solid-js';
 
 import { dismissTopDialog } from '@/shared/ui-kit';
 
-import { dismissDialogsExcept } from './globalDialog';
-import { takeUrlDialogStepBack, URL_DIALOG_IDS } from './urlDialog';
+import { dismissDialogsWithoutUrl } from './globalDialog';
+import { takeUrlDialogStepBack } from './urlDialog';
 
 const MOUSE_BACK_BUTTON = 3;
 
@@ -40,7 +40,7 @@ export const useDialogBackGuard = () => {
       return;
     }
 
-    dismissDialogsExcept(Object.values(URL_DIALOG_IDS));
+    dismissDialogsWithoutUrl();
   });
 
   onSettled(() => {

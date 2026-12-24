@@ -9,9 +9,12 @@ import { Dialog, DialogContent } from '@/shared/ui-kit';
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
-import { showDialog, useGlobalDialog } from '../globalDialog';
+import {
+  showDialog,
+  showUrlDialog as showUrlBoundDialog,
+  useGlobalDialog,
+} from '../globalDialog';
 import { GlobalDialogRenderer } from '../GlobalDialogRenderer';
-import { URL_DIALOG_IDS } from '../urlDialog';
 import { useDialogBackGuard } from '../useDialogBackGuard';
 
 const StoreDialog = (props: DialogRootProps) => (
@@ -21,14 +24,14 @@ const StoreDialog = (props: DialogRootProps) => (
 );
 
 const UrlDialog = (props: DialogRootProps) => (
-  <Dialog {...props} urlBound>
+  <Dialog {...props}>
     <DialogContent>url dialog</DialogContent>
   </Dialog>
 );
 
 // The one place these tests mark a dialog as opened and closed by the URL.
 const showUrlDialog = (onOpenChange: (open: boolean) => void) =>
-  showDialog(URL_DIALOG_IDS.settings, UrlDialog, { onOpenChange });
+  showUrlBoundDialog('url', UrlDialog, { onOpenChange });
 
 let dispose: (() => void) | undefined;
 let navigate: ReturnType<typeof useNavigate>;
@@ -195,8 +198,8 @@ describe('useDialogBackGuard', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await mount();
     const onOpenChange = vi.fn();
-    showDialog(
-      URL_DIALOG_IDS.settings,
+    showUrlBoundDialog(
+      'url',
       (): never => {
         throw new Error('broken');
       },

@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   GlobalDialogRenderer,
-  URL_DIALOG_IDS,
   useGlobalDialog,
   useModalDialogUrl,
 } from '@/shared/dialogs';
@@ -14,8 +13,12 @@ import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
 vi.mock('../../settings/SettingsDialog', () => ({
-  SettingsDialog: (props: DialogRootProps) => (
-    <button data-testid='dialog' onClick={() => props.onOpenChange?.(false)}>
+  SettingsDialog: (props: DialogRootProps & { urlBound?: boolean }) => (
+    <button
+      data-testid='dialog'
+      data-url-bound={String(props.urlBound === true)}
+      onClick={() => props.onOpenChange?.(false)}
+    >
       {props.open ? 'open' : ''}
     </button>
   ),
@@ -61,7 +64,7 @@ const expectSearch = (search: string) =>
 
 const isKept = () => {
   const [store] = useGlobalDialog();
-  return URL_DIALOG_IDS.settings in store.dialogs;
+  return 'global-settings' in store.dialogs;
 };
 
 afterEach(() => {
@@ -80,6 +83,7 @@ describe('useSettingsDialogUrlBridge', () => {
   it('should_open_the_dialog_of_a_url_and_leave_its_page_on_close', async () => {
     const find = mount('/?q=1&modal=settings&tab=storage');
     await expectDialog(find, 'open');
+    expect(find()?.dataset.urlBound).toBe('true');
     const { length } = window.history;
 
     find()?.click();

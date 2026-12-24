@@ -11,6 +11,7 @@ type NonNullableDialogItem<
   dialog: Component<T>;
   props: DialogComponentProps | null;
   open: boolean;
+  urlBound: boolean;
 };
 
 type GlobalDialogType<T extends DialogComponentProps = DialogComponentProps> = {
@@ -44,10 +45,11 @@ const getOrCreateDialogStore = () => {
 // A dialog with required props of its own cannot be shown without them.
 type ShowDialogArgs<T> = Partial<T> extends T ? [props?: T | null] : [props: T];
 
-export const showDialog = <T extends DialogComponentProps>(
+const openDialog = <T extends DialogComponentProps>(
   id: string,
   dialog: Component<T>,
-  ...[props = null]: ShowDialogArgs<NoInfer<T>>
+  props: DialogComponentProps | null,
+  urlBound: boolean,
 ) => {
   const [, setStore] = getOrCreateDialogStore();
 
@@ -58,6 +60,7 @@ export const showDialog = <T extends DialogComponentProps>(
       dialog: dialog as Component<DialogComponentProps>,
       props,
       open: true,
+      urlBound,
     };
     const current = store.dialogs[id];
 
@@ -70,6 +73,19 @@ export const showDialog = <T extends DialogComponentProps>(
     }
   });
 };
+
+export const showDialog = <T extends DialogComponentProps>(
+  id: string,
+  dialog: Component<T>,
+  ...[props = null]: ShowDialogArgs<NoInfer<T>>
+) => openDialog(id, dialog, props, false);
+
+/** A dialog the URL opens and closes: Back and navigation leave it to whoever shows it. */
+export const showUrlDialog = <T extends DialogComponentProps>(
+  id: string,
+  dialog: Component<T>,
+  ...[props = null]: ShowDialogArgs<NoInfer<T>>
+) => openDialog(id, dialog, props, true);
 
 export const closeDialog = (id: string, timeout: number = 200) => {
   const [, setStore] = getOrCreateDialogStore();
@@ -113,11 +129,11 @@ export const dismissDialog = (id: string) => {
   closeDialog(id);
 };
 
-export const dismissDialogsExcept = (keptIds: readonly string[]) => {
+export const dismissDialogsWithoutUrl = () => {
   const [store] = getOrCreateDialogStore();
 
   for (const [id, dialog] of Object.entries(store.dialogs)) {
-    if (dialog.open && !keptIds.includes(id)) {
+    if (dialog.open && !dialog.urlBound) {
       dismissDialog(id);
     }
   }
