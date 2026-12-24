@@ -5,7 +5,7 @@ import { createMemo, createSignal, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTextField } from '@/shared/ui-kit';
-import { cn, isNil } from '@/shared/utils';
+import { cn } from '@/shared/utils';
 
 import type { MemorySliderProps } from './MemorySlider';
 
@@ -56,14 +56,9 @@ export const MemoryInput: Component<MemoryInputProps> = (props) => {
 
   const sliderDefaultValue = createMemo(() => [defaultValue()]);
 
-  const sliderValue = createMemo(() =>
-    isNil(props.value) ? sliderDefaultValue() : props.value,
-  );
+  const sliderValue = createMemo(() => props.value ?? sliderDefaultValue());
 
-  const textFieldDefaultValue = createMemo(() => String(defaultValue()));
-
-  const controlledText = () =>
-    isNil(props.value) ? textFieldDefaultValue() : String(props.value);
+  const controlledText = () => String(props.value ?? defaultValue());
 
   // Resets to the controlled text whenever it changes; typing overwrites it in between.
   const [textFieldValue, setTextFieldValue] = createSignal(() =>

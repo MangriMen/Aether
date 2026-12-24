@@ -10,6 +10,7 @@ const MAX_PER_WINDOW = 20;
 
 const lastSeen = new Map<string, number>();
 let sentAt: number[] = [];
+let limitNoticedAt = -Infinity;
 
 const isLauncherErrorLike = (
   value: unknown,
@@ -29,22 +30,31 @@ const isLauncherErrorLike = (
 
 const safeStringify = (value: unknown): string => {
   try {
-    const seen = new WeakSet<object>();
-    const json = JSON.stringify(value, (_key, v: unknown) => {
-      if (typeof v === 'bigint') {
-        return v.toString();
-      }
-
-      if (typeof v === 'object' && v !== null) {
-        if (seen.has(v)) {
-          return '[Circular]';
+    // The objects the current key is inside of: only a reference back to one of them is a cycle
+    const ancestors: unknown[] = [];
+    const json = JSON.stringify(
+      value,
+      function (this: unknown, _key, v: unknown) {
+        if (typeof v === 'bigint') {
+          return v.toString();
         }
 
-        seen.add(v);
-      }
+        if (typeof v === 'object' && v !== null) {
+          // `this` holds the key: what was entered after it has been left
+          while (ancestors.length > 0 && ancestors.at(-1) !== this) {
+            ancestors.pop();
+          }
 
-      return v;
-    });
+          if (ancestors.includes(v)) {
+            return '[Circular]';
+          }
+
+          ancestors.push(v);
+        }
+
+        return v;
+      },
+    );
     // JSON.stringify yields undefined for undefined, functions and symbols
     return json ?? String(value);
   } catch {
@@ -80,6 +90,21 @@ export const formatLogData = (data: unknown[]): string => {
     : text;
 };
 
+const write = (message: string) => {
+  // Nothing may be logged on failure: the logger would recurse into itself
+  void error(message).catch(() => {});
+};
+
+// Says once per window that the log is incomplete, so that a missing record is not read as
+// nothing having happened. Outside the limit, and written at once: a timer would not outlive
+// a reload.
+const noticeLimit = (now: number) => {
+  if (now - limitNoticedAt >= RATE_WINDOW_MS) {
+    limitNoticedAt = now;
+    write('[LOG] rate limit reached, some records are skipped');
+  }
+};
+
 const shouldSend = (message: string): boolean => {
   const now = Date.now();
 
@@ -96,6 +121,7 @@ const shouldSend = (message: string): boolean => {
   sentAt = sentAt.filter((time) => now - time < RATE_WINDOW_MS);
 
   if (sentAt.length >= MAX_PER_WINDOW) {
+    noticeLimit(now);
     return false;
   }
 
@@ -114,8 +140,7 @@ export const logError = (...data: unknown[]) => {
     const message = formatLogData(data);
 
     if (shouldSend(message)) {
-      // Nothing may be logged on failure: the logger would recurse into itself
-      void error(message).catch(() => {});
+      write(message);
     }
   } catch {
     // Outside Tauri (tests, web mode) the plugin throws synchronously

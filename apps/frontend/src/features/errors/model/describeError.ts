@@ -29,6 +29,11 @@ export const describeError = (
     return error;
   }
 
-  // Nothing to serialize for `undefined` or a function.
-  return jsonify(error) ?? String(error);
+  // Nothing to serialize for `undefined` or a function, and a cycle or a bigint throws.
+  // This runs on the crash screen too, where nothing would catch that.
+  try {
+    return jsonify(error) ?? String(error);
+  } catch {
+    return String(error);
+  }
 };

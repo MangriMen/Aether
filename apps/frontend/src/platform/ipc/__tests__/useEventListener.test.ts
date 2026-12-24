@@ -3,7 +3,15 @@ import type { Event, EventCallback, UnlistenFn } from '@tauri-apps/api/event';
 import { createRoot, flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
+import { logError } from '@/shared/log';
+
 import { useEventListener, useReadyEventListener } from '../useEventListener';
+
+const writeLog = vi.hoisted(() =>
+  vi.fn<(message: string) => Promise<void>>(() => Promise.resolve()),
+);
+
+vi.mock('@tauri-apps/plugin-log', () => ({ error: writeLog }));
 
 type Payload = { seq: number };
 
@@ -91,6 +99,30 @@ describe('useEventListener', () => {
     }
 
     expect(heard).toEqual([1, 2, 5, 6]);
+  });
+
+  it('logs a flood of repeats once and leaves the log open to other errors', () => {
+    // Past the windows of what the tests above have logged.
+    vi.useFakeTimers({ now: Date.now() + 120_000 });
+    const { event, send } = createEvent();
+    createRoot(() => {
+      useEventListener(event, () => {});
+    });
+    flush();
+    send(100);
+    writeLog.mockClear();
+
+    for (let seq = 1; seq <= 30; seq++) {
+      send(seq);
+    }
+
+    logError('something else');
+    vi.useRealTimers();
+
+    expect(writeLog.mock.calls).toEqual([
+      ['[EVENT] dropped an event heard already or out of order test'],
+      ['something else'],
+    ]);
   });
 
   it('drops an event that comes after cleanup', () => {

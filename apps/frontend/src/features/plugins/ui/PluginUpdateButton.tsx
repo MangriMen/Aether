@@ -4,6 +4,7 @@ import { createMemo, Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
+import { isNil } from '@/shared/utils';
 
 import type { Plugin } from '../model/plugin';
 
@@ -40,7 +41,7 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
   const isRechecking = useIsRecheckingUpdates(pluginId);
   const isChecking = () => checkUpdates.isPending || isRechecking();
 
-  const hasChecked = createMemo(() => updates() != null);
+  const hasChecked = createMemo(() => !isNil(updates()));
   const latestTag = createMemo(() => {
     const found = updates();
 

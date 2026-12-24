@@ -1,10 +1,12 @@
 import type { SearchParams } from '@solidjs/router';
 
+import { isNil } from '@/shared/utils';
+
 export const searchParamsToQueryString = (params: SearchParams): string => {
   const search = new URLSearchParams();
 
   Object.entries(params).forEach(([key, value]) => {
-    if (value === undefined || value === null) {
+    if (isNil(value)) {
       return;
     }
 

@@ -17,7 +17,8 @@ export const formatBytes = (
   let value = Math.max(0, bytes);
   let unit = 0;
 
-  while (value >= 1024 && unit < UNITS.length - 1) {
+  // From 1023.5 a value is shown rounded to 1,024, so it belongs to the next unit.
+  while (value >= 1023.5 && unit < UNITS.length - 1) {
     value /= 1024;
     unit += 1;
   }

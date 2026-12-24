@@ -1,4 +1,3 @@
-import { isServer } from '@solidjs/web';
 import { getOwner, onCleanup } from 'solid-js';
 
 import type { ScheduleCallback } from './debounce';
@@ -8,13 +7,6 @@ import type { ScheduleCallback } from './debounce';
  * the window only replace the arguments, and the callback fires once with the last ones.
  */
 export const throttle: ScheduleCallback = (callback, wait) => {
-  if (isServer) {
-    return Object.assign(() => void 0, {
-      clear: () => void 0,
-      callAndClear: () => void 0,
-    });
-  }
-
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   let lastArgs: Parameters<typeof callback> | undefined;
 

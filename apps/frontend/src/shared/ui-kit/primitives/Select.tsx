@@ -8,7 +8,7 @@ import { Dynamic } from '@solidjs/web';
 import { cva } from 'class-variance-authority';
 import { Show, For, omit, untrack } from 'solid-js';
 
-import { cn } from '@/shared/utils';
+import { cn, isNil } from '@/shared/utils';
 
 import type { CollectionAccessor } from '../model/collection';
 
@@ -196,7 +196,7 @@ const SelectListboxVirtualized = <
 
     const optionValue = props.optionValue ?? null;
 
-    if (optionValue == null) {
+    if (isNil(optionValue)) {
       return String(option);
     }
 

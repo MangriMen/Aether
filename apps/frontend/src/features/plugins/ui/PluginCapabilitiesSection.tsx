@@ -27,15 +27,10 @@ export const PluginCapabilitiesSection: Component<
 
   const caps = createMemo(() => props.capabilities);
 
-  const hasImporters = createMemo(
-    () => caps()?.importers != null && caps()!.importers!.length > 0,
-  );
-  const hasUpdaters = createMemo(
-    () => caps()?.updaters != null && caps()!.updaters!.length > 0,
-  );
+  const hasImporters = createMemo(() => (caps()?.importers?.length ?? 0) > 0);
+  const hasUpdaters = createMemo(() => (caps()?.updaters?.length ?? 0) > 0);
   const hasContentProviders = createMemo(
-    () =>
-      caps()?.contentProviders != null && caps()!.contentProviders!.length > 0,
+    () => (caps()?.contentProviders?.length ?? 0) > 0,
   );
 
   return (

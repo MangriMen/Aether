@@ -8,7 +8,7 @@ import { useSnapshotListener } from '../useSnapshotListener';
 
 const logError = vi.hoisted(() => vi.fn());
 
-vi.mock('@/shared/log', () => ({ logError }));
+vi.mock('@/shared/log', () => ({ logDebug: vi.fn(), logError }));
 
 const settled = () => new Promise((r) => setTimeout(r, 0));
 

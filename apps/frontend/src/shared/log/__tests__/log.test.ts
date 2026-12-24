@@ -50,6 +50,15 @@ describe('formatLogData', () => {
     expect(formatLogData([a])).toBe('{"self":"[Circular]"}');
   });
 
+  it('serializes an object referred to twice both times', async () => {
+    const { formatLogData } = await load();
+    const shared = { a: { b: 1 } };
+
+    expect(formatLogData([{ x: shared, y: shared, list: [shared] }])).toBe(
+      '{"x":{"a":{"b":1}},"y":{"a":{"b":1}},"list":[{"a":{"b":1}}]}',
+    );
+  });
+
   it('truncates the result to 2000 characters', async () => {
     const { formatLogData } = await load();
 
@@ -82,18 +91,21 @@ describe('logError', () => {
     expect(errorMock).toHaveBeenCalledTimes(2);
   });
 
-  it('sends at most 20 records per minute', async () => {
+  it('sends at most 20 records per minute and says once that it skips', async () => {
     const { logError } = await load();
 
     for (let i = 0; i < 30; i++) {
       logError(`message ${i}`);
     }
 
-    expect(errorMock).toHaveBeenCalledTimes(20);
+    expect(errorMock).toHaveBeenCalledTimes(21);
+    expect(errorMock).toHaveBeenLastCalledWith(
+      '[LOG] rate limit reached, some records are skipped',
+    );
 
     vi.advanceTimersByTime(61_000);
     logError('later');
-    expect(errorMock).toHaveBeenCalledTimes(21);
+    expect(errorMock).toHaveBeenCalledTimes(22);
   });
 
   it('does not throw when the plugin rejects', async () => {

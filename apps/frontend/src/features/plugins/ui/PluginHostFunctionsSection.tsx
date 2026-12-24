@@ -4,7 +4,7 @@ import { For, Match, Switch, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Badge, FieldLabel } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
+import { cn, isNil } from '@/shared/utils';
 
 import type { HostFunctionRisk } from '../model/plugin';
 
@@ -36,7 +36,7 @@ export const PluginHostFunctionsSection: Component<
         )}
       </For>
       <Switch>
-        <Match when={props.hostFunctions == null}>
+        <Match when={isNil(props.hostFunctions)}>
           <span class='text-sm text-warning'>
             {t('plugin.hostFunctionsNotDeclared')}
           </span>

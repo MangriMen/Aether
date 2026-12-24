@@ -20,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui-kit';
+import { isNil } from '@/shared/utils';
 
 export type PluginVersionDropdownProps = ComponentProps<'div'> & {
   plugin: Plugin;
@@ -52,7 +53,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
 
   return (
     // Show dropdown for any plugin that has cached updates
-    <Show when={updates() != null}>
+    <Show when={!isNil(updates())}>
       <DropdownMenu>
         <DropdownMenuTrigger
           as={Button<'button'>}

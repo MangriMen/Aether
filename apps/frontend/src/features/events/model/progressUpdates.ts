@@ -1,6 +1,6 @@
 import { reconcile } from 'solid-js';
 
-import { logError } from '@/shared/log';
+import { logDebug, logError } from '@/shared/log';
 
 import type { ProgressBar } from './progressBar';
 import type { ProgressEvent } from './progressEvent';
@@ -27,8 +27,9 @@ export const toProgressEvent = (bar: ProgressBar): ProgressEvent => ({
 
 /** Writes events into the store, one at a time and in the order they came. */
 export const createProgressWriter = (setProgressStore: SetProgressStore) => {
-  // Bars that have ended, kept after the user clears them. The webview can hand over events it
-  // already delivered again, long after the bar ended; a running one must not bring it back.
+  // Bars that have ended, kept after the user clears them: a running event must not bring one
+  // back. Repeats from the webview are dropped by the listener, so one here means the backend
+  // sent its events out of order.
   const endedBarIds = new Set<string>();
 
   // Bars are never removed on their own: the user clears finished ones.
@@ -38,7 +39,11 @@ export const createProgressWriter = (setProgressStore: SetProgressStore) => {
     if (payload.status.type !== 'running') {
       endedBarIds.add(id);
     } else if (endedBarIds.has(id)) {
-      logError('[EVENT] running event after the end of its bar', payload);
+      logError(
+        '[EVENT] running event after the end of its bar',
+        payload.event.type,
+      );
+      logDebug('[EVENT] running event after the end of its bar', payload);
       return;
     }
 
