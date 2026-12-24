@@ -3,31 +3,21 @@ import type { Component } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import IconMdiHomeVariant from '~icons/mdi/home-variant';
 
-import type { IconButtonProps } from '@/shared/ui-kit';
-
 import { useTranslation } from '@/shared/i18n';
-import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
 import { APP_ROUTES } from '../appRoutes';
+import { SidebarButton } from './SidebarButton';
 
-type HomeButtonProps = IconButtonProps;
-
-export const HomeButton: Component<HomeButtonProps> = (props) => {
+export const HomeButton: Component = () => {
   const navigate = useNavigate();
   const [{ t }] = useTranslation();
 
-  const handleClick = () => navigate(APP_ROUTES.HOME);
-
   return (
-    <CombinedTooltip
+    <SidebarButton
       label={t('home.title')}
-      placement='right'
-      as={IconButton}
-      variant='ghost'
-      size='lg'
-      icon={IconMdiHomeVariant}
-      onClick={handleClick}
-      {...props}
-    />
+      onClick={() => void navigate(APP_ROUTES.HOME)}
+    >
+      <IconMdiHomeVariant />
+    </SidebarButton>
   );
 };
