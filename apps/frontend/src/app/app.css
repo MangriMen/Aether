@@ -585,12 +585,18 @@
     }
 
     /* GitHub-style dark/light image switches support */
-    &:not(.dark, [data-kb-theme='dark']) img[src$='#gh-dark-mode-only'] {
+    img[src$='#gh-dark-mode-only'] {
       display: none;
+
+      @variant dark {
+        display: inline-block;
+      }
     }
-    &.dark img[src$='#gh-light-mode-only'],
-    &[data-kb-theme='dark'] img[src$='#gh-light-mode-only'] {
-      display: none;
+
+    img[src$='#gh-light-mode-only'] {
+      @variant dark {
+        display: none;
+      }
     }
 
     /* 4. Custom Modrinth-styled Links */

@@ -13,14 +13,12 @@ import { AppLayout } from './AppLayout';
 export type RootErrorBoundaryProps = ParentProps;
 
 export const RootErrorBoundary: Component<RootErrorBoundaryProps> = (props) => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
   const showWindowFallback = () => {
     setFallbackAttributes();
-    timer = setTimeout(() => {
-      showWindow().catch(() => {});
+    // The window starts hidden, and what would have shown it has failed with the app.
+    setTimeout(() => {
+      showWindow().catch(logError);
     }, 2000);
-    return () => clearTimeout(timer);
   };
 
   return (
