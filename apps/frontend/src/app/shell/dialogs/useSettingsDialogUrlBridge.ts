@@ -17,7 +17,11 @@ export const useSettingsDialogUrlBridge = () => {
     (modal) => {
       if (modal === SETTINGS_MODAL) {
         showUrlDialog(dialogId, SettingsDialog, {
-          onOpenChange: () => close(),
+          onOpenChange: (open) => {
+            if (!open) {
+              close();
+            }
+          },
         });
       } else {
         closeDialog(dialogId);

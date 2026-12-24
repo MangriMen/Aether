@@ -13,7 +13,6 @@ export const BaseTitleBar: Component<BaseTitleBarProps> = (props) => {
 
   return (
     <div
-      id='title-bar'
       class={cn(
         `
           h-titlebar inset-x-0 top-0 gap-2 pointer-events-auto fixed z-100 flex

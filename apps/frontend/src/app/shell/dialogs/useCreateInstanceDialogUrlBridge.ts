@@ -24,7 +24,11 @@ export const useCreateInstanceDialogUrlBridge = () => {
       if (modal === CREATE_INSTANCE_MODAL) {
         // Removed once closed, so that the next opening starts with an empty form.
         showUrlDialog(dialogId, CreateInstanceDialog, {
-          onOpenChange: () => close(),
+          onOpenChange: (open) => {
+            if (!open) {
+              close();
+            }
+          },
         });
       } else if (modal !== SETTINGS_MODAL) {
         // The settings open over this dialog (the update banner stays clickable), and its form

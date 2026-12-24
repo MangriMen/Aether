@@ -1,8 +1,7 @@
-import type { ComponentProps } from '@solidjs/web';
-import type { Component } from 'solid-js';
+import type { Component, ParentProps } from 'solid-js';
 
 import { useLocation, useNavigate } from '@solidjs/router';
-import { Errored, Loading, omit } from 'solid-js';
+import { Errored, Loading } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
@@ -11,11 +10,9 @@ import { AppSidebar } from '../sidebar/AppSidebar';
 import { DelayedPageFallback } from './DelayedPageFallback';
 import { ErrorFallback } from './ErrorFallback';
 
-export type MainLayoutProps = ComponentProps<'div'>;
+export type MainLayoutProps = ParentProps;
 
 export const MainLayout: Component<MainLayoutProps> = (props) => {
-  const others = omit(props, 'children');
-
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -32,7 +29,7 @@ export const MainLayout: Component<MainLayoutProps> = (props) => {
   };
 
   return (
-    <div id='main-layout' class='flex h-full' {...others}>
+    <div class='flex h-full'>
       {/* Its own boundary: the sidebar waiting on data does not hold the page, and the reverse. */}
       <Loading>
         <AppSidebar />
