@@ -84,12 +84,10 @@ describe('useWarningEventsListener', () => {
 
     expect(ipc.showToast).toHaveBeenCalledTimes(2);
     expect(ipc.showToast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        description: 'translated:POST_EXIT_HOOK_SKIPPED',
-        persistent: true,
-        variant: 'warning',
-      }),
+      expect.objectContaining({ persistent: true, variant: 'warning' }),
     );
+    const [{ description }] = ipc.showToast.mock.lastCall!;
+    expect(description()).toBe('translated:POST_EXIT_HOOK_SKIPPED');
   });
 
   it('should_take_the_notices_once_when_the_listener_is_mounted_again', async () => {

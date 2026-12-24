@@ -39,6 +39,39 @@ describe('a failed mutation', () => {
     );
   });
 
+  it('should_be_logged_once_when_another_mutation_waits_for_it', async () => {
+    const failure = new Error('failed');
+    let run: (() => void) | undefined;
+    let outerFailed = false;
+
+    const View = () => {
+      const inner = useMutation(() => ({
+        mutationFn: () => Promise.reject(failure),
+      }));
+      const outer = useMutation(() => ({
+        mutationFn: () => inner.mutate(),
+        onError: () => {
+          outerFailed = true;
+        },
+      }));
+
+      run = () => void outer.mutate();
+
+      return null;
+    };
+
+    vi.mocked(logError).mockClear();
+    mount(() => <View />, createQueryClient());
+    run!();
+
+    await vi.waitFor(() => expect(outerFailed).toBe(true));
+
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      'Mutation failed:',
+      failure,
+    );
+  });
+
   it('should_not_be_logged_when_the_app_expects_it', async () => {
     const cancelled = new Error('cancelled');
     const isExpected = vi.fn((error: unknown) => error === cancelled);

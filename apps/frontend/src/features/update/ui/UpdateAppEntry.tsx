@@ -6,6 +6,7 @@ import type { SettingsEntryProps } from '@/shared/settings-layout';
 
 import { showError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
+import { logError } from '@/shared/log';
 import { SettingsEntry } from '@/shared/settings-layout';
 import { Button } from '@/shared/ui-kit';
 
@@ -32,6 +33,7 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
     const result = await update.refetch();
 
     if (result.isError) {
+      logError('Failed to check for updates:', result.error);
       showError({ title: t('update.fetchError'), err: result.error, t });
     }
   };

@@ -17,7 +17,7 @@ vi.mock('@/features/instance', () => ({
   ],
 }));
 vi.mock('@/shared/i18n', () => ({
-  useTranslation: () => [{ t: (key: string) => key }],
+  useTranslation: () => [{ t: (key: string) => key, locale: () => 'en' }],
 }));
 vi.mock('../../api/gameLogApi', () => ({
   useGameLogSources: () => ({

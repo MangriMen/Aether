@@ -32,6 +32,12 @@ describe('dictionary parity', () => {
     }).toEqual({ missingInRu: [], missingInEn: [] });
   });
 
+  // Code outside a component formats with the language of the dictionary it was given.
+  it('should_name_its_own_language_in_each_dictionary', () => {
+    expect(enDictionary.common.localeCode).toBe('en');
+    expect(ruDictionary.common.localeCode).toBe('ru');
+  });
+
   it('should_not_contain_invisible_characters_when_dictionaries_are_loaded', () => {
     const invisible = /[​-‍﻿]/;
     const offenders = [enDictionary, ruDictionary].flatMap((dictionary) =>

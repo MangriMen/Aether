@@ -1,8 +1,4 @@
-const formatUnit = (
-  value: number,
-  unit: 'minute' | 'second',
-  locale?: string,
-) =>
+const formatUnit = (value: number, unit: 'minute' | 'second', locale: string) =>
   new Intl.NumberFormat(locale, {
     style: 'unit',
     unit,
@@ -16,7 +12,7 @@ const formatUnit = (
  */
 export const formatDuration = (
   totalSeconds: number,
-  locale?: string,
+  locale: string,
 ): string => {
   const rounded = Math.max(0, Math.round(totalSeconds));
   const minutes = Math.floor(rounded / 60);

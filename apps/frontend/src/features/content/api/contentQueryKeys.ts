@@ -54,13 +54,13 @@ export const contentKeys = {
   listContentVersion: (params: ContentListVersionParams) =>
     [
       ...contentKeys.byProvider(params.providerId),
-      'list_version',
+      'listVersion',
       params.contentId,
     ] as const,
   getVersion: (params: ContentGetVersionParams) =>
     [
       ...contentKeys.byProvider(params.providerId),
-      'get_version',
+      'getVersion',
       params.versionId,
     ] as const,
   /**

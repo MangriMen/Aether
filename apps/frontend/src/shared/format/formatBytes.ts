@@ -11,7 +11,7 @@ interface FormatBytesOptions {
  */
 export const formatBytes = (
   bytes: number,
-  locale?: string,
+  locale: string,
   options?: FormatBytesOptions,
 ): string => {
   let value = Math.max(0, bytes);

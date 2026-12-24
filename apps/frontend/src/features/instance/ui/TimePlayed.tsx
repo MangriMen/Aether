@@ -4,12 +4,10 @@ import type { Component } from 'solid-js';
 import IconMdiClock from '~icons/mdi/clock';
 import { createMemo, Show, omit } from 'solid-js';
 
-import { dayjs, formatTime } from '@/shared/format';
+import { formatTime, humanizeDuration } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
-
-import { formatTimePlayedHumanized } from '../model/formatTimePlayed';
 
 export type LastPlayedDateProps = ComponentProps<'span'> & {
   lastPlayed: string | undefined;
@@ -21,21 +19,15 @@ export const TimePlayed: Component<LastPlayedDateProps> = (props) => {
 
   const [{ t, locale }] = useTranslation();
 
-  const lastPlayedDate = createMemo(() => {
-    return props.lastPlayed ? dayjs(props.lastPlayed) : undefined;
-  });
-
   const lastPlayedText = createMemo(() =>
-    formatTimePlayedHumanized(props.timePlayed, locale()),
+    humanizeDuration(props.timePlayed, locale()),
   );
 
-  const lastPlayedDateTitle = createMemo(() => {
-    const date = lastPlayedDate();
-
-    return t('instance.lastPlayed', {
-      date: date ? formatTime(date) : '',
-    });
-  });
+  const lastPlayedDateTitle = createMemo(() =>
+    t('instance.lastPlayed', {
+      date: props.lastPlayed ? formatTime(props.lastPlayed, locale()) : '',
+    }),
+  );
 
   return (
     <span

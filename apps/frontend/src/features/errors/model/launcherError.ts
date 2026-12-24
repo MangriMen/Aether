@@ -6,7 +6,7 @@ import type {
 } from '@/platform/bindings/plugin';
 import type { TFunction } from '@/shared/i18n';
 
-import { dayjs, formatDuration } from '@/shared/format';
+import { formatDuration } from '@/shared/format';
 
 export type LauncherError = FrontendError;
 
@@ -374,7 +374,11 @@ const withFormattedArgs = (
   ) {
     return {
       ...(args as Record<string, string | number | boolean>),
-      duration: formatDuration(Number(args.seconds), dayjs.locale()),
+      // The language of the dictionary the message itself comes from.
+      duration: formatDuration(
+        Number(args.seconds),
+        String(t('common.localeCode')),
+      ),
     };
   }
 

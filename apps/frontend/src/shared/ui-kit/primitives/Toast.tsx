@@ -170,9 +170,15 @@ const ToastDescription = <T extends ValidComponent = 'div'>(
   );
 };
 
+/** A function is read while the toast renders, so the text follows what it reads. */
+type ToastSlot = JSX.Element | (() => JSX.Element);
+
+const readSlot = (slot: ToastSlot) =>
+  typeof slot === 'function' ? slot() : slot;
+
 interface ShowToastParams {
-  title?: JSX.Element;
-  description?: JSX.Element;
+  title?: ToastSlot;
+  description?: ToastSlot;
   variant?: ToastVariant;
   duration?: number;
   persistent?: boolean;
@@ -180,7 +186,7 @@ interface ShowToastParams {
    * Something the user can do about the toast, shown under the description. A function is
    * called while the toast renders, so what it creates is owned by the toast and cleaned up with it.
    */
-  action?: JSX.Element | (() => JSX.Element);
+  action?: ToastSlot;
   /**
    * Called when the user closes the toast: the close button, a swipe or Escape. Not called when
    * it times out or is closed by `closeToast`.
@@ -199,11 +205,11 @@ function showToast(props: ShowToastParams) {
       onEscapeKeyDown={() => props.onDismiss?.()}
     >
       <div class='gap-1 grid w-full'>
-        {props.title && <ToastTitle>{props.title}</ToastTitle>}
+        {props.title && <ToastTitle>{readSlot(props.title)}</ToastTitle>}
         {props.description && (
-          <ToastDescription>{props.description}</ToastDescription>
+          <ToastDescription>{readSlot(props.description)}</ToastDescription>
         )}
-        {typeof props.action === 'function' ? props.action() : props.action}
+        {readSlot(props.action)}
       </div>
       <ToastClose onClick={() => props.onDismiss?.()} />
     </Toast>

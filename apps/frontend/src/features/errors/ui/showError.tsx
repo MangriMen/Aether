@@ -1,7 +1,6 @@
 import type { TFunction } from '@/shared/i18n';
 import type { ShowToastParams } from '@/shared/ui-kit';
 
-import { logError } from '@/shared/log';
 import { showToast } from '@/shared/ui-kit';
 
 import { findErrorAction } from '../model/errorActions';
@@ -18,6 +17,10 @@ export interface ShowErrorParams extends Omit<ShowToastParams, 'description'> {
   t: TFunction;
 }
 
+/**
+ * Shows an error as a toast and logs nothing: the query client logs a failed mutation, so a
+ * caller outside one logs the error itself.
+ */
 export const showError = ({
   err,
   t,
@@ -60,8 +63,4 @@ export const showError = ({
     variant,
     ...params,
   });
-
-  if (!isTranslationError) {
-    logError(err);
-  }
 };
