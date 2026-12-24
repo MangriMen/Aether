@@ -26,7 +26,6 @@ pub fn get_specta_commands<R: tauri::Runtime>() -> tauri_specta::Commands<R> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn check_for_updates(
     update_service: State<'_, UpdateServiceState<tauri::Wry>>,
 ) -> FrontendResult<Option<UpdateStatusDto>> {
@@ -38,7 +37,6 @@ pub async fn check_for_updates(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn install_update(
     update_service: State<'_, UpdateServiceState<tauri::Wry>>,
     container: State<'_, ContainerState>,
@@ -60,7 +58,6 @@ pub async fn install_update(
 /// Whether the games that run now would carry on across the restart of an update: the update may
 /// be installed under them with `allow_running_games`. True when none runs.
 #[tauri::command]
-#[specta::specta]
 pub async fn games_carry_on_update(
     update_service: State<'_, UpdateServiceState<tauri::Wry>>,
     container: State<'_, ContainerState>,

@@ -30,7 +30,6 @@ pub fn get_specta_events() -> tauri_specta::Events {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn list_progress_bars(
     container: State<'_, ContainerState>,
 ) -> FrontendResult<Vec<ProgressBarDto>> {
@@ -48,7 +47,6 @@ pub async fn list_progress_bars(
 /// Call off the work of a bar, as the user asked. Nothing happens for a bar that is gone or
 /// past the point where its work could stop: the frontend learns of it from the bar's events.
 #[tauri::command]
-#[specta::specta]
 pub async fn cancel_progress(
     progress_bar_id: Uuid,
     request_id: RequestId,

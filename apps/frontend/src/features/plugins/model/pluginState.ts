@@ -22,7 +22,7 @@ export const isPluginEnabled = (state: PluginState) => state === 'loaded';
 
 /** Why the core refused to run the plugin, in the user's language. */
 export const getTranslatedStateReason = (
-  reason: PluginStateReasonDto | null,
+  reason: PluginStateReasonDto | null | undefined,
   t: TFunction,
 ): string => {
   if (!reason) {
@@ -44,7 +44,7 @@ export const getTranslatedStateReason = (
 
 /** The raw text of the failure behind a reason, if nobody could categorize it. Only `ErrorDetails` may show it. */
 export const getStateReasonDetails = (
-  reason: PluginStateReasonDto | null,
+  reason: PluginStateReasonDto | null | undefined,
 ): string | undefined => {
   switch (reason?.code) {
     case 'LOAD_FAILED':

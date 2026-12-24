@@ -1,6 +1,7 @@
 import { reconcile } from 'solid-js';
 
 import { logDebug, logError } from '@/shared/log';
+import { isNil } from '@/shared/utils';
 
 import type { ProgressBar } from './progressBar';
 import type { ProgressEvent } from './progressEvent';
@@ -50,7 +51,7 @@ export const createProgressWriter = (setProgressStore: SetProgressStore) => {
     // A mirror is cancelled with the call-off of the download it shows, or of its own install.
     // The install of a waiting bar goes on and takes the download up itself, under a new mirror,
     // so a cancelled one is no part of what the user sees.
-    if (payload.mirrorOf !== null && payload.status.type === 'cancelled') {
+    if (!isNil(payload.mirrorOf) && payload.status.type === 'cancelled') {
       setProgressStore((store) => {
         delete store.payloads[id];
       });

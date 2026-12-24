@@ -12,7 +12,7 @@ import {
   Progress,
   useIsOverflow,
 } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
+import { cn, isNil } from '@/shared/utils';
 
 import type { ProgressEvent } from '../model/progressEvent';
 
@@ -85,7 +85,7 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
       !isSmall() ||
       isError() ||
       props.payload.status.type === 'cancelled' ||
-      props.payload.mirrorOf !== null,
+      !isNil(props.payload.mirrorOf),
   );
 
   return (

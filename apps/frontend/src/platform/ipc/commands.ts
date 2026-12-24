@@ -1,34 +1,46 @@
-import { commands as applicationRawCommands } from '@/platform/bindings/application';
-import { commands as authRawCommands } from '@/platform/bindings/auth';
+import { commands as applicationBindings } from '@/platform/bindings/application';
+import { commands as authBindings } from '@/platform/bindings/auth';
 import {
-  commands as eventsRawCommands,
+  commands as eventsBindings,
   events as eventsRawEvents,
 } from '@/platform/bindings/events';
 import {
-  commands as gameLogRawCommands,
+  commands as gameLogBindings,
   events as gameLogRawEvents,
 } from '@/platform/bindings/game-log';
 import {
-  commands as instanceRawCommands,
+  commands as instanceBindings,
   events as instanceRawEvents,
 } from '@/platform/bindings/instance';
 import {
-  commands as javaRawCommands,
+  commands as javaBindings,
   events as javaRawEvents,
 } from '@/platform/bindings/java';
-import { commands as minecraftRawCommands } from '@/platform/bindings/minecraft';
+import { commands as minecraftBindings } from '@/platform/bindings/minecraft';
 import {
-  commands as pluginsRawCommands,
+  commands as pluginsBindings,
   events as pluginsRawEvents,
 } from '@/platform/bindings/plugin';
 import {
-  commands as processRawCommands,
+  commands as processBindings,
   events as processRawEvents,
 } from '@/platform/bindings/process';
-import { commands as settingsRawCommands } from '@/platform/bindings/settings';
-import { commands as updateRawCommands } from '@/platform/bindings/update';
+import { commands as settingsBindings } from '@/platform/bindings/settings';
+import { commands as updateBindings } from '@/platform/bindings/update';
 
-import { withIdempotency } from './tauri';
+import { withIdempotency, withoutInvokeOptions } from './tauri';
+
+const applicationRawCommands = withoutInvokeOptions(applicationBindings);
+const authRawCommands = withoutInvokeOptions(authBindings);
+const eventsRawCommands = withoutInvokeOptions(eventsBindings);
+const gameLogRawCommands = withoutInvokeOptions(gameLogBindings);
+const instanceRawCommands = withoutInvokeOptions(instanceBindings);
+const javaRawCommands = withoutInvokeOptions(javaBindings);
+const minecraftRawCommands = withoutInvokeOptions(minecraftBindings);
+const pluginsRawCommands = withoutInvokeOptions(pluginsBindings);
+const processRawCommands = withoutInvokeOptions(processBindings);
+const settingsRawCommands = withoutInvokeOptions(settingsBindings);
+const updateRawCommands = withoutInvokeOptions(updateBindings);
 
 // Every command that changes something goes through `withIdempotency`; one that only reads,
 // or refreshes what it reads, does not.

@@ -171,7 +171,6 @@ jobs:
       - uses: ./.github/actions/rust-setup
 
       # a DTO change without regenerated bindings would pass here and break the frontend at runtime
-      # dev profile on purpose: the `cargo bindgen` alias is a release build, which would recompile the whole tree here
       - name: Check TS bindings are up to date
         run: |
           cargo run --locked --bin generate-bindings --features generate-bindings

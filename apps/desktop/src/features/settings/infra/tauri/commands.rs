@@ -35,7 +35,6 @@ pub fn get_specta_commands() -> tauri_specta::Commands<tauri::Wry> {
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn get(container: State<'_, ContainerState>) -> FrontendResult<SettingsDto> {
     let container = container.0.clone();
     Ok(container
@@ -47,7 +46,6 @@ async fn get(container: State<'_, ContainerState>) -> FrontendResult<SettingsDto
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn edit(
     edit_settings: EditSettingsDto,
     request_id: RequestId,
@@ -67,7 +65,6 @@ async fn edit(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn clear_cache(
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
@@ -85,7 +82,6 @@ async fn clear_cache(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn get_storage_usage(
     container: State<'_, ContainerState>,
 ) -> FrontendResult<StorageUsageDto> {
@@ -99,7 +95,6 @@ async fn get_storage_usage(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn get_cache_usage(container: State<'_, ContainerState>) -> FrontendResult<CacheUsageDto> {
     Ok(container
         .0
@@ -111,13 +106,11 @@ async fn get_cache_usage(container: State<'_, ContainerState>) -> FrontendResult
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn is_cache_busy(container: State<'_, ContainerState>) -> FrontendResult<bool> {
     Ok(container.0.clone().is_cache_busy_use_case().execute().await)
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn get_max_ram() -> FrontendResult<RamSettingsDto> {
     Ok(RamSettingsDto {
         total_memory: aether_core::shared::system::infra::get_total_memory()
@@ -127,7 +120,6 @@ async fn get_max_ram() -> FrontendResult<RamSettingsDto> {
 
 /// The names of the font families installed on the system, for the interface font to choose from.
 #[tauri::command]
-#[specta::specta]
 async fn list_system_fonts() -> FrontendResult<Vec<String>> {
     list_system_font_families()
         .await
@@ -136,7 +128,6 @@ async fn list_system_fonts() -> FrontendResult<Vec<String>> {
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn get_default_instance_settings(
     container: State<'_, ContainerState>,
 ) -> FrontendResult<DefaultInstanceSettingsDto> {
@@ -150,7 +141,6 @@ async fn get_default_instance_settings(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn edit_default_instance_settings(
     edit_settings: EditDefaultInstanceSettingsDto,
     request_id: RequestId,
@@ -169,7 +159,6 @@ async fn edit_default_instance_settings(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn get_app_settings(
     app_settings_storage: State<'_, AppSettingsStorageState>,
 ) -> FrontendResult<AppSettingsDto> {
@@ -183,7 +172,6 @@ async fn get_app_settings(
 }
 
 #[tauri::command]
-#[specta::specta]
 async fn edit_app_settings(
     edit_app_settings: EditAppSettingsDto,
     request_id: RequestId,

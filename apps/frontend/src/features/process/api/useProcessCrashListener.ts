@@ -1,5 +1,6 @@
 import { useTranslation } from '@/shared/i18n';
 import { showToast } from '@/shared/ui-kit';
+import { isNil } from '@/shared/utils';
 
 import type { ProcessEvent } from '../model/processEvent';
 
@@ -14,10 +15,9 @@ export const useProcessCrashListener = () => {
     }
 
     showToast({
-      title:
-        event.exitCode === null
-          ? t('events.gameCrashed')
-          : t('events.gameCrashedCode', { code: event.exitCode }),
+      title: isNil(event.exitCode)
+        ? t('events.gameCrashed')
+        : t('events.gameCrashedCode', { code: event.exitCode }),
       variant: 'destructive',
     });
   });

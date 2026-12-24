@@ -12,6 +12,8 @@ pub type FrontendResult<T, E = FrontendError> = Result<T, E>;
 
 #[derive(Clone, Debug, Serialize, Type)]
 #[serde(tag = "type", content = "payload", rename_all = "snake_case")]
+// Lets the feature bindings import this type instead of repeating it, see `shared::specta`.
+#[specta(identity(key = "aether::FrontendError"))]
 pub enum FrontendError {
     AppSettings(AppSettingsErrorDto),
 

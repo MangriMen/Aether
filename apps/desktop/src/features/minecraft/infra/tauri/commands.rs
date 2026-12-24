@@ -21,7 +21,6 @@ pub fn get_specta_commands<R: tauri::Runtime>() -> tauri_specta::Commands<R> {
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_minecraft_version_manifest(
     container: State<'_, ContainerState>,
 ) -> FrontendResult<VersionManifestDto> {
@@ -35,7 +34,6 @@ pub async fn get_minecraft_version_manifest(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_loader_version_manifest(
     loader: ModLoaderDto,
     container: State<'_, ContainerState>,
