@@ -35,8 +35,8 @@ const edges = () =>
 
 const content = () => document.querySelector<HTMLElement>('[role="dialog"]')!;
 
-const drag = (edge: HTMLElement, from: number, to: number) => {
-  const init = { bubbles: true, pointerId: 1 };
+const drag = (edge: HTMLElement, from: number, to: number, button = 0) => {
+  const init = { bubbles: true, pointerId: 1, button };
   edge.dispatchEvent(new MouseEvent('pointerdown', { ...init, clientX: from }));
   edge.dispatchEvent(new MouseEvent('pointermove', { ...init, clientX: to }));
   edge.dispatchEvent(new MouseEvent('pointerup', { ...init, clientX: to }));
@@ -97,16 +97,8 @@ describe('resizable DialogContent', () => {
     'should_not_resize_when_an_edge_is_dragged_with_button_%i',
     (button) => {
       mount();
-      const [, right] = edges();
-      const init = { bubbles: true, button };
 
-      right.dispatchEvent(
-        new MouseEvent('pointerdown', { ...init, clientX: 100 }),
-      );
-      right.dispatchEvent(
-        new MouseEvent('pointermove', { ...init, clientX: 150 }),
-      );
-      flush();
+      drag(edges()[1], 100, 150, button);
 
       expect(content().style.width).toBe('500px');
     },
