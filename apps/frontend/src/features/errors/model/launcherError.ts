@@ -1,9 +1,9 @@
-import type { FrontendError } from '@/platform/bindings/application';
-import type { WarningDto } from '@/platform/bindings/events';
 import type {
+  FrontendError,
   ManifestErrorDto,
   PluginLoadFailureDto,
-} from '@/platform/bindings/plugin';
+} from '@/platform/bindings/errors';
+import type { WarningDto } from '@/platform/bindings/events';
 import type { TFunction } from '@/shared/i18n';
 
 import { formatDuration } from '@/shared/format';

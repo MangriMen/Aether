@@ -3,11 +3,38 @@ use std::{
     path::{Path, PathBuf},
 };
 
+/// What the feature bindings contain in place of the real `FrontendError`: an alias of the
+/// one in `errors.ts`.
+///
+/// Every command returns `FrontendError`, so each feature file would otherwise repeat it with
+/// all of its DTOs. Both types share one specta identity and the higher version provides the
+/// declaration, so the real type, and what only it refers to, is never collected.
+mod imported {
+    use specta::{Type, Types, datatype::DataType};
+
+    #[derive(Type)]
+    #[specta(
+        identity(key = "aether::FrontendError", version = 1),
+        type = ErrorsFileImport
+    )]
+    pub enum FrontendError {}
+
+    enum ErrorsFileImport {}
+
+    impl Type for ErrorsFileImport {
+        fn definition(_: &mut Types) -> DataType {
+            specta_typescript::define("import(\"./errors\").FrontendError").into()
+        }
+    }
+}
+
 fn get_default_builder(plugin_name: &'static str) -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         .error_handling(tauri_specta::ErrorHandlingMode::Throw)
         .plugin_name(plugin_name)
         .disable_serde_phases()
+        // Has to come before the commands: DTOs collected earlier would stay in the bindings.
+        .typ::<imported::FrontendError>()
 }
 
 pub fn get_all_features_builders() -> Vec<(&'static str, tauri_specta::Builder<tauri::Wry>)> {
@@ -107,6 +134,25 @@ impl Exporter {
             )
             .unwrap_or_else(|err| panic!("Failed to export {plugin_name} bindings.{err}"));
     }
+
+    /// Exports the error type the feature bindings import.
+    fn export_errors(&self) {
+        let types = specta::Types::default().register::<crate::core::FrontendError>();
+        let bindings = specta_typescript::Typescript::default()
+            .export(&types, specta_serde::Format)
+            .unwrap_or_else(|err| panic!("Failed to export error bindings.{err}"));
+
+        let path = self.out_dir.join("errors.ts");
+
+        // Like the feature files, left alone when unchanged, so that a debug start of the app
+        // does not reload the frontend.
+        if std::fs::read_to_string(&path).is_ok_and(|current| current == bindings) {
+            return;
+        }
+
+        std::fs::write(&path, bindings)
+            .unwrap_or_else(|err| panic!("Failed to write error bindings.{err}"));
+    }
 }
 
 pub fn get_export_path() -> std::path::PathBuf {
@@ -127,6 +173,8 @@ pub fn export_specta_builders(
     builders_with_names: &[(&'static str, tauri_specta::Builder<tauri::Wry>)],
 ) {
     let exporter = Exporter::new(get_export_path());
+
+    exporter.export_errors();
 
     for (name, builder) in builders_with_names {
         exporter.export(name, builder);
