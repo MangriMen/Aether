@@ -11,6 +11,7 @@ const developerMode = vi.hoisted(() => ({ enabled: false }));
 vi.mock('@/features/settings', async (importActual) => ({
   ...(await importActual<Record<string, unknown>>()),
   useDeveloperMode: () => [() => developerMode.enabled],
+  VersionInfo: () => null,
 }));
 vi.mock('@/features/update', () => ({
   UpdateBadge: () => <i data-testid='update-badge' />,
@@ -18,7 +19,6 @@ vi.mock('@/features/update', () => ({
 vi.mock('@/shared/i18n', () => ({
   useTranslation: () => [{ t: (key: string) => key }],
 }));
-vi.mock('../VersionInfo', () => ({ VersionInfo: () => null }));
 vi.mock('../settingsTabs', () => {
   const Icon = () => null;
   const Pane = () => null;

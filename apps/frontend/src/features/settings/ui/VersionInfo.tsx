@@ -2,9 +2,9 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { type Component, omit } from 'solid-js';
 
-import { useDeveloperModeCounter } from '@/features/settings';
 import { cn } from '@/shared/utils';
 
+import { useDeveloperModeCounter } from '../lib/useDeveloperModeCounter';
 import { AppVersion } from './AppVersion';
 import { OsVersion } from './OsVersion';
 

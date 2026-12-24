@@ -18,7 +18,7 @@ const preventRightClick = (e: MouseEvent) => {
   e.preventDefault();
 };
 
-export const useSetup = () => {
+export const useBlockContextMenu = () => {
   onSettled(() => {
     document.body.addEventListener('contextmenu', preventRightClick);
 

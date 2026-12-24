@@ -5,9 +5,10 @@ import { Loading, type Component } from 'solid-js';
 
 import {
   AppGlobals,
-  AppInitializeGuard,
+  exposeWindowMethods,
+  ShowWindowGate,
   UiKitLabelsFromI18n,
-  useSetup,
+  useBlockContextMenu,
 } from '@/app/runtime';
 import {
   AppLayout,
@@ -31,7 +32,8 @@ import { Toaster } from '@/shared/ui-kit';
 const queryClient = createQueryClient({ isExpected: isCancelledError });
 
 export const AppRoot: Component<RouteSectionProps> = (props) => {
-  useSetup();
+  exposeWindowMethods();
+  useBlockContextMenu();
 
   return (
     // Above the error boundary: its fallback shows the window controls too.
@@ -41,7 +43,7 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
           <ColorModeProvider>
             <UiKitLabelsFromI18n>
               <ThemeProvider>
-                <AppInitializeGuard>
+                <ShowWindowGate>
                   <QueryClientProvider client={queryClient}>
                     {/* Above the globals: the update toast is made by them and reads the running games. */}
                     <RunningInstancesProvider>
@@ -67,7 +69,7 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                       </UpdateNotificationStyleProvider>
                     </RunningInstancesProvider>
                   </QueryClientProvider>
-                </AppInitializeGuard>
+                </ShowWindowGate>
               </ThemeProvider>
             </UiKitLabelsFromI18n>
           </ColorModeProvider>

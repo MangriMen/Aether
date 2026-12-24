@@ -10,7 +10,7 @@ const log = vi.hoisted(() => ({ logError: vi.fn() }));
 vi.mock('@/platform/window', () => platformWindow);
 vi.mock('@/shared/log', () => log);
 
-import { AppInitializeGuard } from '../AppInitializeGuard';
+import { ShowWindowGate } from '../ShowWindowGate';
 
 let dispose: (() => void) | undefined;
 
@@ -18,9 +18,9 @@ const mount = () => {
   const container = document.createElement('div');
   dispose = render(
     () => (
-      <AppInitializeGuard>
+      <ShowWindowGate>
         <span>app</span>
-      </AppInitializeGuard>
+      </ShowWindowGate>
     ),
     container,
   );
@@ -29,19 +29,11 @@ const mount = () => {
   return container;
 };
 
-describe('AppInitializeGuard', () => {
+describe('ShowWindowGate', () => {
   afterEach(() => {
     dispose?.();
     dispose = undefined;
     log.logError.mockClear();
-  });
-
-  it('should_expose_window_methods', async () => {
-    mount();
-
-    await vi.waitFor(() =>
-      expect(window._AETHER_?.toggleDebug).toBeTypeOf('function'),
-    );
   });
 
   it('should_render_the_children_only_after_the_window_is_shown', async () => {
