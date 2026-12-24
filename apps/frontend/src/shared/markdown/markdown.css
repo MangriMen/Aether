@@ -128,7 +128,14 @@
     }
 
     /* Link style follows Modrinth, where much of the rendered text comes from */
-    a {
+    /* A link whose address was removed reads as plain text, `prose` included */
+    a:not([href]) {
+      color: inherit;
+      font-weight: inherit;
+      text-decoration: none;
+    }
+
+    a[href] {
       cursor: pointer;
       font-weight: 400;
       text-decoration: none;

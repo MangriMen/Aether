@@ -7,6 +7,8 @@ pub fn guard_navigation<R: Runtime, M: Manager<R>>(
     builder: WebviewWindowBuilder<'_, R, M>,
     dev_url: Option<Url>,
 ) -> WebviewWindowBuilder<'_, R, M> {
+    let new_window_dev_url = dev_url.clone();
+
     builder
         .on_navigation(move |url| {
             let allowed = is_app_url(url, dev_url.as_ref());
@@ -20,8 +22,8 @@ pub fn guard_navigation<R: Runtime, M: Manager<R>>(
             }
             allowed
         })
-        .on_new_window(|url, _| {
-            if is_external_url(&url) {
+        .on_new_window(move |url, _| {
+            if is_external_url(&url, new_window_dev_url.as_ref()) {
                 // Off the UI thread: this handler runs on it
                 tauri::async_runtime::spawn_blocking(move || {
                     if let Err(err) = tauri_plugin_opener::open_url(url.as_str(), None::<&str>) {
@@ -48,8 +50,9 @@ fn is_app_url(url: &Url, dev_url: Option<&Url>) -> bool {
 }
 
 /// What may be handed to the system. The opener's permissions do not apply to calls from Rust.
-fn is_external_url(url: &Url) -> bool {
-    matches!(url.scheme(), "http" | "https" | "mailto")
+/// The app's own pages are `http` too on Windows, and no browser can open them.
+fn is_external_url(url: &Url, dev_url: Option<&Url>) -> bool {
+    matches!(url.scheme(), "http" | "https" | "mailto") && !is_app_url(url, dev_url)
 }
 
 #[cfg(test)]
@@ -101,15 +104,21 @@ mod tests {
     #[test]
     fn should_hand_only_web_and_mail_links_to_the_system() {
         for external in ["http://a.test/", "https://a.test/", "mailto:a@a.test"] {
-            assert!(is_external_url(&url(external)), "{external}");
+            assert!(is_external_url(&url(external), None), "{external}");
         }
         for other in [
+            "http://tauri.localhost/instances/a",
             "file:///etc/passwd",
             "tel:123",
             "ms-settings:",
             "steam://run/1",
         ] {
-            assert!(!is_external_url(&url(other)), "{other}");
+            assert!(!is_external_url(&url(other), None), "{other}");
         }
+        let dev = url("http://localhost:1420");
+        assert!(!is_external_url(
+            &url("http://localhost:1420/a"),
+            Some(&dev)
+        ));
     }
 }

@@ -91,11 +91,25 @@ const keepLanguageClasses = (element: Element) => {
   }
 };
 
+/**
+ * `app-region: drag` turns an area into a title bar, which no containment clips. The attribute
+ * is rewritten from what the engine has parsed, so no spelling of the property gets through.
+ */
+const dropDragRegion = (element: HTMLElement) => {
+  element.style.removeProperty('app-region');
+  element.style.removeProperty('-webkit-app-region');
+  element.setAttribute('style', element.style.cssText);
+};
+
 // An instance of its own: the hooks must not reach other users of DOMPurify
 const purifier = createDOMPurify(window);
 
 purifier.addHook('afterSanitizeAttributes', (element) => {
   keepLanguageClasses(element);
+
+  if (element.hasAttribute('style')) {
+    dropDragRegion(element as HTMLElement);
+  }
 
   if (element.matches('a, area')) {
     rewriteLink(element);

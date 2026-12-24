@@ -108,6 +108,16 @@ describe('markup of third-party text', () => {
     expect(box.querySelector('details > summary')).not.toBeNull();
   });
 
+  it.each([
+    'app-region: drag',
+    '-webkit-app-region: drag',
+    'app\\-region: drag !important',
+  ])('removes `%s` from a style', async (declaration) => {
+    const box = await render(`<div style="color: red; ${declaration}">a</div>`);
+
+    expect(box.querySelector('div')?.getAttribute('style')).toBe('color: red;');
+  });
+
   it('keeps the language of a code block', async () => {
     const box = await render('```java\nint a;\n```');
 
