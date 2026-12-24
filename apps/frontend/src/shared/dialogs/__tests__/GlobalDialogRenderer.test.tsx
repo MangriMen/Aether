@@ -5,11 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { settle } from '@/test/settle';
 
-import { closeDialog, showDialog, useGlobalDialog } from '../globalDialog';
+import {
+  closeDialog,
+  DIALOG_CLOSE_MS,
+  showDialog,
+  useGlobalDialog,
+} from '../globalDialog';
 import { GlobalDialogRenderer } from '../GlobalDialogRenderer';
 
 const id = 'test-dialog';
-const CLOSE_TIMEOUT_MS = 200;
 
 // A stand-in for a dialog: shows whether the renderer has it open.
 const StubDialog = (props: DialogRootProps) => (
@@ -50,10 +54,10 @@ describe('GlobalDialogRenderer', () => {
     const state = mount();
 
     showDialog(id, StubDialog);
-    closeDialog(id, CLOSE_TIMEOUT_MS);
+    closeDialog(id);
     expect(state()).toBe('closed');
 
-    vi.advanceTimersByTime(CLOSE_TIMEOUT_MS);
+    vi.advanceTimersByTime(DIALOG_CLOSE_MS);
     expect(state()).toBeUndefined();
 
     showDialog(id, StubDialog);
@@ -65,10 +69,10 @@ describe('GlobalDialogRenderer', () => {
     const state = mount();
 
     showDialog(id, StubDialog);
-    closeDialog(id, CLOSE_TIMEOUT_MS);
+    closeDialog(id);
     showDialog(id, StubDialog);
 
-    vi.advanceTimersByTime(CLOSE_TIMEOUT_MS);
+    vi.advanceTimersByTime(DIALOG_CLOSE_MS);
     expect(state()).toBe('open');
   });
 
@@ -123,10 +127,10 @@ describe('GlobalDialogRenderer', () => {
     const state = mount();
 
     showDialog(id, StubDialog);
-    closeDialog(id, CLOSE_TIMEOUT_MS);
+    closeDialog(id);
     expect(state()).toBe('closed');
 
-    vi.advanceTimersByTime(CLOSE_TIMEOUT_MS);
+    vi.advanceTimersByTime(DIALOG_CLOSE_MS);
     expect(state()).toBeUndefined();
   });
 });

@@ -191,6 +191,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
   return (
     <DialogPortal>
       <DialogOverlay variant={props.variant} />
+      {/* A new duration here goes into DIALOG_CLOSE_MS of `shared/dialogs` too. */}
       <DialogPrimitive.Content
         onPointerDownOutside={onPointerDownOutsideGuard}
         onOpenAutoFocus={handleOpenAutoFocus}
