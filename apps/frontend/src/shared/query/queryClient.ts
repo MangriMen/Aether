@@ -8,13 +8,26 @@ type QueryClientOptions = {
 };
 
 export const createQueryClient = ({ isExpected }: QueryClientOptions = {}) => {
+  // A mutation that waits for another one fails with the same error.
+  const logged = new WeakSet<object>();
+
   return new QueryClient({
     // Callers ignore the promise of `mutate`, and toasts do not reach the log.
     mutationCache: new MutationCache({
-      onError: (error) => {
-        if (!isExpected?.(error)) {
-          logError('Mutation failed:', error);
+      onError: (error: unknown) => {
+        if (isExpected?.(error)) {
+          return;
         }
+
+        if (typeof error === 'object' && error !== null) {
+          if (logged.has(error)) {
+            return;
+          }
+
+          logged.add(error);
+        }
+
+        logError('Mutation failed:', error);
       },
     }),
     defaultOptions: {
