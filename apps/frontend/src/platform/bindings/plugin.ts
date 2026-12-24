@@ -63,7 +63,7 @@ export const commands = {
 	 *  the settings form asks it rather than carrying a copy; a pure check, nothing is stored.
 	 */
 	isWideAllowedHost: (entry: string) => __TAURI_INVOKE<boolean>("plugin:plugin|is_wide_allowed_host", { entry }),
-	openPluginsFolder: () => __TAURI_INVOKE<null>("plugin:plugin|open_plugins_folder"),
+	openPluginsFolder: (requestId: string & { readonly __brand: "RequestId" }) => __TAURI_INVOKE<null>("plugin:plugin|open_plugins_folder", { requestId }),
 	getApiVersion: () => __TAURI_INVOKE<string>("plugin:plugin|get_api_version"),
 	getPluginSource: (id: string) => __TAURI_INVOKE<{ source: "remote"; sourceType: PluginSourceTypeDto; identifier: string; currentTag: string; currentVersion: string } | { source: "local" } | null>("plugin:plugin|get_plugin_source", { id }),
 	checkForUpdates: (id: string) => __TAURI_INVOKE<PluginUpdateInfoDto>("plugin:plugin|check_for_updates", { id }),
@@ -95,7 +95,7 @@ export const commands = {
 	 *  Answers a waiting command. A question that is gone (answered elsewhere, timed out, its plugin
 	 *  stopped) is reported as `COMMAND_APPROVAL_NOT_FOUND`, which the caller may ignore.
 	 */
-	answerCommandApproval: (requestId: string, answer: CommandAnswerDto) => __TAURI_INVOKE<null>("plugin:plugin|answer_command_approval", { requestId, answer }),
+	answerCommandApproval: (approvalId: string, answer: CommandAnswerDto, requestId: string & { readonly __brand: "RequestId" }) => __TAURI_INVOKE<null>("plugin:plugin|answer_command_approval", { approvalId, answer, requestId }),
 };
 
 /** Events */

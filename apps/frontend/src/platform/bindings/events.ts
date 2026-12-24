@@ -10,7 +10,7 @@ export const commands = {
 	 *  Call off the work of a bar, as the user asked. Nothing happens for a bar that is gone or
 	 *  past the point where its work could stop: the frontend learns of it from the bar's events.
 	 */
-	cancelProgress: (progressBarId: string) => __TAURI_INVOKE<null>("plugin:events|cancel_progress", { progressBarId }),
+	cancelProgress: (progressBarId: string, requestId: string & { readonly __brand: "RequestId" }) => __TAURI_INVOKE<null>("plugin:events|cancel_progress", { progressBarId, requestId }),
 };
 
 /** Events */

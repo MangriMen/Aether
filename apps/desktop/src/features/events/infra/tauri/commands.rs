@@ -6,7 +6,10 @@ use crate::{
     FrontendResult,
     core::ContainerState,
     features::events::infra::{CacheEventDto, ProgressBarDto, ProgressEventDto, WarningEventDto},
-    shared::commands::{EVENTS_PLUGIN_NAME, events_commands},
+    shared::{
+        IdempotencyManager, RequestId, TauriIdempotencyExt,
+        commands::{EVENTS_PLUGIN_NAME, events_commands},
+    },
 };
 
 #[must_use]
@@ -48,8 +51,12 @@ pub async fn list_progress_bars(
 #[specta::specta]
 pub async fn cancel_progress(
     progress_bar_id: Uuid,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
 ) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
     let container = container.0.clone();
 
     Ok(container
