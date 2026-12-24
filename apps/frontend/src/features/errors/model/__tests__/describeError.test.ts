@@ -34,4 +34,12 @@ describe('describeError', () => {
     expect(describeError({ a: 1 }, t)).toBe('{\n  "a": 1\n}');
     expect(describeError(undefined, t)).toBe('undefined');
   });
+
+  it('should_not_throw_for_an_error_that_cannot_be_serialized', () => {
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+
+    expect(describeError(cyclic, t)).toBe('[object Object]');
+    expect(describeError(1n, t)).toBe('1');
+  });
 });
