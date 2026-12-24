@@ -70,9 +70,6 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *, [data-kb-theme=dark], [data-kb-theme=dark] *));
-@custom-variant aether-light (&:where([data-theme="aether-light"]));
-@custom-variant aether-dark (&:where([data-theme="aether-dark"]));
-
 @keyframes content-show {
   from {
     opacity: 0;
