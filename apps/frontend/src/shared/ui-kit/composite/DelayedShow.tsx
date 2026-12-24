@@ -12,10 +12,15 @@ type ShowProps<T> = {
 };
 
 type DelayedShowProps<T> = ShowProps<T> & {
-  // Time in ms to wait before showing fallback. Nothing is rendered during the delay. Default: 200.
+  /** Time in ms the children stay after `when` turns falsy, before the fallback. Default: 200. */
   delay?: number;
 };
 
+/**
+ * A `Show` that is slow to leave: a value that is gone only briefly does not flash the fallback.
+ * A `when` that is falsy from the start shows the fallback at once; to delay a skeleton of a
+ * first load, use `createDelayedFlag`.
+ */
 export const DelayedShow = <T,>(props: DelayedShowProps<T>) => {
   const others = omit(props, 'when', 'fallback', 'delay', 'children');
 
