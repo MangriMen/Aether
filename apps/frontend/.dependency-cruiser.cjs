@@ -7,15 +7,15 @@ const BUILDER = '(?:create|show)[A-Z]';
 // Modules outside features/. platform/bindings is generated and has no index:
 // every file exports `commands` and `events`, so it is imported per domain.
 const MODULE =
-  '^src/(app/(shell|runtime|pages/[^/]+)|platform/(?!bindings/)[^/]+|shared/[^/]+)/';
+  '^src/(app/(shell|runtime)|platform/(?!bindings/)[^/]+|shared/[^/]+)/';
 const MODULE_INDEX =
-  '^src/(app/(shell|runtime|pages/[^/]+)|platform/[^/]+|shared/[^/]+)/index\\.tsx?$';
+  '^src/(app/(shell|runtime)|platform/[^/]+|shared/[^/]+)/index\\.tsx?$';
 // The composition root: files at the top of app/ (App, AppRoot, AppRouter, route patterns).
 const APP_ROOT = '^src/app/[^/]+$';
 // Anything in src/ that is not part of the layout (see src-layout).
 const OUTSIDE_LAYOUT = [
   '^src/(?!index\\.tsx$|app/|platform/[^/]+/|features/[^/]+/|shared/[^/]+/|test/)',
-  '^src/app/(?![^/]+$|shell/|runtime/|pages/[^/]+/)',
+  '^src/app/(?![^/]+$|shell/|runtime/)',
 ];
 
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -32,7 +32,7 @@ module.exports = {
     {
       name: 'src-layout',
       comment:
-        'src/ holds index.tsx, app/ (shell/, runtime/, pages/<page>/ and the composition root), platform/<module>/, features/<feature>/ and shared/<module>/, and test/ (test setup and helpers); nothing else.',
+        'src/ holds index.tsx, app/ (shell/, runtime/ and the composition root), platform/<module>/, features/<feature>/ and shared/<module>/, and test/ (test setup and helpers); nothing else.',
       severity: 'error',
       from: { path: OUTSIDE_LAYOUT },
       to: {},
@@ -48,7 +48,7 @@ module.exports = {
     {
       name: 'app-modules-not-root',
       comment:
-        'app/shell, app/runtime and app/pages do not import the composition root at the top of app/.',
+        'app/shell and app/runtime do not import the composition root at the top of app/.',
       severity: 'error',
       from: { path: '^src/app/[^/]+/' },
       to: { path: APP_ROOT },

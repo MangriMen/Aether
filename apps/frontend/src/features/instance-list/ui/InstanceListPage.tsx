@@ -1,10 +1,11 @@
 import type { Component } from 'solid-js';
 
-import { InstancesPanel } from '@/features/instance-list';
 import { useTranslation } from '@/shared/i18n';
 import { TitledBlock } from '@/shared/ui-kit';
 
-export const HomePage: Component = () => {
+import { InstancesPanel } from './InstancesPanel';
+
+export const InstanceListPage: Component = () => {
   const [{ t }] = useTranslation();
 
   return (

@@ -5,9 +5,9 @@ The frontend is organised by domain: each feature keeps its UI, state and API ca
 ```
 src/
   index.tsx   entry point
-  app/        composition: shell/ (titlebar, sidebar, layouts, settings screen), runtime/
-              (bootstrap, init guard, global listeners), pages/ (pages that span several
-              domains: home), and at the top App, AppRoot, AppRouter
+  app/        composition: shell/ (titlebar, sidebar, layouts, settings screen, URL
+              dialogs), runtime/ (bootstrap, init guard, global listeners), and at the top
+              App, AppRoot, AppRouter
   platform/   the Tauri side: bindings/ (generated), ipc/ (commands, events), window/
   features/   one folder per domain: instance, content, plugins, settings, java, errors, ...
   shared/     code that knows nothing about Aether, one module per folder:
@@ -24,7 +24,7 @@ src/
 ## Terms
 
 - **Module**: a folder with a public `index.ts`. Every `features/<name>` is a module, and so
-  are `platform/<name>`, `shared/<name>`, `app/shell`, `app/runtime` and `app/pages/<name>`.
+  are `platform/<name>`, `shared/<name>`, `app/shell` and `app/runtime`.
 - **Folders with fixed names** inside a feature: `api/`, `model/`, `lib/`, `ui/` (see
   below). A feature has no other folders.
 
@@ -46,9 +46,8 @@ src/
    `@tauri-apps/*` are fine anywhere, and so is anything in tests.
 5. A feature exports its entry points (a page, a dialog, a settings pane) through
    `index.ts`; `app` decides where they appear (routes in `app/AppRouter.tsx`, screens in
-   `app/shell`). `app/pages` assembles a page from several domains, even if there is one for
-   now (the home page); a domain with a page of its own exports it from the feature
-   (`instance-page`, `content-page`).
+   `app/shell`). A page of one domain lives in its feature (`instance-list`, the home page;
+   `instance-page`; `content-page`); a page that assembles several domains belongs to `app/shell`.
 6. No ports or interfaces until something has a second implementation.
 7. `shared/` knows nothing about Aether: no `platform/`, no domain types. What describes the
    launcher (backend errors, routes of a domain) lives in a feature, even when every feature
@@ -115,7 +114,7 @@ features/instance-edit/       the settings dialog of one instance
 features/instance-create/
 features/instance-import/
 features/instance-page/
-features/instance-list/       the instances panel of the home page
+features/instance-list/       the home page: the list of instances
 ```
 
 - Parts depend on the base; the base never imports its parts.

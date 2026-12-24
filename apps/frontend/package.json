@@ -5,7 +5,7 @@
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
-    "arch:graph": "depcruise src --config .dependency-cruiser.cjs --include-only \"^src\" --collapse \"^src/(app/pages/[^/]+|(app|platform|features|shared)/[^/]+)\" -T mermaid -f arch-graph.mmd",
+    "arch:graph": "depcruise src --config .dependency-cruiser.cjs --include-only \"^src\" --collapse \"^src/(app|platform|features|shared)/[^/]+\" -T mermaid -f arch-graph.mmd",
     "build": "vite build",
     "bump": "bumpp",
     "clean": "bun x rimraf .turbo",

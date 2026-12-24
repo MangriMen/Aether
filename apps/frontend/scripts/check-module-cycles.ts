@@ -1,15 +1,15 @@
 // Fails when modules import each other in a cycle, type-only imports included.
 // dependency-cruiser's no-circular works on files: a back edge between two modules is
 // missed unless the chain returns to the same file. Here the graph is collapsed to one
-// node per module first: features/x, shared/x, platform/x, app/shell, app/runtime,
-// app/pages/x. See ARCHITECTURE.md.
+// node per module first: features/x, shared/x, platform/x, app/shell, app/runtime.
+// See ARCHITECTURE.md.
 
 import { execFileSync } from 'node:child_process';
 
 type Module = { source: string; dependencies: { resolved: string }[] };
 
 const MODULE =
-  /^src\/(?:features\/[^/]+|shared\/[^/]+|platform\/[^/]+|app\/(?:shell|runtime|pages\/[^/]+))/;
+  /^src\/(?:features\/[^/]+|shared\/[^/]+|platform\/[^/]+|app\/(?:shell|runtime))/;
 
 // process.execPath is the bun running this script, so nothing is looked up in PATH.
 const output = execFileSync(

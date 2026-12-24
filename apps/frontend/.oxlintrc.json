@@ -348,7 +348,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {
@@ -374,7 +374,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {
@@ -404,7 +404,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {
@@ -438,7 +438,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {
@@ -476,7 +476,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {
@@ -518,7 +518,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {
@@ -556,7 +556,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {
@@ -596,7 +596,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {
@@ -634,7 +634,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {
@@ -664,7 +664,7 @@
                 "message": "Import a feature through its index: @/features/<name>."
               },
               {
-                "regex": "^@/(app/(shell|runtime|pages/[^/]+)|shared/[^/]+)/.+",
+                "regex": "^@/(app/(shell|runtime)|shared/[^/]+)/.+",
                 "message": "Import a module through its index; inside a module, use relative imports."
               },
               {

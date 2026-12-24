@@ -1,1 +1,1 @@
-export * from './ui/InstancesPanel';
+export * from './ui/InstanceListPage';
