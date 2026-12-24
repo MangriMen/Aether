@@ -3,7 +3,7 @@ import { type Component, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-import { IconButton, type IconButtonProps } from './IconButton';
+import { IconButton, type IconButtonProps } from '../primitives/IconButton';
 
 export type CollapsibleIconProps = IconButtonProps & {
   open?: boolean;

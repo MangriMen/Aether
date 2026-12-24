@@ -1,8 +1,8 @@
 import IconMdiFileFindOutline from '~icons/mdi/file-find-outline';
 
+import { IconButton } from '../primitives/IconButton';
 import { useUiKitLabels } from '../primitives/UiKitLabels';
 import { CombinedTooltip } from './CombinedTooltip';
-import { IconButton } from './IconButton';
 
 export type BrowseTrailingIconProps = {
   onBrowse: () => void;

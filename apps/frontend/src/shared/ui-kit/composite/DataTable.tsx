@@ -15,10 +15,9 @@ import { cn } from '@/shared/utils';
 
 import type { AppTableFeatures } from '../model/tableFeatures';
 
-import { FlexRender } from '../composite/FlexRender';
 import { createTable } from '../lib/createTable';
 import { appTableFeatures } from '../model/tableFeatures';
-import { Skeleton } from './Skeleton';
+import { Skeleton } from '../primitives/Skeleton';
 import {
   Table,
   TableBody,
@@ -26,8 +25,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from './Table';
-import { useUiKitLabels } from './UiKitLabels';
+} from '../primitives/Table';
+import { useUiKitLabels } from '../primitives/UiKitLabels';
+import { FlexRender } from './FlexRender';
 
 // Tables passed to DataTable may enable more features than this set.
 type DataTableFeatures = AppTableFeatures;

@@ -9,9 +9,9 @@ import { createEffect, Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-import { IconButton } from '../composite/IconButton';
 import { createResizableWidth } from '../lib/createResizableWidth';
 import { registerOpenDialog } from '../lib/openDialogs';
+import { IconButton } from './IconButton';
 import { useUiKitLabels } from './UiKitLabels';
 
 type DialogProps = DialogPrimitive.DialogRootProps & {
