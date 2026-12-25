@@ -29,6 +29,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 });
 vi.mock('../Header', () => ({ Header: () => null }));
 vi.mock('../Body', () => ({ Body: () => null }));
+vi.mock('../NotInstalledNotice', () => ({ NotInstalledNotice: () => null }));
 
 import { InstancePage } from '../InstancePage';
 

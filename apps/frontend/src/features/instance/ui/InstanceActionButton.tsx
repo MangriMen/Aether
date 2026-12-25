@@ -4,6 +4,8 @@ import { createMemo, Show, omit } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
 
+import { useTranslation } from '@/shared/i18n';
+
 import type { Instance } from '../model/instance';
 
 import { useInstanceActions } from '../lib/useInstanceActions';
@@ -37,6 +39,15 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
       runningInstance()?.isLoading,
   );
 
+  const [{ t }] = useTranslation();
+
+  // A blocked button has to say why; an install or a launch in progress shows itself.
+  const playLabel = createMemo(() =>
+    props.instance.installStage === 'not_installed'
+      ? t('instance.launchNotInstalled')
+      : t('instance.launch'),
+  );
+
   const handleLaunch = (e: MouseEvent) => {
     e.stopPropagation();
     launchInstance(props.instance);
@@ -53,6 +64,7 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
       fallback={<InstanceStopButton onClick={handleStop} {...others} />}
     >
       <InstancePlayButton
+        label={playLabel()}
         loading={isPlayButtonLoading()}
         disabled={control() === 'blocked'}
         onClick={handleLaunch}

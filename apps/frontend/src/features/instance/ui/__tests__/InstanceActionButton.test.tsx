@@ -9,9 +9,15 @@ import type { Instance } from '../../model/instance';
 import { RunningInstancesContext } from '../../model/runningInstancesContext';
 import { InstanceActionButton } from '../InstanceActionButton';
 
+vi.mock('@/shared/i18n', () => ({
+  useTranslation: () => [{ t: (key: string) => key }],
+}));
+
 vi.mock('../InstancePlayButton', () => ({
-  InstancePlayButton: (props: { loading?: boolean }) => (
-    <div data-testid='loading'>{String(props.loading === true)}</div>
+  InstancePlayButton: (props: { loading?: boolean; label?: string }) => (
+    <div data-testid='loading' title={props.label}>
+      {String(props.loading === true)}
+    </div>
   ),
 }));
 
@@ -59,6 +65,16 @@ describe('InstanceActionButton', () => {
     'should_tell_the_loading_of_the_play_button_when_the_stage_is_%s',
     (stage, loading) => {
       expect(mount(stage).textContent).toBe(loading);
+    },
+  );
+
+  it.each([
+    ['not_installed', 'instance.launchNotInstalled'],
+    ['installed', 'instance.launch'],
+  ] as const)(
+    'should_label_the_play_button_when_the_stage_is_%s',
+    (stage, label) => {
+      expect(mount(stage).querySelector('div')?.title).toBe(label);
     },
   );
 });

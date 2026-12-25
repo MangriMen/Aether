@@ -10,7 +10,10 @@ import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
 export type InstancePlayButtonProps<T extends ValidComponent = 'button'> =
-  PolymorphicProps<T, IconButtonProps<T>>;
+  PolymorphicProps<T, IconButtonProps<T>> & {
+    /** The tooltip, when it has more to say than the action. */
+    label?: string;
+  };
 
 export const InstancePlayButton: Component<InstancePlayButtonProps> = (
   props,

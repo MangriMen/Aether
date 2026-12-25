@@ -11,6 +11,7 @@ import { createDelayedFlag } from '@/shared/utils';
 
 import { Body } from './Body';
 import { Header } from './Header';
+import { NotInstalledNotice } from './NotInstalledNotice';
 
 export type InstancePageProps = ComponentProps<'div'> & RouteSectionProps;
 
@@ -61,6 +62,9 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
           <>
             <Header instance={instance()} instancePath={instancePath.data()} />
             <Separator />
+            <Show when={instance().installStage === 'not_installed'}>
+              <NotInstalledNotice instance={instance()} />
+            </Show>
             <Body instance={instance()} instancePath={instancePath.data()} />
           </>
         )}
