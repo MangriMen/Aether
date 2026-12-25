@@ -66,7 +66,7 @@ const done: ProgressEvent = {
 };
 
 const meta: Meta<typeof ProgressCard> = {
-  title: 'events/ProgressCard',
+  title: 'progress/ProgressCard',
   component: ProgressCard,
   decorators: [
     (Story) => (

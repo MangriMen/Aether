@@ -19,7 +19,7 @@ const { progressMenu, logError } = vi.hoisted(() => ({
   logError: vi.fn(),
 }));
 vi.mock('@/shared/log', () => ({ logError }));
-vi.mock('@/features/events', () => ({
+vi.mock('@/features/progress', () => ({
   ProgressMenuButton: (props: ComponentProps<'button'>) => {
     if (progressMenu.error) {
       throw progressMenu.error;

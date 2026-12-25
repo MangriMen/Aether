@@ -119,15 +119,20 @@ export const splitChildren = (
   return { active, finished };
 };
 
+/** Whether `root` or any bar below it is running. */
+const isAtWork = (index: ProgressIndex, root: ProgressEvent): boolean =>
+  root.status.type === 'running' ||
+  index
+    .descendantsOf(root.progressBarId)
+    .some((p) => p.status.type === 'running');
+
 /** Roots that are not running and have no running descendant. */
 export const getFinishedRoots = (index: ProgressIndex): ProgressEvent[] =>
-  index.roots.filter(
-    (root) =>
-      root.status.type !== 'running' &&
-      !index
-        .descendantsOf(root.progressBarId)
-        .some((p) => p.status.type === 'running'),
-  );
+  index.roots.filter((root) => !isAtWork(index, root));
+
+/** Whether any bar is still at work. */
+export const hasRunningBars = (index: ProgressIndex): boolean =>
+  index.roots.some((root) => isAtWork(index, root));
 
 /** Ids of every finished root together with all its descendants. */
 export const getFinishedIds = (index: ProgressIndex): string[] =>

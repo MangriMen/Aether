@@ -60,9 +60,10 @@ pub enum ClearCacheOutcome {
     Busy,
 }
 
+/// A patch: what is absent stays as stored.
 #[derive(Debug)]
 pub struct EditSettings {
-    pub max_concurrent_downloads: MaxConcurrentDownloads,
+    pub max_concurrent_downloads: Option<MaxConcurrentDownloads>,
     pub platform_provider: Option<EditPlatformProvider>,
 }
 
@@ -96,8 +97,10 @@ impl EditSettings {
     pub fn apply_to(self, settings: &mut Settings) -> bool {
         let mut is_changed = false;
 
-        if settings.max_concurrent_downloads() != self.max_concurrent_downloads {
-            settings.set_max_concurrent_downloads(self.max_concurrent_downloads);
+        if let Some(max_concurrent_downloads) = self.max_concurrent_downloads
+            && settings.max_concurrent_downloads() != max_concurrent_downloads
+        {
+            settings.set_max_concurrent_downloads(max_concurrent_downloads);
             is_changed = true;
         }
 

@@ -24,9 +24,11 @@ vi.mock('@/platform/ipc', () => ({
     });
   },
 }));
-vi.mock('@/features/errors', () => ({
-  ErrorDetails: () => null,
+vi.mock('../../ui/ErrorDetails', () => ({ ErrorDetails: () => null }));
+vi.mock('../../model/launcherError', () => ({
   getReasonDetails: () => undefined,
+}));
+vi.mock('../../model/translateError', () => ({
   getTranslatedWarning: (w: Warning) => `translated:${w.code}`,
 }));
 vi.mock('@/shared/i18n', () => ({

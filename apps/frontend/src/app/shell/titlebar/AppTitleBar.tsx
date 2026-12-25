@@ -1,6 +1,6 @@
 import { createMemo, Errored, Show, type Component } from 'solid-js';
 
-import { ProgressMenuButton } from '@/features/events';
+import { ProgressMenuButton } from '@/features/progress';
 import {
   UpdateBanner,
   UpdateNotificationStyle,

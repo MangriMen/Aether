@@ -49,7 +49,7 @@ const done = (id: string, parentId: string): ProgressEvent =>
   });
 
 const meta: Meta<typeof ProgressDetails> = {
-  title: 'events/ProgressDetails',
+  title: 'progress/ProgressDetails',
   component: ProgressDetails,
 };
 

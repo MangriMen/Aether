@@ -26,9 +26,11 @@ pub struct SettingsDto {
 #[derive(Debug, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct EditSettingsDto {
-    #[specta(type = String)]
-    #[serde_as(as = "DisplayFromStr")]
-    pub max_concurrent_downloads: usize,
+    /// Absent leaves the limit as it is.
+    #[specta(type = Option<String>)]
+    #[serde(default)]
+    #[serde_as(as = "Option<DisplayFromStr>")]
+    pub max_concurrent_downloads: Option<usize>,
 
     /// Choose the provider serving a platform; absent leaves the choices as they are.
     #[serde(default)]
@@ -76,7 +78,10 @@ impl TryFrom<EditSettingsDto> for EditSettings {
             })
             .transpose()?;
 
-        let max_concurrent_downloads = MaxConcurrentDownloads::new(value.max_concurrent_downloads)
+        let max_concurrent_downloads = value
+            .max_concurrent_downloads
+            .map(MaxConcurrentDownloads::new)
+            .transpose()
             .map_err(|_| SettingsError::InvalidMaxConcurrentDownloads)?;
 
         Ok(Self {
@@ -92,7 +97,7 @@ mod tests {
 
     fn edit(platform: &str) -> EditSettingsDto {
         EditSettingsDto {
-            max_concurrent_downloads: 10,
+            max_concurrent_downloads: Some(10),
             platform_provider: Some(EditPlatformProviderDto {
                 platform: platform.to_owned(),
                 provider_id: None,
@@ -118,7 +123,7 @@ mod tests {
     #[test]
     fn should_refuse_zero_concurrent_downloads() {
         let mut dto = edit("modrinth");
-        dto.max_concurrent_downloads = 0;
+        dto.max_concurrent_downloads = Some(0);
 
         let result = EditSettings::try_from(dto);
 
@@ -126,6 +131,15 @@ mod tests {
             result,
             Err(SettingsError::InvalidMaxConcurrentDownloads)
         ));
+    }
+
+    #[test]
+    fn should_leave_the_download_limit_alone_when_it_is_absent() {
+        let dto: EditSettingsDto = serde_json::from_str("{}").unwrap();
+
+        let result = EditSettings::try_from(dto).unwrap();
+
+        assert!(result.max_concurrent_downloads.is_none());
     }
 
     #[test]

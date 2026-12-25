@@ -68,7 +68,7 @@ mod tests {
 
     fn edit(platform: &str, provider_id: &str) -> EditSettings {
         EditSettings {
-            max_concurrent_downloads: MaxConcurrentDownloads::default(),
+            max_concurrent_downloads: None,
             platform_provider: Some(EditPlatformProvider {
                 platform: PlatformId::try_from(platform).unwrap(),
                 provider_id: Some(provider_id.to_owned()),
@@ -83,6 +83,24 @@ mod tests {
             .await;
         let stored = storage.get().await.unwrap();
         (result, stored)
+    }
+
+    #[tokio::test]
+    async fn should_keep_the_download_limit_when_the_edit_does_not_carry_it() {
+        let limit = MaxConcurrentDownloads::new(3).unwrap();
+        let mut settings = Settings::default();
+        settings.set_max_concurrent_downloads(limit);
+        let storage = Arc::new(FixedSettings(Mutex::new(settings)));
+
+        EditSettingsUseCase::new(storage.clone())
+            .execute(edit("curseforge", "cf-plugin#curseforge"))
+            .await
+            .unwrap();
+
+        assert_eq!(
+            storage.get().await.unwrap().max_concurrent_downloads(),
+            limit
+        );
     }
 
     #[rstest]

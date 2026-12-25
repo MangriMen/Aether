@@ -3,11 +3,6 @@ import { onSettled } from 'solid-js';
 import type { WarningDto } from '@/platform/bindings/events';
 
 import {
-  ErrorDetails,
-  getReasonDetails,
-  getTranslatedWarning,
-} from '@/features/errors';
-import {
   eventsEvents,
   processCommands,
   useReadyEventListener,
@@ -15,6 +10,10 @@ import {
 import { useTranslation } from '@/shared/i18n';
 import { logDebug, logError } from '@/shared/log';
 import { showToast } from '@/shared/ui-kit';
+
+import { getReasonDetails } from '../model/launcherError';
+import { getTranslatedWarning } from '../model/translateError';
+import { ErrorDetails } from '../ui/ErrorDetails';
 
 type Warning = WarningDto;
 

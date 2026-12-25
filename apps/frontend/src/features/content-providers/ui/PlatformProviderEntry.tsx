@@ -3,7 +3,7 @@ import { createMemo, type Component } from 'solid-js';
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 import type { Option } from '@/shared/ui-kit';
 
-import { useSetPlatformProvider } from '@/features/settings';
+import { useEditSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry, SettingsSelect } from '@/shared/settings-layout';
 
@@ -25,7 +25,7 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
   props,
 ) => {
   const [{ t }] = useTranslation();
-  const setPlatformProvider = useSetPlatformProvider();
+  const editSettings = useEditSettings();
 
   const options = createMemo<Option<string>[]>(() => {
     const available = props.providers.map((provider) => ({
@@ -66,7 +66,9 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
       return;
     }
 
-    void setPlatformProvider.mutate({ platform: props.platform, providerId });
+    void editSettings.mutate({
+      platformProvider: { platform: props.platform, providerId },
+    });
   };
 
   return (
@@ -82,7 +84,7 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
         options={options()}
         value={props.selected ?? AUTOMATIC}
         onChange={handleChange}
-        disabled={setPlatformProvider.isPending}
+        disabled={editSettings.isPending}
       />
     </SettingsEntry>
   );
