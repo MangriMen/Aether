@@ -112,13 +112,13 @@ where
         Ok(entry.clone())
     }
 
-    async fn remove(
+    async fn retain(
         &self,
-        plugin_id: PluginId,
-        capability_id: CapabilityId,
+        plugin_id: &PluginId,
+        keep: &[CapabilityId],
     ) -> Result<(), RegistryError> {
-        let key = (plugin_id, capability_id);
-        self.capabilities.remove(&key);
+        self.capabilities
+            .retain(|(owner, id), _| owner != plugin_id || keep.contains(id));
         Ok(())
     }
 }

@@ -1,14 +1,108 @@
 //! What the tests of plugins share.
 
-use std::{sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use async_trait::async_trait;
 use tokio::sync::Notify;
 
 use crate::features::{
     instance::PluginId,
-    plugins::{PluginError, PluginSettings, PluginSettingsStorage},
+    plugins::{
+        ExtractedPlugin, Plugin, PluginError, PluginRegistry, PluginSettings,
+        PluginSettingsStorage, PluginStorage,
+    },
+    settings::{Settings, SettingsError, SettingsStorage},
 };
+use crate::shared::update_action::UpdateAction;
+
+/// The launcher's settings, held in memory.
+#[derive(Default)]
+pub(crate) struct MemorySettings(pub(crate) Mutex<Settings>);
+
+impl MemorySettings {
+    pub(crate) fn is_enabled(&self, plugin_id: &str) -> bool {
+        self.0.lock().unwrap().enabled_plugins().contains(plugin_id)
+    }
+
+    pub(crate) fn enable(&self, plugin_id: &PluginId) {
+        self.0.lock().unwrap().enable_plugin(plugin_id);
+    }
+}
+
+#[async_trait]
+impl SettingsStorage for MemorySettings {
+    async fn get(&self) -> Result<Settings, SettingsError> {
+        Ok(self.0.lock().unwrap().clone())
+    }
+
+    async fn upsert(&self, settings: Settings) -> Result<Settings, SettingsError> {
+        *self.0.lock().unwrap() = settings.clone();
+        Ok(settings)
+    }
+
+    async fn update_mut(
+        &self,
+        f: Box<dyn for<'a> FnOnce(&'a mut Settings) -> UpdateAction<()> + Send>,
+    ) -> Result<Settings, SettingsError> {
+        let mut settings = self.0.lock().unwrap();
+        f(&mut settings);
+        Ok(settings.clone())
+    }
+}
+
+/// Plugin files that hold what the registry does, until a test puts another build on disk.
+pub(crate) struct RegistryStorage {
+    registry: Arc<PluginRegistry>,
+    pub(crate) on_disk: Mutex<Option<Plugin>>,
+}
+
+impl RegistryStorage {
+    pub(crate) fn mirroring(registry: Arc<PluginRegistry>) -> Arc<Self> {
+        Arc::new(Self {
+            registry,
+            on_disk: Mutex::default(),
+        })
+    }
+}
+
+#[async_trait]
+impl PluginStorage for RegistryStorage {
+    async fn get(&self, plugin_id: &PluginId) -> Result<Plugin, PluginError> {
+        if let Some(plugin) = self.on_disk.lock().unwrap().clone() {
+            return Ok(plugin);
+        }
+        Ok(self.registry.get(plugin_id)?.clone())
+    }
+
+    async fn contains(&self, _: &PluginId) -> Result<bool, PluginError> {
+        unimplemented!("enabling only reads")
+    }
+    async fn add(&self, _: ExtractedPlugin) -> Result<(), PluginError> {
+        unimplemented!("enabling only reads")
+    }
+    async fn list(&self) -> Result<HashMap<PluginId, Plugin>, PluginError> {
+        unimplemented!("enabling only reads")
+    }
+    async fn remove(&self, _: &PluginId) -> Result<(), PluginError> {
+        unimplemented!("enabling only reads")
+    }
+    async fn replace(&self, _: ExtractedPlugin) -> Result<(), PluginError> {
+        unimplemented!("enabling only reads")
+    }
+    async fn restore_replaced(&self, _: &PluginId) -> Result<(), PluginError> {
+        unimplemented!("enabling only reads")
+    }
+    async fn discard_replaced(&self, _: &PluginId) -> Result<(), PluginError> {
+        unimplemented!("enabling only reads")
+    }
+    async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
+        unimplemented!("enabling only reads")
+    }
+}
 
 /// Hands out what it holds, then takes its time before returning it: two changes that were not
 /// made one after the other both read the settings before either saves.

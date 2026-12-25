@@ -12,7 +12,7 @@ use crate::features::{
     events::{EventEmitterExt, PluginEvent, SharedEventEmitter},
     instance::PluginId,
     plugins::domain::LoadConfigType,
-    plugins::{Plugin, PluginCapabilities, PluginError, PluginHandle, PluginManifest, PluginState},
+    plugins::{Plugin, PluginError, PluginHandle, PluginManifest, PluginState},
 };
 
 use super::ports::{CommandApprover, PluginLoader};
@@ -20,6 +20,7 @@ use super::ports::{CommandApprover, PluginLoader};
 pub struct PluginRegistry {
     plugins: DashMap<PluginId, Plugin>,
     settings_locks: DashMap<PluginId, Arc<Mutex<()>>>,
+    file_locks: DashMap<PluginId, Arc<Mutex<()>>>,
     event_emitter: SharedEventEmitter,
     /// Told when a plugin is stopped, so a question it left unanswered does not hold it.
     command_approver: Option<Arc<dyn CommandApprover>>,
@@ -33,6 +34,7 @@ impl PluginRegistry {
         Self {
             plugins: DashMap::default(),
             settings_locks: DashMap::default(),
+            file_locks: DashMap::default(),
             event_emitter,
             command_approver: None,
         }
@@ -83,6 +85,14 @@ impl PluginRegistry {
         lock.lock_owned().await
     }
 
+    /// Held while a plugin's files are read to load it and while they are replaced, so that
+    /// what loads is one build whole. A load holds it through the plugin's own `on_load`, which
+    /// may take [`Self::lock_settings`]: whoever needs both takes this one first.
+    pub async fn lock_files(&self, plugin_id: &PluginId) -> OwnedMutexGuard<()> {
+        let lock = Arc::clone(&self.file_locks.entry(plugin_id.clone()).or_default());
+        lock.lock_owned().await
+    }
+
     pub fn insert(&self, plugin_id: PluginId, plugin: Plugin) {
         self.plugins.insert(plugin_id, plugin);
     }
@@ -125,13 +135,6 @@ impl PluginRegistry {
 
     pub fn list_manifests(&self) -> Result<Vec<PluginManifest>, PluginError> {
         Ok(self.list().map(|plugin| plugin.manifest.clone()).collect())
-    }
-
-    pub fn get_capabilities(
-        &self,
-        plugin_id: &PluginId,
-    ) -> Result<Option<PluginCapabilities>, PluginError> {
-        Ok(self.get(plugin_id)?.capabilities.clone())
     }
 
     pub fn get_manifest(&self, plugin_id: &PluginId) -> Result<PluginManifest, PluginError> {
@@ -177,11 +180,8 @@ impl PluginRegistry {
 
     /// Takes the plugin to `Loading` in the same step that checks it may load, so that of two
     /// enables only one builds an instance; the other gets [`PluginError::LoadingInProgress`].
-    /// Returns the state it was in, for a caller that gives up before loading, and its manifest.
-    pub async fn begin_loading(
-        &self,
-        plugin_id: &PluginId,
-    ) -> Result<(PluginState, PluginManifest), PluginError> {
+    /// Returns the state it was in, for a caller that gives up before loading.
+    pub async fn begin_loading(&self, plugin_id: &PluginId) -> Result<PluginState, PluginError> {
         let mut taken = None;
         self.upsert_with(plugin_id, |plugin| {
             let plugin_id = plugin_id.clone();
@@ -193,8 +193,7 @@ impl PluginRegistry {
                     return Err(PluginError::UnloadingInProgress { plugin_id });
                 }
             }
-            let previous = std::mem::replace(&mut plugin.state, PluginState::Loading);
-            taken = Some((previous, plugin.manifest.clone()));
+            taken = Some(std::mem::replace(&mut plugin.state, PluginState::Loading));
             Ok(())
         })
         .await?;

@@ -10,6 +10,7 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
+use crate::features::plugins::test_support::MemorySettings;
 use crate::features::{
     plugins::{
         ExtractedPlugin, ImportPluginsUseCase, Plugin, PluginError, PluginRegistry,
@@ -151,6 +152,7 @@ async fn should_drop_the_provider_records_when_a_plugin_is_imported_over_another
         source.clone(),
         verification.clone(),
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -165,6 +167,47 @@ async fn should_drop_the_provider_records_when_a_plugin_is_imported_over_another
         b"\0asm local build"
     );
     assert_eq!(saved_hosts(&location_info).await, vec!["kept.example.com"]);
+}
+
+/// A load holds the files while it reads them.
+#[tokio::test]
+async fn should_wait_for_the_files_of_the_plugin_before_importing_over_them() {
+    let temp = TempDir::new().unwrap();
+    let location_info = Arc::new(LocationInfo::new(
+        temp.path().join("settings"),
+        temp.path().join("config"),
+    ));
+    let verification = Arc::new(FsPluginVerificationStorage::new(location_info.clone()));
+    let archive = temp.path().join("local.zip");
+    tokio::fs::write(&archive, plugin_zip(b"\0asm"))
+        .await
+        .unwrap();
+    let registry = registry();
+    let import = ImportPluginsUseCase::new(
+        registry.clone(),
+        settings(&location_info),
+        Arc::new(ZipPluginExtractor::default()),
+        Arc::new(FsPluginStorage::new(
+            location_info.clone(),
+            verification.clone(),
+            None,
+        )),
+        Arc::new(FsPluginSourceStorage::new(location_info.clone())),
+        verification,
+        Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
+    );
+
+    let files = registry.lock_files(&plugin_id()).await;
+    let import = import.execute(vec![archive]);
+    tokio::pin!(import);
+
+    let early = tokio::time::timeout(std::time::Duration::from_millis(100), &mut import).await;
+    assert!(early.is_err(), "the import did not wait");
+    assert!(!location_info.plugin_dir(&plugin_id()).exists());
+
+    drop(files);
+    import.await.unwrap();
 }
 
 /// A first import has no records to drop.
@@ -195,6 +238,7 @@ async fn should_import_a_plugin_when_it_has_no_records() {
         source,
         verification,
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -262,6 +306,7 @@ async fn should_leave_out_core_files_when_an_imported_archive_brings_them() {
         source.clone(),
         verification.clone(),
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -313,6 +358,7 @@ async fn should_keep_the_user_settings_when_an_imported_archive_brings_its_own()
         source,
         verification,
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -325,6 +371,9 @@ struct FailingReplace(FsPluginStorage);
 
 #[async_trait]
 impl PluginStorage for FailingReplace {
+    async fn contains(&self, id: &PluginId) -> Result<bool, PluginError> {
+        self.0.contains(id).await
+    }
     async fn add(&self, p: ExtractedPlugin) -> Result<(), PluginError> {
         self.0.add(p).await
     }
@@ -389,6 +438,7 @@ async fn should_keep_the_provider_records_when_the_replacement_fails() {
         source.clone(),
         verification.clone(),
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await;
@@ -445,6 +495,7 @@ async fn should_replace_the_installed_plugin_when_one_of_its_id_is_imported() {
         source,
         verification,
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -504,6 +555,7 @@ async fn should_sync_and_report_the_error_when_a_later_archive_fails() {
         source,
         verification,
         sync.clone(),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![good, missing])
     .await;

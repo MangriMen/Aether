@@ -11,7 +11,8 @@ use crate::features::plugins::{
 
 use super::ports::InstallPluginFromProviderUseCasePort;
 use super::release_archive::{ReleaseSource, download_release_archive, ensure_previewed_archive};
-use super::release_installer::ReleaseInstaller;
+use super::release_installer::{ReleaseInstaller, forget_leftover_enabled};
+use crate::features::settings::SettingsStorage;
 
 use super::{PluginProviderFactory, ReleaseArchiveCache};
 
@@ -30,6 +31,7 @@ pub(crate) struct InstallPluginFromProviderUseCase {
     provider_factory: Arc<PluginProviderFactory>,
     sync_plugins_service: Arc<dyn PluginSyncService>,
     archive_cache: Arc<ReleaseArchiveCache>,
+    app_settings_storage: Arc<dyn SettingsStorage>,
 }
 
 impl InstallPluginFromProviderUseCase {
@@ -49,6 +51,7 @@ impl InstallPluginFromProviderUseCase {
         provider_factory: Arc<PluginProviderFactory>,
         sync_plugins_service: Arc<dyn PluginSyncService>,
         archive_cache: Arc<ReleaseArchiveCache>,
+        app_settings_storage: Arc<dyn SettingsStorage>,
     ) -> Self {
         Self {
             plugin_extractor,
@@ -62,6 +65,7 @@ impl InstallPluginFromProviderUseCase {
             provider_factory,
             sync_plugins_service,
             archive_cache,
+            app_settings_storage,
         }
     }
 
@@ -97,6 +101,12 @@ impl InstallPluginFromProviderUseCase {
             current_tag: release.tag_name,
             current_version: release.version,
         };
+        forget_leftover_enabled(
+            self.installer.storage.as_ref(),
+            self.app_settings_storage.as_ref(),
+            &plugin_id,
+        )
+        .await?;
         self.installer.install(extracted, &source, false).await?;
 
         if let Err(err) = self.sync_plugins_service.execute().await {

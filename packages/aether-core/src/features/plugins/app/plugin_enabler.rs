@@ -3,8 +3,9 @@ use std::sync::Arc;
 use crate::features::{
     instance::PluginId,
     plugins::{
-        FolderMounts, LoadConfigType, PluginError, PluginLoadFailure, PluginLoaderRegistry,
-        PluginManifest, PluginRegistry, PluginSettingsStorage, PluginState, PluginStateReason,
+        Compatibility, FolderMounts, LoadConfigType, PLUGIN_API_VERSION, PluginError,
+        PluginLoadFailure, PluginLoaderRegistry, PluginManifest, PluginRegistry,
+        PluginSettingsStorage, PluginState, PluginStateReason, PluginStorage,
     },
     settings::SettingsStorage,
 };
@@ -18,9 +19,111 @@ pub(super) struct PluginEnabler {
     pub plugin_loader_registry: Arc<PluginLoaderRegistry>,
     pub plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
     pub settings_storage: Arc<dyn SettingsStorage>,
+    pub plugin_storage: Arc<dyn PluginStorage>,
 }
 
 impl PluginEnabler {
+    /// Takes what the registry holds about the plugin from its files, so that what is checked
+    /// and loaded is the build on disk: a replacement whose sync failed leaves the registry
+    /// with the manifest of the old one, and so with rights the new one never declared.
+    pub(super) async fn refresh(
+        &self,
+        plugin_id: &PluginId,
+    ) -> Result<PluginManifest, PluginError> {
+        let on_disk = self.plugin_storage.get(plugin_id).await?;
+        // The folder of this id holds another plugin's manifest: there is none of this id.
+        if on_disk.manifest.metadata.id != *plugin_id {
+            return Err(PluginError::NotFound {
+                plugin_id: plugin_id.to_string(),
+            });
+        }
+
+        let manifest = on_disk.manifest.clone();
+        self.plugin_registry
+            .upsert_with(plugin_id, |plugin| {
+                plugin.manifest = on_disk.manifest;
+                plugin.capabilities = on_disk.capabilities;
+                plugin.hash = on_disk.hash;
+                plugin.verified = on_disk.verified;
+                Ok(())
+            })
+            .await?;
+        Ok(manifest)
+    }
+
+    /// Takes the plugin to `Loading`, checks the build on disk, the API version included
+    /// unless the user is forcing it, and loads it. A plugin that may not load is left as it
+    /// was, or `Incompatible`.
+    pub(super) async fn check_and_load(
+        &self,
+        plugin_id: &PluginId,
+        check_api_version: bool,
+    ) -> Result<(), PluginError> {
+        let previous = self.plugin_registry.begin_loading(plugin_id).await?;
+        let _files_lock = self.plugin_registry.lock_files(plugin_id).await;
+
+        let checked = async {
+            let manifest = self.refresh(plugin_id).await?;
+            if check_api_version {
+                self.check_may_load(plugin_id, &manifest).await?;
+            } else {
+                self.check_requirements(plugin_id, &manifest).await?;
+            }
+            Ok::<_, PluginError>(manifest)
+        }
+        .await;
+        match checked {
+            Ok(manifest) => self.load(plugin_id, &manifest).await,
+            Err(err) => {
+                self.plugin_registry
+                    .abandon_loading(plugin_id, previous)
+                    .await?;
+                Err(err)
+            }
+        }
+    }
+
+    /// The manifest's requirements and the API version, unless the user forced this version.
+    pub(super) async fn check_may_load(
+        &self,
+        plugin_id: &PluginId,
+        manifest: &PluginManifest,
+    ) -> Result<(), PluginError> {
+        // Must hold unconditionally, even for plugins the user force-enabled.
+        self.check_requirements(plugin_id, manifest).await?;
+
+        // Check if plugin was force-enabled by user (persisted in plugin settings)
+        let plugin_settings = self.plugin_settings_storage.get(plugin_id).await?;
+        let is_force_enabled = plugin_settings
+            .as_ref()
+            .and_then(|s| s.force_enabled_at_api_version.as_deref())
+            .is_some_and(|v| v == PLUGIN_API_VERSION.to_string());
+
+        if !is_force_enabled {
+            // Run compatibility check
+            let mismatch = match manifest.api.check_compatibility(&PLUGIN_API_VERSION) {
+                Compatibility::Compatible => None,
+                Compatibility::MajorMismatch { required, host }
+                | Compatibility::Incompatible { required, host } => Some((required, host)),
+            };
+
+            if let Some((required, host)) = mismatch {
+                let reason = PluginStateReason::IncompatibleApiVersion {
+                    required: required.clone(),
+                    host: host.clone(),
+                };
+                self.mark_incompatible(plugin_id, reason).await?;
+                return Err(PluginError::IncompatibleApiVersion {
+                    plugin_id: plugin_id.to_owned(),
+                    required,
+                    host,
+                });
+            }
+        }
+
+        Ok(())
+    }
+
     /// What holds for every plugin, forced or not: the runtime restrictions (e.g. no absolute
     /// `allowed_paths`) and the host function declaration. A plugin failing them is marked
     /// `Incompatible`.

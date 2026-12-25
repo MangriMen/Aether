@@ -12,6 +12,7 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
+use crate::features::plugins::test_support::MemorySettings;
 use crate::features::{
     plugins::{
         InstallPluginFromProviderUseCase, PluginError, PluginProvider, PluginProviderError,
@@ -181,6 +182,7 @@ struct Fixture {
     source: Arc<FsPluginSourceStorage>,
     verification: Arc<FsPluginVerificationStorage>,
     sync: Arc<CountingSync>,
+    app_settings: Arc<MemorySettings>,
 }
 
 impl Fixture {
@@ -196,6 +198,7 @@ impl Fixture {
             source: Arc::new(FsPluginSourceStorage::new(location_info.clone())),
             verification: Arc::new(FsPluginVerificationStorage::new(location_info.clone())),
             sync: Arc::default(),
+            app_settings: Arc::default(),
             location_info,
             _temp: temp,
         }
@@ -276,6 +279,7 @@ impl Fixture {
             factory,
             self.sync.clone(),
             cache,
+            self.app_settings.clone(),
         )
     }
 
@@ -354,6 +358,66 @@ async fn should_leave_nothing_behind_when_recording_trust_fails_on_a_first_insta
     assert_eq!(
         fixture.plugins_dir_entries(),
         Vec::<std::ffi::OsString>::new()
+    );
+}
+
+/// An id left among the enabled plugins would start what is installed under it, unasked.
+#[tokio::test]
+async fn should_not_leave_the_plugin_enabled_when_it_is_installed_for_the_first_time() {
+    let fixture = Fixture::empty();
+    fixture.app_settings.enable(&plugin_id());
+
+    fixture.install(plugin_zip(b"\0asm v2")).await.unwrap();
+
+    assert!(!fixture.app_settings.is_enabled(PLUGIN_ID));
+}
+
+#[tokio::test]
+async fn should_keep_the_plugin_enabled_when_it_is_installed_again() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+    fixture.app_settings.enable(&plugin_id());
+
+    fixture.install(plugin_zip(b"\0asm v2")).await.unwrap();
+
+    assert!(fixture.app_settings.is_enabled(PLUGIN_ID));
+}
+
+/// A load holds the files while it reads them.
+#[tokio::test]
+async fn should_wait_for_the_files_of_the_plugin_before_replacing_them() {
+    let fixture = Fixture::empty();
+    let files = fixture.registry.lock_files(&plugin_id()).await;
+    let install = fixture.install(plugin_zip(b"\0asm v2"));
+    tokio::pin!(install);
+
+    let early = tokio::time::timeout(std::time::Duration::from_millis(100), &mut install).await;
+    assert!(early.is_err(), "the install did not wait");
+    assert!(!fixture.plugin_dir().exists());
+
+    drop(files);
+    install.await.unwrap();
+}
+
+/// A plugin that cannot be read has files all the same: a failed install puts them back.
+#[tokio::test]
+async fn should_keep_an_unreadable_plugin_when_the_install_over_it_fails() {
+    let fixture = Fixture::empty();
+    std::fs::create_dir_all(fixture.plugin_dir()).unwrap();
+    std::fs::write(fixture.plugin_dir().join("manifest.json"), b"{ not json").unwrap();
+
+    let result = fixture
+        .install_with(
+            plugin_zip(b"\0asm v2"),
+            Arc::new(FailingSourceSave(fixture.source.clone())),
+            fixture.verification.clone(),
+        )
+        .await;
+
+    assert!(result.is_err());
+    assert_eq!(
+        std::fs::read(fixture.plugin_dir().join("manifest.json")).unwrap(),
+        b"{ not json"
     );
 }
 

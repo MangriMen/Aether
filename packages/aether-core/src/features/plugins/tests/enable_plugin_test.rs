@@ -5,18 +5,14 @@ use async_trait::async_trait;
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::SlowPluginSettings;
-use crate::features::{
-    plugins::{
-        ApiConfig, EnablePluginUseCase, ForceEnablePluginUseCase, GrantPluginHostAccessUseCase,
-        LoadConfig, LoadConfigType, ManifestError, PLUGIN_API_VERSION, PathMapping, Plugin,
-        PluginError, PluginHandle, PluginInstance, PluginInternalEvent, PluginLoader,
-        PluginLoaderRegistry, PluginManifest, PluginMetadata, PluginRegistry, PluginSettings,
-        PluginSettingsStorage, PluginState, PluginStateReason, RuntimeConfig,
-    },
-    settings::{Settings, SettingsError, SettingsStorage},
+use crate::features::plugins::test_support::{MemorySettings, RegistryStorage, SlowPluginSettings};
+use crate::features::plugins::{
+    ApiConfig, EnablePluginUseCase, ForceEnablePluginUseCase, GrantPluginHostAccessUseCase,
+    LoadConfig, LoadConfigType, ManifestError, PLUGIN_API_VERSION, PathMapping, Plugin,
+    PluginError, PluginHandle, PluginInstance, PluginInternalEvent, PluginLoader,
+    PluginLoaderRegistry, PluginManifest, PluginMetadata, PluginRegistry, PluginSettings,
+    PluginSettingsStorage, PluginState, PluginStateReason, RuntimeConfig,
 };
-use crate::shared::update_action::UpdateAction;
 
 // ─── Inline mocks ──────────────────────────────────────────────
 
@@ -46,39 +42,6 @@ impl PluginSettingsStorage for MockPluginSettingsStorage {
             .unwrap()
             .insert(plugin_id.to_string(), settings.clone());
         Ok(())
-    }
-}
-
-struct MockSettingsStorage {
-    settings: Mutex<Settings>,
-}
-
-impl Default for MockSettingsStorage {
-    fn default() -> Self {
-        Self {
-            settings: Mutex::new(Settings::default()),
-        }
-    }
-}
-
-#[async_trait]
-impl SettingsStorage for MockSettingsStorage {
-    async fn get(&self) -> Result<Settings, SettingsError> {
-        Ok(self.settings.lock().unwrap().clone())
-    }
-
-    async fn upsert(&self, settings: Settings) -> Result<Settings, SettingsError> {
-        *self.settings.lock().unwrap() = settings.clone();
-        Ok(settings)
-    }
-
-    async fn update_mut(
-        &self,
-        f: Box<dyn for<'a> FnOnce(&'a mut Settings) -> UpdateAction<()> + Send>,
-    ) -> Result<Settings, SettingsError> {
-        let mut guard = self.settings.lock().unwrap();
-        f(&mut guard);
-        Ok(guard.clone())
     }
 }
 
@@ -170,7 +133,7 @@ struct Harness {
     plugin_registry: Arc<PluginRegistry>,
     plugin_loader_registry: Arc<PluginLoaderRegistry>,
     plugin_settings_storage: Arc<MockPluginSettingsStorage>,
-    settings_storage: Arc<MockSettingsStorage>,
+    settings_storage: Arc<MemorySettings>,
 }
 
 impl Harness {
@@ -197,7 +160,7 @@ impl Harness {
             plugin_registry,
             plugin_loader_registry: Arc::new(PluginLoaderRegistry::new(loaders)),
             plugin_settings_storage: Arc::new(MockPluginSettingsStorage::default()),
-            settings_storage: Arc::new(MockSettingsStorage::default()),
+            settings_storage: Arc::new(MemorySettings::default()),
         }
     }
 
@@ -207,6 +170,7 @@ impl Harness {
             self.plugin_loader_registry.clone(),
             self.plugin_settings_storage.clone(),
             self.settings_storage.clone(),
+            RegistryStorage::mirroring(self.plugin_registry.clone()),
         )
     }
 
@@ -216,6 +180,7 @@ impl Harness {
             self.plugin_loader_registry.clone(),
             self.plugin_settings_storage.clone(),
             self.settings_storage.clone(),
+            RegistryStorage::mirroring(self.plugin_registry.clone()),
         )
     }
 }
@@ -517,6 +482,39 @@ async fn should_refuse_force_enable_when_the_plugin_is_already_loaded() {
     assert!(matches!(state, PluginState::Loaded(_)));
 }
 
+// ─── A build the registry has not caught up with ───────────────
+
+/// A replacement whose sync failed leaves the old manifest in the registry: the new build is
+/// checked and loaded as its own manifest declares it.
+#[tokio::test]
+async fn should_check_the_build_on_disk_when_the_registry_holds_an_older_one() {
+    let harness = Harness::new(manifest_with(vec![], semver::VersionReq::STAR));
+    let plugin_id = PluginId::from_static("test-plugin");
+    let mut on_disk = harness.plugin_registry.get(&plugin_id).unwrap().clone();
+    on_disk.manifest.api.version = semver::VersionReq::parse("=99999.0.0").unwrap();
+    let storage = RegistryStorage::mirroring(harness.plugin_registry.clone());
+    *storage.on_disk.lock().unwrap() = Some(on_disk.clone());
+
+    let result = EnablePluginUseCase::new(
+        harness.plugin_registry.clone(),
+        harness.plugin_loader_registry.clone(),
+        harness.plugin_settings_storage.clone(),
+        harness.settings_storage.clone(),
+        storage,
+    )
+    .execute(plugin_id.clone())
+    .await;
+
+    assert!(
+        matches!(result, Err(PluginError::IncompatibleApiVersion { .. })),
+        "{result:?}"
+    );
+    assert_eq!(
+        harness.plugin_registry.get(&plugin_id).unwrap().manifest,
+        on_disk.manifest
+    );
+}
+
 // ─── Settings changed at the same time ─────────────────────────
 
 /// The grant starts while the force-enable is loading the plugin, so that without the settings
@@ -533,6 +531,7 @@ async fn should_keep_a_host_granted_when_it_is_granted_during_a_force_enable() {
         harness.plugin_loader_registry.clone(),
         settings.clone(),
         harness.settings_storage.clone(),
+        RegistryStorage::mirroring(harness.plugin_registry.clone()),
     );
     let grant =
         GrantPluginHostAccessUseCase::new(harness.plugin_registry.clone(), settings.clone());

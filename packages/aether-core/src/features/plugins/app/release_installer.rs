@@ -5,8 +5,36 @@ use crate::features::plugins::{
     ExtractedPlugin, PluginError, PluginRegistry, PluginSettings, PluginSettingsStorage,
     PluginSource, PluginSourceStorage, PluginStorage, PluginVerificationStorage,
 };
+use crate::features::settings::SettingsStorage;
+use crate::shared::update_action::UpdateAction;
 
 use super::record_plugin_verification;
+
+/// Before a first install: the id may still be among the enabled plugins, left there by one
+/// that is gone, and what is installed now would then start on its own.
+pub(super) async fn forget_leftover_enabled(
+    storage: &dyn PluginStorage,
+    settings_storage: &dyn SettingsStorage,
+    plugin_id: &PluginId,
+) -> Result<(), PluginError> {
+    if storage.contains(plugin_id).await? {
+        return Ok(());
+    }
+    remove_from_enabled_plugins(settings_storage, plugin_id).await
+}
+
+pub(super) async fn remove_from_enabled_plugins(
+    settings_storage: &dyn SettingsStorage,
+    plugin_id: &PluginId,
+) -> Result<(), PluginError> {
+    let owned = plugin_id.to_owned();
+    settings_storage
+        .update_mut(Box::new(move |settings| {
+            UpdateAction::from_changed(settings.disable_plugin(&owned))
+        }))
+        .await?;
+    Ok(())
+}
 
 /// Puts a downloaded release in place of the plugin's installed files, or of nothing, together
 /// with what the core keeps about it. It happens whole or not at all: on a failure at any step
@@ -32,12 +60,17 @@ impl ReleaseInstaller {
     ) -> Result<(), PluginError> {
         let plugin_id = extracted.plugin_id.clone();
 
+        // Not while the plugin is being loaded: it would read part of each build.
+        let _files_lock = self.registry.lock_files(&plugin_id).await;
+
         // The settings live in the plugin's directory, which the new version replaces. Held
         // until the old directory is dropped or back, so that a grant made meanwhile is neither
         // saved over nor lost with the directory.
         let _settings_lock = self.registry.lock_settings(&plugin_id).await;
         let settings = self.settings_storage.get(&plugin_id).await?;
-        let was_installed = known_installed || self.storage.get(&plugin_id).await.is_ok();
+        // A plugin that cannot be read is installed all the same: a failure must put it back,
+        // not remove it with its settings.
+        let was_installed = known_installed || self.storage.contains(&plugin_id).await?;
 
         self.storage.replace(extracted).await?;
 

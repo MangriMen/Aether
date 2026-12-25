@@ -2,11 +2,14 @@
 
 use std::sync::{Arc, atomic::Ordering};
 
+use crate::features::events::PluginEvent;
+use crate::features::instance::{CapabilityId, PluginId};
 use crate::features::plugins::test_support::SlowPluginSettings;
 use crate::features::plugins::{
     EnablePluginUseCase, PluginError, PluginLoadFailure, PluginLoaderRegistry,
     PluginSettingsStorage, PluginState, PluginStateReason,
 };
+use crate::shared::capability::CapabilityRegistry;
 
 use super::common::*;
 
@@ -55,6 +58,7 @@ async fn should_build_one_instance_when_two_enables_check_the_state_at_once() {
             Arc::clone(&harness.loaders),
             Arc::clone(&settings) as Arc<dyn PluginSettingsStorage>,
             harness.settings.clone(),
+            RegistryStorage::mirroring(Arc::clone(&harness.plugins)),
         )
     };
     let (first, second) = (enable(), enable());
@@ -138,6 +142,7 @@ async fn should_leave_the_plugin_as_it_was_when_enabling_fails_before_the_load()
         Arc::new(PluginLoaderRegistry::default()),
         Arc::new(NoPluginSettings),
         harness.settings.clone(),
+        RegistryStorage::mirroring(Arc::clone(&harness.plugins)),
     );
 
     let result = no_loaders.execute(plugin_id()).await;
@@ -149,5 +154,58 @@ async fn should_leave_the_plugin_as_it_was_when_enabling_fails_before_the_load()
     assert!(
         matches!(harness.state(), PluginState::Failed(_)),
         "not left `Loading`, which would refuse every later enable"
+    );
+}
+
+/// There is nothing to stop, but the plugin must still not be started at the next launch.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_forget_a_plugin_as_enabled_when_it_is_disabled_while_not_running() {
+    let harness = Harness::enabled().await;
+    harness
+        .plugins
+        .upsert_with(&plugin_id(), |plugin| {
+            plugin.state = PluginState::Failed(PluginStateReason::LoadFailed {
+                reason: PluginLoadFailure::Build("the wasm does not compile".into()),
+            });
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+    let result = harness.disable().execute(plugin_id()).await;
+
+    assert!(
+        matches!(result, Err(PluginError::AlreadyUnloaded { .. })),
+        "{result:?}"
+    );
+    assert!(!harness.is_enabled());
+}
+
+/// A folder may claim the id the built-in providers are registered under.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_keep_the_built_in_registrations_when_the_reserved_id_changes() {
+    let harness = Harness::enabled().await;
+    let reserved = PluginId::from_static("aether");
+    let built_in = CapabilityId::from_static("modrinth");
+    let importer = harness.importer().await.unwrap();
+    harness
+        .importers
+        .add(reserved.clone(), built_in.clone(), importer)
+        .await
+        .unwrap();
+
+    harness
+        .listener
+        .on_plugin_event(PluginEvent::Edit {
+            plugin_id: reserved.clone(),
+        })
+        .await;
+
+    assert!(
+        harness
+            .importers
+            .find_by_plugin_and_capability_id(&reserved, &built_in)
+            .await
+            .is_ok()
     );
 }

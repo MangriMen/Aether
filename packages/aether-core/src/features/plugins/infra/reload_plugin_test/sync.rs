@@ -13,8 +13,8 @@ use crate::features::events::{
 };
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
-    ExtractedPlugin, Plugin, PluginError, PluginState, PluginStorage, PluginSyncService,
-    SyncPluginsUseCase,
+    ExtractedPlugin, Plugin, PluginError, PluginLoadFailure, PluginState, PluginStateReason,
+    PluginStorage, PluginSyncService, SyncPluginsUseCase,
 };
 use crate::shared::io::domain::IoError;
 
@@ -25,6 +25,9 @@ struct OnDisk(Option<HashMap<PluginId, Plugin>>);
 
 #[async_trait]
 impl PluginStorage for OnDisk {
+    async fn contains(&self, _: &PluginId) -> Result<bool, PluginError> {
+        unimplemented!("the sync only lists")
+    }
     async fn add(&self, _: ExtractedPlugin) -> Result<(), PluginError> {
         unimplemented!("the sync only lists")
     }
@@ -124,6 +127,22 @@ async fn should_forget_the_plugin_as_enabled_when_its_files_are_gone() {
     assert!(!harness.is_enabled());
 }
 
+/// A plugin that failed may just be unreadable at this moment.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_keep_a_failed_plugin_enabled_when_its_files_are_not_found() {
+    let harness = Harness::enabled().await;
+    let mut plugin = harness.plugins.get(&plugin_id()).unwrap().clone();
+    plugin.state = PluginState::Failed(PluginStateReason::LoadFailed {
+        reason: PluginLoadFailure::Other("unreadable".into()),
+    });
+    harness.plugins.insert(plugin_id(), plugin);
+
+    harness.sync(HashMap::new()).execute().await.unwrap();
+
+    assert!(harness.plugins.get(&plugin_id()).is_err());
+    assert!(harness.is_enabled());
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn should_announce_the_sync_even_when_it_failed() {
     let harness = Harness::enabled().await;
@@ -143,4 +162,27 @@ async fn should_announce_the_sync_even_when_it_failed() {
         rx.try_recv(),
         Ok(Event::Plugin(PluginEvent::Sync))
     ));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_take_up_a_change_when_only_the_capabilities_differ() {
+    let harness = Harness::enabled().await;
+    let mut plugin = harness.plugins.get(&plugin_id()).unwrap().clone();
+    plugin.capabilities = None;
+    plugin.state = PluginState::NotLoaded;
+
+    harness
+        .sync(HashMap::from([(plugin_id(), plugin)]))
+        .execute()
+        .await
+        .unwrap();
+
+    assert!(
+        harness
+            .plugins
+            .get(&plugin_id())
+            .unwrap()
+            .capabilities
+            .is_none()
+    );
 }
