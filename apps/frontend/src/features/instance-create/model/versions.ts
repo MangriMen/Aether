@@ -51,24 +51,15 @@ export const getLoaderVersionsForGameVersion = (
   gameVersion: string | undefined,
   loaderVersions: LoaderManifests,
 ) => {
-  if (!loader || !gameVersion) {
+  if (!loader || loader === 'vanilla' || !gameVersion) {
     return [];
   }
 
-  const dummyReplaceString = '${modrinth.gameVersion}';
+  // Fabric lists its loader versions once, for all game versions, under a placeholder.
+  const manifestKey =
+    loader === 'fabric' ? '${modrinth.gameVersion}' : gameVersion;
 
-  switch (loader) {
-    case 'forge':
-      return getVersionLoaders(loaderVersions.forge, gameVersion);
-    case 'fabric':
-      return getVersionLoaders(loaderVersions.fabric, dummyReplaceString);
-    case 'quilt':
-      return getVersionLoaders(loaderVersions.quilt, gameVersion);
-    case 'neoforge':
-      return getVersionLoaders(loaderVersions.neoforge, gameVersion);
-    default:
-      return [];
-  }
+  return getVersionLoaders(loaderVersions[loader], manifestKey);
 };
 
 /**
