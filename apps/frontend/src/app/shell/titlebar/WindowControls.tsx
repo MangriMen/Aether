@@ -10,6 +10,7 @@ import { Show, omit } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
 
+import { showError } from '@/features/errors';
 import {
   closeWindow,
   minimizeWindow,
@@ -66,6 +67,7 @@ export const WindowControls: Component<WindowControlsProps> = (props) => {
   const handleClose = () => {
     closeWindow().catch((err: unknown) => {
       logError('Failed to close the window:', err);
+      showError({ title: t('events.closeLauncherError'), err, t });
     });
   };
 
