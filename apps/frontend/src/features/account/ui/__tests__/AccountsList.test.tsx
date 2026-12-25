@@ -1,6 +1,6 @@
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
@@ -17,7 +17,10 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const mount = (accounts: Account[]) => {
+const mount = (
+  accounts: Account[],
+  onActivate: (id: Account['id']) => void = () => {},
+) => {
   const container = document.createElement('div');
 
   document.body.append(container);
@@ -26,7 +29,7 @@ const mount = (accounts: Account[]) => {
       <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
         <AccountsList
           accounts={accounts}
-          onActivate={() => {}}
+          onActivate={onActivate}
           onRemove={() => {}}
         />
       </I18nProvider>
@@ -47,6 +50,26 @@ describe('AccountsList', () => {
     ]);
 
     expect(usernames(container)).toEqual(['bravo', 'alpha', 'charlie']);
+  });
+
+  it('marks the active account as current and does not activate it again', () => {
+    const onActivate = vi.fn();
+    const container = mount(
+      [account('alpha'), account('bravo', true)],
+      onActivate,
+    );
+    const [active, other] = [...container.querySelectorAll('li')].map((card) =>
+      card.querySelector('button')!,
+    );
+
+    expect(active!.getAttribute('aria-current')).toBe('true');
+    expect(other!.hasAttribute('aria-current')).toBe(false);
+
+    active!.click();
+    expect(onActivate).not.toHaveBeenCalled();
+
+    other!.click();
+    expect(onActivate).toHaveBeenCalledExactlyOnceWith('id-alpha');
   });
 
   it('says there are no accounts for an empty list', () => {

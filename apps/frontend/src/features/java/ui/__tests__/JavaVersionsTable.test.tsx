@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
+import { deferred } from '@/test/deferred';
 import {
   alert,
   deferredCalls,
@@ -259,6 +260,33 @@ describe('JavaVersionsTable', () => {
       majorVersion: 17,
       path: 'E:/typed',
     });
+  });
+
+  it('saves once when Enter is followed by leaving the field', async () => {
+    const { container } = mount();
+    const save = deferred<void>();
+    edit.mockReset().mockReturnValue(save.promise);
+
+    await answer(0, LIST);
+    await showsRows(container, ROWS);
+
+    const input = container.querySelectorAll('input')[2]!;
+    const leave = () => input.dispatchEvent(new FocusEvent('blur'));
+    type(input, 'E:/typed');
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    leave();
+    await vi.waitFor(() => expect(edit).toHaveBeenCalled());
+
+    // Saved, but the list is still the old one.
+    save.resolve();
+    await vi.waitFor(() => expect(calls.count).toBe(2));
+    leave();
+    await answer(1, [LIST[0]!, java(17, 'E:/typed')]);
+    await showsRows(container, ['', 'C:/jdk-21/javaw.exe', 'E:/typed', '']);
+
+    expect(edit).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the rows when a refetch fails', async () => {

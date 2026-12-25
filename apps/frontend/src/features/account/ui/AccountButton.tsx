@@ -32,6 +32,7 @@ export const AccountButton = (
         'bg-secondary/secondary pointer-events-none': props.active,
       })}
       variant='ghost'
+      aria-current={props.active ? 'true' : undefined}
       {...others}
     >
       <div class='flex flex-col items-start'>

@@ -61,9 +61,7 @@ export const useEditJava = () => {
 
   return useMutation(() => ({
     mutationFn: javaCommands.edit,
-    onSuccess: () => {
-      void javaCache.invalidate.list(queryClient);
-    },
+    onSuccess: () => javaCache.invalidate.list(queryClient),
     onError: (err) => {
       showError({
         title: t('java.editError'),
@@ -80,9 +78,7 @@ export const useRemoveJava = () => {
 
   return useMutation(() => ({
     mutationFn: javaCommands.remove,
-    onSuccess: () => {
-      void javaCache.invalidate.list(queryClient);
-    },
+    onSuccess: () => javaCache.invalidate.list(queryClient),
     onError: (err) => {
       if (
         isLauncherError(err) &&

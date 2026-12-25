@@ -51,7 +51,12 @@ export const AccountCard = <T extends ValidComponent = 'div'>(
         username={props.username}
         active={props.active}
         accountType={props.accountType}
-        onClick={props.onActivate}
+        // The active button stays in the Tab order, so the keyboard can still press it.
+        onClick={() => {
+          if (!props.active) {
+            props.onActivate?.();
+          }
+        }}
         {...props.accountButtonProps}
       />
 
