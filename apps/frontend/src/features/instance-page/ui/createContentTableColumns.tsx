@@ -1,8 +1,10 @@
 import type { JSX } from '@solidjs/web';
-import type { Column, RowData } from '@tanstack/table-core';
+import type { Column, FilterFn, RowData, SortFn } from '@tanstack/table-core';
 
+import { sortFn_alphanumeric } from '@tanstack/table-core';
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
 
+import type { ContentFile } from '@/features/content';
 import type { AppTableFeatures } from '@/shared/ui-kit';
 
 import {
@@ -47,6 +49,35 @@ const SortableHeader = <TData extends RowData>(
   );
 };
 
+// table-core keeps the value of an accessor for as long as the row lives, and a file changes
+// in place. So the search and the sorting read the file itself.
+const sortByFile =
+  (
+    getValue: (file: ContentFile) => string,
+  ): SortFn<AppTableFeatures, ContentFile> =>
+  (rowA, rowB) => {
+    // The natural order of the built-in: m2 before m10. It compares the values alone.
+    const compare = sortFn_alphanumeric.sort as (
+      a: string,
+      b: string,
+    ) => number;
+
+    return compare(
+      getValue(rowA.original).toLowerCase(),
+      getValue(rowB.original).toLowerCase(),
+    );
+  };
+
+/** Whether the search shows the file; the table pages by it too. */
+export const matchesTitle = (file: ContentFile, query: string): boolean =>
+  getContentFileDisplayTitle(file).toLowerCase().includes(query.toLowerCase());
+
+const filterByTitle: FilterFn<AppTableFeatures, ContentFile> = (
+  row,
+  _columnId,
+  query: string,
+) => matchesTitle(row.original, query);
+
 export const createContentTableColumns = () =>
   contentTableColumnHelper.columns([
     contentTableColumnHelper.display({
@@ -86,6 +117,8 @@ export const createContentTableColumns = () =>
 
     contentTableColumnHelper.accessor(getContentFileDisplayTitle, {
       id: 'name',
+      filterFn: filterByTitle,
+      sortFn: sortByFile(getContentFileDisplayTitle),
       header: (props) => {
         const [{ t }] = useTranslation();
         return (
@@ -97,6 +130,7 @@ export const createContentTableColumns = () =>
 
     contentTableColumnHelper.accessor(getContentFileVersionSortValue, {
       id: 'version',
+      sortFn: sortByFile(getContentFileVersionSortValue),
       header: (props) => {
         const [{ t }] = useTranslation();
         return (

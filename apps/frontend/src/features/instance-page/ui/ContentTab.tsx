@@ -11,9 +11,9 @@ import {
 } from 'solid-js';
 
 import {
+  createContentCatalogHref,
   getLoaderContentTypes,
   useInstanceContents,
-  CONTENT_ROUTES,
 } from '@/features/content';
 import { isInstalled, type Instance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -48,15 +48,16 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
   });
   const showSkeleton = createDelayedFlag(instanceContent.isLoading);
 
-  const [search, setSearch] = createSignal<string | undefined>();
+  // A query is typed for one instance's files.
+  const instanceId = createMemo(() => props.instance.id);
+  const [search, setSearch] = createSignal<string | undefined>(() => {
+    instanceId();
 
-  const handleInstallContent = () => {
-    const searchParams = new URLSearchParams({
-      instance: props.instance.id,
-    });
+    return undefined;
+  });
 
-    return navigate(`${CONTENT_ROUTES.CONTENT}?${searchParams.toString()}`);
-  };
+  const handleInstallContent = () =>
+    navigate(createContentCatalogHref(props.instance.id));
 
   const availableContent = () => getLoaderContentTypes(props.instance.loader);
 
@@ -73,6 +74,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
               <ContentControls
                 instanceId={props.instance.id}
                 contentsCount={items().length}
+                search={search()}
                 onSearch={setSearch}
                 onInstallContentClick={handleInstallContent}
                 contentTypes={availableContent()}

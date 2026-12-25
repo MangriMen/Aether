@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import {
+  createContentCatalogHref,
   decodeContentSearchParams,
   encodeContentSearchParams,
 } from '../contentSearchParams';
@@ -11,6 +12,16 @@ vi.spyOn(contentType, 'isContentType').mockImplementation((val) =>
 );
 
 describe('Content Search Params Mapping', () => {
+  it('links to the catalog with the instance the page reads back', () => {
+    const url = new URL(createContentCatalogHref('a b&c'), 'https://app');
+
+    expect(url.pathname).toBe('/content');
+    expect(
+      decodeContentSearchParams(Object.fromEntries(url.searchParams))
+        .instanceId,
+    ).toBe('a b&c');
+  });
+
   describe('decodeContentSearchParams', () => {
     it('should drop page and page size when they are out of range', () => {
       for (const [page, pageSize] of [

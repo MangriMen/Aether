@@ -1,4 +1,4 @@
-import { For } from 'solid-js';
+import { createSignal, flush, For } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -20,13 +20,17 @@ vi.mock('@solidjs/router', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useNavigate: () => vi.fn(),
 }));
-vi.mock('../ContentControls', () => ({ ContentControls: () => null }));
 vi.mock('../InstallContentButton', () => ({
   InstallContentButton: () => null,
 }));
 vi.mock('../ContentTable', () => ({
-  ContentTable: (props: { data: { fileName: string }[] }) => (
-    <For each={props.data}>{(file) => <p>{file.fileName}</p>}</For>
+  ContentTable: (props: {
+    data: { fileName: string }[];
+    searchQuery?: string;
+  }) => (
+    <div data-search={props.searchQuery ?? ''}>
+      <For each={props.data}>{(file) => <p>{file.fileName}</p>}</For>
+    </div>
   ),
 }));
 
@@ -45,7 +49,57 @@ const instance = {
 
 const mount = () => queryTest.mount(() => <ContentTab instance={instance} />);
 
+const oneFile = { 'mods/one.jar': { fileName: 'one.jar' } };
+
+const searchField = (container: HTMLElement) =>
+  container.querySelector<HTMLInputElement>('input[type="text"]')!;
+const appliedSearch = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>('[data-search]')!.dataset.search;
+
+const typeSearch = (container: HTMLElement, query: string) => {
+  const field = searchField(container);
+
+  field.value = query;
+  field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  flush();
+};
+
 describe('ContentTab', () => {
+  it('should_show_the_search_that_still_applies_when_the_list_comes_back', async () => {
+    const { client, container } = mount();
+    await calls.answer(0, oneFile);
+    await waitUntil(() => expect(container.textContent).toBe('one.jar'));
+    typeSearch(container, 'one');
+
+    void client.refetchQueries();
+    await calls.answer(1, {});
+    await waitUntil(() => expect(searchField(container)).toBeNull());
+    void client.refetchQueries();
+    await calls.answer(2, oneFile);
+    await waitUntil(() => expect(container.textContent).toBe('one.jar'));
+
+    expect(searchField(container).value).toBe('one');
+    expect(appliedSearch(container)).toBe('one');
+  });
+
+  it('should_drop_the_search_for_another_instance', async () => {
+    const [shown, setShown] = createSignal(instance);
+    const { container } = queryTest.mount(() => (
+      <ContentTab instance={shown()} />
+    ));
+    await calls.answer(0, oneFile);
+    await waitUntil(() => expect(container.textContent).toBe('one.jar'));
+    typeSearch(container, 'one');
+
+    setShown({ ...instance, id: 'b' });
+    flush();
+    await calls.answer(1, oneFile);
+    await waitUntil(() => expect(searchField(container)).not.toBeNull());
+
+    expect(searchField(container).value).toBe('');
+    expect(appliedSearch(container)).toBe('');
+  });
+
   it('should_show_a_skeleton_and_not_that_there_is_no_content_before_the_answer', async () => {
     const { container } = mount();
 
