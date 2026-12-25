@@ -1,5 +1,3 @@
-use std::str::FromStr;
-
 use aether_core::features::{
     instance::{
         AtomicInstallParams, BaseContentParams, ContentInstallParams, ContentItem,
@@ -67,40 +65,6 @@ pub struct ContentSearchResultDto {
 pub struct ProviderIdDto {
     pub plugin_id: String,
     pub capability_id: String,
-}
-
-impl ProviderIdDto {
-    pub const SEPARATOR: char = '#';
-}
-
-impl std::fmt::Display for ProviderIdDto {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "{}{}{}",
-            self.plugin_id,
-            Self::SEPARATOR,
-            self.capability_id
-        )
-    }
-}
-
-impl FromStr for ProviderIdDto {
-    type Err = String;
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let (plugin, cap) = s.split_once(Self::SEPARATOR).ok_or_else(|| {
-            format!(
-                "Invalid format '{}'. Expected plugin{}capability",
-                s,
-                Self::SEPARATOR
-            )
-        })?;
-
-        Ok(Self {
-            plugin_id: plugin.to_string(),
-            capability_id: cap.to_string(),
-        })
-    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Type)]

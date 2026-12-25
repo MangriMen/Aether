@@ -5,20 +5,25 @@ import { fn } from 'storybook/test';
 
 import { ContentProvidersView } from './ContentProvidersView';
 
+const provider = (pluginId: string, capabilityId: string, name: string) => ({
+  providerId: { pluginId, capabilityId },
+  name: `${name} (${pluginId})`,
+});
+
 const TWO_PLATFORMS = [
   {
     platform: 'modrinth',
     providers: [
-      { id: 'modrinth-plugin#modrinth', name: 'Modrinth (modrinth-plugin)' },
-      { id: 'mirror-plugin#mirror', name: 'Modrinth mirror (mirror-plugin)' },
+      provider('modrinth-plugin', 'modrinth', 'Modrinth'),
+      provider('mirror-plugin', 'mirror', 'Modrinth mirror'),
     ],
   },
   {
     platform: 'curseforge',
     providers: [
-      { id: 'cf-plugin#cf', name: 'CurseForge (cf-plugin)' },
-      { id: 'cf-alt#cf', name: 'CurseForge alternative (cf-alt)' },
-      { id: 'cf-third#cf', name: 'CurseForge third (cf-third)' },
+      provider('cf-plugin', 'cf', 'CurseForge'),
+      provider('cf-alt', 'cf', 'CurseForge alternative'),
+      provider('cf-third', 'cf', 'CurseForge third'),
     ],
   },
 ];
@@ -38,7 +43,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const TwoPlatforms: Story = {
-  args: { groups: TWO_PLATFORMS, selected: { curseforge: 'cf-alt#cf' } },
+  args: {
+    groups: TWO_PLATFORMS,
+    selected: { curseforge: { pluginId: 'cf-alt', capabilityId: 'cf' } },
+  },
   render: (args) => {
     const [selected, setSelected] = createSignal(() => args.selected ?? {});
 
@@ -63,7 +71,9 @@ export const TwoPlatforms: Story = {
 export const RemovedPlugin: Story = {
   args: {
     groups: [{ platform: 'curseforge', providers: [] }],
-    selected: { curseforge: 'gone-plugin#cf' },
+    selected: {
+      curseforge: { pluginId: 'gone-plugin', capabilityId: 'cf' },
+    },
   },
   render: (args) => (
     <div class='gap-4 flex w-full flex-col'>

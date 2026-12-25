@@ -21,8 +21,6 @@ impl EditSettingsUseCase {
 #[async_trait]
 impl EditSettingsUseCasePort for EditSettingsUseCase {
     async fn execute(&self, edit_settings: EditSettings) -> Result<Settings, SettingsError> {
-        edit_settings.validate()?;
-
         self.settings_storage
             .update_mut(Box::new(move |settings| {
                 UpdateAction::from_changed(edit_settings.apply_to(settings))
@@ -33,15 +31,11 @@ impl EditSettingsUseCasePort for EditSettingsUseCase {
 
 #[cfg(test)]
 mod tests {
-    use rstest::rstest;
     use tokio::sync::Mutex;
 
     use super::*;
     use crate::features::settings::MaxConcurrentDownloads;
-    use crate::features::{
-        instance::{InvalidId, PlatformId, ProviderIdError},
-        settings::app::EditPlatformProvider,
-    };
+    use crate::features::{instance::PlatformId, settings::app::EditPlatformProvider};
 
     struct FixedSettings(Mutex<Settings>);
 
@@ -71,7 +65,7 @@ mod tests {
             max_concurrent_downloads: None,
             platform_provider: Some(EditPlatformProvider {
                 platform: PlatformId::try_from(platform).unwrap(),
-                provider_id: Some(provider_id.to_owned()),
+                provider_id: Some(provider_id.parse().unwrap()),
             }),
         }
     }
@@ -103,35 +97,8 @@ mod tests {
         );
     }
 
-    #[rstest]
-    #[case::malformed_provider_id(
-        "curseforge",
-        "not a provider id",
-        ProviderIdError::Format("not a provider id".to_owned())
-    )]
-    #[case::part_is_not_an_id(
-        "curseforge",
-        "Bad Id#cap",
-        ProviderIdError::InvalidPart(InvalidId { kind: "plugin", value: "Bad Id".to_owned() })
-    )]
     #[tokio::test]
-    async fn should_refuse_a_provider_choice_when_it_is_invalid(
-        #[case] platform: &str,
-        #[case] provider_id: &str,
-        #[case] expected: ProviderIdError,
-    ) {
-        let (result, stored) = run(edit(platform, provider_id)).await;
-
-        assert!(matches!(
-            result,
-            Err(SettingsError::InvalidPlatformProvider { platform: ref got, ref reason })
-                if got == platform && *reason == expected
-        ));
-        assert!(stored.platform_providers().is_empty());
-    }
-
-    #[tokio::test]
-    async fn should_save_a_provider_choice_when_it_is_valid() {
+    async fn should_save_a_provider_choice_as_its_string_form() {
         let (result, stored) = run(edit("curseforge", "cf-plugin#curseforge")).await;
 
         assert!(result.is_ok());

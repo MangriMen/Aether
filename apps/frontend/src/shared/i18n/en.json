@@ -849,6 +849,7 @@
     "contentProviders": {
       "automatic": "Automatic",
       "unavailable": "{{id}} (unavailable)",
+      "unknownUnavailable": "Unknown provider (unavailable)",
       "entryDescription": "Several plugins serve {{platform}}. Choose which one is asked for its content. \"Automatic\" uses the built-in provider, or asks you to choose when there is none.",
       "nothingToChoose": "Each platform is served by a single content source, so there is nothing to choose. A choice appears here once a plugin adds another source for a platform.",
       "loadFailed": "Could not load the content providers.",

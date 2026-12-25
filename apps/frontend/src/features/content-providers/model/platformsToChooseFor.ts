@@ -1,3 +1,5 @@
+import type { ProviderIdDto } from '@/platform/bindings/settings';
+
 import type { PlatformProviders } from './groupProvidersByPlatform';
 
 /**
@@ -8,9 +10,10 @@ import type { PlatformProviders } from './groupProvidersByPlatform';
  */
 export const platformsToChooseFor = (
   groups: PlatformProviders[],
-  chosen: Partial<Record<string, string>> | undefined,
+  chosen: Partial<Record<string, ProviderIdDto | null>> | undefined,
 ): PlatformProviders[] => {
-  const isChosen = (platform: string) => Boolean(chosen?.[platform]);
+  // `null` is a stored choice too: one that could not be read.
+  const isChosen = (platform: string) => chosen?.[platform] !== undefined;
 
   const served = groups.filter(
     (group) => group.providers.length > 1 || isChosen(group.platform),
