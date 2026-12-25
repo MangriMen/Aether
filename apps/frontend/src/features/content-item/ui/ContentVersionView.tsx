@@ -16,7 +16,13 @@ import {
 import { isUnsupportedOperationError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import { MarkdownRenderer } from '@/shared/markdown';
-import { Button, CombinedTooltip, IconButton, Skeleton } from '@/shared/ui-kit';
+import {
+  Button,
+  CombinedTooltip,
+  IconButton,
+  LoadError,
+  Skeleton,
+} from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { useContentVersionInstall } from '../lib/useContentVersionInstall';
@@ -85,7 +91,11 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
           <p class='text-muted-foreground'>{t('contentVersion.unsupported')}</p>
         </Match>
         <Match when={loadError()}>
-          <p class='text-destructive'>{t('contentVersion.loadFailed')}</p>
+          <LoadError
+            class='py-8'
+            message={t('contentVersion.loadFailed')}
+            onRetry={version.refetch}
+          />
         </Match>
         <Match when={versionData()}>
           {(data) => (

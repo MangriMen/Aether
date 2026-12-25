@@ -182,6 +182,22 @@ describe('ContentVersionsTab', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it('should_offer_a_retry_when_the_open_version_failed_to_load', async () => {
+    route.params = { contentId: 'c1', versionId: 'v1' };
+
+    const { container } = mount(() => <ContentVersionsTab item={undefined} />);
+
+    await versions.fail(0);
+    await waitUntil(() => expect(alert(container)).not.toBeNull());
+
+    retryButton(container).click();
+    await versions.answer(1, version('v1', 'Version one'));
+
+    await waitForText(container, 'Version one');
+    expect(alert(container)).toBeNull();
+    queryTest.expectNothingLeaked();
+  });
+
   it('should_keep_the_open_version_when_a_refresh_of_it_failed', async () => {
     route.params = { contentId: 'c1', versionId: 'v1' };
 
