@@ -133,6 +133,21 @@ describe('UiFontEntry', () => {
     expect(optionLabels()).toEqual([]);
   });
 
+  it('should_apply_the_typed_name_on_enter_when_the_arrows_have_no_option_to_pick', async () => {
+    const container = await openWithFonts(['Fira Code']);
+
+    type(container, 'Nothing Like It');
+    await press(container, 'ArrowDown');
+    // As seen in the app: once the list has closed, the field may still point at the row it
+    // had. jsdom does not close the list that way, so the attribute is set by hand.
+    input(container).setAttribute('aria-activedescendant', 'gone-row');
+    await press(container, 'Enter');
+
+    expect(theme.setCustomFontFamily).toHaveBeenLastCalledWith(
+      'Nothing Like It',
+    );
+  });
+
   it('should_drop_the_typed_name_when_the_applied_option_is_clicked', async () => {
     const container = await openWithFonts(['System Mono']);
 

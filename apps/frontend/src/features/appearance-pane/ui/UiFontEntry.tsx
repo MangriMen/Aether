@@ -228,9 +228,14 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
               // keys stands. Else the typed name is applied after it, over the option the list
               // highlighted by itself (the applied one, on opening).
               if (e.key === 'Enter') {
+                const activeId = e.currentTarget.getAttribute(
+                  'aria-activedescendant',
+                );
+                // The attribute outlives the list, so the row it names has to be there.
                 const isPicked =
                   isArrowPicking &&
-                  e.currentTarget.hasAttribute('aria-activedescendant');
+                  !!activeId &&
+                  document.getElementById(activeId) !== null;
                 const typed = isPicked ? undefined : draftOption();
 
                 queueMicrotask(() => {
