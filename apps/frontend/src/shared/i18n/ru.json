@@ -578,6 +578,7 @@
     "gameCrashedCode": "Игра завершилась с ошибкой (код {{code}})",
     "postExitHookFailed": "Команда после выхода не сработала",
     "openLogs": "Открыть логи",
+    "closeLauncherError": "Не удалось закрыть лаунчер",
     "gameInstalling": "Установка файлов игры",
     "installing": "Установка {{name}}",
     "javaDownloading": "Загрузка Java {{version}}",

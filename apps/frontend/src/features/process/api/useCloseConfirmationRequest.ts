@@ -1,7 +1,9 @@
 import { listen } from '@tauri-apps/api/event';
 import { createSignal, onSettled } from 'solid-js';
 
+import { showError } from '@/features/errors';
 import { applicationCommands } from '@/platform/ipc';
+import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 
 /** Sent by the backend when the window is closed while a game runs. */
@@ -12,6 +14,7 @@ const CLOSE_CONFIRMATION_EVENT = 'aether://close-confirmation-requested';
  * until the user agrees (`confirm` closes the window for good) or backs out (`cancel`).
  */
 export const useCloseConfirmationRequest = () => {
+  const [{ t }] = useTranslation();
   const [isRequested, setIsRequested] = createSignal(false);
 
   onSettled(() => {
@@ -44,6 +47,7 @@ export const useCloseConfirmationRequest = () => {
     setIsRequested(false);
     applicationCommands.quitApp().catch((err: unknown) => {
       logError('Failed to close the launcher:', err);
+      showError({ title: t('events.closeLauncherError'), err, t });
     });
   };
 
