@@ -1,119 +1,27 @@
-import { createMemo, createSignal, Show, type Component } from 'solid-js';
+import { createMemo, Show, type Component } from 'solid-js';
 
 import { InlineError } from '@/features/errors';
-import {
-  useInstallPluginFromProvider,
-  usePluginPreview,
-  usePluginReleases,
-} from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTextField } from '@/shared/ui-kit';
-import { debounce } from '@/shared/utils';
 
 import type { ReleaseOption } from './PluginPreviewCard';
 
+import { useGithubPluginInstall } from '../lib/useGithubPluginInstall';
 import { PluginPreviewCard } from './PluginPreviewCard';
 
 export type InstallFromGithubViewProps = {
   onInstalled?: () => void;
 };
 
-const DEBOUNCE_MS = 500;
-
-/** This view is the one for GitHub, so it names its provider itself. */
-const PROVIDER = 'github' as const;
-
 export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
   props,
 ) => {
   const [{ t }] = useTranslation();
 
-  const [url, setUrl] = createSignal('');
-  // A new object for every applied URL, the same one again included: each starts over with
-  // the default tag.
-  const [applied, setApplied] = createSignal({ url: '' });
-  const debouncedUrl = createMemo(() => applied().url);
-
-  const applyUrl = (value: string) => setApplied({ url: value });
-
-  const debounceUrl = debounce(applyUrl, DEBOUNCE_MS);
-
-  const handleUrlChange = (value: string) => {
-    setUrl(value);
-    debounceUrl(value);
-  };
-
-  const handleUrlClear = () => {
-    debounceUrl.clear();
-    setUrl('');
-    applyUrl('');
-  };
-
-  const releasesQuery = usePluginReleases(PROVIDER, debouncedUrl);
-
-  // The list of the URL shown: while the query still holds the list of the previous URL, there
-  // is none, so a new URL is never previewed with a tag of the old one.
-  const listing = () => {
-    const data = releasesQuery.data();
-
-    return data?.url === debouncedUrl() ? data : undefined;
-  };
-
-  // The tag to preview is pinned once the list of the applied URL arrives, so a refreshed list
-  // does not change the release the user is looking at. It never carries over to another URL.
-  const [pick, setPick] = createSignal<
-    { of: { url: string }; tag: string } | undefined
-  >((previous) => {
-    const of = applied();
-    const data = listing();
-
-    if (previous?.of === of) {
-      return previous;
-    }
-
-    return data ? { of, tag: data.defaultTag } : undefined;
-  });
-
-  // A pinned tag the list no longer has falls back to the default one.
-  const selectedTag = createMemo(() => {
-    const data = listing();
-    const picked = pick()?.tag;
-
-    if (!data) {
-      return '';
-    }
-
-    return picked && data.releases.some((r) => r.tagName === picked)
-      ? picked
-      : data.defaultTag;
-  });
-
-  const previewQuery = usePluginPreview(PROVIDER, debouncedUrl, selectedTag);
-  const installMutation = useInstallPluginFromProvider();
-
-  const failure = () => releasesQuery.error() ?? previewQuery.error();
-
-  const isUrlPending = () => url() !== debouncedUrl();
-
-  const isListFetching = releasesQuery.isFetching;
-  const isPreviewFetching = previewQuery.isFetching;
-
-  // Installable only when the preview matches the selected tag and the URL shown. A read that
-  // failed keeps the previous answer, which may no longer be what the release holds.
-  const readyPreview = createMemo(() => {
-    const data = previewQuery.data();
-
-    return data &&
-      data.tag === selectedTag() &&
-      !isPreviewFetching() &&
-      !previewQuery.error() &&
-      !isUrlPending()
-      ? data
-      : undefined;
-  });
+  const github = useGithubPluginInstall(() => props.onInstalled?.());
 
   const releaseOptions = createMemo<ReleaseOption[]>(() =>
-    (listing()?.releases ?? []).map((r) => ({
+    (github.listing()?.releases ?? []).map((r) => ({
       value: r.tagName,
       label: r.isPrerelease
         ? `${r.tagName} (${t('plugins.prerelease')})`
@@ -123,32 +31,12 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
 
   const handleReleaseChange = (option: ReleaseOption | null) => {
     if (option) {
-      setPick({ of: applied(), tag: option.value });
-    }
-  };
-
-  const handleInstall = async () => {
-    const p = readyPreview();
-
-    if (!p) {
-      return;
-    }
-
-    try {
-      await installMutation.mutate({
-        sourceType: PROVIDER,
-        identifier: debouncedUrl(),
-        tagName: p.tag,
-        archiveSha256: p.archiveSha256,
-      });
-      props.onInstalled?.();
-    } catch {
-      // Error handled by mutation
+      github.selectTag(option.value);
     }
   };
 
   const authorsStr = createMemo(() => {
-    const authors = readyPreview()?.manifest.authors;
+    const authors = github.readyPreview()?.manifest.authors;
     return authors ? authors.join(', ') : undefined;
   });
 
@@ -161,17 +49,17 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
         inputProps={{
           placeholder: 'https://github.com/owner/repo',
         }}
-        value={url()}
-        onChange={handleUrlChange}
+        value={github.url()}
+        onChange={github.changeUrl}
       />
 
       {/* Loading indicator */}
-      <Show when={isListFetching() && !listing()}>
+      <Show when={github.isListLoading()}>
         <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
       </Show>
 
-      {/* Error message: of the list, else of the preview */}
-      <Show when={failure()}>
+      {/* Error message */}
+      <Show when={github.failure()}>
         {(err) => (
           <InlineError
             error={err()}
@@ -181,19 +69,19 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
       </Show>
 
       {/* Preview card */}
-      <Show when={listing()}>
+      <Show when={github.listing()}>
         {(data) => (
           <PluginPreviewCard
             repo={data().repo}
-            preview={readyPreview()}
-            isPreviewLoading={isPreviewFetching() || isUrlPending()}
+            preview={github.readyPreview()}
+            isPreviewLoading={github.isPreviewLoading()}
             releaseOptions={releaseOptions()}
-            selectedTag={selectedTag()}
+            selectedTag={github.selectedTag()}
             onReleaseChange={handleReleaseChange}
-            onInstall={handleInstall}
-            onClear={handleUrlClear}
+            onInstall={github.install}
+            onClear={github.clearUrl}
             authors={authorsStr()}
-            isInstalling={installMutation.isPending}
+            isInstalling={github.isInstalling()}
           />
         )}
       </Show>

@@ -44,6 +44,7 @@ export const useSyncPlugins = () => {
   const [{ t }] = useTranslation();
 
   return useMutation(() => ({
+    mutationKey: pluginKeys.syncAll(),
     mutationFn: pluginsCommands.sync,
     onSuccess: () => pluginsCache.invalidate.all(queryClient),
     onError: (err) => {
@@ -54,6 +55,13 @@ export const useSyncPlugins = () => {
       });
     },
   }));
+};
+
+/** Whether a sync asked for by the user is under way, from whichever screen asked. */
+export const useIsSyncingPlugins = () => {
+  const syncing = useIsMutating(() => ({ mutationKey: pluginKeys.syncAll() }));
+
+  return () => syncing() > 0;
 };
 
 /**

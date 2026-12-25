@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Plugin } from '@/features/plugins';
 
+import { deferred } from '@/test/deferred';
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
@@ -14,6 +15,13 @@ const commands = vi.hoisted(() => ({
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   pluginsCommands: commands,
+}));
+
+const askConfirmation = vi.hoisted(() => vi.fn());
+
+vi.mock('@/shared/dialogs', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  askConfirmation,
 }));
 
 import { PluginDetailsActions } from '../PluginDetailsActions';
@@ -33,8 +41,27 @@ const button = (container: Element, text: string) =>
   )!;
 
 describe('PluginDetailsActions', () => {
+  it('should_remove_the_plugin_only_after_the_confirmation', async () => {
+    commands.remove.mockReturnValue(new Promise(() => {}));
+    const { promise, resolve } = deferred<boolean>();
+    askConfirmation.mockReturnValueOnce(Promise.resolve(false));
+    askConfirmation.mockReturnValueOnce(promise);
+    const { container } = queryTest.mount(() => (
+      <PluginDetailsActions plugin={plugin('a', 'loaded')} />
+    ));
+
+    button(container, 'Remove').click();
+    button(container, 'Remove').click();
+    expect(commands.remove).not.toHaveBeenCalled();
+
+    resolve(true);
+
+    await waitUntil(() => expect(commands.remove).toHaveBeenCalledOnce());
+  });
+
   it('should_block_the_toggle_from_elsewhere_while_the_plugin_is_being_removed', async () => {
     commands.remove.mockReturnValue(new Promise(() => {}));
+    askConfirmation.mockResolvedValueOnce(true);
     const { container } = queryTest.mount(() => (
       <>
         <section>

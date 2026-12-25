@@ -34,4 +34,6 @@ export const pluginKeys = {
   editSettingsAll: () => [...pluginKeys.all, 'editSettings'] as const,
   /** Mutation key of every removal: the plugin is the mutation's variable. */
   removeAll: () => [...pluginKeys.all, 'remove'] as const,
+  /** Mutation key of the sync the user asks for. */
+  syncAll: () => [...pluginKeys.all, 'sync'] as const,
 } as const;
