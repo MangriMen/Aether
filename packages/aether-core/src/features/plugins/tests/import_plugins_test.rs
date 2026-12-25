@@ -10,6 +10,7 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
+use crate::features::plugins::test_support::MemorySettings;
 use crate::features::{
     plugins::{
         ExtractedPlugin, ImportPluginsUseCase, Plugin, PluginError, PluginRegistry,
@@ -151,6 +152,7 @@ async fn should_drop_the_provider_records_when_a_plugin_is_imported_over_another
         source.clone(),
         verification.clone(),
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -195,6 +197,7 @@ async fn should_import_a_plugin_when_it_has_no_records() {
         source,
         verification,
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -262,6 +265,7 @@ async fn should_leave_out_core_files_when_an_imported_archive_brings_them() {
         source.clone(),
         verification.clone(),
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -313,6 +317,7 @@ async fn should_keep_the_user_settings_when_an_imported_archive_brings_its_own()
         source,
         verification,
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -389,6 +394,7 @@ async fn should_keep_the_provider_records_when_the_replacement_fails() {
         source.clone(),
         verification.clone(),
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await;
@@ -445,6 +451,7 @@ async fn should_replace_the_installed_plugin_when_one_of_its_id_is_imported() {
         source,
         verification,
         Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![archive])
     .await
@@ -504,6 +511,7 @@ async fn should_sync_and_report_the_error_when_a_later_archive_fails() {
         source,
         verification,
         sync.clone(),
+        Arc::new(MemorySettings::default()),
     )
     .execute(vec![good, missing])
     .await;

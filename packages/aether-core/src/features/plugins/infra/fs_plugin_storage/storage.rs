@@ -649,6 +649,13 @@ impl PluginStorage for FsPluginStorage {
         self.load_from_dir(&plugin_dir).await
     }
 
+    async fn contains(&self, plugin_id: &PluginId) -> Result<bool, PluginError> {
+        let plugin_dir = self.location_info.plugin_dir(plugin_id);
+        Ok(tokio::fs::try_exists(plugin_dir)
+            .await
+            .map_err(IoError::from)?)
+    }
+
     async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
         let plugin_dir = self.location_info.plugin_dir(plugin_id);
 

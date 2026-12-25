@@ -66,6 +66,10 @@ pub trait PluginStorage: Send + Sync {
         Ok(Vec::new())
     }
     async fn get(&self, plugin_id: &PluginId) -> Result<Plugin, PluginError>;
+    /// Whether anything is installed under the id, readable or not: what has files to keep.
+    async fn contains(&self, plugin_id: &PluginId) -> Result<bool, PluginError> {
+        Ok(self.get(plugin_id).await.is_ok())
+    }
     async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError>;
     /// Puts the extracted plugin in place of the installed one of its id, all at once: on an
     /// error the installed plugin is as it was. The installed one, with the core's files about

@@ -6,7 +6,7 @@ use crate::features::{
     instance::PluginId,
     plugins::{
         PLUGIN_API_VERSION, PluginError, PluginLoaderRegistry, PluginRegistry,
-        PluginSettingsStorage,
+        PluginSettingsStorage, PluginStorage,
     },
     settings::SettingsStorage,
 };
@@ -29,6 +29,7 @@ impl ForceEnablePluginUseCase {
         plugin_loader_registry: Arc<PluginLoaderRegistry>,
         plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
         settings_storage: Arc<dyn SettingsStorage>,
+        plugin_storage: Arc<dyn PluginStorage>,
     ) -> Self {
         Self {
             enabler: PluginEnabler {
@@ -36,6 +37,7 @@ impl ForceEnablePluginUseCase {
                 plugin_loader_registry,
                 plugin_settings_storage,
                 settings_storage,
+                plugin_storage,
             },
         }
     }
@@ -44,19 +46,30 @@ impl ForceEnablePluginUseCase {
     /// force-enable flag in plugin settings with the current API version.
     pub(crate) async fn execute(&self, plugin_id: PluginId) -> Result<(), PluginError> {
         // Forcing skips the API version check, not the state: a loaded plugin stays as it is.
-        let (previous, manifest) = self
+        let (previous, _) = self
             .enabler
             .plugin_registry
             .begin_loading(&plugin_id)
             .await?;
 
-        if let Err(err) = self.enabler.check_requirements(&plugin_id, &manifest).await {
+        let checked = async {
+            let manifest = self.enabler.refresh(&plugin_id).await?;
             self.enabler
-                .plugin_registry
-                .abandon_loading(&plugin_id, previous)
+                .check_requirements(&plugin_id, &manifest)
                 .await?;
-            return Err(err);
+            Ok::<_, PluginError>(manifest)
         }
+        .await;
+        let manifest = match checked {
+            Ok(manifest) => manifest,
+            Err(err) => {
+                self.enabler
+                    .plugin_registry
+                    .abandon_loading(&plugin_id, previous)
+                    .await?;
+                return Err(err);
+            }
+        };
 
         self.enabler.load(&plugin_id, &manifest).await?;
         self.save_force_enabled_flag(&plugin_id).await?;

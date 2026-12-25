@@ -6,6 +6,7 @@ use crate::features::{
     instance::{InstanceError, InstanceId},
     plugins::{
         EnablePluginUseCase, PluginError, PluginLoadFailure, PluginState, PluginStateReason,
+        ReloadPluginUseCase,
     },
 };
 
@@ -174,6 +175,7 @@ async fn should_leave_the_plugin_failed_and_enabled_when_a_restart_fails_to_load
         Arc::clone(&harness.loaders),
         Arc::new(NoPluginSettings),
         harness.settings.clone(),
+        RegistryStorage::mirroring(Arc::clone(&harness.plugins)),
     )
     .execute(plugin_id())
     .await
@@ -209,4 +211,30 @@ async fn should_not_restart_a_plugin_when_it_is_not_loaded() {
         "{result:?}"
     );
     assert!(matches!(harness.state(), PluginState::NotLoaded));
+}
+
+/// A replacement whose sync failed: the restart takes the build on disk, and what it no longer
+/// declares is not left registered.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_restart_as_the_build_on_disk_declares_when_the_registry_holds_an_older_one() {
+    let harness = Harness::enabled().await;
+    let mut on_disk = harness.plugins.get(&plugin_id()).unwrap().clone();
+    on_disk.capabilities = None;
+    let storage = RegistryStorage::mirroring(Arc::clone(&harness.plugins));
+    *storage.on_disk.lock().unwrap() = Some(on_disk);
+
+    ReloadPluginUseCase::new(
+        Arc::clone(&harness.plugins),
+        Arc::clone(&harness.loaders),
+        Arc::new(NoPluginSettings),
+        harness.settings.clone(),
+        storage,
+    )
+    .execute(plugin_id())
+    .await
+    .unwrap();
+    harness.sync_registries().await;
+
+    assert!(matches!(harness.state(), PluginState::Loaded(_)));
+    assert!(harness.importer().await.is_none());
 }

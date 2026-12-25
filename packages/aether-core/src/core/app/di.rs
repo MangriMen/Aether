@@ -1084,6 +1084,7 @@ impl PluginsFeature for AetherContainer {
             self.plugins().loader_registry.clone(),
             self.plugins().settings_storage.clone(),
             self.storage().settings_storage.clone(),
+            self.plugins().storage.clone(),
         ))
     }
     fn force_enable_plugin_use_case(&self) -> Arc<dyn ForceEnablePluginUseCasePort> {
@@ -1092,6 +1093,7 @@ impl PluginsFeature for AetherContainer {
             self.plugins().loader_registry.clone(),
             self.plugins().settings_storage.clone(),
             self.storage().settings_storage.clone(),
+            self.plugins().storage.clone(),
         ))
     }
     fn reload_plugin_use_case(&self) -> Arc<dyn ReloadPluginUseCasePort> {
@@ -1100,6 +1102,7 @@ impl PluginsFeature for AetherContainer {
             self.plugins().loader_registry.clone(),
             self.plugins().settings_storage.clone(),
             self.storage().settings_storage.clone(),
+            self.plugins().storage.clone(),
         ))
     }
     fn get_plugin_api_version_use_case(&self) -> Arc<dyn GetPluginApiVersionUseCasePort> {
@@ -1150,6 +1153,7 @@ impl PluginsFeature for AetherContainer {
             self.plugins().source_storage.clone(),
             self.plugin_verification_storage(),
             self.sync_plugins_service(),
+            self.storage().settings_storage.clone(),
         ))
     }
     fn list_plugins_dto_use_case(&self) -> Arc<dyn ListPluginsDtoUseCasePort> {
@@ -1184,6 +1188,7 @@ impl PluginsFeature for AetherContainer {
             self.plugins().provider_factory.clone(),
             self.sync_plugins_service(),
             self.release_archive_cache(),
+            self.storage().settings_storage.clone(),
         ))
     }
     fn preview_plugin_release_use_case(&self) -> Arc<dyn PreviewPluginReleaseUseCasePort> {

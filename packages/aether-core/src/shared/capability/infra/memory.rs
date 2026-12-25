@@ -121,4 +121,14 @@ where
         self.capabilities.remove(&key);
         Ok(())
     }
+
+    async fn retain(
+        &self,
+        plugin_id: &PluginId,
+        keep: &[CapabilityId],
+    ) -> Result<(), RegistryError> {
+        self.capabilities
+            .retain(|(owner, id), _| owner != plugin_id || keep.contains(id));
+        Ok(())
+    }
 }

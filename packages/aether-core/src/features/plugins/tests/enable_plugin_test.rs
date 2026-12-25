@@ -5,7 +5,7 @@ use async_trait::async_trait;
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::SlowPluginSettings;
+use crate::features::plugins::test_support::{RegistryStorage, SlowPluginSettings};
 use crate::features::{
     plugins::{
         ApiConfig, EnablePluginUseCase, ForceEnablePluginUseCase, GrantPluginHostAccessUseCase,
@@ -207,6 +207,7 @@ impl Harness {
             self.plugin_loader_registry.clone(),
             self.plugin_settings_storage.clone(),
             self.settings_storage.clone(),
+            RegistryStorage::mirroring(self.plugin_registry.clone()),
         )
     }
 
@@ -216,6 +217,7 @@ impl Harness {
             self.plugin_loader_registry.clone(),
             self.plugin_settings_storage.clone(),
             self.settings_storage.clone(),
+            RegistryStorage::mirroring(self.plugin_registry.clone()),
         )
     }
 }
@@ -517,6 +519,39 @@ async fn should_refuse_force_enable_when_the_plugin_is_already_loaded() {
     assert!(matches!(state, PluginState::Loaded(_)));
 }
 
+// ─── A build the registry has not caught up with ───────────────
+
+/// A replacement whose sync failed leaves the old manifest in the registry: the new build is
+/// checked and loaded as its own manifest declares it.
+#[tokio::test]
+async fn should_check_the_build_on_disk_when_the_registry_holds_an_older_one() {
+    let harness = Harness::new(manifest_with(vec![], semver::VersionReq::STAR));
+    let plugin_id = PluginId::from_static("test-plugin");
+    let mut on_disk = harness.plugin_registry.get(&plugin_id).unwrap().clone();
+    on_disk.manifest.api.version = semver::VersionReq::parse("=99999.0.0").unwrap();
+    let storage = RegistryStorage::mirroring(harness.plugin_registry.clone());
+    *storage.on_disk.lock().unwrap() = Some(on_disk.clone());
+
+    let result = EnablePluginUseCase::new(
+        harness.plugin_registry.clone(),
+        harness.plugin_loader_registry.clone(),
+        harness.plugin_settings_storage.clone(),
+        harness.settings_storage.clone(),
+        storage,
+    )
+    .execute(plugin_id.clone())
+    .await;
+
+    assert!(
+        matches!(result, Err(PluginError::IncompatibleApiVersion { .. })),
+        "{result:?}"
+    );
+    assert_eq!(
+        harness.plugin_registry.get(&plugin_id).unwrap().manifest,
+        on_disk.manifest
+    );
+}
+
 // ─── Settings changed at the same time ─────────────────────────
 
 /// The grant starts while the force-enable is loading the plugin, so that without the settings
@@ -533,6 +568,7 @@ async fn should_keep_a_host_granted_when_it_is_granted_during_a_force_enable() {
         harness.plugin_loader_registry.clone(),
         settings.clone(),
         harness.settings_storage.clone(),
+        RegistryStorage::mirroring(harness.plugin_registry.clone()),
     );
     let grant =
         GrantPluginHostAccessUseCase::new(harness.plugin_registry.clone(), settings.clone());

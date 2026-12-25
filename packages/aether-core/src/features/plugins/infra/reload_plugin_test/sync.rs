@@ -144,3 +144,26 @@ async fn should_announce_the_sync_even_when_it_failed() {
         Ok(Event::Plugin(PluginEvent::Sync))
     ));
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_take_up_a_change_when_only_the_capabilities_differ() {
+    let harness = Harness::enabled().await;
+    let mut plugin = harness.plugins.get(&plugin_id()).unwrap().clone();
+    plugin.capabilities = None;
+    plugin.state = PluginState::NotLoaded;
+
+    harness
+        .sync(HashMap::from([(plugin_id(), plugin)]))
+        .execute()
+        .await
+        .unwrap();
+
+    assert!(
+        harness
+            .plugins
+            .get(&plugin_id())
+            .unwrap()
+            .capabilities
+            .is_none()
+    );
+}

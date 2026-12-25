@@ -31,12 +31,9 @@ use crate::{
             PluginSettingsStorage, PluginState, ReloadPluginUseCase, RuntimeConfig, core_folders,
             partition_mountable,
         },
-        settings::{LocationInfo, Settings, SettingsError, SettingsStorage},
+        settings::LocationInfo,
     },
-    shared::{
-        capability::{CapabilityRegistry, infra::MemoryCapabilityRegistry},
-        update_action::UpdateAction,
-    },
+    shared::capability::{CapabilityRegistry, infra::MemoryCapabilityRegistry},
 };
 
 pub(super) const PLUGIN_ID: &str = "packwiz";
@@ -73,29 +70,7 @@ impl PluginSettingsStorage for NoPluginSettings {
     }
 }
 
-#[derive(Default)]
-pub(super) struct MemorySettings(Mutex<Settings>);
-
-#[async_trait]
-impl SettingsStorage for MemorySettings {
-    async fn get(&self) -> Result<Settings, SettingsError> {
-        Ok(self.0.lock().unwrap().clone())
-    }
-
-    async fn upsert(&self, settings: Settings) -> Result<Settings, SettingsError> {
-        *self.0.lock().unwrap() = settings.clone();
-        Ok(settings)
-    }
-
-    async fn update_mut(
-        &self,
-        f: Box<dyn for<'a> FnOnce(&'a mut Settings) -> UpdateAction<()> + Send>,
-    ) -> Result<Settings, SettingsError> {
-        let mut settings = self.0.lock().unwrap();
-        f(&mut settings);
-        Ok(settings.clone())
-    }
-}
+pub(super) use crate::features::plugins::test_support::{MemorySettings, RegistryStorage};
 
 /// The long call: `wait` tells the test it has started, then blocks until let go.
 pub(super) struct Gate {
@@ -314,6 +289,7 @@ impl Harness {
             Arc::clone(&harness.loaders),
             Arc::new(NoPluginSettings),
             harness.settings.clone(),
+            RegistryStorage::mirroring(Arc::clone(&harness.plugins)),
         )
         .execute(plugin_id())
         .await
@@ -328,6 +304,7 @@ impl Harness {
             Arc::clone(&self.loaders),
             Arc::new(NoPluginSettings),
             self.settings.clone(),
+            RegistryStorage::mirroring(Arc::clone(&self.plugins)),
         )
     }
 
@@ -420,6 +397,7 @@ impl Harness {
             Arc::clone(&self.loaders),
             Arc::new(NoPluginSettings),
             self.settings.clone(),
+            RegistryStorage::mirroring(Arc::clone(&self.plugins)),
         )
     }
 
@@ -429,6 +407,7 @@ impl Harness {
             Arc::clone(&self.loaders),
             Arc::new(NoPluginSettings),
             self.settings.clone(),
+            RegistryStorage::mirroring(Arc::clone(&self.plugins)),
         )
     }
 }
@@ -529,6 +508,7 @@ impl Harness {
             Arc::clone(&self.loaders),
             Arc::clone(settings) as Arc<dyn PluginSettingsStorage>,
             self.settings.clone(),
+            RegistryStorage::mirroring(Arc::clone(&self.plugins)),
         )
     }
 

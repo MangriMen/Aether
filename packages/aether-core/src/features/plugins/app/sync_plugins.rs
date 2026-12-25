@@ -104,6 +104,7 @@ impl SyncPluginsUseCase {
                 match (old, new) {
                     (Ok(old), Some(new)) => {
                         old.manifest != new.manifest
+                            || old.capabilities != new.capabilities
                             || old.hash != new.hash
                             || old.verified != new.verified
                     }

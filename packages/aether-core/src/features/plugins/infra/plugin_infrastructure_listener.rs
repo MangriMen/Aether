@@ -56,39 +56,30 @@ where
                 return Ok(());
             };
 
-            let state = {
-                let plugin = self.plugin.get(&plugin_id)?;
-                plugin.state.clone()
+            // Events are handled after the fact: the plugin may be gone or declare something
+            // else by now, so what is registered is brought in line with it as it is.
+            let plugin = self
+                .plugin
+                .get(&plugin_id)
+                .ok()
+                .map(|plugin| (plugin.state.clone(), plugin.capabilities.clone()));
+            let (instance, capabilities) = match plugin {
+                // Passing states keep the registrations: during an unload or restart the
+                // proxies answer "not running" over the retired handle instead of the
+                // capability going missing, until the new instance or the final state
+                // replaces them.
+                Some((
+                    PluginState::Loading | PluginState::Unloading | PluginState::Removing,
+                    _,
+                )) => return Ok(()),
+                Some((PluginState::Loaded(instance), capabilities)) => {
+                    (Some(instance), capabilities.unwrap_or_default())
+                }
+                _ => (None, PluginCapabilities::default()),
             };
 
-            // Passing states keep the registrations: during an unload or restart the proxies
-            // answer "not running" over the retired handle instead of the capability going
-            // missing, until the new instance or the final state replaces them.
-            if matches!(
-                state,
-                PluginState::Loading | PluginState::Unloading | PluginState::Removing
-            ) {
-                return Ok(());
-            }
-
-            let capabilities = self.plugin.get_capabilities(&plugin_id)?;
-
-            if let Some(caps) = capabilities {
-                match state {
-                    PluginState::Loaded(instance) => {
-                        self.sync_all_capabilities(&plugin_id, Some(instance), &caps)
-                            .await?;
-                    }
-                    PluginState::NotLoaded
-                    | PluginState::Failed(_)
-                    | PluginState::Incompatible(_) => {
-                        self.sync_all_capabilities(&plugin_id, None, &caps).await?;
-                    }
-                    PluginState::Loading | PluginState::Unloading | PluginState::Removing => (),
-                }
-            }
-
-            Ok(())
+            self.sync_all_capabilities(&plugin_id, instance, &capabilities)
+                .await
         }
         .await;
 
@@ -144,8 +135,8 @@ where
         Ok(())
     }
 
-    /// Generic helper to add or remove items from any registry.
-    /// If instance is Some -> Add, if None -> Remove.
+    /// Generic helper to bring one registry in line. With an instance the items are added;
+    /// whatever else the plugin has there, or everything without one, is removed.
     async fn sync_registry<T, C, R, F>(
         &self,
         plugin_id: &PluginId,
@@ -160,35 +151,30 @@ where
         C: Clone + AsCapabilityMetadata,
         F: Fn(PluginHandle, C) -> Arc<T>,
     {
-        for capability in items {
-            let meta = capability.as_metadata();
-
-            match instance {
-                Some(instance) => {
-                    let proxy = proxy_factory(instance.clone(), capability.clone());
-                    if let Err(err) = registry
-                        .add(plugin_id.clone(), meta.id.clone(), proxy)
-                        .await
-                    {
-                        let error = PluginError::CapabilityRegistrationFailed {
-                            capability_type: registry.get_type(),
-                            capability_id: meta.id.clone(),
-                        };
-                        tracing::error!("{}: {}", error, err);
-                    }
+        let mut registered = Vec::new();
+        if let Some(instance) = instance {
+            for capability in items {
+                let meta = capability.as_metadata();
+                let proxy = proxy_factory(instance.clone(), capability.clone());
+                if let Err(err) = registry
+                    .add(plugin_id.clone(), meta.id.clone(), proxy)
+                    .await
+                {
+                    let error = PluginError::CapabilityRegistrationFailed {
+                        capability_type: registry.get_type(),
+                        capability_id: meta.id.clone(),
+                    };
+                    tracing::error!("{}: {}", error, err);
                 }
-                None => {
-                    if let Err(err) = registry.remove(plugin_id.clone(), meta.id.clone()).await {
-                        {
-                            let error = PluginError::CapabilityCancelRegistrationFailed {
-                                capability_type: registry.get_type(),
-                                capability_id: meta.id.clone(),
-                            };
-                            tracing::error!("{}: {}", error, err);
-                        }
-                    }
-                }
+                registered.push(meta.id.clone());
             }
+        }
+
+        if let Err(err) = registry.retain(plugin_id, &registered).await {
+            tracing::error!(
+                "Stale {} capabilities of plugin '{plugin_id}' were left registered: {err}",
+                registry.get_type()
+            );
         }
         Ok(())
     }

@@ -13,7 +13,7 @@ pub(crate) trait AsCapabilityMetadata {
 }
 
 /// Describes the declarative capabilities of a plugin.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PluginCapabilities {
     pub importers: Vec<PluginImporterCapability>,
     pub updaters: Vec<PluginUpdaterCapability>,

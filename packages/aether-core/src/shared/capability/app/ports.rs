@@ -31,4 +31,11 @@ pub trait CapabilityRegistry<C: Send + Sync + Clone>: Send + Sync {
         plugin_id: PluginId,
         capability_id: CapabilityId,
     ) -> Result<(), RegistryError>;
+
+    /// Removes every capability of `plugin_id` whose id is not in `keep`.
+    async fn retain(
+        &self,
+        plugin_id: &PluginId,
+        keep: &[CapabilityId],
+    ) -> Result<(), RegistryError>;
 }

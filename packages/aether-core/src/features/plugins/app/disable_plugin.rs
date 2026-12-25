@@ -34,8 +34,16 @@ impl DisablePluginUseCase {
     /// A plugin being enabled or restarted is refused with the matching in-progress error rather
     /// than taken from under it: a restart finishing after the disable would leave it running.
     pub(crate) async fn execute(&self, plugin_id: PluginId) -> Result<(), PluginError> {
-        self.unload(plugin_id.clone()).await?;
-        self.remove_from_enabled_plugins(&plugin_id).await
+        let unloaded = self.unload(plugin_id.clone()).await;
+        // With nothing to stop, the plugin is still not to be started: an id left among the
+        // enabled ones would run whatever is installed under it next.
+        if matches!(
+            unloaded,
+            Ok(()) | Err(PluginError::NotFound { .. } | PluginError::AlreadyUnloaded { .. })
+        ) {
+            self.remove_from_enabled_plugins(&plugin_id).await?;
+        }
+        unloaded
     }
 
     /// [`Self::execute`] without the plugin ceasing to be enabled.

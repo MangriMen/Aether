@@ -6,7 +6,7 @@ use crate::features::{
     instance::PluginId,
     plugins::{
         PluginError, PluginHandle, PluginLoaderRegistry, PluginManifest, PluginRegistry,
-        PluginSettingsStorage, PluginState,
+        PluginSettingsStorage, PluginState, PluginStorage,
     },
     settings::SettingsStorage,
 };
@@ -31,6 +31,7 @@ impl ReloadPluginUseCase {
         plugin_loader_registry: Arc<PluginLoaderRegistry>,
         plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
         settings_storage: Arc<dyn SettingsStorage>,
+        plugin_storage: Arc<dyn PluginStorage>,
     ) -> Self {
         Self {
             enabler: PluginEnabler {
@@ -38,6 +39,7 @@ impl ReloadPluginUseCase {
                 plugin_loader_registry,
                 plugin_settings_storage,
                 settings_storage,
+                plugin_storage,
             },
         }
     }
@@ -66,11 +68,23 @@ impl ReloadPluginUseCase {
         self.enabler
             .set_state(&plugin_id, PluginState::Loading)
             .await?;
-        if let Err(err) = self.enabler.load(&plugin_id, &manifest).await {
-            // Enabled but not running is a failure to show, whatever made the load fail.
-            self.enabler
-                .set_state(&plugin_id, PluginState::Failed(load_failure(&err)))
-                .await?;
+        let loaded = async {
+            let manifest = self.enabler.refresh(&plugin_id).await?;
+            self.enabler.check_may_load(&plugin_id, &manifest).await?;
+            self.enabler.load(&plugin_id, &manifest).await
+        }
+        .await;
+        if let Err(err) = loaded {
+            // Enabled but not running is a failure to show, whatever made the load fail; a
+            // build found incompatible already says so.
+            if !matches!(
+                self.enabler.plugin_registry.get(&plugin_id)?.state,
+                PluginState::Incompatible(_)
+            ) {
+                self.enabler
+                    .set_state(&plugin_id, PluginState::Failed(load_failure(&err)))
+                    .await?;
+            }
             return Err(err);
         }
 

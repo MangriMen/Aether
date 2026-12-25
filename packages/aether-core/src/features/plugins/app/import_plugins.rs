@@ -9,6 +9,8 @@ use crate::features::plugins::{
 };
 
 use super::ports::ImportPluginsUseCasePort;
+use super::release_installer::forget_leftover_enabled;
+use crate::features::settings::SettingsStorage;
 
 /// Installs plugins from local archives.
 ///
@@ -28,9 +30,15 @@ pub(crate) struct ImportPluginsUseCase {
     plugin_source_storage: Arc<dyn PluginSourceStorage>,
     plugin_verification_storage: Arc<dyn PluginVerificationStorage>,
     sync_plugins_service: Arc<dyn PluginSyncService>,
+    app_settings_storage: Arc<dyn SettingsStorage>,
 }
 
 impl ImportPluginsUseCase {
+    // One port per collaborator, wired once in the DI container.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one collaborator per argument, wired once in the DI container"
+    )]
     pub(crate) fn new(
         plugin_registry: Arc<PluginRegistry>,
         plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
@@ -39,6 +47,7 @@ impl ImportPluginsUseCase {
         plugin_source_storage: Arc<dyn PluginSourceStorage>,
         plugin_verification_storage: Arc<dyn PluginVerificationStorage>,
         sync_plugins_service: Arc<dyn PluginSyncService>,
+        app_settings_storage: Arc<dyn SettingsStorage>,
     ) -> Self {
         Self {
             plugin_registry,
@@ -48,6 +57,7 @@ impl ImportPluginsUseCase {
             plugin_source_storage,
             plugin_verification_storage,
             sync_plugins_service,
+            app_settings_storage,
         }
     }
 
@@ -73,6 +83,12 @@ impl ImportPluginsUseCase {
     async fn import_one(&self, path: &std::path::Path) -> Result<(), PluginError> {
         let extracted_plugin = self.plugin_extractor.extract(path).await?;
         let plugin_id = extracted_plugin.plugin_id.clone();
+        forget_leftover_enabled(
+            self.plugin_storage.as_ref(),
+            self.app_settings_storage.as_ref(),
+            &plugin_id,
+        )
+        .await?;
 
         // Before the new bytes land, so they are never checked against the old record. Should
         // the copy fail, the old bytes are left unverified — loaded with a warning, not refused.
