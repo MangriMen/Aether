@@ -25,6 +25,8 @@ export const InheritanceLabel: Component<InheritanceLabelProps> = (props) => {
     'class',
   );
 
+  // The settings values arrive right after mount; without waiting a frame the label
+  // would fade in every time the form opens.
   const [isReady, setIsReady] = createSignal(false);
 
   let timerId: number | undefined;

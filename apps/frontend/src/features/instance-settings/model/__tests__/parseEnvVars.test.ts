@@ -81,4 +81,14 @@ describe('stringToEnvVars', () => {
     );
     expect(stringToEnvVars(envVarsToString(vars) ?? '')).toEqual({ vars });
   });
+
+  it('keeps an open quote from reaching into the next variable', () => {
+    const vars: [string, string][] = [
+      ['A', '"x'],
+      ['B', 'say "hi"'],
+    ];
+
+    expect(envVarsToString(vars)).toBe('A="""x"; B=say "hi"');
+    expect(stringToEnvVars(envVarsToString(vars) ?? '')).toEqual({ vars });
+  });
 });

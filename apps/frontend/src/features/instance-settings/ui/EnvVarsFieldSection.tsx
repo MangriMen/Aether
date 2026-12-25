@@ -15,7 +15,7 @@ import {
   type JavaAndMemorySettingsSchemaInput,
   type JavaAndMemorySettingsSchemaOutput,
 } from '../model/javaAndMemorySettingsSchema';
-import { OverridableEnvVarsField } from './OverridableEnvVarsField';
+import { OverridableTextField } from './OverridableTextField';
 
 type Props = {
   form: FormStore<typeof JavaAndMemorySettingsSchema>;
@@ -34,7 +34,10 @@ export const EnvVarsFieldSection: Component<Props> = (props) => {
       {(overrideEnvVars) => (
         <Field of={props.form} path={['envVars']}>
           {(field) => (
-            <OverridableEnvVarsField
+            <OverridableTextField
+              label={t('instanceSettings.environmentVariables')}
+              overrideLabel={t('instanceSettings.customEnvironmentVariables')}
+              placeholder={t('instanceSettings.enterVariables')}
               overridable={
                 props.overridable && overrideEnvVars.input !== undefined
               }

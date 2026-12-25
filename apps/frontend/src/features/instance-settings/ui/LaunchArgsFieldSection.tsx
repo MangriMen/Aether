@@ -3,6 +3,8 @@ import type { FormStore } from '@formisch/solid/v2';
 import { setInput, getInput, isDirty, Field } from '@formisch/solid/v2';
 import { type Accessor, type Component } from 'solid-js';
 
+import { useTranslation } from '@/shared/i18n';
+
 import type {
   JavaAndMemorySettingsSchema,
   JavaAndMemorySettingsSchemaInput,
@@ -10,7 +12,7 @@ import type {
 } from '../model/javaAndMemorySettingsSchema';
 
 import { getDisplayValue } from '../model/javaAndMemoryDisplay';
-import { OverridableLaunchArgsField } from './OverridableLaunchArgsField';
+import { OverridableTextField } from './OverridableTextField';
 
 type Props = {
   form: FormStore<typeof JavaAndMemorySettingsSchema>;
@@ -22,12 +24,17 @@ type Props = {
 };
 
 export const LaunchArgsFieldSection: Component<Props> = (props) => {
+  const [{ t }] = useTranslation();
+
   return (
     <Field of={props.form} path={['overrideLaunchArgs']}>
       {(overrideLaunchArgs) => (
         <Field of={props.form} path={['launchArgs']}>
           {(field) => (
-            <OverridableLaunchArgsField
+            <OverridableTextField
+              label={t('instanceSettings.javaArguments')}
+              overrideLabel={t('instanceSettings.customArguments')}
+              placeholder={t('instanceSettings.enterArguments')}
               overridable={
                 props.overridable && overrideLaunchArgs.input !== undefined
               }
