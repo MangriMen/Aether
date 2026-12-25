@@ -94,7 +94,10 @@ export const stringToEnvVars = (value: string): EnvVarsParseResult => {
 const envVarToString = ([key, value]: [string, string]) => {
   const plain = `${key}=${value}`;
   const parsed = stringToEnvVars(plain);
+  // A quote left open at the start would pair with a quote of a later variable.
+  const opensQuote = value.startsWith('"') && !readQuoted(value, 0);
   const readsBack =
+    !opensQuote &&
     'vars' in parsed &&
     parsed.vars.length === 1 &&
     parsed.vars[0]![1] === value;
