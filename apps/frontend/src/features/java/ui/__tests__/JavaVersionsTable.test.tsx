@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
+import { deferred } from '@/test/deferred';
 import {
   alert,
   deferredCalls,
@@ -263,10 +264,8 @@ describe('JavaVersionsTable', () => {
 
   it('saves once when Enter is followed by leaving the field', async () => {
     const { container } = mount();
-    let finishSave = () => {};
-    edit
-      .mockReset()
-      .mockReturnValue(new Promise<void>((resolve) => (finishSave = resolve)));
+    const save = deferred<void>();
+    edit.mockReset().mockReturnValue(save.promise);
 
     await answer(0, LIST);
     await showsRows(container, ROWS);
@@ -281,7 +280,7 @@ describe('JavaVersionsTable', () => {
     await vi.waitFor(() => expect(edit).toHaveBeenCalled());
 
     // Saved, but the list is still the old one.
-    finishSave();
+    save.resolve();
     await vi.waitFor(() => expect(calls.count).toBe(2));
     leave();
     await answer(1, [LIST[0]!, java(17, 'E:/typed')]);

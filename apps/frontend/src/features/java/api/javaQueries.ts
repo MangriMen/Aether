@@ -78,9 +78,7 @@ export const useRemoveJava = () => {
 
   return useMutation(() => ({
     mutationFn: javaCommands.remove,
-    onSuccess: () => {
-      void javaCache.invalidate.list(queryClient);
-    },
+    onSuccess: () => javaCache.invalidate.list(queryClient),
     onError: (err) => {
       if (
         isLauncherError(err) &&
