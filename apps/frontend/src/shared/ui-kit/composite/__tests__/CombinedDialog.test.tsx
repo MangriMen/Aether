@@ -80,6 +80,22 @@ describe('CombinedDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('focuses cancel when confirming is destructive', async () => {
+    mount(() => <CombinedDialog buttonOkVariant='destructive' open />);
+
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(buttonByText('Cancel')),
+    );
+  });
+
+  it('focuses ok otherwise', async () => {
+    mount(() => <CombinedDialog open />);
+
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(buttonByText('Ok')),
+    );
+  });
+
   it('renders no header or description when they are omitted', () => {
     mount(() => <CombinedDialog open />);
 
