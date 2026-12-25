@@ -32,7 +32,7 @@ import { OPEN_FILTERS_BY_CONTENT_TYPE } from '../model/constants';
 export type InstallContentButtonProps = ComponentProps<'div'> & {
   instanceId: Instance['id'];
   onInstallContentClick?: () => void;
-  contentTypes?: AtomicContentType[];
+  contentTypes?: readonly AtomicContentType[];
   disabled?: boolean;
 };
 

@@ -1,6 +1,6 @@
 import type { ModLoader } from '@/features/minecraft';
 
-import { ATOMIC_CONTENT_TYPES, ContentType } from '@/features/content';
+import { getLoaderContentTypes, type ContentType } from '@/features/content';
 
 export const getAvailableContentTypes = (
   instanceLoader: ModLoader | undefined,
@@ -15,9 +15,5 @@ export const getAvailableContentTypes = (
     return [];
   }
 
-  if (instanceLoader === 'vanilla') {
-    return [ContentType.ResourcePack, ContentType.DataPack];
-  }
-
-  return ATOMIC_CONTENT_TYPES;
+  return getLoaderContentTypes(instanceLoader);
 };
