@@ -2,7 +2,7 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 
 import { type Component } from 'solid-js';
 
-import { getTranslatedError, isLauncherError } from '@/features/errors';
+import { getTranslatedError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import {
   Dialog,
@@ -36,11 +36,7 @@ export const CreateOfflineAccountDialog: Component<
         closeDialog();
       }
     } catch (err) {
-      if (
-        isLauncherError(err) &&
-        err.type === 'auth' &&
-        isAuthValidationError(err.payload)
-      ) {
+      if (isAuthValidationError(err)) {
         return getTranslatedError(err, t);
       }
     }

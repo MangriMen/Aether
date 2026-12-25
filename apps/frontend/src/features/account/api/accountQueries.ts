@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/solid-query';
 
-import { showError, isLauncherError } from '@/features/errors';
+import { showError } from '@/features/errors';
 import { authCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { useQuery } from '@/shared/query';
@@ -31,11 +31,7 @@ export const useCreateOfflineAccount = () => {
     mutationFn: authCommands.createOfflineAccount,
     onSuccess: () => accountCache.invalidate.list(queryClient),
     onError: (err) => {
-      if (
-        isLauncherError(err) &&
-        err.type === 'auth' &&
-        isAuthValidationError(err.payload)
-      ) {
+      if (isAuthValidationError(err)) {
         return;
       }
 
