@@ -2,24 +2,15 @@ import type { Accessor } from 'solid-js';
 
 import { createMemo } from 'solid-js';
 
-import type {
-  Instance,
-  EditInstance,
-  EditInstanceIcon,
-} from '@/features/instance';
+import type { Instance, EditInstanceIcon } from '@/features/instance';
 
-import { isEditInstanceEmpty } from '@/features/instance';
+import type { InstanceSettingsTabProps } from '../model/instanceSettingsTabProps';
 
-import type { GeneralSettingsChange } from '../model/generalSettingsSchema';
-
-import {
-  generalSettingsValuesToEditInstance,
-  instanceToGeneralSettingsValues,
-} from '../model/instanceSettingsConverter';
+import { instanceToGeneralSettingsValues } from '../model/instanceSettingsConverter';
 
 export interface UseGeneralSettingsHandler {
   instance: Accessor<Instance>;
-  editInstance: (args: { id: string; edit: EditInstance }) => Promise<unknown>;
+  editInstance: InstanceSettingsTabProps['editInstance'];
   editInstanceIcon: (editInstanceIcon: EditInstanceIcon) => Promise<unknown>;
 }
 
@@ -33,22 +24,11 @@ export const useGeneralSettingsHandler = ({
   );
 
   // The form handles a failed rename: it puts the stored name back.
-  const onChange = async (values: GeneralSettingsChange) => {
-    if (values.icon !== undefined) {
-      void editInstanceIcon({
-        instanceId: instance().id,
-        iconPath: values.icon,
-      });
-    }
+  const onRename = (name: string) =>
+    editInstance({ id: instance().id, edit: { name } });
 
-    const edit = generalSettingsValuesToEditInstance(values);
+  const onIconChange = (iconPath: string | null) =>
+    editInstanceIcon({ instanceId: instance().id, iconPath });
 
-    if (isEditInstanceEmpty(edit)) {
-      return;
-    }
-
-    await editInstance({ id: instance().id, edit });
-  };
-
-  return { initialValues, onChange };
+  return { initialValues, onRename, onIconChange };
 };

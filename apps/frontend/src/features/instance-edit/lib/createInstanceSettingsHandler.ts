@@ -3,22 +3,27 @@ import type { Accessor } from 'solid-js';
 import { createMemo } from 'solid-js';
 
 import {
-  type EditInstance,
+  type EditInstanceSettings,
   isEditInstanceSettingsEmpty,
   type Instance,
 } from '@/features/instance';
 import { type DefaultInstanceSettings } from '@/features/instance-defaults';
 import { createSettingsHandler } from '@/features/instance-settings';
 
+import type { InstanceSettingsTabProps } from '../model/instanceSettingsTabProps';
+
 export interface InstanceSettingsHandlerProps {
   instance: Accessor<Instance>;
-  editInstance: (args: { id: string; edit: EditInstance }) => Promise<unknown>;
+  editInstance: InstanceSettingsTabProps['editInstance'];
   defaultSettings?: Accessor<DefaultInstanceSettings | undefined>;
 }
 
-export interface InstanceSettingsConverters<TInitial, TValues, TDefaults> {
+interface InstanceSettingsConverters<TInitial, TValues, TDefaults> {
   toValues: (instance: Instance) => TInitial;
-  toEdit: (values: Partial<TValues>, instance: Instance) => EditInstance;
+  toEdit: (
+    values: Partial<TValues>,
+    instance: Instance,
+  ) => EditInstanceSettings;
   toDefaultValues: (settings?: DefaultInstanceSettings) => TDefaults;
 }
 

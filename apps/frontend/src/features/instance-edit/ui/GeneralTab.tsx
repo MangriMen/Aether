@@ -18,7 +18,7 @@ export const GeneralTab: Component<GeneralTabProps> = (props) => {
 
   const editInstanceIcon = useEditInstanceIcon();
 
-  const { initialValues, onChange } = useGeneralSettingsHandler({
+  const { initialValues, onRename, onIconChange } = useGeneralSettingsHandler({
     instance: () => props.instance,
     editInstance: (args) => props.editInstance(args),
     editInstanceIcon: editInstanceIcon.mutate,
@@ -28,7 +28,8 @@ export const GeneralTab: Component<GeneralTabProps> = (props) => {
     <GeneralSettingsForm
       realIconSrc={props.instance.iconPath ?? undefined}
       initialValues={initialValues}
-      onChangePartial={onChange}
+      onRename={onRename}
+      onIconChange={onIconChange}
       {...others}
     />
   );

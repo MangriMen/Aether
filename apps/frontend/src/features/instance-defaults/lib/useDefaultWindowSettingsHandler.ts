@@ -1,9 +1,6 @@
 import type { Accessor } from 'solid-js';
 
-import {
-  createSettingsHandler,
-  type WindowSettingsSchemaOutput,
-} from '@/features/instance-settings';
+import { createSettingsHandler } from '@/features/instance-settings';
 
 import { useEditDefaultInstanceSettings } from '../api/defaultInstanceSettingsQueries';
 import {
@@ -23,8 +20,7 @@ export const useDefaultWindowSettingsHandler = (
   return createSettingsHandler({
     settings,
     toValues: defaultInstanceSettingsToWindowSettingsValues,
-    toEdit: (values: Partial<WindowSettingsSchemaOutput>, current) =>
-      windowSettingsValuesToEditDefaultInstanceSettings(current, values),
+    toEdit: windowSettingsValuesToEditDefaultInstanceSettings,
     isEmpty: isEditDefaultInstanceSettingsEmpty,
     save: (edit) => editSettings.mutate(edit),
   });

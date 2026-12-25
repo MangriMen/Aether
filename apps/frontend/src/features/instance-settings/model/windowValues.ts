@@ -1,18 +1,15 @@
+import type { WindowSettingsDto } from '@/platform/bindings/settings';
+
 import type {
   WindowSettingsSchemaInput,
   WindowSettingsSchemaOutput,
 } from './windowSettingsSchema';
 
-type WindowSettings = {
-  forceFullscreen: boolean;
-  gameResolution: [number, number];
-};
-
 /** The window settings as the fields of the form hold them. */
 export const windowToFormValues = ({
   forceFullscreen,
   gameResolution,
-}: WindowSettings): Partial<WindowSettingsSchemaInput> => ({
+}: WindowSettingsDto): Partial<WindowSettingsSchemaInput> => ({
   resolution: gameResolution
     ? {
         width: gameResolution[0].toString(),
@@ -27,9 +24,9 @@ export const windowToFormValues = ({
  * The window is saved whole, so the field that did not change is taken from `current`.
  */
 export const formValuesToWindow = (
-  current: WindowSettings,
+  current: WindowSettingsDto,
   { forceFullscreen, resolution }: Partial<WindowSettingsSchemaOutput>,
-): WindowSettings | undefined => {
+): WindowSettingsDto | undefined => {
   if (forceFullscreen === undefined && resolution === undefined) {
     return;
   }

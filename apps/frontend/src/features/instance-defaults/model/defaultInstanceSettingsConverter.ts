@@ -64,19 +64,11 @@ export const defaultInstanceSettingsToHooksSettingsValues = (
 };
 
 export const windowSettingsValuesToEditDefaultInstanceSettings = (
-  settings: DefaultInstanceSettings,
   values: Partial<WindowSettingsSchemaOutput>,
-): EditDefaultInstanceSettings => {
-  const dto: EditDefaultInstanceSettings = {};
-
-  const window = formValuesToWindow(settings.window, values);
-
-  if (window) {
-    dto.window = window;
-  }
-
-  return dto;
-};
+  settings: DefaultInstanceSettings,
+): EditDefaultInstanceSettings => ({
+  window: formValuesToWindow(settings.window, values),
+});
 
 export const javaAndMemorySettingsValuesToEditDefaultInstanceSettings = (
   values: Partial<JavaAndMemorySettingsSchemaOutput>,

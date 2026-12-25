@@ -1,5 +1,4 @@
 import { defaultInstanceSettingsToWindowSettingsValues } from '@/features/instance-defaults';
-import { type WindowSettingsSchemaOutput } from '@/features/instance-settings';
 
 import {
   instanceSettingsToWindowSettingsValues,
@@ -14,7 +13,6 @@ export const useWindowSettingsHandler = (props: InstanceSettingsHandlerProps) =>
   createInstanceSettingsHandler({
     ...props,
     toValues: instanceSettingsToWindowSettingsValues,
-    toEdit: (values: Partial<WindowSettingsSchemaOutput>, current) =>
-      windowSettingsValuesToEditInstanceSettings(current, values),
+    toEdit: windowSettingsValuesToEditInstanceSettings,
     toDefaultValues: defaultInstanceSettingsToWindowSettingsValues,
   });

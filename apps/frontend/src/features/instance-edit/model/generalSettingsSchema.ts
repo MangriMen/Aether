@@ -17,11 +17,3 @@ export const GeneralSettingsSchema = v.object({
 export type GeneralSettingsSchemaInput = v.InferInput<
   typeof GeneralSettingsSchema
 >;
-export type GeneralSettingsSchemaOutput = v.InferOutput<
-  typeof GeneralSettingsSchema
->;
-
-/** One saved change of the general tab. The icon is picked outside the form. */
-export type GeneralSettingsChange = Partial<GeneralSettingsSchemaOutput> & {
-  icon?: string | null;
-};

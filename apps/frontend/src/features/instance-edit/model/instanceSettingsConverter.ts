@@ -1,5 +1,4 @@
 import type {
-  EditInstance,
   EditInstanceSettings,
   Instance,
   InstanceSettings,
@@ -21,10 +20,7 @@ import {
   windowToFormValues,
 } from '@/features/instance-settings';
 
-import type {
-  GeneralSettingsSchemaInput,
-  GeneralSettingsSchemaOutput,
-} from './generalSettingsSchema';
+import type { GeneralSettingsSchemaInput } from './generalSettingsSchema';
 
 export const instanceToGeneralSettingsValues = (
   instance: Instance | undefined,
@@ -89,29 +85,13 @@ export const instanceSettingsToHooksSettingsValues = (
   };
 };
 
-export const generalSettingsValuesToEditInstance = (
-  values: Partial<GeneralSettingsSchemaOutput>,
-) => {
-  const dto: EditInstance = {};
-
-  if (values.name !== undefined) {
-    dto.name = values.name;
-  }
-
-  return dto;
-};
-
 export const windowSettingsValuesToEditInstanceSettings = (
-  instance: Instance,
   values: Partial<WindowSettingsSchemaOutput>,
+  instance: Instance,
 ): EditInstanceSettings => {
-  const dto: EditInstanceSettings = {};
-
-  const window = formValuesToWindow(instance.window.data, values);
-
-  if (window) {
-    dto.window = window;
-  }
+  const dto: EditInstanceSettings = {
+    window: formValuesToWindow(instance.window.data, values),
+  };
 
   if (values.overrideWindowSettings !== undefined) {
     dto.overrideWindowSettings = values.overrideWindowSettings;

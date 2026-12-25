@@ -11,10 +11,7 @@ import { logError } from '@/shared/log';
 import { CombinedTextField } from '@/shared/ui-kit';
 import { cn, noop } from '@/shared/utils';
 
-import type {
-  GeneralSettingsChange,
-  GeneralSettingsSchemaInput,
-} from '../model/generalSettingsSchema';
+import type { GeneralSettingsSchemaInput } from '../model/generalSettingsSchema';
 
 import {
   useGeneralSettingsForm,
@@ -30,7 +27,8 @@ export type GeneralSettingsFormProps = Omit<
   realIconSrc?: string;
   initialValues: Accessor<Partial<GeneralSettingsSchemaInput> | undefined>;
   /** A returned promise that rejects puts the stored name back into the field. */
-  onChangePartial?: (values: GeneralSettingsChange) => Promise<unknown> | void;
+  onRename?: (name: string) => Promise<unknown> | void;
+  onIconChange?: (path: string | null) => unknown;
 };
 
 export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
@@ -40,7 +38,8 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     props,
     'realIconSrc',
     'initialValues',
-    'onChangePartial',
+    'onRename',
+    'onIconChange',
     'class',
   );
 
@@ -70,12 +69,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     if (result.name !== props.initialValues()?.name) {
       // The save is a mutation, which holds writes queued before it in the same tick: onFlush
       // lets the cleared error show before the save ends.
-      onFlush(() =>
-        revertOnFailure(
-          props.onChangePartial?.({ name: result.name }),
-          revertName,
-        ),
-      );
+      onFlush(() => revertOnFailure(props.onRename?.(result.name), revertName));
     }
   };
 
@@ -102,11 +96,11 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
       return;
     }
 
-    void props.onChangePartial?.({ icon: file });
+    props.onIconChange?.(file);
   };
 
   const handleRemoveIcon = () => {
-    void props.onChangePartial?.({ icon: null });
+    props.onIconChange?.(null);
   };
 
   return (
