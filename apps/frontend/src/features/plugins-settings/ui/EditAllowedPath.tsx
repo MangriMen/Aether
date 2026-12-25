@@ -5,6 +5,7 @@ import { untrack, createSignal, type Component, omit } from 'solid-js';
 import * as v from 'valibot';
 
 import { translateFormError, useTranslation } from '@/shared/i18n';
+import { logError } from '@/shared/log';
 import {
   BrowseTrailingIcon,
   Button,
@@ -71,10 +72,17 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
   };
 
   const handleBrowse = async () => {
-    const file = await open({
-      multiple: false,
-      directory: true,
-    });
+    let file: string | null;
+
+    try {
+      file = await open({
+        multiple: false,
+        directory: true,
+      });
+    } catch (error) {
+      logError('Failed to pick a folder:', error);
+      return;
+    }
 
     if (file) {
       changeSrc(file);
