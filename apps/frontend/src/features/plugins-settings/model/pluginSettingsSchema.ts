@@ -11,6 +11,16 @@ export const AllowedHostSchema = v.pipe(
   v.minLength(1, hostError),
 );
 
+const pathError = createI18nError('validation.pathRequired');
+
+/** Either side of a folder mapping, as typed into the row editor. */
+export const AllowedPathSideSchema = v.pipe(
+  v.string(pathError),
+  v.trim(),
+  v.minLength(1, pathError),
+);
+
+// Not checked here: an edit sends the saved folders back, and the core judges them.
 const AllowedPathSchema = v.object({
   hostPath: v.string(),
   pluginPath: v.string(),

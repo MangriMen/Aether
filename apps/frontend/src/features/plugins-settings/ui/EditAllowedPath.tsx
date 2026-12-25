@@ -2,8 +2,9 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { open } from '@tauri-apps/plugin-dialog';
 import { untrack, createSignal, type Component, omit } from 'solid-js';
+import * as v from 'valibot';
 
-import { useTranslation } from '@/shared/i18n';
+import { translateFormError, useTranslation } from '@/shared/i18n';
 import {
   BrowseTrailingIcon,
   Button,
@@ -13,7 +14,11 @@ import {
 import { cn } from '@/shared/utils';
 
 import type { EditAllowedItemProps } from '../model/allowedItem';
-import type { AllowedPathValue } from '../model/pluginSettingsSchema';
+
+import {
+  AllowedPathSideSchema,
+  type AllowedPathValue,
+} from '../model/pluginSettingsSchema';
 
 export type EditAllowedPathProps = ComponentProps<'div'> &
   EditAllowedItemProps<AllowedPathValue>;
@@ -30,7 +35,34 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
   const [dest, setDest] = createSignal(initial?.pluginPath ?? '');
   const [readOnly, setReadOnly] = createSignal(initial?.readOnly ?? true);
 
+  const [srcError, setSrcError] = createSignal<string>();
+  const [destError, setDestError] = createSignal<string>();
+
+  const errorOf = (path: string) =>
+    v.safeParse(AllowedPathSideSchema, path).issues?.[0].message;
+
+  const changeSrc = (path: string) => {
+    setSrc(path);
+    setSrcError(undefined);
+  };
+
+  const changeDest = (path: string) => {
+    setDest(path);
+    setDestError(undefined);
+  };
+
+  // Checked here, so that an empty field says why under it and keeps the editor open.
   const handleSubmit = () => {
+    const invalidSrc = errorOf(src());
+    const invalidDest = errorOf(dest());
+
+    setSrcError(invalidSrc);
+    setDestError(invalidDest);
+
+    if (invalidSrc || invalidDest) {
+      return;
+    }
+
     props.onSave?.({
       hostPath: src(),
       pluginPath: dest(),
@@ -45,8 +77,8 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
     });
 
     if (file) {
-      setSrc(file);
-      setDest(file);
+      changeSrc(file);
+      changeDest(file);
     }
   };
 
@@ -63,7 +95,8 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
           placeholder: t('pluginSettings.hostPathPlaceholder'),
         }}
         value={src()}
-        onChange={setSrc}
+        onChange={changeSrc}
+        errorMessage={translateFormError(t, srcError())}
         trailingIcons={<BrowseTrailingIcon onBrowse={handleBrowse} />}
       />
       <CombinedTextField
@@ -74,7 +107,8 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
           placeholder: t('pluginSettings.pluginPathPlaceholder'),
         }}
         value={dest()}
-        onChange={setDest}
+        onChange={changeDest}
+        errorMessage={translateFormError(t, destError())}
       />
       <Checkbox
         class='h-8 shrink-0 text-sm'

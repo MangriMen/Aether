@@ -213,6 +213,24 @@ describe('PluginSettingsTab', () => {
     );
   });
 
+  it('should_keep_a_folder_with_an_empty_path_in_the_editor', async () => {
+    const container = await mount();
+    const folders = list(container, 1).parentElement!;
+
+    click(button(folders, 'Add item'));
+    type(folders.querySelector('input')!, 'D:/typed');
+    click(button(folders, 'Ok'));
+
+    await waitForText(container, 'Enter a path');
+    expect(folders.querySelector('input')!.value).toBe('D:/typed');
+    expect(commands.editSettings).not.toHaveBeenCalled();
+
+    type(folders.querySelectorAll('input')[1]!, '/mnt/typed');
+    await waitUntil(() =>
+      expect(container.textContent).not.toContain('Enter a path'),
+    );
+  });
+
   it('should_send_a_folder_edit_when_a_saved_host_is_empty', async () => {
     saved.allowedHosts = ['good.com', ''];
     const container = await mount();
