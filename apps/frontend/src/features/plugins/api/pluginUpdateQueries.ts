@@ -15,7 +15,6 @@ import { useAnsweredQuery } from '@/shared/query';
 
 import type { PluginId } from '../model/pluginManifest';
 
-import { getPluginLabel } from '../model/plugin';
 import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
 
@@ -99,11 +98,9 @@ export const useUpdatePlugin = () => {
       await pluginsCache.refresh.updates(queryClient, id);
     },
     onError: (err, { id }) => {
-      const plugin = pluginsCache.getData.detail(queryClient, id);
-
       showError({
         title: t('plugins.failedToUpdatePlugin', {
-          name: getPluginLabel(id, plugin?.manifest.metadata.name),
+          name: pluginsCache.getData.label(queryClient, id),
         }),
         err,
         t,

@@ -5,7 +5,6 @@ import { pluginsEvents, useEventListener } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logDebug, logError } from '@/shared/log';
 
-import { getPluginLabel } from '../model/plugin';
 import {
   closeCommandNotAnswered,
   showCommandNotAnswered,
@@ -43,11 +42,7 @@ export const usePluginEventListener = () => {
         if (e.payload.outcome === 'timed_out') {
           const id = e.payload.pluginId;
           // The dialog that asked is still up and holds the plugin in the cache.
-          const plugin = getPluginLabel(
-            id,
-            pluginsCache.getData.detail(queryClient, id)?.manifest.metadata
-              .name,
-          );
+          const plugin = pluginsCache.getData.label(queryClient, id);
           showCommandNotAnswered(id, {
             title: () =>
               t('plugin.commandApproval.notAnsweredTitle', { plugin }),

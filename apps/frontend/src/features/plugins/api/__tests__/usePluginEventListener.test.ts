@@ -25,7 +25,7 @@ vi.mock('@/shared/log', () => ({ logDebug: vi.fn(), logError: vi.fn() }));
 vi.mock('../pluginsCache', () => ({
   pluginsCache: {
     invalidate: { all: vi.fn(), full: vi.fn(), commandApprovals: vi.fn() },
-    getData: { detail: vi.fn() },
+    getData: { label: vi.fn() },
   },
 }));
 vi.mock('../../ui/showCommandNotAnswered', () => ({

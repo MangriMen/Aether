@@ -12,7 +12,6 @@ import { useTranslation } from '@/shared/i18n';
 
 import type { PluginId } from '../model/pluginManifest';
 
-import { getPluginLabel } from '../model/plugin';
 import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache } from './pluginsCache';
 import { useIsUpdatingPlugin } from './pluginUpdateQueries';
@@ -128,11 +127,9 @@ export const useRemovePlugin = () => {
     mutationFn: pluginsCommands.remove,
     onSuccess: (_, id) => pluginsCache.remove.plugin(queryClient, id),
     onError: (err, id) => {
-      const plugin = pluginsCache.getData.detail(queryClient, id);
-
       showError({
         title: t('plugins.failedToRemove', {
-          name: getPluginLabel(id, plugin?.manifest.metadata.name),
+          name: pluginsCache.getData.label(queryClient, id),
         }),
         err,
         t,
