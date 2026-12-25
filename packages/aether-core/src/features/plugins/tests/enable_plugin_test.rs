@@ -5,18 +5,14 @@ use async_trait::async_trait;
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::{RegistryStorage, SlowPluginSettings};
-use crate::features::{
-    plugins::{
-        ApiConfig, EnablePluginUseCase, ForceEnablePluginUseCase, GrantPluginHostAccessUseCase,
-        LoadConfig, LoadConfigType, ManifestError, PLUGIN_API_VERSION, PathMapping, Plugin,
-        PluginError, PluginHandle, PluginInstance, PluginInternalEvent, PluginLoader,
-        PluginLoaderRegistry, PluginManifest, PluginMetadata, PluginRegistry, PluginSettings,
-        PluginSettingsStorage, PluginState, PluginStateReason, RuntimeConfig,
-    },
-    settings::{Settings, SettingsError, SettingsStorage},
+use crate::features::plugins::test_support::{MemorySettings, RegistryStorage, SlowPluginSettings};
+use crate::features::plugins::{
+    ApiConfig, EnablePluginUseCase, ForceEnablePluginUseCase, GrantPluginHostAccessUseCase,
+    LoadConfig, LoadConfigType, ManifestError, PLUGIN_API_VERSION, PathMapping, Plugin,
+    PluginError, PluginHandle, PluginInstance, PluginInternalEvent, PluginLoader,
+    PluginLoaderRegistry, PluginManifest, PluginMetadata, PluginRegistry, PluginSettings,
+    PluginSettingsStorage, PluginState, PluginStateReason, RuntimeConfig,
 };
-use crate::shared::update_action::UpdateAction;
 
 // ─── Inline mocks ──────────────────────────────────────────────
 
@@ -46,39 +42,6 @@ impl PluginSettingsStorage for MockPluginSettingsStorage {
             .unwrap()
             .insert(plugin_id.to_string(), settings.clone());
         Ok(())
-    }
-}
-
-struct MockSettingsStorage {
-    settings: Mutex<Settings>,
-}
-
-impl Default for MockSettingsStorage {
-    fn default() -> Self {
-        Self {
-            settings: Mutex::new(Settings::default()),
-        }
-    }
-}
-
-#[async_trait]
-impl SettingsStorage for MockSettingsStorage {
-    async fn get(&self) -> Result<Settings, SettingsError> {
-        Ok(self.settings.lock().unwrap().clone())
-    }
-
-    async fn upsert(&self, settings: Settings) -> Result<Settings, SettingsError> {
-        *self.settings.lock().unwrap() = settings.clone();
-        Ok(settings)
-    }
-
-    async fn update_mut(
-        &self,
-        f: Box<dyn for<'a> FnOnce(&'a mut Settings) -> UpdateAction<()> + Send>,
-    ) -> Result<Settings, SettingsError> {
-        let mut guard = self.settings.lock().unwrap();
-        f(&mut guard);
-        Ok(guard.clone())
     }
 }
 
@@ -170,7 +133,7 @@ struct Harness {
     plugin_registry: Arc<PluginRegistry>,
     plugin_loader_registry: Arc<PluginLoaderRegistry>,
     plugin_settings_storage: Arc<MockPluginSettingsStorage>,
-    settings_storage: Arc<MockSettingsStorage>,
+    settings_storage: Arc<MemorySettings>,
 }
 
 impl Harness {
@@ -197,7 +160,7 @@ impl Harness {
             plugin_registry,
             plugin_loader_registry: Arc::new(PluginLoaderRegistry::new(loaders)),
             plugin_settings_storage: Arc::new(MockPluginSettingsStorage::default()),
-            settings_storage: Arc::new(MockSettingsStorage::default()),
+            settings_storage: Arc::new(MemorySettings::default()),
         }
     }
 

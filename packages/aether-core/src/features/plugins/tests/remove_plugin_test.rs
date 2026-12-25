@@ -19,6 +19,9 @@ struct FakeStorage(Log);
 
 #[async_trait]
 impl PluginStorage for FakeStorage {
+    async fn contains(&self, _: &PluginId) -> Result<bool, PluginError> {
+        unimplemented!()
+    }
     async fn add(&self, _: ExtractedPlugin) -> Result<(), PluginError> {
         unimplemented!()
     }

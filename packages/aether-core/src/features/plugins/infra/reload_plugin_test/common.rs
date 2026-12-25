@@ -341,12 +341,7 @@ impl Harness {
     }
 
     pub(super) fn is_enabled(&self) -> bool {
-        self.settings
-            .0
-            .lock()
-            .unwrap()
-            .enabled_plugins()
-            .contains(PLUGIN_ID)
+        self.settings.is_enabled(PLUGIN_ID)
     }
 
     pub(super) async fn importer(&self) -> Option<Arc<dyn Importer>> {

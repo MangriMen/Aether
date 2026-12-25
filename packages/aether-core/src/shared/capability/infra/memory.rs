@@ -112,16 +112,6 @@ where
         Ok(entry.clone())
     }
 
-    async fn remove(
-        &self,
-        plugin_id: PluginId,
-        capability_id: CapabilityId,
-    ) -> Result<(), RegistryError> {
-        let key = (plugin_id, capability_id);
-        self.capabilities.remove(&key);
-        Ok(())
-    }
-
     async fn retain(
         &self,
         plugin_id: &PluginId,

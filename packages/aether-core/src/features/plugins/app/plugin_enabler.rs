@@ -51,6 +51,34 @@ impl PluginEnabler {
         Ok(manifest)
     }
 
+    /// Takes the plugin to `Loading` and checks the build on disk, the API version included
+    /// unless the user is forcing it. A plugin that may not load is left as it was, or
+    /// `Incompatible`.
+    pub(super) async fn begin_checked_loading(
+        &self,
+        plugin_id: &PluginId,
+        check_api_version: bool,
+    ) -> Result<PluginManifest, PluginError> {
+        let previous = self.plugin_registry.begin_loading(plugin_id).await?;
+
+        let checked = async {
+            let manifest = self.refresh(plugin_id).await?;
+            if check_api_version {
+                self.check_may_load(plugin_id, &manifest).await?;
+            } else {
+                self.check_requirements(plugin_id, &manifest).await?;
+            }
+            Ok::<_, PluginError>(manifest)
+        }
+        .await;
+        if checked.is_err() {
+            self.plugin_registry
+                .abandon_loading(plugin_id, previous)
+                .await?;
+        }
+        checked
+    }
+
     /// The manifest's requirements and the API version, unless the user forced this version.
     pub(super) async fn check_may_load(
         &self,

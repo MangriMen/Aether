@@ -78,6 +78,9 @@ impl PluginStorage for RegistryStorage {
         Ok(self.registry.get(plugin_id)?.clone())
     }
 
+    async fn contains(&self, _: &PluginId) -> Result<bool, PluginError> {
+        unimplemented!("enabling only reads")
+    }
     async fn add(&self, _: ExtractedPlugin) -> Result<(), PluginError> {
         unimplemented!("enabling only reads")
     }

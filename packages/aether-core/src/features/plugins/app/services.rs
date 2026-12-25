@@ -12,7 +12,7 @@ use crate::features::{
     events::{EventEmitterExt, PluginEvent, SharedEventEmitter},
     instance::PluginId,
     plugins::domain::LoadConfigType,
-    plugins::{Plugin, PluginCapabilities, PluginError, PluginHandle, PluginManifest, PluginState},
+    plugins::{Plugin, PluginError, PluginHandle, PluginManifest, PluginState},
 };
 
 use super::ports::{CommandApprover, PluginLoader};
@@ -127,13 +127,6 @@ impl PluginRegistry {
         Ok(self.list().map(|plugin| plugin.manifest.clone()).collect())
     }
 
-    pub fn get_capabilities(
-        &self,
-        plugin_id: &PluginId,
-    ) -> Result<Option<PluginCapabilities>, PluginError> {
-        Ok(self.get(plugin_id)?.capabilities.clone())
-    }
-
     pub fn get_manifest(&self, plugin_id: &PluginId) -> Result<PluginManifest, PluginError> {
         Ok(self.get(plugin_id)?.manifest.clone())
     }
@@ -177,11 +170,8 @@ impl PluginRegistry {
 
     /// Takes the plugin to `Loading` in the same step that checks it may load, so that of two
     /// enables only one builds an instance; the other gets [`PluginError::LoadingInProgress`].
-    /// Returns the state it was in, for a caller that gives up before loading, and its manifest.
-    pub async fn begin_loading(
-        &self,
-        plugin_id: &PluginId,
-    ) -> Result<(PluginState, PluginManifest), PluginError> {
+    /// Returns the state it was in, for a caller that gives up before loading.
+    pub async fn begin_loading(&self, plugin_id: &PluginId) -> Result<PluginState, PluginError> {
         let mut taken = None;
         self.upsert_with(plugin_id, |plugin| {
             let plugin_id = plugin_id.clone();
@@ -193,8 +183,7 @@ impl PluginRegistry {
                     return Err(PluginError::UnloadingInProgress { plugin_id });
                 }
             }
-            let previous = std::mem::replace(&mut plugin.state, PluginState::Loading);
-            taken = Some((previous, plugin.manifest.clone()));
+            taken = Some(std::mem::replace(&mut plugin.state, PluginState::Loading));
             Ok(())
         })
         .await?;

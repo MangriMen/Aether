@@ -403,6 +403,9 @@ struct FailingReplace(Arc<FsPluginStorage>);
 
 #[async_trait]
 impl PluginStorage for FailingReplace {
+    async fn contains(&self, plugin_id: &PluginId) -> Result<bool, PluginError> {
+        self.0.contains(plugin_id).await
+    }
     async fn add(&self, extracted_plugin: ExtractedPlugin) -> Result<(), PluginError> {
         self.0.add(extracted_plugin).await
     }

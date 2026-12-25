@@ -20,7 +20,13 @@ pub(super) async fn forget_leftover_enabled(
     if storage.contains(plugin_id).await? {
         return Ok(());
     }
+    remove_from_enabled_plugins(settings_storage, plugin_id).await
+}
 
+pub(super) async fn remove_from_enabled_plugins(
+    settings_storage: &dyn SettingsStorage,
+    plugin_id: &PluginId,
+) -> Result<(), PluginError> {
     let owned = plugin_id.to_owned();
     settings_storage
         .update_mut(Box::new(move |settings| {

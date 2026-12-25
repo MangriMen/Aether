@@ -36,29 +36,7 @@ impl EnablePluginUseCase {
     }
 
     pub(crate) async fn execute(&self, plugin_id: PluginId) -> Result<(), PluginError> {
-        let (previous, _) = self
-            .enabler
-            .plugin_registry
-            .begin_loading(&plugin_id)
-            .await?;
-
-        let checked = async {
-            let manifest = self.enabler.refresh(&plugin_id).await?;
-            self.enabler.check_may_load(&plugin_id, &manifest).await?;
-            Ok::<_, PluginError>(manifest)
-        }
-        .await;
-        let manifest = match checked {
-            Ok(manifest) => manifest,
-            Err(err) => {
-                self.enabler
-                    .plugin_registry
-                    .abandon_loading(&plugin_id, previous)
-                    .await?;
-                return Err(err);
-            }
-        };
-
+        let manifest = self.enabler.begin_checked_loading(&plugin_id, true).await?;
         self.enabler.load(&plugin_id, &manifest).await?;
         self.enabler.add_to_enabled_plugins(&plugin_id).await
     }

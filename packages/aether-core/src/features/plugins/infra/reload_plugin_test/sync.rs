@@ -25,6 +25,9 @@ struct OnDisk(Option<HashMap<PluginId, Plugin>>);
 
 #[async_trait]
 impl PluginStorage for OnDisk {
+    async fn contains(&self, _: &PluginId) -> Result<bool, PluginError> {
+        unimplemented!("the sync only lists")
+    }
     async fn add(&self, _: ExtractedPlugin) -> Result<(), PluginError> {
         unimplemented!("the sync only lists")
     }
