@@ -7,6 +7,9 @@ const logError = vi.hoisted(() => vi.fn());
 
 vi.mock('@/shared/ui-kit', () => ({ showToast }));
 vi.mock('@/shared/log', () => ({ logError }));
+vi.mock('../ErrorDetails', () => ({
+  ErrorDetails: (props: { details: string }) => <>{props.details}</>,
+}));
 
 import { showError } from '../showError';
 
@@ -23,7 +26,7 @@ const refused = {
       cause: { type: 'unknown', details: 'cdn refused' },
     },
   },
-} as unknown as Error;
+};
 
 const toastAction = (): unknown => {
   const [params] = showToast.mock.calls[0] as [{ action?: unknown }];
@@ -56,5 +59,20 @@ describe('showError', () => {
 
     expect(showToast).toHaveBeenCalledOnce();
     expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('should_offer_the_text_of_a_foreign_error_as_details', () => {
+    showError({ err: 'dialog refused', t });
+
+    // A fragment comes out as an accessor of its content.
+    const render = toastAction() as () => () => string;
+
+    expect(render()()).toBe('dialog refused');
+  });
+
+  it('should_offer_no_details_when_nothing_was_thrown', () => {
+    showError({ err: undefined, t });
+
+    expect(toastAction()).toBeUndefined();
   });
 });

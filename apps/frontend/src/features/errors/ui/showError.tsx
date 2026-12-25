@@ -2,7 +2,9 @@ import type { TFunction } from '@/shared/i18n';
 import type { ShowToastParams } from '@/shared/ui-kit';
 
 import { showToast } from '@/shared/ui-kit';
+import { isNil } from '@/shared/utils';
 
+import { describeError } from '../model/describeError';
 import { findErrorAction } from '../model/errorActions';
 import {
   getErrorDetails,
@@ -13,7 +15,8 @@ import {
 import { ErrorDetails } from './ErrorDetails';
 
 export interface ShowErrorParams extends Omit<ShowToastParams, 'description'> {
-  err: Error;
+  /** Anything thrown: a launcher error is a plain object, a Tauri plugin rejects with a string. */
+  err: unknown;
   t: TFunction;
 }
 
@@ -28,13 +31,13 @@ export const showError = ({
   action: callerAction,
   ...params
 }: ShowErrorParams) => {
-  const isTranslationError = isLauncherError(err);
+  const launcherError = isLauncherError(err) ? err : undefined;
 
-  const description = isTranslationError
-    ? getTranslatedError(err, t)
-    : undefined;
+  const description = launcherError && getTranslatedError(launcherError, t);
 
-  const details = getErrorDetails(err);
+  // An error from elsewhere has no translation: its own text is all there is to tell why.
+  const foreignText = isNil(err) ? undefined : describeError(err, t);
+  const details = launcherError ? getErrorDetails(launcherError) : foreignText;
   const renderDetails = details
     ? () => (
         <ErrorDetails
@@ -45,7 +48,7 @@ export const showError = ({
       )
     : undefined;
   // A way to fix the error that a feature registered, shown above the raw text.
-  const fix = isTranslationError ? findErrorAction(err) : undefined;
+  const fix = launcherError && findErrorAction(launcherError);
 
   showToast({
     description,
