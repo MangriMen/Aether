@@ -24,7 +24,9 @@ import {
   useAnswerCommandApproval,
   useCommandApprovals,
 } from '../api/commandApprovalQueries';
+import { useAnsweredPlugin } from '../api/pluginQueries';
 import { secondsLeft } from '../model/commandApproval';
+import { getPluginLabel } from '../model/plugin';
 
 /** How long an allow stays out of reach once a question shows. */
 const ARM_DELAY_MS = 700;
@@ -68,6 +70,13 @@ const CommandApprovalBody: Component<{
     setTimeout(() => denyButton()?.focus(), 0);
   });
 
+  const plugin = useAnsweredPlugin(() => props.approval.pluginId);
+  const pluginLabel = () =>
+    getPluginLabel(
+      props.approval.pluginId,
+      plugin.data()?.manifest.metadata.name,
+    );
+
   const program = () => {
     const jar = props.approval.jar;
 
@@ -106,14 +115,10 @@ const CommandApprovalBody: Component<{
     <>
       <DialogHeader>
         <DialogTitle>
-          {t('plugin.commandApproval.title', {
-            plugin: props.approval.pluginId,
-          })}
+          {t('plugin.commandApproval.title', { plugin: pluginLabel() })}
         </DialogTitle>
         <DialogDescription>
-          {t('plugin.commandApproval.description', {
-            plugin: props.approval.pluginId,
-          })}
+          {t('plugin.commandApproval.description', { plugin: pluginLabel() })}
         </DialogDescription>
       </DialogHeader>
 

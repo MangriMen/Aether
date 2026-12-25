@@ -10,6 +10,7 @@ import { pluginKeys } from '../../api/pluginQueryKeys';
 const commands = vi.hoisted(() => ({
   listPendingCommandApprovals: vi.fn(),
   answerCommandApproval: vi.fn(),
+  get: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
@@ -64,6 +65,18 @@ describe('CommandApprovalDialog', () => {
   beforeEach(() => {
     commands.answerCommandApproval.mockReset();
     commands.answerCommandApproval.mockResolvedValue(null);
+    commands.get.mockReset();
+    commands.get.mockResolvedValue({
+      manifest: { metadata: { id: 'packwiz', name: 'Packwiz Importer' } },
+    });
+  });
+
+  it('names the plugin by its name and id', async () => {
+    await mountAnswered([approval()]);
+
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain('Packwiz Importer (packwiz)'),
+    );
   });
 
   it('should_show_no_dialog_before_the_answer', () => {

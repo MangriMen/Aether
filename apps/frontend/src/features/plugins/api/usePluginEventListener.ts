@@ -5,6 +5,7 @@ import { pluginsEvents, useEventListener } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logDebug, logError } from '@/shared/log';
 
+import { getPluginLabel } from '../model/plugin';
 import {
   closeCommandNotAnswered,
   showCommandNotAnswered,
@@ -41,8 +42,14 @@ export const usePluginEventListener = () => {
       case 'command_approval_resolved':
         // Only a question nobody answered is news: the user caused the other endings.
         if (e.payload.outcome === 'timed_out') {
-          const plugin = e.payload.pluginId;
-          showCommandNotAnswered(plugin, {
+          const id = e.payload.pluginId;
+          // The dialog that asked is still up and holds the plugin in the cache.
+          const plugin = getPluginLabel(
+            id,
+            pluginsCache.getData.detail(queryClient, id)?.manifest.metadata
+              .name,
+          );
+          showCommandNotAnswered(id, {
             title: () =>
               t('plugin.commandApproval.notAnsweredTitle', { plugin }),
             description: () => t('plugin.commandApproval.notAnswered'),
