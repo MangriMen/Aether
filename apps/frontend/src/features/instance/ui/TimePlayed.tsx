@@ -9,21 +9,21 @@ import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-export type LastPlayedDateProps = ComponentProps<'span'> & {
+export type TimePlayedProps = ComponentProps<'span'> & {
   lastPlayed: string | undefined;
   timePlayed: number;
 };
 
-export const TimePlayed: Component<LastPlayedDateProps> = (props) => {
+export const TimePlayed: Component<TimePlayedProps> = (props) => {
   const others = omit(props, 'lastPlayed', 'timePlayed', 'class');
 
   const [{ t, locale }] = useTranslation();
 
-  const lastPlayedText = createMemo(() =>
+  const playedDurationText = createMemo(() =>
     humanizeDuration(props.timePlayed, locale()),
   );
 
-  const lastPlayedDateTitle = createMemo(() =>
+  const lastPlayedTooltip = createMemo(() =>
     t('instance.lastPlayed', {
       date: props.lastPlayed ? formatTime(props.lastPlayed, locale()) : '',
     }),
@@ -38,10 +38,10 @@ export const TimePlayed: Component<LastPlayedDateProps> = (props) => {
       <Show when={props.lastPlayed} fallback={t('instance.neverPlayed')}>
         <CombinedTooltip
           as='span'
-          label={lastPlayedDateTitle()}
+          label={lastPlayedTooltip()}
           class='gap-1 mt-auto inline-flex items-center capitalize'
         >
-          {lastPlayedText()}
+          {playedDurationText()}
         </CombinedTooltip>
       </Show>
     </span>
