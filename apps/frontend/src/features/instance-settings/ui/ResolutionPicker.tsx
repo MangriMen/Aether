@@ -77,24 +77,17 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
     );
   };
 
-  const getWidthDisplayValue = (value: string | undefined) => {
-    const defaultWidth = props.defaultWidth?.toString() ?? '';
+  const getDisplayValue = (
+    value: string | undefined,
+    defaultValue: number | string | undefined,
+  ) => {
+    const fallback = defaultValue?.toString() ?? '';
 
     if (props.disabled && props.forceDefaultValuesOnDisabled) {
-      return defaultWidth;
+      return fallback;
     }
 
-    return value ?? defaultWidth;
-  };
-
-  const getHeightDisplayValue = (value: string | undefined) => {
-    const defaultHeight = props.defaultHeight?.toString() ?? '';
-
-    if (props.disabled && props.forceDefaultValuesOnDisabled) {
-      return defaultHeight;
-    }
-
-    return value ?? defaultHeight;
+    return value ?? fallback;
   };
 
   return (
@@ -122,8 +115,9 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
             <Field of={props.form} path={['resolution', 'width']}>
               {(field) => (
                 <ResolutionInput
-                  value={getWidthDisplayValue(
+                  value={getDisplayValue(
                     field.input as string | undefined,
+                    props.defaultWidth,
                   )}
                   disabled={props.disabled}
                   inputProps={{
@@ -145,8 +139,9 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
             <Field of={props.form} path={['resolution', 'height']}>
               {(field) => (
                 <ResolutionInput
-                  value={getHeightDisplayValue(
+                  value={getDisplayValue(
                     field.input as string | undefined,
+                    props.defaultHeight,
                   )}
                   disabled={props.disabled}
                   inputProps={{
