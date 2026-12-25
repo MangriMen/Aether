@@ -8,12 +8,8 @@ import { enDictionary, ruDictionary } from '@/shared/i18n';
 
 import type { LauncherError } from '../launcherError';
 
-import {
-  getErrorDetails,
-  getReasonDetails,
-  getTranslatedError,
-  getTranslatedWarning,
-} from '../launcherError';
+import { getErrorDetails, getReasonDetails } from '../launcherError';
+import { getTranslatedError, getTranslatedWarning } from '../translateError';
 
 /**
  * Error codes are only types in the generated bindings, so a new Rust error

@@ -8,10 +8,10 @@ import { describeError } from '../model/describeError';
 import { findErrorAction } from '../model/errorActions';
 import {
   getErrorDetails,
-  getTranslatedError,
   isInternalError,
   isLauncherError,
 } from '../model/launcherError';
+import { getTranslatedError } from '../model/translateError';
 import { ErrorDetails } from './ErrorDetails';
 
 export interface ShowErrorParams extends Omit<ShowToastParams, 'description'> {
