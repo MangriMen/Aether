@@ -383,6 +383,22 @@ async fn should_keep_the_plugin_enabled_when_it_is_installed_again() {
     assert!(fixture.app_settings.is_enabled(PLUGIN_ID));
 }
 
+/// A load holds the files while it reads them.
+#[tokio::test]
+async fn should_wait_for_the_files_of_the_plugin_before_replacing_them() {
+    let fixture = Fixture::empty();
+    let files = fixture.registry.lock_files(&plugin_id()).await;
+    let install = fixture.install(plugin_zip(b"\0asm v2"));
+    tokio::pin!(install);
+
+    let early = tokio::time::timeout(std::time::Duration::from_millis(100), &mut install).await;
+    assert!(early.is_err(), "the install did not wait");
+    assert!(!fixture.plugin_dir().exists());
+
+    drop(files);
+    install.await.unwrap();
+}
+
 /// A plugin that cannot be read has files all the same: a failed install puts them back.
 #[tokio::test]
 async fn should_keep_an_unreadable_plugin_when_the_install_over_it_fails() {

@@ -169,6 +169,47 @@ async fn should_drop_the_provider_records_when_a_plugin_is_imported_over_another
     assert_eq!(saved_hosts(&location_info).await, vec!["kept.example.com"]);
 }
 
+/// A load holds the files while it reads them.
+#[tokio::test]
+async fn should_wait_for_the_files_of_the_plugin_before_importing_over_them() {
+    let temp = TempDir::new().unwrap();
+    let location_info = Arc::new(LocationInfo::new(
+        temp.path().join("settings"),
+        temp.path().join("config"),
+    ));
+    let verification = Arc::new(FsPluginVerificationStorage::new(location_info.clone()));
+    let archive = temp.path().join("local.zip");
+    tokio::fs::write(&archive, plugin_zip(b"\0asm"))
+        .await
+        .unwrap();
+    let registry = registry();
+    let import = ImportPluginsUseCase::new(
+        registry.clone(),
+        settings(&location_info),
+        Arc::new(ZipPluginExtractor::default()),
+        Arc::new(FsPluginStorage::new(
+            location_info.clone(),
+            verification.clone(),
+            None,
+        )),
+        Arc::new(FsPluginSourceStorage::new(location_info.clone())),
+        verification,
+        Arc::new(NoSync),
+        Arc::new(MemorySettings::default()),
+    );
+
+    let files = registry.lock_files(&plugin_id()).await;
+    let import = import.execute(vec![archive]);
+    tokio::pin!(import);
+
+    let early = tokio::time::timeout(std::time::Duration::from_millis(100), &mut import).await;
+    assert!(early.is_err(), "the import did not wait");
+    assert!(!location_info.plugin_dir(&plugin_id()).exists());
+
+    drop(files);
+    import.await.unwrap();
+}
+
 /// A first import has no records to drop.
 #[tokio::test]
 async fn should_import_a_plugin_when_it_has_no_records() {

@@ -174,10 +174,11 @@ impl SyncPluginsUseCase {
     ) -> Result<(), PluginError> {
         // Only a running plugin ceases to be enabled: one that failed may just be unreadable
         // at this moment, and is to start again once it can be.
-        let is_loaded = matches!(
-            self.plugin_registry.get(plugin_id)?.state,
-            PluginState::Loaded(_)
-        );
+        // No entry means another sync has already removed it, which is not an error.
+        let is_loaded = self
+            .plugin_registry
+            .get(plugin_id)
+            .is_ok_and(|plugin| matches!(plugin.state, PluginState::Loaded(_)));
         let disable_result = if keep_enabled || !is_loaded {
             self.disable_plugin_service.unload(plugin_id.clone()).await
         } else {
