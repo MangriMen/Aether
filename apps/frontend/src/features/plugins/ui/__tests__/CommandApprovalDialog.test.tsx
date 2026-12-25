@@ -145,6 +145,14 @@ describe('CommandApprovalDialog', () => {
     expect(outside).not.toContain('secret-token');
   });
 
+  it('marks a program the core has read no file of', async () => {
+    await mountAnswered([
+      approval({ jar: null, onceOnly: { code: 'TARGET_NOT_IN_CACHE' } }),
+    ]);
+
+    expect(document.body.textContent).toContain('Program (not verified)');
+  });
+
   it('should_keep_an_option_value_out_of_the_open_text', async () => {
     await mountAnswered([
       approval({

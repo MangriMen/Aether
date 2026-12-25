@@ -991,6 +991,7 @@
       "java": "Java",
       "folder": "Working folder",
       "program": "Program",
+      "programUnverified": "Program (not verified)",
       "sha": "SHA-256",
       "options": "JVM options",
       "arguments": "Arguments ({{count}}, may contain an address or a token)",

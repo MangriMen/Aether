@@ -34,9 +34,14 @@ const ARM_DELAY_MS = 700;
 const Detail: Component<{
   label: string | undefined;
   value: string | undefined;
+  warn?: boolean;
 }> = (props) => (
   <div class='gap-0.5 flex flex-col'>
-    <dt class='text-xs text-muted-foreground'>{props.label}</dt>
+    <dt
+      class={['text-xs', props.warn ? 'text-warning' : 'text-muted-foreground']}
+    >
+      {props.label}
+    </dt>
     <dd class='font-mono text-sm break-all'>{props.value}</dd>
   </div>
 );
@@ -92,6 +97,10 @@ const CommandApprovalBody: Component<{
       : jar.pluginPath;
   };
 
+  // Without a jar the core has read no file: the line is the plugin's own words.
+  const isUnverified = () =>
+    !props.approval.jar && props.approval.target !== null;
+
   const onceOnlyText = () => {
     const reason = props.approval.onceOnly;
 
@@ -127,7 +136,15 @@ const CommandApprovalBody: Component<{
           its command line stays folded, for it can hold a token. The height is limited: the
           text is the plugin's and must not push the question away. */}
       <dl class='max-h-24 overflow-y-auto shrink-0'>
-        <Detail label={t('plugin.commandApproval.program')} value={program()} />
+        <Detail
+          label={t(
+            isUnverified()
+              ? 'plugin.commandApproval.programUnverified'
+              : 'plugin.commandApproval.program',
+          )}
+          value={program()}
+          warn={isUnverified()}
+        />
       </dl>
 
       <details class='text-sm'>
