@@ -76,4 +76,47 @@ describe('ProgressMenuButton', () => {
       draft.payloads = {};
     });
   });
+
+  it('should_open_again_for_a_new_task_only_when_nothing_is_running', async () => {
+    const [, setStore] = useProgressStore();
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ProgressMenuButton />
+        </I18nProvider>
+      ),
+      document.body,
+    );
+    const trigger = document.querySelector('button')!;
+    const isExpanded = () => trigger.getAttribute('aria-expanded');
+
+    const add = (id: string) => {
+      setStore((draft) => {
+        draft.payloads[id] = runningBar(id);
+      });
+      flush();
+    };
+
+    add('first');
+    await vi.waitFor(() => expect(isExpanded()).toBe('true'));
+    trigger.click();
+    flush();
+    expect(isExpanded()).toBe('false');
+
+    add('second');
+    expect(isExpanded()).toBe('false');
+
+    setStore((draft) => {
+      draft.payloads['first']!.status = { type: 'done' };
+      draft.payloads['second']!.status = { type: 'done' };
+    });
+    flush();
+    add('third');
+
+    await vi.waitFor(() => expect(isExpanded()).toBe('true'));
+
+    setStore((draft) => {
+      draft.payloads = {};
+    });
+  });
 });

@@ -34,7 +34,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
 
   const [isOpen, setIsOpen] = createSignal(false);
   useProgressMenuShowActions(
-    () => payloadValues().length,
+    index,
     () => setIsOpen(false),
     () => setIsOpen(true),
   );
