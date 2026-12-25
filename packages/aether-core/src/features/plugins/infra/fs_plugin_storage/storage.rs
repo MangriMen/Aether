@@ -48,6 +48,16 @@ const CORE_FILE_NAMES: [&str; 3] = [
     SOURCE_FILE_NAME,
 ];
 
+/// Whether there is anything at `path`. A link counts even when what it points to cannot be
+/// reached: the plugin it stands for has not been deleted.
+async fn is_there(path: &Path) -> Result<bool, PluginError> {
+    match tokio::fs::symlink_metadata(path).await {
+        Ok(_) => Ok(true),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(err) => Err(IoError::from(err).into()),
+    }
+}
+
 /// Copy an unpacked plugin into its directory, leaving out the core's own files.
 ///
 /// Matched case-insensitively: on Windows and macOS `Settings.TOML` is the same file. Every
@@ -655,9 +665,17 @@ impl PluginStorage for FsPluginStorage {
 
     async fn contains(&self, plugin_id: &PluginId) -> Result<bool, PluginError> {
         let plugin_dir = self.location_info.plugin_dir(plugin_id);
-        Ok(tokio::fs::try_exists(plugin_dir)
-            .await
-            .map_err(IoError::from)?)
+        // A replacement renames the plugin aside and then the new one in: looking at the
+        // directory again after the copy leaves no moment at which neither is seen.
+        Ok(is_there(&plugin_dir).await?
+            || is_there(&self.replaced_dir(plugin_id)).await?
+            || is_there(&plugin_dir).await?)
+    }
+
+    async fn is_gone(&self, plugin_id: &PluginId) -> Result<bool, PluginError> {
+        // Without the plugins folder nothing can be said about what was in it.
+        drop(read_dir(&self.location_info.plugins_dir()).await?);
+        Ok(!self.contains(plugin_id).await?)
     }
 
     async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
@@ -770,6 +788,30 @@ mod tests {
         )
         .unwrap();
         std::fs::write(dir.join("plugin.wasm"), version).unwrap();
+    }
+
+    #[tokio::test]
+    async fn should_count_a_plugin_as_installed_while_only_its_replaced_copy_is_left() {
+        let fixture = Fixture::installed();
+        let replaced = fixture
+            .location_info
+            .plugins_dir()
+            .join(".test-plugin.replaced");
+        std::fs::rename(fixture.plugin_dir(), replaced).unwrap();
+
+        assert!(fixture.storage.contains(&test_plugin()).await.unwrap());
+        assert!(!fixture.storage.is_gone(&test_plugin()).await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn should_count_a_plugin_as_gone_only_when_the_plugins_folder_can_be_read() {
+        let fixture = Fixture::installed();
+        std::fs::remove_dir_all(fixture.plugin_dir()).unwrap();
+        assert!(fixture.storage.is_gone(&test_plugin()).await.unwrap());
+
+        std::fs::remove_dir_all(fixture.location_info.plugins_dir()).unwrap();
+
+        assert!(fixture.storage.is_gone(&test_plugin()).await.is_err());
     }
 
     fn write_plugin_with_id(dir: &Path, id: &str) {

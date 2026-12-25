@@ -3,12 +3,13 @@ use std::{
     sync::Arc,
 };
 
+use tokio::sync::Mutex;
+
 use crate::features::{
     events::{EventEmitterExt, PluginEvent, SharedEventEmitter},
     instance::PluginId,
     plugins::{
-        Plugin, PluginDisableService, PluginError, PluginRegistry, PluginState, PluginStorage,
-        PluginSyncService,
+        Plugin, PluginDisableService, PluginError, PluginRegistry, PluginStorage, PluginSyncService,
     },
     settings::SettingsStorage,
 };
@@ -25,6 +26,10 @@ pub(crate) struct SyncPluginsUseCase {
     enable_plugin_service: Arc<dyn EnablePluginUseCasePort>,
     settings_storage: Arc<dyn SettingsStorage>,
     event_emitter: SharedEventEmitter,
+    /// Held while the disk is read and the registry brought in line with it, so that of two
+    /// syncs neither acts on what the other has already changed. Not held while plugins are
+    /// enabled again: one may wait minutes for the user, and every install waits for a sync.
+    registry_lock: Mutex<()>,
 }
 
 impl SyncPluginsUseCase {
@@ -43,48 +48,110 @@ impl SyncPluginsUseCase {
             enable_plugin_service,
             settings_storage,
             event_emitter,
+            registry_lock: Mutex::default(),
         }
     }
 
-    async fn sync_plugins(
-        &self,
-        mut found_plugins: HashMap<PluginId, Plugin>,
-    ) -> Result<(), PluginError> {
+    /// Fills `replaced` with the changed plugins that were put back. A plugin that cannot be
+    /// stopped is left as it is and does not keep the others from being taken up; the first
+    /// such failure is returned.
+    async fn update_registry(&self, replaced: &mut Vec<PluginId>) -> Result<(), PluginError> {
+        let mut found_plugins = self.plugin_storage.list().await?;
         // A plugin being removed belongs to the remove: its directory is half deleted, and
         // adding or ending it here would undo the guard that keeps it from loading.
         let removing_plugins = self.plugin_registry.get_removing_ids();
         found_plugins.retain(|id, _| !removing_plugins.contains(id));
         let existing_plugins = &self.plugin_registry.get_ids() - &removing_plugins;
-        let enabled_plugins = self.settings_storage.get().await?.enabled_plugins().clone();
-
         let new_plugins = found_plugins.keys().cloned().collect::<HashSet<_>>();
-
         let changed_plugins =
             self.find_changed_plugins(&existing_plugins, &new_plugins, &found_plugins);
-        let plugins_to_add =
-            Self::determine_plugins_to_add(&existing_plugins, &new_plugins, &changed_plugins);
 
-        self.remove_non_existing_plugins(&existing_plugins, &new_plugins)
-            .await?;
-        self.remove_changed_plugins(&changed_plugins).await?;
-        self.add_new_plugins(&plugins_to_add, &found_plugins);
-        self.enable_changed_plugins(&changed_plugins, &enabled_plugins)
-            .await;
+        let mut first_failure = Ok(());
 
-        Ok(())
+        for plugin_id in existing_plugins.difference(&new_plugins) {
+            let removed = self.remove_deleted_plugin(plugin_id).await;
+            first_failure = first_failure.and(removed);
+        }
+
+        for plugin_id in new_plugins.difference(&existing_plugins) {
+            self.put_into_registry(plugin_id, &found_plugins);
+        }
+
+        for plugin_id in &changed_plugins {
+            log::debug!("Replacing changed plugin {plugin_id}");
+            match self.disable_plugin_service.unload(plugin_id.clone()).await {
+                Ok(())
+                | Err(PluginError::NotFound { .. } | PluginError::AlreadyUnloaded { .. }) => {
+                    if self.put_into_registry(plugin_id, &found_plugins) {
+                        replaced.push(plugin_id.clone());
+                    }
+                }
+                // Whoever is loading it reads the files anew, and so takes up the change.
+                Err(PluginError::LoadingInProgress { .. }) => {
+                    log::debug!("Plugin {plugin_id} is loading and takes up the change itself");
+                }
+                Err(err) => {
+                    log::warn!("Changed plugin {plugin_id} could not be stopped: {err}");
+                    first_failure = first_failure.and(Err(err));
+                }
+            }
+        }
+
+        first_failure
+    }
+
+    fn put_into_registry(
+        &self,
+        plugin_id: &PluginId,
+        found_plugins: &HashMap<PluginId, Plugin>,
+    ) -> bool {
+        found_plugins.get(plugin_id).is_some_and(|plugin| {
+            log::debug!("Adding plugin {plugin_id}");
+            self.plugin_registry
+                .insert_if_idle(plugin_id.clone(), plugin.clone())
+        })
+    }
+
+    /// Ends and forgets a plugin that is no longer listed, if it was deleted. One that merely
+    /// cannot be read at this moment, or is being replaced, keeps running and stays enabled.
+    async fn remove_deleted_plugin(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
+        match self.plugin_storage.is_gone(plugin_id).await {
+            Ok(true) => {}
+            Ok(false) => return Ok(()),
+            Err(err) => {
+                log::warn!("Plugin {plugin_id} is kept, its files could not be checked: {err}");
+                return Ok(());
+            }
+        }
+
+        log::debug!("Removing plugin {plugin_id}");
+        match self.disable_plugin_service.execute(plugin_id.clone()).await {
+            Ok(()) | Err(PluginError::NotFound { .. } | PluginError::AlreadyUnloaded { .. }) => {
+                self.plugin_registry.remove(plugin_id);
+                Ok(())
+            }
+            // The next sync finds it loaded, or failed, and removes it then.
+            Err(PluginError::LoadingInProgress { .. }) => Ok(()),
+            Err(err) => {
+                log::warn!("Deleted plugin {plugin_id} could not be stopped: {err}");
+                Err(err)
+            }
+        }
     }
 
     /// A failure leaves the plugin enabled but not running, as at start-up; the state tells why.
-    async fn enable_changed_plugins(
-        &self,
-        changed_plugins: &HashSet<PluginId>,
-        enabled_plugins: &HashSet<String>,
-    ) {
-        let enabled = changed_plugins
-            .iter()
-            .filter(|id| enabled_plugins.contains(id.as_str()));
-        for plugin_id in enabled {
-            if let Err(err) = self.enable_plugin_service.execute(plugin_id.clone()).await {
+    async fn enable_replaced_plugins(&self, replaced: &[PluginId]) {
+        for plugin_id in replaced {
+            // Read for each: the user may disable one while the one before it is enabled.
+            let enabled = match self.settings_storage.get().await {
+                Ok(settings) => settings.enabled_plugins().contains(plugin_id.as_str()),
+                Err(err) => {
+                    log::warn!("Changed plugin {plugin_id} could not be enabled again: {err}");
+                    continue;
+                }
+            };
+            if enabled && let Err(err) = self.enable_plugin_service.execute(plugin_id.clone()).await
+            {
                 log::warn!("Changed plugin {plugin_id} could not be enabled again: {err}");
             }
         }
@@ -115,101 +182,20 @@ impl SyncPluginsUseCase {
             .cloned()
             .collect()
     }
-
-    fn determine_plugins_to_add(
-        existing_plugins: &HashSet<PluginId>,
-        new_plugins: &HashSet<PluginId>,
-        changed_plugins: &HashSet<PluginId>,
-    ) -> HashSet<PluginId> {
-        new_plugins
-            .difference(existing_plugins)
-            .chain(changed_plugins.iter())
-            .cloned()
-            .collect()
-    }
-
-    async fn remove_non_existing_plugins(
-        &self,
-        existing_plugins: &HashSet<PluginId>,
-        new_plugins: &HashSet<PluginId>,
-    ) -> Result<(), PluginError> {
-        for plugin_id in existing_plugins.difference(new_plugins) {
-            log::debug!("Removing plugin {plugin_id}");
-            self.remove_plugin(plugin_id, false).await?;
-        }
-        Ok(())
-    }
-
-    async fn remove_changed_plugins(
-        &self,
-        changed_plugins: &HashSet<PluginId>,
-    ) -> Result<(), PluginError> {
-        for plugin_id in changed_plugins {
-            log::debug!("Removing changed plugin {plugin_id}");
-            self.remove_plugin(plugin_id, true).await?;
-        }
-        Ok(())
-    }
-
-    fn add_new_plugins(
-        &self,
-        plugins_to_add: &HashSet<PluginId>,
-        found_plugins: &HashMap<PluginId, Plugin>,
-    ) {
-        for plugin_id in plugins_to_add {
-            if let Some(plugin_state) = found_plugins.get(plugin_id) {
-                log::debug!("Adding plugin {plugin_id}");
-                self.plugin_registry
-                    .insert(plugin_id.clone(), plugin_state.clone());
-            }
-        }
-    }
-
-    /// `keep_enabled` for a plugin that is put back at once: it must not drop out of the
-    /// enabled plugins on the way.
-    async fn remove_plugin(
-        &self,
-        plugin_id: &PluginId,
-        keep_enabled: bool,
-    ) -> Result<(), PluginError> {
-        // Only a running plugin ceases to be enabled: one that failed may just be unreadable
-        // at this moment, and is to start again once it can be.
-        // No entry means another sync has already removed it, which is not an error.
-        let is_loaded = self
-            .plugin_registry
-            .get(plugin_id)
-            .is_ok_and(|plugin| matches!(plugin.state, PluginState::Loaded(_)));
-        let disable_result = if keep_enabled || !is_loaded {
-            self.disable_plugin_service.unload(plugin_id.clone()).await
-        } else {
-            self.disable_plugin_service.execute(plugin_id.clone()).await
-        };
-
-        if let Err(err) = disable_result {
-            match err {
-                PluginError::NotFound { .. } | PluginError::AlreadyUnloaded { .. } => {
-                    log::debug!("Plugin {plugin_id} was already disabled");
-                }
-                _ => return Err(err),
-            }
-        }
-
-        self.plugin_registry.remove(plugin_id);
-        Ok(())
-    }
 }
 
 #[async_trait::async_trait]
 impl PluginSyncService for SyncPluginsUseCase {
     async fn execute(&self) -> Result<(), PluginError> {
-        let result = async {
-            let found_plugins = self.plugin_storage.list().await?;
-            self.sync_plugins(found_plugins).await
-        }
-        .await;
+        let mut replaced = Vec::new();
+        let result = {
+            let _registry_lock = self.registry_lock.lock().await;
+            self.update_registry(&mut replaced).await
+        };
         // Also after a failure: the registry may have changed before it, and the frontend has
-        // to read it again either way.
+        // to read it again either way. Before the enabling, which may take long.
         self.event_emitter.emit_safe(PluginEvent::Sync).await;
+        self.enable_replaced_plugins(&replaced).await;
         result
     }
 }

@@ -73,11 +73,9 @@ where
                 // Passing states keep the registrations: during an unload or restart the
                 // proxies answer "not running" over the retired handle instead of the
                 // capability going missing, until the new instance or the final state
-                // replaces them.
-                Some((
-                    PluginState::Loading | PluginState::Unloading | PluginState::Removing,
-                    _,
-                )) => return Ok(()),
+                // replaces them. A removal is no passing state: it starts from a plugin that
+                // is not running, and nothing is said once the plugin is gone.
+                Some((PluginState::Loading | PluginState::Unloading, _)) => return Ok(()),
                 Some((PluginState::Loaded(instance), capabilities)) => {
                     (Some(instance), capabilities.unwrap_or_default())
                 }
