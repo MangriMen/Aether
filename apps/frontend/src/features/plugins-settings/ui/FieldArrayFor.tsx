@@ -1,34 +1,22 @@
-import type {
-  FormSchema,
-  FormStore,
-  RequiredPath,
-  ValidArrayPath,
-} from '@formisch/solid/v2';
 import type { JSX } from '@solidjs/web';
-import type { InferInput } from 'valibot';
 
-import { FieldArray } from '@formisch/solid/v2';
+import { FieldArray, type FormStore } from '@formisch/solid/v2';
 import { For } from 'solid-js';
 
-export interface FieldArrayForProps<TSchema extends FormSchema> {
-  of: FormStore<TSchema>;
-  name: string;
+import type {
+  PluginSettingsSchema,
+  PluginSettingsSchemaInput,
+} from '../model/pluginSettingsSchema';
+
+export interface FieldArrayForProps {
+  of: FormStore<typeof PluginSettingsSchema>;
+  name: keyof PluginSettingsSchemaInput;
   children: (props: { index: () => number }) => JSX.Element;
 }
 
-export const FieldArrayFor = <TSchema extends FormSchema>(
-  props: FieldArrayForProps<TSchema>,
-) => {
+export const FieldArrayFor = (props: FieldArrayForProps) => {
   return (
-    <FieldArray
-      of={props.of}
-      path={
-        [props.name] as unknown as ValidArrayPath<
-          InferInput<TSchema>,
-          [typeof props.name] & RequiredPath
-        >
-      }
-    >
+    <FieldArray of={props.of} path={[props.name]}>
       {(fieldArray) => (
         <For each={fieldArray.items}>
           {(_, getIndex) => props.children({ index: getIndex })}
