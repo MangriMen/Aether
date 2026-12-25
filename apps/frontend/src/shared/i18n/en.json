@@ -512,6 +512,7 @@
     "shaders": "Shaders",
     "title": "Content",
     "failedToInstall": "Failed to install content",
+    "instanceUnavailable": "The instance was not found or has not loaded yet",
     "failedToImport": "Failed to import content",
     "failedToRemove": "Failed to remove content",
     "failedToEnable": "Failed to enable content",

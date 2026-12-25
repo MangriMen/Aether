@@ -10,6 +10,9 @@ import {
   useInstallContent,
   usePendingContentInstalls,
 } from '@/features/content';
+import { useTranslation } from '@/shared/i18n';
+import { logError } from '@/shared/log';
+import { showToast } from '@/shared/ui-kit';
 
 import { getInstallPayload } from '../model/getInstallPayload';
 
@@ -21,6 +24,7 @@ export const useContentInstaller = (
 ): Pick<ContentContextActions, 'installContent' | 'isInstalling'> => {
   const { mutate } = useInstallContent();
   const pendingInstalls = usePendingContentInstalls();
+  const [{ t }] = useTranslation();
 
   return {
     installContent: (item, instanceId, contentVersion) => {
@@ -38,7 +42,23 @@ export const useContentInstaller = (
       if (payload) {
         // A failure is reported by the mutation itself.
         void mutate(payload);
+        return;
       }
+
+      logError('Content install not started, data is missing:', {
+        contentId: item.id,
+        contentType: item.contentType,
+        instanceId: targetId,
+        providerId: page.providerId,
+      });
+      showToast({
+        title: t('content.failedToInstall'),
+        // With a provider, what is missing is the game version of the instance.
+        description: page.providerId
+          ? t('content.instanceUnavailable')
+          : undefined,
+        variant: 'destructive',
+      });
     },
     isInstalling: (contentId, instanceId) =>
       Boolean(contentId) &&

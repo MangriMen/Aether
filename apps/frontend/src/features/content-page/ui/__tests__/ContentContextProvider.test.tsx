@@ -18,6 +18,18 @@ const commands = vi.hoisted(() => ({
   installContent: vi.fn(),
 }));
 const showError = vi.hoisted(() => vi.fn());
+const showToast = vi.hoisted(() => vi.fn());
+const logError = vi.hoisted(() => vi.fn());
+
+vi.mock('@/shared/ui-kit', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  showToast,
+}));
+
+vi.mock('@/shared/log', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  logError,
+}));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -67,6 +79,8 @@ const item = (contentType: ContentItem['contentType']) => ({
 
 beforeEach(() => {
   showError.mockClear();
+  showToast.mockClear();
+  logError.mockClear();
   commands.installContent.mockClear();
   commands.list.mockResolvedValue([instance('a'), instance('b', '1.20.1')]);
   commands.listContents.mockResolvedValue({ a: {}, b: {} });
@@ -251,18 +265,23 @@ describe('ContentContextProvider', () => {
     });
   });
 
-  it.each<[string, Options, string | undefined]>([
-    ['provider', { instanceId: 'a', providerId: null }, undefined],
-    ['instance', { filters: { gameVersions: ['1.0'] } }, undefined],
-    ['game_version', {}, 'gone'],
+  it.each<[string, Options, string | undefined, boolean]>([
+    ['provider', { instanceId: 'a', providerId: null }, undefined, false],
+    ['instance', { filters: { gameVersions: ['1.0'] } }, undefined, true],
+    ['game_version', {}, 'gone', true],
   ])(
-    'should_install_nothing_when_there_is_no_%s',
-    async (_, options, instanceId) => {
+    'should_install_nothing_and_say_so_when_there_is_no_%s',
+    async (_, options, instanceId, blamesInstance) => {
       const view = await mount(options);
 
       view.actions.installContent(item('mod'), instanceId);
 
       await expectNothingSent();
+      expect(logError).toHaveBeenCalledTimes(1);
+      expect(showToast).toHaveBeenCalledTimes(1);
+      expect(Boolean(showToast.mock.calls[0]![0].description)).toBe(
+        blamesInstance,
+      );
     },
   );
 
