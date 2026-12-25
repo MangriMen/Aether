@@ -1,16 +1,10 @@
 import type { Instance, PackUpdate } from '@/features/instance';
 
+import { MOD_LOADER_NAMES } from '@/features/minecraft';
+
 type AvailableUpdate = Extract<PackUpdate, { status: 'available' }>;
 
 type VersionSupport = { gameVersions: string[]; loaders: string[] };
-
-const LOADER_NAMES: Record<AvailableUpdate['modLoader'], string> = {
-  vanilla: 'Vanilla',
-  fabric: 'Fabric',
-  forge: 'Forge',
-  quilt: 'Quilt',
-  neoforge: 'NeoForge',
-};
 
 /**
  * The game and loader the update would move the instance to, `undefined` when the version it
@@ -32,5 +26,5 @@ export const getGameChange = (
     return;
   }
 
-  return `Minecraft ${update.gameVersion}, ${LOADER_NAMES[update.modLoader]}`;
+  return `Minecraft ${update.gameVersion}, ${MOD_LOADER_NAMES[update.modLoader]}`;
 };

@@ -13,10 +13,13 @@ import { instanceKeys } from './instanceQueryKeys';
  * What an update of the instance's pack would install. Not asked of an instance that is not
  * installed: the version it records may never have been delivered.
  */
-export const usePackUpdate = (instance: Accessor<Instance>) =>
-  useAnsweredQuery(() => {
-    const { id, installStage, packInfo } = instance();
-    const enabled = Boolean(packInfo) && isInstalled(installStage);
+export const usePackUpdate = (instance: Accessor<Instance>) => {
+  const canAsk = () =>
+    Boolean(instance().packInfo) && isInstalled(instance().installStage);
+
+  const check = useAnsweredQuery(() => {
+    const { id, packInfo } = instance();
+    const enabled = canAsk();
 
     return {
       queryKey: instanceKeys.packUpdate(id, packInfo),
@@ -24,3 +27,11 @@ export const usePackUpdate = (instance: Accessor<Instance>) =>
       enabled,
     };
   });
+
+  // A cached answer outlives the stage it was asked in.
+  return {
+    data: () => (canAsk() ? check.data() : undefined),
+    isFailed: () => canAsk() && check.isFailed(),
+    refetch: check.refetch,
+  };
+};

@@ -7,7 +7,6 @@ import {
 } from '@/features/content';
 import {
   getLaunchControl,
-  isInstalled,
   usePackUpdate,
   useRunningInstancesContext,
   useUpdateInstance,
@@ -43,24 +42,18 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
 
   const check = usePackUpdate(() => props.instance);
 
-  // A cached answer outlives the stage it was asked in.
-  const update = createMemo(() =>
-    isInstalled(props.instance.installStage) ? check.data() : undefined,
-  );
-
   const isBlocked = createMemo(
     () =>
-      !isInstalled(props.instance.installStage) ||
       getLaunchControl(
         props.instance.installStage,
         getRunning(props.instance.id),
       ) !== 'play',
   );
 
-  const isUpToDate = () => update()?.status === 'up_to_date';
+  const isUpToDate = () => check.data()?.status === 'up_to_date';
 
   const status = createMemo(() => {
-    const found = update();
+    const found = check.data();
 
     if (found?.status === 'up_to_date') {
       return t('instance.instanceSettings.latestVersion');
@@ -77,7 +70,7 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
   });
 
   const describeUpdate = () => {
-    const found = update();
+    const found = check.data();
 
     if (!found) {
       return t('instance.instanceSettings.updateUncheckedDescription');
@@ -100,7 +93,7 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
 
   const handleUpdate = async () => {
     const id = props.instance.id;
-    const found = update();
+    const found = check.data();
     // The very version the question is about, not whatever is newest by the answer.
     const version =
       found && found.status !== 'unknown' ? found.versionId : undefined;
@@ -159,9 +152,7 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
           <Show when={status()}>
             {(text) => <span class='text-sm'>{text()}</span>}
           </Show>
-          <Show
-            when={isInstalled(props.instance.installStage) && check.isFailed()}
-          >
+          <Show when={check.isFailed()}>
             <span class='text-sm gap-1 flex items-center'>
               {t('instance.instanceSettings.updateCheckFailed')}
               <Button size='sm' variant='link' onClick={check.refetch}>
