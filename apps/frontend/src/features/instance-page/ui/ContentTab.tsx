@@ -58,9 +58,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
     return navigate(`${CONTENT_ROUTES.CONTENT}?${searchParams.toString()}`);
   };
 
-  const availableContent = createMemo(() =>
-    getLoaderContentTypes(props.instance.loader),
-  );
+  const availableContent = () => getLoaderContentTypes(props.instance.loader);
 
   return (
     <div class={cn('gap-4 p-1 flex flex-col', props.class)} {...others}>
