@@ -26,7 +26,8 @@ import { ContentTypeTabs } from './ContentTypeTabs';
 
 export type ContentBrowserProps = ComponentProps<'div'> & {
   providers: Option<ContentProviderEntry>[];
-  isProvidersLoading?: boolean;
+  /** The providers, or the instance the content is for, are not there yet. */
+  isLoading?: boolean;
   isProvidersError?: boolean;
   types?: readonly ContentType[];
 };
@@ -38,7 +39,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
   const others = omit(
     props,
     'providers',
-    'isProvidersLoading',
+    'isLoading',
     'isProvidersError',
     'types',
     'class',
@@ -116,14 +117,14 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
             items={types()}
             value={state.contentType()}
             onChange={actions.setContentType}
-            disabled={props.isProvidersLoading}
-            isLoading={types().length === 0 || props.isProvidersLoading}
+            disabled={props.isLoading}
+            isLoading={types().length === 0 || props.isLoading}
           />
           <ContentProviderSelect
             options={props.providers}
             value={state.provider()}
             onChange={actions.setProvider}
-            isLoading={props.isProvidersLoading}
+            isLoading={props.isLoading}
           />
         </div>
 
@@ -133,7 +134,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           pageCount={pageCount()}
           contentType={state.contentType()}
           searchQuery={localQuery()}
-          isLoading={content.isLoading() || props.isProvidersLoading}
+          isLoading={content.isLoading() || props.isLoading}
           onSearch={handleSearch}
           onPageChange={actions.setPage}
           onPageSizeChange={actions.setPageSize}
@@ -141,7 +142,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
       </div>
 
       <ContentList
-        isLoading={content.isLoading() || props.isProvidersLoading}
+        isLoading={content.isLoading() || props.isLoading}
         isError={content.isFailed()}
         isProvidersError={props.isProvidersError}
         hasNoProviders={props.providers.length === 0}

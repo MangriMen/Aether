@@ -1,7 +1,7 @@
 import type { RouteSectionProps } from '@solidjs/router';
 import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, omit, type Component } from 'solid-js';
+import { createMemo, omit, Show, type Component } from 'solid-js';
 
 import { useContentContext, useContentProviders } from '@/features/content';
 import { useInstance } from '@/features/instance';
@@ -32,13 +32,22 @@ export const ContentBrowserWrapper: Component<
     ),
   );
 
+  // The catalog of an instance is nothing without it: the page above says what happened.
+  const isInstanceUnavailable = () =>
+    Boolean(context.instanceId) &&
+    (instance.isNotFound() || instance.isFailed());
+  const isInstancePending = () =>
+    Boolean(context.instanceId) && !instance.data();
+
   return (
-    <ContentBrowser
-      providers={contentProvidersOptions()}
-      isProvidersLoading={contentProviders.isLoading()}
-      isProvidersError={contentProviders.isFailed()}
-      types={availableContentTypes()}
-      {...others}
-    />
+    <Show when={!isInstanceUnavailable()}>
+      <ContentBrowser
+        providers={contentProvidersOptions()}
+        isLoading={contentProviders.isLoading() || isInstancePending()}
+        isProvidersError={contentProviders.isFailed()}
+        types={availableContentTypes()}
+        {...others}
+      />
+    </Show>
   );
 };
