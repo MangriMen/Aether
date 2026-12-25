@@ -33,10 +33,13 @@ export const instanceCache = {
       void instanceCache.invalidate.content(queryClient, id);
     },
     /** Resolves once the contents on screen are read again. */
-    content: (queryClient: QueryClient, id: Instance['id']) =>
-      queryClient.invalidateQueries({
-        queryKey: instanceKeys.content(id),
-      }),
+    content: async (queryClient: QueryClient, id: Instance['id']) => {
+      const filter = { queryKey: instanceKeys.content(id) };
+
+      // A first read in flight would be taken for the answer: invalidation alone waits for it.
+      await queryClient.cancelQueries(filter);
+      await queryClient.invalidateQueries(filter);
+    },
     list: (queryClient: QueryClient) => {
       void queryClient.invalidateQueries({
         queryKey: instanceKeys.list(),
