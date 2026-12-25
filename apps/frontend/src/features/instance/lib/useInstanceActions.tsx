@@ -56,12 +56,6 @@ export const useInstanceActions = () => {
   };
 
   const showRemovalBlocked = (instance: Instance, block: RemovalBlock) => {
-    const title = (
-      <span class='line-clamp-2'>
-        {t('instance.failedToRemove', { name: instance.name })}
-      </span>
-    );
-
     // Stops the game, or calls the launch off while it has no game yet.
     const handleStop = async (e: MouseEvent) => {
       e.stopPropagation();
@@ -74,20 +68,24 @@ export const useInstanceActions = () => {
       closeToast(id);
     };
 
+    // Functions, so that the toast owns what they create: this runs outside any component.
     const id = showToast({
-      title,
-      description: (
-        <div class='gap-2 inline-flex w-full flex-col'>
-          {block === 'running'
-            ? t('instance.stopToDelete')
-            : t('instance.removeWhileLaunching')}
-          <Button
-            class='w-full'
-            variant='secondary'
-            onClick={handleStop}
-            children={t('instance.stop')}
-          />
-        </div>
+      title: () => (
+        <span class='line-clamp-2'>
+          {t('instance.failedToRemove', { name: instance.name })}
+        </span>
+      ),
+      description: () =>
+        block === 'running'
+          ? t('instance.stopToDelete')
+          : t('instance.removeWhileLaunching'),
+      action: () => (
+        <Button
+          class='mt-1 w-full'
+          variant='secondary'
+          onClick={handleStop}
+          children={t('instance.stop')}
+        />
       ),
       variant: 'destructive',
     });
