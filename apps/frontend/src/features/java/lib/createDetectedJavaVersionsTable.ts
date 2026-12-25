@@ -32,7 +32,7 @@ export const createDetectedJavaVersionsTable = (
     get columns() {
       return columns();
     },
-    getRowId: (row) => `${row.majorVersion}`,
+    getRowId: (row) => row.path,
   });
 
   return table;
