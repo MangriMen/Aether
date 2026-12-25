@@ -136,8 +136,8 @@ describe('useInstance', () => {
 
     await list.answer(0, []);
     await get.fail(0, { type: 'instance', payload: { code: 'NOT_FOUND' } });
-    await waitUntil(() => expect(instance.isFailed()).toBe(true));
-    expect(instance.isNotFound()).toBe(true);
+    await waitUntil(() => expect(instance.isNotFound()).toBe(true));
+    expect(instance.isFailed()).toBe(false);
 
     instance.refetch();
     await get.fail(1);
@@ -145,6 +145,21 @@ describe('useInstance', () => {
       expect(instance.isFailed()).toBe(true);
       expect(instance.isNotFound()).toBe(false);
     });
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_not_call_an_instance_missing_while_the_list_has_it', async () => {
+    const { client, instance } = mountInstance('b');
+
+    await list.answer(0, []);
+    await get.fail(0, { type: 'instance', payload: { code: 'NOT_FOUND' } });
+    await waitUntil(() => expect(instance.isNotFound()).toBe(true));
+
+    void client.invalidateQueries({ queryKey: instanceKeys.list() });
+    await list.answer(1, [dto('b', 'Beta')]);
+    await waitUntil(() => expect(instance.data()?.name).toBe('Beta'));
+
+    expect(instance.isNotFound()).toBe(false);
     queryTest.expectNothingLeaked();
   });
 

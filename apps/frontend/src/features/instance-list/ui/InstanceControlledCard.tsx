@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
-import { createMemo, createSignal } from 'solid-js';
+import { createMemo, createSignal, Show } from 'solid-js';
 
 import type { InstanceCardProps } from '@/features/instance';
 
@@ -13,6 +13,8 @@ import {
   useRevealInstanceDir,
   useRunningInstancesContext,
   INSTANCE_ROUTES,
+  getLaunchControl,
+  isInstalled,
 } from '@/features/instance';
 import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
@@ -42,6 +44,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
 
   const {
     launch: launchInstance,
+    stop: stopInstance,
     remove: removeInstance,
     notifyRemovalBlocked,
   } = useInstanceActions();
@@ -56,10 +59,15 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
     launchInstance(props.instance);
   };
 
-  const handleRemove = () =>
-    removeInstance(props.instance)
-      .then(() => closeRemoveModal())
-      .catch(logError);
+  const handleStop = () => {
+    void stopInstance(props.instance);
+  };
+
+  const handleRemove = () => {
+    // First: a removal may take a while, and a second press would take it for a launch.
+    closeRemoveModal();
+    void removeInstance(props.instance).catch(logError);
+  };
 
   const { mutate: revealInstanceDir } = useRevealInstanceDir();
 
@@ -85,7 +93,13 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
       <div class='group p-0.5 relative'>
         <InstanceContextMenu
           isLoading={runningInstanceData()?.isLoading}
+          isLaunching={runningInstanceData()?.isLaunching}
+          launchControl={getLaunchControl(
+            props.instance.installStage,
+            runningInstanceData(),
+          )}
           onPlay={handleLaunch}
+          onStop={handleStop}
           onOpenFolder={handleOpenFolder}
           onOpenSettings={handleOpenSettings}
           onRemove={openRemoveModal}
@@ -97,7 +111,6 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
             onClick={goToInstancePage}
             isLoading={runningInstanceData()?.isLoading}
             isRunning={runningInstanceData()?.isRunning}
-            overrideIcon={props.instance.iconPath ?? undefined}
             {...props}
           />
         </InstanceContextMenu>
@@ -127,7 +140,14 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
             {t('instance.removeTitle', { name: props.instance.name })}
           </CombinedTooltip>
         }
-        description={t('instance.removeDescription')}
+        description={
+          <>
+            {t('instance.removeDescription')}
+            <Show when={!isInstalled(props.instance.installStage)}>
+              <span class='mt-2 block'>{t('instance.removeUnfinished')}</span>
+            </Show>
+          </>
+        }
         buttonOkVariant='destructive'
         buttonOkText={t('common.remove')}
         onOk={handleRemove}

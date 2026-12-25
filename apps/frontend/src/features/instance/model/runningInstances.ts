@@ -4,7 +4,11 @@ import type { RunningProcessUpdate } from '@/features/process';
 
 import type { RunningInstancesContextValue } from './runningInstancesContext';
 
-import { isInstalled, type InstanceInstallStage } from './installStage';
+import {
+  isInstalled,
+  isInstallRunning,
+  type InstanceInstallStage,
+} from './installStage';
 
 export type RunningInstancesState =
   RunningInstancesContextValue[0]['instances'];
@@ -80,25 +84,42 @@ export const isStoppable = (
   running: { isRunning: boolean; isLaunching?: boolean } | undefined,
 ): boolean => running?.isRunning === true || running?.isLaunching === true;
 
-export type RemovalBlock = 'running' | 'launching' | 'notInstalled';
+export type LaunchControl = 'play' | 'stop' | 'blocked';
 
 /**
- * Why an instance cannot be removed right now. Only a not fully installed one may be removed
- * by force; removing a game that runs or launches would pull its files from under it.
+ * What the launch button and the menu of an instance offer. A launch is called off while it
+ * waits for the game; an install it started has its own progress, and is not called off there.
+ */
+export const getLaunchControl = (
+  installStage: InstanceInstallStage,
+  running:
+    | { isLoading: boolean; isRunning: boolean; isLaunching?: boolean }
+    | undefined,
+): LaunchControl => {
+  if (
+    running?.isRunning ||
+    (running?.isLaunching && !isInstallRunning(installStage))
+  ) {
+    return 'stop';
+  }
+
+  return running?.isLoading || !isInstalled(installStage) ? 'blocked' : 'play';
+};
+
+export type RemovalBlock = 'running' | 'launching';
+
+/**
+ * Why an instance cannot be removed right now: removing a game that runs or launches would
+ * pull its files from under it. An install is no such reason, the removal calls it off.
  */
 export const getRemovalBlock = (
-  installStage: InstanceInstallStage,
   running: { isLoading: boolean; isRunning: boolean } | undefined,
 ): RemovalBlock | undefined => {
   if (running?.isRunning) {
     return 'running';
   }
 
-  if (running?.isLoading) {
-    return 'launching';
-  }
-
-  return isInstalled(installStage) ? undefined : 'notInstalled';
+  return running?.isLoading ? 'launching' : undefined;
 };
 
 /**

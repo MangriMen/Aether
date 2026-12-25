@@ -13,6 +13,7 @@ export * from './model/dto';
 export * from './model/installStage';
 export * from './model/instance';
 export * from './model/instanceRoutes';
+export { getLaunchControl } from './model/runningInstances';
 export * from './model/runningInstancesContext';
 export * from './ui/BrokenInstanceTile';
 export * from './ui/InstanceActionButton';

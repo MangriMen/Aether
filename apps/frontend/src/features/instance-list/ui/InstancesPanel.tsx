@@ -26,10 +26,6 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   // A cached or quick load would only flash the skeletons.
   const showSkeleton = createDelayedFlag(instances.isLoading);
 
-  // The broken ones are shown whichever way the list of the readable ones went, so an
-  // instance that cannot be read is not missing just because another one failed to load.
-  const hasBroken = () => (brokenInstances.data()?.length ?? 0) > 0;
-
   return (
     <div
       role='presentation'
@@ -47,7 +43,13 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         <Match when={instances.isFailed()}>
           <LoadError class='m-auto' onRetry={instances.refetch} />
         </Match>
-        <Match when={instances.data()?.length === 0 && !hasBroken()}>
+        {/* Only once both lists have answered: a failed one, or its retry, is not an empty one. */}
+        <Match
+          when={
+            instances.data()?.length === 0 &&
+            brokenInstances.data()?.length === 0
+          }
+        >
           <p class='text-muted-foreground m-auto text-center whitespace-pre-line'>
             {t('home.noInstances')}
           </p>
@@ -58,9 +60,19 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
           </For>
         </Match>
       </Switch>
+      {/* Shown whichever way the list of the readable ones went, so an instance that cannot
+          be read is not missing just because another one failed to load. */}
       <For each={brokenInstances.data()}>
         {(instance) => <BrokenInstanceCard instance={instance} />}
       </For>
+      <Show when={brokenInstances.isFailed()}>
+        <LoadError
+          class='w-full self-start'
+          variant='inline'
+          message={t('instance.broken.listError')}
+          onRetry={brokenInstances.refetch}
+        />
+      </Show>
     </div>
   );
 };

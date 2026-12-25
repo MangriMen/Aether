@@ -7,26 +7,26 @@ import {
   applyProcessSnapshot,
   applyRunningProcessUpdate,
   createRunningInstancesStore,
+  getLaunchControl,
   getRemovalBlock,
   isStoppable,
 } from '../runningInstances';
 
 describe('getRemovalBlock', () => {
-  it('blocks removal while the game runs, even when the install is incomplete', () => {
-    const running = { isLoading: false, isRunning: true };
-
-    expect(getRemovalBlock('installed', running)).toBe('running');
-    expect(getRemovalBlock('not_installed', running)).toBe('running');
+  it('blocks removal while the game runs', () => {
+    expect(getRemovalBlock({ isLoading: false, isRunning: true })).toBe(
+      'running',
+    );
   });
 
   it('blocks removal while the game launches', () => {
-    expect(
-      getRemovalBlock('installed', { isLoading: true, isRunning: false }),
-    ).toBe('launching');
+    expect(getRemovalBlock({ isLoading: true, isRunning: false })).toBe(
+      'launching',
+    );
   });
 
-  it('allows removal of an installed instance that is not running', () => {
-    expect(getRemovalBlock('installed', undefined)).toBeUndefined();
+  it('allows removal of an instance that is neither running nor launching', () => {
+    expect(getRemovalBlock(undefined)).toBeUndefined();
   });
 
   it('allows removal again after the process finishes', () => {
@@ -35,7 +35,7 @@ describe('getRemovalBlock', () => {
       { instanceId: 'a', processId: 'p1', isRunning: true },
     );
 
-    expect(getRemovalBlock('installed', running.a)).toBe('running');
+    expect(getRemovalBlock(running.a)).toBe('running');
 
     const finished = applyRunningProcessUpdate(running, {
       instanceId: 'a',
@@ -43,11 +43,28 @@ describe('getRemovalBlock', () => {
       isRunning: false,
     });
 
-    expect(getRemovalBlock('installed', finished.a)).toBeUndefined();
+    expect(getRemovalBlock(finished.a)).toBeUndefined();
   });
+});
 
-  it('offers force only for an instance that is not installed', () => {
-    expect(getRemovalBlock('not_installed', undefined)).toBe('notInstalled');
+describe('getLaunchControl', () => {
+  const idle = { isLoading: false, isRunning: false };
+  const launching = { isLoading: true, isRunning: false, isLaunching: true };
+
+  it.each([
+    ['play', 'an installed instance is idle', 'installed', undefined],
+    ['blocked', 'the instance is not installed', 'not_installed', undefined],
+    [
+      'blocked',
+      'a removal is going on',
+      'installed',
+      { ...idle, isLoading: true },
+    ],
+    ['stop', 'the game runs', 'installed', { ...idle, isRunning: true }],
+    ['stop', 'a launch waits for the game', 'installed', launching],
+    ['blocked', 'a launch installs the game', 'installing', launching],
+  ] as const)('offers %s when %s', (control, _, stage, running) => {
+    expect(getLaunchControl(stage, running)).toBe(control);
   });
 });
 

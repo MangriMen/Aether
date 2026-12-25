@@ -44,6 +44,10 @@ export const useImportInstance = () => {
   return useMutation(() => ({
     mutationFn: instanceCommands.import,
     onError: (err) => {
+      if (isCancelledError(err)) {
+        return;
+      }
+
       showError({
         title: t('instance.importError'),
         err,
@@ -133,21 +137,24 @@ export const useInstance = (id: Accessor<string | undefined>) => {
   const data = createMemo(() => instanceFromList() ?? instanceQuery.data());
   const isLoading = () => instances.isLoading() || instanceQuery.isLoading();
   const isFetching = () => instances.isFetching() || instanceQuery.isFetching();
-  // After a failed list the instance is still being fetched on its own.
-  const isFailed = () =>
-    !data() &&
-    !isLoading() &&
-    (instances.error() !== null || instanceQuery.error() !== null);
-
+  // The list may still hold an instance its own request no longer finds.
   const isNotFound = createMemo(() => {
     const err = instanceQuery.error();
 
     return (
+      !data() &&
       isLauncherError(err) &&
       err.type === 'instance' &&
       err.payload.code === 'NOT_FOUND'
     );
   });
+
+  // After a failed list the instance is still being fetched on its own.
+  const isFailed = () =>
+    !data() &&
+    !isLoading() &&
+    !isNotFound() &&
+    (instances.error() !== null || instanceQuery.error() !== null);
 
   return {
     data,

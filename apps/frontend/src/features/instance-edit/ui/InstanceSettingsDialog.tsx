@@ -72,7 +72,7 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
               <span>{t('common.loading')}</span>
             </StatePlaceholder>
           </Match>
-          <Match when={instance.isFailed() && !instance.isNotFound()}>
+          <Match when={instance.isFailed()}>
             <StatePlaceholder>
               <LoadError onRetry={instance.refetch} />
             </StatePlaceholder>
