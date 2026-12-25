@@ -20,6 +20,15 @@ export interface ShowErrorParams extends Omit<ShowToastParams, 'description'> {
   t: TFunction;
 }
 
+// An error from elsewhere has no translation: its own text is all there is to tell why.
+const getToastDetails = (err: unknown, t: TFunction): string | undefined => {
+  if (isLauncherError(err)) {
+    return getErrorDetails(err);
+  }
+
+  return isNil(err) ? undefined : describeError(err, t);
+};
+
 /**
  * Shows an error as a toast and logs nothing: the query client logs a failed mutation, so a
  * caller outside one logs the error itself.
@@ -35,9 +44,7 @@ export const showError = ({
 
   const description = launcherError && getTranslatedError(launcherError, t);
 
-  // An error from elsewhere has no translation: its own text is all there is to tell why.
-  const foreignText = isNil(err) ? undefined : describeError(err, t);
-  const details = launcherError ? getErrorDetails(launcherError) : foreignText;
+  const details = getToastDetails(err, t);
   const renderDetails = details
     ? () => (
         <ErrorDetails
