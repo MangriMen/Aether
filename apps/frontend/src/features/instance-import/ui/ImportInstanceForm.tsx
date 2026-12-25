@@ -95,7 +95,7 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
       // Asked right after the pick, while the user knows what it was: the plugin is to read the
       // folder (the picked one, or the one holding the picked file), which also holds the rest
       // of the pack. A no is asked again on submit.
-      ensurePluginAccess(props.pluginId, picked).catch(logError);
+      void ensurePluginAccess(props.pluginId, picked);
     }
   };
 
