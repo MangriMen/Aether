@@ -19,7 +19,7 @@ export type WhatsNewProps = ComponentProps<'div'> & {
 export const WhatsNew: Component<WhatsNewProps> = (props) => {
   const others = omit(props, 'changelogBody', 'class');
 
-  const [{ t }] = useTranslation();
+  const [{ t, locale }] = useTranslation();
 
   const handleCopyText = async () => {
     if (await copyText(props.changelogBody)) {
@@ -36,7 +36,7 @@ export const WhatsNew: Component<WhatsNewProps> = (props) => {
   };
 
   const handleTranslateInBrowser = () => {
-    void openTranslationInBrowser(props.changelogBody, t);
+    void openTranslationInBrowser(props.changelogBody, locale(), t);
   };
 
   return (
