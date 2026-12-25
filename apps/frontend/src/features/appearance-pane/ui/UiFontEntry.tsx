@@ -156,15 +156,16 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
   let isArrowPicking = false;
 
   const handleChange = (option: FontOption | null) => {
-    if (!option) {
-      return;
+    // Picking the applied option again comes as `null`: nothing to apply, but what was typed
+    // is dropped all the same.
+    if (option) {
+      if (option.value === UI_FONTS.Custom) {
+        setCustomFontFamily(option.label);
+      }
+
+      setUiFont(option.value);
     }
 
-    if (option.value === UI_FONTS.Custom) {
-      setCustomFontFamily(option.label);
-    }
-
-    setUiFont(option.value);
     setDraft('');
     isArrowPicking = false;
   };
@@ -231,11 +232,6 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
                   isArrowPicking &&
                   e.currentTarget.hasAttribute('aria-activedescendant');
                 const typed = isPicked ? undefined : draftOption();
-
-                // Picking the applied option again is no change, so the draft is dropped here.
-                if (isPicked) {
-                  setDraft('');
-                }
 
                 queueMicrotask(() => {
                   if (typed) {

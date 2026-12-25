@@ -5,6 +5,7 @@ import type { UI_FONTS } from '@/features/appearance';
 import type * as Ipc from '@/platform/ipc';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
   listSystemFonts: vi.fn<() => Promise<string[]>>(),
@@ -80,10 +81,7 @@ const openWithFonts = async (fonts: string[]) => {
 
   await calls.answer(0, fonts);
   openList(container);
-  await vi.waitFor(() => {
-    flush();
-    expect(optionLabels()).toContain(fonts[0]);
-  });
+  await waitUntil(() => expect(optionLabels()).toContain(fonts[0]));
 
   return container;
 };
@@ -133,6 +131,26 @@ describe('UiFontEntry', () => {
 
     expect(theme.setCustomFontFamily).not.toHaveBeenCalled();
     expect(optionLabels()).toEqual([]);
+  });
+
+  it('should_drop_the_typed_name_when_the_applied_option_is_clicked', async () => {
+    const container = await openWithFonts(['System Mono']);
+
+    type(container, 'Syst');
+    const applied = [...document.querySelectorAll('[role="option"]')].find(
+      (option) => option.textContent?.trim() === 'System',
+    )!;
+    const init = { bubbles: true, button: 0, pointerType: 'mouse' };
+    applied.dispatchEvent(new PointerEvent('pointerdown', init));
+    applied.dispatchEvent(new PointerEvent('pointerup', init));
+    applied.dispatchEvent(new MouseEvent('click', init));
+    await Promise.resolve();
+    flush();
+    input(container).blur();
+    flush();
+
+    expect(optionLabels()).toEqual([]);
+    expect(theme.setCustomFontFamily).not.toHaveBeenCalled();
   });
 
   it('should_offer_the_built_in_choices_when_the_installed_fonts_are_not_listed_yet', async () => {
