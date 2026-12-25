@@ -10,7 +10,7 @@ export const KB_THEME_ATTRIBUTE = 'data-kb-theme';
 
 export const THEME_STATE_LS_KEY = 'theme-state';
 
-export const COLOR_MODE_CHANGE_DEBOUNCE_DELAY = 200;
+export const COLOR_MODE_CHANGE_THROTTLE_DELAY = 200;
 
 const DEFAULT_THEME: ThemeConfig = 'aether-dark';
 const DEFAULT_LIGHT_THEME = 'light';
