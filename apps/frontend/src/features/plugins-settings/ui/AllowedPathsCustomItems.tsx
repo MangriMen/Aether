@@ -1,14 +1,13 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { Field, getErrors, getInput, type FormStore } from '@formisch/solid/v2';
+import { Field, getInput, type FormStore } from '@formisch/solid/v2';
 import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
 import type {
   PluginSettingsSchema,
-  AllowedPathErrors,
   AllowedPathValue,
   PluginSettingsSchemaInput,
 } from '../model/pluginSettingsSchema';
@@ -25,7 +24,7 @@ const name = 'allowedPaths';
 
 export type AllowedPathsCustomItemsProps = ComponentProps<'div'> & {
   form: FormStore<typeof PluginSettingsSchema>;
-  onChangePartial?: (values: Partial<PluginSettingsSchemaInput>) => void;
+  onChangePartial?: (values: PluginSettingsSchemaInput) => void;
 };
 
 export const AllowedPathsCustomItems: Component<
@@ -59,34 +58,24 @@ export const AllowedPathsCustomItems: Component<
             <li>
               <Field of={props.form} path={[name, index()]}>
                 {(field) => (
-                  <Field of={props.form} path={[name, index(), 'hostPath']}>
-                    {(hostField) => (
-                      <EditableAllowedItem<AllowedPathValue, AllowedPathErrors>
-                        {...getEditableAllowedItemArrayProps(
-                          index,
-                          setEditingIndex,
-                          remove,
-                          edit,
-                        )}
-                        item={AllowedPath}
-                        editItem={EditAllowedPath}
-                        name={String(index())}
-                        value={{
-                          hostPath: field.input?.hostPath ?? '',
-                          pluginPath: field.input?.pluginPath ?? '',
-                          readOnly: field.input?.readOnly ?? true,
-                          ignoredReason: field.input?.ignoredReason,
-                        }}
-                        error={{
-                          hostPath: hostField.errors?.[0],
-                          pluginPath: getErrors(props.form, {
-                            path: [name, index(), 'pluginPath'],
-                          })?.[0],
-                        }}
-                        editing={editingIndex() === index()}
-                      />
+                  <EditableAllowedItem<AllowedPathValue>
+                    {...getEditableAllowedItemArrayProps(
+                      index,
+                      setEditingIndex,
+                      remove,
+                      edit,
                     )}
-                  </Field>
+                    item={AllowedPath}
+                    editItem={EditAllowedPath}
+                    name={String(index())}
+                    value={{
+                      hostPath: field.input?.hostPath ?? '',
+                      pluginPath: field.input?.pluginPath ?? '',
+                      readOnly: field.input?.readOnly ?? true,
+                      ignoredReason: field.input?.ignoredReason,
+                    }}
+                    editing={editingIndex() === index()}
+                  />
                 )}
               </Field>
             </li>

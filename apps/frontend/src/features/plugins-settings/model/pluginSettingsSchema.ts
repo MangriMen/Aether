@@ -21,10 +21,6 @@ const AllowedPathSchema = v.object({
 });
 
 export type AllowedPathValue = v.InferInput<typeof AllowedPathSchema>;
-export type AllowedPathErrors = {
-  hostPath?: string;
-  pluginPath?: string;
-};
 
 export const PluginSettingsSchema = v.object({
   allowedHosts: v.pipe(

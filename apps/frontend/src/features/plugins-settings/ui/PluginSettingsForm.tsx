@@ -49,9 +49,8 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
   // the list's own write show before the save ends.
   const save = (values: PluginSettingsSchemaInput) =>
     onFlush(() => {
-      const settle = () => refill(values);
       // The mutation reports its own failure.
-      void props.onChangePartial?.(values).then(settle, settle);
+      void props.onChangePartial?.(values).then(refill, refill);
     });
 
   return (

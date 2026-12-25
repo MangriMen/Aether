@@ -23,7 +23,7 @@ const name = 'allowedHosts';
 
 export type AllowedHostsCustomItemsProps = ComponentProps<'div'> & {
   form: FormStore<typeof PluginSettingsSchema>;
-  onChangePartial?: (values: Partial<PluginSettingsSchemaInput>) => void;
+  onChangePartial?: (values: PluginSettingsSchemaInput) => void;
 };
 
 export const AllowedHostsCustomItems: Component<
@@ -68,7 +68,6 @@ export const AllowedHostsCustomItems: Component<
                     editItem={EditAllowedHost}
                     name={String(index())}
                     value={field.input}
-                    error={field.errors?.[0]}
                     editing={editingIndex() === index()}
                   />
                 )}

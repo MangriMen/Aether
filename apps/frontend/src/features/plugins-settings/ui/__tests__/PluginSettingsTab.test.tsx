@@ -105,7 +105,7 @@ const type = (input: HTMLInputElement, value: string) => {
   flush();
 };
 
-const addHost = async (container: HTMLElement, host: string) => {
+const addHost = (container: HTMLElement, host: string) => {
   const hosts = list(container, 0).parentElement!;
   click(button(hosts, 'Add item'));
   type(hosts.querySelector('input')!, host);
@@ -122,11 +122,11 @@ describe('PluginSettingsTab', () => {
   it('should_take_back_a_refused_host_and_not_send_it_again', async () => {
     const container = await mount();
 
-    await addHost(container, 'https://bad/');
+    addHost(container, 'https://bad/');
     await edits.fail(0);
     await waitUntil(() => expect(rows(container, 0)).toHaveLength(1));
 
-    await addHost(container, 'next.com');
+    addHost(container, 'next.com');
     await vi.waitFor(() => expect(edits.count).toBe(2));
 
     expect(sentHosts(1)).toEqual(['good.com', 'next.com']);
@@ -170,7 +170,7 @@ describe('PluginSettingsTab', () => {
   it('should_keep_an_empty_host_out_of_the_list', async () => {
     const container = await mount();
 
-    await addHost(container, '  ');
+    addHost(container, '  ');
 
     expect(rows(container, 0)).toHaveLength(1);
     await waitForText(container, 'Enter a host name');
@@ -193,7 +193,7 @@ describe('PluginSettingsTab', () => {
     const folders = list(container, 1).parentElement!;
     click(button(folders, 'Add item'));
     type(folders.querySelector('input')!, 'D:/typed');
-    await addHost(container, 'https://bad/');
+    addHost(container, 'https://bad/');
 
     await edits.fail(0);
     await waitUntil(() => expect(rows(container, 0)).toHaveLength(1));

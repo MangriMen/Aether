@@ -12,18 +12,10 @@ import type { EditAllowedItemProps } from '../model/allowedItem';
 import { AllowedHostSchema } from '../model/pluginSettingsSchema';
 
 export type EditAllowedHostProps = ComponentProps<'div'> &
-  EditAllowedItemProps<string, string>;
+  EditAllowedItemProps<string>;
 
 export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
-  const others = omit(
-    props,
-    'name',
-    'value',
-    'error',
-    'onSave',
-    'onCancel',
-    'class',
-  );
+  const others = omit(props, 'name', 'value', 'onSave', 'onCancel', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -33,8 +25,7 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
 
   const [emptyError, setEmptyError] = createSignal<string>();
 
-  // Checked before the entry gets into the list, which would otherwise show a row that is not
-  // saved.
+  // Checked here, so that an empty entry says why under the field and keeps the editor open.
   const handleSubmit = () => {
     const host = v.safeParse(AllowedHostSchema, value());
 
@@ -72,7 +63,7 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
           }}
           value={value()}
           onChange={setValue}
-          errorMessage={translateFormError(t, emptyError() ?? props.error)}
+          errorMessage={translateFormError(t, emptyError())}
         />
         <Button class='h-full' size='sm' onClick={handleSubmit}>
           {t('common.ok')}

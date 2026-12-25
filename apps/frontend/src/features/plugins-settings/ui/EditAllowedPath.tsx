@@ -13,16 +13,13 @@ import {
 import { cn } from '@/shared/utils';
 
 import type { EditAllowedItemProps } from '../model/allowedItem';
-import type {
-  AllowedPathErrors,
-  AllowedPathValue,
-} from '../model/pluginSettingsSchema';
+import type { AllowedPathValue } from '../model/pluginSettingsSchema';
 
 export type EditAllowedPathProps = ComponentProps<'div'> &
-  EditAllowedItemProps<AllowedPathValue, AllowedPathErrors>;
+  EditAllowedItemProps<AllowedPathValue>;
 
 export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
-  const others = omit(props, 'value', 'error', 'onSave', 'onCancel', 'class');
+  const others = omit(props, 'value', 'onSave', 'onCancel', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -67,7 +64,6 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
         }}
         value={src()}
         onChange={setSrc}
-        errorMessage={props.error?.hostPath}
         trailingIcons={<BrowseTrailingIcon onBrowse={handleBrowse} />}
       />
       <CombinedTextField
@@ -79,7 +75,6 @@ export const EditAllowedPath: Component<EditAllowedPathProps> = (props) => {
         }}
         value={dest()}
         onChange={setDest}
-        errorMessage={props.error?.pluginPath}
       />
       <Checkbox
         class='h-8 shrink-0 text-sm'

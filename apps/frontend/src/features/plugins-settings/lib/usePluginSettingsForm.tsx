@@ -35,24 +35,14 @@ export const useResetPluginSettingsFormValues = (
   );
 
   /**
-   * Puts the saved entries back into the lists that were sent. The effect above is silent when a
-   * save leaves the settings as they were: a refused one, or one the core wrote down unchanged.
+   * Puts the saved entries back. The effect above is silent when a save leaves the settings as
+   * they were: a refused one, or one the core wrote down unchanged.
    */
-  return (sent: PluginSettingsSchemaInput) => {
+  return () => {
     const saved = untrack(initialValues);
 
-    if (sent.allowedHosts) {
-      setInput(form, {
-        path: ['allowedHosts'],
-        input: saved?.allowedHosts ?? [],
-      });
-    }
-
-    if (sent.allowedPaths) {
-      setInput(form, {
-        path: ['allowedPaths'],
-        input: saved?.allowedPaths ?? [],
-      });
+    if (saved) {
+      setInput(form, { input: saved });
     }
   };
 };
