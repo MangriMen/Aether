@@ -6,12 +6,17 @@ import {
   useContentVersions,
 } from '@/features/content';
 import {
-  isInstalled,
+  getLaunchControl,
+  usePackUpdate,
+  useRunningInstancesContext,
   useUpdateInstance,
   type Instance,
 } from '@/features/instance';
+import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { Button, Image, LabeledField, Skeleton } from '@/shared/ui-kit';
+
+import { getGameChange } from '../model/packUpdateTexts';
 
 export type ModpackCardProps = {
   instance: Instance;
@@ -21,12 +26,9 @@ export type ModpackCardProps = {
 /** The pack the instance was made from, with its update. */
 export const ModpackCard: Component<ModpackCardProps> = (props) => {
   const [{ t }] = useTranslation();
+  const [, { get: getRunning }] = useRunningInstancesContext();
 
   const { mutate: updateInstance } = useUpdateInstance();
-
-  const handleUpdate = () => {
-    void updateInstance(props.instance.id);
-  };
 
   const content = useContent(() => instanceToContentGetParams(props.instance));
 
@@ -34,9 +36,94 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
     instanceToContentGetParams(props.instance),
   );
 
-  const currentVersion = createMemo(() =>
-    versions.data()?.find((v) => props.packInfo.version === v.id),
+  const findVersion = (id: string) => versions.data()?.find((v) => v.id === id);
+
+  const currentVersion = createMemo(() => findVersion(props.packInfo.version));
+
+  const check = usePackUpdate(() => props.instance);
+
+  const isBlocked = createMemo(
+    () =>
+      getLaunchControl(
+        props.instance.installStage,
+        getRunning(props.instance.id),
+      ) !== 'play',
   );
+
+  const isUpToDate = () => check.data()?.status === 'up_to_date';
+
+  const status = createMemo(() => {
+    const found = check.data();
+
+    if (found?.status === 'up_to_date') {
+      return t('instance.instanceSettings.latestVersion');
+    }
+
+    if (found?.status === 'available') {
+      return t('instance.instanceSettings.versionAvailable', {
+        version:
+          found.versionName ??
+          findVersion(found.versionId)?.versionNumber ??
+          found.versionId,
+      });
+    }
+  });
+
+  const describeUpdate = () => {
+    const found = check.data();
+
+    if (!found) {
+      return t('instance.instanceSettings.updateUncheckedDescription');
+    }
+
+    if (found.status === 'unknown') {
+      return t('instance.instanceSettings.updateByPluginDescription');
+    }
+
+    const description = t('instance.instanceSettings.updateDescription');
+    const gameChange =
+      found.status === 'available'
+        ? getGameChange(props.instance, found, findVersion(found.versionId))
+        : undefined;
+
+    if (!gameChange) {
+      return description;
+    }
+
+    const key = gameChange.isCertain
+      ? 'instance.instanceSettings.updateChangesGame'
+      : 'instance.instanceSettings.updateMayChangeGame';
+
+    return `${description} ${t(key, { game: gameChange.game })}`;
+  };
+
+  const handleUpdate = async () => {
+    const id = props.instance.id;
+    const found = check.data();
+    // The very version the question is about, not whatever is newest by the answer.
+    const version =
+      found && found.status !== 'unknown' ? found.versionId : undefined;
+    const reinstall = isUpToDate();
+
+    const allowed = await askConfirmation({
+      header: reinstall
+        ? t('instance.instanceSettings.reinstallTitle')
+        : t('instance.instanceSettings.updateTitle'),
+      description: describeUpdate(),
+      allow: reinstall
+        ? t('instance.instanceSettings.reinstall')
+        : t('common.update'),
+      deny: t('common.cancel'),
+      destructive: true,
+    });
+
+    // A game or an install may have started while the question was open.
+    if (!allowed || isBlocked()) {
+      return;
+    }
+
+    void updateInstance({ id, version });
+  };
 
   return (
     <LabeledField
@@ -68,15 +155,29 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
           <span>
             {currentVersion()?.versionNumber ?? props.packInfo.version}
           </span>
+          <Show when={status()}>
+            {(text) => <span class='text-sm'>{text()}</span>}
+          </Show>
+          <Show when={check.isFailed()}>
+            <span class='text-sm gap-1 flex items-center'>
+              {t('instance.instanceSettings.updateCheckFailed')}
+              <Button size='sm' variant='link' onClick={check.refetch}>
+                {t('common.retry')}
+              </Button>
+            </span>
+          </Show>
         </div>
         <div class='gap-1 ml-auto flex items-center'>
           <Button
             size='sm'
             variant='ghost'
-            onClick={handleUpdate}
-            disabled={!isInstalled(props.instance.installStage)}
+            onClick={() => void handleUpdate()}
+            // Until the answer comes there is no version to ask about.
+            disabled={isBlocked() || check.isPending()}
           >
-            {t('common.update')}
+            {isUpToDate()
+              ? t('instance.instanceSettings.reinstall')
+              : t('common.update')}
           </Button>
         </div>
       </div>

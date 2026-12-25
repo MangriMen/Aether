@@ -124,6 +124,7 @@ export const instanceCommands = {
   getDir: instanceRawCommands.getDir,
   install: withIdempotency(instanceRawCommands.install),
   update: withIdempotency(instanceRawCommands.update),
+  checkPackUpdate: instanceRawCommands.checkPackUpdate,
   edit: withIdempotency(instanceRawCommands.edit),
   remove: withIdempotency(instanceRawCommands.remove),
   launch: withIdempotency(instanceRawCommands.launch),

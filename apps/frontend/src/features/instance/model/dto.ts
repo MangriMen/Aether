@@ -3,9 +3,12 @@ import type {
   EditInstanceIconDto,
   ImportInstanceDto,
   NewInstanceDto,
+  PackUpdateDto,
 } from '@/platform/bindings/instance';
 
 export type NewInstance = NewInstanceDto;
+
+export type PackUpdate = PackUpdateDto;
 
 export type EditInstance = EditInstanceDto;
 

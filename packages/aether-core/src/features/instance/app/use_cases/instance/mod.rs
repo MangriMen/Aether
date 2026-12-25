@@ -1,5 +1,6 @@
 mod broken_instances;
 mod change_instance_game;
+mod check_pack_update;
 mod create_instance;
 mod edit_instance;
 mod edit_instance_icon;
@@ -17,6 +18,7 @@ mod update_instance;
 
 pub use broken_instances::*;
 pub use change_instance_game::*;
+pub use check_pack_update::CheckPackUpdateUseCase;
 pub use create_instance::*;
 pub use edit_instance::*;
 pub use edit_instance_icon::*;

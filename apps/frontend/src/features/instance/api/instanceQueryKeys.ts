@@ -1,3 +1,5 @@
+import type { PackInfoDto } from '@/platform/bindings/instance';
+
 export const instanceKeys = {
   all: ['instance'] as const,
   list: () => [...instanceKeys.all, 'list'] as const,
@@ -8,4 +10,14 @@ export const instanceKeys = {
   // Content of an instance belongs to the content queries; the key lives here so
   // that instance changes can invalidate it.
   content: (id: string) => ['content', 'instance', id] as const,
+  // Not under `get`: every instance event invalidates that, and a check goes to the network.
+  packUpdates: (id: string) => [...instanceKeys.all, 'packUpdate', id] as const,
+  packUpdate: (id: string, packInfo: PackInfoDto | null | undefined) =>
+    [
+      ...instanceKeys.packUpdates(id),
+      packInfo?.providerId.pluginId,
+      packInfo?.providerId.capabilityId,
+      packInfo?.modpackId,
+      packInfo?.version,
+    ] as const,
 } as const;

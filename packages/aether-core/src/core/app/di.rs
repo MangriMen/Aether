@@ -19,16 +19,16 @@ use crate::features::{
     },
     instance::{
         ChangeContentStateUseCase, ChangeContentStateUseCasePort, ChangeInstanceGameUseCase,
-        CheckContentCompatibilityUseCase, CheckContentCompatibilityUseCasePort, ContentFileService,
-        ContentIconCache, ContentMetadataCache, ContentMetadataService, ContentProvider,
-        CreateInstanceUseCase, CreateInstanceUseCasePort, EditInstanceIconUseCase,
-        EditInstanceIconUseCasePort, EditInstanceUseCase, EditInstanceUseCasePort,
-        GetContentUseCase, GetContentUseCasePort, GetContentVersionUseCase,
-        GetContentVersionUseCasePort, GetInstanceUseCase, GetInstanceUseCasePort, IconAssetReaper,
-        ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
-        ImportInstanceUseCasePort, Importer, InstallCancellations, InstallContentUseCase,
-        InstallContentUseCasePort, InstallInstanceUseCase, InstallPlanExecutor,
-        InstallPlanExecutorPort, InstanceFileService, InstanceInstallService,
+        CheckContentCompatibilityUseCase, CheckContentCompatibilityUseCasePort,
+        CheckPackUpdateUseCase, CheckPackUpdateUseCasePort, ContentFileService, ContentIconCache,
+        ContentMetadataCache, ContentMetadataService, ContentProvider, CreateInstanceUseCase,
+        CreateInstanceUseCasePort, EditInstanceIconUseCase, EditInstanceIconUseCasePort,
+        EditInstanceUseCase, EditInstanceUseCasePort, GetContentUseCase, GetContentUseCasePort,
+        GetContentVersionUseCase, GetContentVersionUseCasePort, GetInstanceUseCase,
+        GetInstanceUseCasePort, IconAssetReaper, ImportContentUseCase, ImportContentUseCasePort,
+        ImportInstanceUseCase, ImportInstanceUseCasePort, Importer, InstallCancellations,
+        InstallContentUseCase, InstallContentUseCasePort, InstallInstanceUseCase,
+        InstallPlanExecutor, InstallPlanExecutorPort, InstanceFileService, InstanceInstallService,
         InstanceLaunchService, InstanceLocks, InstanceStorage, InstanceWatcherService,
         LaunchCancellations, LaunchInstanceUseCase, LaunchInstanceWithActiveAccountUseCase,
         LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCase,
@@ -823,6 +823,12 @@ impl InstanceCrudPort for AetherContainer {
             self.install_plan_executor(),
             self.instance_locks.clone(),
             self.running_game_service(),
+        ))
+    }
+    fn check_pack_update_use_case(&self) -> Arc<dyn CheckPackUpdateUseCasePort> {
+        Arc::new(CheckPackUpdateUseCase::new(
+            self.storage().instance_storage.clone(),
+            self.content_provider_registry().clone(),
         ))
     }
 }

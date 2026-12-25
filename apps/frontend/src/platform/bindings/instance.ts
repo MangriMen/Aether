@@ -17,7 +17,8 @@ export const commands = {
 	/** Removes a broken instance by the id `list_broken` gave. Not an instance that is readable. */
 	removeBroken: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_broken", { id, requestId }, options),
 	install: (id: string, force: boolean, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|install", { id, force, requestId }, options),
-	update: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|update", { id, requestId }, options),
+	update: (id: string, version: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|update", { id, version, requestId }, options),
+	checkPackUpdate: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PackUpdateDto>("plugin:instance|check_pack_update", { id }, options),
 	edit: (id: string, editInstance: EditInstanceDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<InstanceDto>("plugin:instance|edit", { id, editInstance, requestId }, options),
 	remove: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove", { id, requestId }, options),
 	launch: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<MinecraftProcessMetadataDto>("plugin:instance|launch", { id, requestId }, options),
@@ -476,6 +477,8 @@ export type PackInfoDto = {
 	modpackId: string,
 	version: string,
 };
+
+export type PackUpdateDto = { status: "up_to_date"; versionId: string } | { status: "available"; versionId: string; versionName?: string | null; gameVersion: string; modLoader: ModLoaderDto } | { status: "unknown" };
 
 export type ProviderIdDto = {
 	pluginId: string,

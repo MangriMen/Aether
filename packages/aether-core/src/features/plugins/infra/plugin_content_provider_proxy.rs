@@ -513,6 +513,10 @@ impl ContentProvider for PluginContentProviderProxy {
         self.install_plan_from_dto(handler, &requested, result_dto)
     }
 
+    fn plans_installs(&self) -> bool {
+        self.capability.handlers.resolve_install_plan.is_some()
+    }
+
     async fn resolve_pack_metadata(
         &self,
         source: PackSource,

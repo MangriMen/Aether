@@ -2,6 +2,7 @@ export * from './api/instanceCache';
 export * from './api/instanceInstall';
 export * from './api/instanceQueries';
 export * from './api/instanceQueryKeys';
+export * from './api/packUpdate';
 export * from './api/revealInExplorer';
 export * from './api/useInstanceEventsListener';
 export * from './api/useInstanceName';

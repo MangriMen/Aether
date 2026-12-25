@@ -1,13 +1,15 @@
-import type { ModLoader } from '@/features/minecraft';
 import type { Option } from '@/shared/ui-kit';
 
-export const LOADERS = [
-  { name: 'Vanilla', value: 'vanilla' },
-  { name: 'Forge', value: 'forge' },
-  { name: 'Fabric', value: 'fabric' },
-  { name: 'Quilt', value: 'quilt' },
-  { name: 'NeoForge', value: 'neoforge' },
-] as const satisfies Option<ModLoader>[];
+import {
+  MOD_LOADER_NAMES,
+  MOD_LOADERS,
+  type ModLoader,
+} from '@/features/minecraft';
+
+export const LOADERS: Option<ModLoader>[] = MOD_LOADERS.map((value) => ({
+  name: MOD_LOADER_NAMES[value],
+  value,
+}));
 
 export const LOADER_VERSION_TYPES = [
   {

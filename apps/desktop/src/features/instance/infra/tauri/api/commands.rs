@@ -1,9 +1,9 @@
 use aether_core::features::instance::{
     ChangeContentState, ContentCompatibilityCheckParams, ContentGetParams, ContentGetVersionParams,
     ContentInstallParams, ContentListVersionsParams, ContentManagementPort, ContentPath,
-    ContentProviderPort, ContentSearchParams, ContentStateAction, EditInstanceIcon, ImportContent,
-    ImportInstance, InstanceCrudPort, InstanceError, InstanceId, InstanceLifecyclePort,
-    InstanceServicesPort, NewInstance, RemoveContent,
+    ContentProviderPort, ContentSearchParams, ContentStateAction, ContentVersionId,
+    EditInstanceIcon, ImportContent, ImportInstance, InstanceCrudPort, InstanceError, InstanceId,
+    InstanceLifecyclePort, InstanceServicesPort, NewInstance, RemoveContent,
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -22,7 +22,7 @@ use crate::{
             ContentListVersionParamsDto, ContentProviderCapabilityMetadataDto,
             ContentSearchParamsDto, ContentSearchResultDto, ContentTypeDto, ContentVersionDto,
             EditInstanceDto, EditInstanceIconDto, ImportInstanceDto, ImporterCapabilityMetadataDto,
-            InstanceDto, InstanceEventDto, NewInstanceDto,
+            InstanceDto, InstanceEventDto, NewInstanceDto, PackUpdateDto,
         },
         process::MinecraftProcessMetadataDto,
     },
@@ -200,6 +200,7 @@ async fn install(
 #[tracing::instrument(level = "debug", skip_all)]
 async fn update(
     id: String,
+    version: Option<String>,
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
@@ -207,12 +208,33 @@ async fn update(
     let _guard = idempotency.lock_cmd(request_id)?;
 
     let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let version = version
+        .map(ContentVersionId::try_from)
+        .transpose()
+        .map_err(InstanceError::from)
+        .map_err(aether_core::Error::from)?;
     let container = container.0.clone();
     Ok(container
         .update_instance_use_case()
-        .execute(id)
+        .execute(id, version)
         .await
         .map_err(aether_core::Error::from)?)
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn check_pack_update(
+    id: String,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<PackUpdateDto> {
+    let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .check_pack_update_use_case()
+        .execute(id)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
 }
 
 #[tauri::command]
