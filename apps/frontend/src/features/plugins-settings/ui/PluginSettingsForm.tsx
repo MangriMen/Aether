@@ -8,17 +8,36 @@ import type { RuntimeConfig } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';
 
-import type { PluginSettingsSchemaInput } from '../model/pluginSettingsSchema';
+import type {
+  AllowedPathValue,
+  PluginSettingsSchemaInput,
+} from '../model/pluginSettingsSchema';
 
 import {
   usePluginSettingsForm,
   useResetPluginSettingsFormValues,
 } from '../lib/usePluginSettingsForm';
+import { AllowedCustomItems } from './AllowedCustomItems';
 import { AllowedHost } from './AllowedHost';
-import { AllowedHostsCustomItems } from './AllowedHostsCustomItems';
 import { AllowedItems } from './AllowedItems';
-import { AllowedPathsCustomItems } from './AllowedPathsCustomItems';
+import { AllowedPath } from './AllowedPath';
+import { EditAllowedHost } from './EditAllowedHost';
+import { EditAllowedPath } from './EditAllowedPath';
 import { FixedItemsList } from './FixedItemsList';
+
+const toHost = (input: unknown) => (input as string | undefined) ?? '';
+
+// Read field by field, so that the row follows each of them.
+const toPath = (input: unknown): AllowedPathValue => {
+  const path = input as Partial<AllowedPathValue> | undefined;
+
+  return {
+    hostPath: path?.hostPath ?? '',
+    pluginPath: path?.pluginPath ?? '',
+    readOnly: path?.readOnly ?? true,
+    ignoredReason: path?.ignoredReason,
+  };
+};
 
 export type PluginSettingsFormProps = {
   initialValues: Accessor<PluginSettingsSchemaInput | undefined>;
@@ -83,7 +102,14 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
             ) : undefined
           }
           customItems={
-            <AllowedHostsCustomItems form={form} onChangePartial={save} />
+            <AllowedCustomItems
+              form={form}
+              name='allowedHosts'
+              item={AllowedHost}
+              editItem={EditAllowedHost}
+              toValue={toHost}
+              onChangePartial={save}
+            />
           }
         />
         {/* No fixed folders from the manifest: the core does not mount `runtime.allowedPaths`,
@@ -91,7 +117,14 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
         <AllowedItems
           label={t('plugins.allowedPaths')}
           customItems={
-            <AllowedPathsCustomItems form={form} onChangePartial={save} />
+            <AllowedCustomItems
+              form={form}
+              name='allowedPaths'
+              item={AllowedPath}
+              editItem={EditAllowedPath}
+              toValue={toPath}
+              onChangePartial={save}
+            />
           }
         />
       </fieldset>
