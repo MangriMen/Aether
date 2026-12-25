@@ -10,8 +10,6 @@ import { SettingsEntry, SettingsSelect } from '@/shared/settings-layout';
 
 import type { PlatformProvider } from '../model/groupProvidersByPlatform';
 
-import { providerKey } from '../model/providerKey';
-
 export type PlatformProviderEntryProps = SettingsEntryProps & {
   platform: string;
   providers: PlatformProvider[];
@@ -27,6 +25,10 @@ export type PlatformProviderEntryProps = SettingsEntryProps & {
 // Select values cannot be null or empty, and a provider key always has a `#`.
 const AUTOMATIC = 'automatic';
 const UNREADABLE = 'unreadable';
+
+// Identifies a provider among the select options; never parsed back.
+const providerKey = ({ pluginId, capabilityId }: ProviderIdDto) =>
+  `${pluginId}#${capabilityId}`;
 
 export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
   props,
@@ -47,7 +49,7 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
       name: provider.name,
       value: providerKey(provider.providerId),
     }));
-    const options = [
+    const list = [
       {
         name: t('settings.contentProviders.automatic') ?? '',
         value: AUTOMATIC,
@@ -59,8 +61,8 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
     // not dropped: resolving stays an error until the user picks another one.
     const value = selectedValue();
 
-    if (!options.some((option) => option.value === value)) {
-      options.push({
+    if (!list.some((option) => option.value === value)) {
+      list.push({
         name:
           (value === UNREADABLE
             ? t('settings.contentProviders.unknownUnavailable')
@@ -69,19 +71,20 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
       });
     }
 
-    return options;
+    return list;
   });
 
   const handleChange = (value: string) => {
-    const providerId =
-      props.providers.find(
-        (provider) => providerKey(provider.providerId) === value,
-      )?.providerId ?? null;
+    const chosen = props.providers.find(
+      (provider) => providerKey(provider.providerId) === value,
+    );
 
     // Only "Automatic" drops the choice.
-    if (providerId === null && value !== AUTOMATIC) {
+    if (!chosen && value !== AUTOMATIC) {
       return;
     }
+
+    const providerId = chosen?.providerId ?? null;
 
     if (props.onChoose) {
       props.onChoose(props.platform, providerId);
