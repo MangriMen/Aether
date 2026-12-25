@@ -323,6 +323,13 @@ describe('ContentContextProvider', () => {
     await waitUntil(() => expect(view.installed()).toBe('a=v2'));
   });
 
+  it('should_read_only_the_instance_the_page_is_for', async () => {
+    await mount({ instanceId: 'a' });
+
+    await waitUntil(() => expect(commands.listContents).toHaveBeenCalled());
+    expect(commands.listContents.mock.calls).toEqual([[['a']]]);
+  });
+
   it('should_keep_showing_an_install_until_the_contents_are_read_again', async () => {
     const view = await mount({ instanceId: 'a' });
     const reads: (() => void)[] = [];

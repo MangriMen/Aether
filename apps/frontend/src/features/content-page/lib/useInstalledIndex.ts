@@ -10,14 +10,22 @@ import {
   type InstalledContentIndex,
 } from '../model/indexInstalledContent';
 
-/** What the instances already have of the provider's projects. */
+/**
+ * What the instances already have of the provider's projects. A page for one instance asks about
+ * that one alone, so the others are not read.
+ */
 export const useInstalledIndex = (
   providerId: Accessor<ProviderId | undefined>,
   instances: Accessor<Instance[] | undefined>,
+  pageInstanceId: Accessor<string | undefined>,
 ): Pick<ContentContextActions, 'isInstalled' | 'installedVersion'> => {
-  const instancesContents = useInstancesContents(() =>
-    (instances() ?? []).map((instance) => instance.id),
-  );
+  const instancesContents = useInstancesContents(() => {
+    const only = pageInstanceId();
+
+    return (instances() ?? [])
+      .map((instance) => instance.id)
+      .filter((id) => !only || id === only);
+  });
 
   const index = createMemo<InstalledContentIndex>(() => {
     const provider = providerId();

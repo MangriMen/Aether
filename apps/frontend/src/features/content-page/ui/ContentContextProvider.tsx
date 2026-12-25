@@ -57,7 +57,11 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
   const context: ContentContextType = [
     value,
     {
-      ...useInstalledIndex(() => props.providerId, instances.data),
+      ...useInstalledIndex(
+        () => props.providerId,
+        instances.data,
+        () => props.instanceId,
+      ),
       ...useContentInstaller(value, instances.data),
       setFilters: (filters) => {
         props.onFiltersChange?.(filters);
