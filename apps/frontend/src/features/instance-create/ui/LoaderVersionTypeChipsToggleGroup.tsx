@@ -13,12 +13,14 @@ export type LoaderVersionTypeChipsToggleGroupProps = Exclude<
   'onChange'
 > & {
   loaderTypes: Option<string>[];
+  /** A choice that cannot be made for the selected versions. */
+  disabledValue?: string;
 };
 
 export const LoaderVersionTypeChipsToggleGroup: Component<
   LoaderVersionTypeChipsToggleGroupProps
 > = (props) => {
-  const others = omit(props, 'loaderTypes', 'class');
+  const others = omit(props, 'loaderTypes', 'disabledValue', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -26,7 +28,10 @@ export const LoaderVersionTypeChipsToggleGroup: Component<
     <ToggleGroup class={cn('justify-start', props.class)} {...others}>
       <For each={props.loaderTypes}>
         {(versionType) => (
-          <ToggleGroupItem value={versionType.value}>
+          <ToggleGroupItem
+            value={versionType.value}
+            disabled={versionType.value === props.disabledValue}
+          >
             {t(
               `createInstance.loaderVersion${versionType.name as 'Stable' | 'Latest' | 'Other'}`,
             )}

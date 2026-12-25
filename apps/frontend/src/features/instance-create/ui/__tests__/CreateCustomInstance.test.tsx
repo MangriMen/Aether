@@ -130,11 +130,21 @@ const select = (container: HTMLElement, placeholder: string) =>
     element.textContent?.startsWith(placeholder),
   )!;
 
-const mountLoaded = async () => {
+const unstableForgeManifest = {
+  ...forgeManifest,
+  gameVersions: [
+    {
+      ...forgeManifest.gameVersions[0]!,
+      loaders: [{ id: '51.0.1', url: '', stable: false }],
+    },
+  ],
+};
+
+const mountLoaded = async (forge = forgeManifest) => {
   const { container } = mount();
 
   await versions.answer(0, manifest);
-  await loaders.answer(0, forgeManifest);
+  await loaders.answer(0, forge);
 
   for (const index of [1, 2, 3]) {
     await loaders.answer(index, { gameVersions: [], versionGroups: [] });
@@ -242,6 +252,25 @@ describe('CreateCustomInstance submit', () => {
     expect(await submitted(container)).toHaveProperty(
       'loaderVersion',
       requested,
+    );
+  });
+
+  it('should_show_latest_when_there_is_no_stable_version', async () => {
+    const container = await mountLoaded(unstableForgeManifest);
+
+    button(container, 'Forge').click();
+    await chooseGameVersion(container);
+    button(container, 'Show advanced').click();
+    flush();
+
+    expect(button(container, 'Stable').disabled).toBe(true);
+    expect(button(container, 'Latest').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    // The core takes the latest one by default.
+    expect(await submitted(container)).toHaveProperty(
+      'loaderVersion',
+      undefined,
     );
   });
 
