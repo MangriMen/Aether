@@ -16,14 +16,13 @@ import { cn, createDelayedFlag } from '@/shared/utils';
 
 export type ContentItemPageInfoProps = {
   item: ContentItem | undefined;
-  contentPageHref?: string;
   isLoading?: boolean;
 };
 
 export const ContentItemPageInfo: Component<
   ComponentProps<'div'> & ContentItemPageInfoProps
 > = (props) => {
-  const others = omit(props, 'item', 'contentPageHref', 'isLoading', 'class');
+  const others = omit(props, 'item', 'isLoading', 'class');
 
   const [{ t }] = useTranslation();
 
