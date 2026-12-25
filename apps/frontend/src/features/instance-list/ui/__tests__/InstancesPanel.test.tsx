@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
-const mocks = vi.hoisted(() => ({ brokenFailed: false, refetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  brokenFailed: false,
+  brokenRetrying: false,
+  refetch: vi.fn(),
+}));
 
 vi.mock('@/features/instance', () => ({
   useInstances: () => ({
@@ -13,7 +17,7 @@ vi.mock('@/features/instance', () => ({
     refetch: vi.fn(),
   }),
   useBrokenInstances: () => ({
-    data: () => (mocks.brokenFailed ? undefined : []),
+    data: () => (mocks.brokenFailed || mocks.brokenRetrying ? undefined : []),
     isFailed: () => mocks.brokenFailed,
     refetch: mocks.refetch,
   }),
@@ -49,6 +53,7 @@ afterEach(() => {
   dispose = undefined;
   document.body.innerHTML = '';
   mocks.brokenFailed = false;
+  mocks.brokenRetrying = false;
 });
 
 describe('InstancesPanel', () => {
@@ -57,6 +62,15 @@ describe('InstancesPanel', () => {
 
     expect(container.querySelector('[role="alert"]')).toBeNull();
     expect(container.querySelector('p')).not.toBeNull();
+  });
+
+  // A retry of a failed query is loading again: no answer, and no failure either.
+  it('does not call the list empty while the damaged ones are loading', () => {
+    mocks.brokenRetrying = true;
+
+    const container = mount();
+
+    expect(container.querySelector('p')).toBeNull();
   });
 
   it('offers a retry, not an empty list, when the damaged ones fail to load', () => {
