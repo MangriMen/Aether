@@ -3,7 +3,6 @@ import type {
   SortingState,
   RowSelectionState,
   PaginationState,
-  Table,
   Updater,
 } from '@tanstack/table-core';
 import type { Accessor, Component } from 'solid-js';
@@ -12,7 +11,6 @@ import { functionalUpdate } from '@tanstack/table-core';
 import { createMemo, createSignal } from 'solid-js';
 
 import type { ContentFile } from '@/features/content';
-import type { AppTableFeatures } from '@/shared/ui-kit';
 
 import {
   getContentFileDisplayTitle,
@@ -21,7 +19,10 @@ import {
 import { appTableFeatures, createTable } from '@/shared/ui-kit';
 
 import { contentTableColumnHelper } from '../model/contentTableColumnHelper';
-import { createContentTableColumns } from '../ui/createContentTableColumns';
+import {
+  createContentTableColumns,
+  matchesTitle,
+} from '../ui/createContentTableColumns';
 
 const PAGE_SIZE = 20;
 
@@ -127,25 +128,22 @@ export const createContentTable = (props: CreateContentTableProps) => {
   }));
 
   // The page is reset here and not by table-core, which does it for any new list of files.
-  const built: { table?: Table<AppTableFeatures, ContentFile> } = {};
-
   const [paging, setPaging] = createSignal<{
     scope: ReturnType<typeof pageScope>;
     pagination: PaginationState;
   }>((previous) => {
     const scope = pageScope();
-    // Read before the table exists too: otherwise fewer rows would not run this again.
-    rowKeys();
+    // Counted before the early return, so that fewer matching files run this again.
+    const shown = props
+      .data()
+      .filter((file) => matchesTitle(file, scope.nameFilter)).length;
 
     if (previous?.scope !== scope) {
       return { scope, pagination: { pageIndex: 0, pageSize: PAGE_SIZE } };
     }
 
     const { pageIndex, pageSize } = previous.pagination;
-    // Not `getPageCount`, which reads the pagination this is computing.
-    const pages = built.table
-      ? Math.ceil(built.table.getRowCount() / pageSize)
-      : 0;
+    const pages = Math.ceil(shown / pageSize);
 
     // Kept as written, so the page does not jump forward when the list grows back.
     return pages > 0 && pageIndex >= pages
@@ -192,7 +190,6 @@ export const createContentTable = (props: CreateContentTableProps) => {
       },
     },
   });
-  built.table = table;
 
   return table;
 };

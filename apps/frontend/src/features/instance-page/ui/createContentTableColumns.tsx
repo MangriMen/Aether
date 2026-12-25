@@ -68,14 +68,15 @@ const sortByFile =
     );
   };
 
+/** Whether the search shows the file; the table pages by it too. */
+export const matchesTitle = (file: ContentFile, query: string): boolean =>
+  getContentFileDisplayTitle(file).toLowerCase().includes(query.toLowerCase());
+
 const filterByTitle: FilterFn<AppTableFeatures, ContentFile> = (
   row,
   _columnId,
   query: string,
-) =>
-  getContentFileDisplayTitle(row.original)
-    .toLowerCase()
-    .includes(query.toLowerCase());
+) => matchesTitle(row.original, query);
 
 export const createContentTableColumns = () =>
   contentTableColumnHelper.columns([
