@@ -27,15 +27,18 @@ import { useUpdateSync } from '../useUpdateSync';
 
 let dispose: (() => void) | undefined;
 
-const [version, setVersion] = createRoot(() => createSignal('2.0.0'));
-check.data = () => ({ version: version(), date: null, body: null });
+/** What a check answers: a new object each time, whatever the version. */
+const found = (version: string) => ({ version, date: null, body: null });
+
+const [status, setStatus] = createRoot(() => createSignal(found('2.0.0')));
+check.data = () => status();
 
 afterEach(() => {
   dispose?.();
   dispose = undefined;
   shown.mockReset();
   localStorage.clear();
-  setVersion('2.0.0');
+  setStatus(found('2.0.0'));
 });
 
 const mountSync = () => {
@@ -79,7 +82,7 @@ describe('useUpdateSync', () => {
     shown.mockReturnValue(close);
     mountSync();
 
-    setVersion('2.1.0');
+    setStatus(found('2.1.0'));
     flush();
 
     expect(close).toHaveBeenCalledTimes(1);
@@ -87,6 +90,16 @@ describe('useUpdateSync', () => {
       expect.objectContaining({ version: '2.1.0' }),
       expect.anything(),
     );
+  });
+
+  // A toast the user has closed comes back only through another call to show it.
+  it('should_not_show_the_toast_again_when_a_check_finds_the_same_version', () => {
+    mountSync();
+
+    setStatus(found('2.0.0'));
+    flush();
+
+    expect(shown).toHaveBeenCalledTimes(1);
   });
 
   it('should_show_the_waiting_update_when_the_toast_is_switched_on', () => {
