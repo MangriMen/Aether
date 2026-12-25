@@ -11,6 +11,7 @@ import { useAnsweredQuery, useQuery } from '@/shared/query';
 
 import type { PluginId } from '../model/pluginManifest';
 
+import { getPluginLabel } from '../model/plugin';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
 
 /** Suspends: read its data under a `QueryBoundary`. */
@@ -69,14 +70,9 @@ export const useEditPluginSettings = () => {
     onError: (err, variables) => {
       const plugin = pluginsCache.getData.detail(queryClient, variables.id);
 
-      const name =
-        plugin?.manifest.metadata.name ??
-        plugin?.manifest.metadata.id ??
-        '"unknown"';
-
       showError({
         title: t('pluginSettings.failedToUpdateSettings', {
-          name,
+          name: getPluginLabel(variables.id, plugin?.manifest.metadata.name),
         }),
         err,
         t,
