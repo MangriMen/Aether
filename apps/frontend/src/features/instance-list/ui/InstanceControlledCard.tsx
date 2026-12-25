@@ -111,7 +111,6 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
             onClick={goToInstancePage}
             isLoading={runningInstanceData()?.isLoading}
             isRunning={runningInstanceData()?.isRunning}
-            overrideIcon={props.instance.iconPath ?? undefined}
             {...props}
           />
         </InstanceContextMenu>
