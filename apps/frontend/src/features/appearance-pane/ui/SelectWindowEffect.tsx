@@ -3,7 +3,7 @@ import { createMemo } from 'solid-js';
 
 import type { Option } from '@/shared/ui-kit';
 
-import { isSystemTheme, useThemeContext } from '@/features/appearance';
+import { resolveMicaEffect, useThemeContext } from '@/features/appearance';
 import { useEditAppSettings, type WindowEffect } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsSelect } from '@/shared/settings-layout';
@@ -41,7 +41,7 @@ export const SelectWindowEffect = () => {
     let newValue: WindowEffect = effect;
 
     if (effect === 'mica') {
-      newValue = isSystemTheme(theme.rawTheme) ? 'mica' : `mica_${colorMode()}`;
+      newValue = resolveMicaEffect(theme.rawTheme, colorMode());
     }
 
     void updateSettings.mutate({
