@@ -75,15 +75,15 @@ export const MemoryInput: Component<MemoryInputProps> = (props) => {
     }
 
     const input = e.target as HTMLInputElement;
-    const value = Number.parseInt(input.value);
+    const text = input.value.trim();
 
-    if (Number.isNaN(value)) {
-      return;
+    // `parseInt` would read "4G" as 4, so only a whole number is taken.
+    if (/^\d+$/.test(text)) {
+      props.onChange?.([Number(text)]);
     }
 
-    props.onChange?.([value]);
-    // The owner may clamp the value to what it already had, which would not reset the
-    // derived value above and would leave the rejected text in the field.
+    // Rejected text, or a value the owner clamps to what it already had, would not
+    // reset the derived value above and would stay in the field.
     setTextFieldValue(controlledText());
   };
 
