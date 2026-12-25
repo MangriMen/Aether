@@ -15,6 +15,7 @@ import { useAnsweredQuery } from '@/shared/query';
 import { instanceDtoToInstance } from '../model/instanceMappers';
 import { instanceCache, instanceQueries } from './instanceCache';
 import { instanceKeys } from './instanceQueryKeys';
+import { useInstanceName } from './useInstanceName';
 
 const INSTANCE_RECONCILE = 'id';
 
@@ -169,6 +170,7 @@ export const useInstance = (id: Accessor<string | undefined>) => {
 export const useEditInstance = () => {
   const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
+  const nameOf = useInstanceName();
 
   return useMutation(() => ({
     mutationFn: ({ id, edit }: { id: string; edit: EditInstanceDto }) =>
@@ -178,10 +180,12 @@ export const useEditInstance = () => {
       instanceCache.invalidate.data(queryClient, id);
     },
     onError: (err, values) => {
-      showError({
-        title: t('instance.editError', { id: values.id }),
-        err,
-        t,
+      void nameOf(values.id).then((name) => {
+        showError({
+          title: t('instance.editError', { name }),
+          err,
+          t,
+        });
       });
     },
   }));
@@ -190,6 +194,7 @@ export const useEditInstance = () => {
 export const useRemoveInstance = () => {
   const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
+  const nameOf = useInstanceName();
 
   return useMutation(() => ({
     mutationFn: (id: string) => instanceCommands.remove(id),
@@ -197,10 +202,12 @@ export const useRemoveInstance = () => {
       instanceCache.invalidate.data(queryClient, id);
     },
     onError: (err, id) => {
-      showError({
-        title: t('instance.removeError', { id }),
-        err,
-        t,
+      void nameOf(id).then((name) => {
+        showError({
+          title: t('instance.removeError', { name }),
+          err,
+          t,
+        });
       });
     },
   }));
@@ -220,6 +227,7 @@ export const useInstanceDir = (id: Accessor<string | undefined>) => {
 export const useEditInstanceIcon = () => {
   const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
+  const nameOf = useInstanceName();
 
   return useMutation(() => ({
     mutationFn: instanceCommands.editIcon,
@@ -227,10 +235,12 @@ export const useEditInstanceIcon = () => {
       instanceCache.invalidate.data(queryClient, instanceId);
     },
     onError: (err, values) => {
-      showError({
-        title: t('instance.editError', { id: values.instanceId }),
-        err,
-        t,
+      void nameOf(values.instanceId).then((name) => {
+        showError({
+          title: t('instance.editError', { name }),
+          err,
+          t,
+        });
       });
     },
   }));

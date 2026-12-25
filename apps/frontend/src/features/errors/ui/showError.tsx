@@ -2,20 +2,32 @@ import type { TFunction } from '@/shared/i18n';
 import type { ShowToastParams } from '@/shared/ui-kit';
 
 import { showToast } from '@/shared/ui-kit';
+import { isNil } from '@/shared/utils';
 
+import { describeError } from '../model/describeError';
 import { findErrorAction } from '../model/errorActions';
 import {
   getErrorDetails,
-  getTranslatedError,
   isInternalError,
   isLauncherError,
 } from '../model/launcherError';
+import { getTranslatedError } from '../model/translateError';
 import { ErrorDetails } from './ErrorDetails';
 
 export interface ShowErrorParams extends Omit<ShowToastParams, 'description'> {
-  err: Error;
+  /** Anything thrown: a launcher error is a plain object, a Tauri plugin rejects with a string. */
+  err: unknown;
   t: TFunction;
 }
+
+// An error from elsewhere has no translation: its own text is all there is to tell why.
+const getToastDetails = (err: unknown, t: TFunction): string | undefined => {
+  if (isLauncherError(err)) {
+    return getErrorDetails(err);
+  }
+
+  return isNil(err) ? undefined : describeError(err, t);
+};
 
 /**
  * Shows an error as a toast and logs nothing: the query client logs a failed mutation, so a
@@ -28,13 +40,11 @@ export const showError = ({
   action: callerAction,
   ...params
 }: ShowErrorParams) => {
-  const isTranslationError = isLauncherError(err);
+  const launcherError = isLauncherError(err) ? err : undefined;
 
-  const description = isTranslationError
-    ? getTranslatedError(err, t)
-    : undefined;
+  const description = launcherError && getTranslatedError(launcherError, t);
 
-  const details = getErrorDetails(err);
+  const details = getToastDetails(err, t);
   const renderDetails = details
     ? () => (
         <ErrorDetails
@@ -45,7 +55,7 @@ export const showError = ({
       )
     : undefined;
   // A way to fix the error that a feature registered, shown above the raw text.
-  const fix = isTranslationError ? findErrorAction(err) : undefined;
+  const fix = launcherError && findErrorAction(launcherError);
 
   showToast({
     description,

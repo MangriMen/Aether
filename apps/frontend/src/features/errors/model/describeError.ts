@@ -2,7 +2,8 @@ import type { TFunction } from '@/shared/i18n';
 
 import { jsonify } from '@/shared/utils';
 
-import { getTranslatedError, isLauncherError } from './launcherError';
+import { isLauncherError } from './launcherError';
+import { getTranslatedError } from './translateError';
 
 /**
  * What to show for a failure of any shape: a launcher error in the user's language. For

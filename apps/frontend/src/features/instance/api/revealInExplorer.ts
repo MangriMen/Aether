@@ -41,7 +41,7 @@ export const useRevealInstanceDir = () => {
       } catch (err) {
         showError({
           title: t('common.revealInExplorerError'),
-          err: err as Error,
+          err,
           t,
         });
 

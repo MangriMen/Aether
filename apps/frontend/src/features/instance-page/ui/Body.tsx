@@ -1,4 +1,5 @@
-import { type Component, omit } from 'solid-js';
+import { useSearchParams } from '@solidjs/router';
+import { type Component, createEffect, createSignal, omit } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 import type { TabsProps } from '@/shared/ui-kit';
@@ -21,13 +22,28 @@ export const Body: Component<BodyProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [tab, setTab] = createSignal(InstanceContentTabs.Content);
+
+  // A one-time request, dropped from the URL: going back must not switch the tab again.
+  createEffect(
+    () => searchParams.tab,
+    (requested) => {
+      if (requested === InstanceContentTabs.Logs) {
+        setTab(requested);
+        setSearchParams({ tab: undefined }, { replace: true });
+      }
+    },
+  );
+
   return (
     <Tabs
       class={cn(
         'p-0.5 flex min-h-0 flex-1 flex-col overflow-hidden',
         props.class,
       )}
-      defaultValue={InstanceContentTabs.Content}
+      value={tab()}
+      onChange={setTab}
       {...others}
     >
       <TabsList class='p-0 self-start'>

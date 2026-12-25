@@ -6,17 +6,17 @@ import {
   useWarningEventsListener,
   useProgressEventsListener,
 } from '@/features/events';
-import { useInstanceEventsListener } from '@/features/instance';
+import {
+  useInstanceEventsListener,
+  usePostExitHookFailedListener,
+  useProcessCrashListener,
+} from '@/features/instance';
 import { useJavaEventsListener } from '@/features/java';
 import {
   useAllowBlockedAddress,
   useAllowRefusedHost,
   usePluginEventListener,
 } from '@/features/plugins';
-import {
-  usePostExitHookFailedListener,
-  useProcessCrashListener,
-} from '@/features/process';
 import { useCacheEventListener } from '@/features/settings';
 import { useUpdateSync } from '@/features/update';
 
