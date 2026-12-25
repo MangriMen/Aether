@@ -16,7 +16,7 @@ import {
   IconButton,
 } from '@/shared/ui-kit';
 
-import { RESOLUTION_OPTIONS } from '../model/resolution';
+import { DEFAULT_RESOLUTION, RESOLUTION_OPTIONS } from '../model/resolution';
 
 export type ResolutionSelectButtonProps = {
   disabled?: boolean;
@@ -56,7 +56,7 @@ export const ResolutionSelectButton: Component<ResolutionSelectButtonProps> = (
   });
 
   const isDefaultResolution = ([width, height]: [number, number]) => {
-    return width === 960 && height === 540;
+    return width === DEFAULT_RESOLUTION[0] && height === DEFAULT_RESOLUTION[1];
   };
 
   onSettled(() => {

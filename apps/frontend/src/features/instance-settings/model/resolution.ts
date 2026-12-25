@@ -1,3 +1,6 @@
+// Mirrors the launcher's built-in window size in `default_instance_settings.rs`.
+export const DEFAULT_RESOLUTION: [number, number] = [960, 540];
+
 export const RESOLUTION_OPTIONS: { name: string; value: [number, number] }[] = [
   { name: '7680x4320', value: [7680, 4320] },
   { name: '5120x2880', value: [5120, 2880] },
@@ -17,7 +20,7 @@ export const RESOLUTION_OPTIONS: { name: string; value: [number, number] }[] = [
   { name: '1280x720', value: [1280, 720] },
   { name: '1024x768', value: [1024, 768] },
   { name: '1024x600', value: [1024, 600] },
-  { name: '960x540', value: [960, 540] },
+  { name: '960x540', value: DEFAULT_RESOLUTION },
   { name: '852x480', value: [852, 480] },
   { name: '800x600', value: [800, 600] },
   { name: '640x480', value: [640, 480] },
