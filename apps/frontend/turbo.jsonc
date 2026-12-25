@@ -31,6 +31,7 @@
         "scripts/**",
         "*.ts",
         "eslint.config.js",
+        "eslint.tailwind.css",
         "package.json",
       ],
       "outputs": ["node_modules/.cache/eslint/**"],

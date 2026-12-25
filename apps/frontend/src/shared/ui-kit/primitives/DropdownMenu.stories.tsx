@@ -120,13 +120,15 @@ export const Default: Story = {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <p class='pt-2 text-sm text-gray-500'>
+        <p class='pt-2 text-sm text-muted-foreground'>
           Show Git Log: {showGitLog() ? 'yes' : 'no'}
         </p>
-        <p class='pt-2 text-sm text-gray-500'>
+        <p class='pt-2 text-sm text-muted-foreground'>
           Show History: {showHistory() ? 'yes' : 'no'}
         </p>
-        <p class='pt-2 text-sm text-gray-500'>Selected Branch: {branch()}</p>
+        <p class='pt-2 text-sm text-muted-foreground'>
+          Selected Branch: {branch()}
+        </p>
       </div>
     );
   },

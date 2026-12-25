@@ -31,7 +31,7 @@ export const ErrorDetails: Component<ErrorDetailsProps> = (props) => {
       <CollapsibleContent class='gap-1 flex flex-col'>
         <pre
           class='
-            max-h-18 rounded-sm bg-black/20 p-2 font-mono text-xs/relaxed
+            max-h-18 rounded-sm bg-inset p-2 font-mono text-xs/relaxed
             overflow-auto break-all whitespace-pre-wrap select-text
           '
         >

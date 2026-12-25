@@ -66,7 +66,8 @@ export default [
   {
     settings: {
       'better-tailwindcss': {
-        entryPoint: './src/app/app.css',
+        // app.css without what makes the first lint slow
+        entryPoint: './eslint.tailwind.css',
         detectComponentClasses: true,
       },
     },
