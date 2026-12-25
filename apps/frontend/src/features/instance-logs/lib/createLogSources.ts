@@ -100,7 +100,8 @@ export const createLogSources = (instanceId: () => string) => {
     sources()?.find((source) => source.id === sourceId()),
   );
 
-  // Lines are announced for console logs only; the game writes latest.log on its own.
+  // The game writes latest.log on its own; lines of it are announced for an adopted game only,
+  // and not that the file was replaced.
   const isLatestLogGrowing = createMemo(() => {
     const source = currentSource();
 

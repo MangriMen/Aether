@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type * as Ipc from '@/platform/ipc';
 
 import { type Instance, RunningInstancesContext } from '@/features/instance';
+import { deferred } from '@/test/deferred';
 import {
   alert,
   deferredCalls,
@@ -169,16 +170,12 @@ describe('InstanceLogsTab', () => {
         hasMoreAfter: false,
         size,
       };
-      let answerTail!: (page: LogPage) => void;
+      const answer = deferred<LogPage>();
       const { container } = mount();
 
       ipc.readLog
         .mockReset()
-        .mockReturnValueOnce(
-          new Promise((resolve) => {
-            answerTail = resolve;
-          }),
-        )
+        .mockReturnValueOnce(answer.promise)
         .mockRejectedValue(new Error('gone'));
 
       await lists.answer(0, [CONSOLE]);
@@ -191,7 +188,7 @@ describe('InstanceLogsTab', () => {
       await new Promise((resolve) =>
         setTimeout(resolve, SEARCH_DEBOUNCE_MS * 2),
       );
-      answerTail(tail);
+      answer.resolve(tail);
 
       await waitUntil(() =>
         expect(alert(container)?.textContent).toContain(

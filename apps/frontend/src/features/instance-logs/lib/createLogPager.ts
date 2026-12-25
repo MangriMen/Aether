@@ -25,6 +25,8 @@ export type LogPagerProps = {
   windowFilter: () => LineFilter | undefined;
   tasks: LogTasks;
   setLoadingOlder: (loading: boolean) => void;
+  /** The file got shorter than what was read of it, so it is another one. */
+  onReplaced: () => void;
 };
 
 /** Reads more of the log into the window: older lines above it, newer ones below it. */
@@ -36,6 +38,7 @@ export const createLogPager = ({
   windowFilter,
   tasks,
   setLoadingOlder,
+  onReplaced,
 }: LogPagerProps) => {
   // A read that failed leaves the window short of lines, and the reader has to be told.
   const [olderFailed, setOlderFailed] = createSignal(false);
@@ -45,7 +48,7 @@ export const createLogPager = ({
   const remember = async (
     setFailed: (failed: boolean) => void,
     current: number,
-    read: () => Promise<unknown>,
+    read: () => Promise<void>,
   ) => {
     setFailed(false);
 
@@ -60,14 +63,24 @@ export const createLogPager = ({
     }
   };
 
+  const whileLoadingOlder = async (read: () => Promise<unknown>) => {
+    setLoadingOlder(true);
+
+    try {
+      await read();
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
   const reset = () => {
     setOlderFailed(false);
     setNewerFailed(false);
   };
 
   /**
-   * Adds what the file has past the window; true when the file got shorter, so it is another one.
-   * With `wholeLines` a line still being written is left for the next read.
+   * Adds what the file has past the window. With `wholeLines` a line still being written is
+   * left for the next read.
    */
   const readToEnd = async (
     current: number,
@@ -82,15 +95,16 @@ export const createLogPager = ({
       );
 
       if (current !== tasks.current()) {
-        return false;
+        return;
       }
 
       if (page.size < windowEnd(window())) {
-        return true;
+        onReplaced();
+        return;
       }
 
       if (wholeLines && !page.hasMoreAfter && !page.text.endsWith('\n')) {
-        return false;
+        return;
       }
 
       if (page.end > windowEnd(window())) {
@@ -100,7 +114,7 @@ export const createLogPager = ({
       }
 
       if (!page.hasMoreAfter || page.end === page.start) {
-        return false;
+        return;
       }
     }
   };
@@ -140,10 +154,8 @@ export const createLogPager = ({
     (windowFilter() !== undefined && windowLineCount(state) < state.maxLines);
 
   /** A log small enough to hold whole is read to its start right after its end, in the background. */
-  const readRestOfFile = async (current: number) => {
-    setLoadingOlder(true);
-
-    try {
+  const readRestOfFile = (current: number) =>
+    whileLoadingOlder(async () => {
       while (
         current === tasks.current() &&
         wantsRestOfFile(untrack(window)) &&
@@ -151,10 +163,7 @@ export const createLogPager = ({
       ) {
         // Each page is added above the reader's place; the next one is asked for at once.
       }
-    } finally {
-      setLoadingOlder(false);
-    }
-  };
+    });
 
   /** One page below the window, when it was moved up from the end of a large file. */
   const readNewerPage = async (current: number) => {
@@ -190,20 +199,15 @@ export const createLogPager = ({
       return loadRestOfFile(current);
     }
 
-    return remember(setOlderFailed, current, async () => {
-      setLoadingOlder(true);
-
-      try {
-        await readOlderPage(current);
-      } finally {
-        setLoadingOlder(false);
-      }
-    });
+    return remember(setOlderFailed, current, () =>
+      whileLoadingOlder(() => readOlderPage(current)),
+    );
   };
 
   const readNewer = (current: number) =>
     remember(setNewerFailed, current, () => readNewerPage(current));
 
+  /** `readToEnd` for lines the reader is owed, so a failure of it is shown. */
   const readUntilEnd = (current: number, source: string) =>
     remember(setNewerFailed, current, () => readToEnd(current, source));
 
