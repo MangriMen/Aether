@@ -15,10 +15,9 @@ export const usePluginEventListener = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
 
-  // The backend loads plugins on its own at startup, possibly before this listener exists.
+  // The backend loads and runs plugins on its own at startup, possibly before this listener
+  // exists: their state may have changed, and a command may already wait for an answer.
   void pluginsCache.invalidate.all(queryClient);
-  // A question may already wait: the backend runs plugins before this listener exists.
-  void pluginsCache.invalidate.commandApprovals(queryClient);
 
   useEventListener(pluginsEvents.pluginEventDto, (e) => {
     logDebug('[EVENT][DEBUG]', e);
@@ -41,8 +40,11 @@ export const usePluginEventListener = () => {
       case 'command_approval_resolved':
         // Only a question nobody answered is news: the user caused the other endings.
         if (e.payload.outcome === 'timed_out') {
-          const plugin = e.payload.pluginId;
-          showCommandNotAnswered(plugin, {
+          const id = e.payload.pluginId;
+          // The dialog that asked is still up and holds the plugin in the cache. A question
+          // that never showed is named from the list, or by its id.
+          const plugin = pluginsCache.getData.label(queryClient, id);
+          showCommandNotAnswered(id, {
             title: () =>
               t('plugin.commandApproval.notAnsweredTitle', { plugin }),
             description: () => t('plugin.commandApproval.notAnswered'),

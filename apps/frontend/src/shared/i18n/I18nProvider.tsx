@@ -10,6 +10,7 @@ import type { Dictionary, Locale, RawDictionary } from './locales';
 import { LOCALE_LS_KEY } from './i18nConstants';
 import { I18nContext } from './i18nContext';
 import { getSystemLocale } from './locales';
+import { resolveTemplate } from './resolveTemplate';
 
 export type I18nProviderProps<
   Locale extends string,
@@ -63,7 +64,7 @@ export const I18nProvider = (
 
   // translator reads `dict` lazily on every call, inside the caller's scope
   // eslint-disable-next-line solid/reactivity
-  const t = i18n.translator(dict, i18n.resolveTemplate);
+  const t = i18n.translator(dict, resolveTemplate);
 
   const setLocale = (locale: Locale) => {
     // oxlint-disable-next-line @typescript-eslint/no-unsafe-function-type

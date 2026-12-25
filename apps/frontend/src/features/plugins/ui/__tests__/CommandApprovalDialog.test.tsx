@@ -10,6 +10,7 @@ import { pluginKeys } from '../../api/pluginQueryKeys';
 const commands = vi.hoisted(() => ({
   listPendingCommandApprovals: vi.fn(),
   answerCommandApproval: vi.fn(),
+  get: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
@@ -64,6 +65,18 @@ describe('CommandApprovalDialog', () => {
   beforeEach(() => {
     commands.answerCommandApproval.mockReset();
     commands.answerCommandApproval.mockResolvedValue(null);
+    commands.get.mockReset();
+    commands.get.mockResolvedValue({
+      manifest: { metadata: { id: 'packwiz', name: 'Packwiz Importer' } },
+    });
+  });
+
+  it('names the plugin by its name and id', async () => {
+    await mountAnswered([approval()]);
+
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain('Packwiz Importer (packwiz)'),
+    );
   });
 
   it('should_show_no_dialog_before_the_answer', () => {
@@ -119,6 +132,25 @@ describe('CommandApprovalDialog', () => {
     await waitArmed();
 
     expect(button('Always allow')?.disabled).toBe(true);
+  });
+
+  it('names the program without unfolding the details', async () => {
+    await mountAnswered([approval()]);
+
+    const details = document.querySelector('details')!;
+    const text = document.body.textContent ?? '';
+    const outside = text.replace(details.textContent ?? '', '');
+
+    expect(outside).toContain('/cache/a.jar');
+    expect(outside).not.toContain('secret-token');
+  });
+
+  it('marks a program the core has read no file of', async () => {
+    await mountAnswered([
+      approval({ jar: null, onceOnly: { code: 'TARGET_NOT_IN_CACHE' } }),
+    ]);
+
+    expect(document.body.textContent).toContain('Program (not verified)');
   });
 
   it('should_keep_an_option_value_out_of_the_open_text', async () => {

@@ -127,16 +127,9 @@ export const useRemovePlugin = () => {
     mutationFn: pluginsCommands.remove,
     onSuccess: (_, id) => pluginsCache.remove.plugin(queryClient, id),
     onError: (err, id) => {
-      const plugin = pluginsCache.getData.detail(queryClient, id);
-
-      const name =
-        plugin?.manifest.metadata.name ??
-        plugin?.manifest.metadata.id ??
-        '"unknown"';
-
       showError({
         title: t('plugins.failedToRemove', {
-          name,
+          name: pluginsCache.getData.label(queryClient, id),
         }),
         err,
         t,

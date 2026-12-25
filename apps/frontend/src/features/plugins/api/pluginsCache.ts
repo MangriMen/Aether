@@ -6,6 +6,7 @@ import type { Plugin } from '../model/plugin';
 import type { PluginId } from '../model/pluginManifest';
 import type { PluginSourceType } from '../model/pluginSource';
 
+import { getPluginLabel } from '../model/plugin';
 import { pluginKeys } from './pluginQueryKeys';
 
 const PLUGIN_STALE_TIME = 60 * 1000;
@@ -172,6 +173,12 @@ export const pluginsCache = {
       pluginsCache.getData
         .list(queryClient)
         ?.find((plugin) => pluginIdOf(plugin) === id),
+    /** How to name the plugin in a message: by its id alone when the cache does not hold it. */
+    label: (queryClient: QueryClient, id: PluginId) =>
+      getPluginLabel(
+        id,
+        pluginsCache.getData.detail(queryClient, id)?.manifest.metadata.name,
+      ),
   },
   invalidate: {
     all: async (queryClient: QueryClient) => {

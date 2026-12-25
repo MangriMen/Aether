@@ -36,9 +36,6 @@ export const useEnsurePluginAccess = () => {
   const grantHostAccess = useGrantPluginHostAccess();
   const grantLocalHostAccess = useGrantPluginLocalHostAccess();
 
-  const pluginName = (id: PluginId) =>
-    pluginsCache.getData.detail(queryClient, id)?.manifest.metadata.name ?? id;
-
   const ensureAccess = async <Access extends { type: string }>(
     id: PluginId,
     grant: (dryRun: boolean) => Promise<Access>,
@@ -54,7 +51,7 @@ export const useEnsurePluginAccess = () => {
     }
 
     const texts = {
-      name: pluginName(id),
+      name: pluginsCache.getData.label(queryClient, id),
       ...subjectOf(access as Extract<Access, { type: 'needed' }>),
     };
     const allowed = await askConfirmation({

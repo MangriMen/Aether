@@ -16,6 +16,10 @@ import { pluginsCache, pluginsQueries } from './pluginsCache';
 /** Suspends: read its data under a `QueryBoundary`. */
 export const usePlugins = () => useQuery(pluginsQueries.list);
 
+/** One plugin, for what is on screen outside a boundary. */
+export const useAnsweredPlugin = (id: Accessor<PluginId>) =>
+  useAnsweredQuery(() => pluginsQueries.detail(id()));
+
 export const useSkippedPluginDirs = () =>
   useAnsweredQuery(pluginsQueries.skippedDirs);
 
@@ -63,16 +67,9 @@ export const useEditPluginSettings = () => {
     onSettled: (_, __, variables) =>
       pluginsCache.invalidate.state(queryClient, variables.id),
     onError: (err, variables) => {
-      const plugin = pluginsCache.getData.detail(queryClient, variables.id);
-
-      const name =
-        plugin?.manifest.metadata.name ??
-        plugin?.manifest.metadata.id ??
-        '"unknown"';
-
       showError({
         title: t('pluginSettings.failedToUpdateSettings', {
-          name,
+          name: pluginsCache.getData.label(queryClient, variables.id),
         }),
         err,
         t,

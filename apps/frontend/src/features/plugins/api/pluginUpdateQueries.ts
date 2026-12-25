@@ -98,16 +98,9 @@ export const useUpdatePlugin = () => {
       await pluginsCache.refresh.updates(queryClient, id);
     },
     onError: (err, { id }) => {
-      const plugin = pluginsCache.getData.detail(queryClient, id);
-
-      const name =
-        plugin?.manifest.metadata.name ??
-        plugin?.manifest.metadata.id ??
-        '"unknown"';
-
       showError({
         title: t('plugins.failedToUpdatePlugin', {
-          name,
+          name: pluginsCache.getData.label(queryClient, id),
         }),
         err,
         t,

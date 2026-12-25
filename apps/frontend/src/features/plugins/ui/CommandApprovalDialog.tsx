@@ -24,7 +24,9 @@ import {
   useAnswerCommandApproval,
   useCommandApprovals,
 } from '../api/commandApprovalQueries';
+import { useAnsweredPlugin } from '../api/pluginQueries';
 import { secondsLeft } from '../model/commandApproval';
+import { getPluginLabel } from '../model/plugin';
 
 /** How long an allow stays out of reach once a question shows. */
 const ARM_DELAY_MS = 700;
@@ -32,9 +34,14 @@ const ARM_DELAY_MS = 700;
 const Detail: Component<{
   label: string | undefined;
   value: string | undefined;
+  warn?: boolean;
 }> = (props) => (
   <div class='gap-0.5 flex flex-col'>
-    <dt class='text-xs text-muted-foreground'>{props.label}</dt>
+    <dt
+      class={['text-xs', props.warn ? 'text-warning' : 'text-muted-foreground']}
+    >
+      {props.label}
+    </dt>
     <dd class='font-mono text-sm break-all'>{props.value}</dd>
   </div>
 );
@@ -65,8 +72,34 @@ const CommandApprovalBody: Component<{
   const [denyButton, setDenyButton] = createSignal<HTMLButtonElement>();
   // Enter must never land on "always": the safe answer holds the focus.
   onSettled(() => {
-    setTimeout(() => denyButton()?.focus(), 0);
+    const focusTimer = setTimeout(() => denyButton()?.focus(), 0);
+    return () => clearTimeout(focusTimer);
   });
+
+  const plugin = useAnsweredPlugin(() => props.approval.pluginId);
+  const pluginLabel = () =>
+    getPluginLabel(
+      props.approval.pluginId,
+      plugin.data()?.manifest.metadata.name,
+    );
+
+  const program = () => {
+    const jar = props.approval.jar;
+
+    if (!jar) {
+      return (
+        props.approval.target ?? t('plugin.commandApproval.unknownProgram')
+      );
+    }
+
+    return jar.size
+      ? `${jar.pluginPath} (${formatBytes(jar.size, locale())})`
+      : jar.pluginPath;
+  };
+
+  // Without a jar the core has read no file: the line is the plugin's own words.
+  const isUnverified = () =>
+    !props.approval.jar && props.approval.target !== null;
 
   const onceOnlyText = () => {
     const reason = props.approval.onceOnly;
@@ -92,49 +125,39 @@ const CommandApprovalBody: Component<{
     <>
       <DialogHeader>
         <DialogTitle>
-          {t('plugin.commandApproval.title', {
-            plugin: props.approval.pluginId,
-          })}
+          {t('plugin.commandApproval.title', { plugin: pluginLabel() })}
         </DialogTitle>
         <DialogDescription>
-          {t('plugin.commandApproval.description', {
-            plugin: props.approval.pluginId,
-          })}
+          {t('plugin.commandApproval.description', { plugin: pluginLabel() })}
         </DialogDescription>
       </DialogHeader>
+
+      {/* Not folded: the program is named in sight. One the core could not tell says so, and
+          its command line stays folded, for it can hold a token. The height is limited: the
+          text is the plugin's and must not push the question away. */}
+      <dl class='max-h-24 overflow-y-auto shrink-0'>
+        <Detail
+          label={t(
+            isUnverified()
+              ? 'plugin.commandApproval.programUnverified'
+              : 'plugin.commandApproval.program',
+          )}
+          value={program()}
+          warn={isUnverified()}
+        />
+      </dl>
 
       <details class='text-sm'>
         <summary class='cursor-pointer text-muted-foreground'>
           {t('plugin.commandApproval.details')}
         </summary>
         <dl class='mt-3 gap-3 flex flex-col'>
-          <Show
-            when={props.approval.jar}
-            fallback={
-              <Detail
-                label={t('plugin.commandApproval.program')}
-                value={
-                  props.approval.target ??
-                  t('plugin.commandApproval.unknownProgram')
-                }
-              />
-            }
-          >
+          <Show when={props.approval.jar}>
             {(jar) => (
-              <>
-                <Detail
-                  label={t('plugin.commandApproval.program')}
-                  value={
-                    jar().size
-                      ? `${jar().pluginPath} (${formatBytes(jar().size!, locale())})`
-                      : jar().pluginPath
-                  }
-                />
-                <Detail
-                  label={t('plugin.commandApproval.sha')}
-                  value={jar().sha256}
-                />
-              </>
+              <Detail
+                label={t('plugin.commandApproval.sha')}
+                value={jar().sha256}
+              />
             )}
           </Show>
           <Detail

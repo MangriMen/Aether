@@ -77,9 +77,7 @@ export const useAllowBlockedAddress = () => {
       }
 
       const texts = {
-        name:
-          pluginsCache.getData.detail(queryClient, id)?.manifest.metadata
-            .name ?? id,
+        name: pluginsCache.getData.label(queryClient, id),
         address: `${host}:${port}`,
       };
 
