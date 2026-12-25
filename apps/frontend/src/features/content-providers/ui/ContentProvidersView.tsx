@@ -1,5 +1,7 @@
 import { For, Show, type Component } from 'solid-js';
 
+import type { ProviderIdDto } from '@/platform/bindings/settings';
+
 import { useTranslation } from '@/shared/i18n';
 
 import type { PlatformProviders } from '../model/groupProvidersByPlatform';
@@ -10,9 +12,9 @@ export interface ContentProvidersViewProps {
   /** The platforms to choose a provider for. */
   groups: PlatformProviders[];
   /** The stored choice of provider per platform. */
-  selected?: Partial<Record<string, string>>;
+  selected?: Partial<Record<string, ProviderIdDto | null>>;
   /** Replaces saving the choice, for showing the view without settings. */
-  onChoose?: (platform: string, providerId: string | null) => void;
+  onChoose?: (platform: string, providerId: ProviderIdDto | null) => void;
 }
 
 export const ContentProvidersView: Component<ContentProvidersViewProps> = (

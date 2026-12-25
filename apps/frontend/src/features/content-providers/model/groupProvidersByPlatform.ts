@@ -1,9 +1,9 @@
 import type { ContentProviderCapabilityMetadata } from '@/features/instance';
 import type { CapabilityEntryDto } from '@/platform/bindings/instance';
+import type { ProviderIdDto } from '@/platform/bindings/settings';
 
 export interface PlatformProvider {
-  /** `pluginId#capabilityId`, the form the settings store. */
-  id: string;
+  providerId: ProviderIdDto;
   name: string;
 }
 
@@ -24,7 +24,7 @@ export const groupProvidersByPlatform = (
 
     const providers = groups.get(capability.platform) ?? [];
     providers.push({
-      id: `${pluginId}#${capability.id}`,
+      providerId: { pluginId, capabilityId: capability.id },
       name: `${capability.name} (${pluginId})`,
     });
     groups.set(capability.platform, providers);

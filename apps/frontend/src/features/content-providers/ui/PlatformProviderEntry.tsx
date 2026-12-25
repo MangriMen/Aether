@@ -1,5 +1,6 @@
 import { createMemo, type Component } from 'solid-js';
 
+import type { ProviderIdDto } from '@/platform/bindings/settings';
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 import type { Option } from '@/shared/ui-kit';
 
@@ -9,17 +10,23 @@ import { SettingsEntry, SettingsSelect } from '@/shared/settings-layout';
 
 import type { PlatformProvider } from '../model/groupProvidersByPlatform';
 
+import { providerKey } from '../model/providerKey';
+
 export type PlatformProviderEntryProps = SettingsEntryProps & {
   platform: string;
   providers: PlatformProvider[];
-  /** The provider id stored in the settings, if the user chose one. */
-  selected?: string;
+  /**
+   * The provider stored in the settings, if the user chose one; `null` is a
+   * stored choice that could not be read.
+   */
+  selected?: ProviderIdDto | null;
   /** Replaces saving the choice. */
-  onChoose?: (platform: string, providerId: string | null) => void;
+  onChoose?: (platform: string, providerId: ProviderIdDto | null) => void;
 };
 
-// Select values cannot be null or empty, and a provider id always has a `#`.
+// Select values cannot be null or empty, and a provider key always has a `#`.
 const AUTOMATIC = 'automatic';
+const UNREADABLE = 'unreadable';
 
 export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
   props,
@@ -27,39 +34,54 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
   const [{ t }] = useTranslation();
   const editSettings = useEditSettings();
 
+  const selectedValue = () => {
+    if (props.selected === undefined) {
+      return AUTOMATIC;
+    }
+
+    return props.selected === null ? UNREADABLE : providerKey(props.selected);
+  };
+
   const options = createMemo<Option<string>[]>(() => {
     const available = props.providers.map((provider) => ({
       name: provider.name,
-      value: provider.id,
+      value: providerKey(provider.providerId),
     }));
-
-    // A stored choice whose plugin is gone is shown, not dropped: resolving
-    // stays an error until the user picks another provider.
-    const selected = props.selected;
-    const isUnavailable =
-      selected && !available.some((o) => o.value === selected);
-
-    return [
+    const options = [
       {
         name: t('settings.contentProviders.automatic') ?? '',
         value: AUTOMATIC,
       },
       ...available,
-      ...(isUnavailable
-        ? [
-            {
-              name:
-                t('settings.contentProviders.unavailable', { id: selected }) ??
-                '',
-              value: selected,
-            },
-          ]
-        : []),
     ];
+
+    // A stored choice whose plugin is gone, or that cannot be read, is shown,
+    // not dropped: resolving stays an error until the user picks another one.
+    const value = selectedValue();
+
+    if (!options.some((option) => option.value === value)) {
+      options.push({
+        name:
+          (value === UNREADABLE
+            ? t('settings.contentProviders.unknownUnavailable')
+            : t('settings.contentProviders.unavailable', { id: value })) ?? '',
+        value,
+      });
+    }
+
+    return options;
   });
 
   const handleChange = (value: string) => {
-    const providerId = value === AUTOMATIC ? null : value;
+    const providerId =
+      props.providers.find(
+        (provider) => providerKey(provider.providerId) === value,
+      )?.providerId ?? null;
+
+    // Only "Automatic" drops the choice.
+    if (providerId === null && value !== AUTOMATIC) {
+      return;
+    }
 
     if (props.onChoose) {
       props.onChoose(props.platform, providerId);
@@ -82,7 +104,7 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
       <SettingsSelect
         class='w-64'
         options={options()}
-        value={props.selected ?? AUTOMATIC}
+        value={selectedValue()}
         onChange={handleChange}
         disabled={editSettings.isPending}
       />

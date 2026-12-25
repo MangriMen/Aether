@@ -9,8 +9,9 @@ pub struct Settings {
 
     enabled_plugins: HashSet<String>,
 
-    /// Platform → id of the provider the user chose to serve it. Providers are stored as strings
-    /// so the settings do not depend on the instance feature.
+    /// Platform → id of the provider the user chose to serve it. Kept as the stored string: a
+    /// value that does not parse must stay a choice, or the platform would silently fall back to
+    /// another provider.
     platform_providers: HashMap<PlatformId, String>,
 }
 

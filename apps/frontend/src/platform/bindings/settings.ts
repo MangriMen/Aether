@@ -112,7 +112,7 @@ export type EditHooksDto = {
 export type EditPlatformProviderDto = {
 	platform: string,
 	/**  `None` drops the choice, so the platform falls back to the default rule. */
-	providerId?: string | null,
+	providerId?: ProviderIdDto | null,
 };
 
 export type EditSettingsDto = {
@@ -134,14 +134,22 @@ export type MemorySettingsDto = {
 	maximum: number,
 };
 
+export type ProviderIdDto = {
+	pluginId: string,
+	capabilityId: string,
+};
+
 export type RamSettingsDto = {
 	totalMemory: string,
 };
 
 export type SettingsDto = {
 	maxConcurrentDownloads: string,
-	/**  Platform → id of the provider chosen to serve it. */
-	platformProviders: { [key in string]: string },
+	/**
+	 *  Platform → the provider chosen to serve it. `None` is a stored choice that cannot be
+	 *  read: it still counts as a choice, so it is reported rather than left out.
+	 */
+	platformProviders: { [key in string]: ProviderIdDto | null },
 };
 
 export type StorageKindDto = "minecraft" | "java" | "instances";

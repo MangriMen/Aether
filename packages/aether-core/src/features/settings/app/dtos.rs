@@ -1,8 +1,7 @@
 use crate::features::{
     instance::{PlatformId, ProviderId},
     settings::{
-        DefaultInstanceSettings, MaxConcurrentDownloads, MemorySettings, Settings, SettingsError,
-        WindowSettings,
+        DefaultInstanceSettings, MaxConcurrentDownloads, MemorySettings, Settings, WindowSettings,
     },
 };
 
@@ -71,29 +70,10 @@ pub struct EditSettings {
 #[derive(Debug)]
 pub struct EditPlatformProvider {
     pub platform: PlatformId,
-    pub provider_id: Option<String>,
+    pub provider_id: Option<ProviderId>,
 }
 
 impl EditSettings {
-    /// Refuse a provider choice that no platform install could ever use: a
-    /// provider id that is not `plugin#capability`.
-    pub fn validate(&self) -> Result<(), SettingsError> {
-        let Some(choice) = &self.platform_provider else {
-            return Ok(());
-        };
-
-        if let Some(provider_id) = &choice.provider_id {
-            provider_id.parse::<ProviderId>().map_err(|reason| {
-                SettingsError::InvalidPlatformProvider {
-                    platform: choice.platform.to_string(),
-                    reason,
-                }
-            })?;
-        }
-
-        Ok(())
-    }
-
     pub fn apply_to(self, settings: &mut Settings) -> bool {
         let mut is_changed = false;
 
@@ -105,8 +85,8 @@ impl EditSettings {
         }
 
         if let Some(choice) = self.platform_provider {
-            is_changed |=
-                settings.set_platform_provider(&choice.platform, choice.provider_id.as_deref());
+            let provider_id = choice.provider_id.map(|id| id.to_string());
+            is_changed |= settings.set_platform_provider(&choice.platform, provider_id.as_deref());
         }
 
         is_changed
