@@ -1,21 +1,19 @@
 import { openUrl } from '@tauri-apps/plugin-opener';
 
-import type { TFunction } from '@/shared/i18n';
-
+import { LOCALES, type Locale, type TFunction } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { showToast } from '@/shared/ui-kit';
 
 const maxTextLengthForTranslatorUrl = 5000;
 
-export const openTranslationInBrowser = async (text: string, t: TFunction) => {
+export const openTranslationInBrowser = async (
+  text: string,
+  locale: Locale,
+  t: TFunction,
+) => {
   const { processedText, isTruncated } = preprocessTextForTranslation(text);
 
-  const sourceLang = 'en';
-  const targetLang = 'ru';
-
-  // Format the URL for Google Translate
-  const encodedText = encodeURIComponent(processedText);
-  const url = getGoogleTranslateUrl(encodedText, sourceLang, targetLang);
+  const url = getGoogleTranslateUrl(processedText, locale);
 
   try {
     await openUrl(url);
@@ -37,12 +35,14 @@ export const openTranslationInBrowser = async (text: string, t: TFunction) => {
   }
 };
 
-const getGoogleTranslateUrl = (
-  encodedText: string,
-  sourceLang: string,
-  targetLang: string,
-) =>
-  `https://translate.google.com/?sl=${sourceLang}&tl=${targetLang}&text=${encodedText}&op=translate`;
+// The changelog is in English. A launcher in English says nothing about the language to
+// translate to (the webview does not know the languages of the system either), so the
+// translator picks it: the last one used there.
+const getGoogleTranslateUrl = (text: string, locale: Locale) => {
+  const target = locale === LOCALES.En ? '' : `&tl=${locale}`;
+
+  return `https://translate.google.com/?sl=${LOCALES.En}${target}&text=${encodeURIComponent(text)}&op=translate`;
+};
 
 const preprocessTextForTranslation = (
   text: string,

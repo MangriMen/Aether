@@ -12,20 +12,23 @@ export const useUpdateSync = () => {
   const [updateNotificationStyle] = useUpdateNotificationStyle();
   const { data: updateData, isUpdateAvailable } = useAvailableUpdate();
 
-  const isUpdateToastEnabled = createMemo(
-    () => updateNotificationStyle() === UpdateNotificationStyle.Toast,
+  // The version the toast is due for. A check that finds the same one changes nothing, so a
+  // toast the user has closed stays closed until another version comes.
+  const toastVersion = createMemo(() =>
+    updateNotificationStyle() === UpdateNotificationStyle.Toast &&
+    isUpdateAvailable()
+      ? updateData()?.version
+      : undefined,
   );
 
-  // Switching the toast on while an update waits shows it too.
-  createEffect(
-    () => [isUpdateAvailable(), isUpdateToastEnabled()] as const,
-    ([isAvailable, isToastEnabled]) => {
-      // The data as it is when the toast is due: a refetch alone does not show the toast again.
-      const data = untrack(updateData);
+  createEffect(toastVersion, (version) => {
+    const data = untrack(updateData);
 
-      if (isToastEnabled && isAvailable && data) {
-        showUpdateAvailable(data, owner);
-      }
-    },
-  );
+    if (!version || !data) {
+      return;
+    }
+
+    // The toast goes with its version, and with the toast style.
+    return showUpdateAvailable(data, owner);
+  });
 };

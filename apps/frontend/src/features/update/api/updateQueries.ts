@@ -10,6 +10,9 @@ import { updateKeys } from './updateQueryKeys';
 /** The saved record of a game that has just started may come a moment after it. */
 const GAMES_CARRY_ON_REFETCH_MS = 5000;
 
+/** A launcher left open learns of a release by itself. */
+const CHECK_REFETCH_MS = 3 * 60 * 60 * 1000;
+
 /**
  * A status always on screen (sidebar, title bar, toast): no update known until the check
  * answers.
@@ -18,6 +21,9 @@ export const useCheckUpdate = () =>
   useAnsweredQuery(() => ({
     queryKey: updateKeys.check(),
     queryFn: updateCommands.checkForUpdates,
+    refetchInterval: CHECK_REFETCH_MS,
+    // A minimized launcher is the one left open.
+    refetchIntervalInBackground: true,
   }));
 
 /**
