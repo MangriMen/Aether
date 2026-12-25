@@ -16,10 +16,9 @@ export const usePluginEventListener = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
 
-  // The backend loads plugins on its own at startup, possibly before this listener exists.
+  // The backend loads and runs plugins on its own at startup, possibly before this listener
+  // exists: their state may have changed, and a command may already wait for an answer.
   void pluginsCache.invalidate.all(queryClient);
-  // A question may already wait: the backend runs plugins before this listener exists.
-  void pluginsCache.invalidate.commandApprovals(queryClient);
 
   useEventListener(pluginsEvents.pluginEventDto, (e) => {
     logDebug('[EVENT][DEBUG]', e);
