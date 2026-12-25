@@ -6,6 +6,10 @@
 @import '@fontsource-variable/inter/wght.css';
 
 @theme {
+  /* Only the colors below exist: `bg-red-500` of Tailwind's palette gives no style. The
+     palette also multiplies the time of the linter's first class check. */
+  --color-*: initial;
+
   --color-border: oklch(var(--border) / var(--opacity-border-base));
   --color-border-dynamic: oklch(var(--border));
   --color-input: oklch(var(--input));
@@ -40,6 +44,9 @@
   --color-beta-foreground: oklch(var(--beta-foreground));
   --color-alpha: oklch(var(--alpha));
   --color-alpha-foreground: oklch(var(--alpha-foreground));
+  --color-inset: oklch(var(--inset) / 20%);
+  --color-progress: oklch(var(--progress));
+  --color-link: oklch(var(--link));
 
   --radius-xl: calc(var(--radius) + 4px);
   --radius-lg: var(--radius);
@@ -246,6 +253,9 @@
     --error: 55% 0.2 25;
     --error-foreground: 100% 0 0;
     --ring: 21.78% 0 0;
+    --inset: 0% 0 0;
+    --progress: 72.3% 0.219 149.579;
+    --link: 80.9% 0.105 251.813;
 
     --opacity-card-val: 3%;
     --opacity-secondary-val: 8%;
@@ -295,6 +305,9 @@
     --error: 55% 0.2 25;
     --error-foreground: 98% 0.01 25;
     --ring: 85% 0.01 231;
+    --inset: 0% 0 0;
+    --progress: 72.3% 0.219 149.579;
+    --link: 80.9% 0.105 251.813;
 
     --opacity-card-val: 3%;
     --opacity-secondary-val: 8%;

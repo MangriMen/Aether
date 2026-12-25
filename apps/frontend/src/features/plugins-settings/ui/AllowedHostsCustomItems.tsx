@@ -56,7 +56,7 @@ export const AllowedHostsCustomItems: Component<
 
   return (
     <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
-      <ul class='rounded-sm bg-black/20 flex flex-col'>
+      <ul class='rounded-sm bg-inset flex flex-col'>
         <FieldArrayFor of={props.form} name={name}>
           {({ index }) => (
             <li>

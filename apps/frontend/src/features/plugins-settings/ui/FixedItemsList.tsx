@@ -19,7 +19,7 @@ export const FixedItemsList = <TValue, TError>(
 
   return (
     <ul
-      class={cn('rounded-sm bg-black/20 flex flex-col', props.class)}
+      class={cn('rounded-sm bg-inset flex flex-col', props.class)}
       {...others}
     >
       <For each={props.items}>

@@ -139,7 +139,7 @@
       cursor: pointer;
       font-weight: 400;
       text-decoration: none;
-      color: var(--color-blue-300, #8ec5ff);
+      color: var(--color-link);
 
       &:focus-visible,
       &:hover {
