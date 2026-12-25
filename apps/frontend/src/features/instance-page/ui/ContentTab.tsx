@@ -48,7 +48,13 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
   });
   const showSkeleton = createDelayedFlag(instanceContent.isLoading);
 
-  const [search, setSearch] = createSignal<string | undefined>();
+  // A query is typed for one instance's files.
+  const instanceId = createMemo(() => props.instance.id);
+  const [search, setSearch] = createSignal<string | undefined>(() => {
+    instanceId();
+
+    return undefined;
+  });
 
   const handleInstallContent = () =>
     navigate(createContentCatalogHref(props.instance.id));
@@ -68,6 +74,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
               <ContentControls
                 instanceId={props.instance.id}
                 contentsCount={items().length}
+                search={search()}
                 onSearch={setSearch}
                 onInstallContentClick={handleInstallContent}
                 contentTypes={availableContent()}

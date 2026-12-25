@@ -17,6 +17,7 @@ export type ContentControlsProps = ComponentProps<'div'> &
     instanceId: Instance['id'];
     contentsCount: number;
     isInstalling?: boolean;
+    search?: string;
     onSearch?: (query: string) => void;
     onInstallContentClick?: () => void;
   };
@@ -27,6 +28,7 @@ export const ContentControls: Component<ContentControlsProps> = (props) => {
     'instanceId',
     'contentsCount',
     'isInstalling',
+    'search',
     'onSearch',
     'onInstallContentClick',
     'contentTypes',
@@ -45,6 +47,7 @@ export const ContentControls: Component<ContentControlsProps> = (props) => {
         class='w-full'
         name='search'
         inputProps={{ type: 'text', placeholder: searchPlaceholder() }}
+        value={props.search ?? ''}
         onChange={props.onSearch}
       />
       <InstallContentButton
