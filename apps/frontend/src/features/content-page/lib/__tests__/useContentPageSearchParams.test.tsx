@@ -24,20 +24,45 @@ afterEach(() => {
   dispose = undefined;
 });
 
+const mount = () => {
+  window.history.replaceState(null, '', '/content');
+  // The router reads the navigation entry, which the test environment does not provide.
+  Object.defineProperty(performance, 'getEntriesByType', {
+    configurable: true,
+    value: () => [],
+  });
+  const Router = createRouter({ routes: [{ path: '/content' }] });
+  dispose = render(
+    () => <Router>{() => <Probe />}</Router>,
+    document.createElement('div'),
+  );
+  settle();
+};
+
 describe('useContentPageSearchParams', () => {
-  it('should_keep_the_entry_and_its_state_when_written_under_a_dialog', async () => {
-    window.history.replaceState(null, '', '/content');
-    // The router reads the navigation entry, which the test environment does not provide.
-    Object.defineProperty(performance, 'getEntriesByType', {
-      configurable: true,
-      value: () => [],
-    });
-    const Router = createRouter({ routes: [{ path: '/content' }] });
-    dispose = render(
-      () => <Router>{() => <Probe />}</Router>,
-      document.createElement('div'),
+  it('should_write_over_the_entry_when_asked_to_replace_it', async () => {
+    mount();
+    navigate('/content?plugin=a&capability=b');
+    await vi.waitFor(() =>
+      expect(window.location.search).toContain('plugin=a'),
     );
-    settle();
+    const { length } = window.history;
+
+    setParams(
+      {
+        instanceId: undefined,
+        providerId: { pluginId: 'a', capabilityId: 'b' },
+        query: 'sodium',
+      },
+      { replace: true },
+    );
+
+    await vi.waitFor(() => expect(window.location.search).toContain('sodium'));
+    expect(window.history).toHaveLength(length);
+  });
+
+  it('should_keep_the_entry_and_its_state_when_written_under_a_dialog', async () => {
+    mount();
 
     navigate('/content?providerId=a:b&modal=settings', {
       state: OPENED_IN_APP_STATE,

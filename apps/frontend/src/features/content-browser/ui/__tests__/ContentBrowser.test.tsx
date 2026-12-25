@@ -210,6 +210,32 @@ describe('ContentBrowser', () => {
     ]);
   });
 
+  it.each([
+    ['sodium', { query: 'sodium', page: undefined }],
+    // Typed and taken back: not a new search, so the chosen page stands.
+    ['', { page: 2 }],
+  ])(
+    'should_resolve_a_page_step_taken_while_typing_%j',
+    async (typed, expected) => {
+      const { container, writes } = mount({ providers: PROVIDERS });
+      await searches.answer(0, page('First'));
+      await waitForText(container, 'First');
+      vi.useFakeTimers();
+
+      type(container, 'so');
+      type(container, typed);
+      const next = [
+        ...(pagination(container)?.querySelectorAll('button') ?? []),
+      ].find((button) => button.textContent === '2') as HTMLElement;
+      next.click();
+      flush();
+      await pastTheDebounce();
+
+      expect(writes).toHaveLength(1);
+      expect(writes[0]?.[0]).toMatchObject(expected);
+    },
+  );
+
   it('should_drop_the_typed_query_when_the_history_moves', async () => {
     vi.useFakeTimers();
     const { container, writes } = mount({ providers: PROVIDERS });
