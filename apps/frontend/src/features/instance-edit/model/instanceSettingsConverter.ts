@@ -15,8 +15,10 @@ import type {
 
 import {
   envVarsToString,
+  formValuesToWindow,
   launchArgsToString,
   stringToLaunchArgs,
+  windowToFormValues,
 } from '@/features/instance-settings';
 
 import type {
@@ -41,16 +43,8 @@ export const instanceSettingsToWindowSettingsValues = (
     return;
   }
 
-  const resolution = settings.window.data.gameResolution;
-
   return {
-    resolution: resolution
-      ? {
-          width: resolution[0].toString(),
-          height: resolution[1].toString(),
-        }
-      : undefined,
-    forceFullscreen: settings.window.data.forceFullscreen,
+    ...windowToFormValues(settings.window.data),
     overrideWindowSettings: settings.window.isActive,
   };
 };
@@ -113,19 +107,10 @@ export const windowSettingsValuesToEditInstanceSettings = (
 ): EditInstanceSettings => {
   const dto: EditInstanceSettings = {};
 
-  if (values.forceFullscreen !== undefined || values.resolution !== undefined) {
-    const forceFullscreen =
-      values.forceFullscreen ?? instance.window.data.forceFullscreen;
+  const window = formValuesToWindow(instance.window.data, values);
 
-    const gameResolution: [number, number] =
-      values.resolution !== undefined
-        ? [values.resolution.width, values.resolution.height]
-        : instance.window.data.gameResolution;
-
-    dto.window = {
-      forceFullscreen,
-      gameResolution,
-    };
+  if (window) {
+    dto.window = window;
   }
 
   if (values.overrideWindowSettings !== undefined) {

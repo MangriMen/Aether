@@ -1,7 +1,9 @@
 import {
   envVarsToString,
+  formValuesToWindow,
   launchArgsToString,
   stringToLaunchArgs,
+  windowToFormValues,
   type HooksSettingsSchemaInput,
   type HooksSettingsSchemaOutput,
   type JavaAndMemorySettingsSchemaInput,
@@ -22,17 +24,7 @@ export const defaultInstanceSettingsToWindowSettingsValues = (
     return;
   }
 
-  const resolution = settings.window.gameResolution;
-
-  return {
-    resolution: resolution
-      ? {
-          width: resolution[0].toString(),
-          height: resolution[1].toString(),
-        }
-      : undefined,
-    forceFullscreen: settings.window.forceFullscreen,
-  };
+  return windowToFormValues(settings.window);
 };
 
 export const defaultInstanceSettingsToJavaAndMemorySettingsValues = (
@@ -77,19 +69,10 @@ export const windowSettingsValuesToEditDefaultInstanceSettings = (
 ): EditDefaultInstanceSettings => {
   const dto: EditDefaultInstanceSettings = {};
 
-  if (values.forceFullscreen !== undefined || values.resolution !== undefined) {
-    const forceFullscreen =
-      values.forceFullscreen ?? settings.window.forceFullscreen;
+  const window = formValuesToWindow(settings.window, values);
 
-    const gameResolution: [number, number] =
-      values.resolution !== undefined
-        ? [values.resolution.width, values.resolution.height]
-        : settings.window.gameResolution;
-
-    dto.window = {
-      forceFullscreen,
-      gameResolution,
-    };
+  if (window) {
+    dto.window = window;
   }
 
   return dto;
