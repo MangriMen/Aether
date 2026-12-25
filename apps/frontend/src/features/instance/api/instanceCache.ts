@@ -30,13 +30,13 @@ export const instanceCache = {
       void queryClient.invalidateQueries({
         queryKey: instanceKeys.get(id),
       });
-      instanceCache.invalidate.content(queryClient, id);
+      void instanceCache.invalidate.content(queryClient, id);
     },
-    content: (queryClient: QueryClient, id: Instance['id']) => {
-      void queryClient.invalidateQueries({
+    /** Resolves once the contents on screen are read again. */
+    content: (queryClient: QueryClient, id: Instance['id']) =>
+      queryClient.invalidateQueries({
         queryKey: instanceKeys.content(id),
-      });
-    },
+      }),
     list: (queryClient: QueryClient) => {
       void queryClient.invalidateQueries({
         queryKey: instanceKeys.list(),

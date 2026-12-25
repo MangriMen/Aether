@@ -98,7 +98,7 @@ export const useDisableContents = () => {
       instanceCommands.disableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      instanceCache.invalidate.content(queryClient, id);
+      void instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
       showError({
@@ -119,7 +119,7 @@ export const useEnableContents = () => {
       instanceCommands.enableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      instanceCache.invalidate.content(queryClient, id);
+      void instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
       showError({
@@ -139,7 +139,7 @@ export const useRemoveContents = () => {
     mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
       instanceCommands.removeContents(id, paths),
     onSuccess: (_, { id }) => {
-      instanceCache.invalidate.content(queryClient, id);
+      void instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
       showError({
@@ -170,13 +170,21 @@ export const useInstallContent = () => {
 
   return useMutation(() => ({
     mutationKey: contentKeys.install(),
-    mutationFn: (payload: ContentInstallParamsDto) =>
-      instanceCommands.installContent(payload),
-    onSuccess: (installedAs, payload) => {
+    // The contents are read again inside the mutation: `usePendingContentInstalls` reads the
+    // cache, where it is over as soon as this resolves, before `onSuccess` runs.
+    mutationFn: async (payload: ContentInstallParamsDto) => {
+      const installedAs = await instanceCommands.installContent(payload);
+
       if (payload.type === 'atomic') {
-        instanceCache.invalidate.content(queryClient, payload.data.instanceId);
+        await instanceCache.invalidate.content(
+          queryClient,
+          payload.data.instanceId,
+        );
       }
 
+      return installedAs;
+    },
+    onSuccess: (installedAs, payload) => {
       // The backend says what was installed: a datapack may stand in for a mod.
       const contentType =
         payload.type === 'atomic'
@@ -230,7 +238,7 @@ export const useImportContents = () => {
       type: ContentType;
     }) => instanceCommands.importContents(id, type, paths),
     onSuccess: (_, { id, type }) => {
-      instanceCache.invalidate.content(queryClient, id);
+      void instanceCache.invalidate.content(queryClient, id);
 
       showToast({
         title: t('content.imported', {

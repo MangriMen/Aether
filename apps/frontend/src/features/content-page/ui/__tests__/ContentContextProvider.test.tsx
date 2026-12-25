@@ -144,6 +144,7 @@ const mount = async (options: Options = {}) => {
 
   return {
     actions,
+    client,
     installing: () => text('installing'),
     installed: () => text('installed'),
     set: {
@@ -320,6 +321,38 @@ describe('ContentContextProvider', () => {
     await installs.answer(0, undefined);
 
     await waitUntil(() => expect(view.installed()).toBe('a=v2'));
+  });
+
+  it('should_keep_showing_an_install_until_the_contents_are_read_again', async () => {
+    const view = await mount({ instanceId: 'a' });
+    const reads: (() => void)[] = [];
+
+    commands.listContents.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          reads.push(() =>
+            resolve({ a: { 'mods/c1.jar': installedFile('v2') } }),
+          );
+        }),
+    );
+
+    view.actions.installContent(item('mod'));
+    await installs.answer(0, undefined);
+    await waitUntil(() => expect(reads).toHaveLength(1));
+
+    expect(view.installing()).toBe('any,a');
+
+    // An event of the backend asks for the contents again and cancels the first read.
+    void view.client.invalidateQueries({ queryKey: ['content', 'instance'] });
+    await waitUntil(() => expect(reads).toHaveLength(2));
+    reads[0]!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(view.installing()).toBe('any,a');
+
+    reads[1]!();
+    await waitUntil(() => expect(view.installed()).toBe('a=v2'));
+    expect(view.installing()).toBe('');
   });
 
   it('should_stop_showing_an_install_and_report_it_when_it_fails', async () => {
