@@ -104,6 +104,17 @@ const click = async (element: Element) => {
   await settle();
 };
 
+const pressChevron = async (container: HTMLElement) => {
+  container.querySelector('button')!.dispatchEvent(
+    new PointerEvent('pointerdown', {
+      bubbles: true,
+      button: 0,
+      pointerType: 'mouse',
+    }),
+  );
+  await settle();
+};
+
 const openWithFonts = async (fonts: string[]) => {
   const { container } = mount();
 
@@ -229,6 +240,59 @@ describe('UiFontEntry', () => {
     expect(optionLabels()).toEqual([]);
     await leave(container);
     expectSystemFontKept();
+  });
+
+  it('should_apply_the_clicked_option_rather_than_the_typed_name', async () => {
+    const container = await openWithFonts(['Fira Code']);
+
+    type(container, 'Fira');
+    await click(option('Fira Code'));
+    await leave(container);
+
+    expect(theme.setCustomFontFamily.mock.calls).toEqual([['Fira Code']]);
+  });
+
+  it('should_apply_the_typed_name_on_enter_after_the_list_was_closed', async () => {
+    const container = await openWithFonts(['Fira Code']);
+
+    type(container, 'Fira');
+    await pressChevron(container);
+    expect(optionLabels()).toEqual([]);
+    await press(container, 'Enter');
+
+    expect(theme.setCustomFontFamily.mock.calls).toEqual([['Fira']]);
+  });
+
+  it('should_forget_the_arrows_once_the_list_was_closed', async () => {
+    const container = await openWithFonts(['Fira Code']);
+
+    type(container, 'Fira');
+    await press(container, 'ArrowDown');
+    await pressChevron(container);
+    await pressChevron(container);
+    // A row highlighted by other means, as the applied one is on opening in a browser.
+    option('System').dispatchEvent(
+      new PointerEvent('pointermove', {
+        bubbles: true,
+        pointerType: 'mouse',
+      }),
+    );
+    flush();
+    await press(container, 'Enter');
+
+    expect(theme.setCustomFontFamily.mock.calls).toEqual([['Fira']]);
+  });
+
+  it('should_not_apply_the_typed_name_when_the_focus_goes_to_the_chevron', async () => {
+    const container = await openWithFonts(['Fira Code']);
+
+    type(container, 'Fira');
+    // A touch does not keep the focus in the field the way a mouse press does.
+    container.querySelector('button')!.focus();
+    await settle();
+
+    expect(input(container).value).toBe('Fira');
+    expectNothingApplied();
   });
 
   it('should_apply_the_typed_name_on_enter_when_the_arrows_have_no_option_to_pick', async () => {

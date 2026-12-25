@@ -192,6 +192,15 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
     // rows by itself: the applied one on opening, the one under the mouse.
     let isNavigated = false;
 
+    createEffect(
+      () => combobox.isOpen(),
+      (isOpen) => {
+        if (!isOpen) {
+          isNavigated = false;
+        }
+      },
+    );
+
     // With nothing typed pending the field shows the applied name. The combobox puts it back
     // only when the value changes, and empties the field on Escape with the list closed.
     createEffect(
@@ -261,7 +270,12 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
         onFocus={(e: FocusEvent & { currentTarget: HTMLInputElement }) =>
           e.currentTarget.select()
         }
-        onBlur={() => {
+        onBlur={(e: FocusEvent) => {
+          // The chevron takes the focus on a touch: the field is not left yet.
+          if (combobox.controlRef()?.contains(e.relatedTarget as Node | null)) {
+            return;
+          }
+
           applyDraft();
           combobox.close();
         }}
