@@ -1,4 +1,4 @@
-import { untrack, type Accessor, type Setter } from 'solid-js';
+import { createSignal, untrack, type Accessor, type Setter } from 'solid-js';
 
 import type { LineFilter } from '../model/logLines';
 import type { LogTasks } from './createLogTasks';
@@ -37,8 +37,35 @@ export const createLogPager = ({
   tasks,
   setLoadingOlder,
 }: LogPagerProps) => {
-  /** Reads on from the end of the window to the end of the file. */
-  const readUntilEnd = async (current: number, source: string) => {
+  // A read that failed leaves the window short of lines, and the reader has to be told.
+  const [olderFailed, setOlderFailed] = createSignal(false);
+  const [newerFailed, setNewerFailed] = createSignal(false);
+
+  /** Runs a read and remembers its failure, unless the view moved on meanwhile. */
+  const remember = async (
+    setFailed: (failed: boolean) => void,
+    current: number,
+    read: () => Promise<void>,
+  ) => {
+    setFailed(false);
+
+    try {
+      await read();
+    } catch (err) {
+      if (current === tasks.current()) {
+        setFailed(true);
+      }
+
+      throw err;
+    }
+  };
+
+  const reset = () => {
+    setOlderFailed(false);
+    setNewerFailed(false);
+  };
+
+  const readToEnd = async (current: number, source: string) => {
     for (;;) {
       const page = await readGameLogAfter(
         instanceId(),
@@ -91,32 +118,13 @@ export const createLogPager = ({
     return true;
   };
 
-  const loadOlder = () => {
-    const current = tasks.current();
-
-    // A searched log is read through by itself, from the end.
-    if (windowFilter() !== undefined) {
-      return Promise.resolve();
-    }
-
-    return tasks.enqueue(async () => {
-      setLoadingOlder(true);
-
-      try {
-        await readOlderPage(current);
-      } finally {
-        setLoadingOlder(false);
-      }
-    });
-  };
-
   // A log held whole is read to its start; one that is searched, until its matches fill the window.
   const wantsRestOfFile = (state: LogWindow) =>
     holdsWholeFile(state) ||
     (windowFilter() !== undefined && windowLineCount(state) < state.maxLines);
 
   /** A log small enough to hold whole is read to its start right after its end, in the background. */
-  const loadRestOfFile = async (current: number) => {
+  const readRestOfFile = async (current: number) => {
     setLoadingOlder(true);
 
     try {
@@ -133,37 +141,103 @@ export const createLogPager = ({
   };
 
   /** One page below the window, when it was moved up from the end of a large file. */
-  const loadNewer = () => {
-    const current = tasks.current();
+  const readNewerPage = async (current: number) => {
+    const source = sourceId();
+    const state = untrack(window);
 
-    return tasks.enqueue(async () => {
-      const source = sourceId();
-      const state = untrack(window);
+    if (
+      current !== tasks.current() ||
+      source === undefined ||
+      state.tailLoaded
+    ) {
+      return;
+    }
 
-      if (
-        current !== tasks.current() ||
-        source === undefined ||
-        state.tailLoaded
-      ) {
-        return;
+    const page = await readGameLogAfter(instanceId(), source, windowEnd(state));
+
+    if (current !== tasks.current()) {
+      return;
+    }
+
+    setWindow((w) => ({
+      ...appendText(w, page.start, page.end, page.text, windowFilter()),
+      tailLoaded: !page.hasMoreAfter,
+    }));
+  };
+
+  const loadRestOfFile = (current: number) =>
+    remember(setOlderFailed, current, () => readRestOfFile(current));
+
+  // A log held whole has lines above only when reading it through broke off, so that is resumed.
+  const readOlder = (current: number) => {
+    if (wantsRestOfFile(untrack(window))) {
+      return loadRestOfFile(current);
+    }
+
+    return remember(setOlderFailed, current, async () => {
+      setLoadingOlder(true);
+
+      try {
+        await readOlderPage(current);
+      } finally {
+        setLoadingOlder(false);
       }
-
-      const page = await readGameLogAfter(
-        instanceId(),
-        source,
-        windowEnd(state),
-      );
-
-      if (current !== tasks.current()) {
-        return;
-      }
-
-      setWindow((w) => ({
-        ...appendText(w, page.start, page.end, page.text, windowFilter()),
-        tailLoaded: !page.hasMoreAfter,
-      }));
     });
   };
 
-  return { readUntilEnd, loadOlder, loadRestOfFile, loadNewer };
+  const readNewer = (current: number) =>
+    remember(setNewerFailed, current, () => readNewerPage(current));
+
+  const readUntilEnd = (current: number, source: string) =>
+    remember(setNewerFailed, current, () => readToEnd(current, source));
+
+  const loadOlder = () => {
+    const current = tasks.current();
+
+    // A searched log is read through by itself, from the end.
+    if (windowFilter() !== undefined) {
+      return Promise.resolve();
+    }
+
+    return tasks.enqueue(() => readOlder(current));
+  };
+
+  const loadNewer = () => {
+    const current = tasks.current();
+
+    return tasks.enqueue(() => readNewer(current));
+  };
+
+  /** Runs again what failed. */
+  const retry = () => {
+    const current = tasks.current();
+
+    return tasks.enqueue(async () => {
+      if (untrack(olderFailed)) {
+        await readOlder(current);
+      }
+
+      const source = sourceId();
+
+      if (!untrack(newerFailed) || source === undefined) {
+        return;
+      }
+
+      // Lines announced for the end of the file are read to it; a page further up, by itself.
+      await (untrack(window).tailLoaded
+        ? readUntilEnd(current, source)
+        : readNewer(current));
+    });
+  };
+
+  return {
+    readUntilEnd,
+    loadOlder,
+    loadRestOfFile,
+    loadNewer,
+    retry,
+    reset,
+    olderFailed,
+    newerFailed,
+  };
 };

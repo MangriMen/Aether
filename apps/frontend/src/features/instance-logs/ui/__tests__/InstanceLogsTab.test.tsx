@@ -14,6 +14,8 @@ import { waitUntil } from '@/test/waitUntil';
 
 import type { GameLogEvent, LogPage, LogSource } from '../../model/gameLog';
 
+import { SEARCH_DEBOUNCE_MS } from '../../model/constants';
+
 const ipc = vi.hoisted(() => ({
   listLogs: vi.fn<(instanceId: string) => Promise<LogSource[]>>(),
   readLog: vi.fn<() => Promise<LogPage>>(),
@@ -151,4 +153,65 @@ describe('InstanceLogsTab', () => {
     expect(lists.count).toBe(2);
     queryTest.expectNothingLeaked();
   });
+
+  it.each([
+    ['a log held whole', 100],
+    ['a searched log', 64 * 1024 * 1024],
+  ])(
+    'says %s is read in part instead of judging the search, and reads on after a retry',
+    async (_name, size) => {
+      const tail: LogPage = {
+        text: 'last\n',
+        start: 5,
+        end: 10,
+        hasMoreBefore: true,
+        hasMoreAfter: false,
+        size,
+      };
+      let answerTail!: (page: LogPage) => void;
+      const { container } = mount();
+
+      ipc.readLog
+        .mockReset()
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            answerTail = resolve;
+          }),
+        )
+        .mockRejectedValue(new Error('gone'));
+
+      await lists.answer(0, [CONSOLE]);
+      await waitUntil(() => expect(ipc.readLog).toHaveBeenCalled());
+
+      const search = container.querySelector('input')!;
+      search.value = 'needle';
+      search.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      // A large log is searched with the filter as it stands after the typing pause.
+      await new Promise((resolve) =>
+        setTimeout(resolve, SEARCH_DEBOUNCE_MS * 2),
+      );
+      answerTail(tail);
+
+      await waitUntil(() =>
+        expect(alert(container)?.textContent).toContain(
+          'Part of the log could not be read',
+        ),
+      );
+      expect(container.textContent).not.toContain('Nothing found');
+      expect(container.textContent).not.toContain('Too many matches');
+
+      const reads = ipc.readLog.mock.calls.length;
+      ipc.readLog.mockResolvedValue({
+        ...tail,
+        text: 'needle\n',
+        start: 0,
+        end: 5,
+        hasMoreBefore: false,
+      });
+      retryButton(container).click();
+
+      await waitUntil(() => expect(alert(container)).toBeNull());
+      expect(ipc.readLog.mock.calls.length).toBeGreaterThan(reads);
+    },
+  );
 });

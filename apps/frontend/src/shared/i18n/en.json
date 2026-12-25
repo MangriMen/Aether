@@ -627,6 +627,7 @@
       "error": "Errors"
     },
     "live": "Live log",
+    "incomplete": "Part of the log could not be read",
     "loadError": "Failed to load the log",
     "loadingOlder": "Loading older lines…",
     "noLogs": "No logs",

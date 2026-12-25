@@ -79,6 +79,7 @@ export const createLogView = ({
 
     setLoading(true);
     setError(undefined);
+    pager.reset();
 
     try {
       const page = await readGameLogTail(instanceId, sourceId);
@@ -112,6 +113,7 @@ export const createLogView = ({
       setWindow(EMPTY_WINDOW);
       setLoaded(false);
       setError(undefined);
+      pager.reset();
 
       if (currentSourceId() !== undefined) {
         void tasks.enqueue(() => loadTail(current));
@@ -182,7 +184,14 @@ export const createLogView = ({
     loading,
     loadingOlder,
     /** A search that stopped at the limit: more lines match than are shown. */
-    searchCut: () => searching() && window().hasMoreBefore && !loadingOlder(),
+    searchCut: () =>
+      searching() &&
+      window().hasMoreBefore &&
+      !loadingOlder() &&
+      !pager.olderFailed(),
+    /** Some lines could not be read: what is shown, or found, may not be all there is. */
+    incomplete: () => pager.olderFailed() || pager.newerFailed(),
+    retry: pager.retry,
     error,
     hasMoreBefore: () => window().hasMoreBefore,
     tailLoaded: () => window().tailLoaded,

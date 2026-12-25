@@ -122,6 +122,11 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
       return lineFilter() ? t('logs.searching') : undefined;
     }
 
+    // Neither "empty" nor "nothing found" is known of a log read in part.
+    if (view.incomplete()) {
+      return undefined;
+    }
+
     if (view.lines().length === 0) {
       return t('logs.emptyLog');
     }
@@ -168,6 +173,13 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
         canOpen={Boolean(sourceId() && props.instancePath)}
         onOpen={handleReveal}
       />
+      <Show when={view.incomplete()}>
+        <LoadError
+          variant='inline'
+          message={t('logs.incomplete')}
+          onRetry={() => void view.retry()}
+        />
+      </Show>
       <Show
         when={!isSourcesFailed() && !view.error()}
         fallback={
