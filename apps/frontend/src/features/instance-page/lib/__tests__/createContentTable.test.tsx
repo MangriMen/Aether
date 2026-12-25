@@ -242,10 +242,10 @@ describe('createContentTable files that change in place', () => {
   });
 
   it('goes to the new last page when a title leaves the search', async () => {
-    const ctx = setupStore(21);
+    const ctx = setupStore(41);
     ctx.setSearchQuery('jar');
     flush();
-    ctx.table.setPageIndex(1);
+    ctx.table.setPageIndex(2);
     flush();
     expect(rows(ctx)).toHaveLength(1);
 
@@ -253,7 +253,7 @@ describe('createContentTable files that change in place', () => {
     await Promise.resolve();
     flush();
 
-    expect(ctx.table.atoms.pagination.get().pageIndex).toBe(0);
+    expect(ctx.table.atoms.pagination.get().pageIndex).toBe(1);
     expect(rows(ctx)).toHaveLength(20);
     ctx.dispose();
   });
