@@ -2,10 +2,7 @@ import {
   useMicaUpdateListener,
   useTransparencyUpdateListener,
 } from '@/features/appearance';
-import {
-  useWarningEventsListener,
-  useProgressEventsListener,
-} from '@/features/events';
+import { useWarningEventsListener } from '@/features/errors';
 import {
   useInstanceEventsListener,
   usePostExitHookFailedListener,
@@ -17,6 +14,7 @@ import {
   useAllowRefusedHost,
   usePluginEventListener,
 } from '@/features/plugins';
+import { useProgressEventsListener } from '@/features/progress';
 import { useCacheEventListener } from '@/features/settings';
 import { useUpdateSync } from '@/features/update';
 

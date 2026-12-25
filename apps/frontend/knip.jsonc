@@ -7,7 +7,7 @@
   // files of Dto aliases that nothing uses yet; the aliases are kept on purpose and marked
   // `@public` (ARCHITECTURE.md, Checks)
   "ignoreFiles": [
-    "src/features/events/model/warningEvent.ts",
+    "src/features/errors/model/warningEvent.ts",
     "src/features/instance/model/instanceEvent.ts",
     "src/features/instance/model/loaderVersionPreference.ts",
     "src/features/instance/model/packInfo.ts",

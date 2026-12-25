@@ -26,7 +26,7 @@ const make = (
 });
 
 const meta: Meta<typeof ProgressPopover> = {
-  title: 'events/ProgressPopover',
+  title: 'progress/ProgressPopover',
   component: ProgressPopover,
   decorators: [
     (Story) => (
