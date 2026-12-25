@@ -130,11 +130,21 @@ const select = (container: HTMLElement, placeholder: string) =>
     element.textContent?.startsWith(placeholder),
   )!;
 
-const mountLoaded = async () => {
+const unstableForgeManifest = {
+  ...forgeManifest,
+  gameVersions: [
+    {
+      ...forgeManifest.gameVersions[0]!,
+      loaders: [{ id: '51.0.1', url: '', stable: false }],
+    },
+  ],
+};
+
+const mountLoaded = async (forge = forgeManifest) => {
   const { container } = mount();
 
   await versions.answer(0, manifest);
-  await loaders.answer(0, forgeManifest);
+  await loaders.answer(0, forge);
 
   for (const index of [1, 2, 3]) {
     await loaders.answer(index, { gameVersions: [], versionGroups: [] });
@@ -227,6 +237,60 @@ describe('CreateCustomInstance submit', () => {
     });
     queryTest.expectNothingLeaked();
   });
+
+  it.each([
+    ['Stable', undefined],
+    ['Latest', 'latest'],
+  ])('should_request_the_loader_version_for_%s', async (chip, requested) => {
+    const container = await mountLoaded();
+
+    await chooseForgeOther(container);
+    await chooseOption(select(container, 'Select loader version'), '51.0.1');
+    button(container, chip).click();
+    flush();
+
+    expect(await submitted(container)).toHaveProperty(
+      'loaderVersion',
+      requested,
+    );
+  });
+
+  it('should_show_latest_when_there_is_no_stable_version', async () => {
+    const container = await mountLoaded(unstableForgeManifest);
+
+    button(container, 'Forge').click();
+    await chooseGameVersion(container);
+    button(container, 'Show advanced').click();
+    flush();
+
+    expect(button(container, 'Stable').disabled).toBe(true);
+    expect(button(container, 'Latest').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    // The core takes the latest one by default.
+    expect(await submitted(container)).toHaveProperty(
+      'loaderVersion',
+      undefined,
+    );
+  });
+
+  it.each(['Hide advanced', 'Vanilla'])(
+    'should_drop_latest_after_%s',
+    async (chip) => {
+      const container = await mountLoaded();
+
+      await chooseForgeOther(container);
+      button(container, 'Latest').click();
+      flush();
+      button(container, chip).click();
+      flush();
+
+      expect(await submitted(container)).toHaveProperty(
+        'loaderVersion',
+        undefined,
+      );
+    },
+  );
 
   it('should_drop_the_picked_loader_version_when_advanced_is_hidden', async () => {
     const container = await mountLoaded();

@@ -26,6 +26,11 @@ export const AdvancedLoaderVersionFields: Component<
 > = (props) => {
   const [{ t }] = useTranslation();
 
+  // An empty list says nothing yet: no game version is selected, or the manifest is loading.
+  const isStableMissing = () =>
+    props.versions.length > 0 &&
+    !props.versions.some((version) => version.stable);
+
   return (
     <>
       <LabeledField label={t('createInstance.loaderVersion')}>
@@ -33,7 +38,14 @@ export const AdvancedLoaderVersionFields: Component<
           {(field) => (
             <LoaderVersionTypeChipsToggleGroup
               loaderTypes={LOADER_VERSION_TYPES}
-              value={field.input ?? ''}
+              // Shown, not stored: the choice comes back with a loader that has a stable
+              // version, and until then a stable request ends up at the latest anyway.
+              value={
+                isStableMissing() && field.input === 'stable'
+                  ? 'latest'
+                  : (field.input ?? '')
+              }
+              disabledValue={isStableMissing() ? 'stable' : undefined}
               onChange={(value) => {
                 if (value) {
                   setInput(props.form, {

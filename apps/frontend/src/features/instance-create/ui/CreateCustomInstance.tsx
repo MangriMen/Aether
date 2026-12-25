@@ -47,7 +47,8 @@ import {
   filterGameVersions,
   filterGameVersionsForLoader,
   getLoaderVersionsForGameVersion,
-} from '../model/utils';
+  getRequestedLoaderVersion,
+} from '../model/versions';
 import { AdvancedLoaderVersionFields } from './AdvancedLoaderVersionFields';
 import { IncludeSnapshotsCheckbox } from './IncludeSnapshotsCheckbox';
 import { LoaderChipsToggleGroup } from './LoaderChipsToggleGroup';
@@ -151,9 +152,7 @@ export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
       name: values.name,
       gameVersion: values.gameVersion,
       modLoader: values.loader,
-      // A version picked under "other" must not outlive a switch back to stable or latest.
-      loaderVersion:
-        values.loaderVersionType === 'other' ? values.loaderVersion : undefined,
+      loaderVersion: getRequestedLoaderVersion(values),
     };
 
     // `mutate` holds writes queued before it: without onFlush the dialog closes only once the
