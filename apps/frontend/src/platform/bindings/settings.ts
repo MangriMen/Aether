@@ -116,7 +116,8 @@ export type EditPlatformProviderDto = {
 };
 
 export type EditSettingsDto = {
-	maxConcurrentDownloads: string,
+	/**  Absent leaves the limit as it is. */
+	maxConcurrentDownloads?: string | null,
 	/**  Choose the provider serving a platform; absent leaves the choices as they are. */
 	platformProvider?: EditPlatformProviderDto | null,
 };

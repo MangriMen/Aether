@@ -30,25 +30,18 @@ export const useMaxRam = () => useAnsweredQuery(settingsQueries.maxRam);
 export const useSystemFonts = () =>
   useAnsweredQuery(settingsQueries.systemFonts);
 
-/**
- * Choose (or, with `null`, drop the choice of) the provider serving a platform.
- * The edit command carries the rest of the settings too, so they are sent back as they are —
- * read just before the write, as the cached copy may be older than another edit.
- */
-export const useSetPlatformProvider = () => {
-  const edit = useEditSettings();
+/** Changes only what is passed; the rest of the settings stay as stored. */
+export const useEditSettings = () => {
+  const queryClient = useQueryClient();
+  const [{ t }] = useTranslation();
 
   return useMutation(() => ({
-    mutationFn: async (platformProvider: {
-      platform: string;
-      providerId: string | null;
-    }) => {
-      const current = await settingsCommands.get();
-
-      return edit.mutate({
-        maxConcurrentDownloads: current.maxConcurrentDownloads,
-        platformProvider,
-      });
+    mutationFn: settingsCommands.edit,
+    onSuccess: (data) => {
+      settingsCache.set(queryClient, data);
+    },
+    onError: (err) => {
+      showError({ title: t('settings.changeError'), err, t });
     },
   }));
 };
@@ -76,25 +69,6 @@ export const useClearCache = (
     },
     onError: (err) => {
       showError({ title: t('settings.storage.clearError'), err, t });
-    },
-  }));
-};
-
-const useEditSettings = () => {
-  const queryClient = useQueryClient();
-  const [{ t }] = useTranslation();
-
-  return useMutation(() => ({
-    mutationFn: settingsCommands.edit,
-    onSuccess: (data) => {
-      settingsCache.set(queryClient, data);
-    },
-    onError: (err) => {
-      showError({
-        title: t('settings.changeError'),
-        err,
-        t,
-      });
     },
   }));
 };
