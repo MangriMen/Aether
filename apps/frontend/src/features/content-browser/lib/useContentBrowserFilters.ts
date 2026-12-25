@@ -11,10 +11,9 @@ import type { ContentProviderEntry } from '../model/contentProviderMapper';
 
 import { DEFAULT_FORM_VALUES } from '../model/contentBrowserConstants';
 import { toProviderId } from '../model/contentProviderMapper';
-import { isFiltersEqual } from '../model/isFilterEqual';
+import { isFiltersEqual } from '../model/isFiltersEqual';
 import { resolveContentFilters } from '../model/resolveContentFilters';
 
-// useContentBrowserFilters.ts
 export const useContentBrowserFilters = (
   providers: Accessor<Option<ContentProviderEntry>[]>,
   types: Accessor<readonly ContentType[]>,
