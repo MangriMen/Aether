@@ -70,7 +70,7 @@ export const useInstancesContents = (ids: Accessor<string[]>) =>
     return { instanceId, data: contents.data };
   });
 
-const CHECK_COMPATIBILITY_QUERY = (
+const compatibilityQuery = (
   ids: Instance['id'][],
   {
     providerId,
@@ -100,7 +100,7 @@ export const usePrefetchCompatibility = () => {
     ids: Instance['id'][],
     params: PartialBy<ContentCompatibilityCheckParams, 'providerId'>,
   ) => {
-    const query = CHECK_COMPATIBILITY_QUERY(ids, params);
+    const query = compatibilityQuery(ids, params);
 
     // `prefetchQuery` does not look at `enabled`.
     if (query.enabled) {
@@ -115,10 +115,7 @@ export const useCheckCompatibility = (
   checkParams: Accessor<
     PartialBy<ContentCompatibilityCheckParams, 'providerId'>
   >,
-) =>
-  useAnsweredQuery(() =>
-    CHECK_COMPATIBILITY_QUERY(instanceIds(), checkParams()),
-  );
+) => useAnsweredQuery(() => compatibilityQuery(instanceIds(), checkParams()));
 
 export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
   return useAnsweredQuery(() => {
