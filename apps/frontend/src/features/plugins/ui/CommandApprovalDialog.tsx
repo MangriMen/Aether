@@ -67,7 +67,8 @@ const CommandApprovalBody: Component<{
   const [denyButton, setDenyButton] = createSignal<HTMLButtonElement>();
   // Enter must never land on "always": the safe answer holds the focus.
   onSettled(() => {
-    setTimeout(() => denyButton()?.focus(), 0);
+    const focusTimer = setTimeout(() => denyButton()?.focus(), 0);
+    return () => clearTimeout(focusTimer);
   });
 
   const plugin = useAnsweredPlugin(() => props.approval.pluginId);
