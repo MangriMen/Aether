@@ -44,6 +44,10 @@ export const useImportInstance = () => {
   return useMutation(() => ({
     mutationFn: instanceCommands.import,
     onError: (err) => {
+      if (isCancelledError(err)) {
+        return;
+      }
+
       showError({
         title: t('instance.importError'),
         err,
