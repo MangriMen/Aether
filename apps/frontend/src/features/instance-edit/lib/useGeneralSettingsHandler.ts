@@ -10,7 +10,7 @@ import type {
 
 import { isEditInstanceEmpty } from '@/features/instance';
 
-import type { GeneralSettingsSchemaOutput } from '../model/generalSettingsSchema';
+import type { GeneralSettingsChange } from '../model/generalSettingsSchema';
 
 import {
   generalSettingsValuesToEditInstance,
@@ -33,7 +33,7 @@ export const useGeneralSettingsHandler = ({
   );
 
   // The form handles a failed rename: it puts the stored name back.
-  const onChange = async (values: Partial<GeneralSettingsSchemaOutput>) => {
+  const onChange = async (values: GeneralSettingsChange) => {
     if (values.icon !== undefined) {
       void editInstanceIcon({
         instanceId: instance().id,

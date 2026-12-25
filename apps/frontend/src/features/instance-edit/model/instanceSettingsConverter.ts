@@ -33,7 +33,7 @@ export const instanceToGeneralSettingsValues = (
     return;
   }
 
-  return { name: instance.name, icon: instance.iconPath ?? undefined };
+  return { name: instance.name };
 };
 
 export const instanceSettingsToWindowSettingsValues = (

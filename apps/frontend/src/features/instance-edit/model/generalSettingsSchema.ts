@@ -12,7 +12,6 @@ const NameSchema = v.pipe(
 
 export const GeneralSettingsSchema = v.object({
   name: NameSchema,
-  icon: v.optional(v.nullable(v.string())),
 });
 
 export type GeneralSettingsSchemaInput = v.InferInput<
@@ -21,3 +20,8 @@ export type GeneralSettingsSchemaInput = v.InferInput<
 export type GeneralSettingsSchemaOutput = v.InferOutput<
   typeof GeneralSettingsSchema
 >;
+
+/** One saved change of the general tab. The icon is picked outside the form. */
+export type GeneralSettingsChange = Partial<GeneralSettingsSchemaOutput> & {
+  icon?: string | null;
+};
