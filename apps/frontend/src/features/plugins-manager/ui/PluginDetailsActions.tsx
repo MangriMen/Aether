@@ -8,7 +8,6 @@ import {
   PluginUpdateDialog,
   TogglePluginButton,
   useIsPluginBusy,
-  useRemovePlugin,
   useUpdatesData,
   type Plugin,
 } from '@/features/plugins';
@@ -16,6 +15,7 @@ import { useTranslation } from '@/shared/i18n';
 import { Button, Separator } from '@/shared/ui-kit';
 import { cn, isNil } from '@/shared/utils';
 
+import { useRemovePluginWithConfirmation } from '../lib/useRemovePluginWithConfirmation';
 import { PluginVersionDropdown } from './PluginVersionDropdown';
 
 export type PluginDetailsActionsProps = ComponentProps<'div'> & {
@@ -30,14 +30,14 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
 
   const pluginId = () => props.plugin.manifest.metadata.id;
 
-  const removePlugin = useRemovePlugin();
+  const removePlugin = useRemovePluginWithConfirmation();
   const isBusy = useIsPluginBusy(pluginId);
 
   // The release the update dialog shows; null while it is closed.
   const [updateTag, setUpdateTag] = createSignal<string | null>(null);
 
   const handleRemove = () => {
-    void removePlugin.mutate(props.plugin.manifest.metadata.id);
+    void removePlugin(props.plugin);
   };
 
   const updates = useUpdatesData(pluginId);

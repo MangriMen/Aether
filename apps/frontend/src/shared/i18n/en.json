@@ -800,6 +800,8 @@
     "openPluginsFolderError": "Failed to open plugins folder",
     "importFromPackage": "Import",
     "failedToRemove": "Failed to remove plugin {{name}}",
+    "removeTitle": "Remove {{name}}?",
+    "removeDescription": "The plugin's files and settings, including the addresses and folders you allowed, will be permanently deleted.",
     "failedToImport": "Failed to import plugin",
     "install": "Install",
     "installFromGithubError": "Failed to install plugin from GitHub",

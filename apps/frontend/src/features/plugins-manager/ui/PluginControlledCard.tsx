@@ -6,10 +6,11 @@ import {
   PluginCard,
   PluginContextMenu,
   usePluginStates,
-  useRemovePlugin,
   useTogglePlugin,
 } from '@/features/plugins';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
+
+import { useRemovePluginWithConfirmation } from '../lib/useRemovePluginWithConfirmation';
 
 export type PluginControlledCardProps = {
   class?: string;
@@ -25,10 +26,10 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
   );
 
   const { toggle, isBusy } = useTogglePlugin(() => props.plugin);
-  const removePlugin = useRemovePlugin();
+  const removePlugin = useRemovePluginWithConfirmation();
 
   const handleRemove = () => {
-    void removePlugin.mutate(props.plugin.manifest.metadata.id);
+    void removePlugin(props.plugin);
   };
 
   return (

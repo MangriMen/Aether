@@ -800,6 +800,8 @@
     "openPluginsFolderError": "Не удалось открыть папку плагинов",
     "importFromPackage": "Импортировать",
     "failedToRemove": "Не удалось удалить плагин {{name}}",
+    "removeTitle": "Удалить {{name}}?",
+    "removeDescription": "Файлы плагина и его настройки, в том числе разрешённые вами адреса и папки, будут удалены безвозвратно.",
     "failedToImport": "Не удалось импортировать плагин",
     "install": "Установить",
     "installFromGithubError": "Не удалось установить плагин с GitHub",
