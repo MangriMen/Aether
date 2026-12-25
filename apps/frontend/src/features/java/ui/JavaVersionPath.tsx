@@ -30,17 +30,22 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
   const savedPath = createMemo(() => props.value ?? '');
   const [value, setValue] = createSignal(() => savedPath());
 
+  // Leaving the field follows Enter before the list shows what Enter saved.
+  let savingPath: string | undefined;
+
   const applyPathChange = async (path: string) => {
     const trimmedPath = path.trim();
     const currentValue = (props.value ?? '').trim();
 
-    if (trimmedPath === currentValue) {
+    if (trimmedPath === currentValue || trimmedPath === savingPath) {
       return;
     }
 
     if (Number.isNaN(props.majorVersion)) {
       return;
     }
+
+    savingPath = trimmedPath;
 
     try {
       if (!trimmedPath) {
@@ -53,6 +58,11 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
       }
     } catch {
       setValue(props.value ?? '');
+    } finally {
+      // Another path may have been sent in the meantime.
+      if (savingPath === trimmedPath) {
+        savingPath = undefined;
+      }
     }
   };
 

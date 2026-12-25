@@ -261,6 +261,35 @@ describe('JavaVersionsTable', () => {
     });
   });
 
+  it('saves once when Enter is followed by leaving the field', async () => {
+    const { container } = mount();
+    let finishSave = () => {};
+    edit
+      .mockReset()
+      .mockReturnValue(new Promise<void>((resolve) => (finishSave = resolve)));
+
+    await answer(0, LIST);
+    await showsRows(container, ROWS);
+
+    const input = container.querySelectorAll('input')[2]!;
+    const leave = () => input.dispatchEvent(new FocusEvent('blur'));
+    type(input, 'E:/typed');
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    leave();
+    await vi.waitFor(() => expect(edit).toHaveBeenCalled());
+
+    // Saved, but the list is still the old one.
+    finishSave();
+    await vi.waitFor(() => expect(calls.count).toBe(2));
+    leave();
+    await answer(1, [LIST[0]!, java(17, 'E:/typed')]);
+    await showsRows(container, ['', 'C:/jdk-21/javaw.exe', 'E:/typed', '']);
+
+    expect(edit).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the rows when a refetch fails', async () => {
     const { client, container } = mount();
 
