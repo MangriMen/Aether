@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Plugin, PluginSettings } from '@/features/plugins';
 
-import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import {
+  deferredCalls,
+  newQueryClient,
+  setupQueryTest,
+} from '@/test/queryTest';
 import { waitForText, waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
@@ -70,14 +74,17 @@ beforeEach(() => {
   commands.isWideAllowedHost.mockResolvedValue(false);
 });
 
-const mount = async () => {
-  const { container } = queryTest.mount(() => (
-    <PluginSettingsTab plugin={plugin} />
-  ));
+const mountScreen = async (client = newQueryClient()) => {
+  const { container } = queryTest.mount(
+    () => <PluginSettingsTab plugin={plugin} />,
+    client,
+  );
   await waitForText(container, 'good.com');
 
   return container;
 };
+
+const mount = () => mountScreen();
 
 /** The hosts are the first list, the folders the second. */
 const list = (container: HTMLElement, index: 0 | 1) =>
@@ -167,6 +174,30 @@ describe('PluginSettingsTab', () => {
     await waitUntil(() => expect(locked(container)).toBe(false));
   });
 
+  it('should_stay_locked_when_the_screen_is_opened_again_during_a_save', async () => {
+    const client = newQueryClient();
+    const first = await mountScreen(client);
+    click(button(list(first, 1), 'Remove'));
+    await vi.waitFor(() => expect(edits.count).toBe(1));
+
+    const second = await mountScreen(client);
+    expect(locked(second)).toBe(true);
+
+    await edits.answer(0, undefined);
+    await waitUntil(() => expect(locked(second)).toBe(false));
+  });
+
+  it('should_keep_the_saved_edit_on_screen_when_the_settings_cannot_be_read_back', async () => {
+    const container = await mount();
+    commands.getSettings.mockRejectedValue(new Error('unreadable'));
+
+    click(button(list(container, 1), 'Remove'));
+    await edits.answer(0, undefined);
+    await waitUntil(() => expect(locked(container)).toBe(false));
+
+    expect(rows(container, 1)).toHaveLength(0);
+  });
+
   it('should_keep_an_empty_host_out_of_the_list', async () => {
     const container = await mount();
 
@@ -175,6 +206,11 @@ describe('PluginSettingsTab', () => {
     expect(rows(container, 0)).toHaveLength(1);
     await waitForText(container, 'Enter a host name');
     expect(commands.editSettings).not.toHaveBeenCalled();
+
+    type(list(container, 0).parentElement!.querySelector('input')!, 'n');
+    await waitUntil(() =>
+      expect(container.textContent).not.toContain('Enter a host name'),
+    );
   });
 
   it('should_send_a_folder_edit_when_a_saved_host_is_empty', async () => {

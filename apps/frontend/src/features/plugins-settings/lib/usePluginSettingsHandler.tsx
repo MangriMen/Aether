@@ -1,9 +1,11 @@
+import { useQueryClient } from '@tanstack/solid-query';
 import { createMemo, type Accessor } from 'solid-js';
 
-import type {
-  EditPluginSettings,
-  PluginMetadata,
-  PluginSettings,
+import {
+  pluginsCache,
+  type EditPluginSettings,
+  type PluginMetadata,
+  type PluginSettings,
 } from '@/features/plugins';
 
 import type {
@@ -36,11 +38,19 @@ export const usePluginSettingsHandler = ({
     pluginSettingsToPluginSettingsValues(pluginSettings()),
   );
 
-  const onChangePartial = (values: PluginSettingsSchemaInput) =>
-    editPluginSettings()({
-      id: pluginId(),
+  const queryClient = useQueryClient();
+
+  /** Resolves to whether the settings were read back after the save. */
+  const onChangePartial = async (values: PluginSettingsSchemaInput) => {
+    const id = pluginId();
+
+    await editPluginSettings()({
+      id,
       editSettings: pluginSettingsValuesToEditPluginSettings(values),
     });
+
+    return !pluginsCache.getData.settingsReadFailed(queryClient, id);
+  };
 
   const onSubmit = (values: PluginSettingsSchemaOutput) =>
     onChangePartial(values);

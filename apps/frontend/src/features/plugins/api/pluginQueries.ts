@@ -1,6 +1,10 @@
 import type { Accessor } from 'solid-js';
 
-import { useMutation, useQueryClient } from '@tanstack/solid-query';
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/solid-query';
 
 import type { EditPluginSettingsDto } from '@/platform/bindings/plugin';
 
@@ -11,6 +15,7 @@ import { useAnsweredQuery, useQuery } from '@/shared/query';
 
 import type { PluginId } from '../model/pluginManifest';
 
+import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
 
 /** Suspends: read its data under a `QueryBoundary`. */
@@ -51,11 +56,30 @@ export const useSyncPlugins = () => {
   }));
 };
 
+/**
+ * Whether an edit of the plugin's settings is being saved, from whichever screen made it: one
+ * that was closed and opened again has a new mutation of its own.
+ */
+export const useIsEditingPluginSettings = (id: Accessor<PluginId>) => {
+  const editing = useIsMutating(() => {
+    const pluginId = id();
+
+    return {
+      mutationKey: pluginKeys.editSettingsAll(),
+      predicate: (mutation) =>
+        (mutation.state.variables as { id: PluginId }).id === pluginId,
+    };
+  });
+
+  return () => editing() > 0;
+};
+
 export const useEditPluginSettings = () => {
   const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
 
   return useMutation(() => ({
+    mutationKey: pluginKeys.editSettingsAll(),
     mutationFn: ({
       id,
       editSettings,

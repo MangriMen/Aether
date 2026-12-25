@@ -24,7 +24,8 @@ export type PluginSettingsFormProps = {
   initialValues: Accessor<PluginSettingsSchemaInput | undefined>;
   runtimeConfig: RuntimeConfig;
   disabled?: boolean;
-  onChangePartial?: (values: PluginSettingsSchemaInput) => Promise<unknown>;
+  /** Resolves to whether `initialValues` were read back after the save. */
+  onChangePartial?: (values: PluginSettingsSchemaInput) => Promise<boolean>;
   class?: string;
 };
 
@@ -49,8 +50,13 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
   // the list's own write show before the save ends.
   const save = (values: PluginSettingsSchemaInput) =>
     onFlush(() => {
-      // The mutation reports its own failure.
-      void props.onChangePartial?.(values).then(refill, refill);
+      // The mutation reports its own failure. A refused save is taken back; one that went
+      // through is left as typed when the settings could not be read, as those are older.
+      void props.onChangePartial?.(values).then((readBack) => {
+        if (readBack) {
+          refill();
+        }
+      }, refill);
     });
 
   return (

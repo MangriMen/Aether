@@ -62,7 +62,10 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
             placeholder: t('pluginSettings.hostUrlPlaceholder'),
           }}
           value={value()}
-          onChange={setValue}
+          onChange={(next) => {
+            setValue(next);
+            setEmptyError(undefined);
+          }}
           errorMessage={translateFormError(t, emptyError())}
         />
         <Button class='h-full' size='sm' onClick={handleSubmit}>

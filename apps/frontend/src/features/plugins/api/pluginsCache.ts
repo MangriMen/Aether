@@ -179,6 +179,9 @@ export const pluginsCache = {
         id,
         pluginsCache.getData.detail(queryClient, id)?.manifest.metadata.name,
       ),
+    /** Whether the last read of the plugin's settings failed: what is cached is then older. */
+    settingsReadFailed: (queryClient: QueryClient, id: PluginId) =>
+      queryClient.getQueryState(pluginKeys.settings(id))?.status === 'error',
   },
   invalidate: {
     all: async (queryClient: QueryClient) => {
