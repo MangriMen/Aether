@@ -7,6 +7,7 @@ import { waitUntil } from '@/test/waitUntil';
 const mocks = vi.hoisted(() => ({
   deliver: undefined as ((e: { payload: unknown }) => void) | undefined,
   client: undefined as unknown,
+  ready: undefined as ((isReady: boolean) => void) | undefined,
 }));
 
 vi.mock('@tanstack/solid-query', async (importOriginal) => ({
@@ -15,8 +16,9 @@ vi.mock('@tanstack/solid-query', async (importOriginal) => ({
 }));
 vi.mock('@/platform/ipc', () => ({
   pluginsEvents: { pluginEventDto: {} },
-  useEventListener: (_: unknown, cb: typeof mocks.deliver) => {
+  useReadyEventListener: (_: unknown, cb: typeof mocks.deliver) => {
     mocks.deliver = cb;
+    return new Promise<boolean>((resolve) => (mocks.ready = resolve));
   },
 }));
 
@@ -59,6 +61,16 @@ describe('useContentProvidersListener', () => {
       expect(search.answers).toHaveLength(1);
     },
   );
+
+  it('should_read_the_providers_again_once_the_listener_is_there', async () => {
+    const providers = watch(contentKeys.providers());
+    providers.answers[0]!('old');
+    await waitUntil(() => expect(providers.data()).toBe('old'));
+
+    mocks.ready!(true);
+
+    await waitUntil(() => expect(providers.answers).toHaveLength(2));
+  });
 
   it('should_not_keep_an_answer_asked_for_before_the_change', async () => {
     const providers = watch(contentKeys.providers());

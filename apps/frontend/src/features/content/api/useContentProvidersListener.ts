@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/solid-query';
 
-import { pluginsEvents, useEventListener } from '@/platform/ipc';
+import { pluginsEvents, useReadyEventListener } from '@/platform/ipc';
 
 import { contentCache } from './contentCache';
 
@@ -8,9 +8,18 @@ import { contentCache } from './contentCache';
 export const useContentProvidersListener = () => {
   const queryClient = useQueryClient();
 
-  useEventListener(pluginsEvents.pluginEventDto, (e) => {
+  const reload = () => {
+    void contentCache.invalidate.providers(queryClient);
+  };
+
+  // A plugin may have changed before the listener was there, so the list is read once more then.
+  void useReadyEventListener(pluginsEvents.pluginEventDto, (e) => {
     if (e.payload.type === 'edit' || e.payload.type === 'sync') {
-      void contentCache.invalidate.providers(queryClient);
+      reload();
+    }
+  }).then((isReady) => {
+    if (isReady) {
+      reload();
     }
   });
 };
