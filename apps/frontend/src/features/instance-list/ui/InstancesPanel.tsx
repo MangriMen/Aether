@@ -47,7 +47,13 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         <Match when={instances.isFailed()}>
           <LoadError class='m-auto' onRetry={instances.refetch} />
         </Match>
-        <Match when={instances.data()?.length === 0 && !hasBroken()}>
+        <Match
+          when={
+            instances.data()?.length === 0 &&
+            !hasBroken() &&
+            !brokenInstances.isFailed()
+          }
+        >
           <p class='text-muted-foreground m-auto text-center whitespace-pre-line'>
             {t('home.noInstances')}
           </p>
@@ -61,6 +67,14 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
       <For each={brokenInstances.data()}>
         {(instance) => <BrokenInstanceCard instance={instance} />}
       </For>
+      <Show when={brokenInstances.isFailed()}>
+        <LoadError
+          class='w-full self-start'
+          variant='inline'
+          message={t('instance.broken.listError')}
+          onRetry={brokenInstances.refetch}
+        />
+      </Show>
     </div>
   );
 };

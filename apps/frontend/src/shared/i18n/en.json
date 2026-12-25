@@ -685,6 +685,7 @@
       "removeFolder": "The launcher cannot read this instance. Its folder will be deleted from the disk with everything in it, worlds included. You will not be able to recover it.",
       "removeRecord": "The launcher cannot read this instance, and its id names no folder. Only its record in the launcher database is deleted; no files are touched.",
       "removeError": "Failed to delete the damaged instance {{id}}",
+      "listError": "Failed to load the damaged instances",
       "reasons": {
         "INVALID_ID": "Its id is not a valid folder name",
         "INVALID_GAME_VERSION": "Unknown game version \"{{value}}\"",
