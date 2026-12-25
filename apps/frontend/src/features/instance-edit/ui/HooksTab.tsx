@@ -15,7 +15,7 @@ export const HooksTab: Component<HooksTabProps> = (props) => {
 
   const { initialValues, defaultValues, onChange } = useHooksSettingsHandler({
     instance: () => props.instance,
-    editInstance: () => props.editInstance,
+    editInstance: (args) => props.editInstance(args),
     defaultSettings: () => props.defaultSettings,
   });
 

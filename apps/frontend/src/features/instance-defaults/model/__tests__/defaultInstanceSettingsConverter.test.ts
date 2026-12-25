@@ -15,9 +15,10 @@ const settings: DefaultInstanceSettings = {
 describe('windowSettingsValuesToEditDefaultInstanceSettings', () => {
   it('keeps fullscreen when only the resolution changes', () => {
     expect(
-      windowSettingsValuesToEditDefaultInstanceSettings(settings, {
-        resolution: { width: 1920, height: 1080 },
-      }),
+      windowSettingsValuesToEditDefaultInstanceSettings(
+        { resolution: { width: 1920, height: 1080 } },
+        settings,
+      ),
     ).toEqual({
       window: { forceFullscreen: true, gameResolution: [1920, 1080] },
     });
@@ -25,9 +26,10 @@ describe('windowSettingsValuesToEditDefaultInstanceSettings', () => {
 
   it('saves fullscreen when it changes alone', () => {
     expect(
-      windowSettingsValuesToEditDefaultInstanceSettings(settings, {
-        forceFullscreen: false,
-      }),
+      windowSettingsValuesToEditDefaultInstanceSettings(
+        { forceFullscreen: false },
+        settings,
+      ),
     ).toEqual({
       window: { forceFullscreen: false, gameResolution: [1280, 720] },
     });
@@ -35,7 +37,7 @@ describe('windowSettingsValuesToEditDefaultInstanceSettings', () => {
 
   it('returns an empty edit when nothing changed', () => {
     expect(
-      windowSettingsValuesToEditDefaultInstanceSettings(settings, {}),
+      windowSettingsValuesToEditDefaultInstanceSettings({}, settings),
     ).toEqual({});
   });
 });

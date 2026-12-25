@@ -19,7 +19,7 @@ export const JavaAndMemoryTab: Component<JavaAndMemoryTabProps> = (props) => {
     useJavaAndMemorySettingsHandler({
       instance: () => props.instance,
       defaultSettings: () => props.defaultSettings,
-      editInstance: () => props.editInstance,
+      editInstance: (args) => props.editInstance(args),
     });
 
   return (

@@ -18,7 +18,7 @@ export const WindowTab: Component<WindowTabProps> = (props) => {
   const { initialValues, defaultValues, onChange } = useWindowSettingsHandler({
     instance: () => props.instance,
     defaultSettings: () => props.defaultSettings,
-    editInstance: () => props.editInstance,
+    editInstance: (args) => props.editInstance(args),
   });
 
   return (

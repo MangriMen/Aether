@@ -12,12 +12,8 @@ const NameSchema = v.pipe(
 
 export const GeneralSettingsSchema = v.object({
   name: NameSchema,
-  icon: v.optional(v.nullable(v.string())),
 });
 
 export type GeneralSettingsSchemaInput = v.InferInput<
-  typeof GeneralSettingsSchema
->;
-export type GeneralSettingsSchemaOutput = v.InferOutput<
   typeof GeneralSettingsSchema
 >;

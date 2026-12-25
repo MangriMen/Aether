@@ -20,6 +20,3 @@ export type ImportInstance = ImportInstanceDto;
 
 export const isEditInstanceSettingsEmpty = (dto: EditInstanceSettings) =>
   Object.values(dto).every((value) => value === undefined);
-
-export const isEditInstanceEmpty = (dto: EditInstance) =>
-  isEditInstanceSettingsEmpty(dto) && dto.name === undefined;

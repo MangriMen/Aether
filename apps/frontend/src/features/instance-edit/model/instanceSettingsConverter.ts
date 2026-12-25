@@ -1,5 +1,4 @@
 import type {
-  EditInstance,
   EditInstanceSettings,
   Instance,
   InstanceSettings,
@@ -15,14 +14,13 @@ import type {
 
 import {
   envVarsToString,
+  formValuesToWindow,
   launchArgsToString,
   stringToLaunchArgs,
+  windowToFormValues,
 } from '@/features/instance-settings';
 
-import type {
-  GeneralSettingsSchemaInput,
-  GeneralSettingsSchemaOutput,
-} from './generalSettingsSchema';
+import type { GeneralSettingsSchemaInput } from './generalSettingsSchema';
 
 export const instanceToGeneralSettingsValues = (
   instance: Instance | undefined,
@@ -31,7 +29,7 @@ export const instanceToGeneralSettingsValues = (
     return;
   }
 
-  return { name: instance.name, icon: instance.iconPath ?? undefined };
+  return { name: instance.name };
 };
 
 export const instanceSettingsToWindowSettingsValues = (
@@ -41,16 +39,8 @@ export const instanceSettingsToWindowSettingsValues = (
     return;
   }
 
-  const resolution = settings.window.data.gameResolution;
-
   return {
-    resolution: resolution
-      ? {
-          width: resolution[0].toString(),
-          height: resolution[1].toString(),
-        }
-      : undefined,
-    forceFullscreen: settings.window.data.forceFullscreen,
+    ...windowToFormValues(settings.window.data),
     overrideWindowSettings: settings.window.isActive,
   };
 };
@@ -95,38 +85,13 @@ export const instanceSettingsToHooksSettingsValues = (
   };
 };
 
-export const generalSettingsValuesToEditInstance = (
-  values: Partial<GeneralSettingsSchemaOutput>,
-) => {
-  const dto: EditInstance = {};
-
-  if (values.name !== undefined) {
-    dto.name = values.name;
-  }
-
-  return dto;
-};
-
 export const windowSettingsValuesToEditInstanceSettings = (
-  instance: Instance,
   values: Partial<WindowSettingsSchemaOutput>,
+  instance: Instance,
 ): EditInstanceSettings => {
-  const dto: EditInstanceSettings = {};
-
-  if (values.forceFullscreen !== undefined || values.resolution !== undefined) {
-    const forceFullscreen =
-      values.forceFullscreen ?? instance.window.data.forceFullscreen;
-
-    const gameResolution: [number, number] =
-      values.resolution !== undefined
-        ? [values.resolution.width, values.resolution.height]
-        : instance.window.data.gameResolution;
-
-    dto.window = {
-      forceFullscreen,
-      gameResolution,
-    };
-  }
+  const dto: EditInstanceSettings = {
+    window: formValuesToWindow(instance.window.data, values),
+  };
 
   if (values.overrideWindowSettings !== undefined) {
     dto.overrideWindowSettings = values.overrideWindowSettings;
