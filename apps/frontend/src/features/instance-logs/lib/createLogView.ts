@@ -10,7 +10,7 @@ import type { GameLogEvent } from '../model/gameLog';
 import type { LineFilter } from '../model/logLines';
 
 import { readGameLogTail } from '../api/gameLogApi';
-import { FULL_LOAD_BYTES } from '../model/constants';
+import { FOLLOW_INTERVAL_MS, FULL_LOAD_BYTES } from '../model/constants';
 import {
   EMPTY_WINDOW,
   appendText,
@@ -31,6 +31,8 @@ export type LogViewProps = {
    * larger one it is the view that reads through the file and keeps only the matching lines.
    */
   lineFilter: Accessor<LineFilter | undefined>;
+  /** The file is being written and nothing announces its lines, so it is read again and again. */
+  follow: Accessor<boolean>;
 };
 
 /**
@@ -43,6 +45,7 @@ export const createLogView = ({
   instanceId,
   sourceId,
   lineFilter,
+  follow,
 }: LogViewProps) => {
   // The reads run in async tasks, outside any reactive scope, and want the value of the moment.
   const currentInstanceId = () => untrack(instanceId);
@@ -67,6 +70,8 @@ export const createLogView = ({
     windowFilter: () => windowFilter,
     tasks,
     setLoadingOlder,
+    // Not awaited: the read that finds it out runs in the queue the reload waits in.
+    onReplaced: () => void reloadTail(),
   });
 
   const loadTail = async (current: number) => {
@@ -79,6 +84,7 @@ export const createLogView = ({
 
     setLoading(true);
     setError(undefined);
+    pager.reset();
 
     try {
       const page = await readGameLogTail(instanceId, sourceId);
@@ -112,6 +118,7 @@ export const createLogView = ({
       setWindow(EMPTY_WINDOW);
       setLoaded(false);
       setError(undefined);
+      pager.reset();
 
       if (currentSourceId() !== undefined) {
         void tasks.enqueue(() => loadTail(current));
@@ -164,6 +171,62 @@ export const createLogView = ({
     return tasks.enqueue(() => loadTail(current));
   };
 
+  const readGrown = async (current: number, wholeLines: boolean) => {
+    const sourceId = currentSourceId();
+
+    if (
+      current !== tasks.current() ||
+      !loaded() ||
+      sourceId === undefined ||
+      !window().tailLoaded
+    ) {
+      return;
+    }
+
+    // A failed look while the game runs is not reported: the next one tries again, and the game
+    // may be replacing the file right now. There is no next one after the last look.
+    const read = wholeLines
+      ? pager.readToEnd(current, sourceId, true)
+      : pager.readUntilEnd(current, sourceId);
+
+    await read.catch(() => undefined);
+  };
+
+  let looking = false;
+
+  const lookForNewLines = (wholeLines: boolean) => {
+    const current = tasks.current();
+
+    return tasks.enqueue(() => untrack(() => readGrown(current, wholeLines)));
+  };
+
+  createEffect(
+    () => (follow() ? sourceId() : undefined),
+    (followed, previous) => {
+      if (followed === undefined) {
+        // The game has ended under the same log: what it wrote last, a line without a break
+        // included.
+        if (previous !== undefined && previous === currentSourceId()) {
+          void lookForNewLines(false);
+        }
+
+        return;
+      }
+
+      const timer = setInterval(() => {
+        // A long read holds the queue; looks must not pile up behind it.
+        if (!looking) {
+          looking = true;
+          void lookForNewLines(true).finally(() => {
+            looking = false;
+          });
+        }
+      }, FOLLOW_INTERVAL_MS);
+
+      return () => clearInterval(timer);
+    },
+  );
+
   // The filter changed under a log that is read in a window: what it keeps is another set of lines.
   createEffect(
     lineFilter,
@@ -182,7 +245,14 @@ export const createLogView = ({
     loading,
     loadingOlder,
     /** A search that stopped at the limit: more lines match than are shown. */
-    searchCut: () => searching() && window().hasMoreBefore && !loadingOlder(),
+    searchCut: () =>
+      searching() &&
+      window().hasMoreBefore &&
+      !loadingOlder() &&
+      !pager.olderFailed(),
+    /** Some lines could not be read: what is shown, or found, may not be all there is. */
+    incomplete: () => pager.olderFailed() || pager.newerFailed(),
+    retry: pager.retry,
     error,
     hasMoreBefore: () => window().hasMoreBefore,
     tailLoaded: () => window().tailLoaded,
