@@ -2,7 +2,7 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { ComponentProps, JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { merge, Show, omit } from 'solid-js';
+import { createSignal, merge, Show, omit } from 'solid-js';
 
 import type { ButtonProps } from '../primitives/Button';
 import type { DialogContentProps } from '../primitives/Dialog';
@@ -59,11 +59,24 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
     'onCloseAutoFocus',
   );
 
+  const [cancelButton, setCancelButton] = createSignal<HTMLButtonElement>();
+
+  // The first button is the one that confirms. Where that loses something, Enter must not do it.
+  const focusCancelIfDestructive = (e: Event) => {
+    if (mergedProps.buttonOkVariant !== 'destructive') {
+      return;
+    }
+
+    e.preventDefault();
+    cancelButton()?.focus();
+  };
+
   return (
     <Dialog {...others}>
       <DialogContent
         variant={mergedProps.variant}
         onCloseAutoFocus={mergedProps.onCloseAutoFocus}
+        onOpenAutoFocus={focusCancelIfDestructive}
       >
         <Show when={mergedProps.header}>
           <DialogHeader class='text-lg'>
@@ -82,7 +95,11 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
           >
             {mergedProps.buttonOkText}
           </Button>
-          <Button variant='secondary' onClick={mergedProps.onCancel}>
+          <Button
+            ref={setCancelButton}
+            variant='secondary'
+            onClick={mergedProps.onCancel}
+          >
             {mergedProps.buttonCancelText}
           </Button>
         </DialogFooter>
