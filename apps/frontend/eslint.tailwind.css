@@ -3,8 +3,9 @@
 
 /* Named opacity modifiers (`bg-card/hover`) make the first call of
    enforce-canonical-classes about 15s slower: Tailwind compiles every color utility with
-   each of them, while it skips numeric ones. The linter does not get them, so it does not
-   suggest them either. */
+   each of them, while it skips numeric ones. The linter does not get them, so it takes a
+   class that has one for unknown and does not check it, and CSS it reads cannot `@apply`
+   such a class. */
 @theme {
   --opacity-*: initial;
 }
