@@ -1,28 +1,26 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, For, omit } from 'solid-js';
+import { For, omit } from 'solid-js';
 
 import { Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 export type ContentListSkeletonProps = ComponentProps<'div'>;
 
+const SKELETON_ITEMS = Array.from({ length: 3 });
+
 export const ContentListSkeleton: Component<ContentListSkeletonProps> = (
   props,
 ) => {
   const others = omit(props, 'class');
-
-  const items = createMemo(() => {
-    return Array.from({ length: 3 }, () => 0);
-  });
 
   return (
     <div
       class={cn('gap-3 flex flex-col overflow-y-auto', props.class)}
       {...others}
     >
-      <For each={items()}>{() => <ContentListItemSkeleton />}</For>
+      <For each={SKELETON_ITEMS}>{() => <ContentListItemSkeleton />}</For>
     </div>
   );
 };

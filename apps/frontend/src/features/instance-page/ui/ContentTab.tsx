@@ -11,7 +11,7 @@ import {
 } from 'solid-js';
 
 import {
-  ContentType,
+  getLoaderContentTypes,
   useInstanceContents,
   CONTENT_ROUTES,
 } from '@/features/content';
@@ -58,15 +58,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
     return navigate(`${CONTENT_ROUTES.CONTENT}?${searchParams.toString()}`);
   };
 
-  const availableContent = createMemo(() => {
-    if (!props.instance) {
-      return [];
-    } else if (props.instance.loader == 'vanilla') {
-      return [ContentType.ResourcePack, ContentType.DataPack];
-    } else {
-      return undefined;
-    }
-  });
+  const availableContent = () => getLoaderContentTypes(props.instance.loader);
 
   return (
     <div class={cn('gap-4 p-1 flex flex-col', props.class)} {...others}>

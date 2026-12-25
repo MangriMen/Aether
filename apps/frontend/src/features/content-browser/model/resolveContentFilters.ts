@@ -22,10 +22,7 @@ export const resolveContentFilters = (
     ...next,
     page: next.page === defaults.page ? undefined : next.page,
     pageSize: next.pageSize === defaults.pageSize ? undefined : next.pageSize,
-    query:
-      next.query === '' || next.query === defaults.query
-        ? undefined
-        : next.query,
+    query: next.query === defaults.query ? undefined : next.query,
     contentType:
       next.contentType === defaultContentType ? undefined : next.contentType,
   };

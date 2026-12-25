@@ -495,6 +495,7 @@
   "content": {
     "addDataPackToWorld": "To use it, add the data pack to a world.",
     "backToInstance": "Back to instance",
+    "byAuthor": "by {{author}}",
     "datapack": "Data Pack",
     "dataPacks": "Data Packs",
     "imported": "{{contentType}} imported successfully",
@@ -527,7 +528,6 @@
       "description": "Description",
       "versions": "Versions"
     },
-    "alreadyInstalled": "This content is already installed",
     "providersError": "Failed to load content providers",
     "noProviders": "No content providers are installed",
     "openPluginSettings": "Open plugin settings"

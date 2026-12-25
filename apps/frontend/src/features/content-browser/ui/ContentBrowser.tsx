@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, createSignal, type Component, omit } from 'solid-js';
+import { createMemo, type Component, omit } from 'solid-js';
 
 import type { ContentSearchParams, ContentType } from '@/features/content';
 import type { Option } from '@/shared/ui-kit';
@@ -11,10 +11,9 @@ import {
   useSearchContent,
 } from '@/features/content';
 import { isModLoader } from '@/features/minecraft';
-import { cn, debounce } from '@/shared/utils';
+import { cn } from '@/shared/utils';
 
 import { useContentBrowserFilters } from '../lib/useContentBrowserFilters';
-import { SEARCH_QUERY_DEBOUNCE_DELAY } from '../model/contentBrowserConstants';
 import {
   type ContentProviderEntry,
   toProviderId,
@@ -26,7 +25,8 @@ import { ContentTypeTabs } from './ContentTypeTabs';
 
 export type ContentBrowserProps = ComponentProps<'div'> & {
   providers: Option<ContentProviderEntry>[];
-  isProvidersLoading?: boolean;
+  /** The providers, or the instance the content is for, are not there yet. */
+  isLoading?: boolean;
   isProvidersError?: boolean;
   types?: readonly ContentType[];
 };
@@ -38,7 +38,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
   const others = omit(
     props,
     'providers',
-    'isProvidersLoading',
+    'isLoading',
     'isProvidersError',
     'types',
     'class',
@@ -48,19 +48,6 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
     () => props.providers,
     types,
   );
-
-  // Follows the query from the URL; typing overrides it until the URL query changes.
-  const [localQuery, setLocalQuery] = createSignal(() => state.query());
-
-  const debounceSetQuery = debounce(
-    (query: string) => actions.setQuery(query),
-    SEARCH_QUERY_DEBOUNCE_DELAY,
-  );
-
-  const handleSearch = (query: string) => {
-    setLocalQuery(query);
-    debounceSetQuery(query);
-  };
 
   const contentSearchParams = createMemo(
     (): ContentSearchParams | undefined => {
@@ -116,14 +103,14 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
             items={types()}
             value={state.contentType()}
             onChange={actions.setContentType}
-            disabled={props.isProvidersLoading}
-            isLoading={types().length === 0 || props.isProvidersLoading}
+            disabled={props.isLoading}
+            isLoading={types().length === 0 || props.isLoading}
           />
           <ContentProviderSelect
             options={props.providers}
             value={state.provider()}
             onChange={actions.setProvider}
-            isLoading={props.isProvidersLoading}
+            isLoading={props.isLoading}
           />
         </div>
 
@@ -132,16 +119,16 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           pageSize={state.pageSize()}
           pageCount={pageCount()}
           contentType={state.contentType()}
-          searchQuery={localQuery()}
-          isLoading={content.isLoading() || props.isProvidersLoading}
-          onSearch={handleSearch}
+          searchQuery={state.typedQuery()}
+          isLoading={content.isLoading() || props.isLoading}
+          onSearch={actions.search}
           onPageChange={actions.setPage}
           onPageSizeChange={actions.setPageSize}
         />
       </div>
 
       <ContentList
-        isLoading={content.isLoading() || props.isProvidersLoading}
+        isLoading={content.isLoading() || props.isLoading}
         isError={content.isFailed()}
         isProvidersError={props.isProvidersError}
         hasNoProviders={props.providers.length === 0}

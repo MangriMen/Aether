@@ -1,20 +1,37 @@
 import type { Accessor } from 'solid-js';
 
-import { createEffect, createMemo, untrack } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onSettled,
+  untrack,
+} from 'solid-js';
 
-import type { ContentFilters, ContentType } from '@/features/content';
+import type {
+  ContentFilters,
+  ContentType,
+  FiltersChangeOptions,
+} from '@/features/content';
 import type { Option } from '@/shared/ui-kit';
 
-import { isSameProvider, useContentContext } from '@/features/content';
+import {
+  decodeContentSearchParams,
+  isSameProvider,
+  useContentContext,
+} from '@/features/content';
+import { debounce } from '@/shared/utils';
 
 import type { ContentProviderEntry } from '../model/contentProviderMapper';
 
-import { DEFAULT_FORM_VALUES } from '../model/contentBrowserConstants';
+import {
+  DEFAULT_FORM_VALUES,
+  SEARCH_QUERY_DEBOUNCE_DELAY,
+} from '../model/contentBrowserConstants';
 import { toProviderId } from '../model/contentProviderMapper';
-import { isFiltersEqual } from '../model/isFilterEqual';
+import { isFiltersEqual } from '../model/isFiltersEqual';
 import { resolveContentFilters } from '../model/resolveContentFilters';
 
-// useContentBrowserFilters.ts
 export const useContentBrowserFilters = (
   providers: Accessor<Option<ContentProviderEntry>[]>,
   types: Accessor<readonly ContentType[]>,
@@ -24,7 +41,12 @@ export const useContentBrowserFilters = (
   const defaultContentType = () =>
     types()[0] ?? DEFAULT_FORM_VALUES.contentType;
 
-  const setFilters = (updates: Partial<ContentFilters>) => {
+  const query = () => context.filters?.query ?? DEFAULT_FORM_VALUES.query;
+
+  const setFilters = (
+    updates: Partial<ContentFilters>,
+    options?: FiltersChangeOptions,
+  ) => {
     if (providers().length === 0) {
       return;
     }
@@ -43,9 +65,68 @@ export const useContentBrowserFilters = (
     }
 
     if (!isFiltersEqual(context.filters, final)) {
-      onFiltersChange?.(final);
+      onFiltersChange?.(final, options);
     }
   };
+
+  // Follows the query from the URL; typing overrides it until the URL query changes.
+  const [typedQuery, setTypedQuery] = createSignal(() => query());
+
+  // Typed and not yet written to the URL.
+  let pendingQuery: string | undefined;
+
+  const writeQueryLater = debounce((typed: string) => {
+    pendingQuery = undefined;
+    // Over the current history entry: typing is not a step to go back from.
+    setFilters({ query: typed }, { replace: true });
+  }, SEARCH_QUERY_DEBOUNCE_DELAY);
+
+  const search = (typed: string) => {
+    pendingQuery = typed;
+    setTypedQuery(typed);
+    writeQueryLater(typed);
+  };
+
+  const takePendingQuery = () => {
+    const pending = pendingQuery;
+
+    pendingQuery = undefined;
+    writeQueryLater.clear();
+
+    return pending;
+  };
+
+  // A step taken while typing carries the typed query. An unchanged one stays out: it would
+  // count as a new search and reset the page.
+  const takeStep = (updates: Partial<ContentFilters>) => {
+    const pending = takePendingQuery();
+
+    setFilters(
+      pending === undefined || pending === query()
+        ? updates
+        : { ...updates, query: pending },
+    );
+  };
+
+  // Back and forward land on an entry with its own query, which a late write would change.
+  const handleHistoryMove = () => {
+    takePendingQuery();
+
+    // From the address: the router's state has not caught up yet.
+    const address = Object.fromEntries(
+      new URLSearchParams(window.location.search),
+    );
+
+    setTypedQuery(
+      decodeContentSearchParams(address).query ?? DEFAULT_FORM_VALUES.query,
+    );
+  };
+
+  onSettled(() => {
+    window.addEventListener('popstate', handleHistoryMove);
+
+    return () => window.removeEventListener('popstate', handleHistoryMove);
+  });
 
   const currentProvider = createMemo(
     (): Option<ContentProviderEntry> | undefined => {
@@ -65,7 +146,7 @@ export const useContentBrowserFilters = (
 
   const setProvider = (provider: Option<ContentProviderEntry> | null) => {
     if (provider) {
-      setFilters({ providerId: toProviderId(provider.value) });
+      takeStep({ providerId: toProviderId(provider.value) });
     }
   };
 
@@ -86,15 +167,16 @@ export const useContentBrowserFilters = (
       provider: currentProvider,
       page: () => context.filters?.page ?? DEFAULT_FORM_VALUES.page,
       pageSize: () => context.filters?.pageSize ?? DEFAULT_FORM_VALUES.pageSize,
-      query: () => context.filters?.query ?? DEFAULT_FORM_VALUES.query,
+      query,
+      typedQuery,
       gameVersions: () => context.filters?.gameVersions,
       loader: () => context.filters?.loaders?.[0],
     },
     actions: {
-      setContentType: (contentType: ContentType) => setFilters({ contentType }),
-      setPage: (page: number) => setFilters({ page }),
-      setPageSize: (pageSize: number) => setFilters({ pageSize }),
-      setQuery: (query: string) => setFilters({ query }),
+      setContentType: (contentType: ContentType) => takeStep({ contentType }),
+      setPage: (page: number) => takeStep({ page }),
+      setPageSize: (pageSize: number) => takeStep({ pageSize }),
+      search,
       setProvider,
     },
   };

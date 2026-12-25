@@ -12,6 +12,11 @@ export type ContentContextValue = {
   filtersLock?: ContentFiltersLock;
 };
 
+export type FiltersChangeOptions = {
+  /** Writes over the current history entry: the change is not a step to go back from. */
+  replace?: boolean;
+};
+
 export type ContentContextActions = {
   /** Without an instance, the one of the page. A failure is reported, not thrown. */
   installContent: (
@@ -32,7 +37,10 @@ export type ContentContextActions = {
     contentId: string | undefined,
     instanceId: string | undefined,
   ) => string | undefined;
-  setFilters?: (filters: ContentFilters) => void;
+  setFilters?: (
+    filters: ContentFilters,
+    options?: FiltersChangeOptions,
+  ) => void;
 };
 
 export type ContentContextType = [ContentContextValue, ContentContextActions];

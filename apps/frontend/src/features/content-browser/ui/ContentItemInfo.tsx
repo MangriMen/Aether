@@ -4,6 +4,7 @@ import { Show, type Component, omit } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
+import { useTranslation } from '@/shared/i18n';
 import { Image } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -15,6 +16,8 @@ export const ContentItemInfo: Component<
   ComponentProps<'div'> & ContentItemInfoProps
 > = (props) => {
   const others = omit(props, 'item', 'class');
+
+  const [{ t }] = useTranslation();
 
   return (
     <div class={cn('gap-3 flex', props.class)} {...others}>
@@ -31,7 +34,7 @@ export const ContentItemInfo: Component<
           <Show when={props.item.author}>
             {(author) => (
               <span class='text-base font-semibold text-muted-foreground'>
-                by {author()}
+                {t('content.byAuthor', { author: author() })}
               </span>
             )}
           </Show>

@@ -3,7 +3,10 @@ import type { Accessor } from 'solid-js';
 import { useLocation, useSearchParams } from '@solidjs/router';
 import { createMemo } from 'solid-js';
 
-import type { ContentPageSearchParams } from '@/features/content';
+import type {
+  ContentPageSearchParams,
+  FiltersChangeOptions,
+} from '@/features/content';
 
 import {
   decodeContentSearchParams,
@@ -12,7 +15,7 @@ import {
 
 export const useContentPageSearchParams = (): [
   Accessor<ContentPageSearchParams>,
-  (value: ContentPageSearchParams) => void,
+  (value: ContentPageSearchParams, options?: FiltersChangeOptions) => void,
 ] => {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
@@ -23,12 +26,15 @@ export const useContentPageSearchParams = (): [
     () => !params().providerId?.pluginId || !params().providerId?.capabilityId,
   );
 
-  const setParams = (params: ContentPageSearchParams) => {
+  const setParams = (
+    params: ContentPageSearchParams,
+    options?: FiltersChangeOptions,
+  ) => {
     // A write under an open dialog is a correction by the page, not a step of the user. It replaces
     // the entry and keeps its state, which the dialog closes by.
     setSearchParams(
       encodeContentSearchParams(params),
-      searchParams.modal !== undefined || isInitialSetup()
+      options?.replace || searchParams.modal !== undefined || isInitialSetup()
         ? { replace: true, state: location.state }
         : { replace: false },
     );
