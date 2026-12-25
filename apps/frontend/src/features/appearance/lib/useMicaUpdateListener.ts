@@ -10,7 +10,7 @@ import {
 } from '@/features/settings';
 import { debounce } from '@/shared/utils';
 
-import { isSystemTheme } from '../model/theme';
+import { resolveMicaEffect } from '../model/resolveMicaEffect';
 import { useThemeContext } from '../model/themeContext';
 
 export const useMicaUpdateListener = () => {
@@ -35,9 +35,7 @@ export const useMicaUpdateListener = () => {
         return;
       }
 
-      const next: WindowEffect = isSystemTheme(rawTheme)
-        ? 'mica'
-        : `mica_${colorMode}`;
+      const next = resolveMicaEffect(rawTheme, colorMode);
 
       // Mutating on every start would rewrite the settings file for nothing.
       if (next === window_effect) {

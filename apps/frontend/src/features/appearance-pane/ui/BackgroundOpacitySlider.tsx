@@ -58,7 +58,7 @@ export const BackgroundOpacitySlider: Component<
       <CombinedSlider
         class='w-60 rounded-md pl-1'
         minValue={MIN_PERCENT}
-        maxValue={SCALE_FACTOR}
+        maxValue={MAX_PERCENT}
         value={[currentTransparency()]}
         onChange={handleSliderChange}
         thumbProps={useSettingsEntryLabel()}

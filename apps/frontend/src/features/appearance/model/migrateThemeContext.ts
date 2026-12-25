@@ -10,7 +10,7 @@ export const migrateThemeContext = (value: unknown): ThemeContextValue => {
   const defaults = DEFAULT_THEME_CONTEXT_VALUE;
 
   if (isNil(value) || typeof value !== 'object') {
-    return DEFAULT_THEME_CONTEXT_VALUE;
+    return { ...defaults };
   }
 
   const stored = value as Record<string, unknown>;

@@ -1,14 +1,19 @@
-import { createRoot } from 'solid-js';
+import { createRoot, createSignal } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ThemeContextValue } from '../../model/themeContext';
 
 const log = vi.hoisted(() => ({ logError: vi.fn() }));
 
+// The color mode of the system; a test that changes it puts a signal here.
+const system = vi.hoisted(() => ({
+  colorMode: (): 'light' | 'dark' => 'dark',
+}));
+
 vi.mock('@/shared/log', () => log);
 vi.mock('../useGlobalColorMode', () => ({
   useGlobalColorMode: () => ({
-    colorMode: () => 'dark',
+    colorMode: () => system.colorMode(),
     setColorMode: vi.fn(),
   }),
 }));
@@ -41,6 +46,8 @@ afterEach(() => {
   dispose = undefined;
   localStorage.clear();
   log.logError.mockClear();
+  system.colorMode = () => 'dark';
+  vi.useRealTimers();
 });
 
 // Passes on Solid 1.9 too: an anchor for Solid 2, where the stored entry lands after a write in
@@ -77,6 +84,38 @@ describe('createThemeContext', () => {
     // The theme's start effect has written the entry back: migrated, not the defaults. The store
     // persists after the flush that follows that write.
     await vi.waitFor(() => expect(stored()).toEqual(expected));
+  });
+
+  it('should_apply_the_first_system_change_at_once_and_the_last_of_a_burst_later', () => {
+    vi.useFakeTimers();
+    localStorage.setItem(
+      THEME_STATE_LS_KEY,
+      JSON.stringify({ ...DEFAULT_THEME_CONTEXT_VALUE, rawTheme: 'system' }),
+    );
+
+    const [colorMode, setColorMode] = createSignal<'light' | 'dark'>('dark');
+    system.colorMode = colorMode;
+
+    const changeSystem = (mode: 'light' | 'dark') => {
+      setColorMode(mode);
+      settle();
+    };
+
+    const state = create();
+    settle();
+    vi.advanceTimersByTime(1000);
+    settle();
+
+    changeSystem('light');
+    expect(state.theme).toBe('light');
+
+    vi.advanceTimersByTime(50);
+    changeSystem('dark');
+    expect(state.theme).toBe('light');
+
+    vi.advanceTimersByTime(200);
+    settle();
+    expect(state.theme).toBe('dark');
   });
 
   it('should_start_from_the_defaults_when_the_entry_cannot_be_read', () => {

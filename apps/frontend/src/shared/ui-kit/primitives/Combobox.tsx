@@ -16,6 +16,8 @@ import { createVirtualizer } from '../lib/createVirtualizer';
 
 const Combobox = ComboboxPrimitive.Root;
 const ComboboxHiddenSelect = ComboboxPrimitive.HiddenSelect;
+/** The state of the combobox around the caller: its input, list and highlighted row. */
+const useComboboxContext = ComboboxPrimitive.useComboboxContext;
 
 type ComboboxRootProps<
   Option,
@@ -359,4 +361,5 @@ export {
   ComboboxTrigger,
   ComboboxContent,
   ComboboxItem,
+  useComboboxContext,
 };

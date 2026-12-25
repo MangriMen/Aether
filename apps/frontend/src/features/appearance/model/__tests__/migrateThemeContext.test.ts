@@ -7,6 +7,8 @@ describe('migrateThemeContext', () => {
   it('returns the defaults for a missing or non-object value', () => {
     expect(migrateThemeContext(undefined)).toEqual(DEFAULT_THEME_CONTEXT_VALUE);
     expect(migrateThemeContext('dark')).toEqual(DEFAULT_THEME_CONTEXT_VALUE);
+    // A copy: the theme store writes into the object it is given.
+    expect(migrateThemeContext(null)).not.toBe(DEFAULT_THEME_CONTEXT_VALUE);
   });
 
   it('keeps stored values of the right type', () => {

@@ -1,7 +1,8 @@
 import type { ColorMode, ConfigColorMode } from '@kobalte/core/color-mode';
 
+import { leadingAndTrailing, throttle } from '@solid-primitives/scheduled';
 import { makePersisted } from '@solid-primitives/storage';
-import { createEffect, onCleanup, createStore, untrack } from 'solid-js';
+import { createEffect, createStore, untrack } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
@@ -16,7 +17,7 @@ import type { UiFont } from '../model/uiFont';
 import { deserializeThemeContext } from '../model/migrateThemeContext';
 import { isSystemTheme, THEME_TO_COLOR_MODE } from '../model/theme';
 import {
-  COLOR_MODE_CHANGE_DEBOUNCE_DELAY,
+  COLOR_MODE_CHANGE_THROTTLE_DELAY,
   DEFAULT_THEME_CONTEXT_VALUE,
   THEME_STATE_LS_KEY,
 } from '../model/themeConstants';
@@ -74,11 +75,6 @@ export const createThemeContext = (): ThemeContextType => {
     },
   );
 
-  let prevThemeSet = 0;
-  let trailingTimeout: ReturnType<typeof setTimeout> | undefined;
-
-  onCleanup(() => clearTimeout(trailingTimeout));
-
   // Runs in the effect below and in a timer: reads the theme of the moment, follows nothing.
   const setSystemTheme = () =>
     untrack(() => {
@@ -86,27 +82,16 @@ export const createThemeContext = (): ThemeContextType => {
 
       if (isSystemTheme(rawTheme)) {
         setTheme(resolveTheme(rawTheme));
-        prevThemeSet = performance.now();
       }
     });
 
   // Applies the first change at once and the last one of a burst after the delay,
   // so a quick back-and-forth of the system color mode still ends on the right theme.
-  const setSystemThemeThrottled = () => {
-    clearTimeout(trailingTimeout);
-
-    const elapsed = performance.now() - prevThemeSet;
-
-    if (elapsed > COLOR_MODE_CHANGE_DEBOUNCE_DELAY) {
-      setSystemTheme();
-      return;
-    }
-
-    trailingTimeout = setTimeout(
-      setSystemTheme,
-      COLOR_MODE_CHANGE_DEBOUNCE_DELAY - elapsed,
-    );
-  };
+  const setSystemThemeThrottled = leadingAndTrailing(
+    throttle,
+    setSystemTheme,
+    COLOR_MODE_CHANGE_THROTTLE_DELAY,
+  );
 
   createEffect(
     () => {

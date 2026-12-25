@@ -1,8 +1,8 @@
+import { throttle } from '@solid-primitives/scheduled';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { createSignal, onCleanup, onSettled, type Accessor } from 'solid-js';
 
 import { logError } from '@/shared/log';
-import { throttle } from '@/shared/utils';
 
 const RESIZE_MAXIMIZE_THROTTLE_TIMEOUT = 400;
 
