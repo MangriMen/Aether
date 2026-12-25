@@ -4,8 +4,11 @@ import { isCancelledError, showError } from '@/features/errors';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
+import { useInstanceName } from './useInstanceName';
+
 export const useLaunchInstance = () => {
   const [{ t }] = useTranslation();
+  const nameOf = useInstanceName();
 
   return useMutation(() => ({
     mutationFn: (id: string) => instanceCommands.launch(id),
@@ -14,10 +17,12 @@ export const useLaunchInstance = () => {
         return;
       }
 
-      showError({
-        title: t('instance.launchError', { id }),
-        err,
-        t,
+      void nameOf(id).then((name) => {
+        showError({
+          title: t('instance.launchError', { name }),
+          err,
+          t,
+        });
       });
     },
   }));

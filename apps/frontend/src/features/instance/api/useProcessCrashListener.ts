@@ -17,12 +17,15 @@ export const useProcessCrashListener = () => {
       return;
     }
 
-    showGameCrashed({
-      instanceName: nameOf(event.instanceId),
-      exitCode: event.exitCode,
-      onOpenLogs: () =>
-        navigate(INSTANCE_ROUTES.INSTANCE_LOGS(event.instanceId)),
-      t,
+    const { instanceId, exitCode } = event;
+
+    void nameOf(instanceId).then((instanceName) => {
+      showGameCrashed({
+        instanceName,
+        exitCode,
+        onOpenLogs: () => navigate(INSTANCE_ROUTES.INSTANCE_LOGS(instanceId)),
+        t,
+      });
     });
   });
 };

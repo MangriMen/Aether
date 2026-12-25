@@ -15,13 +15,17 @@ export const usePostExitHookFailedListener = () => {
       return;
     }
 
-    showToast({
-      title: t('events.postExitHookFailed'),
-      description: `${nameOf(event.instanceId)}: ${getTranslatedError(
-        { type: 'hook', payload: event.hookError },
-        t,
-      )}`,
-      variant: 'destructive',
+    const { hookError, instanceId } = event;
+
+    void nameOf(instanceId).then((name) => {
+      showToast({
+        title: t('events.postExitHookFailed'),
+        description: `${name}: ${getTranslatedError(
+          { type: 'hook', payload: hookError },
+          t,
+        )}`,
+        variant: 'destructive',
+      });
     });
   });
 };

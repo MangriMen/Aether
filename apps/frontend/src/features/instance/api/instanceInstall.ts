@@ -4,8 +4,11 @@ import { isCancelledError, showError } from '@/features/errors';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
+import { useInstanceName } from './useInstanceName';
+
 export const useInstallInstance = () => {
   const [{ t }] = useTranslation();
+  const nameOf = useInstanceName();
 
   return useMutation(() => ({
     mutationFn: ({ id, force }: { id: string; force?: boolean }) =>
@@ -15,10 +18,12 @@ export const useInstallInstance = () => {
         return;
       }
 
-      showError({
-        title: t('instance.installError', { id }),
-        err,
-        t,
+      void nameOf(id).then((name) => {
+        showError({
+          title: t('instance.installError', { name }),
+          err,
+          t,
+        });
       });
     },
   }));
@@ -26,6 +31,7 @@ export const useInstallInstance = () => {
 
 export const useUpdateInstance = () => {
   const [{ t }] = useTranslation();
+  const nameOf = useInstanceName();
 
   return useMutation(() => ({
     mutationFn: (id: string) => instanceCommands.update(id),
@@ -34,10 +40,12 @@ export const useUpdateInstance = () => {
         return;
       }
 
-      showError({
-        title: t('instance.updateError', { id }),
-        err,
-        t,
+      void nameOf(id).then((name) => {
+        showError({
+          title: t('instance.updateError', { name }),
+          err,
+          t,
+        });
       });
     },
   }));

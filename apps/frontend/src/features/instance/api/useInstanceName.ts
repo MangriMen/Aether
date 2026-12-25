@@ -1,11 +1,26 @@
+import { useQueryClient } from '@tanstack/solid-query';
+
+import { instanceCommands } from '@/platform/ipc';
+
 import type { Instance } from '../model/instance';
 
-import { useInstances } from './instanceQueries';
+import { instanceKeys } from './instanceQueryKeys';
 
-/** For a message about an instance: its name, or its id while the list has no answer. */
+/**
+ * For a message about an instance: its name, or its id when the list does not tell. Asks the cache
+ * at the time of the message and watches nothing: every instance card holds hooks that use it.
+ */
 export const useInstanceName = () => {
-  const instances = useInstances();
+  const queryClient = useQueryClient();
 
-  return (id: Instance['id']): string =>
-    instances.data()?.find((instance) => instance.id === id)?.name ?? id;
+  return async (id: Instance['id']): Promise<string> => {
+    const instances = await queryClient
+      .query({
+        queryKey: instanceKeys.list(),
+        queryFn: instanceCommands.list,
+      })
+      .catch(() => undefined);
+
+    return instances?.find((instance) => instance.id === id)?.name ?? id;
+  };
 };

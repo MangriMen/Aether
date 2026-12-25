@@ -16,7 +16,7 @@ vi.mock('@/features/process', () => ({
   },
 }));
 vi.mock('../useInstanceName', () => ({
-  useInstanceName: () => () => 'My pack',
+  useInstanceName: () => () => Promise.resolve('My pack'),
 }));
 
 import { useProcessCrashListener } from '../useProcessCrashListener';
