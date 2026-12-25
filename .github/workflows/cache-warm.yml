@@ -10,7 +10,6 @@ on:
       - "Cargo.lock"
       - "rust-toolchain.toml"
       - ".cargo/**"
-      - "bun.lock"
       - ".github/workflows/cache-warm.yml"
       - ".github/actions/**"
   workflow_dispatch:
@@ -89,32 +88,10 @@ jobs:
           (cd packages/aether-core && cargo sqlx prepare --check -- --all-targets --locked)
           (cd apps/desktop && cargo sqlx prepare --check -- --all-targets --locked)
 
-  bun:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-
-      # same key as the frontend job in ci.yml
-      - name: Cache bun packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
   # every run saves a cache under a new key; the old ones would sit until the repo limit evicts
   # them, possibly the live one. The rust cache is saved in the job's post step, so prune after it.
   prune:
-    needs: [rust, bun]
+    needs: rust
     runs-on: ubuntu-22.04
     permissions:
       actions: write
@@ -124,7 +101,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          for prefix in v0-rust-aether-ci-cache bun-Linux; do
-            gh cache list --ref refs/heads/main --key "$prefix" --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
-              xargs -r -n1 gh cache delete
-          done
+          gh cache list --ref refs/heads/main --key v0-rust-aether-ci-cache --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
+            xargs -r -n1 gh cache delete
