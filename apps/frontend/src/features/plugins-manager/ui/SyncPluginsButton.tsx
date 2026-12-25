@@ -26,6 +26,7 @@ export const SyncPluginsButton: Component<SyncPluginsButtonProps> = (props) => {
       variant='secondary'
       icon={IconMdiReload}
       onClick={handleRefreshPlugins}
+      loading={syncPlugins.isPending}
       {...props}
     />
   );
