@@ -2,11 +2,14 @@
 
 use std::sync::{Arc, atomic::Ordering};
 
+use crate::features::events::PluginEvent;
+use crate::features::instance::{CapabilityId, PluginId};
 use crate::features::plugins::test_support::SlowPluginSettings;
 use crate::features::plugins::{
     EnablePluginUseCase, PluginError, PluginLoadFailure, PluginLoaderRegistry,
     PluginSettingsStorage, PluginState, PluginStateReason,
 };
+use crate::shared::capability::CapabilityRegistry;
 
 use super::common::*;
 
@@ -176,4 +179,33 @@ async fn should_forget_a_plugin_as_enabled_when_it_is_disabled_while_not_running
         "{result:?}"
     );
     assert!(!harness.is_enabled());
+}
+
+/// A folder may claim the id the built-in providers are registered under.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_keep_the_built_in_registrations_when_the_reserved_id_changes() {
+    let harness = Harness::enabled().await;
+    let reserved = PluginId::from_static("aether");
+    let built_in = CapabilityId::from_static("modrinth");
+    let importer = harness.importer().await.unwrap();
+    harness
+        .importers
+        .add(reserved.clone(), built_in.clone(), importer)
+        .await
+        .unwrap();
+
+    harness
+        .listener
+        .on_plugin_event(PluginEvent::Edit {
+            plugin_id: reserved.clone(),
+        })
+        .await;
+
+    assert!(
+        harness
+            .importers
+            .find_by_plugin_and_capability_id(&reserved, &built_in)
+            .await
+            .is_ok()
+    );
 }

@@ -46,12 +46,7 @@ impl ForceEnablePluginUseCase {
     /// force-enable flag in plugin settings with the current API version.
     pub(crate) async fn execute(&self, plugin_id: PluginId) -> Result<(), PluginError> {
         // Forcing skips the API version check, not the state: a loaded plugin stays as it is.
-        let manifest = self
-            .enabler
-            .begin_checked_loading(&plugin_id, false)
-            .await?;
-
-        self.enabler.load(&plugin_id, &manifest).await?;
+        self.enabler.check_and_load(&plugin_id, false).await?;
         self.save_force_enabled_flag(&plugin_id).await?;
         self.enabler.add_to_enabled_plugins(&plugin_id).await
     }

@@ -7,7 +7,8 @@ use crate::features::{
     events::{EventEmitterExt, PluginEvent, SharedEventEmitter},
     instance::PluginId,
     plugins::{
-        Plugin, PluginDisableService, PluginError, PluginRegistry, PluginStorage, PluginSyncService,
+        Plugin, PluginDisableService, PluginError, PluginRegistry, PluginState, PluginStorage,
+        PluginSyncService,
     },
     settings::SettingsStorage,
 };
@@ -171,7 +172,13 @@ impl SyncPluginsUseCase {
         plugin_id: &PluginId,
         keep_enabled: bool,
     ) -> Result<(), PluginError> {
-        let disable_result = if keep_enabled {
+        // Only a running plugin ceases to be enabled: one that failed may just be unreadable
+        // at this moment, and is to start again once it can be.
+        let is_loaded = matches!(
+            self.plugin_registry.get(plugin_id)?.state,
+            PluginState::Loaded(_)
+        );
+        let disable_result = if keep_enabled || !is_loaded {
             self.disable_plugin_service.unload(plugin_id.clone()).await
         } else {
             self.disable_plugin_service.execute(plugin_id.clone()).await

@@ -60,6 +60,9 @@ impl ReleaseInstaller {
     ) -> Result<(), PluginError> {
         let plugin_id = extracted.plugin_id.clone();
 
+        // Not while the plugin is being loaded: it would read part of each build.
+        let _files_lock = self.registry.lock_files(&plugin_id).await;
+
         // The settings live in the plugin's directory, which the new version replaces. Held
         // until the old directory is dropped or back, so that a grant made meanwhile is neither
         // saved over nor lost with the directory.

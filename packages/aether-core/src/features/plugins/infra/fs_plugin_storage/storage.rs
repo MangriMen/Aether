@@ -423,15 +423,19 @@ impl FsPluginStorage {
 
             let loaded = match self.load_from_dir(&path).await {
                 Err(PluginError::Manifest(err @ ManifestError::ReservedPluginId)) => {
-                    self.load_refused_from_dir(&path, dir_id, err).await
+                    self.load_refused_from_dir(&path, dir_id.clone(), err).await
                 }
                 other => other,
             };
 
             match loaded {
                 Ok(plugin) => {
-                    scan.plugins
-                        .insert(plugin.manifest.metadata.id.clone(), plugin);
+                    // Of two folders naming one plugin, the one named after it: every other
+                    // operation reads that one.
+                    let id = plugin.manifest.metadata.id.clone();
+                    if id == dir_id || !scan.plugins.contains_key(&id) {
+                        scan.plugins.insert(id, plugin);
+                    }
                 }
                 Err(e) => {
                     warn!("Failed to load plugin from '{}': {}", path.display(), e);
@@ -888,6 +892,28 @@ mod tests {
 
         assert_eq!(plugins.len(), 1);
         assert!(plugins.contains_key(&test_plugin()));
+    }
+
+    /// The other operations read `plugins/<id>`: a copy of it kept beside must not be listed
+    /// in its place.
+    #[tokio::test]
+    async fn should_list_the_folder_named_after_the_plugin_when_another_claims_its_id() {
+        let fixture = Fixture::installed();
+        let plugins_dir = fixture.location_info.plugins_dir();
+        for (name, version) in [("aaa-copy", "0.0.1"), ("zzz-copy", "0.0.2")] {
+            write_plugin(&plugins_dir.join(name), version);
+        }
+
+        let plugins = fixture.storage.list().await.unwrap();
+
+        assert_eq!(
+            plugins[&test_plugin()]
+                .manifest
+                .metadata
+                .version
+                .to_string(),
+            "0.1.0"
+        );
     }
 
     #[tokio::test]

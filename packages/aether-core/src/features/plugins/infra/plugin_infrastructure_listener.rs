@@ -3,7 +3,7 @@ use std::sync::Arc;
 use crate::{
     features::{
         events::PluginEvent,
-        instance::{ContentProvider, Importer, PluginId, Updater},
+        instance::{ContentProvider, Importer, PluginId, ProviderId, Updater},
         plugins::{
             AsCapabilityMetadata, PluginCapabilities, PluginError, PluginHandle, PluginRegistry,
             PluginState,
@@ -55,6 +55,12 @@ where
             let PluginEvent::Edit { plugin_id } = event else {
                 return Ok(());
             };
+
+            // The built-in providers are registered under the reserved id, which a folder may
+            // claim: nothing that happens to that folder is to touch them.
+            if plugin_id.as_str() == ProviderId::BUILTIN_PLUGIN_ID {
+                return Ok(());
+            }
 
             // Events are handled after the fact: the plugin may be gone or declare something
             // else by now, so what is registered is brought in line with it as it is.

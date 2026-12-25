@@ -31,10 +31,10 @@ impl PluginEnabler {
         plugin_id: &PluginId,
     ) -> Result<PluginManifest, PluginError> {
         let on_disk = self.plugin_storage.get(plugin_id).await?;
+        // The folder of this id holds another plugin's manifest: there is none of this id.
         if on_disk.manifest.metadata.id != *plugin_id {
-            return Err(PluginError::IdMismatch {
-                plugin_id: plugin_id.clone(),
-                archive_id: on_disk.manifest.metadata.id,
+            return Err(PluginError::NotFound {
+                plugin_id: plugin_id.to_string(),
             });
         }
 
@@ -51,15 +51,16 @@ impl PluginEnabler {
         Ok(manifest)
     }
 
-    /// Takes the plugin to `Loading` and checks the build on disk, the API version included
-    /// unless the user is forcing it. A plugin that may not load is left as it was, or
-    /// `Incompatible`.
-    pub(super) async fn begin_checked_loading(
+    /// Takes the plugin to `Loading`, checks the build on disk, the API version included
+    /// unless the user is forcing it, and loads it. A plugin that may not load is left as it
+    /// was, or `Incompatible`.
+    pub(super) async fn check_and_load(
         &self,
         plugin_id: &PluginId,
         check_api_version: bool,
-    ) -> Result<PluginManifest, PluginError> {
+    ) -> Result<(), PluginError> {
         let previous = self.plugin_registry.begin_loading(plugin_id).await?;
+        let _files_lock = self.plugin_registry.lock_files(plugin_id).await;
 
         let checked = async {
             let manifest = self.refresh(plugin_id).await?;
@@ -71,12 +72,15 @@ impl PluginEnabler {
             Ok::<_, PluginError>(manifest)
         }
         .await;
-        if checked.is_err() {
-            self.plugin_registry
-                .abandon_loading(plugin_id, previous)
-                .await?;
+        match checked {
+            Ok(manifest) => self.load(plugin_id, &manifest).await,
+            Err(err) => {
+                self.plugin_registry
+                    .abandon_loading(plugin_id, previous)
+                    .await?;
+                Err(err)
+            }
         }
-        checked
     }
 
     /// The manifest's requirements and the API version, unless the user forced this version.

@@ -68,6 +68,7 @@ impl ReloadPluginUseCase {
         self.enabler
             .set_state(&plugin_id, PluginState::Loading)
             .await?;
+        let _files_lock = self.enabler.plugin_registry.lock_files(&plugin_id).await;
         let loaded = async {
             let manifest = self.enabler.refresh(&plugin_id).await?;
             self.enabler.check_may_load(&plugin_id, &manifest).await?;

@@ -83,6 +83,8 @@ impl ImportPluginsUseCase {
     async fn import_one(&self, path: &std::path::Path) -> Result<(), PluginError> {
         let extracted_plugin = self.plugin_extractor.extract(path).await?;
         let plugin_id = extracted_plugin.plugin_id.clone();
+        // Not while the plugin is being loaded: it would read part of each build.
+        let _files_lock = self.plugin_registry.lock_files(&plugin_id).await;
         forget_leftover_enabled(
             self.plugin_storage.as_ref(),
             self.app_settings_storage.as_ref(),

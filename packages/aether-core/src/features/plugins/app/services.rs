@@ -20,6 +20,7 @@ use super::ports::{CommandApprover, PluginLoader};
 pub struct PluginRegistry {
     plugins: DashMap<PluginId, Plugin>,
     settings_locks: DashMap<PluginId, Arc<Mutex<()>>>,
+    file_locks: DashMap<PluginId, Arc<Mutex<()>>>,
     event_emitter: SharedEventEmitter,
     /// Told when a plugin is stopped, so a question it left unanswered does not hold it.
     command_approver: Option<Arc<dyn CommandApprover>>,
@@ -33,6 +34,7 @@ impl PluginRegistry {
         Self {
             plugins: DashMap::default(),
             settings_locks: DashMap::default(),
+            file_locks: DashMap::default(),
             event_emitter,
             command_approver: None,
         }
@@ -80,6 +82,14 @@ impl PluginRegistry {
     /// restart, which takes seconds and no settings change needs to wait for.
     pub async fn lock_settings(&self, plugin_id: &PluginId) -> OwnedMutexGuard<()> {
         let lock = Arc::clone(&self.settings_locks.entry(plugin_id.clone()).or_default());
+        lock.lock_owned().await
+    }
+
+    /// Held while a plugin's files are read to load it and while they are replaced, so that
+    /// what loads is one build whole. A load holds it through the plugin's own `on_load`, which
+    /// may take [`Self::lock_settings`]: whoever needs both takes this one first.
+    pub async fn lock_files(&self, plugin_id: &PluginId) -> OwnedMutexGuard<()> {
+        let lock = Arc::clone(&self.file_locks.entry(plugin_id.clone()).or_default());
         lock.lock_owned().await
     }
 

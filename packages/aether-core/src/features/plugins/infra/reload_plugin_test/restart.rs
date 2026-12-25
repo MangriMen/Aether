@@ -238,3 +238,25 @@ async fn should_restart_as_the_build_on_disk_declares_when_the_registry_holds_an
     assert!(matches!(harness.state(), PluginState::Loaded(_)));
     assert!(harness.importer().await.is_none());
 }
+
+/// A replacement waits for the load to have read the build whole.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_hold_the_files_of_a_plugin_while_it_is_loading() {
+    let harness = Harness::enabled().await;
+    harness.loader.hold_loads.store(true, Ordering::SeqCst);
+    let restart = tokio::spawn({
+        let reload = harness.reload();
+        async move { reload.execute(plugin_id()).await }
+    });
+    harness.loader.load_started.notified().await;
+
+    let replacement = tokio::time::timeout(
+        std::time::Duration::from_millis(100),
+        harness.plugins.lock_files(&plugin_id()),
+    )
+    .await;
+    assert!(replacement.is_err(), "the files are free during the load");
+
+    harness.loader.load_released.notify_one();
+    restart.await.unwrap().unwrap();
+}
