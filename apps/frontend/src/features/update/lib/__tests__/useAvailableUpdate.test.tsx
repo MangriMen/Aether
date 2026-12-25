@@ -1,3 +1,4 @@
+import { focusManager } from '@tanstack/solid-query';
 import { createRoot, createSignal, flush, type Owner, Show } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -119,6 +120,24 @@ describe('useAvailableUpdate', () => {
     await answer(1, null);
     await waitUntil(() => expect(container.textContent).toBe('false'));
     expect(state.outerFallbackShown).toBe(false);
+  });
+
+  it('should_check_again_every_three_hours_when_the_window_is_in_the_background', async () => {
+    vi.useFakeTimers();
+    focusManager.setFocused(false);
+
+    try {
+      const { container } = mountIndicator();
+
+      await answer(0, null);
+      await vi.advanceTimersByTimeAsync(3 * 60 * 60 * 1000);
+      await answer(1, UPDATE);
+
+      await waitUntil(() => expect(container.textContent).toBe('true'));
+    } finally {
+      focusManager.setFocused(undefined);
+      vi.useRealTimers();
+    }
   });
 });
 
