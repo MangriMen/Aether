@@ -3,15 +3,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Settings from '@/features/settings';
+import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 import type * as UiKit from '@/shared/ui-kit';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { waitUntil } from '@/test/waitUntil';
 
 const installContent = vi.hoisted(() => vi.fn());
+const list = vi.hoisted(() => vi.fn());
 const showToast = vi.hoisted(() => vi.fn());
 
 vi.mock('@/platform/ipc', () => ({
-  instanceCommands: { installContent },
+  instanceCommands: { installContent, list },
 }));
 
 vi.mock('@/features/settings', async (importOriginal) => ({
@@ -24,7 +27,7 @@ vi.mock('@/shared/ui-kit', async (importOriginal) => ({
   showToast,
 }));
 
-import { useInstallContent } from '../contentQueries';
+import { useInstallContent } from '../contentMutations';
 
 let dispose: (() => void) | undefined;
 
@@ -49,6 +52,31 @@ const mountInstall = () => {
   return install;
 };
 
+const providerId = { pluginId: 'aether', capabilityId: 'modrinth' };
+
+const modpack: ContentInstallParamsDto = {
+  type: 'modpack',
+  data: { contentId: 'pack', contentVersion: 'v1', providerId },
+};
+
+const mod: ContentInstallParamsDto = {
+  type: 'atomic',
+  data: {
+    instanceId: 'instance',
+    gameVersion: '1.21.1',
+    loader: 'fabric',
+    contentId: 'sodium',
+    contentType: 'mod',
+    contentVersion: undefined,
+    providerId,
+  },
+};
+
+const toastShown = async () => {
+  await waitUntil(() => expect(showToast).toHaveBeenCalled());
+  return showToast.mock.calls[0]?.[0] as UiKit.ShowToastParams;
+};
+
 afterEach(() => {
   dispose?.();
   dispose = undefined;
@@ -57,46 +85,54 @@ afterEach(() => {
 });
 
 describe('useInstallContent', () => {
-  it('installs a modpack and reports success', async () => {
+  it('installs a modpack and reports success by its name', async () => {
     installContent.mockResolvedValue(undefined);
-    const payload = {
-      type: 'modpack',
-      data: {
-        contentId: 'pack',
-        contentVersion: 'v1',
-        providerId: { pluginId: 'aether', capabilityId: 'modrinth' },
-      },
-    } as const;
 
-    await mountInstall().mutate(payload);
+    await mountInstall().mutate({ payload: modpack, name: 'Cobblemon' });
 
-    expect(installContent).toHaveBeenCalledWith(payload);
-    expect(showToast).toHaveBeenCalledWith(
-      expect.objectContaining({ variant: 'success' }),
-    );
+    expect(installContent).toHaveBeenCalledWith(modpack);
+    await expect(toastShown()).resolves.toMatchObject({
+      title: 'Installed: Cobblemon',
+      variant: 'success',
+    });
+  });
+
+  it('names the instance the content was installed into', async () => {
+    installContent.mockResolvedValue('mod');
+    list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
+
+    await mountInstall().mutate({ payload: mod, name: 'Sodium' });
+
+    await expect(toastShown()).resolves.toMatchObject({
+      title: 'Installed: Sodium',
+      description: 'Instance “Survival”.',
+    });
+  });
+
+  it('names the content and the instance when the install fails', async () => {
+    installContent.mockRejectedValue('boom');
+    list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
+
+    await mountInstall()
+      .mutate({ payload: mod, name: 'Sodium' })
+      ?.catch(() => {});
+
+    await expect(toastShown()).resolves.toMatchObject({
+      title: 'Failed to install Sodium into instance “Survival”',
+      variant: 'destructive',
+    });
   });
 
   it('tells to add a data pack to a world when one was installed for a mod', async () => {
     installContent.mockResolvedValue('datapack');
+    list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
 
-    await mountInstall().mutate({
-      type: 'atomic',
-      data: {
-        instanceId: 'instance',
-        gameVersion: '1.21.1',
-        loader: 'fabric',
-        contentId: 'pack',
-        contentType: 'mod',
-        contentVersion: undefined,
-        providerId: { pluginId: 'aether', capabilityId: 'modrinth' },
-      },
+    await mountInstall().mutate({ payload: mod, name: 'Terralith' });
+
+    await expect(toastShown()).resolves.toMatchObject({
+      title: 'Installed: Terralith',
+      description:
+        'Instance “Survival”. To use it, add the data pack to a world.',
     });
-
-    expect(showToast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Data Pack installed successfully',
-        description: 'To use it, add the data pack to a world.',
-      }),
-    );
   });
 });

@@ -1,6 +1,6 @@
-import type { ContentType } from '@/features/content';
 import type { ModLoader } from '@/features/minecraft';
 
+import { ContentType } from '@/features/content';
 import { isModLoader } from '@/features/minecraft';
 
 /**
@@ -12,7 +12,7 @@ export const getInstallLoader = (
   instanceLoader: ModLoader | undefined,
   filterLoader: string | undefined,
 ): ModLoader | undefined => {
-  if (contentType !== 'mod') {
+  if (contentType !== ContentType.Mod) {
     return undefined;
   }
 

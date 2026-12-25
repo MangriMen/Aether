@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/solid-query';
 import { createSignal, flush, For } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -156,6 +157,38 @@ describe('useCheckCompatibility', () => {
     await prefetch(['a'], params as never);
 
     expect(checkCalls.count).toBe(0);
+    queryTest.expectNothingLeaked();
+  });
+
+  // The instance may have another game version or loader since the last answer.
+  it('should_check_anew_before_each_opening_of_the_dialog', async () => {
+    const params = {
+      providerId: { pluginId: 'p', capabilityId: 'c' },
+      contentItem: { id: 'item' },
+    };
+    let prefetch!: ReturnType<typeof usePrefetchCompatibility>;
+
+    const View = () => {
+      prefetch = usePrefetchCompatibility();
+
+      return null;
+    };
+
+    // As in the app, where an answer counts as fresh for a while.
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 5 * 60 * 1000 } },
+    });
+    queryTest.mount(() => <View />, client);
+    await waitUntil(() => expect(prefetch).toBeDefined());
+
+    const first = prefetch(['a'], params as never);
+    await checkCalls.answer(0, {});
+    await first;
+
+    const second = prefetch(['a'], params as never);
+    await checkCalls.answer(1, {});
+    await second;
+
     queryTest.expectNothingLeaked();
   });
 });

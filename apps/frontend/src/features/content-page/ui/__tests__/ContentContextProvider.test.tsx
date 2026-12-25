@@ -18,6 +18,18 @@ const commands = vi.hoisted(() => ({
   installContent: vi.fn(),
 }));
 const showError = vi.hoisted(() => vi.fn());
+const showToast = vi.hoisted(() => vi.fn());
+const logError = vi.hoisted(() => vi.fn());
+
+vi.mock('@/shared/ui-kit', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  showToast,
+}));
+
+vi.mock('@/shared/log', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  logError,
+}));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -63,10 +75,13 @@ const installedFile = (version: string) => ({
 const item = (contentType: ContentItem['contentType']) => ({
   id: 'c1',
   contentType,
+  name: 'Sodium',
 });
 
 beforeEach(() => {
   showError.mockClear();
+  showToast.mockClear();
+  logError.mockClear();
   commands.installContent.mockClear();
   commands.list.mockResolvedValue([instance('a'), instance('b', '1.20.1')]);
   commands.listContents.mockResolvedValue({ a: {}, b: {} });
@@ -130,6 +145,7 @@ const mount = async (options: Options = {}) => {
 
   return {
     actions,
+    client,
     installing: () => text('installing'),
     installed: () => text('installed'),
     set: {
@@ -251,18 +267,23 @@ describe('ContentContextProvider', () => {
     });
   });
 
-  it.each<[string, Options, string | undefined]>([
-    ['provider', { instanceId: 'a', providerId: null }, undefined],
-    ['instance', { filters: { gameVersions: ['1.0'] } }, undefined],
-    ['game_version', {}, 'gone'],
+  it.each<[string, Options, string | undefined, boolean]>([
+    ['provider', { instanceId: 'a', providerId: null }, undefined, false],
+    ['instance', { filters: { gameVersions: ['1.0'] } }, undefined, true],
+    ['game_version', {}, 'gone', true],
   ])(
-    'should_install_nothing_when_there_is_no_%s',
-    async (_, options, instanceId) => {
+    'should_install_nothing_and_say_so_when_there_is_no_%s',
+    async (_, options, instanceId, blamesInstance) => {
       const view = await mount(options);
 
       view.actions.installContent(item('mod'), instanceId);
 
       await expectNothingSent();
+      expect(logError).toHaveBeenCalledTimes(1);
+      expect(showToast).toHaveBeenCalledTimes(1);
+      expect(Boolean(showToast.mock.calls[0]![0].description)).toBe(
+        blamesInstance,
+      );
     },
   );
 
@@ -301,6 +322,45 @@ describe('ContentContextProvider', () => {
     await installs.answer(0, undefined);
 
     await waitUntil(() => expect(view.installed()).toBe('a=v2'));
+  });
+
+  it('should_read_only_the_instance_the_page_is_for', async () => {
+    await mount({ instanceId: 'a' });
+
+    await waitUntil(() => expect(commands.listContents).toHaveBeenCalled());
+    expect(commands.listContents.mock.calls).toEqual([[['a']]]);
+  });
+
+  it('should_keep_showing_an_install_until_the_contents_are_read_again', async () => {
+    const view = await mount({ instanceId: 'a' });
+    const reads: (() => void)[] = [];
+
+    commands.listContents.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          reads.push(() =>
+            resolve({ a: { 'mods/c1.jar': installedFile('v2') } }),
+          );
+        }),
+    );
+
+    view.actions.installContent(item('mod'));
+    await installs.answer(0, undefined);
+    await waitUntil(() => expect(reads).toHaveLength(1));
+
+    expect(view.installing()).toBe('any,a');
+
+    // An event of the backend asks for the contents again and cancels the first read.
+    void view.client.invalidateQueries({ queryKey: ['content', 'instance'] });
+    await waitUntil(() => expect(reads).toHaveLength(2));
+    reads[0]!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(view.installing()).toBe('any,a');
+
+    reads[1]!();
+    await waitUntil(() => expect(view.installed()).toBe('a=v2'));
+    expect(view.installing()).toBe('');
   });
 
   it('should_stop_showing_an_install_and_report_it_when_it_fails', async () => {

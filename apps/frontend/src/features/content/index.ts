@@ -1,5 +1,7 @@
 export * from './api/contentCache';
+export * from './api/contentMutations';
 export * from './api/contentQueries';
+export * from './api/useContentProvidersListener';
 export * from './lib/useContentHrefParams';
 export * from './lib/useContentItemActions';
 export * from './lib/useInstallContentDialog';

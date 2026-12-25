@@ -21,7 +21,7 @@ export const useInstanceEventsListener = () => {
 
     if (e.payload.event === 'content_synced') {
       // Only the content's metadata and icons changed.
-      instanceCache.invalidate.content(queryClient, e.payload.instanceId);
+      void instanceCache.invalidate.content(queryClient, e.payload.instanceId);
       return;
     }
 

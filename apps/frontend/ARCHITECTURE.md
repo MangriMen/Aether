@@ -107,7 +107,7 @@ the folders below. The folder tells what kind of file it is.
 - The folders tell what kind of file it is, they are not layers: they may import each other
   without cycles (`lib/createContentTable.tsx` takes its columns from `ui/`, a tab list in
   `model/` names the tab components). JSX inside a hook stays in the hook
-  (`lib/useInstanceActions.tsx`, `api/contentQueries.tsx`).
+  (`lib/useInstanceActions.tsx`, `api/contentMutations.tsx`).
 - The role of a component shows in its name, not in a folder: `InstancePage.tsx`,
   `InstanceSettingsDialog.tsx`, `JavaPane.tsx`.
 - Create a folder only when there is something to put in it; a small feature may have

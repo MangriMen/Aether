@@ -6,7 +6,7 @@ import type {
 } from '@/features/content';
 import type { Instance } from '@/features/instance';
 
-import { isAtomicContentType } from '@/features/content';
+import { ContentType, isAtomicContentType } from '@/features/content';
 
 import { getInstallLoader } from './getInstallLoader';
 
@@ -33,7 +33,7 @@ export const getInstallPayload = ({
     return undefined;
   }
 
-  if (item.contentType === 'modpack') {
+  if (item.contentType === ContentType.Modpack) {
     return {
       type: 'modpack',
       data: { contentVersion, contentId: item.id, providerId },
