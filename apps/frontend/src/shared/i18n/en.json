@@ -652,6 +652,7 @@
     "launchNotInstalled": "Cannot launch: the instance is not installed",
     "notInstalledTitle": "The instance is not installed",
     "notInstalledDescription": "Install it to play and add content.",
+    "notInstalledPackWarning": "If the modpack install was interrupted, some of its files may be missing.",
     "neverPlayed": "Never played",
     "noContent": "You don't have any installed content",
     "notFound": "Instance \"{{id}}\" not found",

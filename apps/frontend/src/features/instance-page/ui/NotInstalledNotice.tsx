@@ -1,5 +1,5 @@
 import IconMdiDownload from '~icons/mdi/download';
-import { type Component } from 'solid-js';
+import { Show, type Component } from 'solid-js';
 
 import { useInstallInstance, type Instance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -31,6 +31,12 @@ export const NotInstalledNotice: Component<NotInstalledNoticeProps> = (
         <div class='text-muted-foreground'>
           {t('instance.notInstalledDescription')}
         </div>
+        {/* An interrupted pack install ends up here too, and installing brings only the game. */}
+        <Show when={props.instance.packInfo}>
+          <div class='text-muted-foreground'>
+            {t('instance.notInstalledPackWarning')}
+          </div>
+        </Show>
       </div>
       <Button
         class='ml-auto'
