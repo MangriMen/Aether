@@ -3,17 +3,23 @@ import type {
   SortingState,
   RowSelectionState,
   PaginationState,
+  Table,
+  Updater,
 } from '@tanstack/table-core';
 import type { Accessor, Component } from 'solid-js';
 
+import { functionalUpdate } from '@tanstack/table-core';
 import { createMemo, createSignal } from 'solid-js';
 
 import type { ContentFile } from '@/features/content';
+import type { AppTableFeatures } from '@/shared/ui-kit';
 
 import { appTableFeatures, createTable } from '@/shared/ui-kit';
 
 import { contentTableColumnHelper } from '../model/contentTableColumnHelper';
 import { createContentTableColumns } from '../ui/createContentTableColumns';
+
+const PAGE_SIZE = 20;
 
 export interface CreateContentTableProps {
   headerActions: Component<{
@@ -31,7 +37,7 @@ export interface CreateContentTableProps {
 export const createContentTable = (props: CreateContentTableProps) => {
   const instanceId = createMemo(() => props.instanceId?.());
   const searchQuery = createMemo(() => props.searchQuery?.());
-  // No search and an empty one filter the same, and a new filter state resets the page.
+  // No search and an empty one filter the same, so going between them keeps the page.
   const nameFilter = createMemo(() => searchQuery() ?? '');
 
   // Empty anew for another instance and for another search: rows the search hides would stay
@@ -71,10 +77,49 @@ export const createContentTable = (props: CreateContentTableProps) => {
   const columnFilters = createMemo<ColumnFiltersState>(() =>
     nameFilter() ? [{ id: 'name', value: nameFilter() }] : [],
   );
-  const [pagination, setPagination] = createSignal<PaginationState>({
-    pageIndex: 0,
-    pageSize: 20,
+  // A new object sends the table back to the first page.
+  const pageScope = createMemo(() => ({
+    instanceId: instanceId(),
+    nameFilter: nameFilter(),
+    sorting: sorting(),
+  }));
+
+  // The page is reset here and not by table-core, which does it for any new list of files.
+  const built: { table?: Table<AppTableFeatures, ContentFile> } = {};
+
+  const [paging, setPaging] = createSignal<{
+    scope: ReturnType<typeof pageScope>;
+    pagination: PaginationState;
+  }>((previous) => {
+    const scope = pageScope();
+    // Read before the table exists too: otherwise a shorter list would not run this again.
+    props.data();
+
+    if (previous?.scope !== scope) {
+      return { scope, pagination: { pageIndex: 0, pageSize: PAGE_SIZE } };
+    }
+
+    const { pageIndex, pageSize } = previous.pagination;
+    // Not `getPageCount`, which reads the pagination this is computing.
+    const pages = built.table
+      ? Math.ceil(built.table.getRowCount() / pageSize)
+      : 0;
+
+    // Kept as written, so the page does not jump forward when the list grows back.
+    return pages > 0 && pageIndex >= pages
+      ? { scope, pagination: { pageIndex: pages - 1, pageSize } }
+      : previous;
   });
+
+  const setPagination = (updater: Updater<PaginationState>) => {
+    setPaging((current) => {
+      const pagination = functionalUpdate(updater, current.pagination);
+
+      return pagination === current.pagination
+        ? current
+        : { scope: current.scope, pagination };
+    });
+  };
 
   const table = createTable({
     features: appTableFeatures,
@@ -89,9 +134,10 @@ export const createContentTable = (props: CreateContentTableProps) => {
     getRowId: (row) => row.contentPath,
     onRowSelectionChange: setRowSelection,
     onPaginationChange: setPagination,
+    autoResetPageIndex: false,
     state: {
       get pagination() {
-        return pagination();
+        return paging().pagination;
       },
       get sorting() {
         return sorting();
@@ -104,6 +150,7 @@ export const createContentTable = (props: CreateContentTableProps) => {
       },
     },
   });
+  built.table = table;
 
   return table;
 };
