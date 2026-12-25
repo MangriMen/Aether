@@ -33,19 +33,10 @@ const AllowedPathSchema = v.object({
 export type AllowedPathValue = v.InferInput<typeof AllowedPathSchema>;
 
 export const PluginSettingsSchema = v.object({
-  allowedHosts: v.pipe(
-    v.optional(v.array(AllowedHostSchema)),
-    v.transform((value) => value ?? []),
-  ),
-  allowedPaths: v.pipe(
-    v.optional(v.array(AllowedPathSchema)),
-    v.transform((value) => value ?? []),
-  ),
+  allowedHosts: v.optional(v.array(AllowedHostSchema)),
+  allowedPaths: v.optional(v.array(AllowedPathSchema)),
 });
 
 export type PluginSettingsSchemaInput = v.InferInput<
-  typeof PluginSettingsSchema
->;
-export type PluginSettingsSchemaOutput = v.InferOutput<
   typeof PluginSettingsSchema
 >;

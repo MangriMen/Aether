@@ -8,10 +8,7 @@ import {
   type PluginSettings,
 } from '@/features/plugins';
 
-import type {
-  PluginSettingsSchemaInput,
-  PluginSettingsSchemaOutput,
-} from '../model/pluginSettingsSchema';
+import type { PluginSettingsSchemaInput } from '../model/pluginSettingsSchema';
 
 import {
   pluginSettingsToPluginSettingsValues,
@@ -52,8 +49,5 @@ export const usePluginSettingsHandler = ({
     return !pluginsCache.getData.settingsReadFailed(queryClient, id);
   };
 
-  const onSubmit = (values: PluginSettingsSchemaOutput) =>
-    onChangePartial(values);
-
-  return { initialValues, onChangePartial, onSubmit };
+  return { initialValues, onChangePartial };
 };
