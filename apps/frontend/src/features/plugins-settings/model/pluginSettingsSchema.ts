@@ -5,6 +5,22 @@ import { createI18nError } from '@/shared/i18n';
 
 const hostError = createI18nError('validation.hostRequired');
 
+export const AllowedHostSchema = v.pipe(
+  v.string(hostError),
+  v.trim(),
+  v.minLength(1, hostError),
+);
+
+const pathError = createI18nError('validation.pathRequired');
+
+/** Either side of a folder mapping, as typed into the row editor. */
+export const AllowedPathSideSchema = v.pipe(
+  v.string(pathError),
+  v.trim(),
+  v.minLength(1, pathError),
+);
+
+// Not checked here: an edit sends the saved folders back, and the core judges them.
 const AllowedPathSchema = v.object({
   hostPath: v.string(),
   pluginPath: v.string(),
@@ -15,27 +31,12 @@ const AllowedPathSchema = v.object({
 });
 
 export type AllowedPathValue = v.InferInput<typeof AllowedPathSchema>;
-export type AllowedPathErrors = {
-  hostPath?: string;
-  pluginPath?: string;
-};
 
 export const PluginSettingsSchema = v.object({
-  allowedHosts: v.pipe(
-    v.optional(
-      v.array(v.pipe(v.string(hostError), v.trim(), v.minLength(1, hostError))),
-    ),
-    v.transform((value) => value ?? []),
-  ),
-  allowedPaths: v.pipe(
-    v.optional(v.array(AllowedPathSchema)),
-    v.transform((value) => value ?? []),
-  ),
+  allowedHosts: v.optional(v.array(AllowedHostSchema)),
+  allowedPaths: v.optional(v.array(AllowedPathSchema)),
 });
 
 export type PluginSettingsSchemaInput = v.InferInput<
-  typeof PluginSettingsSchema
->;
-export type PluginSettingsSchemaOutput = v.InferOutput<
   typeof PluginSettingsSchema
 >;

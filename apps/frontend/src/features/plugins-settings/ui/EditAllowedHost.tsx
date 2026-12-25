@@ -1,6 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { createEffect, createSignal, type Component, omit } from 'solid-js';
+import * as v from 'valibot';
 
 import { translateFormError, useTranslation } from '@/shared/i18n';
 import { Button, CombinedTextField } from '@/shared/ui-kit';
@@ -8,19 +9,13 @@ import { cn } from '@/shared/utils';
 
 import type { EditAllowedItemProps } from '../model/allowedItem';
 
+import { AllowedHostSchema } from '../model/pluginSettingsSchema';
+
 export type EditAllowedHostProps = ComponentProps<'div'> &
-  EditAllowedItemProps<string, string>;
+  EditAllowedItemProps<string>;
 
 export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
-  const others = omit(
-    props,
-    'name',
-    'value',
-    'error',
-    'onSave',
-    'onCancel',
-    'class',
-  );
+  const others = omit(props, 'name', 'value', 'onSave', 'onCancel', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -28,7 +23,17 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
 
   const [value, setValue] = createSignal('');
 
+  const [emptyError, setEmptyError] = createSignal<string>();
+
+  // Checked here, so that an empty entry says why under the field and keeps the editor open.
   const handleSubmit = () => {
+    const host = v.safeParse(AllowedHostSchema, value());
+
+    if (!host.success) {
+      setEmptyError(host.issues[0].message);
+      return;
+    }
+
     props.onSave?.(value());
   };
 
@@ -57,8 +62,11 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
             placeholder: t('pluginSettings.hostUrlPlaceholder'),
           }}
           value={value()}
-          onChange={setValue}
-          errorMessage={translateFormError(t, props.error)}
+          onChange={(next) => {
+            setValue(next);
+            setEmptyError(undefined);
+          }}
+          errorMessage={translateFormError(t, emptyError())}
         />
         <Button class='h-full' size='sm' onClick={handleSubmit}>
           {t('common.ok')}

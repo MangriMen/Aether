@@ -1,30 +1,50 @@
 import type { Accessor } from 'solid-js';
 
 import { Form } from '@formisch/solid/v2';
-import { type Component, omit } from 'solid-js';
+import { type Component, omit, onFlush } from 'solid-js';
 
 import type { RuntimeConfig } from '@/features/plugins';
 
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';
 
-import type { PluginSettingsSchemaInput } from '../model/pluginSettingsSchema';
+import type {
+  AllowedPathValue,
+  PluginSettingsSchemaInput,
+} from '../model/pluginSettingsSchema';
 
 import {
   usePluginSettingsForm,
   useResetPluginSettingsFormValues,
 } from '../lib/usePluginSettingsForm';
+import { AllowedCustomItems } from './AllowedCustomItems';
 import { AllowedHost } from './AllowedHost';
-import { AllowedHostsCustomItems } from './AllowedHostsCustomItems';
 import { AllowedItems } from './AllowedItems';
-import { AllowedPathsCustomItems } from './AllowedPathsCustomItems';
+import { AllowedPath } from './AllowedPath';
+import { EditAllowedHost } from './EditAllowedHost';
+import { EditAllowedPath } from './EditAllowedPath';
 import { FixedItemsList } from './FixedItemsList';
+
+const toHost = (input: unknown) => (input as string | undefined) ?? '';
+
+// Read field by field, so that the row follows each of them.
+const toPath = (input: unknown): AllowedPathValue => {
+  const path = input as Partial<AllowedPathValue> | undefined;
+
+  return {
+    hostPath: path?.hostPath ?? '',
+    pluginPath: path?.pluginPath ?? '',
+    readOnly: path?.readOnly ?? true,
+    ignoredReason: path?.ignoredReason,
+  };
+};
 
 export type PluginSettingsFormProps = {
   initialValues: Accessor<PluginSettingsSchemaInput | undefined>;
   runtimeConfig: RuntimeConfig;
   disabled?: boolean;
-  onChangePartial?: (values: PluginSettingsSchemaInput) => void;
+  /** Resolves to whether `initialValues` were read back after the save. */
+  onChangePartial?: (values: PluginSettingsSchemaInput) => Promise<boolean>;
   class?: string;
 };
 
@@ -43,7 +63,20 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
   const [{ t }] = useTranslation();
 
   const form = usePluginSettingsForm();
-  useResetPluginSettingsFormValues(form, props.initialValues);
+  const refill = useResetPluginSettingsFormValues(form, props.initialValues);
+
+  // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
+  // the list's own write show before the save ends.
+  const save = (values: PluginSettingsSchemaInput) =>
+    onFlush(() => {
+      // The mutation reports its own failure. A refused save is taken back; one that went
+      // through is left as typed when the settings could not be read, as those are older.
+      void props.onChangePartial?.(values).then((readBack) => {
+        if (readBack) {
+          refill();
+        }
+      }, refill);
+    });
 
   return (
     <Form
@@ -69,9 +102,13 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
             ) : undefined
           }
           customItems={
-            <AllowedHostsCustomItems
+            <AllowedCustomItems
               form={form}
-              onChangePartial={props.onChangePartial}
+              name='allowedHosts'
+              item={AllowedHost}
+              editItem={EditAllowedHost}
+              toValue={toHost}
+              onChangePartial={save}
             />
           }
         />
@@ -80,9 +117,13 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
         <AllowedItems
           label={t('plugins.allowedPaths')}
           customItems={
-            <AllowedPathsCustomItems
+            <AllowedCustomItems
               form={form}
-              onChangePartial={props.onChangePartial}
+              name='allowedPaths'
+              item={AllowedPath}
+              editItem={EditAllowedPath}
+              toValue={toPath}
+              onChangePartial={save}
             />
           }
         />

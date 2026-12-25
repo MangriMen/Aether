@@ -4,9 +4,7 @@ import type { EditableAllowedItemProps } from '../model/allowedItem';
 
 import { AllowedItemActionButtons } from './AllowedItemActionButtons';
 
-export const EditableAllowedItem = <T, E>(
-  props: EditableAllowedItemProps<T, E>,
-) => {
+export const EditableAllowedItem = <T,>(props: EditableAllowedItemProps<T>) => {
   const leadingItems = createMemo(() =>
     (props.editable ?? true) ? (
       <AllowedItemActionButtons
@@ -20,11 +18,7 @@ export const EditableAllowedItem = <T, E>(
     <Show
       when={props.editing}
       fallback={
-        <props.item
-          leadingItems={leadingItems()}
-          value={props.value}
-          error={props.error}
-        />
+        <props.item leadingItems={leadingItems()} value={props.value} />
       }
     >
       <props.editItem
@@ -32,7 +26,6 @@ export const EditableAllowedItem = <T, E>(
         onSave={props.onSave}
         onCancel={props.onCancel}
         value={props.value}
-        error={props.error}
       />
     </Show>
   );

@@ -11,19 +11,16 @@ import { Badge, CombinedTooltip } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import type { AllowedItemProps } from '../model/allowedItem';
-import type {
-  AllowedPathErrors,
-  AllowedPathValue,
-} from '../model/pluginSettingsSchema';
+import type { AllowedPathValue } from '../model/pluginSettingsSchema';
 
 import { AllowedItemLeadingItems } from './AllowedItemLeadingItems';
 import { AllowedPathComponent } from './AllowedPathComponent';
 
 export type AllowedPathProps = ComponentProps<'div'> &
-  AllowedItemProps<AllowedPathValue, AllowedPathErrors>;
+  AllowedItemProps<AllowedPathValue>;
 
 export const AllowedPath: Component<AllowedPathProps> = (props) => {
-  const others = omit(props, 'value', 'error', 'leadingItems', 'class');
+  const others = omit(props, 'value', 'leadingItems', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -70,7 +67,6 @@ export const AllowedPath: Component<AllowedPathProps> = (props) => {
             icon={IconMdiMonitor}
             value={props.value?.hostPath}
           />
-          <span class='text-destructive'>{props.error?.hostPath}</span>
         </div>
         <IconMdiArrowRightBold class='mx-2 my-auto shrink-0' />
         <div class='gap-2 flex h-full min-w-0 grow items-center'>
@@ -83,7 +79,6 @@ export const AllowedPath: Component<AllowedPathProps> = (props) => {
           <Badge variant='outline' class='shrink-0'>
             {accessLabel()}
           </Badge>
-          <span class='text-destructive'>{props.error?.pluginPath}</span>
         </div>
       </div>
       <AllowedItemLeadingItems items={props.leadingItems} />

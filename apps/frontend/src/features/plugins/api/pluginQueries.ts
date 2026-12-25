@@ -1,6 +1,10 @@
 import type { Accessor } from 'solid-js';
 
-import { useMutation, useQueryClient } from '@tanstack/solid-query';
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/solid-query';
 
 import type { EditPluginSettingsDto } from '@/platform/bindings/plugin';
 
@@ -11,6 +15,7 @@ import { useAnsweredQuery, useQuery } from '@/shared/query';
 
 import type { PluginId } from '../model/pluginManifest';
 
+import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
 
 /** Suspends: read its data under a `QueryBoundary`. */
@@ -51,21 +56,47 @@ export const useSyncPlugins = () => {
   }));
 };
 
+/**
+ * Whether an edit of the plugin's settings is being saved, from whichever screen made it: one
+ * that was closed and opened again has a new mutation of its own.
+ */
+export const useIsEditingPluginSettings = (id: Accessor<PluginId>) => {
+  const editing = useIsMutating(() => {
+    const pluginId = id();
+
+    return {
+      mutationKey: pluginKeys.editSettingsAll(),
+      predicate: (mutation) =>
+        (mutation.state.variables as { id: PluginId }).id === pluginId,
+    };
+  });
+
+  return () => editing() > 0;
+};
+
 export const useEditPluginSettings = () => {
   const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
 
   return useMutation(() => ({
-    mutationFn: ({
+    mutationKey: pluginKeys.editSettingsAll(),
+    // The re-read is part of the call, not an `onSettled`: solid-query runs that one after the
+    // cache has marked the mutation done, and `useIsEditingPluginSettings` would let the next edit
+    // start from the old settings. A running plugin may now need a restart, which its state
+    // carries.
+    mutationFn: async ({
       id,
       editSettings,
     }: {
       id: string;
       editSettings: EditPluginSettingsDto;
-    }) => pluginsCommands.editSettings(id, editSettings),
-    // A running plugin may now need a restart, which its state carries.
-    onSettled: (_, __, variables) =>
-      pluginsCache.invalidate.state(queryClient, variables.id),
+    }) => {
+      try {
+        await pluginsCommands.editSettings(id, editSettings);
+      } finally {
+        await pluginsCache.invalidate.state(queryClient, id);
+      }
+    },
     onError: (err, variables) => {
       showError({
         title: t('pluginSettings.failedToUpdateSettings', {

@@ -129,14 +129,13 @@ fn checked_hosts(
 }
 
 /// Refuses the whole edit over one bad folder, so that nothing the user did not ask for is
-/// saved. A host folder that does not exist is dropped instead: it may be one given earlier
-/// and since removed, which should not block every later edit. A file is refused: the user
-/// would believe the plugin got a folder it cannot open.
+/// saved. A host path that is not an existing folder is bad too: the user would believe the
+/// plugin got a folder it cannot open.
 ///
 /// Only a folder the edit adds is held to that. One already saved that fails a check (it
-/// predates the check, or the folder became a file) is dropped with a warning: the settings
-/// screen sends every saved folder back with each edit, so refusing it would block every
-/// unrelated change, and the loader does not mount it anyway.
+/// predates the check, or the folder was removed or became a file) is dropped with a warning:
+/// the settings screen sends every saved folder back with each edit, so refusing it would
+/// block every unrelated change.
 fn apply_edit_changes(
     plugin_id: &PluginId,
     core_folders: &[PathBuf],
@@ -162,11 +161,10 @@ fn apply_edit_changes(
                 })?;
 
             let checked = path.validate_against(core_folders).and_then(|()| {
-                let host = Path::new(&path.host);
-                if host.exists() && !host.is_dir() {
-                    Err(AllowedPathRejection::HostNotAFolder)
-                } else {
+                if Path::new(&path.host).is_dir() {
                     Ok(())
+                } else {
+                    Err(AllowedPathRejection::HostNotAFolder)
                 }
             });
 
@@ -187,15 +185,6 @@ fn apply_edit_changes(
                         reason,
                     });
                 }
-            }
-
-            if !Path::new(&path.host).exists() {
-                warn!(
-                    "Plugin '{plugin_id}': dropping folder '{}' -> '{}' from its settings: the \
-                     host folder does not exist",
-                    path.host, path.plugin
-                );
-                continue;
             }
 
             kept.push(path);
@@ -497,14 +486,50 @@ mod tests {
     }
 
     #[test]
-    fn should_drop_a_folder_when_it_is_gone() {
+    fn should_refuse_a_new_folder_when_it_does_not_exist() {
         let dir = tempfile::tempdir().unwrap();
         let gone = dir.path().join("gone");
 
-        let settings = edit(vec![folder(&gone, "/gone"), folder(dir.path(), "/kept")]).unwrap();
+        let result = edit(vec![folder(dir.path(), "/kept"), folder(&gone, "/gone")]);
 
-        assert_eq!(settings.allowed_paths.len(), 1);
-        assert_eq!(settings.allowed_paths[0].plugin.as_str(), "/kept");
+        assert_eq!(
+            rejection(&result),
+            Some(AllowedPathRejection::HostNotAFolder),
+            "{result:?}"
+        );
+    }
+
+    #[test]
+    fn should_drop_a_saved_folder_when_it_is_gone_unless_the_edit_changes_it() {
+        let launcher = Launcher::new();
+        let dir = tempfile::tempdir().unwrap();
+        let saved = folder(&dir.path().join("gone"), "/gone").parse().unwrap();
+        let send = |input: AllowedPathInput| {
+            apply_edit_changes(
+                &PluginId::from_static("packwiz"),
+                &core_folders(&launcher.location_info, &PluginId::from_static("packwiz")),
+                PluginSettings {
+                    allowed_paths: vec![saved.clone()],
+                    ..PluginSettings::default()
+                },
+                EditPluginSettings {
+                    allowed_paths: Some(vec![input]),
+                    ..EditPluginSettings::default()
+                },
+            )
+        };
+
+        let unchanged: AllowedPathInput = saved.clone().into();
+        assert!(send(unchanged.clone()).unwrap().allowed_paths.is_empty());
+
+        let toggled = AllowedPathInput {
+            read_only: false,
+            ..unchanged
+        };
+        assert_eq!(
+            rejection(&send(toggled)),
+            Some(AllowedPathRejection::HostNotAFolder)
+        );
     }
 
     /// Settings saved over a file that no longer parses, as the file system storage reports it.

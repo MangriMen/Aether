@@ -3,14 +3,13 @@ import type { Component } from 'solid-js';
 
 // Type aliases, not interfaces: only an alias is assignable to the `data-*` index signature of
 // Solid 2's DOM attributes, which the item components' own props extend.
-export type AllowedItemProps<T, E> = {
+export type AllowedItemProps<T> = {
   value?: T;
-  error?: E;
   leadingItems?: JSX.Element;
 };
 
-export type EditAllowedItemProps<T, E> = Omit<
-  AllowedItemProps<T, E>,
+export type EditAllowedItemProps<T> = Omit<
+  AllowedItemProps<T>,
   'leadingItems'
 > & {
   name?: string;
@@ -18,12 +17,9 @@ export type EditAllowedItemProps<T, E> = Omit<
   onCancel?: () => void;
 };
 
-export interface EditableAllowedItemProps<T, E> extends EditAllowedItemProps<
-  T,
-  E
-> {
-  item: Component<AllowedItemProps<T, E>>;
-  editItem: Component<EditAllowedItemProps<T, E>>;
+export interface EditableAllowedItemProps<T> extends EditAllowedItemProps<T> {
+  item: Component<AllowedItemProps<T>>;
+  editItem: Component<EditAllowedItemProps<T>>;
   editable?: boolean;
   editing?: boolean;
   onEdit?: () => void;

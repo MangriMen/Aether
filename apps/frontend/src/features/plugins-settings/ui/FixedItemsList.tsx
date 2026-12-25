@@ -7,14 +7,12 @@ import { cn } from '@/shared/utils';
 
 import type { AllowedItemProps } from '../model/allowedItem';
 
-export type FixedItemsListProps<TValue, TError> = ComponentProps<'ul'> & {
-  item: Component<AllowedItemProps<TValue, TError>>;
+export type FixedItemsListProps<TValue> = ComponentProps<'ul'> & {
+  item: Component<AllowedItemProps<TValue>>;
   items?: TValue[];
 };
 
-export const FixedItemsList = <TValue, TError>(
-  props: FixedItemsListProps<TValue, TError>,
-) => {
+export const FixedItemsList = <TValue,>(props: FixedItemsListProps<TValue>) => {
   const others = omit(props, 'items', 'item', 'class');
 
   return (

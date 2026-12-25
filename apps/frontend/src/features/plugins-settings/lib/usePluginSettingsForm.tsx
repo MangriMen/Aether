@@ -2,7 +2,7 @@ import type { FormStore } from '@formisch/solid/v2';
 import type { Accessor } from 'solid-js';
 
 import { createForm, setInput } from '@formisch/solid/v2';
-import { createEffect } from 'solid-js';
+import { createEffect, untrack } from 'solid-js';
 
 import {
   PluginSettingsSchema,
@@ -33,4 +33,16 @@ export const useResetPluginSettingsFormValues = (
       }
     },
   );
+
+  /**
+   * Puts the saved entries back. The effect above is silent when a save leaves the settings as
+   * they were: a refused one, or one the core wrote down unchanged.
+   */
+  return () => {
+    const saved = untrack(initialValues);
+
+    if (saved) {
+      setInput(form, { input: saved });
+    }
+  };
 };

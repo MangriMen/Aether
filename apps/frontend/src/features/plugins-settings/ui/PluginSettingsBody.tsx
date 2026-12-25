@@ -2,6 +2,7 @@ import { Show, type Component } from 'solid-js';
 
 import {
   useEditPluginSettings,
+  useIsEditingPluginSettings,
   type Plugin,
   type PluginSettings,
 } from '@/features/plugins';
@@ -26,6 +27,7 @@ export const PluginSettingsBody: Component<PluginSettingsBodyProps> = (
   const pluginId = () => props.plugin.manifest.metadata.id;
   const localHosts = () => props.settings?.localHosts ?? [];
   const commandApprovals = () => props.settings?.commandApprovals ?? [];
+  const isEditing = useIsEditingPluginSettings(pluginId);
 
   const { initialValues, onChangePartial } = usePluginSettingsHandler({
     pluginId,
@@ -39,11 +41,14 @@ export const PluginSettingsBody: Component<PluginSettingsBodyProps> = (
         runtimeConfig={props.plugin.manifest.runtime}
         initialValues={initialValues}
         onChangePartial={onChangePartial}
+        // Each edit sends a whole list, so one made over an unfinished save could send back
+        // an entry the user has just removed.
+        disabled={isEditing()}
       />
       <Show when={localHosts().length > 0}>
         <PluginLocalHostsSection
           localHosts={localHosts()}
-          disabled={editPluginSettings.isPending}
+          disabled={isEditing()}
           onRevoke={(localHost) =>
             editPluginSettings.mutate({
               id: pluginId(),
@@ -55,7 +60,7 @@ export const PluginSettingsBody: Component<PluginSettingsBodyProps> = (
       <Show when={commandApprovals().length > 0}>
         <PluginCommandApprovalsSection
           approvals={commandApprovals()}
-          disabled={editPluginSettings.isPending}
+          disabled={isEditing()}
           onRevoke={(approval) =>
             editPluginSettings.mutate({
               id: pluginId(),

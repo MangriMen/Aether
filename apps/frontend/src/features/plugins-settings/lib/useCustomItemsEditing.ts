@@ -1,39 +1,19 @@
-import type {
-  DeepPartial,
-  FormSchema,
-  FormStore,
-  PathValue,
-  ValidArrayPath,
-} from '@formisch/solid/v2';
 import type { Accessor } from 'solid-js';
-import type { InferInput } from 'valibot';
 
-import { insert, remove, replace } from '@formisch/solid/v2';
+import { insert, remove, replace, type FormStore } from '@formisch/solid/v2';
 import { createMemo, createSignal } from 'solid-js';
 
-// Filters keys whose values are arrays.
-// NonNullable handles v.optional(v.array(...)), where InferInput
-// gives Type[] | undefined and undefined doesn't extend readonly unknown[].
-type ValidArrayKeys<T> = {
-  [K in keyof T]: NonNullable<T[K]> extends readonly unknown[] ? K : never;
-}[keyof T] &
-  string;
+import type {
+  AllowedPathValue,
+  PluginSettingsSchema,
+  PluginSettingsSchemaInput,
+} from '../model/pluginSettingsSchema';
 
-export const useCustomItemsEditing = <
-  TSchema extends FormSchema,
-  TName extends ValidArrayKeys<InferInput<TSchema>>,
->(
-  form: Accessor<FormStore<TSchema>>,
-  name: TName,
+export const useCustomItemsEditing = (
+  form: Accessor<FormStore<typeof PluginSettingsSchema>>,
+  name: keyof PluginSettingsSchemaInput,
   onChange?: () => void,
 ) => {
-  type ArrayItem = PathValue<InferInput<TSchema>, readonly [TName, number]>;
-
-  const arrayPath = [name] as unknown as ValidArrayPath<
-    InferInput<TSchema>,
-    readonly [TName]
-  >;
-
   const [editingIndex, setEditingIndex] = createSignal<number | null>(null);
 
   const startAdding = () => setEditingIndex(-1);
@@ -41,30 +21,22 @@ export const useCustomItemsEditing = <
 
   const isAdding = createMemo(() => editingIndex() === -1);
 
-  const handleAdd = (value: ArrayItem) => {
+  const handleAdd = (value: string | AllowedPathValue) => {
     endAdding();
-    insert(form(), {
-      path: arrayPath,
-      initialInput: value as DeepPartial<ArrayItem>,
-    });
+    insert(form(), { path: [name], initialInput: value });
     onChange?.();
   };
 
-  const handleEdit = (index: number, value: ArrayItem) => {
-    replace(form(), {
-      path: arrayPath,
-      at: index,
-      initialInput: value as DeepPartial<ArrayItem>,
-    });
+  const handleEdit = (index: number, value: string | AllowedPathValue) => {
+    replace(form(), { path: [name], at: index, initialInput: value });
     setEditingIndex(null);
     onChange?.();
   };
 
   const handleRemove = (index: number) => {
-    remove(form(), {
-      path: arrayPath,
-      at: index,
-    });
+    // A row editor holds its place by index, which now means another entry.
+    setEditingIndex((open) => (open === -1 ? open : null));
+    remove(form(), { path: [name], at: index });
     onChange?.();
   };
 
