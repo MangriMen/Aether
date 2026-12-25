@@ -7,8 +7,8 @@ import type { Instance } from '../model/instance';
 
 import { useLaunchInstance, useStopInstance } from '../api/instanceLaunch';
 import { useRemoveInstance } from '../api/instanceQueries';
-import { isInstalled } from '../model/installStage';
 import {
+  getLaunchControl,
   getRemovalBlock,
   isStoppable,
   type RemovalBlock,
@@ -26,15 +26,13 @@ export const useInstanceActions = () => {
   const [{ t }] = useTranslation();
 
   const launch = (instance: Instance) => {
-    const runningInstance = getRunningInstance(instance.id);
+    const control = getLaunchControl(
+      instance.installStage,
+      getRunningInstance(instance.id),
+    );
 
-    if (
-      !isInstalled(instance.installStage) ||
-      runningInstance?.isLoading ||
-      runningInstance?.isRunning ||
-      // The backend has not told yet that this launch began: a second click must not start one more.
-      launchMutation.isPending
-    ) {
+    // Until the backend tells that this launch began, a second click must not start one more.
+    if (control !== 'play' || launchMutation.isPending) {
       return;
     }
 
