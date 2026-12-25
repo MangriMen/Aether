@@ -9,7 +9,7 @@ import { useTranslation } from '@/shared/i18n';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { InstanceContentTabs } from '../model/content';
+import { InstancePageTabs } from '../model/tabs';
 import { ContentTab } from './ContentTab';
 
 export type BodyProps = TabsProps & {
@@ -23,13 +23,13 @@ export const Body: Component<BodyProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [tab, setTab] = createSignal(InstanceContentTabs.Content);
+  const [tab, setTab] = createSignal(InstancePageTabs.Content);
 
   // A one-time request, dropped from the URL: going back must not switch the tab again.
   createEffect(
     () => searchParams.tab,
     (requested) => {
-      if (requested === InstanceContentTabs.Logs) {
+      if (requested === InstancePageTabs.Logs) {
         setTab(requested);
         setSearchParams({ tab: undefined }, { replace: true });
       }
@@ -47,22 +47,22 @@ export const Body: Component<BodyProps> = (props) => {
       {...others}
     >
       <TabsList class='p-0 self-start'>
-        <TabsTrigger value={InstanceContentTabs.Content}>
+        <TabsTrigger value={InstancePageTabs.Content}>
           {t('instance.content')}
         </TabsTrigger>
-        <TabsTrigger value={InstanceContentTabs.Logs}>
+        <TabsTrigger value={InstancePageTabs.Logs}>
           {t('logs.title')}
         </TabsTrigger>
       </TabsList>
       <TabsContent
-        value={InstanceContentTabs.Content}
+        value={InstancePageTabs.Content}
         as={ContentTab}
         class='flex-1 overflow-y-auto'
         instance={props.instance}
         instancePath={props.instancePath}
       />
       <TabsContent
-        value={InstanceContentTabs.Logs}
+        value={InstancePageTabs.Logs}
         as={InstanceLogsTab}
         class='min-h-0 flex-1'
         instance={props.instance}

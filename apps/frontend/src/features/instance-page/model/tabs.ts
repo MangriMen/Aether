@@ -1,6 +1,6 @@
 import { INSTANCE_LOGS_TAB } from '@/features/instance';
 
-export const InstanceContentTabs = {
+export const InstancePageTabs = {
   Content: 'content',
   Logs: INSTANCE_LOGS_TAB,
 };
