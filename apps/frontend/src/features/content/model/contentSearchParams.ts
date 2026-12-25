@@ -104,6 +104,13 @@ const withContentQuery = (baseUrl: string, params: ContentHrefParams) => {
   return queryString ? `${baseUrl}?${queryString}` : baseUrl;
 };
 
+/** The browser of all content, set to install into the instance. */
+export const createContentCatalogHref = (instanceId: string): string =>
+  withContentQuery(CONTENT_ROUTES.CONTENT, {
+    instanceId,
+    providerId: undefined,
+  });
+
 export const createContentVersionsHref = (
   contentId: string,
   params: ContentHrefParams,
