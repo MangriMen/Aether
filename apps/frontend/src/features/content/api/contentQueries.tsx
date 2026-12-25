@@ -291,7 +291,8 @@ export const usePrefetchCompatibility = () => {
 
     // `prefetchQuery` does not look at `enabled`.
     if (query.enabled) {
-      await queryClient.prefetchQuery(query);
+      // Always anew: the game version or loader of an instance may have changed since.
+      await queryClient.prefetchQuery({ ...query, staleTime: 0 });
     }
   };
 };
