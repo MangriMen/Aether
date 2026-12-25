@@ -500,6 +500,7 @@
     "imported": "{{contentType}} imported successfully",
     "installed": "Installed: {{name}}",
     "inInstance": "Instance “{{instance}}”.",
+    "installTitle": "Install {{name}}",
     "modpack": "Modpack",
     "modpacks": "Modpacks",
     "mod": "Mod",

@@ -500,6 +500,7 @@
     "imported": "{{contentType}} успешно импортирован",
     "installed": "Установлено: {{name}}",
     "inInstance": "Сборка «{{instance}}».",
+    "installTitle": "Установить {{name}}",
     "modpack": "Модпак",
     "modpacks": "Модпаки",
     "mod": "Мод",

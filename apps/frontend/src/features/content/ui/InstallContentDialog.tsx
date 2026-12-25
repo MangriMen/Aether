@@ -84,7 +84,9 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
     <Dialog {...others}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('instance.installContent')}</DialogTitle>
+          <DialogTitle>
+            {t('content.installTitle', { name: props.item.name })}
+          </DialogTitle>
         </DialogHeader>
         <Show
           when={!checkCompatibility.isFailed()}
