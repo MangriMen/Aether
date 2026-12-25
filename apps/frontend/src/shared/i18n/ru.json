@@ -577,6 +577,7 @@
     "gameCrashed": "Игра завершилась с ошибкой",
     "gameCrashedCode": "Игра завершилась с ошибкой (код {{code}})",
     "postExitHookFailed": "Команда после выхода не сработала",
+    "openLogs": "Открыть логи",
     "gameInstalling": "Установка файлов игры",
     "installing": "Установка {{name}}",
     "javaDownloading": "Загрузка Java {{version}}",

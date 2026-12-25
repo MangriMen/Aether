@@ -4,6 +4,8 @@ export * from './api/instanceQueries';
 export * from './api/instanceQueryKeys';
 export * from './api/revealInExplorer';
 export * from './api/useInstanceEventsListener';
+export * from './api/usePostExitHookFailedListener';
+export * from './api/useProcessCrashListener';
 export * from './lib/useInstanceActions';
 export * from './model/brokenInstance';
 export * from './model/capabilities';

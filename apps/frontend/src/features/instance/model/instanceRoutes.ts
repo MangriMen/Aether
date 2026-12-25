@@ -9,8 +9,14 @@ export const INSTANCE_ROUTE_PATTERNS = {
   INSTANCE_DIALOG: '/instance-settings/:id',
 } as const;
 
+/** `?tab=logs` asks the instance page to show the logs; the page drops it once it has. */
+export const INSTANCE_LOGS_TAB = 'logs';
+
 export const INSTANCE_ROUTES = {
   INSTANCE: (id: string | number) => `/instances/${encodeURIComponent(id)}`,
+
+  INSTANCE_LOGS: (id: string | number) =>
+    `/instances/${encodeURIComponent(id)}?tab=${INSTANCE_LOGS_TAB}`,
 
   INSTANCE_SETTINGS: (id: string | number) =>
     `/instances/${encodeURIComponent(id)}/settings`,

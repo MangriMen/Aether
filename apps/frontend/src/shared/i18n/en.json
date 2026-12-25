@@ -577,6 +577,7 @@
     "gameCrashed": "The game exited with an error",
     "gameCrashedCode": "The game exited with an error (code {{code}})",
     "postExitHookFailed": "The post-exit command failed",
+    "openLogs": "Open logs",
     "gameInstalling": "Installing game files",
     "installing": "Installing {{name}}",
     "javaDownloading": "Downloading Java {{version}}",
