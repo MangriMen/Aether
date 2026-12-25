@@ -121,6 +121,17 @@ describe('CommandApprovalDialog', () => {
     expect(button('Always allow')?.disabled).toBe(true);
   });
 
+  it('names the program without unfolding the details', async () => {
+    await mountAnswered([approval()]);
+
+    const details = document.querySelector('details')!;
+    const text = document.body.textContent ?? '';
+    const outside = text.replace(details.textContent ?? '', '');
+
+    expect(outside).toContain('/cache/a.jar');
+    expect(outside).not.toContain('secret-token');
+  });
+
   it('should_keep_an_option_value_out_of_the_open_text', async () => {
     await mountAnswered([
       approval({

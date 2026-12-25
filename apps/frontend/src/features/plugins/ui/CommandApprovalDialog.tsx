@@ -68,6 +68,20 @@ const CommandApprovalBody: Component<{
     setTimeout(() => denyButton()?.focus(), 0);
   });
 
+  const program = () => {
+    const jar = props.approval.jar;
+
+    if (!jar) {
+      return (
+        props.approval.target ?? t('plugin.commandApproval.unknownProgram')
+      );
+    }
+
+    return jar.size
+      ? `${jar.pluginPath} (${formatBytes(jar.size, locale())})`
+      : jar.pluginPath;
+  };
+
   const onceOnlyText = () => {
     const reason = props.approval.onceOnly;
 
@@ -103,38 +117,22 @@ const CommandApprovalBody: Component<{
         </DialogDescription>
       </DialogHeader>
 
+      {/* Not folded: nobody should allow a program they have not seen named. */}
+      <dl>
+        <Detail label={t('plugin.commandApproval.program')} value={program()} />
+      </dl>
+
       <details class='text-sm'>
         <summary class='cursor-pointer text-muted-foreground'>
           {t('plugin.commandApproval.details')}
         </summary>
         <dl class='mt-3 gap-3 flex flex-col'>
-          <Show
-            when={props.approval.jar}
-            fallback={
-              <Detail
-                label={t('plugin.commandApproval.program')}
-                value={
-                  props.approval.target ??
-                  t('plugin.commandApproval.unknownProgram')
-                }
-              />
-            }
-          >
+          <Show when={props.approval.jar}>
             {(jar) => (
-              <>
-                <Detail
-                  label={t('plugin.commandApproval.program')}
-                  value={
-                    jar().size
-                      ? `${jar().pluginPath} (${formatBytes(jar().size!, locale())})`
-                      : jar().pluginPath
-                  }
-                />
-                <Detail
-                  label={t('plugin.commandApproval.sha')}
-                  value={jar().sha256}
-                />
-              </>
+              <Detail
+                label={t('plugin.commandApproval.sha')}
+                value={jar().sha256}
+              />
             )}
           </Show>
           <Detail
