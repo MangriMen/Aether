@@ -1,5 +1,5 @@
 import { flush } from 'solid-js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UI_FONTS } from '@/features/appearance';
 import type * as Ipc from '@/platform/ipc';
@@ -8,6 +8,11 @@ import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 
 const commands = vi.hoisted(() => ({
   listSystemFonts: vi.fn<() => Promise<string[]>>(),
+}));
+
+const theme = vi.hoisted(() => ({
+  setUiFont: vi.fn(),
+  setCustomFontFamily: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -27,7 +32,7 @@ vi.mock('@/features/appearance', async (importOriginal) => {
     ...original,
     useThemeContext: () => [
       { uiFont: fonts.System, customFontFamily: '' },
-      { setUiFont: vi.fn(), setCustomFontFamily: vi.fn() },
+      theme,
     ],
   };
 });
@@ -54,7 +59,82 @@ const openList = (container: HTMLElement) => {
   flush();
 };
 
+const type = (container: HTMLElement, value: string) => {
+  const field = input(container);
+
+  field.value = value;
+  field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  flush();
+};
+
+const press = async (container: HTMLElement, key: string) => {
+  input(container).dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true }),
+  );
+  await Promise.resolve();
+  flush();
+};
+
+const openWithFonts = async (fonts: string[]) => {
+  const { container } = mount();
+
+  await calls.answer(0, fonts);
+  openList(container);
+  await vi.waitFor(() => {
+    flush();
+    expect(optionLabels()).toContain(fonts[0]);
+  });
+
+  return container;
+};
+
 describe('UiFontEntry', () => {
+  beforeEach(() => {
+    theme.setUiFont.mockClear();
+    theme.setCustomFontFamily.mockClear();
+  });
+
+  it('should_apply_the_typed_name_on_enter_rather_than_the_highlighted_option', async () => {
+    const container = await openWithFonts(['Fira Code']);
+
+    type(container, 'Fira');
+    await press(container, 'Enter');
+    input(container).blur();
+    flush();
+
+    expect(theme.setCustomFontFamily).toHaveBeenLastCalledWith('Fira');
+    expect(theme.setUiFont).toHaveBeenLastCalledWith('custom');
+    expect(optionLabels()).toEqual([]);
+  });
+
+  it('should_apply_the_option_picked_with_the_arrows_on_enter', async () => {
+    const container = await openWithFonts(['Fira Code']);
+
+    type(container, 'Fira');
+    await press(container, 'ArrowDown');
+    await press(container, 'Enter');
+    input(container).blur();
+    flush();
+
+    expect(theme.setCustomFontFamily).toHaveBeenLastCalledWith('Fira Code');
+    expect(theme.setCustomFontFamily).not.toHaveBeenCalledWith('Fira');
+    expect(optionLabels()).toEqual([]);
+  });
+
+  it('should_drop_the_typed_name_when_the_applied_option_is_picked_with_the_arrows', async () => {
+    const container = await openWithFonts(['System Mono']);
+
+    type(container, 'Syst');
+    await press(container, 'ArrowDown');
+    await press(container, 'ArrowUp');
+    await press(container, 'Enter');
+    input(container).blur();
+    flush();
+
+    expect(theme.setCustomFontFamily).not.toHaveBeenCalled();
+    expect(optionLabels()).toEqual([]);
+  });
+
   it('should_offer_the_built_in_choices_when_the_installed_fonts_are_not_listed_yet', async () => {
     const { container } = mount();
 

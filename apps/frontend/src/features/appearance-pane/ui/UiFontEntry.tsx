@@ -215,8 +215,6 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
             onKeyDown={(
               e: KeyboardEvent & { currentTarget: HTMLInputElement },
             ) => {
-              const input = e.currentTarget;
-
               if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 isArrowPicking = true;
               }
@@ -225,22 +223,23 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
                 setDraft('');
               }
 
-              // The option picked with the arrow keys, else the typed name: not the option the
-              // list focused by itself (the applied one, on opening). The combobox picks that one
-              // first, so this goes after it.
+              // Enter makes the combobox pick the highlighted option. One picked with the arrow
+              // keys stands. Else the typed name is applied after it, over the option the list
+              // highlighted by itself (the applied one, on opening).
               if (e.key === 'Enter') {
-                const activeId = input.getAttribute('aria-activedescendant');
-                const activeLabel = activeId
-                  ? document.getElementById(activeId)?.textContent?.trim()
-                  : undefined;
-                const target =
-                  isArrowPicking && activeLabel
-                    ? options().find((option) => option.label === activeLabel)
-                    : draftOption();
+                const isPicked =
+                  isArrowPicking &&
+                  e.currentTarget.hasAttribute('aria-activedescendant');
+                const typed = isPicked ? undefined : draftOption();
+
+                // Picking the applied option again is no change, so the draft is dropped here.
+                if (isPicked) {
+                  setDraft('');
+                }
 
                 queueMicrotask(() => {
-                  if (target) {
-                    handleChange(target);
+                  if (typed) {
+                    handleChange(typed);
                   }
 
                   setIsOpen(false);
