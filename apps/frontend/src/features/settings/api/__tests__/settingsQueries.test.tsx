@@ -1,8 +1,6 @@
-import { render } from '@solidjs/web';
-import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { setupQueryTest } from '@/test/queryTest';
 
 const mocks = vi.hoisted(() => ({
   edit: vi.fn(),
@@ -17,34 +15,18 @@ vi.mock('@/features/errors', () => ({ showError: mocks.showError }));
 import { useEditSettings } from '../settingsQueries';
 import { settingsKeys } from '../settingsQueryKeys';
 
-const disposers: (() => void)[] = [];
+const { mount } = setupQueryTest();
 
 const mountHook = () => {
-  const queryClient = new QueryClient();
   let mutation!: ReturnType<typeof useEditSettings>;
 
-  const container = document.createElement('div');
-  document.body.append(container);
-  disposers.push(
-    render(
-      () => (
-        <QueryClientProvider client={queryClient}>
-          <I18nProvider
-            resources={LOCALE_RESOURCES}
-            fallbackLocale={LOCALES.En}
-          >
-            {(() => {
-              mutation = useEditSettings();
-              return null;
-            })()}
-          </I18nProvider>
-        </QueryClientProvider>
-      ),
-      container,
-    ),
-  );
+  const { client } = mount(() => {
+    mutation = useEditSettings();
 
-  return { mutation, queryClient };
+    return null;
+  });
+
+  return { mutation, queryClient: client };
 };
 
 const edit = {
@@ -52,8 +34,6 @@ const edit = {
 };
 
 afterEach(() => {
-  disposers.splice(0).forEach((dispose) => dispose());
-  document.body.innerHTML = '';
   vi.clearAllMocks();
 });
 
