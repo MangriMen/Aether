@@ -78,8 +78,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
             <Switch
               fallback={<ContentPageInstanceInfo instance={instance.data()} />}
             >
-              {/* The list may still hold an instance its own request no longer finds. */}
-              <Match when={!instance.data() && instance.isNotFound()}>
+              <Match when={instance.isNotFound()}>
                 <p class='text-muted-foreground'>
                   {t('instance.notFound', { id: params().instanceId ?? '' })}
                 </p>
