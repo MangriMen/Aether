@@ -15,12 +15,14 @@ runs:
       run: timeout 12m .github/scripts/install-linux-deps.sh --no-install-recommends
 
     # same key and workspaces as the rust job in cache-warm.yml; every job restores the cache that
-    # main saved and none of them has to save its own
+    # main saved and saves none of its own: the jobs share one key, so only the first to finish would
+    # save, and its partial cache would hide main's from the next run of the PR
     - name: Rust cache
       uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
         shared-key: "aether-ci-cache"
         workspaces: "./ -> target"
+        save-if: "false"
 
     # tauri's build script only needs the frontend dist directory to exist, not a real build
     - name: Stub frontend dist
