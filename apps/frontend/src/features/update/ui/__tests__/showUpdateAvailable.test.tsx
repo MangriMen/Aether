@@ -123,6 +123,16 @@ describe('showUpdateAvailable', () => {
     expect(toast.show).toHaveBeenCalledTimes(2);
   });
 
+  it('should_take_the_toast_down_and_allow_the_next_one_when_asked', async () => {
+    const show = await load();
+
+    show(status)!();
+    show(status);
+
+    expect(toast.close).toHaveBeenCalledWith(1);
+    expect(toast.show).toHaveBeenCalledTimes(2);
+  });
+
   it('should_disable_the_update_button_when_a_game_runs', async () => {
     const show = await load();
     games.names = ['Alpha'];

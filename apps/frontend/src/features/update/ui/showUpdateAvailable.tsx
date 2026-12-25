@@ -13,18 +13,19 @@ import { UpdateAndRestartWarningDialog } from './UpdateAndRestartWarningDialog';
 
 let isAlreadyOpened = false;
 
-/** @param owner - What the toast lives under: see `createRootUnder`. */
+/**
+ * @param owner - What the toast lives under: see `createRootUnder`.
+ * @returns Takes the toast down; nothing when one is up already.
+ */
 export const showUpdateAvailable = (
   update: UpdateStatus,
   owner: Owner | null,
-) => {
+): (() => void) | undefined => {
   if (isAlreadyOpened) {
     return;
   }
 
   isAlreadyOpened = true;
-
-  let number!: number;
 
   // The content lives in the root; the toast is shown outside it, since showing one writes the
   // toaster's store and Solid refuses writes inside an owned scope.
@@ -90,11 +91,19 @@ export const showUpdateAvailable = (
     };
   });
 
-  if (toast) {
-    number = showToast({
-      description: toast.description,
-      persistent: true,
-      onDismiss: toast.cleanup,
-    });
+  if (!toast) {
+    return;
   }
+
+  // The handlers above close it by this: they run only once it is up.
+  const number = showToast({
+    description: toast.description,
+    persistent: true,
+    onDismiss: toast.cleanup,
+  });
+
+  return () => {
+    closeToast(number);
+    toast.cleanup();
+  };
 };
