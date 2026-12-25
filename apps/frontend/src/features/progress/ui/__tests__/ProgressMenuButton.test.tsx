@@ -119,4 +119,34 @@ describe('ProgressMenuButton', () => {
       draft.payloads = {};
     });
   });
+
+  it('should_spin_the_badge_only_while_a_task_is_running', () => {
+    const [, setStore] = useProgressStore();
+    setStore((draft) => {
+      draft.payloads = { bar: runningBar('bar') };
+    });
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ProgressMenuButton />
+        </I18nProvider>
+      ),
+      document.body,
+    );
+    flush();
+    const isSpinning = () => !!document.querySelector('button .animate-spin');
+
+    expect(isSpinning()).toBe(true);
+
+    setStore((draft) => {
+      draft.payloads['bar']!.status = { type: 'done' };
+    });
+    flush();
+
+    expect(isSpinning()).toBe(false);
+
+    setStore((draft) => {
+      draft.payloads = {};
+    });
+  });
 });

@@ -129,6 +129,10 @@ export const getFinishedRoots = (index: ProgressIndex): ProgressEvent[] =>
         .some((p) => p.status.type === 'running'),
   );
 
+/** Whether any bar is still at work. */
+export const hasRunningBars = (index: ProgressIndex): boolean =>
+  getFinishedRoots(index).length < index.roots.length;
+
 /** Ids of every finished root together with all its descendants. */
 export const getFinishedIds = (index: ProgressIndex): string[] =>
   getFinishedRoots(index).flatMap((root) => [

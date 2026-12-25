@@ -17,6 +17,7 @@ import { cn } from '@/shared/utils';
 
 import { useProgressMenuShowActions } from '../lib/useProgressMenuShowActions';
 import { useProgressIndex } from '../model/progressStore';
+import { hasRunningBars } from '../model/progressTree';
 import { ProgressBadge } from './ProgressBadge';
 import { ProgressPopover } from './ProgressPopover';
 
@@ -51,7 +52,10 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
         aria-label={t('progress.ongoingTasks')}
         {...others}
       >
-        <ProgressBadge class='pointer-events-none' />
+        <ProgressBadge
+          class='pointer-events-none'
+          isSpinning={hasRunningBars(index())}
+        />
       </PopoverTrigger>
       {/* A child, not `as`: in Kobalte 2 the content is a plain `div` that ignores `as`. */}
       <PopoverContent

@@ -1,6 +1,6 @@
 import { createEffect, type Accessor } from 'solid-js';
 
-import { getFinishedRoots, type ProgressIndex } from '../model/progressTree';
+import { hasRunningBars, type ProgressIndex } from '../model/progressTree';
 
 /**
  * Calls `onNewWork` when a bar comes while nothing was running, and `onEmpty` when no bars are
@@ -17,7 +17,7 @@ export const useProgressMenuShowActions = (
 
       return {
         ids: current.roots.map((root) => root.progressBarId),
-        isBusy: getFinishedRoots(current).length < current.roots.length,
+        isBusy: hasRunningBars(current),
       };
     },
     // The first run has no previous value: nothing was running and every bar is new.
