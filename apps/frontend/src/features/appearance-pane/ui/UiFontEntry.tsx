@@ -1,6 +1,11 @@
 import type { JSX } from '@solidjs/web';
 
-import { createMemo, createSignal, type Component } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  type Component,
+} from 'solid-js';
 
 import type { SettingsEntryProps } from '@/shared/settings-layout';
 
@@ -21,9 +26,20 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxTrigger,
+  useComboboxContext,
   type CollectionNode,
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
+
+/** The keys the combobox moves its highlighted row with. */
+const NAVIGATION_KEYS = new Set([
+  'ArrowDown',
+  'ArrowUp',
+  'Home',
+  'End',
+  'PageDown',
+  'PageUp',
+]);
 
 /** From this many rows the list draws only the ones in view. */
 const VIRTUALIZE_FROM = 50;
@@ -43,12 +59,12 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
   }));
   const interOption: FontOption = { value: UI_FONTS.Inter, label: 'Inter' };
 
-  // What the user has typed so far, that is not applied before it is chosen.
-  const [draft, setDraft] = createSignal('');
+  // Typed, and neither applied nor dropped yet; `undefined` when nothing is pending.
+  const [draft, setDraft] = createSignal<string>();
 
   // The typed name is the built-in choice of that name, or else a custom font of its own.
   const draftOption = createMemo<FontOption | undefined>(() => {
-    const name = sanitizeFontFamily(draft());
+    const name = sanitizeFontFamily(draft() ?? '');
 
     if (!name) {
       return undefined;
@@ -150,14 +166,7 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
     </ComboboxItem>
   );
 
-  const [isOpen, setIsOpen] = createSignal(false);
-
-  // Whether the highlighted option was picked with the arrow keys since the last typing.
-  let isArrowPicking = false;
-
-  const handleChange = (option: FontOption | null) => {
-    // Picking the applied option again comes as `null`: nothing to apply, but what was typed
-    // is dropped all the same.
+  const applyOption = (option: FontOption | null) => {
     if (option) {
       if (option.value === UI_FONTS.Custom) {
         setCustomFontFamily(option.label);
@@ -166,21 +175,98 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
       setUiFont(option.value);
     }
 
-    setDraft('');
-    isArrowPicking = false;
+    setDraft(undefined);
   };
 
-  // A name typed in is applied by Enter (when no listed option is picked instead) and by
-  // leaving the field, not by every letter: the whole interface would flicker through the
-  // half-typed names.
-  const commitDraft = () => {
-    const typed = draftOption();
+  // A name typed in is applied by Enter and by leaving the field, not by every letter: the
+  // whole interface would flicker through the half-typed names. Text that names no font is
+  // dropped.
+  const applyDraft = () => applyOption(draftOption() ?? null);
 
-    if (typed) {
-      handleChange(typed);
-    }
+  const FontInput = () => {
+    const combobox = useComboboxContext();
+    const selection = () => combobox.listState().selectionManager();
 
-    setIsOpen(false);
+    // Whether the keys moved the highlight since the last typing. The list also highlights
+    // rows by itself: the applied one on opening, the one under the mouse.
+    let isNavigated = false;
+
+    // With nothing typed pending the field shows the applied name. The combobox puts it back
+    // only when the value changes, and empties the field on Escape with the list closed.
+    createEffect(
+      () =>
+        draft() === undefined &&
+        combobox.inputValue() !==
+          (combobox.selectedOptions()[0] as FontOption | undefined)?.label
+          ? selection().selectedKeys()
+          : undefined,
+      (keys) => {
+        if (keys) {
+          combobox.resetInputValue(keys);
+        }
+      },
+    );
+
+    // Listened to before the combobox does: it handles a key whatever `onKeyDown` does, so a
+    // key that is not for it has to be stopped here.
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // The key belongs to the input method. WebKit marks its confirming Enter by 229 only.
+      if (e.isComposing || e.keyCode === 229) {
+        e.stopImmediatePropagation();
+        return;
+      }
+
+      if (NAVIGATION_KEYS.has(e.key)) {
+        isNavigated = true;
+      }
+
+      // Both close the list and drop what was typed.
+      if (
+        e.key === 'Escape' ||
+        (e.key === 'ArrowUp' && e.altKey && combobox.isOpen())
+      ) {
+        setDraft(undefined);
+      }
+
+      if (e.key === 'Enter') {
+        const isPick =
+          combobox.isOpen() &&
+          selection().focusedKey() != null &&
+          (isNavigated || draft() === undefined);
+
+        // The combobox applies a pick itself.
+        if (!isPick) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          applyDraft();
+          combobox.close();
+        }
+      }
+    };
+
+    return (
+      <ComboboxInput
+        {...useSettingsEntryLabel()}
+        ref={(element: HTMLInputElement) =>
+          element.addEventListener('keydown', handleKeyDown, { capture: true })
+        }
+        maxlength={MAX_CUSTOM_FONT_FAMILY_LENGTH}
+        // Not the combobox's own onInputChange: it also reports the label it puts back into
+        // the field when the focus leaves, which is not what was typed.
+        onInput={(e: InputEvent & { currentTarget: HTMLInputElement }) => {
+          isNavigated = false;
+          setDraft(e.currentTarget.value);
+        }}
+        onFocus={(e: FocusEvent & { currentTarget: HTMLInputElement }) =>
+          e.currentTarget.select()
+        }
+        onBlur={() => {
+          applyDraft();
+          combobox.close();
+        }}
+        placeholder={t('settings.uiFontCustomPlaceholder')}
+      />
+    );
   };
 
   return (
@@ -196,76 +282,29 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
         // Opened without typing, the list shows every choice, not only the one named in the field.
         defaultFilter={(option, inputValue) =>
           option.label !== unlistedOption()?.label &&
-          (draft() === '' ||
+          (!draft() ||
             option.label.toLowerCase().includes(inputValue.toLowerCase()))
         }
         options={options()}
-        optionValue='label'
+        // A typed name is the listed font whatever its case, as it is for `font-family`.
+        optionValue={(option) => option.label.toLowerCase()}
         optionTextValue='label'
         optionLabel='label'
         value={currentOption()}
-        onChange={handleChange}
-        open={isOpen()}
-        onOpenChange={setIsOpen}
+        onChange={applyOption}
+        // Picking the applied option again closes the list as any pick does.
+        disallowEmptySelection
         itemComponent={(itemProps) => <FontItem item={itemProps.item} />}
       >
         <ComboboxControl<FontOption>>
-          <ComboboxInput
-            {...useSettingsEntryLabel()}
-            maxlength={MAX_CUSTOM_FONT_FAMILY_LENGTH}
-            onKeyDown={(
-              e: KeyboardEvent & { currentTarget: HTMLInputElement },
-            ) => {
-              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                isArrowPicking = true;
-              }
-
-              if (e.key === 'Escape') {
-                setDraft('');
-              }
-
-              // Enter makes the combobox pick the highlighted option. One picked with the arrow
-              // keys stands. Else the typed name is applied after it, over the option the list
-              // highlighted by itself (the applied one, on opening).
-              if (e.key === 'Enter') {
-                const activeId = e.currentTarget.getAttribute(
-                  'aria-activedescendant',
-                );
-                // The attribute outlives the list, so the row it names has to be there.
-                const isPicked =
-                  isArrowPicking &&
-                  !!activeId &&
-                  document.getElementById(activeId) !== null;
-                const typed = isPicked ? undefined : draftOption();
-
-                queueMicrotask(() => {
-                  if (typed) {
-                    handleChange(typed);
-                  }
-
-                  setIsOpen(false);
-                });
-              }
-            }}
-            // Not the combobox's own onInputChange: it also reports the label it puts back
-            // into the field when the focus leaves, which is not what was typed.
-            onInput={(e: InputEvent & { currentTarget: HTMLInputElement }) => {
-              isArrowPicking = false;
-              setDraft(e.currentTarget.value);
-            }}
-            onFocus={(e: FocusEvent & { currentTarget: HTMLInputElement }) =>
-              e.currentTarget.select()
-            }
-            onBlur={commitDraft}
-            placeholder={t('settings.uiFontCustomPlaceholder')}
-          />
+          <FontInput />
           <ComboboxTrigger />
         </ComboboxControl>
         {/* A click outside the open list is leaving the field */}
         <ComboboxContent<FontOption>
           virtualized={isVirtualized()}
           class='max-h-72'
-          onInteractOutside={commitDraft}
+          onInteractOutside={applyDraft}
           itemComponent={(itemProps) => (
             <FontItem item={itemProps.item} style={itemProps.style} />
           )}
