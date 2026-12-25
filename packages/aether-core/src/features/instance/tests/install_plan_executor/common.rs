@@ -355,11 +355,22 @@ impl ChangeInstanceGameUseCasePort for RecordingChangeGame {
 #[derive(Default)]
 pub(super) struct RecordingRemove {
     pub(super) removed: Mutex<Vec<String>>,
+    /// Waits for the runs of the instance, as the real removal does.
+    pub(super) waits_on: Mutex<Option<Arc<crate::features::instance::InstallCancellations>>>,
 }
 
 #[async_trait]
 impl RemoveInstanceUseCasePort for RecordingRemove {
     async fn execute(&self, instance_id: InstanceId) -> Result<(), InstanceError> {
+        let waits_on = self.waits_on.lock().unwrap().clone();
+        if let Some(cancellations) = waits_on {
+            let _removal = tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                cancellations.begin_removal(&instance_id),
+            )
+            .await
+            .expect("the removal waits for the run that asks for it");
+        }
         self.removed.lock().unwrap().push(instance_id.into());
         Ok(())
     }
@@ -369,6 +380,8 @@ impl RemoveInstanceUseCasePort for RecordingRemove {
 pub(super) struct OneInstanceStorage {
     pub(super) instance: Instance,
     pub(super) upserted: Arc<Mutex<Vec<Instance>>>,
+    /// The instance the run creates is not there when asked for: it was removed.
+    pub(super) new_instance_gone: bool,
 }
 
 #[async_trait]
@@ -378,7 +391,7 @@ impl InstanceStorage for OneInstanceStorage {
     }
 
     async fn get(&self, id: &InstanceId) -> Result<Instance, InstanceError> {
-        if id == self.instance.id() {
+        if id == self.instance.id() || (id.as_str() == NEW_INSTANCE_ID && !self.new_instance_gone) {
             Ok(self.instance.clone())
         } else {
             Err(InstanceError::NotFound {
@@ -741,6 +754,8 @@ pub(super) struct Fixture {
     pub(super) fail_restore: bool,
     /// Told of the runs, for the removal of an instance to call off.
     pub(super) cancellations: Arc<crate::features::instance::InstallCancellations>,
+    /// The new instance is gone by the time the run is told of it.
+    pub(super) new_instance_gone: bool,
 }
 
 impl Fixture {
@@ -782,6 +797,7 @@ impl Fixture {
             upserted: Arc::default(),
             fail_restore: false,
             cancellations: Arc::default(),
+            new_instance_gone: false,
         }
     }
 
@@ -829,6 +845,7 @@ impl Fixture {
             Arc::new(OneInstanceStorage {
                 instance,
                 upserted: self.upserted.clone(),
+                new_instance_gone: self.new_instance_gone,
             }),
             self.create_instance.clone(),
             self.change_game.clone(),
