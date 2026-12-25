@@ -527,7 +527,6 @@
       "description": "Описание",
       "versions": "Версии"
     },
-    "alreadyInstalled": "Этот контент уже установлен",
     "providersError": "Не удалось загрузить источники контента",
     "noProviders": "Нет ни одного источника контента",
     "openPluginSettings": "Открыть настройки плагинов"

@@ -1,21 +1,17 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import MdiDownloadIcon from '~icons/mdi/download';
 import MdiOpenInNewIcon from '~icons/mdi/open-in-new';
 import { createMemo, Show, omit } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
-import { useContentItemActions } from '@/features/content';
-import { useTranslation } from '@/shared/i18n';
 import {
-  Button,
-  CombinedTooltip,
-  IconButton,
-  Image,
-  Skeleton,
-} from '@/shared/ui-kit';
+  ContentInstallButton,
+  useContentItemActions,
+} from '@/features/content';
+import { useTranslation } from '@/shared/i18n';
+import { CombinedTooltip, IconButton, Image, Skeleton } from '@/shared/ui-kit';
 import { cn, createDelayedFlag } from '@/shared/utils';
 
 export type ContentItemPageInfoProps = {
@@ -67,17 +63,13 @@ export const ContentItemPageInfo: Component<
             </span>
           </div>
           <div class='gap-2 flex'>
-            <CombinedTooltip
-              label={t('content.alreadyInstalled')}
-              disableTooltip={!isInstalled()}
-              as={Button}
-              loading={itemIsLoading() || isPrefetching() || isInstalling()}
+            <ContentInstallButton
+              isInstalled={isInstalled()}
+              isInstalling={isInstalling()}
+              isLoading={itemIsLoading() || isPrefetching()}
               disabled={isInstalled() || !props.item}
               onClick={requestInstall}
-            >
-              <MdiDownloadIcon />
-              {t('common.install')}
-            </CombinedTooltip>
+            />
 
             <CombinedTooltip
               label={t('content.openInBrowser')}

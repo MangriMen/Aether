@@ -6,16 +6,18 @@ import type { ContentItem } from '@/features/content';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
-const prefetching = vi.hoisted(() => ({
+const actions = vi.hoisted(() => ({
+  isInstalled: (): boolean => false,
+  isInstalling: (): boolean => false,
   isPrefetching: (): boolean => false,
 }));
 
 vi.mock('@/features/content', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useContentItemActions: () => ({
-    isInstalled: () => false,
-    isInstalling: () => false,
-    isPrefetching: () => prefetching.isPrefetching(),
+    isInstalled: () => actions.isInstalled(),
+    isInstalling: () => actions.isInstalling(),
+    isPrefetching: () => actions.isPrefetching(),
     requestInstall: vi.fn(),
   }),
 }));
@@ -36,7 +38,9 @@ const installButton = async (container: HTMLElement) => {
 };
 
 beforeEach(() => {
-  prefetching.isPrefetching = () => false;
+  actions.isInstalled = () => false;
+  actions.isInstalling = () => false;
+  actions.isPrefetching = () => false;
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -54,7 +58,7 @@ afterEach(() => {
 describe('ContentItemPageInfo', () => {
   it('should_keep_install_busy_while_compatibility_is_checked', async () => {
     const [isPrefetching, setIsPrefetching] = createSignal(false);
-    prefetching.isPrefetching = isPrefetching;
+    actions.isPrefetching = isPrefetching;
 
     const { container } = queryTest.mount(() => (
       <ContentItemPageInfo item={item} />
@@ -66,6 +70,29 @@ describe('ContentItemPageInfo', () => {
     setIsPrefetching(true);
     flush();
 
+    expect(button.disabled).toBe(true);
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_say_on_the_button_what_the_install_is_doing', async () => {
+    const [isInstalling, setIsInstalling] = createSignal(true);
+    const [isInstalled, setIsInstalled] = createSignal(false);
+    actions.isInstalling = isInstalling;
+    actions.isInstalled = isInstalled;
+
+    const { container } = queryTest.mount(() => (
+      <ContentItemPageInfo item={item} />
+    ));
+
+    const button = await installButton(container);
+    expect(button.textContent).toContain('Installing');
+    expect(button.disabled).toBe(true);
+
+    setIsInstalling(false);
+    setIsInstalled(true);
+    flush();
+
+    expect(button.textContent).toContain('Installed');
     expect(button.disabled).toBe(true);
     queryTest.expectNothingLeaked();
   });

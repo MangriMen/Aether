@@ -527,7 +527,6 @@
       "description": "Description",
       "versions": "Versions"
     },
-    "alreadyInstalled": "This content is already installed",
     "providersError": "Failed to load content providers",
     "noProviders": "No content providers are installed",
     "openPluginSettings": "Open plugin settings"
