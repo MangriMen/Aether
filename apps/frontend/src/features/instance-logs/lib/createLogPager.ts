@@ -45,7 +45,7 @@ export const createLogPager = ({
   const remember = async (
     setFailed: (failed: boolean) => void,
     current: number,
-    read: () => Promise<void>,
+    read: () => Promise<unknown>,
   ) => {
     setFailed(false);
 
@@ -65,7 +65,15 @@ export const createLogPager = ({
     setNewerFailed(false);
   };
 
-  const readToEnd = async (current: number, source: string) => {
+  /**
+   * Adds what the file has past the window; true when the file got shorter, so it is another one.
+   * With `wholeLines` a line still being written is left for the next read.
+   */
+  const readToEnd = async (
+    current: number,
+    source: string,
+    wholeLines = false,
+  ) => {
     for (;;) {
       const page = await readGameLogAfter(
         instanceId(),
@@ -74,7 +82,15 @@ export const createLogPager = ({
       );
 
       if (current !== tasks.current()) {
-        return;
+        return false;
+      }
+
+      if (page.size < windowEnd(window())) {
+        return true;
+      }
+
+      if (wholeLines && !page.hasMoreAfter && !page.text.endsWith('\n')) {
+        return false;
       }
 
       if (page.end > windowEnd(window())) {
@@ -84,7 +100,7 @@ export const createLogPager = ({
       }
 
       if (!page.hasMoreAfter || page.end === page.start) {
-        return;
+        return false;
       }
     }
   };
@@ -231,6 +247,7 @@ export const createLogPager = ({
   };
 
   return {
+    readToEnd,
     readUntilEnd,
     loadOlder,
     loadRestOfFile,

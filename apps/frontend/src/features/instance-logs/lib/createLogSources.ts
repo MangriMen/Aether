@@ -9,6 +9,8 @@ import { useTranslation } from '@/shared/i18n';
 import { useGameLogSources } from '../api/gameLogApi';
 import { LIVE_SOURCE as LIVE } from '../model/constants';
 
+const LATEST_LOG = 'latest.log';
+
 /** The logs of an instance as the options of one select, and which of them is shown. */
 export const createLogSources = (instanceId: () => string) => {
   const [{ t, locale }] = useTranslation();
@@ -33,7 +35,7 @@ export const createLogSources = (instanceId: () => string) => {
 
   const adoptedGameLog = createMemo(() =>
     sources()?.find(
-      (source) => source.kind === 'game' && source.name === 'latest.log',
+      (source) => source.kind === 'game' && source.name === LATEST_LOG,
     ),
   );
 
@@ -98,7 +100,15 @@ export const createLogSources = (instanceId: () => string) => {
     sources()?.find((source) => source.id === sourceId()),
   );
 
+  // Lines are announced for console logs only; the game writes latest.log on its own.
+  const isLatestLogGrowing = createMemo(() => {
+    const source = currentSource();
+
+    return isRunning() && source?.kind === 'game' && source.name === LATEST_LOG;
+  });
+
   return {
+    isLatestLogGrowing,
     sources,
     refetchSources,
     isFetchingSources,

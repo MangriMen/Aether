@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { createStore, flush } from 'solid-js';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
@@ -14,7 +15,7 @@ import { waitUntil } from '@/test/waitUntil';
 
 import type { GameLogEvent, LogPage, LogSource } from '../../model/gameLog';
 
-import { SEARCH_DEBOUNCE_MS } from '../../model/constants';
+import { FOLLOW_INTERVAL_MS, SEARCH_DEBOUNCE_MS } from '../../model/constants';
 
 const ipc = vi.hoisted(() => ({
   listLogs: vi.fn<(instanceId: string) => Promise<LogSource[]>>(),
@@ -214,4 +215,63 @@ describe('InstanceLogsTab', () => {
       expect(ipc.readLog.mock.calls.length).toBeGreaterThan(reads);
     },
   );
+
+  it('follows latest.log while the game runs, and reads it anew when it is replaced', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
+
+    const [state, setState] = createStore({
+      instances: { [INSTANCE.id]: { isLoading: false, isRunning: true } },
+    });
+    const running = runningInstancesValue(state);
+
+    const page = (text: string, start: number): LogPage => ({
+      ...EMPTY_PAGE,
+      text,
+      start,
+      end: start + text.length,
+      size: start + text.length,
+    });
+    ipc.readLog.mockReset().mockResolvedValue(page('one\n', 0));
+
+    queryTest.mount(() => (
+      <RunningInstancesContext value={running}>
+        <InstanceLogsTab instance={INSTANCE} />
+      </RunningInstancesContext>
+    ));
+    // With no console log in the list, latest.log is what is shown.
+    await lists.answer(0, [
+      { ...CONSOLE, id: 'game-latest', name: 'latest.log', kind: 'game' },
+    ]);
+    await waitUntil(() => expect(ipc.readLog).toHaveBeenCalledTimes(1));
+
+    const lookAgain = async (answer: LogPage) => {
+      ipc.readLog.mockClear().mockResolvedValue(answer);
+      await vi.advanceTimersByTimeAsync(FOLLOW_INTERVAL_MS);
+      flush();
+
+      return ipc.readLog.mock.calls.map((call: unknown[]) => call[2]);
+    };
+
+    // A line still being written is left where it is.
+    expect(await lookAgain(page('tw', 4))).toEqual([{ kind: 'after', at: 4 }]);
+    expect(await lookAgain(page('two\n', 4))).toEqual([
+      { kind: 'after', at: 4 },
+    ]);
+    expect(await lookAgain(page('', 8))).toEqual([{ kind: 'after', at: 8 }]);
+
+    // Shorter than what was read: another file, whose end is read.
+    expect(await lookAgain(page('new\n', 0))).toEqual([
+      { kind: 'after', at: 8 },
+      { kind: 'tail' },
+    ]);
+
+    // The game ends: one last look, a line without a break included.
+    ipc.readLog.mockClear().mockResolvedValue(page('end', 4));
+    setState((draft) => {
+      draft.instances[INSTANCE.id]!.isRunning = false;
+    });
+    await waitUntil(() => expect(ipc.readLog).toHaveBeenCalledTimes(1));
+    expect(await lookAgain(page('', 7))).toEqual([]);
+  });
 });

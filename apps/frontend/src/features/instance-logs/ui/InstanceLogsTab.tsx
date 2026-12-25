@@ -37,6 +37,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
     isSourcesFailed,
     isAdopted,
     isLiveShown,
+    isLatestLogGrowing,
     options,
     currentOption,
     sourceId,
@@ -51,6 +52,7 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
     instanceId,
     sourceId,
     lineFilter: searchFilter,
+    follow: isLatestLogGrowing,
   });
 
   useGameLogEventListener((event) => {

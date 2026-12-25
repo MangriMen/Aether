@@ -10,7 +10,7 @@ import type { GameLogEvent } from '../model/gameLog';
 import type { LineFilter } from '../model/logLines';
 
 import { readGameLogTail } from '../api/gameLogApi';
-import { FULL_LOAD_BYTES } from '../model/constants';
+import { FOLLOW_INTERVAL_MS, FULL_LOAD_BYTES } from '../model/constants';
 import {
   EMPTY_WINDOW,
   appendText,
@@ -31,6 +31,8 @@ export type LogViewProps = {
    * larger one it is the view that reads through the file and keeps only the matching lines.
    */
   lineFilter: Accessor<LineFilter | undefined>;
+  /** The file is being written and nothing announces its lines, so it is read again and again. */
+  follow: Accessor<boolean>;
 };
 
 /**
@@ -43,6 +45,7 @@ export const createLogView = ({
   instanceId,
   sourceId,
   lineFilter,
+  follow,
 }: LogViewProps) => {
   // The reads run in async tasks, outside any reactive scope, and want the value of the moment.
   const currentInstanceId = () => untrack(instanceId);
@@ -165,6 +168,64 @@ export const createLogView = ({
 
     return tasks.enqueue(() => loadTail(current));
   };
+
+  const readGrown = async (current: number, wholeLines: boolean) => {
+    const sourceId = currentSourceId();
+
+    if (
+      current !== tasks.current() ||
+      !loaded() ||
+      sourceId === undefined ||
+      !window().tailLoaded
+    ) {
+      return;
+    }
+
+    let replaced: boolean;
+
+    try {
+      replaced = await pager.readToEnd(current, sourceId, wholeLines);
+    } catch {
+      // The next look tries again; the game may be replacing the file right now.
+      return;
+    }
+
+    if (replaced) {
+      // Not awaited: it is queued behind this very task.
+      void reloadTail();
+    }
+  };
+
+  let looking = false;
+
+  const lookForNewLines = (wholeLines: boolean) => {
+    const current = tasks.current();
+
+    return tasks.enqueue(() => untrack(() => readGrown(current, wholeLines)));
+  };
+
+  createEffect(follow, (active, wasActive) => {
+    if (!active) {
+      // The game has ended: what it wrote last, a line without a break included.
+      if (wasActive) {
+        void lookForNewLines(false);
+      }
+
+      return;
+    }
+
+    const timer = setInterval(() => {
+      // A long read holds the queue; looks must not pile up behind it.
+      if (!looking) {
+        looking = true;
+        void lookForNewLines(true).finally(() => {
+          looking = false;
+        });
+      }
+    }, FOLLOW_INTERVAL_MS);
+
+    return () => clearInterval(timer);
+  });
 
   // The filter changed under a log that is read in a window: what it keeps is another set of lines.
   createEffect(

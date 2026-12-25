@@ -15,6 +15,9 @@ export const FULL_LOAD_BYTES = 32 * 1024 * 1024;
 /** A chunk that grows with live lines is closed at this size, so whole chunks can be dropped. */
 export const MAX_CHUNK_LINES = 2_000;
 
+/** How often a log that nothing announces (the game's latest.log) is read for new lines. */
+export const FOLLOW_INTERVAL_MS = 1000;
+
 /** Typing must not start a new search of a large log at every key. */
 export const SEARCH_DEBOUNCE_MS = 300;
 
