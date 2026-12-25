@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { MappedLoaderManifest } from '@/features/minecraft';
 
-import { getLoaderVersionsForGameVersion } from '../utils';
+import { getLoaderVersionsForGameVersion } from '../versions';
 
 const loader = (id: string) => ({
   id,

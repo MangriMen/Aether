@@ -4,6 +4,11 @@ import type {
   ModLoader,
 } from '@/features/minecraft';
 
+/** The manifest of each mod loader; absent while it is not loaded. */
+type LoaderManifests = Partial<
+  Record<Exclude<ModLoader, 'vanilla'>, MappedLoaderManifest>
+>;
+
 export const filterGameVersions = (
   versions: Version[],
   shouldIncludeSnapshots?: boolean,
@@ -15,29 +20,15 @@ export const filterGameVersions = (
 export const filterGameVersionsForLoader = (
   loader: ModLoader | undefined,
   versions: Version[],
-  loaderVersions: {
-    fabric?: MappedLoaderManifest;
-    forge?: MappedLoaderManifest;
-    quilt?: MappedLoaderManifest;
-    neoforge?: MappedLoaderManifest;
-  },
+  loaderVersions: LoaderManifests,
 ) => {
   if (!loader || loader === 'vanilla') {
     return versions;
   }
 
-  return versions.filter((version) => {
-    switch (loader) {
-      case 'fabric':
-        return !!loaderVersions.fabric?.gameVersions[version.id];
-      case 'forge':
-        return !!loaderVersions.forge?.gameVersions[version.id];
-      case 'quilt':
-        return !!loaderVersions.quilt?.gameVersions[version.id];
-      case 'neoforge':
-        return !!loaderVersions.neoforge?.gameVersions[version.id];
-    }
-  });
+  return versions.filter(
+    (version) => !!loaderVersions[loader]?.gameVersions[version.id],
+  );
 };
 
 const getVersionLoaders = (
@@ -58,12 +49,7 @@ const getVersionLoaders = (
 export const getLoaderVersionsForGameVersion = (
   loader: ModLoader | undefined,
   gameVersion: string | undefined,
-  loaderVersions: {
-    fabric?: MappedLoaderManifest;
-    forge?: MappedLoaderManifest;
-    quilt?: MappedLoaderManifest;
-    neoforge?: MappedLoaderManifest;
-  },
+  loaderVersions: LoaderManifests,
 ) => {
   if (!loader || !gameVersion) {
     return [];

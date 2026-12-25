@@ -48,7 +48,7 @@ import {
   filterGameVersionsForLoader,
   getLoaderVersionsForGameVersion,
   getRequestedLoaderVersion,
-} from '../model/utils';
+} from '../model/versions';
 import { AdvancedLoaderVersionFields } from './AdvancedLoaderVersionFields';
 import { IncludeSnapshotsCheckbox } from './IncludeSnapshotsCheckbox';
 import { LoaderChipsToggleGroup } from './LoaderChipsToggleGroup';
