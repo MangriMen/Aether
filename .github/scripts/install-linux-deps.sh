@@ -42,8 +42,8 @@ probe() {
 }
 
 # While azure answers the runner's own list is left alone. When it does not, or it is no longer a candidate, the
-# list is rewritten with the mirrors that answer, so apt does not spend ~20s per host on dead ones. If nothing answers the list is kept: the probe
-# itself may be wrong, and apt gets its chance.
+# list is rewritten with the mirrors that answer, so apt does not spend ~20s per host on dead ones. If nothing answers
+# while azure is a candidate, the list is kept: the probe itself may be wrong, and apt gets its chance.
 select_mirrors() {
   local ok=() url i=0
   for url in "${candidates[@]}"; do
@@ -51,7 +51,10 @@ select_mirrors() {
   done
   if [ "${#ok[@]}" -eq 0 ]; then
     echo "::warning::no apt mirror answers the probe"
-  elif [ "${ok[0]}" != "$default_mirror" ]; then
+    # the runner's list still has azure first: without it, try the remaining ones anyway
+    if [ "${candidates[0]}" != "$default_mirror" ]; then ok=("${candidates[@]}"); fi
+  fi
+  if [ "${#ok[@]}" -gt 0 ] && [ "${ok[0]}" != "$default_mirror" ]; then
     echo "not using azure.archive.ubuntu.com; using: ${ok[*]}"
     for url in "${ok[@]}"; do
       i=$((i + 1))
