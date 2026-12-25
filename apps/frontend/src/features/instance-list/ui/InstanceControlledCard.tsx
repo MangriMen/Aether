@@ -91,6 +91,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
       <div class='group p-0.5 relative'>
         <InstanceContextMenu
           isLoading={runningInstanceData()?.isLoading}
+          isLaunching={runningInstanceData()?.isLaunching}
           launchControl={getLaunchControl(
             props.instance.installStage,
             runningInstanceData(),

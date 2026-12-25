@@ -20,7 +20,10 @@ export type InstanceContextMenuProps = ContextMenuRootProps & {
   onOpenFolder?: () => void;
   onOpenSettings?: () => void;
   onRemove?: () => void;
+  /** A launch or a removal is going on. */
   isLoading?: boolean;
+  /** Tells the two apart: during a launch the folder and the settings stay at hand. */
+  isLaunching?: boolean;
 };
 
 export const InstanceContextMenu: Component<InstanceContextMenuProps> = (
@@ -35,10 +38,13 @@ export const InstanceContextMenu: Component<InstanceContextMenuProps> = (
     'onOpenSettings',
     'onRemove',
     'isLoading',
+    'isLaunching',
     'children',
   );
 
   const [{ t }] = useTranslation();
+
+  const isRemoving = () => props.isLoading && !props.isLaunching;
 
   return (
     <ContextMenu {...others}>
@@ -73,14 +79,14 @@ export const InstanceContextMenu: Component<InstanceContextMenuProps> = (
         <ContextMenuItem
           class='w-full'
           onSelect={props.onOpenFolder}
-          disabled={props.isLoading}
+          disabled={isRemoving()}
         >
           {t('instance.openFolder')}
         </ContextMenuItem>
         <ContextMenuItem
           class='w-full'
           onSelect={props.onOpenSettings}
-          disabled={props.isLoading}
+          disabled={isRemoving()}
         >
           {t('instance.settings')}
         </ContextMenuItem>
