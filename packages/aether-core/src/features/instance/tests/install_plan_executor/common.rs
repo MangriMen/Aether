@@ -355,11 +355,22 @@ impl ChangeInstanceGameUseCasePort for RecordingChangeGame {
 #[derive(Default)]
 pub(super) struct RecordingRemove {
     pub(super) removed: Mutex<Vec<String>>,
+    /// Waits for the runs of the instance, as the real removal does.
+    pub(super) waits_on: Mutex<Option<Arc<crate::features::instance::InstallCancellations>>>,
 }
 
 #[async_trait]
 impl RemoveInstanceUseCasePort for RecordingRemove {
     async fn execute(&self, instance_id: InstanceId) -> Result<(), InstanceError> {
+        let waits_on = self.waits_on.lock().unwrap().clone();
+        if let Some(cancellations) = waits_on {
+            let _removal = tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                cancellations.begin_removal(&instance_id),
+            )
+            .await
+            .expect("the removal waits for the run that asks for it");
+        }
         self.removed.lock().unwrap().push(instance_id.into());
         Ok(())
     }

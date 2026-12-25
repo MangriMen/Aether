@@ -495,6 +495,33 @@ async fn should_install_everything_when_the_instance_is_removed_past_the_point_o
     assert_eq!(plan_end(&bars).status, ProgressStatus::Done);
 }
 
+/// A new instance has no id when the run starts, so it is registered once it is created.
+#[tokio::test]
+async fn should_discard_a_new_instance_when_it_is_removed_while_being_filled() {
+    let mut fixture = Fixture::new().await;
+    let mut bars = Bars::install(&mut fixture);
+    let id = InstanceId::try_from(NEW_INSTANCE_ID).unwrap();
+    bars.remove_after_close(&mut fixture, &id);
+    *fixture.remove.waits_on.lock().unwrap() = Some(fixture.cancellations.clone());
+
+    let err = fixture
+        .execute(
+            new_instance_plan(vec![direct("https://cdn.example/a.jar", "mods/a.jar")]),
+            &plugin("packwiz"),
+        )
+        .await
+        .unwrap_err();
+
+    assert!(matches!(err, InstanceError::Cancelled), "{err:?}");
+    assert_eq!(*fixture.remove.removed.lock().unwrap(), [NEW_INSTANCE_ID]);
+    assert!(fixture.staging_is_clean());
+    assert!(fixture.backup_dirs().is_empty());
+    assert_eq!(
+        plan_end(&bars.once_all_ended().await).status,
+        ProgressStatus::Cancelled
+    );
+}
+
 #[tokio::test]
 async fn should_download_nothing_when_cancelled_while_resolving_refs() {
     let mut fixture = Fixture::new().await;

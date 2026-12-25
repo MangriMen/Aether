@@ -1013,8 +1013,11 @@ impl InstallPlanExecutor {
             let created = matches!(target, InstallTarget::New(_));
             let (instance_id, game_before) = self.prepare_target(target, progress).await?;
             undo.game_before = game_before;
+            // An existing instance is registered with the bar ([`Self::progress_of`]); a new one
+            // has no id until here. Its removal waits until the run is done writing into it.
+            let registration = created.then(|| self.cancellations.register(&instance_id));
 
-            let filled = async {
+            let mut filled = async {
                 crate::shared::io::infra::create_dir_all(&undo.backup_dir)
                     .await
                     .map_err(InstanceError::storage)?;
@@ -1053,6 +1056,18 @@ impl InstallPlanExecutor {
                     .await
             }
             .await;
+
+            // Past the point of no return, but what was filled is going away: ending as
+            // cancelled keeps the caller from moving a removed instance on.
+            if filled.is_ok()
+                && registration
+                    .as_ref()
+                    .is_some_and(|registered| registered.token.is_cancelled())
+            {
+                filled = Err(InstanceError::Cancelled);
+            }
+            // Before `discard_created`: a removal waits for the registered runs, this one too.
+            drop(registration);
 
             if let Err(err) = filled {
                 if created {
