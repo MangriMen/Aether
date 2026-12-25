@@ -4,6 +4,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  untrack,
   type Component,
 } from 'solid-js';
 
@@ -202,7 +203,7 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
           : undefined,
       (keys) => {
         if (keys) {
-          combobox.resetInputValue(keys);
+          untrack(() => combobox.resetInputValue(keys));
         }
       },
     );
