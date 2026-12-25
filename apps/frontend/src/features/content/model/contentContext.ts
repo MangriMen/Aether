@@ -15,7 +15,7 @@ export type ContentContextValue = {
 export type ContentContextActions = {
   /** Without an instance, the one of the page. A failure is reported, not thrown. */
   installContent: (
-    item: Pick<ContentItem, 'id' | 'contentType'>,
+    item: Pick<ContentItem, 'id' | 'contentType' | 'name'>,
     instanceId?: Instance['id'],
     contentVersion?: string,
   ) => void;

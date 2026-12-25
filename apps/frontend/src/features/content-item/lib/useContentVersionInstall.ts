@@ -46,7 +46,11 @@ export const useContentVersionInstall = (
     }
 
     actions.installContent(
-      { id: current.contentId, contentType: currentItem.contentType },
+      {
+        id: current.contentId,
+        contentType: currentItem.contentType,
+        name: currentItem.name,
+      },
       undefined,
       current.id,
     );

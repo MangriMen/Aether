@@ -29,19 +29,20 @@ export const useContentInstaller = (
   return {
     installContent: (item, instanceId, contentVersion) => {
       const targetId = instanceId ?? page.instanceId;
+      const instance = instances()?.find(({ id }) => id === targetId);
 
       const payload = getInstallPayload({
         item,
         contentVersion,
         providerId: page.providerId,
         instanceId: targetId,
-        instance: instances()?.find(({ id }) => id === targetId),
+        instance,
         filters: page.filters,
       });
 
       if (payload) {
         // A failure is reported by the mutation itself.
-        void mutate(payload);
+        void mutate({ payload, name: item.name });
         return;
       }
 
@@ -52,7 +53,12 @@ export const useContentInstaller = (
         providerId: page.providerId,
       });
       showToast({
-        title: t('content.failedToInstall'),
+        title: instance
+          ? t('content.failedToInstallIntoInstance', {
+              name: item.name,
+              instance: instance.name,
+            })
+          : t('content.failedToInstall', { name: item.name }),
         // With a provider, what is missing is the game version of the instance.
         description: page.providerId
           ? t('content.instanceUnavailable')

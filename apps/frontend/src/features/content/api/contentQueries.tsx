@@ -19,7 +19,7 @@ import {
   isLauncherError,
   showError,
 } from '@/features/errors';
-import { instanceCache } from '@/features/instance';
+import { instanceCache, useInstanceName } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
@@ -156,23 +156,30 @@ const isProviderNotChosen = (err: unknown) =>
   err.type === 'instance' &&
   err.payload.code === 'PLATFORM_PROVIDER_NOT_CHOSEN';
 
+interface ContentInstall {
+  payload: ContentInstallParamsDto;
+  /** Of the project, for the messages: the payload has its id only. */
+  name: string;
+}
+
 /** What is being installed now, from whichever page started it. */
 export const usePendingContentInstalls = () =>
   useMutationState(() => ({
     filters: { mutationKey: contentKeys.install(), status: 'pending' },
-    select: (mutation) => mutation.state.variables as ContentInstallParamsDto,
+    select: (mutation) => (mutation.state.variables as ContentInstall).payload,
   }));
 
 export const useInstallContent = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
   const settingsParams = useSettingsSearchParams();
+  const instanceName = useInstanceName();
 
   return useMutation(() => ({
     mutationKey: contentKeys.install(),
     // The contents are read again inside the mutation: `usePendingContentInstalls` reads the
     // cache, where it is over as soon as this resolves, before `onSuccess` runs.
-    mutationFn: async (payload: ContentInstallParamsDto) => {
+    mutationFn: async ({ payload }: ContentInstall) => {
       const installedAs = await instanceCommands.installContent(payload);
 
       if (payload.type === 'atomic') {
@@ -184,29 +191,42 @@ export const useInstallContent = () => {
 
       return installedAs;
     },
-    onSuccess: (installedAs, payload) => {
-      // The backend says what was installed: a datapack may stand in for a mod.
-      const contentType =
-        payload.type === 'atomic'
-          ? (installedAs ?? payload.data.contentType)
-          : ContentType.Modpack;
+    onSuccess: (installedAs, { payload, name }) => {
+      const showInstalled = (description?: string) =>
+        showToast({
+          title: t('content.installed', { name }),
+          description,
+          variant: 'success',
+        });
 
-      showToast({
-        title: t('content.installed', {
-          contentType: t(`content.${contentType}`) || '',
-        }),
-        description:
+      // A modpack makes its own instance, named after it.
+      if (payload.type === 'modpack') {
+        showInstalled();
+        return;
+      }
+
+      // The backend says what was installed: a datapack may stand in for a mod.
+      const contentType = installedAs ?? payload.data.contentType;
+
+      void instanceName(payload.data.instanceId).then((instance) => {
+        const where = t('content.inInstance', { instance });
+
+        showInstalled(
           contentType === ContentType.DataPack
-            ? t('content.addDataPackToWorld')
-            : undefined,
-        variant: 'success',
+            ? `${where} ${t('content.addDataPackToWorld')}`
+            : where,
+        );
       });
     },
-    onError: (err) => {
-      if (!isCancelledError(err)) {
-        // Not called off by the user: report it.
+    onError: (err, { payload, name }) => {
+      // Called off by the user: nothing to report.
+      if (isCancelledError(err)) {
+        return;
+      }
+
+      const showFailed = (title: string | undefined) =>
         showError({
-          title: t('content.failedToInstall'),
+          title,
           err,
           t,
           action: isProviderNotChosen(err) ? (
@@ -218,7 +238,17 @@ export const useInstallContent = () => {
             </Button>
           ) : undefined,
         });
+
+      if (payload.type === 'modpack') {
+        showFailed(t('content.failedToInstall', { name }));
+        return;
       }
+
+      void instanceName(payload.data.instanceId).then((instance) =>
+        showFailed(
+          t('content.failedToInstallIntoInstance', { name, instance }),
+        ),
+      );
     },
   }));
 };

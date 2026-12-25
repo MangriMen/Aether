@@ -75,6 +75,7 @@ const installedFile = (version: string) => ({
 const item = (contentType: ContentItem['contentType']) => ({
   id: 'c1',
   contentType,
+  name: 'Sodium',
 });
 
 beforeEach(() => {
