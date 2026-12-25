@@ -19,6 +19,7 @@ import {
   usePluginUpdatePreview,
   useUpdatePlugin,
 } from '../api/pluginUpdateQueries';
+import { getPluginLabel } from '../model/plugin';
 import { PluginAllowedHostsSection } from './PluginAllowedHostsSection';
 import { PluginCapabilitiesSection } from './PluginCapabilitiesSection';
 import { PluginHostFunctionsSection } from './PluginHostFunctionsSection';
@@ -77,7 +78,10 @@ const PluginUpdateBody: Component<{
       <DialogHeader>
         <DialogTitle>
           {t('plugins.updateDialog.title', {
-            name: props.plugin.manifest.metadata.name,
+            name: getPluginLabel(
+              pluginId(),
+              props.plugin.manifest.metadata.name,
+            ),
           })}
         </DialogTitle>
         <Show when={ready()}>
