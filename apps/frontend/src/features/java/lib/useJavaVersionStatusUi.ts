@@ -25,7 +25,7 @@ export const useJavaVersionStatusUi = (props: JavaVersionStatusUiProps) => {
 
   let loaderTimer: ReturnType<typeof setTimeout>;
   let spinTimer: ReturnType<typeof setTimeout>;
-  let collDownTimer: ReturnType<typeof setTimeout>;
+  let coolDownTimer: ReturnType<typeof setTimeout>;
 
   createEffect(
     () => props.testingStatus(),
@@ -44,7 +44,7 @@ export const useJavaVersionStatusUi = (props: JavaVersionStatusUiProps) => {
     const previousStatus = props.testingStatus();
 
     clearTimeout(spinTimer);
-    clearTimeout(collDownTimer);
+    clearTimeout(coolDownTimer);
     // The test is a mutation, which holds writes queued before it: without onFlush a spin left
     // from the last test would go on until this one ends.
     onFlush(() => setIsSuccessSpinning(false));
@@ -54,7 +54,7 @@ export const useJavaVersionStatusUi = (props: JavaVersionStatusUiProps) => {
     }
 
     setIsCoolingDown(true);
-    collDownTimer = setTimeout(
+    coolDownTimer = setTimeout(
       () => setIsCoolingDown(false),
       COOL_DOWN_DURATION,
     );
@@ -68,7 +68,7 @@ export const useJavaVersionStatusUi = (props: JavaVersionStatusUiProps) => {
   onCleanup(() => {
     clearTimeout(loaderTimer);
     clearTimeout(spinTimer);
-    clearTimeout(collDownTimer);
+    clearTimeout(coolDownTimer);
   });
 
   return {
