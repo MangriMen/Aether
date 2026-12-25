@@ -84,3 +84,26 @@ export const getLoaderVersionsForGameVersion = (
       return [];
   }
 };
+
+/**
+ * What the core is asked for. Stable is never named: the default of the core already takes it
+ * and falls back to the latest one, while naming it fails for a loader with no stable version.
+ */
+export const getRequestedLoaderVersion = (choice: {
+  loader: ModLoader;
+  loaderVersionType?: string;
+  loaderVersion?: string;
+}) => {
+  if (choice.loader === 'vanilla') {
+    return undefined;
+  }
+
+  switch (choice.loaderVersionType) {
+    case 'latest':
+      return 'latest';
+    case 'other':
+      return choice.loaderVersion;
+    default:
+      return undefined;
+  }
+};

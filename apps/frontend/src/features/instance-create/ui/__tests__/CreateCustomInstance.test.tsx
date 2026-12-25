@@ -228,6 +228,41 @@ describe('CreateCustomInstance submit', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it.each([
+    ['Stable', undefined],
+    ['Latest', 'latest'],
+  ])('should_request_the_loader_version_for_%s', async (chip, requested) => {
+    const container = await mountLoaded();
+
+    await chooseForgeOther(container);
+    await chooseOption(select(container, 'Select loader version'), '51.0.1');
+    button(container, chip).click();
+    flush();
+
+    expect(await submitted(container)).toHaveProperty(
+      'loaderVersion',
+      requested,
+    );
+  });
+
+  it.each(['Hide advanced', 'Vanilla'])(
+    'should_drop_latest_after_%s',
+    async (chip) => {
+      const container = await mountLoaded();
+
+      await chooseForgeOther(container);
+      button(container, 'Latest').click();
+      flush();
+      button(container, chip).click();
+      flush();
+
+      expect(await submitted(container)).toHaveProperty(
+        'loaderVersion',
+        undefined,
+      );
+    },
+  );
+
   it('should_drop_the_picked_loader_version_when_advanced_is_hidden', async () => {
     const container = await mountLoaded();
 
