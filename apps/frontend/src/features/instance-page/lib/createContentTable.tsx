@@ -14,6 +14,10 @@ import { createMemo, createSignal } from 'solid-js';
 import type { ContentFile } from '@/features/content';
 import type { AppTableFeatures } from '@/shared/ui-kit';
 
+import {
+  getContentFileDisplayTitle,
+  getContentFileVersionSortValue,
+} from '@/features/content';
 import { appTableFeatures, createTable } from '@/shared/ui-kit';
 
 import { contentTableColumnHelper } from '../model/contentTableColumnHelper';
@@ -74,9 +78,24 @@ export const createContentTable = (props: CreateContentTableProps) => {
   const [sorting, setSorting] = createSignal<SortingState>([
     { desc: true, id: 'name' },
   ]);
-  const columnFilters = createMemo<ColumnFiltersState>(() =>
-    nameFilter() ? [{ id: 'name', value: nameFilter() }] : [],
+  // A file changes in place when its title or version arrives, and table-core sees only new
+  // lists and new state. A sortable column whose value can change in place belongs here.
+  const rowKeys = createMemo(() =>
+    props
+      .data()
+      .map(
+        (file) =>
+          `${getContentFileDisplayTitle(file)}\0${getContentFileVersionSortValue(file)}`,
+      )
+      .join('\n'),
   );
+  // New whenever the keys are, so the rows are filtered and sorted again. Never empty for the
+  // same reason: an empty search matches every row.
+  const columnFilters = createMemo<ColumnFiltersState>(() => {
+    rowKeys();
+
+    return [{ id: 'name', value: nameFilter() }];
+  });
   // A new object sends the table back to the first page.
   const pageScope = createMemo(() => ({
     instanceId: instanceId(),
@@ -92,8 +111,8 @@ export const createContentTable = (props: CreateContentTableProps) => {
     pagination: PaginationState;
   }>((previous) => {
     const scope = pageScope();
-    // Read before the table exists too: otherwise a shorter list would not run this again.
-    props.data();
+    // Read before the table exists too: otherwise fewer rows would not run this again.
+    rowKeys();
 
     if (previous?.scope !== scope) {
       return { scope, pagination: { pageIndex: 0, pageSize: PAGE_SIZE } };

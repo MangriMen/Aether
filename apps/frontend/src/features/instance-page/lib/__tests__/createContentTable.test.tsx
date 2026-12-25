@@ -1,4 +1,4 @@
-import { createRoot, createSignal, flush } from 'solid-js';
+import { createRoot, createSignal, createStore, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 
 import type { ContentFile } from '@/features/content';
@@ -137,6 +137,113 @@ const pageOf = (table: ReturnType<typeof setup>['table']) => [
   table.atoms.pagination.get().pageIndex,
   table.getRowModel().rows.length,
 ];
+
+// Metadata reaches the screen as a change of the file itself, inside the same list.
+describe('createContentTable files that change in place', () => {
+  const setupStore = (count: number) => {
+    const ctx = createRoot((dispose) => {
+      const [store, setStore] = createStore({ files: files(count) });
+      const [searchQuery, setSearchQuery] = createSignal<string>();
+      const table = createContentTable({
+        headerActions: () => null,
+        contentActions: () => null,
+        data: () => store.files,
+        refetch: () => {},
+        searchQuery,
+      });
+      return { table, setStore, setSearchQuery, dispose };
+    });
+    flush();
+    return ctx;
+  };
+
+  const rename = (
+    ctx: ReturnType<typeof setupStore>,
+    index: number,
+    name: string,
+  ) => {
+    ctx.setStore((draft) => {
+      draft.files[index]!.fileName = name;
+    });
+    flush();
+  };
+
+  const rows = (ctx: ReturnType<typeof setupStore>) =>
+    ctx.table.getRowModel().rows;
+  const names = (ctx: ReturnType<typeof setupStore>) =>
+    rows(ctx).map((row) => row.original.fileName);
+
+  it('sorts again when a title changes, keeping the rows', () => {
+    const ctx = setupStore(3);
+    ctx.table.setSorting([{ desc: false, id: 'name' }]);
+    flush();
+    const before = rows(ctx);
+
+    rename(ctx, 0, 'mods/z.jar');
+
+    expect(names(ctx)).toEqual(['mods/m1.jar', 'mods/m2.jar', 'mods/z.jar']);
+    expect(rows(ctx)[2]).toBe(before[0]);
+    ctx.dispose();
+  });
+
+  it('searches the title a file has now', () => {
+    const ctx = setupStore(3);
+    ctx.setSearchQuery('sodium');
+    flush();
+    expect(names(ctx)).toEqual([]);
+
+    rename(ctx, 0, 'Sodium');
+    expect(names(ctx)).toEqual(['Sodium']);
+
+    rename(ctx, 0, 'Iris');
+    expect(names(ctx)).toEqual([]);
+    ctx.dispose();
+  });
+
+  it('sorts again when a version arrives', () => {
+    const ctx = setupStore(3);
+    ctx.table.setSorting([{ desc: false, id: 'version' }]);
+    flush();
+    expect(names(ctx)[0]).toBe('mods/m0.jar');
+
+    ctx.setStore((draft) => {
+      draft.files[0]!.versionMetadata = {
+        versionNumber: 'z',
+      } as ContentFile['versionMetadata'];
+    });
+    flush();
+
+    expect(names(ctx)[2]).toBe('mods/m0.jar');
+    ctx.dispose();
+  });
+
+  it('sorts numbers in names by value', () => {
+    const ctx = setupStore(11);
+    ctx.table.setSorting([{ desc: false, id: 'name' }]);
+    flush();
+
+    expect(names(ctx).slice(2, 4)).toEqual(['mods/m2.jar', 'mods/m3.jar']);
+    expect(names(ctx)[10]).toBe('mods/m10.jar');
+    ctx.dispose();
+  });
+
+  it('goes to the new last page when a title leaves the search', async () => {
+    const ctx = setupStore(21);
+    ctx.setSearchQuery('jar');
+    flush();
+    ctx.table.setPageIndex(1);
+    flush();
+    expect(rows(ctx)).toHaveLength(1);
+
+    rename(ctx, 0, 'Sodium');
+    await Promise.resolve();
+    flush();
+
+    expect(ctx.table.atoms.pagination.get().pageIndex).toBe(0);
+    expect(rows(ctx)).toHaveLength(20);
+    ctx.dispose();
+  });
+});
 
 describe('createContentTable pages', () => {
   it.each([

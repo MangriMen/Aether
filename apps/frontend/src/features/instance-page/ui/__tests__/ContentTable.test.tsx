@@ -1,4 +1,4 @@
-import { createSignal, flush } from 'solid-js';
+import { createSignal, createStore, flush } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ContentFile } from '@/features/content';
@@ -8,7 +8,15 @@ import { waitUntil } from '@/test/waitUntil';
 
 vi.mock('../ContentActions', () => ({ ContentActions: () => null }));
 vi.mock('../HeaderActions', () => ({ HeaderActions: () => null }));
-vi.mock('../SelectionToolbar', () => ({ SelectionToolbar: () => null }));
+vi.mock('../SelectionToolbar', () => ({
+  SelectionToolbar: (props: {
+    selectedRows: { rows: { original: ContentFile }[] };
+  }) => (
+    <output>
+      {props.selectedRows.rows.map((row) => row.original.contentPath).join()}
+    </output>
+  ),
+}));
 vi.mock('../ContentNameCell', () => ({
   ContentNameCell: (props: { file: ContentFile }) => (
     <p>{props.file.fileName}</p>
@@ -106,6 +114,29 @@ describe('ContentTable search', () => {
     flush();
 
     expect(table.names()[0]).toBe('m24.jar');
+  });
+});
+
+describe('ContentTable files that change in place', () => {
+  it('does not count a selected file that left the search', async () => {
+    const [store, setStore] = createStore({
+      files: files.slice(0, 2).map((file) => ({ ...file })),
+    });
+    const { container } = queryTest.mount(() => (
+      <ContentTable data={store.files} instanceId='a' searchQuery='jar' />
+    ));
+    const table = queries(container);
+    await waitUntil(() => expect(table.names()).toHaveLength(2));
+    container.querySelector<HTMLElement>('thead input')!.click();
+    flush();
+
+    setStore((draft) => {
+      draft.files[0]!.fileName = 'Sodium';
+    });
+    flush();
+
+    expect(table.names()).toEqual(['m01.jar']);
+    expect(container.querySelector('output')!.textContent).toBe('mods/m1.jar');
   });
 });
 

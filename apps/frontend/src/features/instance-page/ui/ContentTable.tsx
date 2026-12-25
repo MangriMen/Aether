@@ -38,7 +38,9 @@ export const ContentTable: Component<ContentTableProps> = (props) => {
 
   let tableElement: HTMLDivElement | undefined;
 
-  const selectedRows = () => table.getSelectedRowModel();
+  // A selected file can stop matching the search when its title arrives. A bulk action must
+  // not touch what the list does not show.
+  const selectedRows = () => table.getFilteredSelectedRowModel();
 
   const clearSelection = () => {
     table.resetRowSelection(true);
