@@ -7,7 +7,8 @@ import type { IconButtonProps } from '@/shared/ui-kit';
 import type { Instance } from '../model/instance';
 
 import { useInstanceActions } from '../lib/useInstanceActions';
-import { isInstalled, isInstallRunning } from '../model/installStage';
+import { isInstallRunning } from '../model/installStage';
+import { getLaunchControl } from '../model/runningInstances';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 import { InstancePlayButton } from './InstancePlayButton';
 import { InstanceStopButton } from './InstanceStopButton';
@@ -26,30 +27,13 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
 
   const { launch: launchInstance, stop: stopInstance } = useInstanceActions();
 
-  const isInstanceInstalled = createMemo(() =>
-    isInstalled(props.instance.installStage),
-  );
-
-  const isInstanceInstalling = createMemo(() =>
-    isInstallRunning(props.instance.installStage),
+  const control = createMemo(() =>
+    getLaunchControl(props.instance.installStage, runningInstance()),
   );
 
   const isPlayButtonLoading = createMemo(
-    () => isInstanceInstalling() || runningInstance()?.isLoading,
-  );
-
-  // A launch is called off while it waits for the game; an install it started has its own
-  // progress, and is not called off by this button.
-  const isStopButton = createMemo(
     () =>
-      runningInstance()?.isRunning ||
-      (runningInstance()?.isLaunching && !isInstanceInstalling()),
-  );
-
-  const isPlayButtonDisabled = createMemo(
-    () =>
-      !isInstanceInstalled() ||
-      runningInstance()?.isRunning ||
+      isInstallRunning(props.instance.installStage) ||
       runningInstance()?.isLoading,
   );
 
@@ -65,12 +49,12 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
 
   return (
     <Show
-      when={!isStopButton()}
+      when={control() !== 'stop'}
       fallback={<InstanceStopButton onClick={handleStop} {...others} />}
     >
       <InstancePlayButton
         loading={isPlayButtonLoading()}
-        disabled={isPlayButtonDisabled()}
+        disabled={control() === 'blocked'}
         onClick={handleLaunch}
         {...others}
       />

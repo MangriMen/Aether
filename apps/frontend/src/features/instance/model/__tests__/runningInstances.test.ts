@@ -7,6 +7,7 @@ import {
   applyProcessSnapshot,
   applyRunningProcessUpdate,
   createRunningInstancesStore,
+  getLaunchControl,
   getRemovalBlock,
   isStoppable,
 } from '../runningInstances';
@@ -48,6 +49,27 @@ describe('getRemovalBlock', () => {
 
   it('offers force only for an instance that is not installed', () => {
     expect(getRemovalBlock('not_installed', undefined)).toBe('notInstalled');
+  });
+});
+
+describe('getLaunchControl', () => {
+  const idle = { isLoading: false, isRunning: false };
+  const launching = { isLoading: true, isRunning: false, isLaunching: true };
+
+  it.each([
+    ['play', 'an installed instance is idle', 'installed', undefined],
+    ['blocked', 'the instance is not installed', 'not_installed', undefined],
+    [
+      'blocked',
+      'a removal is going on',
+      'installed',
+      { ...idle, isLoading: true },
+    ],
+    ['stop', 'the game runs', 'installed', { ...idle, isRunning: true }],
+    ['stop', 'a launch waits for the game', 'installed', launching],
+    ['blocked', 'a launch installs the game', 'installing', launching],
+  ] as const)('offers %s when %s', (control, _, stage, running) => {
+    expect(getLaunchControl(stage, running)).toBe(control);
   });
 });
 

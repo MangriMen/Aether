@@ -1,7 +1,7 @@
 import type { ContextMenuRootProps } from '@kobalte/core/context-menu';
 import type { Component } from 'solid-js';
 
-import { omit } from 'solid-js';
+import { omit, Show } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -11,8 +11,12 @@ import {
   ContextMenuSeparator,
 } from '@/shared/ui-kit';
 
+import type { LaunchControl } from '../model/runningInstances';
+
 export type InstanceContextMenuProps = ContextMenuRootProps & {
+  launchControl: LaunchControl;
   onPlay?: () => void;
+  onStop?: () => void;
   onOpenFolder?: () => void;
   onOpenSettings?: () => void;
   onRemove?: () => void;
@@ -24,7 +28,9 @@ export const InstanceContextMenu: Component<InstanceContextMenuProps> = (
 ) => {
   const others = omit(
     props,
+    'launchControl',
     'onPlay',
+    'onStop',
     'onOpenFolder',
     'onOpenSettings',
     'onRemove',
@@ -38,16 +44,31 @@ export const InstanceContextMenu: Component<InstanceContextMenuProps> = (
     <ContextMenu {...others}>
       {props.children}
       <ContextMenuContent>
-        <ContextMenuItem
-          class='
-            hover:bg-success! hover:text-success-foreground
-            w-full
-          '
-          onSelect={props.onPlay}
-          disabled={props.isLoading}
+        <Show
+          when={props.launchControl !== 'stop'}
+          fallback={
+            <ContextMenuItem
+              class='
+                hover:bg-destructive! hover:text-destructive-foreground
+                w-full
+              '
+              onSelect={props.onStop}
+            >
+              {t('instance.stop')}
+            </ContextMenuItem>
+          }
         >
-          {t('instance.launch')}
-        </ContextMenuItem>
+          <ContextMenuItem
+            class='
+              hover:bg-success! hover:text-success-foreground
+              w-full
+            '
+            onSelect={props.onPlay}
+            disabled={props.launchControl === 'blocked'}
+          >
+            {t('instance.launch')}
+          </ContextMenuItem>
+        </Show>
         <ContextMenuSeparator />
         <ContextMenuItem
           class='w-full'

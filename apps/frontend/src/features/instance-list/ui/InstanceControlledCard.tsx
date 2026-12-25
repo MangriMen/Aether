@@ -13,6 +13,7 @@ import {
   useRevealInstanceDir,
   useRunningInstancesContext,
   INSTANCE_ROUTES,
+  getLaunchControl,
 } from '@/features/instance';
 import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
@@ -42,6 +43,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
 
   const {
     launch: launchInstance,
+    stop: stopInstance,
     remove: removeInstance,
     notifyRemovalBlocked,
   } = useInstanceActions();
@@ -54,6 +56,10 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
 
   const handleLaunch = () => {
     launchInstance(props.instance);
+  };
+
+  const handleStop = () => {
+    void stopInstance(props.instance);
   };
 
   const handleRemove = () =>
@@ -85,7 +91,12 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
       <div class='group p-0.5 relative'>
         <InstanceContextMenu
           isLoading={runningInstanceData()?.isLoading}
+          launchControl={getLaunchControl(
+            props.instance.installStage,
+            runningInstanceData(),
+          )}
           onPlay={handleLaunch}
+          onStop={handleStop}
           onOpenFolder={handleOpenFolder}
           onOpenSettings={handleOpenSettings}
           onRemove={openRemoveModal}
