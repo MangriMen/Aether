@@ -11,51 +11,36 @@ import { useUpdateConfirmation } from '../lib/useUpdateConfirmation';
 import { RunningGamesHint } from './RunningGamesHint';
 import { UpdateAndRestartWarningDialog } from './UpdateAndRestartWarningDialog';
 
-let isAlreadyOpened = false;
-
 /**
  * @param owner - What the toast lives under: see `createRootUnder`.
- * @returns Takes the toast down; nothing when one is up already.
+ * @returns Takes the toast down.
  */
 export const showUpdateAvailable = (
   update: UpdateStatus,
   owner: Owner | null,
 ): (() => void) | undefined => {
-  if (isAlreadyOpened) {
-    return;
-  }
-
-  isAlreadyOpened = true;
-
   // The content lives in the root; the toast is shown outside it, since showing one writes the
   // toaster's store and Solid refuses writes inside an owned scope.
   const toast = createRootUnder(owner, (dispose) => {
     const { open } = useSettingsSearchParams();
 
-    // The toast is gone: another one may come up for the next update.
-    const cleanup = () => {
-      isAlreadyOpened = false;
+    const close = () => {
+      closeToast(number);
       dispose();
     };
 
     const goToUpdatePage = () => {
-      closeToast(number);
       open(SettingsTab.Update);
-      cleanup();
+      close();
     };
 
     const [{ t }] = useTranslation();
 
-    const confirmation = useUpdateConfirmation(
-      () => update,
-      () => {
-        closeToast(number);
-        cleanup();
-      },
-    );
+    const confirmation = useUpdateConfirmation(() => update, close);
 
     return {
-      cleanup,
+      close,
+      dispose,
       description: (
         <div class='gap-3 flex flex-col'>
           <span>
@@ -99,11 +84,8 @@ export const showUpdateAvailable = (
   const number = showToast({
     description: toast.description,
     persistent: true,
-    onDismiss: toast.cleanup,
+    onDismiss: toast.dispose,
   });
 
-  return () => {
-    closeToast(number);
-    toast.cleanup();
-  };
+  return toast.close;
 };

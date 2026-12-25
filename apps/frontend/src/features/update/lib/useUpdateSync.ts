@@ -12,22 +12,19 @@ export const useUpdateSync = () => {
   const [updateNotificationStyle] = useUpdateNotificationStyle();
   const { data: updateData, isUpdateAvailable } = useAvailableUpdate();
 
-  const isUpdateToastEnabled = createMemo(
-    () => updateNotificationStyle() === UpdateNotificationStyle.Toast,
-  );
-
   // The version the toast is due for. A check that finds the same one changes nothing, so a
   // toast the user has closed stays closed until another version comes.
   const toastVersion = createMemo(() =>
-    isUpdateToastEnabled() && isUpdateAvailable()
-      ? (updateData()?.version ?? '')
+    updateNotificationStyle() === UpdateNotificationStyle.Toast &&
+    isUpdateAvailable()
+      ? updateData()?.version
       : undefined,
   );
 
   createEffect(toastVersion, (version) => {
     const data = untrack(updateData);
 
-    if (version === undefined || !data) {
+    if (!version || !data) {
       return;
     }
 
