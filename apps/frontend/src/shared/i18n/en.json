@@ -671,8 +671,7 @@
       "repairDescription": "The game files and libraries will be downloaded and checked again. This can take a while."
     },
     "failedToRemove": "Failed to remove {{name}}",
-    "failedToRemoveDescription": "Instance still installing or running",
-    "removeForce": "Force remove",
+    "removeUnfinished": "This instance is not fully installed yet.",
     "stopToDelete": "Stop the game to delete",
     "removeWhileLaunching": "The game is launching. Stop the launch, or try again once it has started.",
     "instanceNotFound": "Instance not found",

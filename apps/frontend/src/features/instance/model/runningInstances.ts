@@ -106,25 +106,20 @@ export const getLaunchControl = (
   return running?.isLoading || !isInstalled(installStage) ? 'blocked' : 'play';
 };
 
-export type RemovalBlock = 'running' | 'launching' | 'notInstalled';
+export type RemovalBlock = 'running' | 'launching';
 
 /**
- * Why an instance cannot be removed right now. Only a not fully installed one may be removed
- * by force; removing a game that runs or launches would pull its files from under it.
+ * Why an instance cannot be removed right now: removing a game that runs or launches would
+ * pull its files from under it. An install is no such reason, the removal calls it off.
  */
 export const getRemovalBlock = (
-  installStage: InstanceInstallStage,
   running: { isLoading: boolean; isRunning: boolean } | undefined,
 ): RemovalBlock | undefined => {
   if (running?.isRunning) {
     return 'running';
   }
 
-  if (running?.isLoading) {
-    return 'launching';
-  }
-
-  return isInstalled(installStage) ? undefined : 'notInstalled';
+  return running?.isLoading ? 'launching' : undefined;
 };
 
 /**

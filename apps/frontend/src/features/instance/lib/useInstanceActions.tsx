@@ -62,56 +62,30 @@ export const useInstanceActions = () => {
       </span>
     );
 
-    if (block === 'running' || block === 'launching') {
-      // Stops the game, or calls the launch off while it has no game yet.
-      const handleStop = async (e: MouseEvent) => {
-        e.stopPropagation();
-        await stop(instance);
-
-        if (block === 'running') {
-          await refresh();
-        }
-
-        closeToast(id);
-      };
-
-      const id = showToast({
-        title,
-        description: (
-          <div class='gap-2 inline-flex w-full flex-col'>
-            {block === 'running'
-              ? t('instance.stopToDelete')
-              : t('instance.removeWhileLaunching')}
-            <Button
-              class='w-full'
-              variant='secondary'
-              onClick={handleStop}
-              children={t('instance.stop')}
-            />
-          </div>
-        ),
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    const handleForceRemove = async (e: MouseEvent) => {
+    // Stops the game, or calls the launch off while it has no game yet.
+    const handleStop = async (e: MouseEvent) => {
       e.stopPropagation();
-      // First, so that a second press does not take this removal for a launch.
+      await stop(instance);
+
+      if (block === 'running') {
+        await refresh();
+      }
+
       closeToast(id);
-      await remove(instance, true);
     };
 
     const id = showToast({
       title,
       description: (
         <div class='gap-2 inline-flex w-full flex-col'>
-          {t('instance.failedToRemoveDescription')}
+          {block === 'running'
+            ? t('instance.stopToDelete')
+            : t('instance.removeWhileLaunching')}
           <Button
             class='w-full'
             variant='secondary'
-            onClick={handleForceRemove}
-            children={t('instance.removeForce')}
+            onClick={handleStop}
+            children={t('instance.stop')}
           />
         </div>
       ),
@@ -119,15 +93,11 @@ export const useInstanceActions = () => {
     });
   };
 
-  const currentRemovalBlock = (instance: Instance) =>
-    getRemovalBlock(instance.installStage, getRunningInstance(instance.id));
-
   /** Tells why a removal that cannot go on is refused; false when it may be asked for. */
   const notifyRemovalBlocked = (instance: Instance): boolean => {
-    const block = currentRemovalBlock(instance);
+    const block = getRemovalBlock(getRunningInstance(instance.id));
 
-    // A not fully installed instance is offered the force removal once the removal is confirmed.
-    if (block === undefined || block === 'notInstalled') {
+    if (block === undefined) {
       return false;
     }
 
@@ -135,12 +105,9 @@ export const useInstanceActions = () => {
     return true;
   };
 
-  const remove = async (instance: Instance, force: boolean = false) => {
-    const block = currentRemovalBlock(instance);
-
-    // Force only overrides an incomplete install, never a running or launching game.
-    if (block !== undefined && (block !== 'notInstalled' || !force)) {
-      showRemovalBlocked(instance, block);
+  const remove = async (instance: Instance) => {
+    // The game may have started while the removal was being confirmed.
+    if (notifyRemovalBlocked(instance)) {
       return;
     }
 
