@@ -97,8 +97,9 @@ export const useInstanceActions = () => {
 
     const handleForceRemove = async (e: MouseEvent) => {
       e.stopPropagation();
-      await remove(instance, true);
+      // First, so that a second press does not take this removal for a launch.
       closeToast(id);
+      await remove(instance, true);
     };
 
     const id = showToast({
