@@ -57,6 +57,20 @@ describe('createContentTable selection', () => {
     ctx.dispose();
   });
 
+  it('forgets a removed file, so it does not come back selected', () => {
+    const ctx = setup(files(5));
+    ctx.table.setRowSelection({ 'mods/m1.jar': true, 'mods/m4.jar': true });
+    flush();
+
+    ctx.setData(files(4));
+    flush();
+    ctx.setData(files(5));
+    flush();
+
+    expect(selectedPaths(ctx.table)).toEqual(['mods/m1.jar']);
+    ctx.dispose();
+  });
+
   it('selects only the rows of the current page from the header checkbox', () => {
     const ctx = setup(files(45));
 

@@ -44,16 +44,39 @@ export const createContentTable = (props: CreateContentTableProps) => {
   // No search and an empty one filter the same, so going between them keeps the page.
   const nameFilter = createMemo(() => searchQuery() ?? '');
 
-  // Empty anew for another instance and for another search: rows the search hides would stay
-  // selected otherwise, and a bulk action would still touch them.
-  const [rowSelection, setRowSelection] = createSignal<RowSelectionState>(
-    () => {
-      instanceId();
-      searchQuery();
+  // A new object drops the selection: rows the search hides would stay selected otherwise,
+  // and a bulk action would still touch them.
+  const selectionScope = createMemo(() => ({
+    instanceId: instanceId(),
+    searchQuery: searchQuery(),
+  }));
+  const [selection, setSelection] = createSignal<{
+    scope: ReturnType<typeof selectionScope>;
+    rows: RowSelectionState;
+  }>((previous) => {
+    const scope = selectionScope();
+    const paths = new Set(props.data().map((file) => file.contentPath));
 
-      return {};
-    },
-  );
+    if (previous?.scope !== scope) {
+      return { scope, rows: {} };
+    }
+
+    // A removed file is forgotten: the same path added again would arrive selected.
+    const kept = Object.entries(previous.rows).filter(([path]) =>
+      paths.has(path),
+    );
+
+    return kept.length === Object.keys(previous.rows).length
+      ? previous
+      : { scope, rows: Object.fromEntries(kept) };
+  });
+
+  const setRowSelection = (updater: Updater<RowSelectionState>) => {
+    setSelection((current) => ({
+      scope: current.scope,
+      rows: functionalUpdate(updater, current.rows),
+    }));
+  };
 
   const columns = createMemo(() => {
     const actionsColumn = contentTableColumnHelper.display({
@@ -165,7 +188,7 @@ export const createContentTable = (props: CreateContentTableProps) => {
         return columnFilters();
       },
       get rowSelection() {
-        return rowSelection();
+        return selection().rows;
       },
     },
   });
