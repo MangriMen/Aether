@@ -666,7 +666,7 @@ impl PluginStorage for FsPluginStorage {
     async fn contains(&self, plugin_id: &PluginId) -> Result<bool, PluginError> {
         let plugin_dir = self.location_info.plugin_dir(plugin_id);
         // A replacement renames the plugin aside and then the new one in: looking at the
-        // directory again after the copy leaves no moment at which neither is seen.
+        // directory again after the set-aside one leaves no moment at which neither is seen.
         Ok(is_there(&plugin_dir).await?
             || is_there(&self.replaced_dir(plugin_id)).await?
             || is_there(&plugin_dir).await?)
@@ -793,10 +793,7 @@ mod tests {
     #[tokio::test]
     async fn should_count_a_plugin_as_installed_while_only_its_replaced_copy_is_left() {
         let fixture = Fixture::installed();
-        let replaced = fixture
-            .location_info
-            .plugins_dir()
-            .join(".test-plugin.replaced");
+        let replaced = fixture.storage.replaced_dir(&test_plugin());
         std::fs::rename(fixture.plugin_dir(), replaced).unwrap();
 
         assert!(fixture.storage.contains(&test_plugin()).await.unwrap());

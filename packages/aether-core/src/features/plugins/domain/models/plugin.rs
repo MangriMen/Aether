@@ -17,6 +17,15 @@ pub enum PluginState {
 }
 
 impl PluginState {
+    /// Neither running nor on the way anywhere: nobody holds the plugin.
+    #[must_use]
+    pub fn is_idle(&self) -> bool {
+        matches!(
+            self,
+            Self::NotLoaded | Self::Failed(_) | Self::Incompatible(_)
+        )
+    }
+
     /// The explanation carried by `Incompatible` and `Failed`.
     pub fn reason(&self) -> Option<&PluginStateReason> {
         match self {

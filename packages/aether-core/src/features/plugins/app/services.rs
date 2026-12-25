@@ -102,19 +102,10 @@ impl PluginRegistry {
     /// that one belongs to whoever is loading, stopping or removing it. `false` when so left.
     pub fn insert_if_idle(&self, plugin_id: PluginId, plugin: Plugin) -> bool {
         match self.plugins.entry(plugin_id) {
-            Entry::Vacant(entry) => {
+            Entry::Occupied(entry) if !entry.get().state.is_idle() => false,
+            entry => {
                 entry.insert(plugin);
                 true
-            }
-            Entry::Occupied(mut entry) => {
-                let idle = matches!(
-                    entry.get().state,
-                    PluginState::NotLoaded | PluginState::Failed(_) | PluginState::Incompatible(_)
-                );
-                if idle {
-                    entry.insert(plugin);
-                }
-                idle
             }
         }
     }

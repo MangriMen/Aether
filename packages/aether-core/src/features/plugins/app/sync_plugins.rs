@@ -69,12 +69,11 @@ impl SyncPluginsUseCase {
         let mut first_failure = Ok(());
 
         for plugin_id in existing_plugins.difference(&new_plugins) {
-            let removed = self.remove_deleted_plugin(plugin_id).await;
-            first_failure = first_failure.and(removed);
+            first_failure = first_failure.and(self.remove_deleted_plugin(plugin_id).await);
         }
 
         for plugin_id in new_plugins.difference(&existing_plugins) {
-            self.put_into_registry(plugin_id, &found_plugins);
+            self.put_into_registry(plugin_id, &found_plugins[plugin_id]);
         }
 
         for plugin_id in &changed_plugins {
@@ -82,7 +81,7 @@ impl SyncPluginsUseCase {
             match self.disable_plugin_service.unload(plugin_id.clone()).await {
                 Ok(())
                 | Err(PluginError::NotFound { .. } | PluginError::AlreadyUnloaded { .. }) => {
-                    if self.put_into_registry(plugin_id, &found_plugins) {
+                    if self.put_into_registry(plugin_id, &found_plugins[plugin_id]) {
                         replaced.push(plugin_id.clone());
                     }
                 }
@@ -100,16 +99,10 @@ impl SyncPluginsUseCase {
         first_failure
     }
 
-    fn put_into_registry(
-        &self,
-        plugin_id: &PluginId,
-        found_plugins: &HashMap<PluginId, Plugin>,
-    ) -> bool {
-        found_plugins.get(plugin_id).is_some_and(|plugin| {
-            log::debug!("Adding plugin {plugin_id}");
-            self.plugin_registry
-                .insert_if_idle(plugin_id.clone(), plugin.clone())
-        })
+    fn put_into_registry(&self, plugin_id: &PluginId, plugin: &Plugin) -> bool {
+        log::debug!("Adding plugin {plugin_id}");
+        self.plugin_registry
+            .insert_if_idle(plugin_id.clone(), plugin.clone())
     }
 
     /// Ends and forgets a plugin that is no longer listed, if it was deleted. One that merely
@@ -126,17 +119,21 @@ impl SyncPluginsUseCase {
 
         log::debug!("Removing plugin {plugin_id}");
         match self.disable_plugin_service.execute(plugin_id.clone()).await {
-            Ok(()) | Err(PluginError::NotFound { .. } | PluginError::AlreadyUnloaded { .. }) => {
-                self.plugin_registry.remove(plugin_id);
-                Ok(())
-            }
-            // The next sync finds it loaded, or failed, and removes it then.
-            Err(PluginError::LoadingInProgress { .. }) => Ok(()),
+            Ok(()) | Err(PluginError::NotFound { .. } | PluginError::AlreadyUnloaded { .. }) => {}
+            // The next sync removes it, once the load is over.
+            Err(PluginError::LoadingInProgress { .. }) => return Ok(()),
             Err(err) => {
                 log::warn!("Deleted plugin {plugin_id} could not be stopped: {err}");
-                Err(err)
+                return Err(err);
             }
         }
+        // As a remove does: an enable that got in since the stop keeps the entry, and from
+        // here on none can.
+        match self.plugin_registry.begin_removing(plugin_id).await {
+            Ok(_) => self.plugin_registry.remove(plugin_id),
+            Err(err) => log::debug!("Plugin {plugin_id} is left to the next sync: {err}"),
+        }
+        Ok(())
     }
 
     /// A failure leaves the plugin enabled but not running, as at start-up; the state tells why.
@@ -144,7 +141,7 @@ impl SyncPluginsUseCase {
         for plugin_id in replaced {
             // Read for each: the user may disable one while the one before it is enabled.
             let enabled = match self.settings_storage.get().await {
-                Ok(settings) => settings.enabled_plugins().contains(plugin_id.as_str()),
+                Ok(settings) => settings.is_plugin_enabled(plugin_id.as_str()),
                 Err(err) => {
                     log::warn!("Changed plugin {plugin_id} could not be enabled again: {err}");
                     continue;
