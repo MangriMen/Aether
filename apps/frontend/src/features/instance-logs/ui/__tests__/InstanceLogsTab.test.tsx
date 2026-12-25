@@ -263,12 +263,19 @@ describe('InstanceLogsTab', () => {
       { kind: 'tail' },
     ]);
 
-    // The game ends: one last look, a line without a break included.
-    ipc.readLog.mockClear().mockResolvedValue(page('end', 4));
+    // The game ends: one last look. Nothing looks after it, so its failure is shown.
+    ipc.readLog.mockClear().mockRejectedValue(new Error('gone'));
     setState((draft) => {
       draft.instances[INSTANCE.id]!.isRunning = false;
     });
-    await waitUntil(() => expect(ipc.readLog).toHaveBeenCalledTimes(1));
-    expect(await lookAgain(page('', 7))).toEqual([]);
+    await waitUntil(() =>
+      expect(alert(document.body)?.textContent).toContain(
+        'Part of the log could not be read',
+      ),
+    );
+    expect(await lookAgain(page('end', 4))).toEqual([]);
+
+    retryButton(document.body).click();
+    await waitUntil(() => expect(alert(document.body)).toBeNull());
   });
 });

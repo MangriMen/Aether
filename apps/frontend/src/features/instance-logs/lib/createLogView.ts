@@ -183,9 +183,13 @@ export const createLogView = ({
       return;
     }
 
-    // A failed look is not reported: the next one tries again, and the game may be replacing
-    // the file right now.
-    await pager.readToEnd(current, sourceId, wholeLines).catch(() => undefined);
+    // A failed look while the game runs is not reported: the next one tries again, and the game
+    // may be replacing the file right now. There is no next one after the last look.
+    const read = wholeLines
+      ? pager.readToEnd(current, sourceId, true)
+      : pager.readUntilEnd(current, sourceId);
+
+    await read.catch(() => undefined);
   };
 
   let looking = false;

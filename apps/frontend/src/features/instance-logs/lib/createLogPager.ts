@@ -113,7 +113,13 @@ export const createLogPager = ({
         );
       }
 
-      if (!page.hasMoreAfter || page.end === page.start) {
+      if (!page.hasMoreAfter) {
+        // Nothing is missing at the end any more, whichever read had failed to get it.
+        setNewerFailed(false);
+        return;
+      }
+
+      if (page.end === page.start) {
         return;
       }
     }
@@ -181,6 +187,11 @@ export const createLogPager = ({
     const page = await readGameLogAfter(instanceId(), source, windowEnd(state));
 
     if (current !== tasks.current()) {
+      return;
+    }
+
+    if (page.size < windowEnd(state)) {
+      onReplaced();
       return;
     }
 
