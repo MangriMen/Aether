@@ -92,6 +92,12 @@ pub trait ContentProvider: Send + Sync {
         Err(self.unsupported("resolve_install_plan"))
     }
 
+    /// Whether [`Self::resolve_install_plan`] is implemented, to be asked without resolving
+    /// anything: a pack of a provider without plans is updated by its plugin's updater.
+    fn plans_installs(&self) -> bool {
+        false
+    }
+
     /// A pack's description without resolving its files: the preview before installing, and
     /// the check for updates (asked with [`PackSource::Content`], no version and the installed
     /// one, its [`PackMetadata::version_id`] compared with the installed one).

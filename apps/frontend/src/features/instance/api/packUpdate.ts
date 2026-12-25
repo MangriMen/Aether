@@ -32,6 +32,7 @@ export const usePackUpdate = (instance: Accessor<Instance>) => {
   return {
     data: () => (canAsk() ? check.data() : undefined),
     isFailed: () => canAsk() && check.isFailed(),
+    isPending: () => canAsk() && !check.data() && !check.isFailed(),
     refetch: check.refetch,
   };
 };

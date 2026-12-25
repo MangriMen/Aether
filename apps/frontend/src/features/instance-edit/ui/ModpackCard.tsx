@@ -86,9 +86,15 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
         ? getGameChange(props.instance, found, findVersion(found.versionId))
         : undefined;
 
-    return gameChange
-      ? `${description} ${t('instance.instanceSettings.updateChangesGame', { game: gameChange })}`
-      : description;
+    if (!gameChange) {
+      return description;
+    }
+
+    const key = gameChange.isCertain
+      ? 'instance.instanceSettings.updateChangesGame'
+      : 'instance.instanceSettings.updateMayChangeGame';
+
+    return `${description} ${t(key, { game: gameChange.game })}`;
   };
 
   const handleUpdate = async () => {
@@ -166,7 +172,8 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
             size='sm'
             variant='ghost'
             onClick={() => void handleUpdate()}
-            disabled={isBlocked()}
+            // Until the answer comes there is no version to ask about.
+            disabled={isBlocked() || check.isPending()}
           >
             {isUpToDate()
               ? t('instance.instanceSettings.reinstall')

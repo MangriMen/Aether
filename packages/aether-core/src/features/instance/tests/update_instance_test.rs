@@ -278,6 +278,10 @@ impl ContentProvider for PackProvider {
         })
     }
 
+    fn plans_installs(&self) -> bool {
+        self.plans
+    }
+
     async fn resolve_pack_metadata(
         &self,
         source: PackSource,
@@ -960,6 +964,15 @@ async fn should_not_know_the_update_when_no_provider_serves_the_pack() {
 async fn should_not_know_the_update_when_the_provider_does_not_describe_packs() {
     let mut provider = PackProvider::v1_and_v2(None);
     provider.describes = false;
+    let fixture = Fixture::new(Some(Arc::new(provider))).await;
+
+    assert_eq!(fixture.check().await, PackUpdate::Unknown);
+}
+
+#[tokio::test]
+async fn should_not_know_the_update_when_the_provider_gives_no_plans() {
+    let mut provider = PackProvider::v1_and_v2(None);
+    provider.plans = false;
     let fixture = Fixture::new(Some(Arc::new(provider))).await;
 
     assert_eq!(fixture.check().await, PackUpdate::Unknown);

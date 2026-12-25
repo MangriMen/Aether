@@ -686,6 +686,10 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
         }
     }
 
+    fn plans_installs(&self) -> bool {
+        true
+    }
+
     async fn resolve_pack_metadata(
         &self,
         source: PackSource,

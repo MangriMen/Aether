@@ -686,7 +686,8 @@
       "updateDescription": "The pack's files will be written over yours, including settings such as options.txt. Files you removed will come back, and mods the pack no longer has will be removed. Files you added stay, unless the pack has a file at the same path.",
       "updateByPluginDescription": "The plugin will update the pack. Your changes to its files may be lost.",
       "updateUncheckedDescription": "Which version will be installed is not known. Your changes to the pack's files may be lost.",
-      "updateChangesGame": "The instance will move to {{game}}."
+      "updateChangesGame": "The instance will move to {{game}}.",
+      "updateMayChangeGame": "The game version may change: this pack version supports {{game}}."
     },
     "failedToRemove": "Failed to remove {{name}}",
     "removeUnfinished": "This instance is not fully installed yet.",

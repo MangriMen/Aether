@@ -20,6 +20,7 @@ const mutations = vi.hoisted(() => ({
 const answers = vi.hoisted(() => ({
   check: undefined as unknown,
   failed: false,
+  pending: false,
 }));
 
 // A signal, as the running games are a store: the card follows a game that starts.
@@ -36,6 +37,7 @@ vi.mock('@/features/instance', async (importOriginal) => ({
   usePackUpdate: () => ({
     data: () => answers.check,
     isFailed: () => answers.failed,
+    isPending: () => answers.pending,
     refetch: mutations.refetch,
   }),
   useRunningInstancesContext: () => [{}, { get: () => running() }],
@@ -52,7 +54,15 @@ vi.mock('@/features/content', () => ({
     isLoading: () => false,
   }),
   useContentVersions: () => ({
-    data: () => [{ id: 'v1', versionNumber: '1.2.3' }],
+    data: () => [
+      { id: 'v1', versionNumber: '1.2.3' },
+      {
+        id: 'v3',
+        versionNumber: '3.0.0',
+        gameVersions: ['1.21.4', '1.21.5'],
+        loaders: ['vanilla'],
+      },
+    ],
   }),
 }));
 
@@ -119,6 +129,7 @@ afterEach(() => {
   mutations.refetch.mockReset();
   answers.check = undefined;
   answers.failed = false;
+  answers.pending = false;
   setRunning(undefined);
   document.body.innerHTML = '';
 
@@ -209,6 +220,27 @@ describe('InstallationTab', () => {
     button(container, 'common.update')?.click();
 
     expect(openDialog().textContent).toContain('updateChangesGame');
+  });
+
+  it('should_not_promise_a_game_when_the_new_version_lists_several', () => {
+    answers.check = {
+      status: 'available',
+      versionId: 'v3',
+      gameVersion: '1.21.4',
+      modLoader: 'vanilla',
+    };
+    const container = mount('installed', PACK);
+
+    button(container, 'common.update')?.click();
+
+    expect(openDialog().textContent).toContain('updateMayChangeGame');
+  });
+
+  it('should_disable_update_while_the_check_is_running', () => {
+    answers.pending = true;
+    const container = mount('installed', PACK);
+
+    expect(button(container, 'common.update')?.disabled).toBe(true);
   });
 
   it('should_offer_a_reinstall_when_the_latest_version_is_installed', () => {

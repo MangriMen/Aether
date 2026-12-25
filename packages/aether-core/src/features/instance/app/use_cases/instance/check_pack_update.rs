@@ -46,6 +46,10 @@ impl CheckPackUpdateUseCasePort for CheckPackUpdateUseCase {
         let Ok(provider) = provider else {
             return Ok(PackUpdate::Unknown);
         };
+        // The updater takes no version, so none can be promised.
+        if !provider.capability.plans_installs() {
+            return Ok(PackUpdate::Unknown);
+        }
 
         let Some(metadata) = next_pack_version(provider.capability.as_ref(), &pack_info).await?
         else {
