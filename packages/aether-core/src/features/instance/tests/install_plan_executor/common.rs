@@ -380,6 +380,8 @@ impl RemoveInstanceUseCasePort for RecordingRemove {
 pub(super) struct OneInstanceStorage {
     pub(super) instance: Instance,
     pub(super) upserted: Arc<Mutex<Vec<Instance>>>,
+    /// The instance the run creates is not there when asked for: it was removed.
+    pub(super) new_instance_gone: bool,
 }
 
 #[async_trait]
@@ -389,7 +391,7 @@ impl InstanceStorage for OneInstanceStorage {
     }
 
     async fn get(&self, id: &InstanceId) -> Result<Instance, InstanceError> {
-        if id == self.instance.id() {
+        if id == self.instance.id() || (id.as_str() == NEW_INSTANCE_ID && !self.new_instance_gone) {
             Ok(self.instance.clone())
         } else {
             Err(InstanceError::NotFound {
@@ -752,6 +754,8 @@ pub(super) struct Fixture {
     pub(super) fail_restore: bool,
     /// Told of the runs, for the removal of an instance to call off.
     pub(super) cancellations: Arc<crate::features::instance::InstallCancellations>,
+    /// The new instance is gone by the time the run is told of it.
+    pub(super) new_instance_gone: bool,
 }
 
 impl Fixture {
@@ -793,6 +797,7 @@ impl Fixture {
             upserted: Arc::default(),
             fail_restore: false,
             cancellations: Arc::default(),
+            new_instance_gone: false,
         }
     }
 
@@ -840,6 +845,7 @@ impl Fixture {
             Arc::new(OneInstanceStorage {
                 instance,
                 upserted: self.upserted.clone(),
+                new_instance_gone: self.new_instance_gone,
             }),
             self.create_instance.clone(),
             self.change_game.clone(),
