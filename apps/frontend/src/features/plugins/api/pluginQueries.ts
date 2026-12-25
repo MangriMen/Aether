@@ -80,16 +80,23 @@ export const useEditPluginSettings = () => {
 
   return useMutation(() => ({
     mutationKey: pluginKeys.editSettingsAll(),
-    mutationFn: ({
+    // The re-read is part of the call, not an `onSettled`: solid-query runs that one after the
+    // cache has marked the mutation done, and `useIsEditingPluginSettings` would let the next edit
+    // start from the old settings. A running plugin may now need a restart, which its state
+    // carries.
+    mutationFn: async ({
       id,
       editSettings,
     }: {
       id: string;
       editSettings: EditPluginSettingsDto;
-    }) => pluginsCommands.editSettings(id, editSettings),
-    // A running plugin may now need a restart, which its state carries.
-    onSettled: (_, __, variables) =>
-      pluginsCache.invalidate.state(queryClient, variables.id),
+    }) => {
+      try {
+        await pluginsCommands.editSettings(id, editSettings);
+      } finally {
+        await pluginsCache.invalidate.state(queryClient, id);
+      }
+    },
     onError: (err, variables) => {
       showError({
         title: t('pluginSettings.failedToUpdateSettings', {

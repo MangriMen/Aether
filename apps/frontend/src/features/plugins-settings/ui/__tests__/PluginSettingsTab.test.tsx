@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Plugin, PluginSettings } from '@/features/plugins';
 
+import { deferred } from '@/test/deferred';
 import {
   deferredCalls,
   newQueryClient,
@@ -183,8 +184,16 @@ describe('PluginSettingsTab', () => {
     const second = await mountScreen(client);
     expect(locked(second)).toBe(true);
 
+    // The save is over only when the settings were read back, not when the command returned.
+    const read = deferred<PluginSettings>();
+    commands.getSettings.mockClear().mockReturnValue(read.promise);
     await edits.answer(0, undefined);
+    await vi.waitFor(() => expect(commands.getSettings).toHaveBeenCalled());
+    expect(locked(second)).toBe(true);
+
+    read.resolve({ ...saved, allowedPaths: [] });
     await waitUntil(() => expect(locked(second)).toBe(false));
+    expect(rows(second, 1)).toHaveLength(0);
   });
 
   it('should_keep_the_saved_edit_on_screen_when_the_settings_cannot_be_read_back', async () => {
