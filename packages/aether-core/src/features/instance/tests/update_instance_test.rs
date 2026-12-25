@@ -26,16 +26,17 @@ use crate::{
         events::{EventError, ProgressBarId, ProgressEventType, ProgressService},
         instance::{
             CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
-            CapabilityMetadata, ChangeInstanceGameUseCase, ContentAuthor,
-            ContentCompatibilityCheckParams, ContentCompatibilityResult, ContentDownloadFailure,
-            ContentDownloader, ContentItem, ContentMetadata, ContentMetadataCache, ContentPath,
-            ContentProvider, ContentProviderCapabilityMetadata, ContentProviderRejection,
-            ContentSearchParams, ContentSearchResult, ContentSource, ContentType, ContentVersion,
+            CapabilityMetadata, ChangeInstanceGameUseCase, CheckPackUpdateUseCase,
+            CheckPackUpdateUseCasePort, ContentAuthor, ContentCompatibilityCheckParams,
+            ContentCompatibilityResult, ContentDownloadFailure, ContentDownloader, ContentItem,
+            ContentMetadata, ContentMetadataCache, ContentPath, ContentProvider,
+            ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
+            ContentSearchResult, ContentSource, ContentType, ContentVersion,
             ContentVersionMetadata, CreateInstanceUseCasePort, InstallFileEntry, InstallPlan,
             InstallPlanExecutor, InstallTarget, Instance, InstanceBuilder, InstanceError,
             InstanceGame, InstanceId, InstanceInstallService, InstanceInstallStage, InstanceLocks,
             InstanceStorage, NewInstance, PackFile, PackInfo, PackMetadata, PackSource,
-            PackStorage, PlanOrigin, ProviderId, RemoveInstanceUseCasePort,
+            PackStorage, PackUpdate, PlanOrigin, ProviderId, RemoveInstanceUseCasePort,
             ResolveInstallPlanParams, ResolveTarget, UpdateInstanceUseCase,
             UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
             infra::{FsContentFileService, NoPlatformProviderSelection, SqlitePackStorage},
@@ -531,6 +532,7 @@ struct Fixture {
     locks: Arc<InstanceLocks>,
     games: Arc<Games>,
     use_case: UpdateInstanceUseCase,
+    check: CheckPackUpdateUseCase,
 }
 
 impl Fixture {
@@ -614,6 +616,7 @@ impl Fixture {
 
         let locks = Arc::new(InstanceLocks::new());
         let games = Arc::new(Games::default());
+        let check = CheckPackUpdateUseCase::new(storage.clone(), providers.clone());
         let use_case = UpdateInstanceUseCase::new(
             storage.clone(),
             updaters,
@@ -633,6 +636,7 @@ impl Fixture {
             locks,
             games,
             use_case,
+            check,
         }
     }
 
@@ -665,9 +669,23 @@ impl Fixture {
     }
 
     async fn update(&self) -> Result<(), InstanceError> {
+        self.update_to(None).await
+    }
+
+    async fn update_to(&self, version: Option<&str>) -> Result<(), InstanceError> {
         self.use_case
+            .execute(
+                InstanceId::try_from(INSTANCE_ID).unwrap(),
+                version.map(|id| ContentVersionId::try_from(id).unwrap()),
+            )
+            .await
+    }
+
+    async fn check(&self) -> PackUpdate {
+        self.check
             .execute(InstanceId::try_from(INSTANCE_ID).unwrap())
             .await
+            .unwrap()
     }
 
     fn mods(&self) -> Vec<String> {
@@ -893,6 +911,75 @@ async fn should_keep_the_recorded_version_when_the_provider_does_not_name_it() {
 
     assert_eq!(provider.asked_plans()[0].version, None);
     assert_eq!(fixture.mods(), ["a2.jar", "b.jar"]);
+    assert_eq!(fixture.version_id(), "v1");
+}
+
+// ─── Checking before an update ─────────────────────────────────
+
+#[tokio::test]
+async fn should_name_the_other_version_without_changing_anything_when_checking() {
+    let provider = Arc::new(PackProvider::v1_and_v2(None));
+    let fixture = Fixture::new(Some(provider.clone())).await;
+
+    let found = fixture.check().await;
+
+    assert_eq!(
+        found,
+        PackUpdate::Available {
+            version_id: ContentVersionId::try_from("v2").unwrap(),
+            version_name: None,
+            game_version: GameVersion::from_static("1.21.1"),
+            mod_loader: ModLoader::Fabric,
+        }
+    );
+    assert!(provider.asked_plans().is_empty());
+    assert_eq!(fixture.version_id(), "v1");
+}
+
+#[tokio::test]
+async fn should_be_up_to_date_when_the_installed_version_is_the_one_an_update_takes() {
+    let fixture = Fixture::new(Some(Arc::new(PackProvider::v1_and_v2(None)))).await;
+    fixture.update().await.unwrap();
+
+    assert_eq!(
+        fixture.check().await,
+        PackUpdate::UpToDate {
+            version_id: ContentVersionId::try_from("v2").unwrap(),
+        }
+    );
+}
+
+#[tokio::test]
+async fn should_not_know_the_update_when_no_provider_serves_the_pack() {
+    let fixture = Fixture::new(None).await;
+
+    assert_eq!(fixture.check().await, PackUpdate::Unknown);
+}
+
+#[tokio::test]
+async fn should_not_know_the_update_when_the_provider_does_not_describe_packs() {
+    let mut provider = PackProvider::v1_and_v2(None);
+    provider.describes = false;
+    let fixture = Fixture::new(Some(Arc::new(provider))).await;
+
+    assert_eq!(fixture.check().await, PackUpdate::Unknown);
+}
+
+/// The version the user confirmed is installed, even when the provider would pick another now.
+#[tokio::test]
+async fn should_install_the_asked_version_without_picking_one_again() {
+    let provider = Arc::new(PackProvider::v1_and_v2(None));
+    let fixture = Fixture::new(Some(provider.clone())).await;
+    fixture.put_v1(Some(origin())).await;
+
+    fixture.update_to(Some("v1")).await.unwrap();
+
+    assert!(provider.asked_metadata.lock().unwrap().is_empty());
+    assert_eq!(
+        provider.asked_plans()[0].version,
+        Some(ContentVersionId::try_from("v1").unwrap())
+    );
+    assert_eq!(fixture.mods(), ["a.jar", "b.jar"]);
     assert_eq!(fixture.version_id(), "v1");
 }
 

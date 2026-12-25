@@ -3,6 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 
 use super::super::content_provider::PlanProgress;
+use super::check_pack_update::{installed_version_of, next_pack_version};
 use crate::features::instance::app::ensure_not_running;
 use crate::features::instance::app::ports::{InstallPlanExecutorPort, UpdateInstanceUseCasePort};
 use crate::features::process::RunningGameService;
@@ -11,7 +12,7 @@ use crate::{
         instance::{
             ContentProvider, ContentProviderRejection, ContentVersionId, Instance, InstanceError,
             InstanceId, InstanceInstallStage, InstanceLocks, InstanceStorage, InstanceStorageExt,
-            PackInfo, PackSource, PlanOrigin, ResolveInstallPlanParams, ResolveTarget, Updater,
+            PackInfo, PlanOrigin, ResolveInstallPlanParams, ResolveTarget, Updater,
         },
         minecraft::ModLoader,
     },
@@ -87,6 +88,7 @@ impl UpdateInstanceUseCase {
         &self,
         instance: &Instance,
         pack_info: &PackInfo,
+        version: Option<ContentVersionId>,
     ) -> Result<Updated, InstanceError> {
         let provider = self
             .provider_registry
@@ -102,9 +104,12 @@ impl UpdateInstanceUseCase {
         let provider = provider.capability;
 
         // Asked first, so the plan is of the very version the pack info will name afterwards.
-        let version_id = self
-            .version_to_install(provider.as_ref(), pack_info)
-            .await?;
+        let version_id = match version {
+            Some(version) => Some(version),
+            None => next_pack_version(provider.as_ref(), pack_info)
+                .await?
+                .and_then(|metadata| metadata.version_id),
+        };
 
         let requested = ResolveTarget::Existing {
             instance_id: instance.id().clone(),
@@ -183,36 +188,15 @@ impl UpdateInstanceUseCase {
             .await?;
         Ok(Updated::Plan { version_id })
     }
-
-    /// The version an update takes, as a check for updates finds it: by the release channel of
-    /// the installed one, never older. `None` — the provider cannot tell without the plan, which
-    /// then picks it the same way.
-    async fn version_to_install(
-        &self,
-        provider: &dyn ContentProvider,
-        pack_info: &PackInfo,
-    ) -> Result<Option<ContentVersionId>, InstanceError> {
-        match provider
-            .resolve_pack_metadata(PackSource::Content {
-                content_id: pack_info.modpack_id.clone(),
-                version: None,
-                installed_version: installed_version_of(pack_info),
-            })
-            .await
-        {
-            Ok(metadata) => Ok(metadata.version_id),
-            Err(InstanceError::UnsupportedOperation {
-                operation: "resolve_pack_metadata",
-                ..
-            }) => Ok(None),
-            Err(err) => Err(err),
-        }
-    }
 }
 
 #[async_trait]
 impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
-    async fn execute(&self, instance_id: InstanceId) -> Result<(), InstanceError> {
+    async fn execute(
+        &self,
+        instance_id: InstanceId,
+        version: Option<ContentVersionId>,
+    ) -> Result<(), InstanceError> {
         // Taken before the instance is read: a plan that ran meanwhile changes its stage.
         let _lock = self.instance_locks.lock(&instance_id).await;
         // Under the lock, so that a launch waited for is seen as the game it started.
@@ -234,7 +218,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
 
         // Installing a new game on the way keeps the instance `PackInstalling`: the stage is
         // settled here, once the whole update is in or has failed.
-        let result = self.update(&instance, &pack_info).await;
+        let result = self.update(&instance, &pack_info, version).await;
 
         let (final_stage, new_version) = match &result {
             Ok(Updated::Plan { version_id }) => {
@@ -269,9 +253,4 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
 
         result.map(|_| ())
     }
-}
-
-/// The pack's version label as a provider's version id, when it is one.
-fn installed_version_of(pack_info: &PackInfo) -> Option<ContentVersionId> {
-    ContentVersionId::try_from(pack_info.version_id.as_str()).ok()
 }

@@ -676,7 +676,17 @@
       "currentlyInstalled": "CurrentlyInstalled",
       "modpack": "Modpack",
       "repairTitle": "Repair this instance?",
-      "repairDescription": "The game files and libraries will be downloaded and checked again. This can take a while."
+      "repairDescription": "The game files and libraries will be downloaded and checked again. This can take a while.",
+      "latestVersion": "The latest version is installed",
+      "versionAvailable": "Version {{version}} is available",
+      "updateCheckFailed": "Could not check for updates",
+      "reinstall": "Reinstall",
+      "updateTitle": "Update the modpack?",
+      "reinstallTitle": "Reinstall the modpack?",
+      "updateDescription": "The pack's files will be written over yours, including settings such as options.txt. Files you removed will come back, and mods the pack no longer has will be removed. Files you added stay, unless the pack has a file at the same path.",
+      "updateByPluginDescription": "The plugin will update the pack. Your changes to its files may be lost.",
+      "updateUncheckedDescription": "Which version will be installed is not known. Your changes to the pack's files may be lost.",
+      "updateChangesGame": "The instance will move to {{game}}."
     },
     "failedToRemove": "Failed to remove {{name}}",
     "removeUnfinished": "This instance is not fully installed yet.",

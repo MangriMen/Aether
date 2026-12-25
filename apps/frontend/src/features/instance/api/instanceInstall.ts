@@ -1,9 +1,10 @@
-import { useMutation } from '@tanstack/solid-query';
+import { useMutation, useQueryClient } from '@tanstack/solid-query';
 
 import { isCancelledError, showError } from '@/features/errors';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
+import { instanceKeys } from './instanceQueryKeys';
 import { useInstanceName } from './useInstanceName';
 
 export const useInstallInstance = () => {
@@ -33,9 +34,19 @@ export const useUpdateInstance = () => {
   const [{ t }] = useTranslation();
   const nameOf = useInstanceName();
 
+  const queryClient = useQueryClient();
+
   return useMutation(() => ({
-    mutationFn: (id: string) => instanceCommands.update(id),
-    onError: (err, id) => {
+    // Without a version, the update picks one itself.
+    mutationFn: ({ id, version }: { id: string; version?: string }) =>
+      instanceCommands.update(id, version ?? null),
+    // An update can leave the recorded version as it was, and so the key of the check.
+    onSettled: (_data, _err, { id }) => {
+      void queryClient.invalidateQueries({
+        queryKey: instanceKeys.packUpdates(id),
+      });
+    },
+    onError: (err, { id }) => {
       if (isCancelledError(err)) {
         return;
       }

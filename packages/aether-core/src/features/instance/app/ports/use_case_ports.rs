@@ -8,7 +8,7 @@ use crate::features::instance::app::PlanProgress;
 use crate::features::instance::app::{
     ChangeContentState, ContentCompatibilityCheckParams, ContentCompatibilityResult,
     ContentGetParams, ContentGetVersionParams, ContentListVersionsParams, EditInstance,
-    EditInstanceIcon, ImportContent, ImportInstance, RemoveContent,
+    EditInstanceIcon, ImportContent, ImportInstance, PackUpdate, RemoveContent,
 };
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentProviderCapabilityMetadata, ContentType,
@@ -16,7 +16,7 @@ use crate::features::instance::domain::{
     InstanceId, NewInstance, PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
-    ContentId, ContentInstallParams, ContentSearchParams, ContentSearchResult,
+    ContentId, ContentInstallParams, ContentSearchParams, ContentSearchResult, ContentVersionId,
 };
 use crate::features::process::MinecraftProcessMetadata;
 use crate::shared::capability::CapabilityEntry;
@@ -100,7 +100,18 @@ pub trait RemoveInstanceUseCasePort: Send + Sync {
 
 #[async_trait]
 pub trait UpdateInstanceUseCasePort: Send + Sync {
-    async fn execute(&self, instance_id: InstanceId) -> Result<(), InstanceError>;
+    /// `version` — the pack version to install, as [`CheckPackUpdateUseCasePort`] named it;
+    /// `None` — the one the update picks. A plugin that updates its packs itself ignores it.
+    async fn execute(
+        &self,
+        instance_id: InstanceId,
+        version: Option<ContentVersionId>,
+    ) -> Result<(), InstanceError>;
+}
+
+#[async_trait]
+pub trait CheckPackUpdateUseCasePort: Send + Sync {
+    async fn execute(&self, instance_id: InstanceId) -> Result<PackUpdate, InstanceError>;
 }
 
 // ── Instance lifecycle ──

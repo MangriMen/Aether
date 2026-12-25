@@ -1,5 +1,5 @@
 import { render } from '@solidjs/web';
-import { flush } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { Instance, InstanceInstallStage } from '@/features/instance';
@@ -13,12 +13,32 @@ import { InstallationTab } from '../InstallationTab';
 const mutations = vi.hoisted(() => ({
   install: vi.fn(),
   update: vi.fn(),
+  refetch: vi.fn(),
 }));
+
+/** What the check for updates answers. */
+const answers = vi.hoisted(() => ({
+  check: undefined as unknown,
+  failed: false,
+}));
+
+// A signal, as the running games are a store: the card follows a game that starts.
+const [running, setRunning] = createRoot(() =>
+  createSignal<{ isLoading: boolean; isRunning: boolean } | undefined>(
+    undefined,
+  ),
+);
 
 vi.mock('@/features/instance', async (importOriginal) => ({
   ...(await importOriginal<typeof InstanceFeature>()),
   useInstallInstance: () => ({ mutate: mutations.install }),
   useUpdateInstance: () => ({ mutate: mutations.update }),
+  usePackUpdate: () => ({
+    data: () => answers.check,
+    isFailed: () => answers.failed,
+    refetch: mutations.refetch,
+  }),
+  useRunningInstancesContext: () => [{}, { get: () => running() }],
 }));
 
 vi.mock('@/shared/i18n', () => ({
@@ -96,6 +116,10 @@ afterEach(() => {
   dispose = undefined;
   mutations.install.mockReset();
   mutations.update.mockReset();
+  mutations.refetch.mockReset();
+  answers.check = undefined;
+  answers.failed = false;
+  setRunning(undefined);
   document.body.innerHTML = '';
 
   const [, setStore] = useGlobalDialog();
@@ -138,15 +162,111 @@ describe('InstallationTab', () => {
     expect(button(container, 'common.update')).toBeUndefined();
   });
 
-  it('should_update_the_pack_when_update_is_clicked', () => {
+  const openDialog = () => {
+    flush();
+    return document.querySelector('[role="dialog"], [role="alertdialog"]')!;
+  };
+
+  it('should_update_to_the_checked_version_when_confirmed', async () => {
+    answers.check = {
+      status: 'available',
+      versionId: 'v2',
+      versionName: '2.0.0',
+      gameVersion: '1.21.4',
+      modLoader: 'vanilla',
+    };
     const container = mount('installed', PACK);
 
     expect(container.textContent).toContain('Cool Pack');
     expect(container.textContent).toContain('1.2.3');
+    expect(container.textContent).toContain(
+      'instance.instanceSettings.versionAvailable',
+    );
+
+    button(container, 'common.update')?.click();
+    const dialog = openDialog();
+    expect(dialog.textContent).not.toContain('updateChangesGame');
+    expect(mutations.update).not.toHaveBeenCalled();
+
+    button(dialog, 'common.update')?.click();
+    await waitUntil(() =>
+      expect(mutations.update).toHaveBeenCalledExactlyOnceWith({
+        id: 'instance-1',
+        version: 'v2',
+      }),
+    );
+  });
+
+  it('should_warn_when_the_new_version_is_for_another_game', () => {
+    answers.check = {
+      status: 'available',
+      versionId: 'v2',
+      gameVersion: '1.20.1',
+      modLoader: 'fabric',
+    };
+    const container = mount('installed', PACK);
 
     button(container, 'common.update')?.click();
 
-    expect(mutations.update).toHaveBeenCalledExactlyOnceWith('instance-1');
+    expect(openDialog().textContent).toContain('updateChangesGame');
+  });
+
+  it('should_offer_a_reinstall_when_the_latest_version_is_installed', () => {
+    answers.check = { status: 'up_to_date', versionId: 'v1' };
+    const container = mount('installed', PACK);
+
+    expect(container.textContent).toContain(
+      'instance.instanceSettings.latestVersion',
+    );
+    expect(button(container, 'common.update')).toBeUndefined();
+    expect(
+      button(container, 'instance.instanceSettings.reinstall'),
+    ).toBeDefined();
+  });
+
+  it('should_not_update_when_the_question_is_denied', async () => {
+    const container = mount('installed', PACK);
+
+    button(container, 'common.update')?.click();
+    button(openDialog(), 'common.cancel')?.click();
+    flush();
+    await Promise.resolve();
+
+    expect(mutations.update).not.toHaveBeenCalled();
+  });
+
+  it('should_update_without_a_version_when_the_check_failed', async () => {
+    answers.failed = true;
+    const container = mount('installed', PACK);
+
+    button(container, 'common.retry')?.click();
+    expect(mutations.refetch).toHaveBeenCalledOnce();
+
+    button(container, 'common.update')?.click();
+    const dialog = openDialog();
+    expect(dialog.textContent).toContain('updateUncheckedDescription');
+    button(dialog, 'common.update')?.click();
+
+    await waitUntil(() =>
+      expect(mutations.update).toHaveBeenCalledExactlyOnceWith({
+        id: 'instance-1',
+        version: undefined,
+      }),
+    );
+  });
+
+  it('should_not_update_when_the_game_started_while_the_question_was_open', async () => {
+    const container = mount('installed', PACK);
+
+    button(container, 'common.update')?.click();
+    const dialog = openDialog();
+    setRunning({ isLoading: false, isRunning: true });
+    flush();
+    button(dialog, 'common.update')?.click();
+    flush();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(mutations.update).not.toHaveBeenCalled();
   });
 
   it('should_disable_update_when_the_instance_is_not_installed', () => {
