@@ -20,8 +20,8 @@ export const GeneralTab: Component<GeneralTabProps> = (props) => {
 
   const { initialValues, onChange } = useGeneralSettingsHandler({
     instance: () => props.instance,
-    editInstance: () => props.editInstance,
-    editInstanceIcon: () => editInstanceIcon.mutate,
+    editInstance: (args) => props.editInstance(args),
+    editInstanceIcon: editInstanceIcon.mutate,
   });
 
   return (

@@ -19,12 +19,8 @@ import {
 
 export interface UseGeneralSettingsHandler {
   instance: Accessor<Instance>;
-  editInstance: Accessor<
-    (args: { id: string; edit: EditInstance }) => Promise<unknown>
-  >;
-  editInstanceIcon: Accessor<
-    (editInstanceIcon: EditInstanceIcon) => Promise<unknown>
-  >;
+  editInstance: (args: { id: string; edit: EditInstance }) => Promise<unknown>;
+  editInstanceIcon: (editInstanceIcon: EditInstanceIcon) => Promise<unknown>;
 }
 
 export const useGeneralSettingsHandler = ({
@@ -39,7 +35,7 @@ export const useGeneralSettingsHandler = ({
   // The form handles a failed rename: it puts the stored name back.
   const onChange = async (values: Partial<GeneralSettingsSchemaOutput>) => {
     if (values.icon !== undefined) {
-      void editInstanceIcon()({
+      void editInstanceIcon({
         instanceId: instance().id,
         iconPath: values.icon,
       });
@@ -51,7 +47,7 @@ export const useGeneralSettingsHandler = ({
       return;
     }
 
-    await editInstance()({ id: instance().id, edit });
+    await editInstance({ id: instance().id, edit });
   };
 
   return { initialValues, onChange };

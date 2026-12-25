@@ -1,47 +1,20 @@
-import type { Accessor } from 'solid-js';
-
-import { createMemo } from 'solid-js';
-
-import {
-  type EditInstance,
-  isEditInstanceSettingsEmpty,
-  type Instance,
-} from '@/features/instance';
-import {
-  defaultInstanceSettingsToJavaAndMemorySettingsValues,
-  type DefaultInstanceSettings,
-} from '@/features/instance-defaults';
-import { createSettingsHandler } from '@/features/instance-settings';
+import { defaultInstanceSettingsToJavaAndMemorySettingsValues } from '@/features/instance-defaults';
 
 import {
   instanceSettingsToJavaAndMemorySettingsValues,
   javaAndMemorySettingsValuesToEditInstanceSettings,
 } from '../model/instanceSettingsConverter';
+import {
+  createInstanceSettingsHandler,
+  type InstanceSettingsHandlerProps,
+} from './createInstanceSettingsHandler';
 
-export interface UseJavaAndMemorySettingsHandler {
-  instance: Accessor<Instance>;
-  editInstance: Accessor<
-    (args: { id: string; edit: EditInstance }) => Promise<unknown>
-  >;
-  defaultSettings?: Accessor<DefaultInstanceSettings | undefined>;
-}
-
-export const useJavaAndMemorySettingsHandler = ({
-  instance,
-  defaultSettings,
-  editInstance,
-}: UseJavaAndMemorySettingsHandler) => {
-  const defaultValues = createMemo(() =>
-    defaultInstanceSettingsToJavaAndMemorySettingsValues(defaultSettings?.()),
-  );
-
-  const handler = createSettingsHandler({
-    settings: instance,
+export const useJavaAndMemorySettingsHandler = (
+  props: InstanceSettingsHandlerProps,
+) =>
+  createInstanceSettingsHandler({
+    ...props,
     toValues: instanceSettingsToJavaAndMemorySettingsValues,
     toEdit: javaAndMemorySettingsValuesToEditInstanceSettings,
-    isEmpty: isEditInstanceSettingsEmpty,
-    save: (edit) => editInstance()({ id: instance().id, edit }),
+    toDefaultValues: defaultInstanceSettingsToJavaAndMemorySettingsValues,
   });
-
-  return { ...handler, defaultValues };
-};

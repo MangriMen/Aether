@@ -21,7 +21,7 @@ const mount = (
     const [instance, setInstance] = createSignal(instanceWith(false));
     const handler = useWindowSettingsHandler({
       instance,
-      editInstance: () => editInstance,
+      editInstance,
     });
 
     return { ...handler, setInstance, dispose };
