@@ -57,6 +57,12 @@ vi.mock('@/features/content', () => ({
     data: () => [
       { id: 'v1', versionNumber: '1.2.3' },
       {
+        id: 'v2',
+        versionNumber: '2.0.0',
+        gameVersions: ['1.21.4'],
+        loaders: ['vanilla'],
+      },
+      {
         id: 'v3',
         versionNumber: '3.0.0',
         gameVersions: ['1.21.4', '1.21.5'],
