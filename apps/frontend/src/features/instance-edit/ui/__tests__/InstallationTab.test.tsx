@@ -63,6 +63,12 @@ vi.mock('@/features/content', () => ({
         loaders: ['vanilla'],
       },
       {
+        id: 'v4',
+        versionNumber: '4.0.0',
+        gameVersions: ['1.20.1'],
+        loaders: ['fabric'],
+      },
+      {
         id: 'v3',
         versionNumber: '3.0.0',
         gameVersions: ['1.21.4', '1.21.5'],
@@ -217,7 +223,7 @@ describe('InstallationTab', () => {
   it('should_warn_when_the_new_version_is_for_another_game', () => {
     answers.check = {
       status: 'available',
-      versionId: 'v2',
+      versionId: 'v4',
       gameVersion: '1.20.1',
       modLoader: 'fabric',
     };
