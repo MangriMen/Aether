@@ -25,6 +25,7 @@ import { CONTENT_TYPES, ContentContext } from '@/features/content';
 
 import type { ContentBrowserProps } from '../ContentBrowser';
 
+import { SEARCH_QUERY_DEBOUNCE_DELAY } from '../../model/contentBrowserConstants';
 import { ContentBrowser } from '../ContentBrowser';
 
 const searches = deferredCalls(searchContent);
@@ -53,7 +54,10 @@ const mount = (props: ContentBrowserProps) => {
     filters: { providerId: PROVIDER_ID, contentType: 'mod', page: 1 },
   });
 
-  const setFilters = (filters: ContentFilters) => {
+  const writes: [ContentFilters, unknown][] = [];
+
+  const setFilters = (filters: ContentFilters, options?: unknown) => {
+    writes.push([filters, options]);
     setStore((draft) => {
       draft.filters = filters;
     });
@@ -74,6 +78,7 @@ const mount = (props: ContentBrowserProps) => {
         <ContentBrowser {...props} />
       </ContentContext>
     )),
+    writes,
     openPage: (number: number) => {
       setFilters({ ...store.filters, page: number });
       flush();
@@ -96,6 +101,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -158,6 +164,63 @@ describe('ContentBrowser', () => {
 
     expect(container.textContent).not.toContain('error getting content');
     queryTest.expectNothingLeaked();
+  });
+
+  const type = (container: HTMLElement, query: string) => {
+    const input = container.querySelector('input') as HTMLInputElement;
+
+    input.value = query;
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    flush();
+
+    return input;
+  };
+
+  const pastTheDebounce = () =>
+    vi.advanceTimersByTimeAsync(SEARCH_QUERY_DEBOUNCE_DELAY);
+
+  it('should_write_the_typed_query_over_the_history_entry', async () => {
+    vi.useFakeTimers();
+    const { container, writes } = mount({ providers: PROVIDERS });
+
+    type(container, 'sodium');
+    await pastTheDebounce();
+
+    expect(writes).toEqual([
+      [expect.objectContaining({ query: 'sodium' }), { replace: true }],
+    ]);
+  });
+
+  it('should_send_the_typed_query_with_a_step_taken_before_it_is_written', async () => {
+    const { container, writes } = mount({ providers: PROVIDERS });
+    await searches.answer(0, page('First'));
+    await waitForText(container, 'First');
+    vi.useFakeTimers();
+
+    type(container, 'sodium');
+    const tab = [...container.querySelectorAll('[role=tab]')].find(
+      (element) => element.getAttribute('aria-selected') !== 'true',
+    ) as HTMLElement;
+    tab.click();
+    flush();
+    await pastTheDebounce();
+
+    expect(writes).toEqual([
+      [expect.objectContaining({ query: 'sodium' }), undefined],
+    ]);
+  });
+
+  it('should_drop_the_typed_query_when_the_history_moves', async () => {
+    vi.useFakeTimers();
+    const { container, writes } = mount({ providers: PROVIDERS });
+
+    const input = type(container, 'sodium');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    flush();
+    await pastTheDebounce();
+
+    expect(writes).toEqual([]);
+    expect(input.value).toBe('');
   });
 
   it('should_keep_the_pagination_when_a_page_failed_to_load', async () => {

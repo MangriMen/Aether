@@ -2,7 +2,11 @@ import type { Accessor } from 'solid-js';
 
 import { createEffect, createMemo, untrack } from 'solid-js';
 
-import type { ContentFilters, ContentType } from '@/features/content';
+import type {
+  ContentFilters,
+  ContentType,
+  FiltersChangeOptions,
+} from '@/features/content';
 import type { Option } from '@/shared/ui-kit';
 
 import { isSameProvider, useContentContext } from '@/features/content';
@@ -23,7 +27,10 @@ export const useContentBrowserFilters = (
   const defaultContentType = () =>
     types()[0] ?? DEFAULT_FORM_VALUES.contentType;
 
-  const setFilters = (updates: Partial<ContentFilters>) => {
+  const setFilters = (
+    updates: Partial<ContentFilters>,
+    options?: FiltersChangeOptions,
+  ) => {
     if (providers().length === 0) {
       return;
     }
@@ -42,9 +49,20 @@ export const useContentBrowserFilters = (
     }
 
     if (!isFiltersEqual(context.filters, final)) {
-      onFiltersChange?.(final);
+      onFiltersChange?.(final, options);
     }
   };
+
+  // A query that is still being typed travels with the step taken meanwhile. An unchanged one
+  // stays out: it would count as a new search and reset the page.
+  const withQuery = (
+    updates: Partial<ContentFilters>,
+    query: string | undefined,
+  ): Partial<ContentFilters> =>
+    query === undefined ||
+    query === (context.filters?.query ?? DEFAULT_FORM_VALUES.query)
+      ? updates
+      : { ...updates, query };
 
   const currentProvider = createMemo(
     (): Option<ContentProviderEntry> | undefined => {
@@ -62,9 +80,14 @@ export const useContentBrowserFilters = (
     },
   );
 
-  const setProvider = (provider: Option<ContentProviderEntry> | null) => {
+  const setProvider = (
+    provider: Option<ContentProviderEntry> | null,
+    query?: string,
+  ) => {
     if (provider) {
-      setFilters({ providerId: toProviderId(provider.value) });
+      setFilters(
+        withQuery({ providerId: toProviderId(provider.value) }, query),
+      );
     }
   };
 
@@ -90,10 +113,13 @@ export const useContentBrowserFilters = (
       loader: () => context.filters?.loaders?.[0],
     },
     actions: {
-      setContentType: (contentType: ContentType) => setFilters({ contentType }),
-      setPage: (page: number) => setFilters({ page }),
-      setPageSize: (pageSize: number) => setFilters({ pageSize }),
-      setQuery: (query: string) => setFilters({ query }),
+      setContentType: (contentType: ContentType, query?: string) =>
+        setFilters(withQuery({ contentType }, query)),
+      setPage: (page: number, query?: string) =>
+        setFilters(withQuery({ page }, query)),
+      setPageSize: (pageSize: number, query?: string) =>
+        setFilters(withQuery({ pageSize }, query)),
+      setQuery: (query: string) => setFilters({ query }, { replace: true }),
       setProvider,
     },
   };

@@ -10,7 +10,7 @@ import {
   omit,
 } from 'solid-js';
 
-import type { ContentFilters } from '@/features/content';
+import type { ContentFilters, FiltersChangeOptions } from '@/features/content';
 
 import { useInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -50,15 +50,21 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
     };
   });
 
-  const handleFiltersChange = (filters: ContentFilters) => {
+  const handleFiltersChange = (
+    filters: ContentFilters,
+    options?: FiltersChangeOptions,
+  ) => {
     const instanceId = params().instanceId;
 
-    setParams({
-      ...filters,
-      // The instance gives these two: a copy in the URL would override it once it changes.
-      ...(instanceId && { gameVersions: undefined, loaders: undefined }),
-      instanceId,
-    });
+    setParams(
+      {
+        ...filters,
+        // The instance gives these two: a copy in the URL would override it once it changes.
+        ...(instanceId && { gameVersions: undefined, loaders: undefined }),
+        instanceId,
+      },
+      options,
+    );
   };
 
   return (

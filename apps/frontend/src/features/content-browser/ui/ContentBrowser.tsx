@@ -1,6 +1,12 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, createSignal, type Component, omit } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  onSettled,
+  type Component,
+  omit,
+} from 'solid-js';
 
 import type { ContentSearchParams, ContentType } from '@/features/content';
 import type { Option } from '@/shared/ui-kit';
@@ -53,15 +59,43 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
   // Follows the query from the URL; typing overrides it until the URL query changes.
   const [localQuery, setLocalQuery] = createSignal(() => state.query());
 
-  const debounceSetQuery = debounce(
-    (query: string) => actions.setQuery(query),
-    SEARCH_QUERY_DEBOUNCE_DELAY,
-  );
+  // Typed and not yet written to the URL.
+  let pendingQuery: string | undefined;
+
+  const debounceSetQuery = debounce((query: string) => {
+    pendingQuery = undefined;
+    actions.setQuery(query);
+  }, SEARCH_QUERY_DEBOUNCE_DELAY);
 
   const handleSearch = (query: string) => {
+    pendingQuery = query;
     setLocalQuery(query);
     debounceSetQuery(query);
   };
+
+  const takePendingQuery = () => {
+    const query = pendingQuery;
+
+    pendingQuery = undefined;
+    debounceSetQuery.clear();
+
+    return query;
+  };
+
+  // Back and forward land on an entry with its own query, which a late write would change.
+  const handleHistoryMove = () => {
+    takePendingQuery();
+    // From the address: the router's state has not caught up yet.
+    setLocalQuery(
+      new URLSearchParams(window.location.search).get('query') ?? '',
+    );
+  };
+
+  onSettled(() => {
+    window.addEventListener('popstate', handleHistoryMove);
+
+    return () => window.removeEventListener('popstate', handleHistoryMove);
+  });
 
   const contentSearchParams = createMemo(
     (): ContentSearchParams | undefined => {
@@ -116,14 +150,18 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           <ContentTypeTabs
             items={types()}
             value={state.contentType()}
-            onChange={actions.setContentType}
+            onChange={(type) =>
+              actions.setContentType(type, takePendingQuery())
+            }
             disabled={props.isLoading}
             isLoading={types().length === 0 || props.isLoading}
           />
           <ContentProviderSelect
             options={props.providers}
             value={state.provider()}
-            onChange={actions.setProvider}
+            onChange={(provider: Option<ContentProviderEntry> | null) =>
+              actions.setProvider(provider, takePendingQuery())
+            }
             isLoading={props.isLoading}
           />
         </div>
@@ -136,8 +174,10 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           searchQuery={localQuery()}
           isLoading={content.isLoading() || props.isLoading}
           onSearch={handleSearch}
-          onPageChange={actions.setPage}
-          onPageSizeChange={actions.setPageSize}
+          onPageChange={(page) => actions.setPage(page, takePendingQuery())}
+          onPageSizeChange={(size) =>
+            actions.setPageSize(size, takePendingQuery())
+          }
         />
       </div>
 

@@ -7,6 +7,7 @@ import type {
   ContentContextValue,
   ContentFilters,
   ContentFiltersLock,
+  FiltersChangeOptions,
   ProviderId,
 } from '@/features/content';
 
@@ -22,7 +23,10 @@ export type ContentContextProviderProps = {
   providerId: ProviderId | undefined;
   filters: ContentFilters | undefined;
   filtersLock: ContentFiltersLock | undefined;
-  onFiltersChange?: (filters: ContentFilters) => void;
+  onFiltersChange?: (
+    filters: ContentFilters,
+    options?: FiltersChangeOptions,
+  ) => void;
 };
 
 export const ContentContextProvider: Component<ContentContextProviderProps> = (
@@ -63,8 +67,8 @@ export const ContentContextProvider: Component<ContentContextProviderProps> = (
         () => props.instanceId,
       ),
       ...useContentInstaller(value, instances.data),
-      setFilters: (filters) => {
-        props.onFiltersChange?.(filters);
+      setFilters: (filters, options) => {
+        props.onFiltersChange?.(filters, options);
       },
     },
   ];
