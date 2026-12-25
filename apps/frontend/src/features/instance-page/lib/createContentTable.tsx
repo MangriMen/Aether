@@ -76,7 +76,7 @@ export const createContentTable = (props: CreateContentTableProps) => {
   });
 
   const [sorting, setSorting] = createSignal<SortingState>([
-    { desc: true, id: 'name' },
+    { desc: false, id: 'name' },
   ]);
   // A file changes in place when its title or version arrives, and table-core sees only new
   // lists and new state. A sortable column whose value can change in place belongs here.

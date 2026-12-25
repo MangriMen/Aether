@@ -299,7 +299,7 @@ describe('createContentTable pages', () => {
     [
       'the sorting changes',
       (ctx: ReturnType<typeof setup>) =>
-        ctx.table.setSorting([{ desc: false, id: 'name' }]),
+        ctx.table.setSorting([{ desc: true, id: 'name' }]),
     ],
   ])('returns to the first page when %s', async (_, change) => {
     const ctx = await onPage(1, 45);

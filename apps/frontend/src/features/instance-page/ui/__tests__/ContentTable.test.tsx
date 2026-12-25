@@ -71,16 +71,16 @@ const setup = () => {
 describe('ContentTable search', () => {
   it('filters the rows, drops the selection and returns to the first page', async () => {
     const table = setup();
-    await waitUntil(() => expect(table.names()[0]).toBe('m44.jar'));
+    await waitUntil(() => expect(table.names()[0]).toBe('m00.jar'));
 
     table.nextPage();
-    await waitUntil(() => expect(table.names()[0]).toBe('m24.jar'));
+    await waitUntil(() => expect(table.names()[0]).toBe('m20.jar'));
     table.selectPage();
     await waitUntil(() => expect(table.selection()).not.toBe(''));
 
     table.search('jar');
     flush();
-    expect(table.names()[0]).toBe('m44.jar');
+    expect(table.names()[0]).toBe('m00.jar');
     expect(table.selection()).toBe('');
 
     table.search('m1');
@@ -105,15 +105,15 @@ describe('ContentTable search', () => {
 
   it('stays on the page when the first search is an empty one', async () => {
     const table = setup();
-    await waitUntil(() => expect(table.names()[0]).toBe('m44.jar'));
+    await waitUntil(() => expect(table.names()[0]).toBe('m00.jar'));
 
     table.nextPage();
-    await waitUntil(() => expect(table.names()[0]).toBe('m24.jar'));
+    await waitUntil(() => expect(table.names()[0]).toBe('m20.jar'));
 
     table.search('');
     flush();
 
-    expect(table.names()[0]).toBe('m24.jar');
+    expect(table.names()[0]).toBe('m20.jar');
   });
 });
 
@@ -148,7 +148,7 @@ describe('ContentTable pages', () => {
     ));
     const table = queries(container);
 
-    await waitUntil(() => expect(table.names()[0]).toBe('m44.jar'));
+    await waitUntil(() => expect(table.names()[0]).toBe('m00.jar'));
     table.nextPage();
     flush();
     table.nextPage();
@@ -158,6 +158,6 @@ describe('ContentTable pages', () => {
     flush();
 
     expect(table.names()).toHaveLength(20);
-    expect(table.names()[0]).toBe('m19.jar');
+    expect(table.names()[0]).toBe('m20.jar');
   });
 });
