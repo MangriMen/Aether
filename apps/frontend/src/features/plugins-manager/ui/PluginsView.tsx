@@ -76,7 +76,7 @@ export const PluginsView: Component<PluginsViewProps> = (props) => {
           {(_pluginId) => (
             <Show when={selectedPlugin()}>
               {(plugin) => (
-                <props.pluginDetails class='flex-1' plugin={plugin()} />
+                <props.pluginDetails class='min-w-0 flex-1' plugin={plugin()} />
               )}
             </Show>
           )}

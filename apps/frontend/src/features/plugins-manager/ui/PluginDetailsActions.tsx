@@ -44,7 +44,10 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
   const hasChecked = createMemo(() => !isNil(updates()));
 
   return (
-    <div class={cn('gap-2 flex items-center', props.class)} {...others}>
+    <div
+      class={cn('gap-2 flex flex-wrap items-center', props.class)}
+      {...others}
+    >
       <PluginUpdateButton plugin={props.plugin} onUpdate={setUpdateTag} />
       <TogglePluginButton plugin={props.plugin} />
 
