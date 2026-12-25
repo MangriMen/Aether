@@ -17,15 +17,21 @@ const queryTest = setupQueryTest();
 
 describe('SyncPluginsButton', () => {
   it('should_not_start_another_sync_while_one_is_under_way', async () => {
-    const { container } = queryTest.mount(() => <SyncPluginsButton />);
-    const button = container.querySelector('button')!;
+    // The second one stands for a pane that was closed and opened again.
+    const { container } = queryTest.mount(() => (
+      <>
+        <SyncPluginsButton />
+        <SyncPluginsButton />
+      </>
+    ));
+    const [first, second] = container.querySelectorAll('button');
 
-    button.click();
-    await waitUntil(() => expect(button.disabled).toBe(true));
-    button.click();
+    first!.click();
+    await waitUntil(() => expect(second!.disabled).toBe(true));
+    second!.click();
     expect(commands.sync).toHaveBeenCalledOnce();
 
     await calls.answer(0, undefined);
-    await waitUntil(() => expect(button.disabled).toBe(false));
+    await waitUntil(() => expect(second!.disabled).toBe(false));
   });
 });
