@@ -1,5 +1,7 @@
 import { useQueryClient } from '@tanstack/solid-query';
 
+import type { InstanceDto } from '@/platform/bindings/instance';
+
 import { instanceCommands } from '@/platform/ipc';
 
 import type { Instance } from '../model/instance';
@@ -19,7 +21,10 @@ export const useInstanceName = () => {
         queryKey: instanceKeys.list(),
         queryFn: instanceCommands.list,
       })
-      .catch(() => undefined);
+      // An old list still knows the names when it cannot be read again.
+      .catch(() =>
+        queryClient.getQueryData<InstanceDto[]>(instanceKeys.list()),
+      );
 
     return instances?.find((instance) => instance.id === id)?.name ?? id;
   };

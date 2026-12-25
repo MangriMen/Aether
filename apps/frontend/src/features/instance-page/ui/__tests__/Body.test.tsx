@@ -41,4 +41,20 @@ describe('Body', () => {
     expect(host.textContent).toContain('logs-tab');
     expect(host.textContent).not.toContain('content-tab');
   });
+
+  it('should_switch_to_the_logs_when_the_page_is_already_open', async () => {
+    const history = memoryHistory('/instances/a');
+    const Router = createRouter({
+      history,
+      routes: [{ path: '/instances/:id', component: Page }],
+    });
+
+    const { host } = renderWithLanguage(() => <Router />);
+    await waitUntil(() => expect(host.textContent).toContain('content-tab'));
+
+    history.set({ value: '/instances/a?tab=logs' });
+
+    await waitUntil(() => expect(host.textContent).toContain('logs-tab'));
+    expect(host.textContent).not.toContain('content-tab');
+  });
 });

@@ -6,11 +6,12 @@ const list = vi.hoisted(() => vi.fn());
 
 vi.mock('@/platform/ipc', () => ({ instanceCommands: { list } }));
 
+import { instanceKeys } from '../instanceQueryKeys';
 import { useInstanceName } from '../useInstanceName';
 
 let dispose: (() => void) | undefined;
 
-const mount = () => {
+const mount = (client = new QueryClient()) => {
   let nameOf!: ReturnType<typeof useInstanceName>;
 
   const Probe = () => {
@@ -21,7 +22,7 @@ const mount = () => {
 
   dispose = render(
     () => (
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <Probe />
       </QueryClientProvider>
     ),
@@ -44,5 +45,14 @@ describe('useInstanceName', () => {
     list.mockRejectedValue(new Error('no list'));
 
     await expect(mount()('a')).resolves.toBe('a');
+  });
+
+  it('should_keep_the_name_of_an_old_list_that_cannot_be_read_again', async () => {
+    const client = new QueryClient();
+    client.setQueryData(instanceKeys.list(), [{ id: 'a', name: 'My pack' }]);
+    await client.invalidateQueries({ queryKey: instanceKeys.list() });
+    list.mockRejectedValue(new Error('no list'));
+
+    await expect(mount(client)('a')).resolves.toBe('My pack');
   });
 });
