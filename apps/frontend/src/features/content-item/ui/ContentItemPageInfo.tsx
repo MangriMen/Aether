@@ -31,9 +31,8 @@ export const ContentItemPageInfo: Component<
 
   const [{ t }] = useTranslation();
 
-  const { isInstalled, isInstalling, requestInstall } = useContentItemActions(
-    () => props.item,
-  );
+  const { isInstalled, isInstalling, isPrefetching, requestInstall } =
+    useContentItemActions(() => props.item);
 
   const itemIsLoading = createMemo(() => !props.item && !!props.isLoading);
   const showSkeleton = createDelayedFlag(itemIsLoading);
@@ -72,8 +71,8 @@ export const ContentItemPageInfo: Component<
               label={t('content.alreadyInstalled')}
               disableTooltip={!isInstalled()}
               as={Button}
-              loading={itemIsLoading() || isInstalling()}
-              disabled={isInstalled()}
+              loading={itemIsLoading() || isPrefetching() || isInstalling()}
+              disabled={isInstalled() || !props.item}
               onClick={requestInstall}
             >
               <MdiDownloadIcon />
