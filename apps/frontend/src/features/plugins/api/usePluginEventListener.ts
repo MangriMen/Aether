@@ -41,7 +41,8 @@ export const usePluginEventListener = () => {
         // Only a question nobody answered is news: the user caused the other endings.
         if (e.payload.outcome === 'timed_out') {
           const id = e.payload.pluginId;
-          // The dialog that asked is still up and holds the plugin in the cache.
+          // The dialog that asked is still up and holds the plugin in the cache. A question
+          // that never showed is named from the list, or by its id.
           const plugin = pluginsCache.getData.label(queryClient, id);
           showCommandNotAnswered(id, {
             title: () =>

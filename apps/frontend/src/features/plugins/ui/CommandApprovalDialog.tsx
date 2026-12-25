@@ -123,8 +123,10 @@ const CommandApprovalBody: Component<{
         </DialogDescription>
       </DialogHeader>
 
-      {/* Not folded: nobody should allow a program they have not seen named. */}
-      <dl>
+      {/* Not folded: the program is named in sight. One the core could not tell says so, and
+          its command line stays folded, for it can hold a token. The height is limited: the
+          text is the plugin's and must not push the question away. */}
+      <dl class='max-h-24 overflow-y-auto shrink-0'>
         <Detail label={t('plugin.commandApproval.program')} value={program()} />
       </dl>
 
