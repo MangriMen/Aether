@@ -1,18 +1,10 @@
 import {
-  queryOptions,
-  skipToken,
   useMutation,
   useMutationState,
   useQueryClient,
 } from '@tanstack/solid-query';
-import { mapArray, type Accessor } from 'solid-js';
 
-import type { Instance } from '@/features/instance';
-import type {
-  ContentInstallParamsDto,
-  ContentSearchParamsDto,
-} from '@/platform/bindings/instance';
-import type { PartialBy } from '@/shared/utils';
+import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 
 import {
   isCancelledError,
@@ -23,71 +15,10 @@ import { instanceCache, useInstanceName } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { useAnsweredQuery } from '@/shared/query';
 import { Button, showToast } from '@/shared/ui-kit';
 
-import type { ContentCompatibilityCheckParams } from '../model/compatibility';
-import type {
-  ContentGetParams,
-  ContentGetVersionParams,
-  ContentListVersionParams,
-} from '../model/contentItem';
-
-import {
-  contentSearchResultDtoToContentSearchResult,
-  contentVersionDtoToContentVersion,
-} from '../model/contentItemMappers';
 import { ContentType } from '../model/contentType';
 import { contentKeys } from './contentQueryKeys';
-import { listContentBatched } from './listContentBatched';
-
-export const useContentProviders = () => {
-  return useAnsweredQuery(() => ({
-    queryKey: contentKeys.providers(),
-    queryFn: instanceCommands.listContentProviders,
-  }));
-};
-
-/** `data` is of the current search only: it is `undefined` while a new one loads. */
-export const useSearchContent = (
-  params: Accessor<ContentSearchParamsDto | undefined>,
-) => {
-  return useAnsweredQuery(() => {
-    const params_ = params();
-
-    return {
-      queryKey: params_ ? contentKeys.search(params_) : contentKeys.idle(),
-      queryFn: params_
-        ? () => instanceCommands.searchContent(params_)
-        : skipToken,
-      enabled: Boolean(params_),
-      select: contentSearchResultDtoToContentSearchResult,
-    };
-  });
-};
-
-const instanceContentsQuery = (id: string | undefined) => ({
-  queryKey: contentKeys.byInstance(id ?? ''),
-  queryFn: () => instanceCommands.listContent(id ?? ''),
-  enabled: !!id,
-});
-
-export const useInstanceContents = (id: Accessor<string | undefined>) =>
-  useAnsweredQuery(() => instanceContentsQuery(id()), { reconcile: 'id' });
-
-/**
- * The contents of several instances at once, one query each. Queries that start together are
- * answered by one call to the backend. A query belongs to its id, not to a position in `ids`.
- */
-export const useInstancesContents = (ids: Accessor<string[]>) =>
-  mapArray(ids, (instanceId) => {
-    const contents = useAnsweredQuery(() => ({
-      ...instanceContentsQuery(instanceId),
-      queryFn: () => listContentBatched(instanceId),
-    }));
-
-    return { instanceId, data: contents.data };
-  });
 
 export const useDisableContents = () => {
   const queryClient = useQueryClient();
@@ -285,102 +216,4 @@ export const useImportContents = () => {
       });
     },
   }));
-};
-
-const CHECK_COMPATIBILITY_QUERY = (
-  ids: Instance['id'][],
-  {
-    providerId,
-    contentItem,
-    versionId,
-  }: PartialBy<ContentCompatibilityCheckParams, 'providerId'>,
-) => {
-  const params_ = providerId && { providerId, contentItem, versionId };
-
-  // `queryOptions` keeps `skipToken` from widening to `symbol`.
-  return queryOptions({
-    queryKey: params_
-      ? contentKeys.compatibility(ids, params_)
-      : contentKeys.idle(),
-    queryFn: params_
-      ? () => instanceCommands.checkCompatibility(ids, params_)
-      : skipToken,
-    enabled: Boolean(params_) && ids.length > 0,
-  });
-};
-
-/** Warms the cache of the compatibility check; a failure is left to the check itself. */
-export const usePrefetchCompatibility = () => {
-  const queryClient = useQueryClient();
-
-  return async (
-    ids: Instance['id'][],
-    params: PartialBy<ContentCompatibilityCheckParams, 'providerId'>,
-  ) => {
-    const query = CHECK_COMPATIBILITY_QUERY(ids, params);
-
-    // `prefetchQuery` does not look at `enabled`.
-    if (query.enabled) {
-      // Always anew: the game version or loader of an instance may have changed since.
-      await queryClient.prefetchQuery({ ...query, staleTime: 0 });
-    }
-  };
-};
-
-export const useCheckCompatibility = (
-  instanceIds: Accessor<Instance['id'][]>,
-  checkParams: Accessor<
-    PartialBy<ContentCompatibilityCheckParams, 'providerId'>
-  >,
-) =>
-  useAnsweredQuery(() =>
-    CHECK_COMPATIBILITY_QUERY(instanceIds(), checkParams()),
-  );
-
-export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
-  return useAnsweredQuery(() => {
-    const params_ = params();
-
-    return {
-      queryKey: params_ ? contentKeys.get(params_) : contentKeys.idle(),
-      queryFn: params_ ? () => instanceCommands.getContent(params_) : skipToken,
-      enabled: Boolean(params_),
-    };
-  });
-};
-
-export const useContentVersion = (
-  params: Accessor<ContentGetVersionParams | undefined>,
-) => {
-  return useAnsweredQuery(() => {
-    const params_ = params();
-
-    return {
-      queryKey: params_ ? contentKeys.getVersion(params_) : contentKeys.idle(),
-      queryFn: params_
-        ? () => instanceCommands.getContentVersion(params_)
-        : skipToken,
-      enabled: Boolean(params_),
-      select: contentVersionDtoToContentVersion,
-    };
-  });
-};
-
-export const useContentVersions = (
-  params: Accessor<ContentListVersionParams | undefined>,
-) => {
-  return useAnsweredQuery(() => {
-    const params_ = params();
-
-    return {
-      queryKey: params_
-        ? contentKeys.listContentVersion(params_)
-        : contentKeys.idle(),
-      queryFn: params_
-        ? () => instanceCommands.listContentVersion(params_)
-        : skipToken,
-      enabled: Boolean(params_),
-      select: (data) => data.map(contentVersionDtoToContentVersion),
-    };
-  });
 };

@@ -27,7 +27,7 @@ vi.mock('@/shared/ui-kit', async (importOriginal) => ({
   showToast,
 }));
 
-import { useInstallContent } from '../contentQueries';
+import { useInstallContent } from '../contentMutations';
 
 let dispose: (() => void) | undefined;
 
