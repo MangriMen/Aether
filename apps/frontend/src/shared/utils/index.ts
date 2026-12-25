@@ -10,5 +10,4 @@ export * from './mergeDefined';
 export * from './noop';
 export * from './pick';
 export * from './stopPropagation';
-export * from './throttle';
 export * from './typescript';
