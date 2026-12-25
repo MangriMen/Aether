@@ -2,12 +2,16 @@ name: Cache warm
 
 # PRs can only restore caches saved on their own ref or on main, so main has to keep the shared caches
 # warm. CI no longer runs on push to main; this only rebuilds when the cached inputs change
-# (or by hand) and runs no tests or lints. Caches unused for 7 days are evicted, rerun by hand then.
+# (or by hand) and runs no tests or lints. Run it by hand after caches unused for 7 days are evicted,
+# and after a change the cache key does not cover: the root Cargo.toml or the steps below.
 on:
   push:
     branches: [main]
     paths:
       - "Cargo.lock"
+      # the manifests of the crates are part of the key, the root one is not
+      - "apps/*/Cargo.toml"
+      - "packages/*/Cargo.toml"
       - "rust-toolchain.toml"
       - ".cargo/**"
       - ".github/workflows/cache-warm.yml"
@@ -40,8 +44,10 @@ jobs:
         run: .github/scripts/install-linux-deps.sh --no-install-recommends
 
       # rust-cache skips the save when the key it restored matches, and the key does not cover
-      # this workflow, so a manual run or a changed step would keep the stale cache; drop it first
+      # this workflow, so a manual run drops the cache first. A run for a push does not: it takes ten
+      # minutes or more and may be cancelled, which would leave the PRs with no cache at all
       - name: Drop the cache this run replaces
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
