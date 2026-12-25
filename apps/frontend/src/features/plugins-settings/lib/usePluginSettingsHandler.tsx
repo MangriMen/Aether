@@ -36,12 +36,11 @@ export const usePluginSettingsHandler = ({
     pluginSettingsToPluginSettingsValues(pluginSettings()),
   );
 
-  const onChangePartial = (values: PluginSettingsSchemaInput) => {
-    void editPluginSettings()({
+  const onChangePartial = (values: PluginSettingsSchemaInput) =>
+    editPluginSettings()({
       id: pluginId(),
       editSettings: pluginSettingsValuesToEditPluginSettings(values),
     });
-  };
 
   const onSubmit = (values: PluginSettingsSchemaOutput) =>
     onChangePartial(values);

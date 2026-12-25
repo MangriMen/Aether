@@ -39,6 +39,9 @@ export const PluginSettingsBody: Component<PluginSettingsBodyProps> = (
         runtimeConfig={props.plugin.manifest.runtime}
         initialValues={initialValues}
         onChangePartial={onChangePartial}
+        // Each edit sends a whole list, so one made over an unfinished save could send back
+        // an entry the user has just removed.
+        disabled={editPluginSettings.isPending}
       />
       <Show when={localHosts().length > 0}>
         <PluginLocalHostsSection

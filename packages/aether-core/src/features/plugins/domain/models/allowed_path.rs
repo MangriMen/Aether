@@ -186,9 +186,8 @@ impl AllowedPath {
         .parse()
     }
 
-    /// Checks the host side of the mapping, not the existence of the host folder: a folder that
-    /// is gone is dropped from the settings rather than refused. The plugin side was checked
-    /// when the path was parsed.
+    /// Checks the host side of the mapping, not the existence of the host folder: that is up to
+    /// the caller. The plugin side was checked when the path was parsed.
     pub fn validate(&self) -> Result<(), AllowedPathRejection> {
         let host = Path::new(&self.host);
 

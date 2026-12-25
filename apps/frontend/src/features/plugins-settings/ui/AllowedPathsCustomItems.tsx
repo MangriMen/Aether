@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { Field, getErrors, validate, type FormStore } from '@formisch/solid/v2';
+import { Field, getErrors, getInput, type FormStore } from '@formisch/solid/v2';
 import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
@@ -10,7 +10,7 @@ import type {
   PluginSettingsSchema,
   AllowedPathErrors,
   AllowedPathValue,
-  PluginSettingsSchemaOutput,
+  PluginSettingsSchemaInput,
 } from '../model/pluginSettingsSchema';
 
 import { useCustomItemsEditing } from '../lib/useCustomItemsEditing';
@@ -25,7 +25,7 @@ const name = 'allowedPaths';
 
 export type AllowedPathsCustomItemsProps = ComponentProps<'div'> & {
   form: FormStore<typeof PluginSettingsSchema>;
-  onChangePartial?: (values: Partial<PluginSettingsSchemaOutput>) => void;
+  onChangePartial?: (values: Partial<PluginSettingsSchemaInput>) => void;
 };
 
 export const AllowedPathsCustomItems: Component<
@@ -33,15 +33,10 @@ export const AllowedPathsCustomItems: Component<
 > = (props) => {
   const others = omit(props, 'form', 'onChangePartial', 'class');
 
-  const handleChange = async () => {
-    const result = await validate(props.form);
-
-    if (!result.success) {
-      return;
-    }
-
+  // The list goes as it is: the core refuses a bad folder it adds and drops a bad saved one.
+  const handleChange = () => {
     props.onChangePartial?.({
-      [name]: result.output[name],
+      [name]: getInput(props.form, { path: [name] }) as AllowedPathValue[],
     });
   };
 

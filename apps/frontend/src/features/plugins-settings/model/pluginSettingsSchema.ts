@@ -5,6 +5,12 @@ import { createI18nError } from '@/shared/i18n';
 
 const hostError = createI18nError('validation.hostRequired');
 
+export const AllowedHostSchema = v.pipe(
+  v.string(hostError),
+  v.trim(),
+  v.minLength(1, hostError),
+);
+
 const AllowedPathSchema = v.object({
   hostPath: v.string(),
   pluginPath: v.string(),
@@ -22,9 +28,7 @@ export type AllowedPathErrors = {
 
 export const PluginSettingsSchema = v.object({
   allowedHosts: v.pipe(
-    v.optional(
-      v.array(v.pipe(v.string(hostError), v.trim(), v.minLength(1, hostError))),
-    ),
+    v.optional(v.array(AllowedHostSchema)),
     v.transform((value) => value ?? []),
   ),
   allowedPaths: v.pipe(

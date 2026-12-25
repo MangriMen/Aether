@@ -61,6 +61,8 @@ export const useCustomItemsEditing = <
   };
 
   const handleRemove = (index: number) => {
+    // A row editor holds its place by index, which now means another entry.
+    setEditingIndex((open) => (open === -1 ? open : null));
     remove(form(), {
       path: arrayPath,
       at: index,

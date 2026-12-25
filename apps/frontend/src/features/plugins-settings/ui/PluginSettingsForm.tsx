@@ -1,7 +1,7 @@
 import type { Accessor } from 'solid-js';
 
 import { Form } from '@formisch/solid/v2';
-import { type Component, omit } from 'solid-js';
+import { type Component, omit, onFlush } from 'solid-js';
 
 import type { RuntimeConfig } from '@/features/plugins';
 
@@ -24,7 +24,7 @@ export type PluginSettingsFormProps = {
   initialValues: Accessor<PluginSettingsSchemaInput | undefined>;
   runtimeConfig: RuntimeConfig;
   disabled?: boolean;
-  onChangePartial?: (values: PluginSettingsSchemaInput) => void;
+  onChangePartial?: (values: PluginSettingsSchemaInput) => Promise<unknown>;
   class?: string;
 };
 
@@ -43,7 +43,16 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
   const [{ t }] = useTranslation();
 
   const form = usePluginSettingsForm();
-  useResetPluginSettingsFormValues(form, props.initialValues);
+  const refill = useResetPluginSettingsFormValues(form, props.initialValues);
+
+  // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
+  // the list's own write show before the save ends.
+  const save = (values: PluginSettingsSchemaInput) =>
+    onFlush(() => {
+      const settle = () => refill(values);
+      // The mutation reports its own failure.
+      void props.onChangePartial?.(values).then(settle, settle);
+    });
 
   return (
     <Form
@@ -69,10 +78,7 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
             ) : undefined
           }
           customItems={
-            <AllowedHostsCustomItems
-              form={form}
-              onChangePartial={props.onChangePartial}
-            />
+            <AllowedHostsCustomItems form={form} onChangePartial={save} />
           }
         />
         {/* No fixed folders from the manifest: the core does not mount `runtime.allowedPaths`,
@@ -80,10 +86,7 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
         <AllowedItems
           label={t('plugins.allowedPaths')}
           customItems={
-            <AllowedPathsCustomItems
-              form={form}
-              onChangePartial={props.onChangePartial}
-            />
+            <AllowedPathsCustomItems form={form} onChangePartial={save} />
           }
         />
       </fieldset>

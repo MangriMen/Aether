@@ -1,0 +1,217 @@
+import { flush } from 'solid-js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Plugin, PluginSettings } from '@/features/plugins';
+
+import { deferredCalls, setupQueryTest } from '@/test/queryTest';
+import { waitForText, waitUntil } from '@/test/waitUntil';
+
+const commands = vi.hoisted(() => ({
+  getSettings: vi.fn(),
+  editSettings: vi.fn(),
+  isWideAllowedHost: vi.fn(),
+}));
+
+vi.mock('@/platform/ipc', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  pluginsCommands: commands,
+  instanceCommands: { listImporters: () => Promise.resolve([]) },
+}));
+
+vi.mock('@/features/errors', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  showError: vi.fn(),
+}));
+
+import { PluginSettingsTab } from '../PluginSettingsTab';
+
+const edits = deferredCalls<void>(commands.editSettings);
+const queryTest = setupQueryTest();
+
+const plugin: Plugin = {
+  manifest: {
+    metadata: {
+      id: 'a',
+      name: 'A',
+      version: '1.0.0',
+      description: null,
+      authors: [],
+      license: null,
+    },
+    runtime: { allowedHosts: [], allowedPaths: [] },
+    load: { type: 'extism', file: 'plugin.wasm' },
+    api: { version: '^0.5.0', hostFunctions: [] },
+  },
+  capabilities: null,
+  state: 'loaded',
+  stateReason: null,
+  restartNeeded: false,
+  verified: true,
+  hostFunctionRisks: [],
+};
+
+const folder = (hostPath: string) => ({
+  hostPath,
+  pluginPath: '/mnt/packs',
+  readOnly: true,
+});
+
+let saved: PluginSettings;
+
+beforeEach(() => {
+  saved = {
+    allowedHosts: ['good.com'],
+    localHosts: [],
+    allowedPaths: [folder('C:/a')],
+    ignoredPaths: [],
+    commandApprovals: [],
+  };
+  commands.getSettings.mockImplementation(() => Promise.resolve(saved));
+  commands.isWideAllowedHost.mockResolvedValue(false);
+});
+
+const mount = async () => {
+  const { container } = queryTest.mount(() => (
+    <PluginSettingsTab plugin={plugin} />
+  ));
+  await waitForText(container, 'good.com');
+
+  return container;
+};
+
+/** The hosts are the first list, the folders the second. */
+const list = (container: HTMLElement, index: 0 | 1) =>
+  container.querySelectorAll('ul')[index]!;
+
+const rows = (container: HTMLElement, index: 0 | 1) =>
+  [...list(container, index).querySelectorAll('li')].map(
+    (row) => row.querySelector('input')?.value ?? row.textContent,
+  );
+
+const click = (element: Element) => {
+  (element as HTMLElement).click();
+  flush();
+};
+
+const button = (root: Element, name: string) =>
+  [...root.querySelectorAll('button')].find(
+    (item) =>
+      item.getAttribute('aria-label') === name || item.textContent === name,
+  )!;
+
+const type = (input: HTMLInputElement, value: string) => {
+  input.value = value;
+  input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  flush();
+};
+
+const addHost = async (container: HTMLElement, host: string) => {
+  const hosts = list(container, 0).parentElement!;
+  click(button(hosts, 'Add item'));
+  type(hosts.querySelector('input')!, host);
+  click(button(hosts, 'Ok'));
+};
+
+const sentHosts = (call: number) =>
+  commands.editSettings.mock.calls[call]![1].allowedHosts;
+
+const locked = (container: HTMLElement) =>
+  container.querySelector('fieldset')!.disabled;
+
+describe('PluginSettingsTab', () => {
+  it('should_take_back_a_refused_host_and_not_send_it_again', async () => {
+    const container = await mount();
+
+    await addHost(container, 'https://bad/');
+    await edits.fail(0);
+    await waitUntil(() => expect(rows(container, 0)).toHaveLength(1));
+
+    await addHost(container, 'next.com');
+    await vi.waitFor(() => expect(edits.count).toBe(2));
+
+    expect(sentHosts(1)).toEqual(['good.com', 'next.com']);
+  });
+
+  it('should_put_back_a_removed_folder_when_the_removal_is_refused', async () => {
+    const container = await mount();
+
+    click(button(list(container, 1), 'Remove'));
+    await waitUntil(() => expect(rows(container, 1)).toHaveLength(0));
+
+    await edits.fail(0);
+    await waitForText(container, 'C:/a');
+  });
+
+  it('should_show_the_saved_entry_when_the_core_writes_it_down_unchanged', async () => {
+    const container = await mount();
+
+    click(button(list(container, 0), 'Edit'));
+    type(list(container, 0).querySelector('input')!, 'Good.com');
+    click(button(list(container, 0), 'Ok'));
+    await waitForText(container, 'Good.com');
+
+    await edits.answer(0, undefined);
+
+    await waitUntil(() => expect(container.textContent).toContain('good.com'));
+    expect(container.textContent).not.toContain('Good.com');
+  });
+
+  it('should_lock_the_lists_while_an_edit_is_saved', async () => {
+    const container = await mount();
+    expect(locked(container)).toBe(false);
+
+    click(button(list(container, 1), 'Remove'));
+    await waitUntil(() => expect(locked(container)).toBe(true));
+
+    await edits.fail(0);
+    await waitUntil(() => expect(locked(container)).toBe(false));
+  });
+
+  it('should_keep_an_empty_host_out_of_the_list', async () => {
+    const container = await mount();
+
+    await addHost(container, '  ');
+
+    expect(rows(container, 0)).toHaveLength(1);
+    await waitForText(container, 'Enter a host name');
+    expect(commands.editSettings).not.toHaveBeenCalled();
+  });
+
+  it('should_send_a_folder_edit_when_a_saved_host_is_empty', async () => {
+    saved.allowedHosts = ['good.com', ''];
+    const container = await mount();
+
+    click(button(list(container, 1), 'Remove'));
+    await vi.waitFor(() => expect(edits.count).toBe(1));
+
+    expect(commands.editSettings.mock.calls[0]![1].allowedPaths).toEqual([]);
+  });
+
+  it('should_leave_the_folder_being_typed_when_a_host_is_refused', async () => {
+    const container = await mount();
+
+    const folders = list(container, 1).parentElement!;
+    click(button(folders, 'Add item'));
+    type(folders.querySelector('input')!, 'D:/typed');
+    await addHost(container, 'https://bad/');
+
+    await edits.fail(0);
+    await waitUntil(() => expect(rows(container, 0)).toHaveLength(1));
+
+    expect(folders.querySelector('input')!.value).toBe('D:/typed');
+  });
+
+  it('should_close_the_row_editor_when_another_row_is_removed', async () => {
+    saved.allowedPaths = [folder('C:/a'), folder('C:/b'), folder('C:/c')];
+    const container = await mount();
+    const row = (index: number) =>
+      list(container, 1).querySelectorAll('li')[index]!;
+
+    click(button(row(1), 'Edit'));
+    expect(row(1).querySelector('input')).not.toBeNull();
+    click(button(row(0), 'Remove'));
+
+    await waitUntil(() => expect(rows(container, 1)).toHaveLength(2));
+    expect(list(container, 1).querySelector('input')).toBeNull();
+  });
+});
