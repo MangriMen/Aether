@@ -35,14 +35,14 @@ const mount = (packPending: boolean) => {
     <NotInstalledNotice instance={instance} />
   ));
 
-  return [...container.querySelectorAll('button')] as [
-    HTMLButtonElement,
-    ...HTMLButtonElement[],
-  ];
+  return [...container.querySelectorAll('button')];
 };
 
-const mountInterrupted = () =>
-  mount(true) as unknown as [HTMLButtonElement, HTMLButtonElement];
+const mountInterrupted = () => {
+  const [gameOnly, goOn] = mount(true);
+
+  return { gameOnly: gameOnly!, goOn: goOn! };
+};
 
 describe('NotInstalledNotice', () => {
   beforeEach(() => {
@@ -51,9 +51,10 @@ describe('NotInstalledNotice', () => {
   });
 
   it('should_install_the_instance_once_however_often_it_is_clicked', async () => {
-    const [button, ...others] = mount(false);
+    const buttons = mount(false);
+    const button = buttons[0]!;
 
-    expect(others).toEqual([]);
+    expect(buttons).toHaveLength(1);
     button.click();
     flush();
     await waitUntil(() => expect(button.disabled).toBe(true));
@@ -65,7 +66,7 @@ describe('NotInstalledNotice', () => {
   });
 
   it('should_go_on_with_the_pack_once_when_its_install_was_interrupted', async () => {
-    const [gameOnly, goOn] = mountInterrupted();
+    const { gameOnly, goOn } = mountInterrupted();
 
     goOn.click();
     flush();
@@ -80,7 +81,7 @@ describe('NotInstalledNotice', () => {
   });
 
   it('should_install_only_the_game_when_the_pack_is_done_without', async () => {
-    const [gameOnly, goOn] = mountInterrupted();
+    const { gameOnly, goOn } = mountInterrupted();
 
     gameOnly.click();
     flush();

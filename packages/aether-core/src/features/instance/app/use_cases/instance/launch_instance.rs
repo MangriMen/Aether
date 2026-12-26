@@ -342,22 +342,20 @@ fn start_error(err: ProcessError, wrapped: bool) -> InstanceError {
 /// An instance that only lacks its game is launchable: the launch installs it. That would pass
 /// for the whole pack while one is pending.
 fn ensure_launchable(instance: &Instance) -> Result<(), InstanceError> {
-    let instance_id = || instance.id().to_string();
-    match instance.install_stage {
-        InstanceInstallStage::PackInstalling | InstanceInstallStage::Installing => {
-            Err(InstanceError::InstanceStillInstalling {
-                instance_id: instance_id(),
-            })
-        }
-        InstanceInstallStage::Installed | InstanceInstallStage::NotInstalled
-            if instance.pending_pack.is_some() =>
-        {
-            Err(InstanceError::PackNotDelivered {
-                instance_id: instance_id(),
-            })
-        }
-        InstanceInstallStage::Installed | InstanceInstallStage::NotInstalled => Ok(()),
+    if matches!(
+        instance.install_stage,
+        InstanceInstallStage::Installing | InstanceInstallStage::PackInstalling
+    ) {
+        return Err(InstanceError::InstanceStillInstalling {
+            instance_id: instance.id().to_string(),
+        });
     }
+    if instance.pending_pack.is_some() {
+        return Err(InstanceError::PackNotDelivered {
+            instance_id: instance.id().to_string(),
+        });
+    }
+    Ok(())
 }
 
 fn ensure_not_cancelled(cancel: &CancellationToken) -> Result<(), InstanceError> {

@@ -238,7 +238,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
     async fn execute(
         &self,
         instance_id: InstanceId,
-        mut version: Option<ContentVersionId>,
+        version: Option<ContentVersionId>,
     ) -> Result<(), InstanceError> {
         // Taken before the instance is read: a plan that ran meanwhile changes its stage.
         let _lock = self.instance_locks.lock(&instance_id).await;
@@ -267,12 +267,6 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
                 }
                 original_stage = instance.install_stage;
                 original_pending.clone_from(&instance.pending_pack);
-                if version.is_none() {
-                    // The delivery is gone on with, not swapped for a newer version.
-                    version = original_pending
-                        .as_ref()
-                        .and_then(|pending| pending.version.clone());
-                }
                 // An update cut short before it changed anything is told by nothing pending, and
                 // leaves the instance installed: one that was not has to say so from the start.
                 if original_stage != InstanceInstallStage::Installed {
@@ -284,6 +278,9 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
                 Ok(())
             })
             .await?;
+
+        // A delivery cut short is gone on with, not swapped for a newer version.
+        let version = version.or_else(|| original_pending.as_ref()?.version.clone());
 
         // Installing a new game on the way keeps the instance `PackInstalling`: the stage is
         // settled here, once the whole update is in or has failed.
