@@ -449,6 +449,8 @@ impl Updater for RecordingUpdater {
 #[derive(Default)]
 struct MemInstanceStorage {
     instances: Mutex<HashMap<String, Instance>>,
+    /// How many of the next changes it refuses.
+    refuses: Mutex<usize>,
 }
 
 impl MemInstanceStorage {
@@ -487,6 +489,15 @@ impl InstanceStorage for MemInstanceStorage {
         id: &InstanceId,
         change: crate::features::instance::InstanceChange<'_>,
     ) -> Result<Instance, InstanceError> {
+        {
+            let mut refuses = self.refuses.lock().unwrap();
+            if *refuses > 0 {
+                *refuses -= 1;
+                return Err(InstanceError::storage(
+                    crate::features::instance::StorageError::other("locked"),
+                ));
+            }
+        }
         let mut instance = self.get(id).await?;
         if change(&mut instance)? {
             self.upsert(&instance).await?;
@@ -499,33 +510,40 @@ impl InstanceStorage for MemInstanceStorage {
     }
 }
 
-/// Installs a game as the real install use case moves the stage: an instance whose pack is
-/// being deployed stays `PackInstalling`, any other becomes `Installed`. Records the stage it
-/// found.
+/// Installs a game as the real install use case does for a pack, which leaves the stage alone.
+/// Records the stage it found.
 struct StageKeepingInstall {
     storage: Arc<MemInstanceStorage>,
     stages: Mutex<Vec<InstanceInstallStage>>,
     crash: Arc<Crash>,
+    /// Fails, and the storage refuses this many changes after it.
+    fails_with_refused_changes: Mutex<Option<usize>>,
 }
 
 #[async_trait]
 impl InstanceInstallService for StageKeepingInstall {
     async fn execute(
         &self,
-        instance_id: InstanceId,
+        _: InstanceId,
         _: bool,
         _: Option<&ProgressBarId>,
     ) -> Result<(), InstanceError> {
-        let mut instance = self.storage.get(&instance_id).await?;
+        unimplemented!("an update installs the game for the pack")
+    }
+
+    async fn execute_for_pack(
+        &self,
+        instance_id: InstanceId,
+        _: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        let instance = self.storage.get(&instance_id).await?;
         self.stages.lock().unwrap().push(instance.install_stage);
-        let mut installing = instance.clone();
-        installing.install_stage = InstanceInstallStage::Installing;
-        self.storage.upsert(&installing).await?;
         self.crash.pass(CrashPoint::Game).await;
-        if instance.install_stage != InstanceInstallStage::PackInstalling {
-            instance.install_stage = InstanceInstallStage::Installed;
+        if let Some(refused) = *self.fails_with_refused_changes.lock().unwrap() {
+            *self.storage.refuses.lock().unwrap() = refused;
+            return Err(InstanceError::CapabilityOperationError);
         }
-        self.storage.upsert(&instance).await
+        Ok(())
     }
 }
 
@@ -701,6 +719,7 @@ impl Fixture {
             storage: storage.clone(),
             stages: Mutex::default(),
             crash: crash.clone(),
+            fails_with_refused_changes: Mutex::default(),
         });
         let files = Arc::new(HookedFiles {
             real: FsContentFileService::new(location_info.clone()),
@@ -1270,6 +1289,43 @@ async fn should_restore_what_was_pending_when_a_file_cannot_be_written() {
         assert_eq!(fixture.state(), (stage, before));
         assert_eq!(fixture.mods(), ["a.jar", "b.jar"]);
     }
+}
+
+/// The old game is still installed, so putting it back leaves an instance that runs as before.
+#[tokio::test]
+async fn should_put_the_old_game_back_when_the_new_one_cannot_be_installed() {
+    let provider = PackProvider::v1_and_v2(Some(neoforge_1_21_4()));
+    let fixture = Fixture::new(Some(Arc::new(provider))).await;
+    fixture.put_v1(Some(origin())).await;
+    let before = fixture.storage.instance();
+    *fixture.install.fails_with_refused_changes.lock().unwrap() = Some(0);
+
+    fixture.update().await.unwrap_err();
+
+    let instance = fixture.storage.instance();
+    assert_eq!(instance.game_version, before.game_version);
+    assert_eq!(instance.loader, before.loader);
+    assert_eq!(instance.loader_version, before.loader_version);
+    assert_eq!(instance.modified, before.modified);
+    assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+    assert_eq!(fixture.mods(), ["a.jar", "b.jar"]);
+}
+
+/// The new game with the files of the old one is not ready to be launched.
+#[tokio::test]
+async fn should_keep_the_pack_pending_when_the_old_game_cannot_be_put_back() {
+    let provider = PackProvider::v1_and_v2(Some(neoforge_1_21_4()));
+    let fixture = Fixture::new(Some(Arc::new(provider))).await;
+    fixture.put_v1(Some(origin())).await;
+    *fixture.install.fails_with_refused_changes.lock().unwrap() = Some(1);
+
+    fixture.update().await.unwrap_err();
+
+    assert_eq!(fixture.storage.instance().game_version, "1.21.4");
+    assert_eq!(
+        fixture.state(),
+        (InstanceInstallStage::NotInstalled, pending("v2"))
+    );
 }
 
 /// An instance whose files could not be put back is not ready, and the pack mends it.

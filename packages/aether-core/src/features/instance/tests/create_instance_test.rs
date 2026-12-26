@@ -48,6 +48,37 @@ impl InstanceInstallService for NoOpInstallService {
     ) -> Result<(), InstanceError> {
         Ok(())
     }
+
+    async fn execute_for_pack(
+        &self,
+        _: InstanceId,
+        _: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        unimplemented!("the instance is created for no pack")
+    }
+}
+
+/// Installs only the game of an instance created for a pack.
+struct PackInstallService;
+
+#[async_trait]
+impl InstanceInstallService for PackInstallService {
+    async fn execute(
+        &self,
+        _: InstanceId,
+        _: bool,
+        _: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        unimplemented!("the instance is created for a pack")
+    }
+
+    async fn execute_for_pack(
+        &self,
+        _: InstanceId,
+        _: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        Ok(())
+    }
 }
 
 struct MockLoaderService {
@@ -358,7 +389,7 @@ async fn should_keep_the_pack_pending_when_the_instance_is_created_for_it() {
             Arc::new(MockLoaderService {
                 try_get_default_result: None,
             }),
-            Arc::new(NoOpInstallService),
+            Arc::new(PackInstallService),
             Arc::new(MemInstanceFileService::new(location_info.instances_dir())),
             Arc::new(NoOpWatcher),
             Arc::new(NoOpEmitter),
@@ -503,6 +534,14 @@ async fn should_run_the_install_service_when_an_instance_is_created() {
 
     #[async_trait]
     impl InstanceInstallService for TrackedInstallService {
+        async fn execute_for_pack(
+            &self,
+            _: InstanceId,
+            _: Option<&ProgressBarId>,
+        ) -> Result<(), InstanceError> {
+            unimplemented!("the instance is created for no pack")
+        }
+
         async fn execute(
             &self,
             _instance_id: InstanceId,
@@ -566,6 +605,14 @@ async fn should_skip_the_install_when_it_is_not_requested() {
 
     #[async_trait]
     impl InstanceInstallService for SkippedInstallService {
+        async fn execute_for_pack(
+            &self,
+            _: InstanceId,
+            _: Option<&ProgressBarId>,
+        ) -> Result<(), InstanceError> {
+            unimplemented!("the instance is created for no pack")
+        }
+
         async fn execute(
             &self,
             _instance_id: InstanceId,
@@ -944,6 +991,14 @@ async fn warnings_when_the_install_ends_in(error: InstanceError) -> (usize, bool
 
     #[async_trait]
     impl InstanceInstallService for Ends {
+        async fn execute_for_pack(
+            &self,
+            _: InstanceId,
+            _: Option<&ProgressBarId>,
+        ) -> Result<(), InstanceError> {
+            unimplemented!("the instance is created for no pack")
+        }
+
         async fn execute(
             &self,
             _: InstanceId,
@@ -1021,6 +1076,14 @@ async fn should_end_cancelled_and_leave_nothing_when_the_instance_is_removed_dur
 
     #[async_trait]
     impl InstanceInstallService for RemovedMeanwhile {
+        async fn execute_for_pack(
+            &self,
+            _: InstanceId,
+            _: Option<&ProgressBarId>,
+        ) -> Result<(), InstanceError> {
+            unimplemented!("the instance is created for no pack")
+        }
+
         async fn execute(
             &self,
             instance_id: InstanceId,

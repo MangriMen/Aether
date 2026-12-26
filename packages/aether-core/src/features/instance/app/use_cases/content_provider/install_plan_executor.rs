@@ -29,7 +29,8 @@
 //! * A file is recorded before it is moved in, dropped files are removed only once the new ones
 //!   are in, and a record goes only after its file: a run killed before it could roll back leaves
 //!   no file of the origin's without a record, so the next plan of the origin, of whichever
-//!   version, removes what it does not have. A record without its file harms nothing.
+//!   version, removes what it does not have. A record without its file is taken for a file the
+//!   user deleted: the next plan of the origin writes it again.
 //! * A run that delivers the pack of an existing instance keeps it as pending there
 //!   ([`PendingPack`]) from the moment the target starts to change, so that a run killed after
 //!   that is known to be unfinished, and one killed before it is known to have changed nothing.
@@ -1029,9 +1030,20 @@ impl InstallPlanExecutor {
                 .await?;
             let created = matches!(target, InstallTarget::New(_));
             self.mark_target_pending(&target, delivers.as_ref()).await?;
-            let (instance_id, game_before) =
-                self.prepare_target(target, delivers, progress).await?;
-            undo.game_before = game_before;
+            let prepared = self
+                .prepare_target(target, delivers, progress, &mut undo.game_before)
+                .await;
+            let instance_id = match prepared {
+                Ok(instance_id) => instance_id,
+                Err(err) => {
+                    // Moved to the new game, which could not be installed.
+                    if let Some(before) = &undo.game_before {
+                        self.roll_back(before.id(), &installed.records, &undo, &err, progress)
+                            .await;
+                    }
+                    return Err(err);
+                }
+            };
             // An existing instance is registered with the bar ([`Self::progress_of`]); a new one
             // has no id until here. Its removal waits until the run is done writing into it.
             let registration = created.then(|| self.cancellations.register(&instance_id));
@@ -1088,11 +1100,9 @@ impl InstallPlanExecutor {
             if let Err(err) = filled {
                 if created {
                     self.discard_created(&instance_id, &err).await;
-                } else if !self
-                    .roll_back(&instance_id, &installed.records, &undo, &err)
-                    .await
-                {
-                    progress.left_changed.store(true, Ordering::Release);
+                } else {
+                    self.roll_back(&instance_id, &installed.records, &undo, &err, progress)
+                        .await;
                 }
                 return Err(err);
             }
@@ -1451,8 +1461,8 @@ impl InstallPlanExecutor {
     }
 
     /// The instance to install into: the new one created, or the existing one moved to the game
-    /// the plan names (a no-op when it already runs it) — with the instance as it was before
-    /// that move, to move it back.
+    /// the plan names (a no-op when it already runs it). `game_before` gets the instance as it was
+    /// before that move, to move it back, also when the move fails.
     ///
     /// The game is installed under the plan's bar, with mirrors of the shared downloads it
     /// waits on (its Java, its game version) under the game's bar.
@@ -1461,32 +1471,27 @@ impl InstallPlanExecutor {
         target: InstallTarget,
         delivers: Option<PendingPack>,
         progress: &PlanProgress,
-    ) -> Result<(InstanceId, Option<Instance>), InstanceError> {
+        game_before: &mut Option<Instance>,
+    ) -> Result<InstanceId, InstanceError> {
         let parent_bar = progress.bar.as_ref();
         match target {
             InstallTarget::Existing { instance_id, game } => {
-                let mut before = None;
                 if let Some(game) = game {
-                    before = Some(self.instance_storage.get(&instance_id).await?);
+                    *game_before = Some(self.instance_storage.get(&instance_id).await?);
                     self.change_instance_game
                         .execute(instance_id.clone(), game, parent_bar)
                         .await?;
                 }
-                Ok((instance_id, before))
+                Ok(instance_id)
             }
             // A pack's instance is not launchable until the pack is in: the caller moves it
             // to `Installed` after the plan, and a failure removes it (`discard_created`).
             InstallTarget::New(spec) if spec.pack_info.is_some() => {
-                let instance_id = self
-                    .create_instance
+                self.create_instance
                     .execute_for_pack(spec, delivers.and_then(|pack| pack.version), parent_bar)
-                    .await?;
-                Ok((instance_id, None))
+                    .await
             }
-            InstallTarget::New(spec) => {
-                let instance_id = self.create_instance.execute(spec, parent_bar).await?;
-                Ok((instance_id, None))
-            }
+            InstallTarget::New(spec) => self.create_instance.execute(spec, parent_bar).await,
         }
     }
 

@@ -221,6 +221,7 @@ async fn should_refuse_a_repair_when_the_launch_it_waited_for_started_the_game()
     let probe = Arc::new(StageProbe {
         storage: storage.clone(),
         seen: Mutex::default(),
+        fail: false,
     });
     let locks = Arc::new(InstanceLocks::default());
     let games = Arc::new(Games::default());
@@ -335,6 +336,41 @@ async fn run_install_of(
     (storage.get(&id).await.unwrap(), result)
 }
 
+/// Install the game under the delivery of `v2` of a pack; what the instance is during the install
+/// and after it, and whether the install went through.
+async fn run_install_for_pack(fail: bool) -> ([InstanceInstallStage; 2], bool) {
+    let temp = TempDir::new().unwrap();
+    let (id, storage) = stored_instance(
+        Some(pack_info()),
+        InstanceInstallStage::PackInstalling,
+        pending("v2"),
+    );
+    let minecraft = Arc::new(StageProbe {
+        storage: storage.clone(),
+        seen: Mutex::default(),
+        fail,
+    });
+    let use_case = InstallInstanceUseCase::new(
+        storage.clone(),
+        Arc::new(NoLoaders),
+        minecraft.clone(),
+        Arc::new(NoProgress),
+        Arc::new(LocationInfo::new(
+            temp.path().join("settings"),
+            temp.path().to_path_buf(),
+        )),
+        Arc::default(),
+        Arc::new(Games::default()),
+    );
+
+    let result = use_case.execute_for_pack(id.clone(), None).await;
+
+    let instance = storage.get(&id).await.unwrap();
+    assert_eq!(instance.pending_pack, pending("v2"));
+    let during = minecraft.seen.lock().unwrap()[0];
+    ([during, instance.install_stage], result.is_ok())
+}
+
 #[expect(
     clippy::unnecessary_wraps,
     reason = "what the field of an instance holds"
@@ -368,25 +404,34 @@ fn stored_instance(
     (id, storage)
 }
 
-/// The user goes on with the game alone, but only once it is in; under the delivery of the pack
-/// the install of its game says nothing about the pack.
+/// The user goes on with the game alone, but only once it is in.
 #[tokio::test]
-async fn should_take_the_pending_pack_off_only_when_the_game_alone_was_installed() {
-    use InstanceInstallStage::{Installed, NotInstalled, PackInstalling};
-    for (stage, fail, expected) in [
-        (NotInstalled, false, (Installed, None)),
-        (NotInstalled, true, (NotInstalled, pending("v2"))),
-        (PackInstalling, false, (PackInstalling, pending("v2"))),
-        (PackInstalling, true, (PackInstalling, pending("v2"))),
+async fn should_take_the_pending_pack_off_only_when_the_game_was_installed() {
+    use InstanceInstallStage::{Installed, NotInstalled};
+    for (fail, expected) in [
+        (false, (Installed, None)),
+        (true, (NotInstalled, pending("v2"))),
     ] {
         let (instance, _) =
-            run_install_of(Some(pack_info()), pending("v2"), stage, fail, false).await;
+            run_install_of(Some(pack_info()), pending("v2"), NotInstalled, fail, false).await;
 
         assert_eq!(
             (instance.install_stage, instance.pending_pack),
             expected,
-            "{stage:?}, fails: {fail}"
+            "fails: {fail}"
         );
+    }
+}
+
+/// Installing the game of a pack does not make the instance launchable, delivering the pack does:
+/// all through it nothing else may take the instance for its own.
+#[tokio::test]
+async fn should_stay_pack_installing_when_the_game_is_installed_for_a_pack() {
+    for fail in [false, true] {
+        let (stages, ok) = run_install_for_pack(fail).await;
+
+        assert_eq!(stages, [InstanceInstallStage::PackInstalling; 2]);
+        assert_eq!(ok, !fail);
     }
 }
 
@@ -410,8 +455,36 @@ async fn should_refuse_a_repair_when_the_pack_is_not_delivered() {
     assert_eq!(instance.pending_pack, pending("v2"));
 }
 
-/// Installs the game while the delivery of a pack begins in the instance.
-struct DeliveryBegins(Arc<MemStorage>);
+/// It would take the stage from the delivery, whose own install of the game would then pass for
+/// an install of the game alone.
+#[tokio::test]
+async fn should_refuse_an_install_when_a_pack_is_being_delivered() {
+    for pending_pack in [None, pending("v2")] {
+        for force in [false, true] {
+            let (instance, result) = run_install_of(
+                Some(pack_info()),
+                pending_pack.clone(),
+                InstanceInstallStage::PackInstalling,
+                false,
+                force,
+            )
+            .await;
+
+            assert!(
+                matches!(result, Err(InstanceError::InstanceStillInstalling { .. })),
+                "{pending_pack:?}, force: {force}: {result:?}"
+            );
+            assert_eq!(instance.install_stage, InstanceInstallStage::PackInstalling);
+            assert_eq!(instance.pending_pack, pending_pack);
+        }
+    }
+}
+
+/// Installs the game, or fails to, while the delivery of a pack begins in the instance.
+struct DeliveryBegins {
+    storage: Arc<MemStorage>,
+    fail: bool,
+}
 
 #[async_trait]
 impl MinecraftInstallService for DeliveryBegins {
@@ -425,40 +498,51 @@ impl MinecraftInstallService for DeliveryBegins {
 
     async fn execute(
         &self,
-        _: InstallMinecraftParams,
-        _: Option<&ProgressBarId>,
-        _: bool,
+        params: InstallMinecraftParams,
+        loading_bar: Option<&ProgressBarId>,
+        force: bool,
     ) -> Result<(), MinecraftApplicationError> {
-        let mut instances = self.0.instances.lock().unwrap();
-        instances[0].install_stage = InstanceInstallStage::PackInstalling;
-        instances[0].pending_pack = pending("v2");
-        Ok(())
+        {
+            let mut instances = self.storage.instances.lock().unwrap();
+            instances[0].install_stage = InstanceInstallStage::PackInstalling;
+            instances[0].pending_pack = pending("v2");
+        }
+        StubMinecraftInstall { fail: self.fail }
+            .execute(params, loading_bar, force)
+            .await
     }
 }
 
 /// An install takes no lock: one that ends late leaves the instance to the delivery.
 #[tokio::test]
 async fn should_leave_the_stage_alone_when_a_pack_is_being_delivered_by_the_end_of_an_install() {
-    let temp = TempDir::new().unwrap();
-    let (id, storage) = stored_instance(Some(pack_info()), InstanceInstallStage::Installed, None);
-    let use_case = InstallInstanceUseCase::new(
-        storage.clone(),
-        Arc::new(NoLoaders),
-        Arc::new(DeliveryBegins(storage.clone())),
-        Arc::new(NoProgress),
-        Arc::new(LocationInfo::new(
-            temp.path().join("settings"),
-            temp.path().to_path_buf(),
-        )),
-        Arc::default(),
-        Arc::new(Games::default()),
-    );
+    for fail in [false, true] {
+        let temp = TempDir::new().unwrap();
+        let (id, storage) =
+            stored_instance(Some(pack_info()), InstanceInstallStage::Installed, None);
+        let use_case = InstallInstanceUseCase::new(
+            storage.clone(),
+            Arc::new(NoLoaders),
+            Arc::new(DeliveryBegins {
+                storage: storage.clone(),
+                fail,
+            }),
+            Arc::new(NoProgress),
+            Arc::new(LocationInfo::new(
+                temp.path().join("settings"),
+                temp.path().to_path_buf(),
+            )),
+            Arc::default(),
+            Arc::new(Games::default()),
+        );
 
-    use_case.execute(id.clone(), false, None).await.unwrap();
+        let result = use_case.execute(id.clone(), false, None).await;
 
-    let instance = storage.get(&id).await.unwrap();
-    assert_eq!(instance.install_stage, InstanceInstallStage::PackInstalling);
-    assert_eq!(instance.pending_pack, pending("v2"));
+        assert_eq!(result.is_ok(), !fail);
+        let instance = storage.get(&id).await.unwrap();
+        assert_eq!(instance.install_stage, InstanceInstallStage::PackInstalling);
+        assert_eq!(instance.pending_pack, pending("v2"));
+    }
 }
 
 #[tokio::test]
@@ -468,22 +552,8 @@ async fn should_become_installed_when_the_instance_is_plain() {
     assert_eq!(instance.install_stage, InstanceInstallStage::Installed);
 }
 
-/// Created for a pack (`CreateInstanceUseCase::execute_for_pack`): installing the game does not
-/// make it launchable, deploying the pack does.
-#[tokio::test]
-async fn should_stay_pack_installing_when_content_is_not_deployed_yet() {
-    let (instance, ok) = run_install(
-        Some(pack_info()),
-        InstanceInstallStage::PackInstalling,
-        false,
-    )
-    .await;
-    assert!(ok);
-    assert_eq!(instance.install_stage, InstanceInstallStage::PackInstalling);
-}
-
-/// The game of an installed pack's instance reinstalled — by the health check before a launch,
-/// or by a change of game — leaves it launchable: `pack_info` alone says nothing is pending.
+/// The game of an installed pack's instance reinstalled by the health check before a launch
+/// leaves it launchable: `pack_info` alone says nothing is pending.
 #[tokio::test]
 async fn should_stay_installed_when_the_game_of_an_installed_pack_is_reinstalled() {
     let (instance, ok) =
@@ -521,6 +591,7 @@ async fn should_become_not_installed_when_the_first_install_fails() {
 struct StageProbe {
     storage: Arc<MemStorage>,
     seen: Mutex<Vec<InstanceInstallStage>>,
+    fail: bool,
 }
 
 #[async_trait]
@@ -535,13 +606,15 @@ impl MinecraftInstallService for StageProbe {
 
     async fn execute(
         &self,
-        _params: InstallMinecraftParams,
-        _loading_bar: Option<&ProgressBarId>,
-        _force: bool,
+        params: InstallMinecraftParams,
+        loading_bar: Option<&ProgressBarId>,
+        force: bool,
     ) -> Result<(), MinecraftApplicationError> {
         let stage = self.storage.instances.lock().unwrap()[0].install_stage;
         self.seen.lock().unwrap().push(stage);
-        Ok(())
+        StubMinecraftInstall { fail: self.fail }
+            .execute(params, loading_bar, force)
+            .await
     }
 }
 
@@ -569,6 +642,7 @@ async fn should_be_installing_while_a_working_instance_is_reinstalled() {
     let probe = Arc::new(StageProbe {
         storage: storage.clone(),
         seen: Mutex::default(),
+        fail: false,
     });
     let use_case = InstallInstanceUseCase::new(
         storage.clone(),
@@ -792,18 +866,6 @@ async fn should_put_the_bar_of_the_game_under_the_parent_bar_when_there_is_one()
     use_case.execute(id, false, None).await.unwrap();
 
     assert_eq!(*minecraft.1.lock().unwrap(), [Some(pack.id), None]);
-}
-
-#[tokio::test]
-async fn should_stay_pack_installing_when_the_install_fails() {
-    let (instance, ok) = run_install(
-        Some(pack_info()),
-        InstanceInstallStage::PackInstalling,
-        true,
-    )
-    .await;
-    assert!(!ok);
-    assert_eq!(instance.install_stage, InstanceInstallStage::PackInstalling);
 }
 
 struct RenameDuringInstall(Arc<MemStorage>);

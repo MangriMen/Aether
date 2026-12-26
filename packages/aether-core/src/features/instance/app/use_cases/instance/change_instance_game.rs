@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::Utc;
-use log::{error, info};
+use log::info;
 
 use crate::features::{
     events::ProgressBarId,
@@ -19,8 +19,8 @@ use super::resolve_loader_version;
 /// new version runs on another game asks for.
 ///
 /// The new game is written to the instance and installed (the client and the loader) as for a
-/// new instance. If installing fails, the instance is put back on its old game, in the stage it
-/// was in: the old game is still installed, so the instance runs as before.
+/// new instance. If installing fails, the instance keeps the new game: whoever delivers the pack
+/// puts the old one back, with all else the delivery changed.
 pub struct ChangeInstanceGameUseCase {
     instance_storage: Arc<dyn InstanceStorage>,
     loader_version_service: Arc<dyn LoaderVersionService>,
@@ -79,7 +79,6 @@ impl ChangeInstanceGameUseCase {
             loader_version
         );
 
-        let previous = instance;
         self.instance_storage
             .upsert_with(&instance_id, move |instance| {
                 instance.game_version = game.game_version;
@@ -90,31 +89,9 @@ impl ChangeInstanceGameUseCase {
             })
             .await?;
 
-        let result = self
-            .instance_install_service
-            .execute(instance_id.clone(), false, parent_bar)
-            .await;
-
-        if let Err(err) = &result {
-            info!("Failed to install the new game of \"{instance_id}\": {err}. Rolling back");
-
-            let restored = self
-                .instance_storage
-                .upsert_with(&instance_id, move |instance| {
-                    instance.game_version = previous.game_version;
-                    instance.loader = previous.loader;
-                    instance.loader_version = previous.loader_version;
-                    instance.install_stage = previous.install_stage;
-                    instance.modified = previous.modified;
-                    Ok(())
-                })
-                .await;
-            if let Err(restore_err) = restored {
-                error!("Failed to restore the game of \"{instance_id}\": {restore_err}");
-            }
-        }
-
-        result
+        self.instance_install_service
+            .execute_for_pack(instance_id, parent_bar)
+            .await
     }
 }
 

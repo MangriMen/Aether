@@ -94,9 +94,16 @@ impl CreateInstanceUseCase {
             .await?;
 
         if !skip_install_instance.unwrap_or(false) {
-            self.instance_install_service
-                .execute(instance.id().clone(), false, parent_bar)
-                .await?;
+            let instance_id = instance.id().clone();
+            if instance.install_stage == InstanceInstallStage::PackInstalling {
+                self.instance_install_service
+                    .execute_for_pack(instance_id, parent_bar)
+                    .await?;
+            } else {
+                self.instance_install_service
+                    .execute(instance_id, false, parent_bar)
+                    .await?;
+            }
         }
 
         Ok(instance.id().clone())
@@ -162,7 +169,7 @@ impl CreateInstanceUseCase {
     }
 
     /// `initial_stage` — `PackInstalling` keeps the instance unlaunchable through the install of
-    /// its game, which preserves that stage.
+    /// its game, which leaves that stage to whoever delivers the pack.
     async fn create(
         &self,
         new_instance: NewInstance,

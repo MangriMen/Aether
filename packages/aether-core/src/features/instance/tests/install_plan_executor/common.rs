@@ -246,11 +246,12 @@ impl ContentDownloader for RecordingDownloader {
 }
 
 /// Creates the instance directory the way the real use case does, and records the spec — under
-/// `created_for_pack` when it was created for a pack to be deployed into.
+/// `created_for_pack`, with the version of the pack, when it was created for a pack to be deployed
+/// into.
 pub(super) struct RecordingCreateInstance {
     pub(super) location_info: Arc<LocationInfo>,
     pub(super) created: Mutex<Vec<NewInstance>>,
-    pub(super) created_for_pack: Mutex<Vec<NewInstance>>,
+    pub(super) created_for_pack: Mutex<Vec<(NewInstance, Option<ContentVersionId>)>>,
     /// The bar each instance was created under.
     pub(super) parent_bars: Mutex<Vec<Option<uuid::Uuid>>>,
     /// When set, a bar is started on it the way installing the game does.
@@ -303,11 +304,14 @@ impl CreateInstanceUseCasePort for RecordingCreateInstance {
     async fn execute_for_pack(
         &self,
         new_instance: NewInstance,
-        _: Option<ContentVersionId>,
+        version: Option<ContentVersionId>,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError> {
         self.create_dir(parent_bar).await;
-        self.created_for_pack.lock().unwrap().push(new_instance);
+        self.created_for_pack
+            .lock()
+            .unwrap()
+            .push((new_instance, version));
         Ok(InstanceId::try_from(NEW_INSTANCE_ID).unwrap())
     }
 }

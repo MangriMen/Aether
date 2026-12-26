@@ -1,8 +1,8 @@
 //! Putting an instance back as it was when a run fails halfway.
 
-use std::{collections::HashMap, path::Path};
+use std::{collections::HashMap, path::Path, sync::atomic::Ordering};
 
-use super::{FileChange, InstallPlanExecutor, Undo};
+use super::{FileChange, InstallPlanExecutor, PlanProgress, Undo};
 use crate::features::instance::{
     ContentPath, InstanceError, InstanceId, InstanceStorageExt, PackFile,
 };
@@ -10,19 +10,20 @@ use crate::features::instance::{
 impl InstallPlanExecutor {
     /// Put an existing instance back as it was before the run: the files moved aside back in
     /// place, the files created gone, the records and the game as they were. Goes on past a
-    /// step that fails, so as much as possible is put back; `false` when something was not.
+    /// step that fails, so as much as possible is put back; when something was not, `progress`
+    /// tells so ([`PlanProgress::put_back`]).
     pub(super) async fn roll_back(
         &self,
         instance_id: &InstanceId,
         records_before: &HashMap<ContentPath, PackFile>,
         undo: &Undo,
         err: &InstanceError,
-    ) -> bool {
+        progress: &PlanProgress,
+    ) {
         tracing::info!("Failed to update instance \"{instance_id}\": {err}. Rolling back");
-        let mut complete = true;
-        let mut failed = |what: &str, err: &InstanceError| {
+        let failed = |what: &str, err: &InstanceError| {
             tracing::error!("Rolling back \"{instance_id}\": failed to {what}: {err}");
-            complete = false;
+            progress.left_changed.store(true, Ordering::Release);
         };
 
         for (index, change) in undo.files.iter().enumerate().rev() {
@@ -88,6 +89,7 @@ impl InstallPlanExecutor {
                     instance.game_version = before.game_version;
                     instance.loader = before.loader;
                     instance.loader_version = before.loader_version;
+                    instance.modified = before.modified;
                     Ok(())
                 })
                 .await;
@@ -95,8 +97,6 @@ impl InstallPlanExecutor {
                 failed("restore the game", &err);
             }
         }
-
-        complete
     }
 
     /// Move what is at `install_path` aside before it is written over or removed. `false` —

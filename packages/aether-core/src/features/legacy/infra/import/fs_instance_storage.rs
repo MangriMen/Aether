@@ -173,7 +173,13 @@ mod tests {
 
     use super::*;
     use crate::features::instance::InstanceName;
-    use crate::features::{instance::InstanceBuilder, minecraft::ModLoader};
+    use crate::features::{
+        instance::{
+            ContentId, ContentVersionId, InstanceBuilder, InstanceInstallStage, PackInfo,
+            PendingPack, ProviderId,
+        },
+        minecraft::ModLoader,
+    };
 
     async fn store(storage: &FsInstanceStorage, id: &InstanceId) {
         let instance = InstanceBuilder::new(
@@ -255,5 +261,50 @@ mod tests {
 
         assert_eq!(instance.snapshot().loader_version, None);
         assert_eq!(instances.len(), 2);
+    }
+
+    /// Whichever build wrote the file, it did not tell whether the pack was in.
+    #[tokio::test]
+    async fn should_keep_the_pack_pending_when_the_file_does_not_say_it_is_installed() {
+        let v1 = include_str!("fixtures/v0_8_7/instances/alpha/.metadata/instance.json");
+        let mut v1: serde_json::Value = serde_json::from_str(v1).unwrap();
+        v1["packInfo"] = serde_json::json!({
+            "pluginId": "packwiz", "modpackId": "pack", "version": "v1",
+        });
+
+        let mut v2 = InstanceBuilder::new(
+            InstanceId::try_from("alpha").unwrap(),
+            InstanceName::parse("Alpha").unwrap(),
+            GameVersion::from_static("1.20.1"),
+            ModLoader::Vanilla,
+        )
+        .with_pack_info(Some(PackInfo {
+            provider_id: ProviderId::from_parts("packwiz", "packwiz").unwrap(),
+            modpack_id: ContentId::try_from("pack").unwrap(),
+            version_id: "v1".to_owned(),
+        }))
+        .build();
+        v2.install_stage = InstanceInstallStage::NotInstalled;
+        let v2 = serde_json::to_value(InstanceV2::from(&v2)).unwrap();
+
+        let pending = Some(PendingPack {
+            version: Some(ContentVersionId::try_from("v1").unwrap()),
+        });
+        for (mut file, stage_field) in [(v1, "installStage"), (v2, "install_stage")] {
+            for (stage, expected) in [("not_installed", &pending), ("installed", &None)] {
+                file[stage_field] = stage.into();
+                let temp_dir = TempDir::new().unwrap();
+                let path = temp_dir.path().join("instance.json");
+                std::fs::write(&path, file.to_string()).unwrap();
+                let storage = FsInstanceStorage::new(Arc::new(LocationInfo::new(
+                    temp_dir.path().join("settings"),
+                    temp_dir.path().to_path_buf(),
+                )));
+
+                let instance = storage.load_instance_internal(&path).await.unwrap();
+
+                assert_eq!(&instance.pending_pack, expected, "{stage_field}: {stage}");
+            }
+        }
     }
 }

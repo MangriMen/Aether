@@ -43,7 +43,8 @@ pub trait CreateInstanceUseCasePort: Send + Sync {
     ) -> Result<InstanceId, InstanceError>;
 }
 
-/// Moves an existing instance to another game. Nothing happens when it already runs it.
+/// Moves an existing instance to another game, as a part of delivering its pack. Nothing happens
+/// when it already runs it; a failure may leave it on the new game, for the caller to put back.
 ///
 /// `parent_bar`: the bar of whatever moves it (a pack update), which the bar of the install
 /// of the new game goes under; at the top without one.
