@@ -320,21 +320,7 @@ async fn run_install_of(
         temp.path().to_path_buf(),
     ));
 
-    let mut instance = InstanceBuilder::new(
-        InstanceId::try_from("inst").unwrap(),
-        InstanceName::parse("inst").unwrap(),
-        GameVersion::from_static("1.20.1"),
-        ModLoader::Vanilla,
-    )
-    .with_pack_info(pack)
-    .build();
-    instance.install_stage = stage;
-    instance.pending_pack = pending_pack;
-    let id = instance.id().clone();
-
-    let storage = Arc::new(MemStorage {
-        instances: Mutex::new(vec![instance]),
-    });
+    let (id, storage) = stored_instance(pack, stage, pending_pack);
     let use_case = InstallInstanceUseCase::new(
         storage.clone(),
         Arc::new(NoLoaders),
@@ -353,10 +339,33 @@ async fn run_install_of(
     clippy::unnecessary_wraps,
     reason = "what the field of an instance holds"
 )]
-fn pending_v2() -> Option<PendingPack> {
+pub(super) fn pending(version: &str) -> Option<PendingPack> {
     Some(PendingPack {
-        version: Some(ContentVersionId::try_from("v2").unwrap()),
+        version: Some(ContentVersionId::try_from(version).unwrap()),
     })
+}
+
+/// An instance in a storage of its own.
+fn stored_instance(
+    pack: Option<PackInfo>,
+    stage: InstanceInstallStage,
+    pending_pack: Option<PendingPack>,
+) -> (InstanceId, Arc<MemStorage>) {
+    let mut instance = InstanceBuilder::new(
+        InstanceId::try_from("inst").unwrap(),
+        InstanceName::parse("inst").unwrap(),
+        GameVersion::from_static("1.20.1"),
+        ModLoader::Vanilla,
+    )
+    .with_pack_info(pack)
+    .build();
+    instance.install_stage = stage;
+    instance.pending_pack = pending_pack;
+    let id = instance.id().clone();
+    let storage = Arc::new(MemStorage {
+        instances: Mutex::new(vec![instance]),
+    });
+    (id, storage)
 }
 
 /// The user goes on with the game alone, but only once it is in; under the delivery of the pack
@@ -366,12 +375,12 @@ async fn should_take_the_pending_pack_off_only_when_the_game_alone_was_installed
     use InstanceInstallStage::{Installed, NotInstalled, PackInstalling};
     for (stage, fail, expected) in [
         (NotInstalled, false, (Installed, None)),
-        (NotInstalled, true, (NotInstalled, pending_v2())),
-        (PackInstalling, false, (PackInstalling, pending_v2())),
-        (PackInstalling, true, (PackInstalling, pending_v2())),
+        (NotInstalled, true, (NotInstalled, pending("v2"))),
+        (PackInstalling, false, (PackInstalling, pending("v2"))),
+        (PackInstalling, true, (PackInstalling, pending("v2"))),
     ] {
         let (instance, _) =
-            run_install_of(Some(pack_info()), pending_v2(), stage, fail, false).await;
+            run_install_of(Some(pack_info()), pending("v2"), stage, fail, false).await;
 
         assert_eq!(
             (instance.install_stage, instance.pending_pack),
@@ -386,7 +395,7 @@ async fn should_take_the_pending_pack_off_only_when_the_game_alone_was_installed
 async fn should_refuse_a_repair_when_the_pack_is_not_delivered() {
     let (instance, result) = run_install_of(
         Some(pack_info()),
-        pending_v2(),
+        pending("v2"),
         InstanceInstallStage::NotInstalled,
         false,
         true,
@@ -398,7 +407,7 @@ async fn should_refuse_a_repair_when_the_pack_is_not_delivered() {
         "{result:?}"
     );
     assert_eq!(instance.install_stage, InstanceInstallStage::NotInstalled);
-    assert_eq!(instance.pending_pack, pending_v2());
+    assert_eq!(instance.pending_pack, pending("v2"));
 }
 
 /// Installs the game while the delivery of a pack begins in the instance.
@@ -422,7 +431,7 @@ impl MinecraftInstallService for DeliveryBegins {
     ) -> Result<(), MinecraftApplicationError> {
         let mut instances = self.0.instances.lock().unwrap();
         instances[0].install_stage = InstanceInstallStage::PackInstalling;
-        instances[0].pending_pack = pending_v2();
+        instances[0].pending_pack = pending("v2");
         Ok(())
     }
 }
@@ -431,19 +440,7 @@ impl MinecraftInstallService for DeliveryBegins {
 #[tokio::test]
 async fn should_leave_the_stage_alone_when_a_pack_is_being_delivered_by_the_end_of_an_install() {
     let temp = TempDir::new().unwrap();
-    let mut instance = InstanceBuilder::new(
-        InstanceId::try_from("inst").unwrap(),
-        InstanceName::parse("inst").unwrap(),
-        GameVersion::from_static("1.20.1"),
-        ModLoader::Vanilla,
-    )
-    .with_pack_info(Some(pack_info()))
-    .build();
-    instance.install_stage = InstanceInstallStage::Installed;
-    let id = instance.id().clone();
-    let storage = Arc::new(MemStorage {
-        instances: Mutex::new(vec![instance]),
-    });
+    let (id, storage) = stored_instance(Some(pack_info()), InstanceInstallStage::Installed, None);
     let use_case = InstallInstanceUseCase::new(
         storage.clone(),
         Arc::new(NoLoaders),
@@ -461,7 +458,7 @@ async fn should_leave_the_stage_alone_when_a_pack_is_being_delivered_by_the_end_
 
     let instance = storage.get(&id).await.unwrap();
     assert_eq!(instance.install_stage, InstanceInstallStage::PackInstalling);
-    assert_eq!(instance.pending_pack, pending_v2());
+    assert_eq!(instance.pending_pack, pending("v2"));
 }
 
 #[tokio::test]
@@ -646,27 +643,14 @@ async fn should_settle_a_pack_instance_by_what_is_pending_when_the_launcher_star
     use InstanceInstallStage::{Installed, Installing, NotInstalled, PackInstalling};
     for (stage, pending_pack, expected) in [
         (Installing, None, NotInstalled),
-        (Installing, pending_v2(), NotInstalled),
+        (Installing, pending("v2"), NotInstalled),
         (PackInstalling, None, Installed),
-        (PackInstalling, pending_v2(), NotInstalled),
-        (NotInstalled, pending_v2(), NotInstalled),
+        (PackInstalling, pending("v2"), NotInstalled),
+        (NotInstalled, pending("v2"), NotInstalled),
     ] {
-        let mut instance = InstanceBuilder::new(
-            InstanceId::try_from("pack").unwrap(),
-            InstanceName::parse("pack").unwrap(),
-            GameVersion::from_static("1.20.1"),
-            ModLoader::Vanilla,
-        )
-        .with_pack_info(Some(pack_info()))
-        .build();
-        instance.install_stage = stage;
-        instance.pending_pack.clone_from(&pending_pack);
-        let id = instance.id().clone();
-        let storage = MemStorage {
-            instances: Mutex::new(vec![instance]),
-        };
+        let (id, storage) = stored_instance(Some(pack_info()), stage, pending_pack.clone());
 
-        crate::features::instance::reset_stuck_install_stages(&storage)
+        crate::features::instance::reset_stuck_install_stages(storage.as_ref())
             .await
             .unwrap();
 

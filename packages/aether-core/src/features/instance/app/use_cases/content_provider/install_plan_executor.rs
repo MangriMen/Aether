@@ -100,11 +100,10 @@ use crate::{
             ContentDownloader, ContentFileService, ContentFileUpdateInfo, ContentId, ContentPath,
             ContentProvider, ContentVersionId, FileSide, InstallCancellations, InstallFileEntry,
             InstallPlan, InstallTarget, Instance, InstanceError, InstanceId, InstanceStorage,
-            OverrideLocation, PackFile, PackStorage, PendingPack, PlanOrigin,
+            InstanceStorageExt, OverrideLocation, PackFile, PackStorage, PendingPack, PlanOrigin,
             PlatformProviderSelection, ProviderId, ResolveInstallPlanParams, ResolveTarget,
             app::{
                 DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
-                pending_pack::{mark_pack_pending, restore_pending_pack},
                 ports::{
                     ChangeInstanceGameUseCasePort, ContentMetadataCache, CreateInstanceUseCasePort,
                     InstallPlanExecutorPort, RemoveInstanceUseCasePort,
@@ -172,6 +171,8 @@ pub struct PlanProgress {
     revealed: AtomicBool,
     /// Set by the first [`end`](Self::end): a run ends once, whoever gets to say it first.
     ended: AtomicBool,
+    /// Set when a failed run could not undo all it did in an existing instance.
+    left_changed: AtomicBool,
 }
 
 impl PlanProgress {
@@ -196,7 +197,13 @@ impl PlanProgress {
             instance_path: String::new(),
             revealed: AtomicBool::new(true),
             ended: AtomicBool::new(false),
+            left_changed: AtomicBool::new(false),
         }
+    }
+
+    /// Whether the existing instance of a failed run is as it was before the run.
+    pub fn put_back(&self) -> bool {
+        !self.left_changed.load(Ordering::Acquire)
     }
 
     /// Size the bar once the work is known: three steps per file to download (download, hash,
@@ -945,17 +952,14 @@ impl InstallPlanExecutor {
 
         // The bar was started before the refs are resolved and the instance is hashed, so that
         // slow part can be called off too; it is sized once the work is known.
-        let changes = progress
+        let (installed, diff) = progress
             .unless_cancelled(self.diff_plan(files, &target, &origin, &game, &overrides))
             .await?;
         let event_type = self.pack_event(&target, &origin).await;
         progress
-            .size_for(
-                event_type,
-                changes.1.to_download.len(),
-                overrides.file_count(),
-            )
+            .size_for(event_type, diff.to_download.len(), overrides.file_count())
             .await;
+        let changes = (installed, diff);
         let result = self
             .apply(target, &origin, delivers, changes, overrides, progress)
             .await;
@@ -1016,8 +1020,6 @@ impl InstallPlanExecutor {
             records: Vec::new(),
             game_before: None,
         };
-        let mut keep_backups = false;
-        let mut pending_before = None;
 
         let game = self.game_to_download(&target).await;
 
@@ -1026,7 +1028,7 @@ impl InstallPlanExecutor {
                 .stage(diff.to_download, overrides, game, &staging, progress)
                 .await?;
             let created = matches!(target, InstallTarget::New(_));
-            pending_before = self.mark_target_pending(&target, delivers.as_ref()).await?;
+            self.mark_target_pending(&target, delivers.as_ref()).await?;
             let (instance_id, game_before) =
                 self.prepare_target(target, delivers, progress).await?;
             undo.game_before = game_before;
@@ -1086,10 +1088,11 @@ impl InstallPlanExecutor {
             if let Err(err) = filled {
                 if created {
                     self.discard_created(&instance_id, &err).await;
-                } else {
-                    keep_backups = !self
-                        .roll_back(&instance_id, &installed.records, &undo, &err)
-                        .await;
+                } else if !self
+                    .roll_back(&instance_id, &installed.records, &undo, &err)
+                    .await
+                {
+                    progress.left_changed.store(true, Ordering::Release);
                 }
                 return Err(err);
             }
@@ -1098,26 +1101,18 @@ impl InstallPlanExecutor {
         }
         .await;
 
-        // An instance that was not put back whole still has the pack to be delivered.
-        if result.is_err()
-            && !keep_backups
-            && let Some((instance_id, before)) = pending_before
-        {
-            restore_pending_pack(self.instance_storage.as_ref(), &instance_id, before).await;
-        }
-
         // Removed here, retried, rather than by the guard.
         dirs.disarm();
         // Whatever is left there was never moved into the instance.
         remove_staging(&staging).await;
-        if keep_backups {
+        if progress.put_back() {
+            remove_staging(&undo.backup_dir).await;
+        } else {
             tracing::error!(
                 "Files that could not be put back are kept in \"{}\"; the failures logged above \
                  name the backup of each",
                 undo.backup_dir.display()
             );
-        } else {
-            remove_staging(&undo.backup_dir).await;
         }
 
         result
@@ -1222,6 +1217,7 @@ impl InstallPlanExecutor {
             instance_path,
             revealed: AtomicBool::new(false),
             ended: AtomicBool::new(false),
+            left_changed: AtomicBool::new(false),
         };
         // An existing instance is named already. A new one is shown once the provider names the
         // pack, so that the bar does not show the pack's id first.
@@ -1436,19 +1432,22 @@ impl InstallPlanExecutor {
         .await
     }
 
-    /// Keep the pack the plan `delivers` into an existing instance as pending there. Returns the
-    /// instance and what was pending in it before. A new instance is created with it.
+    /// Keep the pack the plan `delivers` into an existing instance as pending there. A new
+    /// instance is created with it.
     async fn mark_target_pending(
         &self,
         target: &InstallTarget,
         delivers: Option<&PendingPack>,
-    ) -> Result<Option<(InstanceId, Option<PendingPack>)>, InstanceError> {
+    ) -> Result<(), InstanceError> {
         let (InstallTarget::Existing { instance_id, .. }, Some(pack)) = (target, delivers) else {
-            return Ok(None);
+            return Ok(());
         };
-        let storage = self.instance_storage.as_ref();
-        let before = mark_pack_pending(storage, instance_id, pack.clone()).await?;
-        Ok(Some((instance_id.clone(), before)))
+        self.instance_storage
+            .upsert_with(instance_id, |instance| {
+                instance.pending_pack = Some(pack.clone());
+                Ok(())
+            })
+            .await
     }
 
     /// The instance to install into: the new one created, or the existing one moved to the game

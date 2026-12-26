@@ -63,7 +63,7 @@ impl InstallInstanceUseCase {
     async fn handle_success_installation(
         &self,
         instance: &Instance,
-        pack_pending: bool,
+        awaits_pack: bool,
     ) -> Result<(), InstanceError> {
         tracing::info!(
             "Installed instance: \"{}\" (minecraft: \"{}\", modloader: \"{:?}\" \"{:?}\")",
@@ -81,7 +81,7 @@ impl InstallInstanceUseCase {
         let pending_at_start = instance.pending_pack.clone();
         self.instance_storage
             .upsert_with(instance.id(), move |instance| {
-                if pack_pending {
+                if awaits_pack {
                     instance.install_stage = InstanceInstallStage::PackInstalling;
                 } else if instance.install_stage != InstanceInstallStage::PackInstalling
                     && instance.pending_pack == pending_at_start
@@ -180,12 +180,12 @@ impl InstallInstanceUseCase {
         &self,
         instance: &Instance,
         result: Result<(), InstanceError>,
-        pack_pending: bool,
+        awaits_pack: bool,
         previous_stage: InstanceInstallStage,
     ) -> Result<(), InstanceError> {
         let settled = match result {
             Ok(()) => {
-                self.handle_success_installation(instance, pack_pending)
+                self.handle_success_installation(instance, awaits_pack)
                     .await
             }
             Err(_) => {
@@ -249,7 +249,7 @@ impl InstallInstanceUseCase {
                 }),
             )
             .await?;
-        let pack_pending = previous_stage == InstanceInstallStage::PackInstalling;
+        let awaits_pack = previous_stage == InstanceInstallStage::PackInstalling;
         self.pin_loader_version(&mut instance).await;
 
         let install_dir = self.location_info.instance_dir(&instance_id);
@@ -317,7 +317,7 @@ impl InstallInstanceUseCase {
         }
 
         let result = self
-            .settle_stage(&instance, result, pack_pending, previous_stage)
+            .settle_stage(&instance, result, awaits_pack, previous_stage)
             .await;
         drop(removal);
 

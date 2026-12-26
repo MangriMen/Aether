@@ -29,16 +29,22 @@ pub struct PendingPack {
 }
 
 impl PendingPack {
+    /// `pack_info`'s pack in the `asked` version, else in the one its label names.
+    pub fn of(pack_info: &PackInfo, asked: Option<ContentVersionId>) -> Self {
+        Self {
+            version: asked.or_else(|| pack_info.provider_version()),
+        }
+    }
+
     /// For an instance stored by a build that did not keep this: whether the pack of one that is
     /// not installed went in whole cannot be told, so it counts as not delivered.
     pub fn of_unrecorded(
         stage: InstanceInstallStage,
         pack_info: Option<&PackInfo>,
     ) -> Option<Self> {
-        let pack_info = pack_info.filter(|_| stage != InstanceInstallStage::Installed)?;
-        Some(Self {
-            version: pack_info.provider_version(),
-        })
+        pack_info
+            .filter(|_| stage != InstanceInstallStage::Installed)
+            .map(|pack_info| Self::of(pack_info, None))
     }
 }
 

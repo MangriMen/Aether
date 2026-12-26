@@ -4,11 +4,8 @@ use async_trait::async_trait;
 
 use super::super::content_provider::PlanProgress;
 use super::check_pack_update::next_pack_version;
+use crate::features::instance::app::ensure_not_running;
 use crate::features::instance::app::ports::{InstallPlanExecutorPort, UpdateInstanceUseCasePort};
-use crate::features::instance::app::{
-    ensure_not_running,
-    pending_pack::{mark_pack_pending, restore_pending_pack},
-};
 use crate::features::process::RunningGameService;
 use crate::{
     features::{
@@ -49,6 +46,23 @@ enum Updated {
     Updater,
 }
 
+/// How an update failed.
+struct Failed {
+    error: InstanceError,
+    /// Whether the instance is as it was before the update. A plugin's updater answers for its
+    /// own.
+    put_back: bool,
+}
+
+impl From<InstanceError> for Failed {
+    fn from(error: InstanceError) -> Self {
+        Self {
+            error,
+            put_back: true,
+        }
+    }
+}
+
 impl UpdateInstanceUseCase {
     pub fn new(
         instance_storage: Arc<dyn InstanceStorage>,
@@ -86,14 +100,13 @@ impl UpdateInstanceUseCase {
 
         // From the start: when the plugin begins to change files is not known here, nor is the
         // version it brings.
-        let storage = self.instance_storage.as_ref();
-        let pending_before =
-            mark_pack_pending(storage, instance_id, PendingPack { version: None }).await?;
-        let result = updater.capability.update(instance_id).await;
-        if result.is_err() {
-            restore_pending_pack(storage, instance_id, pending_before).await;
-        }
-        result
+        self.instance_storage
+            .upsert_with(instance_id, |instance| {
+                instance.pending_pack = Some(PendingPack { version: None });
+                Ok(())
+            })
+            .await?;
+        updater.capability.update(instance_id).await
     }
 
     async fn update(
@@ -101,7 +114,7 @@ impl UpdateInstanceUseCase {
         instance: &Instance,
         pack_info: &PackInfo,
         version: Option<ContentVersionId>,
-    ) -> Result<Updated, InstanceError> {
+    ) -> Result<Updated, Failed> {
         let provider = self
             .provider_registry
             .find_by_plugin_and_capability_id(
@@ -144,7 +157,10 @@ impl UpdateInstanceUseCase {
             )
             .await;
         progress.end(&result).await;
-        result
+        result.map_err(|error| Failed {
+            error,
+            put_back: progress.put_back(),
+        })
     }
 
     async fn update_by_plan(
@@ -246,9 +262,9 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
                 // An update cut short before it changed anything is told by nothing pending, and
                 // leaves the instance installed: one that was not has to say so from the start.
                 if original_stage != InstanceInstallStage::Installed {
-                    instance.pending_pack.get_or_insert_with(|| PendingPack {
-                        version: version.clone().or_else(|| pack_info.provider_version()),
-                    });
+                    instance
+                        .pending_pack
+                        .get_or_insert_with(|| PendingPack::of(&pack_info, version.clone()));
                 }
                 instance.install_stage = InstanceInstallStage::PackInstalling;
                 Ok(())
@@ -273,20 +289,12 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
                             current.version_id = version_id.to_string();
                         }
                     }
-                    // A failed plan has put the instance back as it was (`InstallPlanExecutor`);
-                    // a plugin's updater answers for its own. The pack is still pending only when
-                    // the plan could not.
-                    Err(_) if original_stage == InstanceInstallStage::Installed => {
-                        instance.install_stage = if instance.pending_pack.is_some() {
-                            InstanceInstallStage::NotInstalled
-                        } else {
-                            InstanceInstallStage::Installed
-                        };
-                    }
-                    Err(_) => {
+                    Err(failed) if failed.put_back => {
                         instance.install_stage = original_stage;
                         instance.pending_pack = original_pending;
                     }
+                    // Changed halfway: the pack stays pending, in the version the plan was of.
+                    Err(_) => instance.install_stage = InstanceInstallStage::NotInstalled,
                 }
                 Ok(())
             })
@@ -301,6 +309,6 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
             );
         }
 
-        result.map(|_| ())
+        result.map(|_| ()).map_err(|failed| failed.error)
     }
 }

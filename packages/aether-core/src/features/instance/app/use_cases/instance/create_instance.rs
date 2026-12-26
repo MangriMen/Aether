@@ -126,9 +126,7 @@ impl CreateInstanceUseCase {
         let pending_pack = new_instance
             .pack_info
             .as_ref()
-            .map(|pack_info| PendingPack {
-                version: version.or_else(|| pack_info.provider_version()),
-            });
+            .map(|pack_info| PendingPack::of(pack_info, version));
         self.create(
             new_instance,
             InstanceInstallStage::PackInstalling,

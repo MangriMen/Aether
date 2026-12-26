@@ -5,6 +5,7 @@ mod create_instance_test;
 mod delete_instance_test;
 mod fs_content_file_service_test;
 mod fs_instance_file_service_test;
+mod hooked_files;
 mod import_content_test;
 mod import_instance_test;
 mod install_content_test;

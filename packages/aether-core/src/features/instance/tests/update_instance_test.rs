@@ -22,7 +22,8 @@ use tempfile::TempDir;
 use tokio::sync::Notify;
 use uuid::Uuid;
 
-use super::install_instance_test::Games;
+use super::hooked_files::{HookedFiles, MoveInHook};
+use super::install_instance_test::{Games, pending};
 
 use crate::features::instance::{CapabilityId, PluginId};
 use crate::{
@@ -32,10 +33,10 @@ use crate::{
             AnchoredPath, CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
             CapabilityMetadata, ChangeInstanceGameUseCase, CheckPackUpdateUseCase,
             CheckPackUpdateUseCasePort, ContentAuthor, ContentCompatibilityCheckParams,
-            ContentCompatibilityResult, ContentDownloadFailure, ContentDownloader,
-            ContentFileService, ContentItem, ContentMetadata, ContentMetadataCache, ContentPath,
-            ContentProvider, ContentProviderCapabilityMetadata, ContentProviderRejection,
-            ContentSearchParams, ContentSearchResult, ContentSource, ContentType, ContentVersion,
+            ContentCompatibilityResult, ContentDownloadFailure, ContentDownloader, ContentItem,
+            ContentMetadata, ContentMetadataCache, ContentPath, ContentProvider,
+            ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
+            ContentSearchResult, ContentSource, ContentType, ContentVersion,
             ContentVersionMetadata, CreateInstanceUseCasePort, FileSide, InstallFileEntry,
             InstallPlan, InstallPlanExecutor, InstallTarget, Instance, InstanceBuilder,
             InstanceError, InstanceGame, InstanceId, InstanceInstallService, InstanceInstallStage,
@@ -367,90 +368,33 @@ impl Crash {
     }
 }
 
-/// The real files. Moving `broken` into the instance fails, and so does every move after it: a
-/// disk that went away.
-struct Files {
-    real: FsContentFileService,
+/// Moving `broken` into the instance fails, and so does every move after it: a disk that went
+/// away.
+struct Disk {
     crash: Arc<Crash>,
     broken: Mutex<Option<&'static str>>,
     gone: AtomicBool,
 }
 
 #[async_trait]
-impl ContentFileService for Files {
-    async fn remove_content_files(
-        &self,
-        instance_id: &InstanceId,
-        content_paths: &[ContentPath],
-    ) -> Result<(), InstanceError> {
-        self.real
-            .remove_content_files(instance_id, content_paths)
-            .await
-    }
-
-    async fn enable_content_files(
-        &self,
-        instance_id: &InstanceId,
-        content_paths: &[ContentPath],
-    ) -> Result<(), InstanceError> {
-        self.real
-            .enable_content_files(instance_id, content_paths)
-            .await
-    }
-
-    async fn disable_content_files(
-        &self,
-        instance_id: &InstanceId,
-        content_paths: &[ContentPath],
-    ) -> Result<(), InstanceError> {
-        self.real
-            .disable_content_files(instance_id, content_paths)
-            .await
-    }
-
-    async fn locate_content_file(
-        &self,
-        instance_id: &InstanceId,
-        content_path: &ContentPath,
-    ) -> Result<Option<crate::features::instance::app::LocatedContentFile>, InstanceError> {
-        self.real
-            .locate_content_file(instance_id, content_path)
-            .await
-    }
-
-    async fn move_content_file_out(
-        &self,
-        instance_id: &InstanceId,
-        content_path: &str,
-        destination: &Path,
-    ) -> Result<bool, InstanceError> {
-        self.real
-            .move_content_file_out(instance_id, content_path, destination)
-            .await
-    }
-
-    async fn install_content_file(
-        &self,
-        instance_id: &InstanceId,
-        content_path: &str,
-        temp_path: &Path,
-    ) -> Result<(), InstanceError> {
+impl MoveInHook for Disk {
+    async fn before(&self, content_path: &str, _: &Path) -> Result<(), InstanceError> {
         if *self.broken.lock().unwrap() == Some(content_path) {
             self.gone.store(true, Ordering::SeqCst);
         }
         if self.gone.load(Ordering::SeqCst) {
             return Err(InstanceError::storage(std::io::Error::other("no disk")));
         }
-        self.real
-            .install_content_file(instance_id, content_path, temp_path)
-            .await?;
+        Ok(())
+    }
+
+    async fn after(&self, content_path: &str) {
         let at = *self.crash.at.lock().unwrap();
         if let Some(CrashPoint::Written(path)) = at
             && path == content_path
         {
             self.crash.pass(CrashPoint::Written(path)).await;
         }
-        Ok(())
     }
 }
 
@@ -688,7 +632,7 @@ struct Fixture {
     install: Arc<StageKeepingInstall>,
     updater: Arc<RecordingUpdater>,
     crash: Arc<Crash>,
-    files: Arc<Files>,
+    files: Arc<HookedFiles<Disk>>,
     locks: Arc<InstanceLocks>,
     games: Arc<Games>,
     use_case: UpdateInstanceUseCase,
@@ -758,11 +702,13 @@ impl Fixture {
             stages: Mutex::default(),
             crash: crash.clone(),
         });
-        let files = Arc::new(Files {
+        let files = Arc::new(HookedFiles {
             real: FsContentFileService::new(location_info.clone()),
-            crash: crash.clone(),
-            broken: Mutex::default(),
-            gone: AtomicBool::default(),
+            hook: Disk {
+                crash: crash.clone(),
+                broken: Mutex::default(),
+                gone: AtomicBool::default(),
+            },
         });
         let pack_storage = Arc::new(SqlitePackStorage::in_memory().await);
         let executor = Arc::new(InstallPlanExecutor::new(
@@ -1198,16 +1144,6 @@ async fn should_install_the_asked_version_without_picking_one_again() {
 
 // ─── An update cut short ───────────────────────────────────────
 
-#[expect(
-    clippy::unnecessary_wraps,
-    reason = "what the field of an instance holds"
-)]
-fn pending(version: &str) -> Option<PendingPack> {
-    Some(PendingPack {
-        version: Some(ContentVersionId::try_from(version).unwrap()),
-    })
-}
-
 /// Nothing changes in the instance while the files download: it is as ready as before.
 #[tokio::test]
 async fn should_come_back_installed_when_the_update_was_cut_short_while_downloading() {
@@ -1327,7 +1263,7 @@ async fn should_restore_what_was_pending_when_a_file_cannot_be_written() {
         let fixture = Fixture::new(Some(Arc::new(PackProvider::v1_and_v2(None)))).await;
         fixture.put_v1(Some(origin())).await;
         fixture.set_state(stage, before.clone()).await;
-        *fixture.files.broken.lock().unwrap() = Some("mods/a2.jar");
+        *fixture.files.hook.broken.lock().unwrap() = Some("mods/a2.jar");
 
         fixture.update().await.unwrap_err();
 
@@ -1339,21 +1275,29 @@ async fn should_restore_what_was_pending_when_a_file_cannot_be_written() {
 /// An instance whose files could not be put back is not ready, and the pack mends it.
 #[tokio::test]
 async fn should_keep_the_pack_pending_when_the_instance_cannot_be_put_back() {
-    let mut provider = PackProvider::v1_and_v2(None);
-    provider.versions.get_mut("v2").unwrap().files = vec![
-        pack_file("new-a.jar", "mods/a.jar"),
-        pack_file("c.jar", "mods/c.jar"),
-    ];
-    let fixture = Fixture::new(Some(Arc::new(provider))).await;
-    fixture.put_v1(Some(origin())).await;
-    *fixture.files.broken.lock().unwrap() = Some("mods/c.jar");
+    for (stage, before) in [
+        (InstanceInstallStage::Installed, None),
+        (InstanceInstallStage::NotInstalled, None),
+        (InstanceInstallStage::NotInstalled, pending("v1")),
+    ] {
+        let mut provider = PackProvider::v1_and_v2(None);
+        provider.versions.get_mut("v2").unwrap().files = vec![
+            pack_file("new-a.jar", "mods/a.jar"),
+            pack_file("c.jar", "mods/c.jar"),
+        ];
+        let fixture = Fixture::new(Some(Arc::new(provider))).await;
+        fixture.put_v1(Some(origin())).await;
+        fixture.set_state(stage, before.clone()).await;
+        *fixture.files.hook.broken.lock().unwrap() = Some("mods/c.jar");
 
-    fixture.update().await.unwrap_err();
+        fixture.update().await.unwrap_err();
 
-    assert_eq!(
-        fixture.state(),
-        (InstanceInstallStage::NotInstalled, pending("v2"))
-    );
+        assert_eq!(
+            fixture.state(),
+            (InstanceInstallStage::NotInstalled, pending("v2")),
+            "{stage:?}, pending before: {before:?}"
+        );
+    }
 }
 
 /// The install of the game takes no lock, and would settle the stage of the update.

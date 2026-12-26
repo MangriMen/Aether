@@ -219,9 +219,9 @@ pub trait InstallPlanExecutorPort: Send + Sync {
     /// whichever way it goes.
     ///
     /// `delivers` — the plan is of the pack the instance is made of: an existing instance keeps
-    /// it as pending from the moment its files start to change, and the caller takes that off
-    /// with the install stage once the run is through. A run that failed leaves what was pending
-    /// before it, unless it could not put the instance back.
+    /// it as pending from the moment its files start to change. The caller settles that with the
+    /// install stage once the run is over: takes it off when the pack is in, writes back what was
+    /// pending before when the run failed and has [put the instance back](PlanProgress::put_back).
     async fn execute_in(
         &self,
         plan: InstallPlan,
