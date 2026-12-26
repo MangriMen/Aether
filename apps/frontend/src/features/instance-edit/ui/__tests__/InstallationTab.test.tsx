@@ -89,6 +89,7 @@ let dispose: (() => void) | undefined;
 const mount = (
   installStage: InstanceInstallStage,
   packInfo: Instance['packInfo'] = null,
+  packPending = false,
 ) => {
   const container = document.createElement('div');
   document.body.append(container);
@@ -100,6 +101,7 @@ const mount = (
     loaderVersion: null,
     installStage,
     packInfo,
+    packPending,
   } as Instance;
 
   dispose = render(
@@ -161,6 +163,12 @@ describe('InstallationTab', () => {
       expect(button(container, 'common.repair')?.disabled).toBe(true);
     },
   );
+
+  it('should_block_repair_when_the_pack_is_not_delivered', () => {
+    const container = mount('not_installed', PACK, true);
+
+    expect(button(container, 'common.repair')?.disabled).toBe(true);
+  });
 
   it('should_repair_a_not_installed_instance_when_confirmed', async () => {
     const container = mount('not_installed');

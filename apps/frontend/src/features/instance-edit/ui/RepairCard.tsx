@@ -18,9 +18,12 @@ export const RepairCard: Component<RepairCardProps> = (props) => {
 
   const { mutate: installInstance } = useInstallInstance();
 
-  // A not installed instance is what repair is for; only a running install blocks it.
-  const isRepairBlocked = createMemo(() =>
-    isInstallRunning(props.instance.installStage),
+  // A not installed instance is what repair is for. A running install blocks it, and so does a
+  // pack that was not delivered: repair brings back only the game.
+  const isRepairBlocked = createMemo(
+    () =>
+      isInstallRunning(props.instance.installStage) ||
+      props.instance.packPending,
   );
 
   const handleRepair = async () => {

@@ -5,7 +5,9 @@ use async_trait::async_trait;
 use super::super::content_provider::PlanProgress;
 use super::check_pack_update::next_pack_version;
 use crate::features::instance::app::ensure_not_running;
-use crate::features::instance::app::ports::{InstallPlanExecutorPort, UpdateInstanceUseCasePort};
+use crate::features::instance::app::ports::{
+    InstallPlanExecutorPort, InstanceInstallService, UpdateInstanceUseCasePort,
+};
 use crate::features::process::RunningGameService;
 use crate::{
     features::{
@@ -27,11 +29,15 @@ use crate::{
 ///
 /// The whole update runs under the instance's lock ([`InstanceLocks`]): another plan waits for
 /// it, and the instance is not launched halfway through. It is refused while the game runs.
+///
+/// An instance that was not installed, its pack still [pending](PendingPack) or not, gets its
+/// game installed after the pack: the plan installs one only when it moves the instance to it.
 pub struct UpdateInstanceUseCase {
     instance_storage: Arc<dyn InstanceStorage>,
     updaters_registry: Arc<dyn CapabilityRegistry<Arc<dyn Updater>>>,
     provider_registry: Arc<dyn CapabilityRegistry<Arc<dyn ContentProvider>>>,
     plan_executor: Arc<dyn InstallPlanExecutorPort>,
+    install_service: Arc<dyn InstanceInstallService>,
     instance_locks: Arc<InstanceLocks>,
     running_games: Arc<dyn RunningGameService>,
 }
@@ -69,6 +75,7 @@ impl UpdateInstanceUseCase {
         updaters_registry: Arc<dyn CapabilityRegistry<Arc<dyn Updater>>>,
         provider_registry: Arc<dyn CapabilityRegistry<Arc<dyn ContentProvider>>>,
         plan_executor: Arc<dyn InstallPlanExecutorPort>,
+        install_service: Arc<dyn InstanceInstallService>,
         instance_locks: Arc<InstanceLocks>,
         running_games: Arc<dyn RunningGameService>,
     ) -> Self {
@@ -77,6 +84,7 @@ impl UpdateInstanceUseCase {
             updaters_registry,
             provider_registry,
             plan_executor,
+            install_service,
             instance_locks,
             running_games,
         }
@@ -230,7 +238,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
     async fn execute(
         &self,
         instance_id: InstanceId,
-        version: Option<ContentVersionId>,
+        mut version: Option<ContentVersionId>,
     ) -> Result<(), InstanceError> {
         // Taken before the instance is read: a plan that ran meanwhile changes its stage.
         let _lock = self.instance_locks.lock(&instance_id).await;
@@ -259,6 +267,12 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
                 }
                 original_stage = instance.install_stage;
                 original_pending.clone_from(&instance.pending_pack);
+                if version.is_none() {
+                    // The delivery is gone on with, not swapped for a newer version.
+                    version = original_pending
+                        .as_ref()
+                        .and_then(|pending| pending.version.clone());
+                }
                 // An update cut short before it changed anything is told by nothing pending, and
                 // leaves the instance installed: one that was not has to say so from the start.
                 if original_stage != InstanceInstallStage::Installed {
@@ -274,12 +288,20 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
         // Installing a new game on the way keeps the instance `PackInstalling`: the stage is
         // settled here, once the whole update is in or has failed.
         let result = self.update(&instance, &pack_info, version).await;
+        let had_game = original_stage == InstanceInstallStage::Installed;
 
         self.instance_storage
             .upsert_with(&instance_id, |instance| {
                 match &result {
                     Ok(updated) => {
-                        instance.mark_installed();
+                        if had_game {
+                            instance.mark_installed();
+                        } else {
+                            // The pack is in, only the game is left: calling its install off, or
+                            // a failure of it, does not cost the pack.
+                            instance.pending_pack = None;
+                            instance.install_stage = InstanceInstallStage::NotInstalled;
+                        }
                         if let Updated::Plan {
                             version_id: Some(version_id),
                         } = updated
@@ -309,6 +331,12 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
             );
         }
 
-        result.map(|_| ()).map_err(|failed| failed.error)
+        result.map_err(|failed| failed.error)?;
+        if had_game {
+            return Ok(());
+        }
+        // Not forced: a forced install takes the lock held here. Under a bar of its own: the
+        // plan's has ended.
+        self.install_service.execute(instance_id, false, None).await
     }
 }

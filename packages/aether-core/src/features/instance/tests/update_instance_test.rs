@@ -346,6 +346,8 @@ enum CrashPoint {
     Download,
     /// While the new game is installed.
     Game,
+    /// While the game is installed after the pack.
+    GameAfterPack,
     /// Right after the file went to this path of the instance.
     Written(&'static str),
     /// While the plugin updates the pack.
@@ -510,11 +512,15 @@ impl InstanceStorage for MemInstanceStorage {
     }
 }
 
-/// Installs a game as the real install use case does for a pack, which leaves the stage alone.
-/// Records the stage it found.
+/// Installs a game as the real install use case does: for a pack it leaves the stage alone, by
+/// itself it settles it. Records the stage it found.
 struct StageKeepingInstall {
     storage: Arc<MemInstanceStorage>,
     stages: Mutex<Vec<InstanceInstallStage>>,
+    /// What an install of the game alone found: the stage and the pending pack.
+    alone: Mutex<Vec<(InstanceInstallStage, Option<PendingPack>)>>,
+    /// An install of the game alone is called off.
+    alone_is_called_off: AtomicBool,
     crash: Arc<Crash>,
     /// Fails, and the storage refuses this many changes after it.
     fails_with_refused_changes: Mutex<Option<usize>>,
@@ -524,11 +530,27 @@ struct StageKeepingInstall {
 impl InstanceInstallService for StageKeepingInstall {
     async fn execute(
         &self,
-        _: InstanceId,
-        _: bool,
-        _: Option<&ProgressBarId>,
+        instance_id: InstanceId,
+        force: bool,
+        parent_bar: Option<&ProgressBarId>,
     ) -> Result<(), InstanceError> {
-        unimplemented!("an update installs the game for the pack")
+        assert!(!force, "a forced install waits for the lock of the update");
+        assert!(parent_bar.is_none(), "the bar of the plan has ended");
+        let mut instance = self.storage.get(&instance_id).await?;
+        self.alone
+            .lock()
+            .unwrap()
+            .push((instance.install_stage, instance.pending_pack.clone()));
+        instance.install_stage = InstanceInstallStage::Installing;
+        self.storage.upsert(&instance).await?;
+        self.crash.pass(CrashPoint::GameAfterPack).await;
+        if self.alone_is_called_off.load(Ordering::SeqCst) {
+            instance.install_stage = InstanceInstallStage::NotInstalled;
+            self.storage.upsert(&instance).await?;
+            return Err(InstanceError::Cancelled);
+        }
+        instance.mark_installed();
+        self.storage.upsert(&instance).await
     }
 
     async fn execute_for_pack(
@@ -718,6 +740,8 @@ impl Fixture {
         let install = Arc::new(StageKeepingInstall {
             storage: storage.clone(),
             stages: Mutex::default(),
+            alone: Mutex::default(),
+            alone_is_called_off: AtomicBool::default(),
             crash: crash.clone(),
             fails_with_refused_changes: Mutex::default(),
         });
@@ -759,6 +783,7 @@ impl Fixture {
             updaters,
             providers,
             executor,
+            install.clone(),
             locks.clone(),
             games.clone(),
         );
@@ -925,6 +950,7 @@ async fn should_update_the_pack_through_a_plan_and_record_its_version_when_a_new
         InstanceInstallStage::Installed
     );
     assert!(fixture.updater.updated.lock().unwrap().is_empty());
+    assert!(fixture.install.alone.lock().unwrap().is_empty());
 }
 
 /// An update waits for whatever else is changing the instance's content, and keeps the instance
@@ -1284,7 +1310,7 @@ async fn should_restore_what_was_pending_when_a_file_cannot_be_written() {
         fixture.set_state(stage, before.clone()).await;
         *fixture.files.hook.broken.lock().unwrap() = Some("mods/a2.jar");
 
-        fixture.update().await.unwrap_err();
+        fixture.update_to(Some("v2")).await.unwrap_err();
 
         assert_eq!(fixture.state(), (stage, before));
         assert_eq!(fixture.mods(), ["a.jar", "b.jar"]);
@@ -1346,7 +1372,7 @@ async fn should_keep_the_pack_pending_when_the_instance_cannot_be_put_back() {
         fixture.set_state(stage, before.clone()).await;
         *fixture.files.hook.broken.lock().unwrap() = Some("mods/c.jar");
 
-        fixture.update().await.unwrap_err();
+        fixture.update_to(Some("v2")).await.unwrap_err();
 
         assert_eq!(
             fixture.state(),
@@ -1375,6 +1401,123 @@ async fn should_refuse_an_update_when_the_instance_is_being_installed() {
         );
         assert_eq!(fixture.state(), (stage, pending("v1")));
         assert!(provider.asked_plans().is_empty());
+    }
+}
+
+// ─── Going on with a pack that was not delivered ───────────────
+
+/// The version cut short is gone on with, though a newer one is out. The game comes after the
+/// pack: nothing tells that it is there.
+#[tokio::test]
+async fn should_deliver_the_pending_version_and_the_game_when_no_version_is_asked() {
+    let provider = Arc::new(PackProvider::v1_and_v2(None));
+    let fixture = Fixture::new(Some(provider.clone())).await;
+    fixture
+        .set_state(InstanceInstallStage::NotInstalled, pending("v1"))
+        .await;
+
+    fixture.update().await.unwrap();
+
+    assert!(provider.asked_metadata.lock().unwrap().is_empty());
+    assert_eq!(fixture.mods(), ["a.jar", "b.jar"]);
+    assert_eq!(fixture.version_id(), "v1");
+    assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+    assert_eq!(
+        *fixture.install.alone.lock().unwrap(),
+        [(InstanceInstallStage::NotInstalled, None)]
+    );
+}
+
+#[tokio::test]
+async fn should_deliver_the_newest_version_when_the_pending_one_is_not_known() {
+    let fixture = Fixture::new(Some(Arc::new(PackProvider::v1_and_v2(None)))).await;
+    fixture
+        .set_state(
+            InstanceInstallStage::NotInstalled,
+            Some(PendingPack { version: None }),
+        )
+        .await;
+
+    fixture.update().await.unwrap();
+
+    assert_eq!(fixture.mods(), ["a2.jar", "b.jar"]);
+    assert_eq!(fixture.version_id(), "v2");
+    assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+}
+
+/// The pack is in, only the game is missing: what installs it next does not need the pack.
+#[tokio::test]
+async fn should_keep_the_delivered_pack_when_the_install_of_the_game_after_it_is_called_off() {
+    let fixture = Fixture::new(Some(Arc::new(PackProvider::v1_and_v2(None)))).await;
+    fixture.put_v1(Some(origin())).await;
+    fixture
+        .set_state(InstanceInstallStage::NotInstalled, pending("v2"))
+        .await;
+    fixture
+        .install
+        .alone_is_called_off
+        .store(true, Ordering::SeqCst);
+
+    let result = fixture.update().await;
+
+    assert!(
+        matches!(result, Err(InstanceError::Cancelled)),
+        "{result:?}"
+    );
+    assert_eq!(fixture.state(), (InstanceInstallStage::NotInstalled, None));
+    assert_eq!(fixture.mods(), ["a2.jar", "b.jar"]);
+    assert_eq!(fixture.version_id(), "v2");
+}
+
+/// The way out is left to the user: another version, or the game without the rest of the pack.
+#[tokio::test]
+async fn should_keep_the_pack_pending_when_its_version_is_gone() {
+    let fixture = Fixture::new(Some(Arc::new(PackProvider::v1_and_v2(None)))).await;
+    fixture
+        .set_state(InstanceInstallStage::NotInstalled, pending("v9"))
+        .await;
+
+    fixture.update().await.unwrap_err();
+
+    assert_eq!(
+        fixture.state(),
+        (InstanceInstallStage::NotInstalled, pending("v9"))
+    );
+    assert!(fixture.install.alone.lock().unwrap().is_empty());
+}
+
+/// Cut short again wherever it was, the delivery is gone on with to the end.
+#[tokio::test]
+async fn should_end_installed_when_the_delivery_was_cut_short_twice() {
+    for (point, left) in [
+        (CrashPoint::Download, pending("v2")),
+        (CrashPoint::Game, pending("v2")),
+        (CrashPoint::Written("mods/a2.jar"), pending("v2")),
+        (CrashPoint::GameAfterPack, None),
+    ] {
+        let provider = PackProvider::v1_and_v2(Some(neoforge_1_21_4()));
+        let fixture = Fixture::new(Some(Arc::new(provider))).await;
+        fixture.put_v1(Some(origin())).await;
+        fixture
+            .set_state(InstanceInstallStage::NotInstalled, pending("v2"))
+            .await;
+
+        fixture.crash_update(point).await;
+        assert_eq!(
+            fixture.state(),
+            (InstanceInstallStage::NotInstalled, left),
+            "{point:?}"
+        );
+        fixture.update().await.unwrap();
+
+        assert_eq!(
+            fixture.state(),
+            (InstanceInstallStage::Installed, None),
+            "{point:?}"
+        );
+        assert_eq!(fixture.mods(), ["a2.jar", "b.jar"], "{point:?}");
+        assert_eq!(fixture.version_id(), "v2", "{point:?}");
+        assert_eq!(fixture.storage.instance().game_version, "1.21.4");
     }
 }
 
@@ -1436,6 +1579,26 @@ async fn should_keep_the_pack_pending_when_the_updater_was_cut_short() {
             Some(PendingPack { version: None })
         )
     );
+}
+
+#[tokio::test]
+async fn should_install_the_game_after_the_updater_when_the_instance_was_not_installed() {
+    let fixture = Fixture::new(None).await;
+    fixture
+        .set_state(
+            InstanceInstallStage::NotInstalled,
+            Some(PendingPack { version: None }),
+        )
+        .await;
+
+    fixture.update().await.unwrap();
+
+    assert_eq!(*fixture.updater.updated.lock().unwrap(), [INSTANCE_ID]);
+    assert_eq!(
+        *fixture.install.alone.lock().unwrap(),
+        [(InstanceInstallStage::NotInstalled, None)]
+    );
+    assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
 }
 
 #[tokio::test]
