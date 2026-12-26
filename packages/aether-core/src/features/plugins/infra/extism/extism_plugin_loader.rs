@@ -452,10 +452,6 @@ mod tests {
         async fn get(&self, _: &PluginId) -> Result<Option<PluginVerification>, PluginError> {
             Ok(self.0.clone())
         }
-
-        async fn remove(&self, _: &PluginId) -> Result<(), PluginError> {
-            Ok(())
-        }
     }
 
     fn loader() -> ExtismPluginLoader {

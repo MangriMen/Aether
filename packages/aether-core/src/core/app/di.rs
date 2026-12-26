@@ -1160,15 +1160,15 @@ impl PluginsFeature for AetherContainer {
         ))
     }
     fn preview_plugin_import_use_case(&self) -> Arc<dyn PreviewPluginImportUseCasePort> {
-        Arc::new(PreviewPluginImportUseCase {
-            registry: self.plugins().registry.clone(),
-            extractor: self.plugins().extractor.clone(),
-            storage: self.plugins().storage.clone(),
-            source_storage: self.plugins().source_storage.clone(),
-            settings_storage: self.plugins().settings_storage.clone(),
-            app_settings_storage: self.storage().settings_storage.clone(),
-            location_info: self.location_info(),
-        })
+        Arc::new(PreviewPluginImportUseCase::new(
+            self.plugins().registry.clone(),
+            self.plugins().extractor.clone(),
+            self.plugins().storage.clone(),
+            self.plugins().source_storage.clone(),
+            self.plugins().settings_storage.clone(),
+            self.storage().settings_storage.clone(),
+            self.location_info(),
+        ))
     }
     fn list_plugins_dto_use_case(&self) -> Arc<dyn ListPluginsDtoUseCasePort> {
         Arc::new(ListPluginsDtoUseCase::new(

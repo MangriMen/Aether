@@ -165,15 +165,15 @@ impl Harness {
     }
 
     fn preview_use_case(&self) -> PreviewPluginImportUseCase {
-        PreviewPluginImportUseCase {
-            registry: self.registry.clone(),
-            extractor: Arc::new(ZipPluginExtractor::default()),
-            storage: self.storage.clone(),
-            source_storage: self.source.clone(),
-            settings_storage: self.settings.clone(),
-            app_settings_storage: self.app_settings.clone(),
-            location_info: self.location_info.clone(),
-        }
+        PreviewPluginImportUseCase::new(
+            self.registry.clone(),
+            Arc::new(ZipPluginExtractor::default()),
+            self.storage.clone(),
+            self.source.clone(),
+            self.settings.clone(),
+            self.app_settings.clone(),
+            self.location_info.clone(),
+        )
     }
 
     async fn preview(&self, path: &Path) -> Result<PluginImportPreview, PluginError> {
@@ -532,9 +532,6 @@ impl PluginSourceStorage for FailingSourceSave {
     }
     async fn get(&self, id: &PluginId) -> Result<Option<PluginSource>, PluginError> {
         self.0.get(id).await
-    }
-    async fn remove(&self, id: &PluginId) -> Result<(), PluginError> {
-        self.0.remove(id).await
     }
 }
 

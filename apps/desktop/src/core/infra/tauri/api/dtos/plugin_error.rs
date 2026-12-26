@@ -415,8 +415,8 @@ pub enum PluginErrorDto {
     },
     ArchiveChangedSincePreview,
     ArchiveTooLarge {
-        /// Bytes; small enough for a JSON number.
-        limit: u32,
+        // Formatted before it crosses the boundary: no `u64` in bindings.
+        limit: String,
     },
     NoRemoteSource {
         plugin_id: String,
@@ -664,7 +664,7 @@ impl From<&PluginProviderError> for PluginErrorDto {
             },
             PluginProviderError::ArchiveChangedSincePreview => Self::ArchiveChangedSincePreview,
             PluginProviderError::ArchiveTooLarge { limit } => Self::ArchiveTooLarge {
-                limit: u32::try_from(*limit).unwrap_or(u32::MAX),
+                limit: limit.to_string(),
             },
             PluginProviderError::NoRemoteSource { plugin_id } => Self::NoRemoteSource {
                 plugin_id: plugin_id.to_string(),

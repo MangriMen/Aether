@@ -12,7 +12,7 @@ use crate::features::plugins::{
 use crate::features::settings::{LocationInfo, SettingsStorage};
 
 use super::ports::ImportPluginUseCasePort;
-use super::release_archive::ensure_previewed_archive;
+use super::release_archive::ensure_previewed_sha256;
 use super::release_installer::{Previewed, ReleaseInstaller, forget_leftover_enabled};
 use super::temp_file::snapshot_archive;
 
@@ -72,7 +72,7 @@ impl ImportPluginUseCase {
         replaces_token: Option<&str>,
     ) -> Result<PluginImportOutcome, PluginError> {
         let archive = snapshot_archive(&self.location_info, path).await?;
-        ensure_previewed_archive(&archive, expected_sha256).await?;
+        ensure_previewed_sha256(archive.sha256(), expected_sha256)?;
         let extracted = self.plugin_extractor.extract(archive.path()).await?;
         let plugin_id = extracted.plugin_id.clone();
 

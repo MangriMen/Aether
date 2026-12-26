@@ -8,10 +8,7 @@ use crate::{
         plugins::{PluginError, PluginSource, PluginSourceStorage},
         settings::LocationInfo,
     },
-    shared::io::{
-        domain::IoError,
-        infra::{read_json_async, write_json_async},
-    },
+    shared::io::infra::{read_json_async, write_json_async},
 };
 
 pub(super) const SOURCE_FILE_NAME: &str = "source.json";
@@ -59,15 +56,6 @@ impl PluginSourceStorage for FsPluginSourceStorage {
                 }
                 Err(PluginError::Storage(e))
             }
-        }
-    }
-
-    /// No record is already the state asked for.
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
-        let path = self.get_source_path(plugin_id);
-        match tokio::fs::remove_file(&path).await {
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            result => result.map_err(|err| PluginError::Storage(IoError::with_path(err, &path))),
         }
     }
 }

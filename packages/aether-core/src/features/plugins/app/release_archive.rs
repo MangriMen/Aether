@@ -146,6 +146,14 @@ pub(super) async fn ensure_previewed_archive(
     let sha256 = hash_file_hex_async(HashAlgorithm::Sha256, archive.path())
         .await
         .map_err(|e| PluginError::Storage(IoError::from(e)))?;
+    ensure_previewed_sha256(&sha256, expected_sha256)
+}
+
+/// [`ensure_previewed_archive`] for a hash just taken from the bytes that will be read.
+pub(super) fn ensure_previewed_sha256(
+    sha256: &str,
+    expected_sha256: &str,
+) -> Result<(), PluginError> {
     if !sha256.eq_ignore_ascii_case(expected_sha256.trim()) {
         return Err(PluginProviderError::ArchiveChangedSincePreview.into());
     }

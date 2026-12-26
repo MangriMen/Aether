@@ -57,14 +57,6 @@ impl PluginVerificationStorage for FsPluginVerificationStorage {
             Err(e) => Err(PluginError::Storage(e)),
         }
     }
-
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
-        let path = self.get_verification_path(plugin_id);
-        match tokio::fs::remove_file(&path).await {
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            result => result.map_err(|err| PluginError::Storage(IoError::with_path(err, &path))),
-        }
-    }
 }
 
 fn is_not_found(error: &IoError) -> bool {

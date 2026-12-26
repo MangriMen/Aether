@@ -20,8 +20,6 @@ use crate::features::plugins::{
 pub trait PluginSourceStorage: Send + Sync {
     async fn save(&self, plugin_id: &PluginId, source: &PluginSource) -> Result<(), PluginError>;
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSource>, PluginError>;
-    /// No record is not an error.
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError>;
 }
 
 /// Persists the trust-on-first-use record established when a plugin is fetched
@@ -35,9 +33,6 @@ pub trait PluginVerificationStorage: Send + Sync {
         verification: &PluginVerification,
     ) -> Result<(), PluginError>;
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginVerification>, PluginError>;
-    /// Forget the record: the bytes on disk are no longer the ones it vouched for. No record
-    /// is not an error.
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError>;
 }
 
 #[async_trait]

@@ -37,13 +37,19 @@ pub(super) async fn remove_from_enabled_plugins(
     Ok(())
 }
 
-/// Stands for the installed plugin of this id as a preview shows it: its files, what the user
-/// granted it, where it came from and whether it is enabled. `None` when nothing is installed.
-pub(super) async fn replaced_token(
+/// The installed plugin of an id as a preview shows it.
+pub(super) struct ReplacedState {
+    /// Stands for its files, what the user granted it, where it came from and `enabled`.
+    pub(super) token: String,
+    pub(super) enabled: bool,
+}
+
+/// `None` when nothing is installed under the id.
+pub(super) async fn replaced_state(
     storage: &dyn PluginStorage,
     app_settings_storage: &dyn SettingsStorage,
     plugin_id: &PluginId,
-) -> Result<Option<String>, PluginError> {
+) -> Result<Option<ReplacedState>, PluginError> {
     let Some(fingerprint) = storage.fingerprint(plugin_id).await? else {
         return Ok(None);
     };
@@ -52,15 +58,16 @@ pub(super) async fn replaced_token(
         .await?
         .is_plugin_enabled(plugin_id.as_str());
 
-    Ok(Some(sha256_hex(
-        format!("{fingerprint}:{enabled}").as_bytes(),
-    )))
+    Ok(Some(ReplacedState {
+        token: sha256_hex(format!("{fingerprint}:{enabled}").as_bytes()),
+        enabled,
+    }))
 }
 
 /// What the user confirmed an install over, to be found unchanged before anything is replaced.
 pub(super) struct Previewed<'a> {
     pub(super) app_settings_storage: &'a dyn SettingsStorage,
-    /// From [`replaced_token`].
+    /// From [`replaced_state`]; `None` when nothing was installed.
     pub(super) token: Option<&'a str>,
 }
 
@@ -97,13 +104,13 @@ impl ReleaseInstaller {
         // saved over nor lost with the directory.
         let _settings_lock = self.registry.lock_settings(&plugin_id).await;
         if let Some(previewed) = previewed {
-            let token = replaced_token(
+            let state = replaced_state(
                 self.storage.as_ref(),
                 previewed.app_settings_storage,
                 &plugin_id,
             )
             .await?;
-            if token.as_deref() != previewed.token {
+            if state.as_ref().map(|state| state.token.as_str()) != previewed.token {
                 return Err(PluginError::ReplacedPluginChanged { plugin_id });
             }
         }

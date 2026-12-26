@@ -306,7 +306,7 @@
       "STOPPED": "Plugin is not running: it was unloaded or is restarting. Try again once it is loaded",
       "ID_MISMATCH": "The update is for another plugin (\"{{archiveId}}\"), so it was not installed",
       "ARCHIVE_CHANGED_SINCE_PREVIEW": "The release changed after the preview. Refresh the preview and try again",
-      "ARCHIVE_TOO_LARGE": "The plugin archive is too large: 64 MiB is the most",
+      "ARCHIVE_TOO_LARGE": "The plugin archive is larger than {{limit}} bytes",
       "REPLACED_PLUGIN_CHANGED": "Plugin \"{{pluginId}}\" changed after the preview. Check it again",
       "LOAD_FAILED": "Failed to load plugin {{pluginId}}: {{reason}}",
       "FUNCTION_CALL_FAILED": "Failed to call function {{functionName}} of plugin {{pluginId}}: {{reason}}",

@@ -14,21 +14,41 @@ use crate::features::plugins::{
 use crate::features::settings::{LocationInfo, SettingsStorage};
 
 use super::ports::PreviewPluginImportUseCasePort;
-use super::release_installer::replaced_token;
+use super::release_installer::replaced_state;
 use super::temp_file::snapshot_archive;
 
 /// Describes a local archive, and what importing it would replace, without installing anything.
 pub(crate) struct PreviewPluginImportUseCase {
-    pub(crate) registry: Arc<PluginRegistry>,
-    pub(crate) extractor: Arc<dyn PluginExtractor>,
-    pub(crate) storage: Arc<dyn PluginStorage>,
-    pub(crate) source_storage: Arc<dyn PluginSourceStorage>,
-    pub(crate) settings_storage: Arc<dyn PluginSettingsStorage>,
-    pub(crate) app_settings_storage: Arc<dyn SettingsStorage>,
-    pub(crate) location_info: Arc<LocationInfo>,
+    registry: Arc<PluginRegistry>,
+    extractor: Arc<dyn PluginExtractor>,
+    storage: Arc<dyn PluginStorage>,
+    source_storage: Arc<dyn PluginSourceStorage>,
+    settings_storage: Arc<dyn PluginSettingsStorage>,
+    app_settings_storage: Arc<dyn SettingsStorage>,
+    location_info: Arc<LocationInfo>,
 }
 
 impl PreviewPluginImportUseCase {
+    pub(crate) fn new(
+        registry: Arc<PluginRegistry>,
+        extractor: Arc<dyn PluginExtractor>,
+        storage: Arc<dyn PluginStorage>,
+        source_storage: Arc<dyn PluginSourceStorage>,
+        settings_storage: Arc<dyn PluginSettingsStorage>,
+        app_settings_storage: Arc<dyn SettingsStorage>,
+        location_info: Arc<LocationInfo>,
+    ) -> Self {
+        Self {
+            registry,
+            extractor,
+            storage,
+            source_storage,
+            settings_storage,
+            app_settings_storage,
+            location_info,
+        }
+    }
+
     pub(crate) async fn execute(&self, path: &Path) -> Result<PluginImportPreview, PluginError> {
         let archive = snapshot_archive(&self.location_info, path).await?;
         let metadata = self.extractor.read_metadata(archive.path()).await?;
@@ -52,7 +72,7 @@ impl PreviewPluginImportUseCase {
         let _files_lock = self.registry.lock_files(plugin_id).await;
         let _settings_lock = self.registry.lock_settings(plugin_id).await;
 
-        let Some(token) = replaced_token(
+        let Some(state) = replaced_state(
             self.storage.as_ref(),
             self.app_settings_storage.as_ref(),
             plugin_id,
@@ -87,15 +107,11 @@ impl PreviewPluginImportUseCase {
             });
 
         Ok(Some(PluginReplacement {
-            token,
+            token: state.token,
             installed,
             source,
             settings: self.settings_storage.get(plugin_id).await?,
-            enabled: self
-                .app_settings_storage
-                .get()
-                .await?
-                .is_plugin_enabled(plugin_id.as_str()),
+            enabled: state.enabled,
         }))
     }
 }

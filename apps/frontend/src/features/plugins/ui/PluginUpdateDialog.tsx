@@ -20,9 +20,7 @@ import {
   useUpdatePlugin,
 } from '../api/pluginUpdateQueries';
 import { getPluginLabel } from '../model/plugin';
-import { PluginAllowedHostsSection } from './PluginAllowedHostsSection';
-import { PluginCapabilitiesSection } from './PluginCapabilitiesSection';
-import { PluginHostFunctionsSection } from './PluginHostFunctionsSection';
+import { PluginPermissionSections } from './PluginPermissionSections';
 import { PluginUpdateDiffView } from './PluginUpdateDiffView';
 
 const PluginUpdateBody: Component<{
@@ -122,18 +120,9 @@ const PluginUpdateBody: Component<{
                 {t('plugins.updateDialog.allPermissions')}
               </summary>
               <div class='mt-3 gap-4 flex flex-col'>
-                <Show when={data().release.capabilities}>
-                  {(capabilities) => (
-                    <PluginCapabilitiesSection capabilities={capabilities()} />
-                  )}
-                </Show>
-                <PluginAllowedHostsSection
-                  allowedHosts={data().release.manifest.allowedHosts}
-                  wideHosts={data().release.manifest.wideAllowedHosts}
-                />
-                <PluginHostFunctionsSection
-                  hostFunctions={data().release.manifest.hostFunctions}
-                  risks={data().release.manifest.hostFunctionRisks}
+                <PluginPermissionSections
+                  manifest={data().release.manifest}
+                  capabilities={data().release.capabilities}
                 />
               </div>
             </details>

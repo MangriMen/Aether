@@ -460,9 +460,6 @@ impl PluginVerificationStorage for FailingVerificationSave {
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginVerification>, PluginError> {
         self.0.get(plugin_id).await
     }
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
-        self.0.remove(plugin_id).await
-    }
 }
 
 struct FailingSourceSave(Arc<FsPluginSourceStorage>);
@@ -474,9 +471,6 @@ impl PluginSourceStorage for FailingSourceSave {
     }
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSource>, PluginError> {
         self.0.get(plugin_id).await
-    }
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
-        self.0.remove(plugin_id).await
     }
 }
 

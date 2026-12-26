@@ -26,6 +26,7 @@ export * from './ui/PluginCard';
 export * from './ui/PluginCardContextMenu';
 export * from './ui/PluginHostFunctionsSection';
 export * from './ui/PluginInfoHeader';
+export * from './ui/PluginPermissionSections';
 export * from './ui/PluginUpdateButton';
 export * from './ui/PluginUpdateDialog';
 export * from './ui/PluginUpdateDiffView';

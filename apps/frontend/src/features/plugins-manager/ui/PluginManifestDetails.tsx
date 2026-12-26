@@ -1,11 +1,6 @@
 import { Show, type Component } from 'solid-js';
 
-import {
-  PluginAllowedHostsSection,
-  PluginCapabilitiesSection,
-  PluginHostFunctionsSection,
-  PluginInfoHeader,
-} from '@/features/plugins';
+import { PluginInfoHeader, PluginPermissionSections } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { Image, Separator } from '@/shared/ui-kit';
 
@@ -45,17 +40,9 @@ export const PluginManifestDetails: Component<PluginManifestDetailsProps> = (
 
       <Separator />
 
-      <Show when={props.capabilities}>
-        {(c) => <PluginCapabilitiesSection capabilities={c()} />}
-      </Show>
-
-      <PluginAllowedHostsSection
-        allowedHosts={props.manifest.allowedHosts}
-        wideHosts={props.manifest.wideAllowedHosts}
-      />
-      <PluginHostFunctionsSection
-        hostFunctions={props.manifest.hostFunctions}
-        risks={props.manifest.hostFunctionRisks}
+      <PluginPermissionSections
+        manifest={props.manifest}
+        capabilities={props.capabilities}
       />
 
       <Show when={props.manifest.license}>

@@ -527,8 +527,7 @@ export type PluginErrorDto = { code: "NOT_FOUND"; payload: {
 } } | { code: "PROVIDER_NO_ASSETS"; payload: {
 	sourceType: string,
 } } | { code: "ARCHIVE_CHANGED_SINCE_PREVIEW" } | { code: "ARCHIVE_TOO_LARGE"; payload: {
-	/**  Bytes; small enough for a JSON number. */
-	limit: number,
+	limit: string,
 } } | { code: "NO_REMOTE_SOURCE"; payload: {
 	pluginId: string,
 } } | { code: "DOWNLOAD_FAILED"; payload: {

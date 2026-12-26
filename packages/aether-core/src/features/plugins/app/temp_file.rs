@@ -8,6 +8,7 @@ use crate::features::settings::LocationInfo;
 use crate::shared::hash::HashAlgorithm;
 use crate::shared::hash::infra::hash_file_hex_async;
 use crate::shared::io::domain::IoError;
+use crate::shared::limits::MAX_PLUGIN_ARCHIVE_BYTES;
 
 use super::PluginProvider;
 
@@ -38,9 +39,6 @@ pub async fn download_to_temp_file(
         .map_err(PluginError::Storage)?;
     download_to_temp_file_in(&dir, provider, download_url).await
 }
-
-/// The largest local archive that can be previewed and imported.
-pub(super) const MAX_IMPORT_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Copies a local archive into the launcher's own folder and hashes the copy. What is previewed
 /// and imported is read from the copy, so a change to the user's file cannot come between the
@@ -76,12 +74,12 @@ fn copy_limited(dir: &Path, source: &Path) -> Result<tempfile::NamedTempFile, Pl
 
     let mut input = std::fs::File::open(source)
         .map_err(io)?
-        .take(MAX_IMPORT_ARCHIVE_BYTES + 1);
+        .take(MAX_PLUGIN_ARCHIVE_BYTES + 1);
     let mut copy =
         tempfile::NamedTempFile::new_in(dir).map_err(|e| PluginError::Storage(IoError::from(e)))?;
-    if std::io::copy(&mut input, &mut copy).map_err(io)? > MAX_IMPORT_ARCHIVE_BYTES {
+    if std::io::copy(&mut input, &mut copy).map_err(io)? > MAX_PLUGIN_ARCHIVE_BYTES {
         return Err(PluginProviderError::ArchiveTooLarge {
-            limit: MAX_IMPORT_ARCHIVE_BYTES,
+            limit: MAX_PLUGIN_ARCHIVE_BYTES,
         }
         .into());
     }
