@@ -4,8 +4,8 @@ use async_trait::async_trait;
 
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
-    PluginError, PluginExtractor, PluginRegistry, PluginSettingsStorage, PluginSource,
-    PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
+    PluginError, PluginExtractor, PluginInstallOutcome, PluginRegistry, PluginSettingsStorage,
+    PluginSource, PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
 };
 
 use super::ports::UpdatePluginUseCasePort;
@@ -24,7 +24,8 @@ use super::{PluginProviderFactory, ReleaseArchiveCache};
 /// step leaves the installed version, its settings, trust record and source as they were.
 ///
 /// Once replaced, the plugin is synced, so that the registry holds the new build and a plugin
-/// that was enabled runs it. The update is done by then, so a failed sync is logged, not returned.
+/// that was enabled runs it. The update is done by then, so a failed sync is not an error: the
+/// outcome says a restart is needed.
 pub(crate) struct UpdatePluginUseCase {
     plugin_extractor: Arc<dyn PluginExtractor>,
     plugin_source_storage: Arc<dyn PluginSourceStorage>,
@@ -73,7 +74,7 @@ impl UpdatePluginUseCase {
         plugin_id: &PluginId,
         tag: &str,
         expected_sha256: &str,
-    ) -> Result<(), PluginError> {
+    ) -> Result<PluginInstallOutcome, PluginError> {
         let (source_type, identifier) =
             recorded_source(self.plugin_source_storage.as_ref(), plugin_id).await?;
 
@@ -113,10 +114,10 @@ impl UpdatePluginUseCase {
             .await?;
 
         // Once replaced, so that enabling the new build, which can take seconds, holds nothing.
-        if let Err(err) = self.sync_plugins_service.execute().await {
-            tracing::warn!("Plugin '{plugin_id}' was updated but the sync after it failed: {err}");
-        }
-        Ok(())
+        Ok(self
+            .installer
+            .sync_installed(self.sync_plugins_service.as_ref(), plugin_id)
+            .await)
     }
 }
 
@@ -127,7 +128,7 @@ impl UpdatePluginUseCasePort for UpdatePluginUseCase {
         plugin_id: &PluginId,
         tag: &str,
         expected_sha256: &str,
-    ) -> Result<(), PluginError> {
+    ) -> Result<PluginInstallOutcome, PluginError> {
         self.execute(plugin_id, tag, expected_sha256).await
     }
 }

@@ -100,23 +100,35 @@ export const useGithubPluginInstall = (onInstalled: () => void) => {
       : undefined;
   });
 
+  // Not `isPending`: a second click can come before it is seen.
+  let isStarted = false;
+
   const install = async () => {
     const preview = readyPreview();
 
-    if (!preview) {
+    if (!preview || isStarted) {
       return;
     }
 
+    isStarted = true;
+
     try {
       await installMutation.mutate({
+        id: preview.manifest.id,
+        name: preview.manifest.name,
         sourceType: PROVIDER,
         identifier: debouncedUrl(),
         tagName: preview.tag,
         archiveSha256: preview.archiveSha256,
+        replacesToken: preview.replaces?.token ?? null,
       });
       onInstalled();
     } catch {
-      // Error handled by mutation
+      // The mutation shows the error. What would be installed now is shown again before
+      // another try.
+      previewQuery.refetch();
+    } finally {
+      isStarted = false;
     }
   };
 

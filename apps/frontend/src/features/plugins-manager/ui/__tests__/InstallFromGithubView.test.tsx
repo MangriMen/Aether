@@ -47,7 +47,29 @@ const previewOf = (tag: string) => ({
   },
   capabilities: null,
   archiveSha256: `sha-of-${tag}`,
-  size: 1,
+  identifier: 'o/r',
+  changesSource: false,
+  replaces: null,
+  hasLeftoverCache: false,
+});
+
+/** A preview over a plugin installed from another repository. */
+const replacingPreview = (tag: string, token: string) => ({
+  ...previewOf(tag),
+  changesSource: true,
+  replaces: {
+    token,
+    installed: null,
+    source: {
+      source: 'remote',
+      sourceType: 'github',
+      identifier: 'other/repo',
+      currentTag: 'v0',
+      currentVersion: '0',
+    },
+    settings: null,
+    enabled: false,
+  },
 });
 
 const findButton = (container: HTMLElement, text: string) =>
@@ -73,7 +95,7 @@ beforeEach(() => {
     (_provider: string, _url: string, tag: string) =>
       Promise.resolve(previewOf(tag)),
   );
-  commands.installPluginFromProvider.mockResolvedValue('p');
+  commands.installPluginFromProvider.mockResolvedValue('installed');
 });
 
 afterEach(() => {
@@ -208,8 +230,64 @@ describe('InstallFromGithubView', () => {
         'https://github.com/o/r',
         'v1',
         'sha-of-v1',
+        null,
       );
     });
+  });
+
+  it('should_install_once_when_clicked_twice_in_a_row', async () => {
+    const container = mountView();
+
+    typeUrl(container, 'https://github.com/o/r');
+    await waitUntil(() =>
+      expect(findButton(container, 'Install')?.disabled).toBe(false),
+    );
+
+    const button = findButton(container, 'Install')!;
+    button.click();
+    button.click();
+
+    await vi.waitFor(() =>
+      expect(commands.installPluginFromProvider).toHaveBeenCalled(),
+    );
+    expect(commands.installPluginFromProvider).toHaveBeenCalledTimes(1);
+  });
+
+  it('should_show_the_replaced_plugin_and_confirm_again_after_a_refused_install', async () => {
+    commands.previewPluginRelease
+      .mockResolvedValueOnce(replacingPreview('v2', 'token-1'))
+      .mockResolvedValueOnce(replacingPreview('v2', 'token-2'));
+    commands.installPluginFromProvider.mockRejectedValueOnce(
+      new Error('changed'),
+    );
+    const container = mountView();
+
+    typeUrl(container, 'https://github.com/o/r');
+    await waitUntil(() =>
+      expect(findButton(container, 'Install')?.disabled).toBe(false),
+    );
+    expect(container.textContent).toContain(
+      'It was installed from other/repo. Updates will now come from o/r.',
+    );
+
+    findButton(container, 'Install')!.click();
+    await vi.waitFor(() =>
+      expect(commands.previewPluginRelease).toHaveBeenCalledTimes(2),
+    );
+    await waitUntil(() =>
+      expect(findButton(container, 'Install')?.disabled).toBe(false),
+    );
+    findButton(container, 'Install')!.click();
+
+    await vi.waitFor(() =>
+      expect(commands.installPluginFromProvider).toHaveBeenLastCalledWith(
+        'github',
+        'https://github.com/o/r',
+        'v2',
+        'sha-of-v2',
+        'token-2',
+      ),
+    );
   });
 });
 
@@ -287,7 +365,6 @@ describe('InstallFromGithubView picked release', () => {
     );
     typeUrl(container, URL);
 
-    // The preview of the default tag is cached, so no new one is asked for.
     await shows(container, 'v2');
     expect(picker()?.textContent).not.toContain('v1');
   });
@@ -347,7 +424,7 @@ describe('InstallFromGithubView answers', () => {
     queryTest.expectNothingLeaked();
   });
 
-  it('should_be_ready_at_once_without_a_fetch_when_returning_to_a_fresh_cached_tag', async () => {
+  it('should_not_be_ready_until_a_new_answer_when_returning_to_a_tag', async () => {
     const previews = manualPreviews();
     const container = mountView();
 
@@ -367,8 +444,11 @@ describe('InstallFromGithubView answers', () => {
     await pickTag('v2');
     await waitUntil(() => expect(picker()?.textContent).toContain('v2'));
 
-    expect(installDisabled(container)).toBe(false);
-    expect(previews).toHaveLength(2);
+    // What is installed may have changed since the cached answer.
+    await vi.waitFor(() => expect(previews).toHaveLength(3));
+    await waitUntil(() => expect(installDisabled(container)).toBe(true));
+    previews[2]!.resolve(previewOf('v2'));
+    await waitUntil(() => expect(installDisabled(container)).toBe(false));
     queryTest.expectNothingLeaked();
   });
 });

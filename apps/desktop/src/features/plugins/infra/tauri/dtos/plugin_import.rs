@@ -1,12 +1,13 @@
 use aether_core::features::plugins::{
-    PluginImportOutcome, PluginImportPreview, PluginReplacement, ReplacedPlugin,
+    PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginReplacement,
+    ReplacedPlugin,
 };
 use serde::Serialize;
 use specta::Type;
 
 use super::{
     PluginCapabilitiesDto, PluginManifestPreviewDto, PluginSettingsDto, PluginSourceDto,
-    PluginUpdateDiffDto,
+    PluginUpdateDiffDto, ProviderPluginPreviewDto,
 };
 
 /// A local plugin archive as shown before it is imported. The import is given `archive_sha256`
@@ -29,6 +30,35 @@ impl From<PluginImportPreview> for PluginImportPreviewDto {
             manifest: value.manifest.into(),
             capabilities: value.capabilities.map(Into::into),
             archive_sha256: value.archive_sha256,
+            replaces: value.replaces.map(Into::into),
+            has_leftover_cache: value.has_leftover_cache,
+        }
+    }
+}
+
+/// A provider's release as shown before it is installed. The install is given `archive_sha256`
+/// and `replaces.token` back, as an import is.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginInstallPreviewDto {
+    #[serde(flatten)]
+    pub release: ProviderPluginPreviewDto,
+    /// The provider's name for where the release comes from.
+    pub identifier: String,
+    /// The replaced plugin is not recorded as coming from this source: it came from another one
+    /// or a file, or nothing readable says.
+    pub changes_source: bool,
+    pub replaces: Option<PluginReplacementDto>,
+    /// A cache left by a removed plugin of the same id goes to this one.
+    pub has_leftover_cache: bool,
+}
+
+impl From<PluginInstallPreview> for PluginInstallPreviewDto {
+    fn from(value: PluginInstallPreview) -> Self {
+        Self {
+            release: value.release.into(),
+            identifier: value.identifier,
+            changes_source: value.changes_source,
             replaces: value.replaces.map(Into::into),
             has_leftover_cache: value.has_leftover_cache,
         }
@@ -77,17 +107,17 @@ impl From<ReplacedPlugin> for ReplacedPluginDto {
 
 #[derive(Debug, Clone, Copy, Serialize, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum PluginImportOutcomeDto {
+pub enum PluginInstallOutcomeDto {
     Installed,
     /// The files are in place, but the plugin is taken up only after a restart.
     RestartRequired,
 }
 
-impl From<PluginImportOutcome> for PluginImportOutcomeDto {
-    fn from(value: PluginImportOutcome) -> Self {
+impl From<PluginInstallOutcome> for PluginInstallOutcomeDto {
+    fn from(value: PluginInstallOutcome) -> Self {
         match value {
-            PluginImportOutcome::Installed => Self::Installed,
-            PluginImportOutcome::RestartRequired => Self::RestartRequired,
+            PluginInstallOutcome::Installed => Self::Installed,
+            PluginInstallOutcome::RestartRequired => Self::RestartRequired,
         }
     }
 }

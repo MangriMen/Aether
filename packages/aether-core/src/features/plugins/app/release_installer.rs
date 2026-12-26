@@ -2,8 +2,9 @@ use std::sync::Arc;
 
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
-    ExtractedPlugin, PluginError, PluginRegistry, PluginSettings, PluginSettingsStorage,
-    PluginSource, PluginSourceStorage, PluginStorage, PluginVerificationStorage,
+    ExtractedPlugin, PluginError, PluginInstallOutcome, PluginRegistry, PluginSettings,
+    PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginStorage, PluginSyncService,
+    PluginVerificationStorage,
 };
 use crate::features::settings::SettingsStorage;
 use crate::shared::hash::infra::sha256_hex;
@@ -136,6 +137,34 @@ impl ReleaseInstaller {
                 Err(err)
             }
         }
+    }
+
+    /// Has the launcher take up a plugin that was just installed. The files are in place by
+    /// then, so a failed sync must not read as a failed install. It may also have failed on
+    /// another plugin, after it took up this one.
+    pub(super) async fn sync_installed(
+        &self,
+        sync_plugins_service: &dyn PluginSyncService,
+        plugin_id: &PluginId,
+    ) -> PluginInstallOutcome {
+        if let Err(err) = sync_plugins_service.execute().await {
+            tracing::warn!("The sync after the install of '{plugin_id}' failed: {err}");
+            if !self.is_taken_up(plugin_id).await {
+                return PluginInstallOutcome::RestartRequired;
+            }
+        }
+        PluginInstallOutcome::Installed
+    }
+
+    /// Whether the registry holds the build that is on disk.
+    async fn is_taken_up(&self, plugin_id: &PluginId) -> bool {
+        let Ok(on_disk) = self.storage.get(plugin_id).await else {
+            return false;
+        };
+
+        self.registry
+            .get(plugin_id)
+            .is_ok_and(|held| held.is_same_build(&on_disk))
     }
 
     async fn undo(&self, plugin_id: &PluginId, was_installed: bool) {

@@ -3,7 +3,7 @@ use std::{
     io::{Cursor, Write},
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicUsize, Ordering},
     },
 };
 
@@ -14,14 +14,14 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::SlowPluginSettings;
+use crate::features::plugins::test_support::{CountingSync, SlowPluginSettings};
 use crate::features::{
     plugins::{
         AllowedHostChange, AllowedPath, ExtractedPlugin, GrantPluginFolderAccessUseCase,
-        HostFunctionRisk, Plugin, PluginError, PluginProvider, PluginProviderError,
-        PluginProviderFactory, PluginRegistry, PluginSettings, PluginSettingsStorage, PluginSource,
-        PluginSourceStorage, PluginSourceType, PluginState, PluginStorage, PluginSyncService,
-        PluginUpdatePreview, PluginVerification, PluginVerificationStorage,
+        HostFunctionRisk, Plugin, PluginError, PluginInstallOutcome, PluginProvider,
+        PluginProviderError, PluginProviderFactory, PluginRegistry, PluginSettings,
+        PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginSourceType, PluginState,
+        PluginStorage, PluginUpdatePreview, PluginVerification, PluginVerificationStorage,
         PreviewPluginUpdateUseCase, ProviderPluginPreview, ProviderUpdateInfo, ReleaseArchiveCache,
         ReloadPluginUseCasePort, UpdatePluginUseCase,
         domain::ProviderReleaseInfo,
@@ -179,21 +179,6 @@ impl ReloadPluginUseCasePort for NoRestart {
     }
 }
 
-/// Counts the syncs the update asks for: what puts the new build in the registry.
-#[derive(Default)]
-struct CountingSync(AtomicUsize, AtomicBool);
-
-#[async_trait]
-impl PluginSyncService for CountingSync {
-    async fn execute(&self) -> Result<(), PluginError> {
-        self.0.fetch_add(1, Ordering::SeqCst);
-        if self.1.load(Ordering::SeqCst) {
-            return Err(disk_full());
-        }
-        Ok(())
-    }
-}
-
 struct Fixture {
     _temp: TempDir,
     location_info: Arc<LocationInfo>,
@@ -280,12 +265,16 @@ impl Fixture {
         fixture
     }
 
-    async fn update_to_v2(&self, archive: Vec<u8>) -> Result<(), PluginError> {
+    async fn update_to_v2(&self, archive: Vec<u8>) -> Result<PluginInstallOutcome, PluginError> {
         self.update_to_v2_with(archive, Seams::default()).await
     }
 
     /// Updates to `v2`, expecting the archive the release serves.
-    async fn update_to_v2_with(&self, archive: Vec<u8>, seams: Seams) -> Result<(), PluginError> {
+    async fn update_to_v2_with(
+        &self,
+        archive: Vec<u8>,
+        seams: Seams,
+    ) -> Result<PluginInstallOutcome, PluginError> {
         let sha256 = sha256_hex(&archive);
         let (factory, _) = OneRelease::factory(archive);
         self.update_use_case(factory, Arc::new(ReleaseArchiveCache::new()), seams)
@@ -622,13 +611,15 @@ async fn should_sync_the_plugins_when_the_update_succeeds() {
     assert_eq!(fixture.sync.0.load(Ordering::SeqCst), 1);
 }
 
-/// The new version is already in place by then: the failed sync is logged, not reported as a failed update.
+/// The new version is already in place by then: the failed sync is not a failed update.
 #[tokio::test]
-async fn should_succeed_when_the_sync_after_the_update_fails() {
+async fn should_ask_for_a_restart_when_the_sync_after_the_update_fails() {
     let fixture = Fixture::installed().await;
     fixture.sync.1.store(true, Ordering::SeqCst);
 
-    fixture.update_to_v2(plugin_zip(b"\0asm v2")).await.unwrap();
+    let outcome = fixture.update_to_v2(plugin_zip(b"\0asm v2")).await.unwrap();
+
+    assert_eq!(outcome, PluginInstallOutcome::RestartRequired);
 
     assert_eq!(fixture.wasm().await, b"\0asm v2");
     assert_eq!(

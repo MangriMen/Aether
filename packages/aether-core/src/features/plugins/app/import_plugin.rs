@@ -5,9 +5,8 @@ use std::{
 
 use async_trait::async_trait;
 
-use crate::features::instance::PluginId;
 use crate::features::plugins::{
-    PluginError, PluginExtractor, PluginImportOutcome, PluginRegistry, PluginSettingsStorage,
+    PluginError, PluginExtractor, PluginInstallOutcome, PluginRegistry, PluginSettingsStorage,
     PluginSource, PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
 };
 use crate::features::settings::{LocationInfo, SettingsStorage};
@@ -71,7 +70,7 @@ impl ImportPluginUseCase {
         path: &Path,
         expected_sha256: &str,
         replaces_token: Option<&str>,
-    ) -> Result<PluginImportOutcome, PluginError> {
+    ) -> Result<PluginInstallOutcome, PluginError> {
         let archive = snapshot_archive(&self.location_info, path).await?;
         ensure_previewed_sha256(archive.sha256(), expected_sha256)?;
         let extracted = self.plugin_extractor.extract(archive.path()).await?;
@@ -91,28 +90,10 @@ impl ImportPluginUseCase {
             .install(extracted, &PluginSource::Local, false, Some(previewed))
             .await?;
 
-        // The files are in place: a failed sync must not read as a failed import. It may also
-        // have failed on another plugin, after it took up this one.
-        if let Err(err) = self.sync_plugins_service.execute().await {
-            tracing::warn!("The sync after the import of '{plugin_id}' failed: {err}");
-            if !self.is_taken_up(&plugin_id).await {
-                return Ok(PluginImportOutcome::RestartRequired);
-            }
-        }
-
-        Ok(PluginImportOutcome::Installed)
-    }
-
-    /// Whether the registry holds the build that is on disk.
-    async fn is_taken_up(&self, plugin_id: &PluginId) -> bool {
-        let Ok(on_disk) = self.installer.storage.get(plugin_id).await else {
-            return false;
-        };
-
-        self.installer
-            .registry
-            .get(plugin_id)
-            .is_ok_and(|held| held.is_same_build(&on_disk))
+        Ok(self
+            .installer
+            .sync_installed(self.sync_plugins_service.as_ref(), &plugin_id)
+            .await)
     }
 }
 
@@ -123,7 +104,7 @@ impl ImportPluginUseCasePort for ImportPluginUseCase {
         path: PathBuf,
         expected_sha256: &str,
         replaces_token: Option<&str>,
-    ) -> Result<PluginImportOutcome, PluginError> {
+    ) -> Result<PluginInstallOutcome, PluginError> {
         self.execute(&path, expected_sha256, replaces_token).await
     }
 }

@@ -48,6 +48,11 @@ impl PluginProvider for GithubProvider {
         Ok(format!("{owner}/{repo}"))
     }
 
+    /// GitHub ignores the case of owner and repository names.
+    fn is_same_identifier(&self, a: &str, b: &str) -> bool {
+        a.eq_ignore_ascii_case(b)
+    }
+
     async fn fetch_preview(
         &self,
         identifier: &str,

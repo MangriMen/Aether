@@ -9,11 +9,11 @@ import { useAnsweredQuery } from '@/shared/query';
 
 import type { PluginId } from '../model/pluginManifest';
 
-import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
+import { warnIfRestartRequired } from './warnIfRestartRequired';
 
-/** The import refused because what the preview showed no longer holds. */
-export const isStaleImportPreviewError = (error: unknown): boolean =>
+/** The install refused because what the preview showed no longer holds. */
+export const isStalePreviewError = (error: unknown): boolean =>
   isLauncherError(error) &&
   error.type === 'plugin' &&
   (error.payload.code === 'ARCHIVE_CHANGED_SINCE_PREVIEW' ||
@@ -38,17 +38,17 @@ export const useImportPlugin = () => {
       replacesToken,
     }: {
       id: PluginId;
+      name: string;
       path: string;
       archiveSha256: string;
       replacesToken: string | null;
     }) => pluginsCommands.import(path, archiveSha256, replacesToken),
-    onSuccess: async (_, { id }) => {
-      // The imported build has no source to update from: what a check found is about another.
-      queryClient.removeQueries({ queryKey: pluginKeys.updates(id) });
-      await pluginsCache.invalidate.all(queryClient);
+    onSuccess: async (outcome, { id, name }) => {
+      warnIfRestartRequired(outcome, name, t);
+      await pluginsCache.invalidate.replaced(queryClient, id);
     },
     onError: (err) => {
-      if (!isStaleImportPreviewError(err)) {
+      if (!isStalePreviewError(err)) {
         showError({
           title: t('plugins.failedToImport'),
           err,

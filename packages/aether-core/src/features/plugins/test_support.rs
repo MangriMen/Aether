@@ -2,7 +2,10 @@
 
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
     time::Duration,
 };
 
@@ -13,11 +16,52 @@ use crate::features::{
     instance::PluginId,
     plugins::{
         ExtractedPlugin, Plugin, PluginError, PluginRegistry, PluginSettings,
-        PluginSettingsStorage, PluginStorage,
+        PluginSettingsStorage, PluginStorage, PluginSyncService, ReplacementReader,
+        infra::{
+            FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
+            FsPluginVerificationStorage,
+        },
     },
-    settings::{Settings, SettingsError, SettingsStorage},
+    settings::{LocationInfo, Settings, SettingsError, SettingsStorage},
 };
 use crate::shared::update_action::UpdateAction;
+
+/// Counts the syncs, and fails them when the flag is set.
+#[derive(Default)]
+pub(crate) struct CountingSync(pub(crate) AtomicUsize, pub(crate) AtomicBool);
+
+#[async_trait]
+impl PluginSyncService for CountingSync {
+    async fn execute(&self) -> Result<(), PluginError> {
+        self.0.fetch_add(1, Ordering::SeqCst);
+        if self.1.load(Ordering::SeqCst) {
+            return Err(PluginError::Storage(
+                std::io::Error::other("sync failed").into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// A reader of what an install would replace, over the plugin files under `location_info`.
+pub(crate) fn replacement_reader(
+    registry: Arc<PluginRegistry>,
+    location_info: Arc<LocationInfo>,
+    app_settings: Arc<dyn SettingsStorage>,
+) -> ReplacementReader {
+    ReplacementReader::new(
+        registry,
+        Arc::new(FsPluginStorage::new(
+            location_info.clone(),
+            Arc::new(FsPluginVerificationStorage::new(location_info.clone())),
+            None,
+        )),
+        Arc::new(FsPluginSourceStorage::new(location_info.clone())),
+        Arc::new(FsPluginSettingsStorage::new(location_info.clone())),
+        app_settings,
+        location_info,
+    )
+}
 
 /// The launcher's settings, held in memory.
 #[derive(Default)]

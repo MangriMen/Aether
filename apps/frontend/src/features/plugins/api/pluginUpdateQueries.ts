@@ -17,6 +17,7 @@ import type { PluginId } from '../model/pluginManifest';
 
 import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
+import { warnIfRestartRequired } from './warnIfRestartRequired';
 
 /**
  * The updates found by the last check of the plugin, from the cache: never fetched here. Observing
@@ -93,7 +94,12 @@ export const useUpdatePlugin = () => {
       tag: string;
       archiveSha256: string;
     }) => pluginsCommands.updatePlugin(id, tag, archiveSha256),
-    onSuccess: async (_, { id }) => {
+    onSuccess: async (outcome, { id }) => {
+      warnIfRestartRequired(
+        outcome,
+        pluginsCache.getData.label(queryClient, id),
+        t,
+      );
       await pluginsCache.invalidate.full(queryClient, id);
       await pluginsCache.refresh.updates(queryClient, id);
     },

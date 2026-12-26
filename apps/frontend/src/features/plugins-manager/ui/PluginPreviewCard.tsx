@@ -5,7 +5,7 @@ import { Button, CombinedSelect, FieldLabel } from '@/shared/ui-kit';
 
 import type { ProviderPluginPreview } from '../model/pluginProvider';
 
-import { PluginManifestDetails } from './PluginManifestDetails';
+import { PluginInstallDetails } from './PluginInstallDetails';
 
 export interface ReleaseOption {
   value: string;
@@ -45,11 +45,7 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
         }
       >
         {(preview) => (
-          <PluginManifestDetails
-            manifest={preview.manifest}
-            capabilities={preview.capabilities}
-            fallbackName={props.repo}
-          />
+          <PluginInstallDetails preview={preview} fallbackName={props.repo} />
         )}
       </Show>
 

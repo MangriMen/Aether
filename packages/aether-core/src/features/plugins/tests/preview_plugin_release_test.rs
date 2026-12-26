@@ -9,11 +9,15 @@ use std::{
 use async_trait::async_trait;
 use zip::{ZipWriter, write::SimpleFileOptions};
 
+use crate::features::events::test_support::NoOpEmitter;
+use crate::features::plugins::test_support::{MemorySettings, replacement_reader};
 use crate::features::plugins::{
     ListPluginReleasesUseCase, PluginProvider, PluginProviderError, PluginProviderFactory,
-    PluginSourceType, PreviewPluginReleaseUseCase, ProviderPluginPreview, ProviderReleaseInfo,
-    ProviderUpdateInfo, ReleaseArchiveCache, infra::ZipPluginExtractor,
+    PluginRegistry, PluginSourceType, PreviewPluginReleaseUseCase, ProviderPluginPreview,
+    ProviderReleaseInfo, ProviderUpdateInfo, ReleaseArchiveCache, ReplacementReader,
+    infra::ZipPluginExtractor,
 };
+use crate::features::settings::LocationInfo;
 use crate::shared::hash::infra::sha256_hex;
 
 fn manifest(version: &str, hosts: &str) -> String {
@@ -159,6 +163,20 @@ fn use_case_counting(downloads: Arc<AtomicUsize>) -> PreviewPluginReleaseUseCase
             ..Releases::default()
         }),
         Arc::new(ReleaseArchiveCache::new()),
+        nothing_installed(),
+    )
+}
+
+/// Reads a launcher folder that does not exist: no preview here replaces anything.
+fn nothing_installed() -> ReplacementReader {
+    let root = std::env::temp_dir().join("aether-no-such-launcher");
+    replacement_reader(
+        Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
+        Arc::new(LocationInfo::new(
+            root.join("settings"),
+            root.join("config"),
+        )),
+        Arc::new(MemorySettings::default()),
     )
 }
 
@@ -186,9 +204,11 @@ async fn should_preview_the_picked_tag_from_its_archive_with_the_hash_and_size_o
         .unwrap();
 
     let archive = Releases::archive("v1");
-    assert_eq!(preview.tag, "v1");
-    assert_eq!(preview.manifest.version, "0.1.0");
-    assert_eq!(preview.archive_sha256, sha256_hex(&archive));
+    assert_eq!(preview.release.tag, "v1");
+    assert_eq!(preview.release.manifest.version, "0.1.0");
+    assert_eq!(preview.release.archive_sha256, sha256_hex(&archive));
+    assert_eq!(preview.identifier, "owner/repo");
+    assert!(preview.replaces.is_none());
 }
 
 #[tokio::test]
@@ -198,9 +218,9 @@ async fn should_show_what_the_archive_asks_for_not_what_another_release_asks_for
         .await
         .unwrap();
 
-    assert_eq!(preview.manifest.allowed_hosts, ["example.com"]);
-    assert_eq!(preview.manifest.host_functions, Some(Vec::new()));
-    assert!(preview.capabilities.is_none());
+    assert_eq!(preview.release.manifest.allowed_hosts, ["example.com"]);
+    assert_eq!(preview.release.manifest.host_functions, Some(Vec::new()));
+    assert!(preview.release.capabilities.is_none());
 }
 
 /// A list use case and a preview sharing one cache, as the container builds them.
@@ -212,7 +232,12 @@ fn list_and_preview(
 
     (
         ListPluginReleasesUseCase::new(factory.clone(), cache.clone()),
-        PreviewPluginReleaseUseCase::new(Arc::new(ZipPluginExtractor::default()), factory, cache),
+        PreviewPluginReleaseUseCase::new(
+            Arc::new(ZipPluginExtractor::default()),
+            factory,
+            cache,
+            nothing_installed(),
+        ),
     )
 }
 
