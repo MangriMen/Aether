@@ -138,6 +138,17 @@ describe('PluginUpdateDialog', () => {
     });
   });
 
+  it('should_update_once_when_confirmed_twice_at_once', async () => {
+    const onClose = vi.fn();
+    await mountReady(preview(), onClose);
+
+    confirmButton()?.click();
+    confirmButton()?.click();
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(state.mutate).toHaveBeenCalledTimes(1);
+  });
+
   it('should_keep_the_update_out_of_reach_when_the_preview_has_not_answered', () => {
     mountDialog();
 

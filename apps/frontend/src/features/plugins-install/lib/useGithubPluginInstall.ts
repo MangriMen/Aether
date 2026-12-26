@@ -4,6 +4,7 @@ import {
   useInstallPluginFromProvider,
   usePluginPreview,
   usePluginReleases,
+  usePreviewConfirmation,
 } from '@/features/plugins';
 import { debounce } from '@/shared/utils';
 
@@ -86,51 +87,24 @@ export const useGithubPluginInstall = (onInstalled: () => void) => {
 
   const isUrlPending = () => url() !== debouncedUrl();
 
-  // Installable only when the preview matches the selected tag and the URL shown. A read that
-  // failed keeps the previous answer, which may no longer be what the release holds.
-  const readyPreview = createMemo(() => {
-    const data = previewQuery.data();
-
-    return data &&
-      data.tag === selectedTag() &&
-      !previewQuery.isFetching() &&
-      !previewQuery.error() &&
-      !isUrlPending()
-      ? data
-      : undefined;
-  });
-
-  // Not `isPending`: a second click can come before it is seen.
-  let isStarted = false;
-
-  const install = async () => {
-    const preview = readyPreview();
-
-    if (!preview || isStarted) {
-      return;
-    }
-
-    isStarted = true;
-
-    try {
-      await installMutation.mutate({
-        id: preview.manifest.id,
-        name: preview.manifest.name,
-        sourceType: PROVIDER,
-        identifier: debouncedUrl(),
-        tagName: preview.tag,
-        archiveSha256: preview.archiveSha256,
-        replacesToken: preview.replaces?.token ?? null,
-      });
-      onInstalled();
-    } catch {
-      // The mutation shows the error. What would be installed now is shown again before
-      // another try.
-      previewQuery.refetch();
-    } finally {
-      isStarted = false;
-    }
-  };
+  const { ready: readyPreview, confirm: install } = usePreviewConfirmation(
+    previewQuery,
+    {
+      isCurrent: ({ tag }) => tag === selectedTag() && !isUrlPending(),
+      onConfirm: async (shown) => {
+        await installMutation.mutate({
+          id: shown.manifest.id,
+          name: shown.manifest.name,
+          sourceType: PROVIDER,
+          identifier: debouncedUrl(),
+          tagName: shown.tag,
+          archiveSha256: shown.archiveSha256,
+          replacesToken: shown.replaces?.token ?? null,
+        });
+        onInstalled();
+      },
+    },
+  );
 
   return {
     url,

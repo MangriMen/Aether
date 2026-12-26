@@ -1,4 +1,4 @@
-import { createMemo, Show, type Component } from 'solid-js';
+import { Show, type Component } from 'solid-js';
 
 import { InlineError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
@@ -19,6 +19,7 @@ import {
   usePluginUpdatePreview,
   useUpdatePlugin,
 } from '../api/pluginUpdateQueries';
+import { usePreviewConfirmation } from '../lib/usePreviewConfirmation';
 import { getPluginLabel } from '../model/plugin';
 import { PluginPermissionSections } from './PluginPermissionSections';
 import { PluginUpdateDiffView } from './PluginUpdateDiffView';
@@ -34,42 +35,20 @@ const PluginUpdateBody: Component<{
   const preview = usePluginUpdatePreview(pluginId, () => props.tag);
   const updatePlugin = useUpdatePlugin();
 
-  // Only a preview of this tag, read to the end, can be confirmed: the update is given the hash
-  // of the archive it shows and installs that archive or nothing. A read that failed leaves the
-  // previous answer in `data`, which may no longer be what the release holds.
   const { isFetching } = preview;
 
-  const ready = createMemo(() => {
-    const data = preview.data();
-
-    return data &&
-      data.release.tag === props.tag &&
-      !isFetching() &&
-      !preview.error()
-      ? data
-      : undefined;
-  });
-
-  const handleUpdate = async () => {
-    const data = ready();
-
-    if (!data) {
-      return;
-    }
-
-    try {
+  // The update is given the hash of the archive shown and installs that archive or nothing.
+  const { ready, confirm } = usePreviewConfirmation(preview, {
+    isCurrent: ({ release }) => release.tag === props.tag,
+    onConfirm: async ({ release }) => {
       await updatePlugin.mutate({
         id: pluginId(),
-        tag: data.release.tag,
-        archiveSha256: data.release.archiveSha256,
+        tag: release.tag,
+        archiveSha256: release.archiveSha256,
       });
       props.onClose();
-    } catch {
-      // The mutation shows the error. The release may have changed since the preview: what it
-      // asks for now is shown again before another try.
-      preview.refetch();
-    }
-  };
+    },
+  });
 
   return (
     <>
@@ -142,7 +121,7 @@ const PluginUpdateBody: Component<{
           variant={ready()?.diff.addsRisk ? 'warning' : 'default'}
           disabled={!ready() || updatePlugin.isPending}
           loading={updatePlugin.isPending}
-          onClick={() => void handleUpdate()}
+          onClick={() => void confirm()}
         >
           {t('plugins.updateDialog.confirm')}
         </Button>
