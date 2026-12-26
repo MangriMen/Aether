@@ -8,7 +8,7 @@ use aether_core::features::plugins::{
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-#[derive(Serialize, Deserialize, Debug, Default, Type)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginSettingsDto {
     pub allowed_hosts: Vec<String>,

@@ -151,6 +151,17 @@ export const pluginsQueries = {
     enabled: url.length > 0,
     staleTime: RELEASES_STALE_TIME,
   }),
+  // What a local archive asks for and would replace. Read again only when asked, so what is
+  // shown does not change under the user.
+  importPreview: (path: string) => ({
+    queryKey: pluginKeys.importPreview(path),
+    queryFn: () => pluginsCommands.previewPluginImport(path),
+    enabled: path.length > 0,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  }),
   // What the archive of one release asks for. `tag` is one of the listed releases; empty while
   // the list is still loading.
   preview: (provider: PluginSourceType, url: string, tag: string) => ({

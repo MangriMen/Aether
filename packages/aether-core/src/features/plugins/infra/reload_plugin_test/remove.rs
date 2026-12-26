@@ -64,6 +64,9 @@ impl PluginStorage for FakeStorage {
     async fn discard_replaced(&self, _: &PluginId) -> Result<(), PluginError> {
         unimplemented!("the remove and the sync do not discard")
     }
+    async fn fingerprint(&self, _: &PluginId) -> Result<Option<String>, PluginError> {
+        unimplemented!("the remove and the sync do not fingerprint")
+    }
     async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
         unimplemented!("the remove and the sync do not hash")
     }

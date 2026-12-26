@@ -131,18 +131,3 @@ export const useOpenPluginFolder = () => {
     },
   }));
 };
-
-export const useImportPlugins = () => {
-  const [{ t }] = useTranslation();
-
-  return useMutation(() => ({
-    mutationFn: pluginsCommands.import,
-    onError: (err) => {
-      showError({
-        title: t('plugins.failedToImport'),
-        err,
-        t,
-      });
-    },
-  }));
-};

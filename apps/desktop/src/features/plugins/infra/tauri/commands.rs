@@ -11,9 +11,10 @@ use crate::{
     core::ContainerState,
     features::plugins::{
         CommandAnswerDto, EditPluginSettingsDto, FolderAccessDto, HostAccessDto,
-        PendingCommandApprovalDto, PluginDto, PluginEventDto, PluginProviderDto,
-        PluginReleaseListingDto, PluginSettingsDto, PluginSourceDto, PluginSourceTypeDto,
-        PluginUpdateInfoDto, PluginUpdatePreviewDto, ProviderPluginPreviewDto, SkippedPluginDirDto,
+        PendingCommandApprovalDto, PluginDto, PluginEventDto, PluginImportOutcomeDto,
+        PluginImportPreviewDto, PluginProviderDto, PluginReleaseListingDto, PluginSettingsDto,
+        PluginSourceDto, PluginSourceTypeDto, PluginUpdateInfoDto, PluginUpdatePreviewDto,
+        ProviderPluginPreviewDto, SkippedPluginDirDto,
     },
     shared::{
         IdempotencyManager, RequestId, TauriIdempotencyExt,
@@ -52,19 +53,38 @@ fn parse_id(id: String) -> Result<PluginId, aether_core::Error> {
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn import(
-    paths: Vec<PathBuf>,
+    path: PathBuf,
+    archive_sha256: String,
+    replaces_token: Option<String>,
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
-) -> FrontendResult<()> {
+) -> FrontendResult<PluginImportOutcomeDto> {
     let _guard = idempotency.lock_cmd(request_id)?;
 
     let container = container.0.clone();
     Ok(container
-        .import_plugins_use_case()
-        .execute(paths)
+        .import_plugin_use_case()
+        .execute(path, &archive_sha256, replaces_token.as_deref())
         .await
-        .map_err(aether_core::Error::from)?)
+        .map_err(aether_core::Error::from)?
+        .into())
+}
+
+/// What a local archive asks for and what importing it would replace. Installs nothing.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn preview_plugin_import(
+    path: PathBuf,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<PluginImportPreviewDto> {
+    let container = container.0.clone();
+    Ok(container
+        .preview_plugin_import_use_case()
+        .execute(path)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
 }
 
 #[tauri::command]

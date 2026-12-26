@@ -430,6 +430,9 @@ impl PluginStorage for FailingReplace {
     async fn discard_replaced(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
         self.0.discard_replaced(plugin_id).await
     }
+    async fn fingerprint(&self, plugin_id: &PluginId) -> Result<Option<String>, PluginError> {
+        self.0.fingerprint(plugin_id).await
+    }
     async fn wasm_sha256(&self, plugin_id: &PluginId) -> Result<String, PluginError> {
         self.0.wasm_sha256(plugin_id).await
     }

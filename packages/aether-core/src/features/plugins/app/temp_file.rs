@@ -1,8 +1,10 @@
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use tokio::io::AsyncWriteExt;
 
-use crate::features::plugins::domain::PluginError;
+use crate::features::plugins::domain::{PluginError, PluginProviderError};
+use crate::features::settings::LocationInfo;
 use crate::shared::hash::HashAlgorithm;
 use crate::shared::hash::infra::hash_file_hex_async;
 use crate::shared::io::domain::IoError;
@@ -35,6 +37,65 @@ pub async fn download_to_temp_file(
         .await
         .map_err(PluginError::Storage)?;
     download_to_temp_file_in(&dir, provider, download_url).await
+}
+
+/// The largest local archive that can be previewed and imported.
+pub(super) const MAX_IMPORT_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Copies a local archive into the launcher's own folder and hashes the copy. What is previewed
+/// and imported is read from the copy, so a change to the user's file cannot come between the
+/// hash and the reading. The copy is deleted on drop.
+pub(super) async fn snapshot_archive(
+    location_info: &LocationInfo,
+    source: &Path,
+) -> Result<DownloadedArchive, PluginError> {
+    let dir = import_snapshots_dir(location_info);
+    crate::shared::io::infra::create_dir_all(&dir)
+        .await
+        .map_err(PluginError::Storage)?;
+
+    let source = source.to_owned();
+    let file = tokio::task::spawn_blocking(move || copy_limited(&dir, &source))
+        .await
+        .map_err(|err| PluginError::Storage(IoError::from(std::io::Error::other(err))))??;
+    let sha256 = hash_file_hex_async(HashAlgorithm::Sha256, file.path())
+        .await
+        .map_err(|e| PluginError::Storage(IoError::from(e)))?;
+
+    Ok(DownloadedArchive { file, sha256 })
+}
+
+/// The limit is on the bytes copied, not on the size the file reports, which can change.
+fn copy_limited(dir: &Path, source: &Path) -> Result<tempfile::NamedTempFile, PluginError> {
+    let io = |e: std::io::Error| PluginError::Storage(IoError::with_path(e, source));
+
+    // Opening a pipe would wait for a writer.
+    if !std::fs::metadata(source).map_err(io)?.is_file() {
+        return Err(PluginProviderError::InvalidExtractionFormat.into());
+    }
+
+    let mut input = std::fs::File::open(source)
+        .map_err(io)?
+        .take(MAX_IMPORT_ARCHIVE_BYTES + 1);
+    let mut copy =
+        tempfile::NamedTempFile::new_in(dir).map_err(|e| PluginError::Storage(IoError::from(e)))?;
+    if std::io::copy(&mut input, &mut copy).map_err(io)? > MAX_IMPORT_ARCHIVE_BYTES {
+        return Err(PluginProviderError::ArchiveTooLarge {
+            limit: MAX_IMPORT_ARCHIVE_BYTES,
+        }
+        .into());
+    }
+
+    Ok(copy)
+}
+
+fn import_snapshots_dir(location_info: &LocationInfo) -> PathBuf {
+    location_info.cache_dir().join("plugin-import")
+}
+
+/// Removes the copies of local archives that an earlier run did not get to delete.
+pub(crate) fn clean_import_snapshots(location_info: &LocationInfo) {
+    remove_archives_dir(&import_snapshots_dir(location_info));
 }
 
 /// Where downloaded plugin archives are put, apart from the rest of the temporary files so that

@@ -6,6 +6,7 @@ use crate::features::plugins::{
     PluginSource, PluginSourceStorage, PluginStorage, PluginVerificationStorage,
 };
 use crate::features::settings::SettingsStorage;
+use crate::shared::hash::infra::sha256_hex;
 use crate::shared::update_action::UpdateAction;
 
 use super::record_plugin_verification;
@@ -36,8 +37,35 @@ pub(super) async fn remove_from_enabled_plugins(
     Ok(())
 }
 
-/// Puts a downloaded release in place of the plugin's installed files, or of nothing, together
-/// with what the core keeps about it. It happens whole or not at all: on a failure at any step
+/// Stands for the installed plugin of this id as a preview shows it: its files, what the user
+/// granted it, where it came from and whether it is enabled. `None` when nothing is installed.
+pub(super) async fn replaced_token(
+    storage: &dyn PluginStorage,
+    app_settings_storage: &dyn SettingsStorage,
+    plugin_id: &PluginId,
+) -> Result<Option<String>, PluginError> {
+    let Some(fingerprint) = storage.fingerprint(plugin_id).await? else {
+        return Ok(None);
+    };
+    let enabled = app_settings_storage
+        .get()
+        .await?
+        .is_plugin_enabled(plugin_id.as_str());
+
+    Ok(Some(sha256_hex(
+        format!("{fingerprint}:{enabled}").as_bytes(),
+    )))
+}
+
+/// What the user confirmed an install over, to be found unchanged before anything is replaced.
+pub(super) struct Previewed<'a> {
+    pub(super) app_settings_storage: &'a dyn SettingsStorage,
+    /// From [`replaced_token`].
+    pub(super) token: Option<&'a str>,
+}
+
+/// Puts a release or a local archive in place of the plugin's installed files, or of nothing,
+/// together with what the core keeps about it. It happens whole or not at all: on a failure at any step
 /// the installed version, its settings, trust record and source are as they were, or a plugin
 /// that was not installed is not left half there.
 pub(super) struct ReleaseInstaller {
@@ -57,6 +85,7 @@ impl ReleaseInstaller {
         extracted: ExtractedPlugin,
         source: &PluginSource,
         known_installed: bool,
+        previewed: Option<Previewed<'_>>,
     ) -> Result<(), PluginError> {
         let plugin_id = extracted.plugin_id.clone();
 
@@ -67,6 +96,17 @@ impl ReleaseInstaller {
         // until the old directory is dropped or back, so that a grant made meanwhile is neither
         // saved over nor lost with the directory.
         let _settings_lock = self.registry.lock_settings(&plugin_id).await;
+        if let Some(previewed) = previewed {
+            let token = replaced_token(
+                self.storage.as_ref(),
+                previewed.app_settings_storage,
+                &plugin_id,
+            )
+            .await?;
+            if token.as_deref() != previewed.token {
+                return Err(PluginError::ReplacedPluginChanged { plugin_id });
+            }
+        }
         let settings = self.settings_storage.get(&plugin_id).await?;
         // A plugin that cannot be read is installed all the same: a failure must put it back,
         // not remove it with its settings.
@@ -119,14 +159,16 @@ impl ReleaseInstaller {
         }
 
         // Trust is established on the bytes this release just delivered; the old record stays
-        // with the old directory.
-        record_plugin_verification(
-            self.storage.as_ref(),
-            self.verification_storage.as_ref(),
-            plugin_id,
-            source.to_source_type(),
-        )
-        .await?;
+        // with the old directory. A local build is nobody's release and gets none.
+        if !matches!(source, PluginSource::Local) {
+            record_plugin_verification(
+                self.storage.as_ref(),
+                self.verification_storage.as_ref(),
+                plugin_id,
+                source.to_source_type(),
+            )
+            .await?;
+        }
 
         self.source_storage.save(plugin_id, source).await
     }

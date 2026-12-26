@@ -322,7 +322,8 @@ fn plugin(value: &PluginError) -> HostError {
         | PluginError::UnloadingInProgress { .. }
         | PluginError::AlreadyUnloaded { .. }
         | PluginError::Busy { .. }
-        | PluginError::Stopped { .. } => Kind::Conflict,
+        | PluginError::Stopped { .. }
+        | PluginError::ReplacedPluginChanged { .. } => Kind::Conflict,
 
         PluginError::LoadFailed { .. }
         | PluginError::IncompatibleApiVersion { .. }
@@ -392,6 +393,7 @@ fn plugin_provider(value: &PluginError, provider: &PluginProviderError) -> HostE
         | PluginProviderError::ExtractionFailed { .. }
         | PluginProviderError::InvalidExtractionFormat
         | PluginProviderError::FileExtractionFailed { .. }
+        | PluginProviderError::ArchiveTooLarge { .. }
         | PluginProviderError::Manifest(_) => Kind::InvalidArgument,
         PluginProviderError::ProviderNoAssets { .. }
         | PluginProviderError::NoRemoteSource { .. } => Kind::NotFound,

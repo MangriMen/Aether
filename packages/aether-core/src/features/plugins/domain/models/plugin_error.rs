@@ -50,6 +50,10 @@ pub enum PluginError {
         archive_id: PluginId,
     },
 
+    /// The installed plugin an import would replace is not as its preview showed it.
+    #[error("Plugin \"{plugin_id}\" has changed since the preview")]
+    ReplacedPluginChanged { plugin_id: PluginId },
+
     #[error("Failed to load plugin \"{plugin_id}\": {reason}")]
     LoadFailed {
         plugin_id: PluginId,
