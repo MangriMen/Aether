@@ -53,8 +53,16 @@ impl PreviewPluginImportUseCase {
         let archive = snapshot_archive(&self.location_info, path).await?;
         let metadata = self.extractor.read_metadata(archive.path()).await?;
         let replaces = self.replacement(&metadata).await?;
+        let has_leftover_cache = replaces.is_none()
+            && has_entries(
+                &self
+                    .location_info
+                    .plugin_cache_dir(&metadata.manifest.metadata.id),
+            )
+            .await;
 
         Ok(PluginImportPreview {
+            has_leftover_cache,
             manifest: PluginManifestPreview::from(&metadata.manifest),
             capabilities: metadata.capabilities,
             archive_sha256: archive.sha256().to_owned(),
@@ -113,6 +121,14 @@ impl PreviewPluginImportUseCase {
             settings: self.settings_storage.get(plugin_id).await?,
             enabled: state.enabled,
         }))
+    }
+}
+
+/// A folder that cannot be listed counts as holding something.
+async fn has_entries(dir: &Path) -> bool {
+    match tokio::fs::read_dir(dir).await {
+        Ok(mut entries) => !matches!(entries.next_entry().await, Ok(None)),
+        Err(err) => err.kind() != std::io::ErrorKind::NotFound,
     }
 }
 

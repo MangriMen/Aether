@@ -167,12 +167,7 @@ impl SyncPluginsUseCase {
                 let new = found_plugins.get(plugin);
 
                 match (old, new) {
-                    (Ok(old), Some(new)) => {
-                        old.manifest != new.manifest
-                            || old.capabilities != new.capabilities
-                            || old.hash != new.hash
-                            || old.verified != new.verified
-                    }
+                    (Ok(old), Some(new)) => !old.is_same_build(new),
                     _ => false,
                 }
             })

@@ -829,7 +829,8 @@
     "packageFilter": "Plugin package",
     "importDialog": {
       "title": "Install from {{name}}?",
-      "previewError": "Could not read the archive",
+      "previewError": "Could not check the archive and the installed plugin",
+      "leftoverCache": "A cache is left from an earlier plugin with the same id. This one will have access to it.",
       "changed": "The archive or the installed plugin changed after it was shown. Check it again and confirm.",
       "replaces": "Replaces the installed version {{version}}.",
       "replacesUnreadable": "Replaces the installed plugin of the same id, which cannot be read.",

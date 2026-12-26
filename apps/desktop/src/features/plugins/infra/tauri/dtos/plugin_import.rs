@@ -19,6 +19,8 @@ pub struct PluginImportPreviewDto {
     pub capabilities: Option<PluginCapabilitiesDto>,
     pub archive_sha256: String,
     pub replaces: Option<PluginReplacementDto>,
+    /// A cache left by a removed plugin of the same id goes to this one.
+    pub has_leftover_cache: bool,
 }
 
 impl From<PluginImportPreview> for PluginImportPreviewDto {
@@ -28,6 +30,7 @@ impl From<PluginImportPreview> for PluginImportPreviewDto {
             capabilities: value.capabilities.map(Into::into),
             archive_sha256: value.archive_sha256,
             replaces: value.replaces.map(Into::into),
+            has_leftover_cache: value.has_leftover_cache,
         }
     }
 }

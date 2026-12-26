@@ -441,6 +441,57 @@ async fn should_report_a_restart_when_the_sync_after_the_import_fails() {
     assert!(harness.plugin_dir().join("plugin.wasm").exists());
 }
 
+/// Takes up the imported plugin, then fails on another one.
+struct FailingElsewhere(Arc<PluginRegistry>, Arc<dyn PluginStorage>);
+
+#[async_trait]
+impl PluginSyncService for FailingElsewhere {
+    async fn execute(&self) -> Result<(), PluginError> {
+        let plugin = self.1.get(&plugin_id()).await?;
+        self.0.insert_if_idle(plugin_id(), plugin);
+        Err(PluginError::Busy {
+            plugin_id: PluginId::from_static("other"),
+        })
+    }
+}
+
+#[tokio::test]
+async fn should_not_ask_for_a_restart_when_the_sync_fails_on_another_plugin() {
+    let harness = Harness::new();
+    let archive = harness
+        .write_archive(plugin_zip_with(b"\0asm new", &[]))
+        .await;
+    let preview = harness.preview(&archive).await.unwrap();
+    let sync = FailingElsewhere(harness.registry.clone(), harness.storage.clone());
+
+    let outcome = harness
+        .import_use_case(Arc::new(sync))
+        .execute(&archive, &preview.archive_sha256, None)
+        .await
+        .unwrap();
+
+    assert_eq!(outcome, PluginImportOutcome::Installed);
+}
+
+#[tokio::test]
+async fn should_report_a_leftover_cache_when_nothing_is_replaced() {
+    let harness = Harness::new();
+    let archive = harness
+        .write_archive(plugin_zip_with(b"\0asm new", &[]))
+        .await;
+    let clean = harness.preview(&archive).await.unwrap();
+    let cache = harness.location_info.plugin_cache_dir(&plugin_id());
+    tokio::fs::create_dir_all(&cache).await.unwrap();
+    tokio::fs::write(cache.join("tool.jar"), b"jar")
+        .await
+        .unwrap();
+
+    let left = harness.preview(&archive).await.unwrap();
+
+    assert!(!clean.has_leftover_cache);
+    assert!(left.has_leftover_cache);
+}
+
 #[tokio::test]
 async fn should_refuse_an_archive_over_the_size_limit_and_keep_no_copy() {
     const LIMIT: u64 = 64 * 1024 * 1024;

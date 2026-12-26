@@ -393,6 +393,8 @@ export type PluginImportPreviewDto = {
 	capabilities?: PluginCapabilitiesDto | null,
 	archiveSha256: string,
 	replaces?: PluginReplacementDto | null,
+	/**  A cache left by a removed plugin of the same id goes to this one. */
+	hasLeftoverCache: boolean,
 };
 
 export type PluginImporterCapabilityDto = {

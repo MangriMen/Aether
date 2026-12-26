@@ -12,6 +12,8 @@ pub struct PluginImportPreview {
     pub archive_sha256: String,
     /// The installed plugin of the same id, which the import replaces.
     pub replaces: Option<PluginReplacement>,
+    /// Nothing is replaced, yet a cache left by a removed plugin of the same id goes to this one.
+    pub has_leftover_cache: bool,
 }
 
 /// What an import over an installed plugin replaces, and what the new build inherits.

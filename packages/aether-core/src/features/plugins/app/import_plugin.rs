@@ -5,6 +5,7 @@ use std::{
 
 use async_trait::async_trait;
 
+use crate::features::instance::PluginId;
 use crate::features::plugins::{
     PluginError, PluginExtractor, PluginImportOutcome, PluginRegistry, PluginSettingsStorage,
     PluginSource, PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
@@ -90,16 +91,28 @@ impl ImportPluginUseCase {
             .install(extracted, &PluginSource::Local, false, Some(previewed))
             .await?;
 
-        // The files are in place: a failed sync must not read as a failed import.
-        match self.sync_plugins_service.execute().await {
-            Ok(()) => Ok(PluginImportOutcome::Installed),
-            Err(err) => {
-                tracing::warn!(
-                    "Plugin '{plugin_id}' was imported but the sync after it failed: {err}"
-                );
-                Ok(PluginImportOutcome::RestartRequired)
+        // The files are in place: a failed sync must not read as a failed import. It may also
+        // have failed on another plugin, after it took up this one.
+        if let Err(err) = self.sync_plugins_service.execute().await {
+            tracing::warn!("The sync after the import of '{plugin_id}' failed: {err}");
+            if !self.is_taken_up(&plugin_id).await {
+                return Ok(PluginImportOutcome::RestartRequired);
             }
         }
+
+        Ok(PluginImportOutcome::Installed)
+    }
+
+    /// Whether the registry holds the build that is on disk.
+    async fn is_taken_up(&self, plugin_id: &PluginId) -> bool {
+        let Ok(on_disk) = self.installer.storage.get(plugin_id).await else {
+            return false;
+        };
+
+        self.installer
+            .registry
+            .get(plugin_id)
+            .is_ok_and(|held| held.is_same_build(&on_disk))
     }
 }
 

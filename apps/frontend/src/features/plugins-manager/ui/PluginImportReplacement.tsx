@@ -8,13 +8,6 @@ import type { PluginImportPreview } from '../model/pluginProvider';
 
 type Replacement = NonNullable<PluginImportPreview['replaces']>;
 
-/** The access already given to the installed plugin, which the imported build gets as it is. */
-const keptAccess = (settings: Replacement['settings']) => [
-  ...(settings?.allowedHosts ?? []),
-  ...(settings?.localHosts ?? []),
-  ...(settings?.allowedPaths ?? []).map((path) => path.hostPath),
-];
-
 /** What importing over an installed plugin replaces, and what the new build inherits. */
 export const PluginImportReplacement: Component<{ replaces: Replacement }> = (
   props,
@@ -26,7 +19,19 @@ export const PluginImportReplacement: Component<{ replaces: Replacement }> = (
       ? props.replaces.source
       : undefined;
 
-  const access = () => keptAccess(props.replaces.settings);
+  /** The access already given to the installed plugin, which the imported build gets as it is. */
+  const access = () => [
+    ...(props.replaces.settings?.allowedHosts ?? []),
+    ...(props.replaces.settings?.localHosts ?? []),
+    ...(props.replaces.settings?.allowedPaths ?? []).map(
+      (path) =>
+        `${path.hostPath} (${t(
+          path.readOnly
+            ? 'pluginSettings.readOnly'
+            : 'pluginSettings.readWrite',
+        )})`,
+    ),
+  ];
 
   return (
     <div

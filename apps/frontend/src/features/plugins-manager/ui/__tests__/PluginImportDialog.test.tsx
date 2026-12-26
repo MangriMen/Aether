@@ -33,6 +33,7 @@ const previewOf = (sha: string) => ({
   },
   capabilities: null,
   archiveSha256: sha,
+  hasLeftoverCache: false,
   replaces: {
     token: `token-of-${sha}`,
     installed: null,
@@ -98,6 +99,27 @@ describe('PluginImportDialog', () => {
       'first',
       'token-of-first',
     );
+  });
+
+  it('should_say_that_a_kept_folder_is_writable_when_the_plugin_may_write_to_it', async () => {
+    const preview = previewOf('first');
+    commands.previewPluginImport.mockResolvedValue({
+      ...preview,
+      replaces: {
+        ...preview.replaces,
+        settings: {
+          allowedHosts: [],
+          localHosts: [],
+          allowedPaths: [
+            { hostPath: 'D:\\packs', pluginPath: '/p', readOnly: false },
+          ],
+        },
+      },
+    });
+
+    await mount();
+
+    expect(document.body.textContent).toContain('D:\\packs (Read and write)');
   });
 
   it('should_show_the_new_preview_before_another_try_when_the_shown_one_is_stale', async () => {

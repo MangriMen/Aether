@@ -126,6 +126,11 @@ const PluginImportBody: Component<{
                   <PluginImportReplacement replaces={replaces()} />
                 )}
               </Show>
+              <Show when={data.hasLeftoverCache}>
+                <p class='text-sm text-warning'>
+                  {t('plugins.importDialog.leftoverCache')}
+                </p>
+              </Show>
               <PluginManifestDetails
                 manifest={data.manifest}
                 capabilities={data.capabilities}
