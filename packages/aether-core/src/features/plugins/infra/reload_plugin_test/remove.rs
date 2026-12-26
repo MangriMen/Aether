@@ -34,6 +34,9 @@ impl PluginStorage for FakeStorage {
     async fn contains(&self, _: &PluginId) -> Result<bool, PluginError> {
         unimplemented!("the remove and the sync do not ask")
     }
+    async fn is_gone(&self, plugin_id: &PluginId) -> Result<bool, PluginError> {
+        Ok(!self.on_disk.contains_key(plugin_id))
+    }
     async fn add(&self, _: ExtractedPlugin) -> Result<(), PluginError> {
         unimplemented!("the remove and the sync do not add")
     }

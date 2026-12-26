@@ -68,6 +68,10 @@ pub trait PluginStorage: Send + Sync {
     async fn get(&self, plugin_id: &PluginId) -> Result<Plugin, PluginError>;
     /// Whether anything is installed under the id, readable or not: what has files to keep.
     async fn contains(&self, plugin_id: &PluginId) -> Result<bool, PluginError>;
+    /// Whether the plugin is known to have been deleted: what it was installed in can be read,
+    /// and nothing of it is there. False when in doubt, so that a disk that cannot be reached
+    /// does not pass for plugins the user removed.
+    async fn is_gone(&self, plugin_id: &PluginId) -> Result<bool, PluginError>;
     async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError>;
     /// Puts the extracted plugin in place of the installed one of its id, all at once: on an
     /// error the installed plugin is as it was. The installed one, with the core's files about

@@ -81,6 +81,9 @@ impl PluginStorage for RegistryStorage {
     async fn contains(&self, _: &PluginId) -> Result<bool, PluginError> {
         unimplemented!("enabling only reads")
     }
+    async fn is_gone(&self, _: &PluginId) -> Result<bool, PluginError> {
+        unimplemented!("enabling only reads")
+    }
     async fn add(&self, _: ExtractedPlugin) -> Result<(), PluginError> {
         unimplemented!("enabling only reads")
     }

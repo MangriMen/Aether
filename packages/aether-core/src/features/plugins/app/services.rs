@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use dashmap::DashMap;
 use dashmap::mapref::{
+    entry::Entry,
     multiple::RefMulti as DashMapRefMulti,
     one::{Ref as DashMapRef, RefMut as DashMapRefMut},
 };
@@ -95,6 +96,18 @@ impl PluginRegistry {
 
     pub fn insert(&self, plugin_id: PluginId, plugin: Plugin) {
         self.plugins.insert(plugin_id, plugin);
+    }
+
+    /// Puts `plugin` under its id, unless the one there is running or on its way somewhere:
+    /// that one belongs to whoever is loading, stopping or removing it. `false` when so left.
+    pub fn insert_if_idle(&self, plugin_id: PluginId, plugin: Plugin) -> bool {
+        match self.plugins.entry(plugin_id) {
+            Entry::Occupied(entry) if !entry.get().state.is_idle() => false,
+            entry => {
+                entry.insert(plugin);
+                true
+            }
+        }
     }
 
     pub fn list(&self) -> impl Iterator<Item = DashMapRefMulti<'_, PluginId, Plugin>> {
