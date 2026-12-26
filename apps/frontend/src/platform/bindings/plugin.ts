@@ -6,7 +6,7 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
-	import: (path: string, archiveSha256: string, replacesToken: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginImportOutcomeDto>("plugin:plugin|import", { path, archiveSha256, replacesToken, requestId }, options),
+	import: (path: string, archiveSha256: string, replacesToken: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallOutcomeDto>("plugin:plugin|import", { path, archiveSha256, replacesToken, requestId }, options),
 	/** What a local archive asks for and what importing it would replace. Installs nothing. */
 	previewPluginImport: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginImportPreviewDto>("plugin:plugin|preview_plugin_import", { path }, options),
 	sync: (requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|sync", { requestId }, options),
@@ -62,16 +62,19 @@ export const commands = {
 	 * Installs release `tag` over the plugin, provided its archive is the one
 	 * `preview_plugin_update` read: `archive_sha256` is the hash that preview gave.
 	 */
-	updatePlugin: (id: string, tag: string, archiveSha256: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|update_plugin", { id, tag, archiveSha256, requestId }, options),
+	updatePlugin: (id: string, tag: string, archiveSha256: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallOutcomeDto>("plugin:plugin|update_plugin", { id, tag, archiveSha256, requestId }, options),
 	getAvailableProviders: (options?: InvokeOptions) => __TAURI_INVOKE<PluginProviderDto[]>("plugin:plugin|get_available_providers", undefined, options),
 	/**
 	 * The releases of a plugin that can be installed. Downloads nothing: the archive of a release is
 	 * read by `preview_plugin_release`.
 	 */
 	listPluginReleases: (sourceType: PluginSourceTypeDto, identifier: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginReleaseListingDto>("plugin:plugin|list_plugin_releases", { sourceType, identifier }, options),
-	/** What the archive of release `tag` asks for. The tag is one `list_plugin_releases` gave. */
-	previewPluginRelease: (sourceType: PluginSourceTypeDto, identifier: string, tag: string, options?: InvokeOptions) => __TAURI_INVOKE<ProviderPluginPreviewDto>("plugin:plugin|preview_plugin_release", { sourceType, identifier, tag }, options),
-	installPluginFromProvider: (sourceType: PluginSourceTypeDto, identifier: string, tagName: string, archiveSha256: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<string>("plugin:plugin|install_plugin_from_provider", { sourceType, identifier, tagName, archiveSha256, requestId }, options),
+	/**
+	 * What the archive of release `tag` asks for and what installing it would replace. The tag is
+	 * one `list_plugin_releases` gave.
+	 */
+	previewPluginRelease: (sourceType: PluginSourceTypeDto, identifier: string, tag: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallPreviewDto>("plugin:plugin|preview_plugin_release", { sourceType, identifier, tag }, options),
+	installPluginFromProvider: (sourceType: PluginSourceTypeDto, identifier: string, tagName: string, archiveSha256: string, replacesToken: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallOutcomeDto>("plugin:plugin|install_plugin_from_provider", { sourceType, identifier, tagName, archiveSha256, replacesToken, requestId }, options),
 	/**
 	 * The commands plugins wait to run, oldest first: the frontend reads them when it starts and
 	 * after an event, since the event carries no arguments.
@@ -379,10 +382,6 @@ export type PluginEventKindDto = { type: "edit"; pluginId: string } | { type: "s
  */
 { type: "command_approval_requested"; pluginId: string; requestId: string } | { type: "command_approval_resolved"; pluginId: string; requestId: string; outcome: CommandApprovalOutcomeDto };
 
-export type PluginImportOutcomeDto = "installed" | 
-/**  The files are in place, but the plugin is taken up only after a restart. */
-"restart_required";
-
 /**
  *  A local plugin archive as shown before it is imported. The import is given `archive_sha256`
  *  and `replaces.token` back, so it installs what is shown here over what is shown here, or
@@ -401,6 +400,26 @@ export type PluginImporterCapabilityDto = {
 	/**  Plugin function name to handle this capability call. */
 	handler: string,
 } & ImporterCapabilityMetadataDto;
+
+export type PluginInstallOutcomeDto = "installed" | 
+/**  The files are in place, but the plugin is taken up only after a restart. */
+"restart_required";
+
+/**
+ *  A provider's release as shown before it is installed. The install is given `archive_sha256`
+ *  and `replaces.token` back, as an import is.
+ */
+export type PluginInstallPreviewDto = {
+	tag: string,
+	manifest: PluginManifestPreviewDto,
+	capabilities?: PluginCapabilitiesDto | null,
+	archiveSha256: string,
+	/**  The provider's name for where the release comes from, as `replaces.source` records it. */
+	identifier: string,
+	replaces?: PluginReplacementDto | null,
+	/**  A cache left by a removed plugin of the same id goes to this one. */
+	hasLeftoverCache: boolean,
+};
 
 /**  Why the loader could not bring a plugin up. */
 export type PluginLoadFailureDto = { code: "HASH_MISMATCH"; payload: {

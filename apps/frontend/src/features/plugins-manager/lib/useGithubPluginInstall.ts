@@ -109,14 +109,18 @@ export const useGithubPluginInstall = (onInstalled: () => void) => {
 
     try {
       await installMutation.mutate({
+        name: preview.manifest.name,
         sourceType: PROVIDER,
         identifier: debouncedUrl(),
         tagName: preview.tag,
         archiveSha256: preview.archiveSha256,
+        replacesToken: preview.replaces?.token ?? null,
       });
       onInstalled();
     } catch {
-      // Error handled by mutation
+      // The mutation shows the error. What would be installed now is shown again before
+      // another try.
+      previewQuery.refetch();
     }
   };
 

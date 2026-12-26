@@ -1,5 +1,6 @@
 use aether_core::features::plugins::{
-    PluginImportOutcome, PluginImportPreview, PluginReplacement, ReplacedPlugin,
+    PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginReplacement,
+    ReplacedPlugin,
 };
 use serde::Serialize;
 use specta::Type;
@@ -29,6 +30,36 @@ impl From<PluginImportPreview> for PluginImportPreviewDto {
             manifest: value.manifest.into(),
             capabilities: value.capabilities.map(Into::into),
             archive_sha256: value.archive_sha256,
+            replaces: value.replaces.map(Into::into),
+            has_leftover_cache: value.has_leftover_cache,
+        }
+    }
+}
+
+/// A provider's release as shown before it is installed. The install is given `archive_sha256`
+/// and `replaces.token` back, as an import is.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginInstallPreviewDto {
+    pub tag: String,
+    pub manifest: PluginManifestPreviewDto,
+    pub capabilities: Option<PluginCapabilitiesDto>,
+    pub archive_sha256: String,
+    /// The provider's name for where the release comes from, as `replaces.source` records it.
+    pub identifier: String,
+    pub replaces: Option<PluginReplacementDto>,
+    /// A cache left by a removed plugin of the same id goes to this one.
+    pub has_leftover_cache: bool,
+}
+
+impl From<PluginInstallPreview> for PluginInstallPreviewDto {
+    fn from(value: PluginInstallPreview) -> Self {
+        Self {
+            tag: value.release.tag,
+            manifest: value.release.manifest.into(),
+            capabilities: value.release.capabilities.map(Into::into),
+            archive_sha256: value.release.archive_sha256,
+            identifier: value.identifier,
             replaces: value.replaces.map(Into::into),
             has_leftover_cache: value.has_leftover_cache,
         }
@@ -77,17 +108,17 @@ impl From<ReplacedPlugin> for ReplacedPluginDto {
 
 #[derive(Debug, Clone, Copy, Serialize, Type)]
 #[serde(rename_all = "snake_case")]
-pub enum PluginImportOutcomeDto {
+pub enum PluginInstallOutcomeDto {
     Installed,
     /// The files are in place, but the plugin is taken up only after a restart.
     RestartRequired,
 }
 
-impl From<PluginImportOutcome> for PluginImportOutcomeDto {
-    fn from(value: PluginImportOutcome) -> Self {
+impl From<PluginInstallOutcome> for PluginInstallOutcomeDto {
+    fn from(value: PluginInstallOutcome) -> Self {
         match value {
-            PluginImportOutcome::Installed => Self::Installed,
-            PluginImportOutcome::RestartRequired => Self::RestartRequired,
+            PluginInstallOutcome::Installed => Self::Installed,
+            PluginInstallOutcome::RestartRequired => Self::RestartRequired,
         }
     }
 }

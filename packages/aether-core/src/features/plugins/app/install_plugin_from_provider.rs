@@ -4,14 +4,14 @@ use async_trait::async_trait;
 
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
-    PluginError, PluginExtractor, PluginRegistry, PluginSettingsStorage, PluginSource,
-    PluginSourceStorage, PluginSourceType, PluginStorage, PluginSyncService,
+    PluginError, PluginExtractor, PluginInstallOutcome, PluginRegistry, PluginSettingsStorage,
+    PluginSource, PluginSourceStorage, PluginSourceType, PluginStorage, PluginSyncService,
     PluginVerificationStorage,
 };
 
 use super::ports::InstallPluginFromProviderUseCasePort;
 use super::release_archive::{ReleaseSource, download_release_archive, ensure_previewed_archive};
-use super::release_installer::{ReleaseInstaller, forget_leftover_enabled};
+use super::release_installer::{Previewed, ReleaseInstaller, forget_leftover_enabled};
 use crate::features::settings::SettingsStorage;
 
 use super::{PluginProviderFactory, ReleaseArchiveCache};
@@ -21,10 +21,10 @@ use super::{PluginProviderFactory, ReleaseArchiveCache};
 /// The archive is unpacked before anything is written, and the files and the records about them
 /// (trust on first use, source, settings) go in as a whole: an install that fails at any step
 /// leaves the plugin as it was, installed or not. A plugin that is installed already is replaced
-/// as an update does, keeping its settings.
+/// as an update does, keeping its settings, and must be as the preview showed it.
 ///
 /// Once installed, the plugin is synced, so that the registry holds it. The install is done by
-/// then, so a failed sync is logged, not returned.
+/// then, so a failed sync is not an error: the outcome says a restart is needed.
 pub(crate) struct InstallPluginFromProviderUseCase {
     plugin_extractor: Arc<dyn PluginExtractor>,
     installer: ReleaseInstaller,
@@ -75,7 +75,8 @@ impl InstallPluginFromProviderUseCase {
         identifier: &str,
         tag: &str,
         expected_sha256: &str,
-    ) -> Result<PluginId, PluginError> {
+        replaces_token: Option<&str>,
+    ) -> Result<(PluginId, PluginInstallOutcome), PluginError> {
         let downloaded = download_release_archive(
             &self.provider_factory,
             &self.archive_cache,
@@ -107,16 +108,19 @@ impl InstallPluginFromProviderUseCase {
             &plugin_id,
         )
         .await?;
+        let previewed = Previewed {
+            app_settings_storage: self.app_settings_storage.as_ref(),
+            token: replaces_token,
+        };
         self.installer
-            .install(extracted, &source, false, None)
+            .install(extracted, &source, false, Some(previewed))
             .await?;
 
-        if let Err(err) = self.sync_plugins_service.execute().await {
-            tracing::warn!(
-                "Plugin '{plugin_id}' was installed but the sync after it failed: {err}"
-            );
-        }
-        Ok(plugin_id)
+        let outcome = self
+            .installer
+            .sync_installed(self.sync_plugins_service.as_ref(), &plugin_id)
+            .await;
+        Ok((plugin_id, outcome))
     }
 }
 
@@ -128,8 +132,15 @@ impl InstallPluginFromProviderUseCasePort for InstallPluginFromProviderUseCase {
         identifier: &str,
         tag: &str,
         expected_sha256: &str,
-    ) -> Result<PluginId, PluginError> {
-        self.execute(source_type, identifier, tag, expected_sha256)
-            .await
+        replaces_token: Option<&str>,
+    ) -> Result<(PluginId, PluginInstallOutcome), PluginError> {
+        self.execute(
+            source_type,
+            identifier,
+            tag,
+            expected_sha256,
+            replaces_token,
+        )
+        .await
     }
 }

@@ -1,6 +1,19 @@
 use super::{
-    PluginCapabilities, PluginManifestPreview, PluginSettings, PluginSource, PluginUpdateDiff,
+    PluginCapabilities, PluginManifestPreview, PluginReleasePreview, PluginSettings, PluginSource,
+    PluginUpdateDiff,
 };
+
+/// A provider's release as shown before it is installed.
+#[derive(Debug, Clone)]
+pub struct PluginInstallPreview {
+    pub release: PluginReleasePreview,
+    /// The provider's name for where the release comes from, as the install records it.
+    pub identifier: String,
+    /// The installed plugin of the same id, which the install replaces.
+    pub replaces: Option<PluginReplacement>,
+    /// Nothing is replaced, yet a cache left by a removed plugin of the same id goes to this one.
+    pub has_leftover_cache: bool,
+}
 
 /// A local plugin archive as shown before it is imported.
 #[derive(Debug, Clone)]
@@ -16,10 +29,10 @@ pub struct PluginImportPreview {
     pub has_leftover_cache: bool,
 }
 
-/// What an import over an installed plugin replaces, and what the new build inherits.
+/// What an install over an installed plugin replaces, and what the new build inherits.
 #[derive(Debug, Clone)]
 pub struct PluginReplacement {
-    /// Stands for the installed state shown here. The import is given it back and refuses a
+    /// Stands for the installed state shown here. The install is given it back and refuses a
     /// plugin that is no longer in that state.
     pub token: String,
     /// `None` when the installed plugin cannot be read.
@@ -28,7 +41,7 @@ pub struct PluginReplacement {
     pub source: Option<PluginSource>,
     /// Kept for the new build, with the plugin's cache.
     pub settings: Option<PluginSettings>,
-    /// The new build starts as soon as it is imported.
+    /// The new build starts as soon as it is installed.
     pub enabled: bool,
 }
 
@@ -39,7 +52,7 @@ pub struct ReplacedPlugin {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PluginImportOutcome {
+pub enum PluginInstallOutcome {
     Installed,
     /// The files are in place, but the running launcher has not taken them up.
     RestartRequired,

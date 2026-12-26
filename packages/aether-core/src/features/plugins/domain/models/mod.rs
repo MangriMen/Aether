@@ -63,7 +63,8 @@ pub use plugin_dtos::PluginCheckCompatibilityParams;
 pub use plugin_error::PluginError;
 pub use plugin_file_path::PluginFilePath;
 pub use plugin_import::{
-    PluginImportOutcome, PluginImportPreview, PluginReplacement, ReplacedPlugin,
+    PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginReplacement,
+    ReplacedPlugin,
 };
 pub use plugin_internal_event::PluginInternalEvent;
 pub use plugin_load_failure::PluginLoadFailure;

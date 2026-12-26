@@ -9,7 +9,7 @@ use crate::features::plugins::{
 };
 
 use super::ports::PreviewPluginUpdateUseCasePort;
-use super::preview_plugin_release::read_release;
+use super::preview_plugin_release::{ReadRelease, read_release};
 use super::release_archive::{ReleaseSource, recorded_source};
 use super::{PluginProviderFactory, ReleaseArchiveCache};
 
@@ -50,7 +50,11 @@ impl PreviewPluginUpdateUseCase {
             recorded_source(self.plugin_source_storage.as_ref(), plugin_id).await?;
         let installed = self.plugin_storage.get(plugin_id).await?;
 
-        let (release, manifest) = read_release(
+        let ReadRelease {
+            preview: release,
+            manifest,
+            ..
+        } = read_release(
             self.plugin_extractor.as_ref(),
             &self.provider_factory,
             &self.archive_cache,

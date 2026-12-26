@@ -75,8 +75,8 @@ use crate::features::{
         PreviewPluginImportUseCase, PreviewPluginImportUseCasePort, PreviewPluginReleaseUseCase,
         PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCase,
         PreviewPluginUpdateUseCasePort, ReleaseArchiveCache, ReloadPluginUseCase,
-        ReloadPluginUseCasePort, RemovePluginUseCase, RemovePluginUseCasePort, SyncPluginsUseCase,
-        UpdatePluginUseCase, UpdatePluginUseCasePort,
+        ReloadPluginUseCasePort, RemovePluginUseCase, RemovePluginUseCasePort, ReplacementReader,
+        SyncPluginsUseCase, UpdatePluginUseCase, UpdatePluginUseCasePort,
     },
     process::{
         AdoptGameProcessesUseCase, AdoptGameProcessesUseCasePort, FindRunningGameUseCase,
@@ -586,6 +586,17 @@ impl AetherContainer {
                 ))
             })
             .clone()
+    }
+
+    fn replacement_reader(&self) -> ReplacementReader {
+        ReplacementReader::new(
+            self.plugins().registry.clone(),
+            self.plugins().storage.clone(),
+            self.plugins().source_storage.clone(),
+            self.plugins().settings_storage.clone(),
+            self.storage().settings_storage.clone(),
+            self.location_info(),
+        )
     }
 }
 
@@ -1161,12 +1172,8 @@ impl PluginsFeature for AetherContainer {
     }
     fn preview_plugin_import_use_case(&self) -> Arc<dyn PreviewPluginImportUseCasePort> {
         Arc::new(PreviewPluginImportUseCase::new(
-            self.plugins().registry.clone(),
             self.plugins().extractor.clone(),
-            self.plugins().storage.clone(),
-            self.plugins().source_storage.clone(),
-            self.plugins().settings_storage.clone(),
-            self.storage().settings_storage.clone(),
+            self.replacement_reader(),
             self.location_info(),
         ))
     }
@@ -1210,6 +1217,7 @@ impl PluginsFeature for AetherContainer {
             self.plugins().extractor.clone(),
             self.plugins().provider_factory.clone(),
             self.release_archive_cache(),
+            self.replacement_reader(),
         ))
     }
     fn list_plugin_releases_use_case(&self) -> Arc<dyn ListPluginReleasesUseCasePort> {

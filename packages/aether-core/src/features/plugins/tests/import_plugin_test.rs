@@ -11,10 +11,10 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::MemorySettings;
+use crate::features::plugins::test_support::{MemorySettings, replacement_reader};
 use crate::features::{
     plugins::{
-        ImportPluginUseCase, PluginError, PluginImportOutcome, PluginImportPreview,
+        ImportPluginUseCase, PluginError, PluginImportPreview, PluginInstallOutcome,
         PluginProviderError, PluginRegistry, PluginSettingsStorage, PluginSource,
         PluginSourceStorage, PluginSourceType, PluginStorage, PluginSyncService,
         PluginVerification, PluginVerificationStorage, PreviewPluginImportUseCase,
@@ -166,12 +166,12 @@ impl Harness {
 
     fn preview_use_case(&self) -> PreviewPluginImportUseCase {
         PreviewPluginImportUseCase::new(
-            self.registry.clone(),
             Arc::new(ZipPluginExtractor::default()),
-            self.storage.clone(),
-            self.source.clone(),
-            self.settings.clone(),
-            self.app_settings.clone(),
+            replacement_reader(
+                self.registry.clone(),
+                self.location_info.clone(),
+                self.app_settings.clone(),
+            ),
             self.location_info.clone(),
         )
     }
@@ -198,7 +198,7 @@ impl Harness {
         &self,
         path: &Path,
         preview: &PluginImportPreview,
-    ) -> Result<PluginImportOutcome, PluginError> {
+    ) -> Result<PluginInstallOutcome, PluginError> {
         self.import_use_case(Arc::new(NoSync))
             .execute(
                 path,
@@ -305,7 +305,7 @@ async fn should_replace_the_installed_plugin_as_a_local_build() {
 
     let outcome = harness.confirm(&archive, &preview).await.unwrap();
 
-    assert_eq!(outcome, PluginImportOutcome::Installed);
+    assert_eq!(outcome, PluginInstallOutcome::Installed);
     let dir = harness.plugin_dir();
     assert!(!dir.join("stale.bin").exists());
     assert_eq!(
@@ -437,7 +437,7 @@ async fn should_report_a_restart_when_the_sync_after_the_import_fails() {
         .await
         .unwrap();
 
-    assert_eq!(outcome, PluginImportOutcome::RestartRequired);
+    assert_eq!(outcome, PluginInstallOutcome::RestartRequired);
     assert!(harness.plugin_dir().join("plugin.wasm").exists());
 }
 
@@ -470,7 +470,7 @@ async fn should_not_ask_for_a_restart_when_the_sync_fails_on_another_plugin() {
         .await
         .unwrap();
 
-    assert_eq!(outcome, PluginImportOutcome::Installed);
+    assert_eq!(outcome, PluginInstallOutcome::Installed);
 }
 
 #[tokio::test]

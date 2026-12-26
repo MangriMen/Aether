@@ -11,9 +11,6 @@ import { pluginKeys } from './pluginQueryKeys';
 
 const PLUGIN_STALE_TIME = 60 * 1000;
 
-// Below the backend's archive cache TTL, so returning to an already viewed tag skips the IPC call.
-const PREVIEW_STALE_TIME = 5 * 60 * 1000;
-
 // As long as the core keeps the list it asked the provider for.
 const RELEASES_STALE_TIME = 60 * 1000;
 
@@ -162,13 +159,17 @@ export const pluginsQueries = {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   }),
-  // What the archive of one release asks for. `tag` is one of the listed releases; empty while
-  // the list is still loading.
+  // What the archive of one release asks for and would replace. `tag` is one of the listed
+  // releases; empty while the list is still loading. What is installed can change meanwhile: read
+  // again each time it is shown, but not under the user. The core keeps the archive, so that
+  // downloads nothing again.
   preview: (provider: PluginSourceType, url: string, tag: string) => ({
     queryKey: pluginKeys.preview(provider, url, tag),
     queryFn: () => pluginsCommands.previewPluginRelease(provider, url, tag),
     enabled: url.length > 0 && tag.length > 0,
-    staleTime: PREVIEW_STALE_TIME,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   }),
 } as const;
 

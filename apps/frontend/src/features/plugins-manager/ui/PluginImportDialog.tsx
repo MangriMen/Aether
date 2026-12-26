@@ -2,7 +2,7 @@ import { createMemo, createSignal, Show, type Component } from 'solid-js';
 
 import { InlineError } from '@/features/errors';
 import {
-  isStaleImportPreviewError,
+  isStalePreviewError,
   useImportPlugin,
   usePluginImportPreview,
 } from '@/features/plugins';
@@ -14,11 +14,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  showToast,
 } from '@/shared/ui-kit';
 
-import { PluginImportReplacement } from './PluginImportReplacement';
-import { PluginManifestDetails } from './PluginManifestDetails';
+import { PluginInstallDetails } from './PluginInstallDetails';
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
@@ -55,27 +53,18 @@ const PluginImportBody: Component<{
     setStale(false);
 
     try {
-      const outcome = await props.importPlugin.mutate({
+      await props.importPlugin.mutate({
         id: data.manifest.id,
+        name: data.manifest.name,
         path: props.path,
         archiveSha256: data.archiveSha256,
         replacesToken: data.replaces?.token ?? null,
       });
 
-      if (outcome === 'restart_required') {
-        showToast({
-          title: t('plugins.importDialog.restartTitle'),
-          description: t('plugins.importDialog.restartDescription', {
-            name: data.manifest.name,
-          }),
-          variant: 'warning',
-        });
-      }
-
       props.onClose();
     } catch (error) {
       // What would be installed now is shown again before another try.
-      setStale(isStaleImportPreviewError(error));
+      setStale(isStalePreviewError(error));
       preview.refetch();
     } finally {
       isImporting = false;
@@ -120,23 +109,10 @@ const PluginImportBody: Component<{
           }
         >
           {(data) => (
-            <>
-              <Show when={data.replaces}>
-                {(replaces) => (
-                  <PluginImportReplacement replaces={replaces()} />
-                )}
-              </Show>
-              <Show when={data.hasLeftoverCache}>
-                <p class='text-sm text-warning'>
-                  {t('plugins.importDialog.leftoverCache')}
-                </p>
-              </Show>
-              <PluginManifestDetails
-                manifest={data.manifest}
-                capabilities={data.capabilities}
-                fallbackName={data.manifest.id}
-              />
-            </>
+            <PluginInstallDetails
+              preview={data}
+              fallbackName={data.manifest.id}
+            />
           )}
         </Show>
       </div>

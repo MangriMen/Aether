@@ -13,11 +13,35 @@ use crate::features::{
     instance::PluginId,
     plugins::{
         ExtractedPlugin, Plugin, PluginError, PluginRegistry, PluginSettings,
-        PluginSettingsStorage, PluginStorage,
+        PluginSettingsStorage, PluginStorage, ReplacementReader,
+        infra::{
+            FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
+            FsPluginVerificationStorage,
+        },
     },
-    settings::{Settings, SettingsError, SettingsStorage},
+    settings::{LocationInfo, Settings, SettingsError, SettingsStorage},
 };
 use crate::shared::update_action::UpdateAction;
+
+/// A reader of what an install would replace, over the plugin files under `location_info`.
+pub(crate) fn replacement_reader(
+    registry: Arc<PluginRegistry>,
+    location_info: Arc<LocationInfo>,
+    app_settings: Arc<dyn SettingsStorage>,
+) -> ReplacementReader {
+    ReplacementReader::new(
+        registry,
+        Arc::new(FsPluginStorage::new(
+            location_info.clone(),
+            Arc::new(FsPluginVerificationStorage::new(location_info.clone())),
+            None,
+        )),
+        Arc::new(FsPluginSourceStorage::new(location_info.clone())),
+        Arc::new(FsPluginSettingsStorage::new(location_info.clone())),
+        app_settings,
+        location_info,
+    )
+}
 
 /// The launcher's settings, held in memory.
 #[derive(Default)]

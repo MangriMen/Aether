@@ -11,8 +11,8 @@ use crate::features::plugins::domain::PluginHandle;
 use crate::features::plugins::{
     ArchiveMetadata, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,
     CommandGrant, ExtractedPlugin, PendingCommandApproval, Plugin, PluginError,
-    PluginImportOutcome, PluginImportPreview, PluginManifest, PluginProviderError,
-    PluginReleaseListing, PluginReleasePreview, PluginSettings, PluginSource, PluginSourceType,
+    PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginManifest,
+    PluginProviderError, PluginReleaseListing, PluginSettings, PluginSource, PluginSourceType,
     PluginUpdatePreview, PluginVerification, ProviderUpdateInfo, SkippedPluginDir,
 };
 
@@ -244,7 +244,7 @@ pub trait ImportPluginUseCasePort: Send + Sync {
         path: PathBuf,
         expected_sha256: &str,
         replaces_token: Option<&str>,
-    ) -> Result<PluginImportOutcome, PluginError>;
+    ) -> Result<PluginInstallOutcome, PluginError>;
 }
 
 #[async_trait]
@@ -278,7 +278,7 @@ pub trait UpdatePluginUseCasePort: Send + Sync {
         plugin_id: &PluginId,
         tag: &str,
         expected_sha256: &str,
-    ) -> Result<(), PluginError>;
+    ) -> Result<PluginInstallOutcome, PluginError>;
 }
 
 #[async_trait]
@@ -295,26 +295,29 @@ pub trait PreviewPluginUpdateUseCasePort: Send + Sync {
 #[async_trait]
 pub trait InstallPluginFromProviderUseCasePort: Send + Sync {
     /// Fails with `ArchiveChangedSincePreview` if the archive does not hash to `expected_sha256`
-    /// (hex, case-insensitive).
-    /// Returns the id of the plugin the archive holds.
+    /// (hex, case-insensitive), and with `ReplacedPluginChanged` if the plugin of the same id
+    /// is no longer as the preview showed it, `replaces_token` being the preview's.
+    /// Returns the id of the plugin the archive holds, and whether the launcher took it up.
     async fn execute(
         &self,
         source_type: PluginSourceType,
         identifier: &str,
         tag: &str,
         expected_sha256: &str,
-    ) -> Result<PluginId, PluginError>;
+        replaces_token: Option<&str>,
+    ) -> Result<(PluginId, PluginInstallOutcome), PluginError>;
 }
 
 #[async_trait]
 pub trait PreviewPluginReleaseUseCasePort: Send + Sync {
-    /// Reads the archive of release `tag`, one of those `ListPluginReleasesUseCasePort` gives.
+    /// Reads the archive of release `tag`, one of those `ListPluginReleasesUseCasePort` gives,
+    /// without installing anything.
     async fn execute(
         &self,
         source_type: PluginSourceType,
         identifier: &str,
         tag: &str,
-    ) -> Result<PluginReleasePreview, PluginError>;
+    ) -> Result<PluginInstallPreview, PluginError>;
 }
 
 #[async_trait]

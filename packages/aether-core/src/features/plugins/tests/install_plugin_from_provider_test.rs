@@ -2,7 +2,7 @@ use std::{
     io::{Cursor, Write},
     sync::{
         Arc,
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
 };
 
@@ -12,14 +12,15 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::MemorySettings;
+use crate::features::plugins::test_support::{MemorySettings, replacement_reader};
 use crate::features::{
     plugins::{
-        InstallPluginFromProviderUseCase, PluginError, PluginProvider, PluginProviderError,
-        PluginProviderFactory, PluginRegistry, PluginSettings, PluginSettingsStorage, PluginSource,
-        PluginSourceStorage, PluginSourceType, PluginSyncService, PluginVerification,
-        PluginVerificationStorage, PreviewPluginReleaseUseCase, ProviderPluginPreview,
-        ProviderReleaseInfo, ProviderUpdateInfo, ReleaseArchiveCache,
+        InstallPluginFromProviderUseCase, PluginError, PluginInstallOutcome, PluginInstallPreview,
+        PluginProvider, PluginProviderError, PluginProviderFactory, PluginRegistry, PluginSettings,
+        PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginSourceType,
+        PluginSyncService, PluginVerification, PluginVerificationStorage,
+        PreviewPluginReleaseUseCase, ProviderPluginPreview, ProviderReleaseInfo,
+        ProviderUpdateInfo, ReleaseArchiveCache,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage, ZipPluginExtractor,
@@ -129,13 +130,17 @@ impl PluginProvider for Download {
     }
 }
 
+/// Counts the syncs, and fails them when the flag is set.
 #[derive(Default)]
-struct CountingSync(AtomicUsize);
+struct CountingSync(AtomicUsize, AtomicBool);
 
 #[async_trait]
 impl PluginSyncService for CountingSync {
     async fn execute(&self) -> Result<(), PluginError> {
         self.0.fetch_add(1, Ordering::SeqCst);
+        if self.1.load(Ordering::SeqCst) {
+            return Err(disk_full());
+        }
         Ok(())
     }
 }
@@ -236,6 +241,8 @@ impl Fixture {
         source: Arc<dyn PluginSourceStorage>,
         verification: Arc<dyn PluginVerificationStorage>,
     ) -> Result<PluginId, PluginError> {
+        // As a user would, confirms over what is installed now.
+        let token = self.replaces_token(download.archive.clone()).await;
         let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(download)]));
         self.use_case(
             source,
@@ -248,7 +255,61 @@ impl Fixture {
             "owner/repo",
             "v2",
             expected_sha256,
+            token.as_deref(),
         )
+        .await
+        .map(|(plugin_id, _)| plugin_id)
+    }
+
+    fn preview_use_case(
+        &self,
+        factory: Arc<PluginProviderFactory>,
+        cache: Arc<ReleaseArchiveCache>,
+    ) -> PreviewPluginReleaseUseCase {
+        PreviewPluginReleaseUseCase::new(
+            Arc::new(ZipPluginExtractor::default()),
+            factory,
+            cache,
+            replacement_reader(
+                self.registry.clone(),
+                self.location_info.clone(),
+                self.app_settings.clone(),
+            ),
+        )
+    }
+
+    async fn preview(&self, archive: Vec<u8>) -> Result<PluginInstallPreview, PluginError> {
+        let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(Download::new(
+            archive,
+        ))]));
+        self.preview_use_case(factory, Arc::new(ReleaseArchiveCache::new()))
+            .execute(PluginSourceType::GitHub, "owner/repo", "v2")
+            .await
+    }
+
+    /// The token of what a preview of `archive` shows as replaced; `None` when it shows nothing,
+    /// or cannot read the archive.
+    async fn replaces_token(&self, archive: Vec<u8>) -> Option<String> {
+        Some(self.preview(archive).await.ok()?.replaces?.token)
+    }
+
+    /// Installs `archive` as confirmed with `token`.
+    async fn install_confirmed(
+        &self,
+        archive: Vec<u8>,
+        token: Option<&str>,
+    ) -> Result<(PluginId, PluginInstallOutcome), PluginError> {
+        let sha256 = sha256_hex(&archive);
+        let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(Download::new(
+            archive,
+        ))]));
+        self.use_case(
+            self.source.clone(),
+            self.verification.clone(),
+            factory,
+            Arc::new(ReleaseArchiveCache::new()),
+        )
+        .execute(PluginSourceType::GitHub, "owner/repo", "v2", &sha256, token)
         .await
     }
 
@@ -484,14 +545,11 @@ async fn preview_then_install(
     let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(download)]));
     let cache = Arc::new(ReleaseArchiveCache::new());
 
-    PreviewPluginReleaseUseCase::new(
-        Arc::new(ZipPluginExtractor::default()),
-        factory.clone(),
-        cache.clone(),
-    )
-    .execute(PluginSourceType::GitHub, "owner/repo", "v2")
-    .await
-    .unwrap();
+    fixture
+        .preview_use_case(factory.clone(), cache.clone())
+        .execute(PluginSourceType::GitHub, "owner/repo", "v2")
+        .await
+        .unwrap();
     let result = fixture
         .use_case(
             fixture.source.clone(),
@@ -504,8 +562,10 @@ async fn preview_then_install(
             "owner/repo",
             "v2",
             expected_sha256.unwrap_or(&sha256),
+            None,
         )
-        .await;
+        .await
+        .map(|(plugin_id, _)| plugin_id);
     (result, downloads.load(Ordering::SeqCst))
 }
 
@@ -551,14 +611,11 @@ async fn should_refuse_an_archive_that_was_replaced_in_the_cache_after_the_previ
     let download = Download::new(archive);
     let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(download)]));
     let cache = Arc::new(ReleaseArchiveCache::new());
-    PreviewPluginReleaseUseCase::new(
-        Arc::new(ZipPluginExtractor::default()),
-        factory.clone(),
-        cache.clone(),
-    )
-    .execute(PluginSourceType::GitHub, "owner/repo", "v2")
-    .await
-    .unwrap();
+    fixture
+        .preview_use_case(factory.clone(), cache.clone())
+        .execute(PluginSourceType::GitHub, "owner/repo", "v2")
+        .await
+        .unwrap();
 
     // The cached file is swapped for another archive that is a valid one.
     let cached = cache
@@ -576,7 +633,7 @@ async fn should_refuse_an_archive_that_was_replaced_in_the_cache_after_the_previ
             factory,
             cache,
         )
-        .execute(PluginSourceType::GitHub, "owner/repo", "v2", &sha256)
+        .execute(PluginSourceType::GitHub, "owner/repo", "v2", &sha256, None)
         .await;
 
     assert!(matches!(
@@ -590,6 +647,107 @@ async fn should_refuse_an_archive_that_was_replaced_in_the_cache_after_the_previ
         Vec::<std::ffi::OsString>::new()
     );
     assert!(fixture.source.get(&plugin_id()).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn should_show_what_the_install_replaces_and_inherits() {
+    let fixture = Fixture::empty();
+    installed(&fixture).await;
+    fixture.app_settings.enable(&plugin_id());
+
+    let preview = fixture.preview(plugin_zip(b"\0asm v2")).await.unwrap();
+
+    let replaces = preview.replaces.expect("the installed plugin is replaced");
+    assert_eq!(replaces.installed.unwrap().version, "0.2.0");
+    assert_eq!(
+        replaces.settings.unwrap().allowed_hosts,
+        ["extra.example.com"]
+    );
+    assert!(replaces.enabled);
+    assert!(matches!(
+        replaces.source,
+        Some(PluginSource::Remote { identifier, .. }) if identifier == "owner/repo"
+    ));
+    assert_eq!(preview.identifier, "owner/repo");
+    assert!(!preview.has_leftover_cache);
+}
+
+#[tokio::test]
+async fn should_announce_a_cache_left_by_a_removed_plugin() {
+    let fixture = Fixture::empty();
+    let cache = fixture.location_info.plugin_cache_dir(&plugin_id());
+    std::fs::create_dir_all(&cache).unwrap();
+    std::fs::write(cache.join("token"), b"left").unwrap();
+
+    let preview = fixture.preview(plugin_zip(b"\0asm v2")).await.unwrap();
+
+    assert!(preview.replaces.is_none());
+    assert!(preview.has_leftover_cache);
+}
+
+/// What was granted since the preview was not confirmed for the new build.
+#[tokio::test]
+async fn should_refuse_when_the_installed_plugin_changed_after_the_preview() {
+    let fixture = Fixture::empty();
+    installed(&fixture).await;
+    let token = fixture.replaces_token(plugin_zip(b"\0asm v2")).await;
+    fixture
+        .settings
+        .upsert(
+            &plugin_id(),
+            &PluginSettings {
+                allowed_hosts: vec!["granted.later.example.com".into()],
+                ..PluginSettings::default()
+            },
+        )
+        .await
+        .unwrap();
+
+    let result = fixture
+        .install_confirmed(plugin_zip(b"\0asm v2"), token.as_deref())
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::ReplacedPluginChanged { .. })
+    ));
+    assert_eq!(
+        std::fs::read(fixture.plugin_dir().join("plugin.wasm")).unwrap(),
+        b"\0asm v1"
+    );
+}
+
+/// The preview showed nothing to replace.
+#[tokio::test]
+async fn should_refuse_when_the_plugin_was_installed_after_the_preview() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+
+    let result = fixture
+        .install_confirmed(plugin_zip(b"\0asm v2"), None)
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::ReplacedPluginChanged { .. })
+    ));
+    assert_eq!(
+        std::fs::read(fixture.plugin_dir().join("plugin.wasm")).unwrap(),
+        b"\0asm v1"
+    );
+}
+
+#[tokio::test]
+async fn should_ask_for_a_restart_when_the_sync_after_the_install_fails() {
+    let fixture = Fixture::empty();
+    fixture.sync.1.store(true, Ordering::SeqCst);
+
+    let (_, outcome) = fixture
+        .install_confirmed(plugin_zip(b"\0asm v2"), None)
+        .await
+        .unwrap();
+
+    assert_eq!(outcome, PluginInstallOutcome::RestartRequired);
 }
 
 /// Version `v1` installed from GitHub, with settings the user changed.

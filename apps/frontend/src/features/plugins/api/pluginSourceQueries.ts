@@ -10,6 +10,7 @@ import { useAnsweredQuery, useQuery } from '@/shared/query';
 import type { PluginSourceType } from '../model/pluginSource';
 
 import { pluginsCache, pluginsQueries } from './pluginsCache';
+import { warnIfRestartRequired } from './warnIfRestartRequired';
 
 /** Suspends: read its data under a `QueryBoundary`. */
 export const usePluginProviders = () => useQuery(pluginsQueries.providers);
@@ -39,19 +40,26 @@ export const useInstallPluginFromProvider = () => {
       identifier,
       tagName,
       archiveSha256,
+      replacesToken,
     }: {
+      name: string;
       sourceType: PluginSourceType;
       identifier: string;
       tagName: string;
       archiveSha256: string;
+      replacesToken: string | null;
     }) =>
       pluginsCommands.installPluginFromProvider(
         sourceType,
         identifier,
         tagName,
         archiveSha256,
+        replacesToken,
       ),
-    onSuccess: () => pluginsCache.invalidate.all(queryClient),
+    onSuccess: async (outcome, { name }) => {
+      warnIfRestartRequired(outcome, name, t);
+      await pluginsCache.invalidate.all(queryClient);
+    },
     onError: (err) => {
       showError({
         title: t('plugins.installFromGithubError'),

@@ -11,10 +11,10 @@ use crate::{
     core::ContainerState,
     features::plugins::{
         CommandAnswerDto, EditPluginSettingsDto, FolderAccessDto, HostAccessDto,
-        PendingCommandApprovalDto, PluginDto, PluginEventDto, PluginImportOutcomeDto,
-        PluginImportPreviewDto, PluginProviderDto, PluginReleaseListingDto, PluginSettingsDto,
-        PluginSourceDto, PluginSourceTypeDto, PluginUpdateInfoDto, PluginUpdatePreviewDto,
-        ProviderPluginPreviewDto, SkippedPluginDirDto,
+        PendingCommandApprovalDto, PluginDto, PluginEventDto, PluginImportPreviewDto,
+        PluginInstallOutcomeDto, PluginInstallPreviewDto, PluginProviderDto,
+        PluginReleaseListingDto, PluginSettingsDto, PluginSourceDto, PluginSourceTypeDto,
+        PluginUpdateInfoDto, PluginUpdatePreviewDto, SkippedPluginDirDto,
     },
     shared::{
         IdempotencyManager, RequestId, TauriIdempotencyExt,
@@ -59,7 +59,7 @@ async fn import(
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
-) -> FrontendResult<PluginImportOutcomeDto> {
+) -> FrontendResult<PluginInstallOutcomeDto> {
     let _guard = idempotency.lock_cmd(request_id)?;
 
     let container = container.0.clone();
@@ -496,7 +496,7 @@ async fn update_plugin(
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
-) -> FrontendResult<()> {
+) -> FrontendResult<PluginInstallOutcomeDto> {
     let _guard = idempotency.lock_cmd(request_id)?;
 
     let id = parse_id(id)?;
@@ -505,7 +505,8 @@ async fn update_plugin(
         .update_plugin_use_case()
         .execute(&id, &tag, &archive_sha256)
         .await
-        .map_err(aether_core::Error::from)?)
+        .map_err(aether_core::Error::from)?
+        .into())
 }
 
 // ── Generic provider-based commands ──
@@ -528,7 +529,8 @@ async fn list_plugin_releases(
         .into())
 }
 
-/// What the archive of release `tag` asks for. The tag is one `list_plugin_releases` gave.
+/// What the archive of release `tag` asks for and what installing it would replace. The tag is
+/// one `list_plugin_releases` gave.
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn preview_plugin_release(
@@ -536,7 +538,7 @@ async fn preview_plugin_release(
     identifier: String,
     tag: String,
     container: State<'_, ContainerState>,
-) -> FrontendResult<ProviderPluginPreviewDto> {
+) -> FrontendResult<PluginInstallPreviewDto> {
     let container = container.0.clone();
     Ok(container
         .preview_plugin_release_use_case()
@@ -548,24 +550,35 @@ async fn preview_plugin_release(
 
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the arguments of the IPC call, and what Tauri injects"
+)]
 async fn install_plugin_from_provider(
     source_type: PluginSourceTypeDto,
     identifier: String,
     tag_name: String,
     archive_sha256: String,
+    replaces_token: Option<String>,
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
-) -> FrontendResult<String> {
+) -> FrontendResult<PluginInstallOutcomeDto> {
     let _guard = idempotency.lock_cmd(request_id)?;
 
     let container = container.0.clone();
-    Ok(container
+    let (_, outcome) = container
         .install_plugin_from_provider_use_case()
-        .execute(source_type.into(), &identifier, &tag_name, &archive_sha256)
+        .execute(
+            source_type.into(),
+            &identifier,
+            &tag_name,
+            &archive_sha256,
+            replaces_token.as_deref(),
+        )
         .await
-        .map_err(aether_core::Error::from)?
-        .into())
+        .map_err(aether_core::Error::from)?;
+    Ok(outcome.into())
 }
 
 /// The commands plugins wait to run, oldest first: the frontend reads them when it starts and
