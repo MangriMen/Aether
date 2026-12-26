@@ -1117,7 +1117,8 @@ impl InstallPlanExecutor {
         remove_staging(&staging).await;
         if progress.put_back() {
             remove_staging(&undo.backup_dir).await;
-        } else {
+        } else if undo.backup_dir.exists() {
+            // Not there when only the game was changed: no file had been moved yet.
             tracing::error!(
                 "Files that could not be put back are kept in \"{}\"; the failures logged above \
                  name the backup of each",
