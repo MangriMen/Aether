@@ -12,6 +12,7 @@ export * from './api/usePluginEventListener';
 export * from './lib/useAllowBlockedAddress';
 export * from './lib/useAllowRefusedHost';
 export * from './lib/usePluginStates';
+export * from './lib/usePreviewConfirmation';
 export * from './lib/useTogglePlugin';
 export * from './model/capabilities';
 export * from './model/plugin';

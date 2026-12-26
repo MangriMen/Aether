@@ -1,5 +1,6 @@
 import { createMemo, createSignal, Show, type Component } from 'solid-js';
 
+import type { PluginSourceType } from '@/features/plugins';
 import type { SettingsPaneProps } from '@/shared/settings-layout';
 
 import {
@@ -7,16 +8,16 @@ import {
   usePluginProviders,
   usePlugins,
 } from '@/features/plugins';
+import {
+  AddPluginView,
+  PluginsPaneAddTitle,
+  resolvePluginProvider,
+} from '@/features/plugins-install';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsPane } from '@/shared/settings-layout';
 import { QueryBoundary, SkeletonList } from '@/shared/ui-kit';
 
-import type { PluginSourceType } from '../model/pluginProvider';
-
-import { resolvePluginProvider } from '../model/resolvePluginProvider';
-import { AddPluginView } from './AddPluginView';
 import { PluginDetails } from './PluginDetails';
-import { PluginsPaneAddTitle } from './PluginsPaneAddTitle';
 import { PluginsPaneTitle } from './PluginsPaneTitle';
 import { PluginsView } from './PluginsView';
 import { SkippedPluginDirsNotice } from './SkippedPluginDirsNotice';

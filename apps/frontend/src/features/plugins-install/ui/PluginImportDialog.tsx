@@ -1,10 +1,11 @@
-import { createMemo, createSignal, Show, type Component } from 'solid-js';
+import { createSignal, Show, type Component } from 'solid-js';
 
 import { InlineError } from '@/features/errors';
 import {
   isStalePreviewError,
   useImportPlugin,
   usePluginImportPreview,
+  usePreviewConfirmation,
 } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -31,45 +32,26 @@ const PluginImportBody: Component<{
   const [isStale, setStale] = createSignal(false);
   const { isFetching } = preview;
 
-  // Only a preview read to the end can be confirmed: a read that failed leaves the previous
-  // answer in `data`, which may no longer be what the file holds.
-  const ready = createMemo(() => {
-    const data = preview.data();
+  const { ready, confirm } = usePreviewConfirmation(preview, {
+    onConfirm: async (shown) => {
+      setStale(false);
 
-    return data && !isFetching() && !preview.error() ? data : undefined;
-  });
-
-  // Not `isPending`: a second click can come before it is seen.
-  let isImporting = false;
-
-  const handleImport = async () => {
-    const data = ready();
-
-    if (!data || isImporting) {
-      return;
-    }
-
-    isImporting = true;
-    setStale(false);
-
-    try {
-      await props.importPlugin.mutate({
-        id: data.manifest.id,
-        name: data.manifest.name,
-        path: props.path,
-        archiveSha256: data.archiveSha256,
-        replacesToken: data.replaces?.token ?? null,
-      });
+      try {
+        await props.importPlugin.mutate({
+          id: shown.manifest.id,
+          name: shown.manifest.name,
+          path: props.path,
+          archiveSha256: shown.archiveSha256,
+          replacesToken: shown.replaces?.token ?? null,
+        });
+      } catch (error) {
+        setStale(isStalePreviewError(error));
+        throw error;
+      }
 
       props.onClose();
-    } catch (error) {
-      // What would be installed now is shown again before another try.
-      setStale(isStalePreviewError(error));
-      preview.refetch();
-    } finally {
-      isImporting = false;
-    }
-  };
+    },
+  });
 
   return (
     <>
@@ -128,7 +110,7 @@ const PluginImportBody: Component<{
         <Button
           disabled={!ready() || props.importPlugin.isPending}
           loading={props.importPlugin.isPending}
-          onClick={() => void handleImport()}
+          onClick={() => void confirm()}
         >
           {t('plugins.install')}
         </Button>
