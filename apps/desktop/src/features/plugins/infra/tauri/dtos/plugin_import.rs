@@ -45,7 +45,8 @@ pub struct PluginInstallPreviewDto {
     pub release: ProviderPluginPreviewDto,
     /// The provider's name for where the release comes from.
     pub identifier: String,
-    /// The replaced plugin is recorded as coming from elsewhere: another source, or a file.
+    /// The replaced plugin is not recorded as coming from this source: it came from another one
+    /// or a file, or nothing readable says.
     pub changes_source: bool,
     pub replaces: Option<PluginReplacementDto>,
     /// A cache left by a removed plugin of the same id goes to this one.

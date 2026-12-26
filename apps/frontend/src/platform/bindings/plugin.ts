@@ -412,7 +412,10 @@ export type PluginInstallOutcomeDto = "installed" |
 export type PluginInstallPreviewDto = {
 	/**  The provider's name for where the release comes from. */
 	identifier: string,
-	/**  The replaced plugin is recorded as coming from elsewhere: another source, or a file. */
+	/**
+	 *  The replaced plugin is not recorded as coming from this source: it came from another one
+	 *  or a file, or nothing readable says.
+	 */
 	changesSource: boolean,
 	replaces?: PluginReplacementDto | null,
 	/**  A cache left by a removed plugin of the same id goes to this one. */

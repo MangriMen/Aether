@@ -9,7 +9,8 @@ pub struct PluginInstallPreview {
     pub release: PluginReleasePreview,
     /// The provider's name for where the release comes from, as the install records it.
     pub identifier: String,
-    /// The replaced plugin is recorded as coming from elsewhere: another source, or a file.
+    /// The replaced plugin is not recorded as coming from this source: it came from another one
+    /// or a file, or nothing readable says.
     pub changes_source: bool,
     /// The installed plugin of the same id, which the install replaces.
     pub replaces: Option<PluginReplacement>,
