@@ -38,9 +38,13 @@ export const PluginImportReplacement: Component<{ replaces: Replacement }> = (
           when={props.replaces.installed}
           fallback={t('plugins.importDialog.replacesUnreadable')}
         >
-          {(installed) =>
-            t('plugins.importDialog.replaces', { version: installed().version })
-          }
+          {(installed) => (
+            <span>
+              {t('plugins.importDialog.replaces', {
+                version: installed().version,
+              })}
+            </span>
+          )}
         </Show>
       </span>
 
