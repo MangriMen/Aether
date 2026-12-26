@@ -13,7 +13,7 @@ use crate::features::instance::app::{
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentProviderCapabilityMetadata, ContentType,
     ContentVersion, ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError, InstanceGame,
-    InstanceId, NewInstance, PlanOrigin, ResolveTarget,
+    InstanceId, NewInstance, PendingPack, PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
     ContentId, ContentInstallParams, ContentSearchParams, ContentSearchResult, ContentVersionId,
@@ -33,15 +33,18 @@ pub trait CreateInstanceUseCasePort: Send + Sync {
 
     /// Create an instance whose pack the caller is about to deploy: it stays `PackInstalling`
     /// (not launchable) once the game is installed, and the caller moves it to `Installed` when
-    /// the pack's content is in.
+    /// the pack's content is in. Until then the instance keeps the pack as pending
+    /// ([`PendingPack`]): in `version`, or without one in the version its pack info names.
     async fn execute_for_pack(
         &self,
         new_instance: NewInstance,
+        version: Option<ContentVersionId>,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError>;
 }
 
-/// Moves an existing instance to another game. Nothing happens when it already runs it.
+/// Moves an existing instance to another game, as a part of delivering its pack. Nothing happens
+/// when it already runs it; a failure may leave it on the new game, for the caller to put back.
 ///
 /// `parent_bar`: the bar of whatever moves it (a pack update), which the bar of the install
 /// of the new game goes under; at the top without one.
@@ -215,10 +218,16 @@ pub trait InstallPlanExecutorPort: Send + Sync {
 
     /// As [`Self::execute`], under a bar started by [`Self::begin`]: ended by this call,
     /// whichever way it goes.
+    ///
+    /// `delivers` — the plan is of the pack the instance is made of: an existing instance keeps
+    /// it as pending from the moment its files start to change. The caller settles that with the
+    /// install stage once the run is over: takes it off when the pack is in, writes back what was
+    /// pending before when the run failed and has [put the instance back](PlanProgress::put_back).
     async fn execute_in(
         &self,
         plan: InstallPlan,
         origin: PlanOrigin,
+        delivers: Option<PendingPack>,
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError>;
 }

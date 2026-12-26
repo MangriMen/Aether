@@ -363,6 +363,7 @@ impl SqlInstance {
 
             // Load separately
             pack_info: None,
+            pending_pack: None,
         };
 
         Ok(Instance::from_snapshot(snapshot))

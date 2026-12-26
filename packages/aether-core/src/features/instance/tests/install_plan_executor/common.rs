@@ -14,6 +14,8 @@ use std::{
 use async_trait::async_trait;
 use tempfile::TempDir;
 
+use super::super::hooked_files::{HookedFiles, MoveInHook};
+
 use crate::{
     features::{
         events::{
@@ -32,7 +34,7 @@ use crate::{
             InstanceGame, InstanceId, InstanceStorage, NewInstance, OverrideLocation,
             OverrideSource, PackFile, PackInfo, PackStorage, PlanOrigin, PlatformProviderSelection,
             ProviderId, RemoveInstanceUseCasePort, ResolvedFile,
-            app::{ContentFileService, LocatedContentFile},
+            app::ContentFileService,
             infra::{FsContentFileService, SqlitePackStorage},
         },
         minecraft::{LoaderVersionPreference, ModLoader},
@@ -244,11 +246,12 @@ impl ContentDownloader for RecordingDownloader {
 }
 
 /// Creates the instance directory the way the real use case does, and records the spec — under
-/// `created_for_pack` when it was created for a pack to be deployed into.
+/// `created_for_pack`, with the version of the pack, when it was created for a pack to be deployed
+/// into.
 pub(super) struct RecordingCreateInstance {
     pub(super) location_info: Arc<LocationInfo>,
     pub(super) created: Mutex<Vec<NewInstance>>,
-    pub(super) created_for_pack: Mutex<Vec<NewInstance>>,
+    pub(super) created_for_pack: Mutex<Vec<(NewInstance, Option<ContentVersionId>)>>,
     /// The bar each instance was created under.
     pub(super) parent_bars: Mutex<Vec<Option<uuid::Uuid>>>,
     /// When set, a bar is started on it the way installing the game does.
@@ -301,10 +304,14 @@ impl CreateInstanceUseCasePort for RecordingCreateInstance {
     async fn execute_for_pack(
         &self,
         new_instance: NewInstance,
+        version: Option<ContentVersionId>,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError> {
         self.create_dir(parent_bar).await;
-        self.created_for_pack.lock().unwrap().push(new_instance);
+        self.created_for_pack
+            .lock()
+            .unwrap()
+            .push((new_instance, version));
         Ok(InstanceId::try_from(NEW_INSTANCE_ID).unwrap())
     }
 }
@@ -559,66 +566,12 @@ impl ProgressService for RecordingProgress {
     }
 }
 
-/// The real file service, but for putting a file back from a backup directory, which fails.
-pub(super) struct FailingRestore(FsContentFileService);
+/// Putting a file back from a backup directory fails.
+struct FailingRestore;
 
 #[async_trait]
-impl ContentFileService for FailingRestore {
-    async fn remove_content_files(
-        &self,
-        instance_id: &InstanceId,
-        content_paths: &[ContentPath],
-    ) -> Result<(), InstanceError> {
-        self.0
-            .remove_content_files(instance_id, content_paths)
-            .await
-    }
-
-    async fn enable_content_files(
-        &self,
-        instance_id: &InstanceId,
-        content_paths: &[ContentPath],
-    ) -> Result<(), InstanceError> {
-        self.0
-            .enable_content_files(instance_id, content_paths)
-            .await
-    }
-
-    async fn disable_content_files(
-        &self,
-        instance_id: &InstanceId,
-        content_paths: &[ContentPath],
-    ) -> Result<(), InstanceError> {
-        self.0
-            .disable_content_files(instance_id, content_paths)
-            .await
-    }
-
-    async fn locate_content_file(
-        &self,
-        instance_id: &InstanceId,
-        content_path: &ContentPath,
-    ) -> Result<Option<LocatedContentFile>, InstanceError> {
-        self.0.locate_content_file(instance_id, content_path).await
-    }
-
-    async fn move_content_file_out(
-        &self,
-        instance_id: &InstanceId,
-        content_path: &str,
-        destination: &Path,
-    ) -> Result<bool, InstanceError> {
-        self.0
-            .move_content_file_out(instance_id, content_path, destination)
-            .await
-    }
-
-    async fn install_content_file(
-        &self,
-        instance_id: &InstanceId,
-        content_path: &str,
-        temp_path: &Path,
-    ) -> Result<(), InstanceError> {
+impl MoveInHook for FailingRestore {
+    async fn before(&self, _: &str, temp_path: &Path) -> Result<(), InstanceError> {
         let from_backup = temp_path
             .parent()
             .and_then(Path::file_name)
@@ -629,9 +582,7 @@ impl ContentFileService for FailingRestore {
                 crate::features::instance::StorageError::other("cannot put the file back"),
             ));
         }
-        self.0
-            .install_content_file(instance_id, content_path, temp_path)
-            .await
+        Ok(())
     }
 }
 
@@ -865,11 +816,14 @@ impl Fixture {
     }
 
     pub(super) fn content_file_service(&self) -> Arc<dyn ContentFileService> {
-        let files = FsContentFileService::new(self.location_info.clone());
+        let real = FsContentFileService::new(self.location_info.clone());
         if self.fail_restore {
-            Arc::new(FailingRestore(files))
+            Arc::new(HookedFiles {
+                real,
+                hook: FailingRestore,
+            })
         } else {
-            Arc::new(files)
+            Arc::new(real)
         }
     }
 

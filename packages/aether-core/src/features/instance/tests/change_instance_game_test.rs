@@ -103,8 +103,7 @@ impl LoaderVersionService for DefaultLoaderVersion {
     }
 }
 
-/// Records the game the instance had when installing was asked for, and moves its stage as the
-/// real service does for an installed instance: `Installed` on success, `NotInstalled` on failure.
+/// Records the game the instance had when installing was asked for.
 struct RecordingInstall {
     storage: Arc<MemInstanceStorage>,
     fail: bool,
@@ -115,23 +114,24 @@ struct RecordingInstall {
 impl InstanceInstallService for RecordingInstall {
     async fn execute(
         &self,
-        instance_id: InstanceId,
-        _force: bool,
-        _parent_bar: Option<&ProgressBarId>,
+        _: InstanceId,
+        _: bool,
+        _: Option<&ProgressBarId>,
     ) -> Result<(), InstanceError> {
-        let mut instance = self.storage.get(&instance_id).await?;
+        unimplemented!("the game is changed by the delivery of a pack")
+    }
+
+    async fn execute_for_pack(
+        &self,
+        instance_id: InstanceId,
+        _: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        let instance = self.storage.get(&instance_id).await?;
         self.installed.lock().unwrap().push((
             instance.game_version.clone(),
             instance.loader,
             instance.loader_version.clone(),
         ));
-
-        instance.install_stage = if self.fail {
-            InstanceInstallStage::NotInstalled
-        } else {
-            InstanceInstallStage::Installed
-        };
-        self.storage.upsert(&instance).await?;
 
         if self.fail {
             Err(InstanceError::storage(
@@ -307,11 +307,10 @@ async fn should_take_the_default_loader_version_when_the_new_game_pins_none() {
     );
 }
 
-/// The old game is still installed, so putting it back leaves an instance that runs as before.
+/// Putting the old game back is up to the caller.
 #[tokio::test]
-async fn should_put_the_old_game_back_when_installing_fails() {
+async fn should_tell_the_caller_when_installing_the_new_game_fails() {
     let fixture = Fixture::new(true);
-    let before = fixture.storage.instance();
 
     let result = fixture
         .change(game("1.21.4", ModLoader::NeoForge, Some("21.4.1")))
@@ -319,9 +318,4 @@ async fn should_put_the_old_game_back_when_installing_fails() {
 
     assert!(result.is_err());
     assert_eq!(fixture.installed().len(), 1);
-    let instance = fixture.storage.instance();
-    assert_eq!(instance.game_version, before.game_version);
-    assert_eq!(instance.loader, before.loader);
-    assert_eq!(instance.loader_version, before.loader_version);
-    assert_eq!(instance.install_stage, InstanceInstallStage::Installed);
 }

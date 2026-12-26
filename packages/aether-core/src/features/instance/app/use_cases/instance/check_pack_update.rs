@@ -4,8 +4,8 @@ use async_trait::async_trait;
 
 use crate::{
     features::instance::{
-        ContentProvider, ContentVersionId, InstanceError, InstanceId, InstanceStorage, PackInfo,
-        PackMetadata, PackSource, PackUpdate, app::ports::CheckPackUpdateUseCasePort,
+        ContentProvider, InstanceError, InstanceId, InstanceStorage, PackInfo, PackMetadata,
+        PackSource, PackUpdate, app::ports::CheckPackUpdateUseCasePort,
     },
     shared::capability::CapabilityRegistry,
 };
@@ -82,7 +82,7 @@ pub(super) async fn next_pack_version(
         .resolve_pack_metadata(PackSource::Content {
             content_id: pack_info.modpack_id.clone(),
             version: None,
-            installed_version: installed_version_of(pack_info),
+            installed_version: pack_info.provider_version(),
         })
         .await
     {
@@ -93,9 +93,4 @@ pub(super) async fn next_pack_version(
         }) => Ok(None),
         Err(err) => Err(err),
     }
-}
-
-/// The pack's version label as a provider's version id, when it is one.
-pub(super) fn installed_version_of(pack_info: &PackInfo) -> Option<ContentVersionId> {
-    ContentVersionId::try_from(pack_info.version_id.as_str()).ok()
 }

@@ -10,36 +10,43 @@ use crate::shared::web_url::HttpsUrl;
 use std::{
     collections::HashMap,
     path::Path,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     time::SystemTime,
 };
 
 use async_trait::async_trait;
 use tempfile::TempDir;
+use tokio::sync::Notify;
 use uuid::Uuid;
 
-use super::install_instance_test::Games;
+use super::hooked_files::{HookedFiles, MoveInHook};
+use super::install_instance_test::{Games, pending};
 
 use crate::features::instance::{CapabilityId, PluginId};
 use crate::{
     features::{
         events::{EventError, ProgressBarId, ProgressEventType, ProgressService},
         instance::{
-            CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
+            AnchoredPath, CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
             CapabilityMetadata, ChangeInstanceGameUseCase, CheckPackUpdateUseCase,
             CheckPackUpdateUseCasePort, ContentAuthor, ContentCompatibilityCheckParams,
             ContentCompatibilityResult, ContentDownloadFailure, ContentDownloader, ContentItem,
             ContentMetadata, ContentMetadataCache, ContentPath, ContentProvider,
             ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
             ContentSearchResult, ContentSource, ContentType, ContentVersion,
-            ContentVersionMetadata, CreateInstanceUseCasePort, InstallFileEntry, InstallPlan,
-            InstallPlanExecutor, InstallTarget, Instance, InstanceBuilder, InstanceError,
-            InstanceGame, InstanceId, InstanceInstallService, InstanceInstallStage, InstanceLocks,
-            InstanceStorage, NewInstance, PackFile, PackInfo, PackMetadata, PackSource,
-            PackStorage, PackUpdate, PlanOrigin, ProviderId, RemoveInstanceUseCasePort,
-            ResolveInstallPlanParams, ResolveTarget, UpdateInstanceUseCase,
-            UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
+            ContentVersionMetadata, CreateInstanceUseCasePort, FileSide, InstallFileEntry,
+            InstallPlan, InstallPlanExecutor, InstallTarget, Instance, InstanceBuilder,
+            InstanceError, InstanceGame, InstanceId, InstanceInstallService, InstanceInstallStage,
+            InstanceLocks, InstanceStorage, NewInstance, OverrideLocation, OverrideSource,
+            PackFile, PackInfo, PackMetadata, PackSource, PackStorage, PackUpdate, PendingPack,
+            PlanOrigin, ProviderId, RemoveInstanceUseCasePort, ResolveInstallPlanParams,
+            ResolveTarget, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
+            UpdaterCapabilityMetadata,
             infra::{FsContentFileService, NoPlatformProviderSelection, SqlitePackStorage},
+            reset_stuck_install_stages,
         },
         minecraft::{
             LoaderVersionPreference, LoaderVersionService, MinecraftDomainError, ModLoader, modded,
@@ -153,9 +160,11 @@ fn neoforge_1_21_4() -> InstanceGame {
 // ─── Mocks ─────────────────────────────────────────────────────
 
 /// A version of the pack: the game it names, and its files.
+#[derive(Default)]
 struct PackVersion {
     game: Option<InstanceGame>,
     files: Vec<InstallFileEntry>,
+    overrides: Vec<OverrideSource>,
 }
 
 /// The provider of the pack. Its newest version is `v2`; it plans only the versions it has.
@@ -204,6 +213,7 @@ impl PackProvider {
                         pack_file("a.jar", "mods/a.jar"),
                         pack_file("b.jar", "mods/b.jar"),
                     ],
+                    overrides: Vec::new(),
                 },
             ),
             (
@@ -214,9 +224,25 @@ impl PackProvider {
                         pack_file("a2.jar", "mods/a2.jar"),
                         pack_file("b.jar", "mods/b.jar"),
                     ],
+                    overrides: Vec::new(),
                 },
             ),
         ])
+    }
+
+    /// `v3` replaces `a2.jar` with `a3.jar`.
+    fn with_v3(mut self) -> Self {
+        self.versions.insert(
+            "v3".to_owned(),
+            PackVersion {
+                files: vec![
+                    pack_file("a3.jar", "mods/a3.jar"),
+                    pack_file("b.jar", "mods/b.jar"),
+                ],
+                ..PackVersion::default()
+            },
+        );
+        self
     }
 
     fn asked_plans(&self) -> Vec<ResolveInstallPlanParams> {
@@ -274,7 +300,7 @@ impl ContentProvider for PackProvider {
                 game: version.game.clone(),
             },
             files: version.files.clone(),
-            overrides: Vec::new(),
+            overrides: version.overrides.clone(),
         })
     }
 
@@ -313,8 +339,67 @@ impl ContentProvider for PackProvider {
     }
 }
 
+/// Where the launcher is killed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum CrashPoint {
+    /// While the first file downloads.
+    Download,
+    /// While the new game is installed.
+    Game,
+    /// Right after the file went to this path of the instance.
+    Written(&'static str),
+    /// While the plugin updates the pack.
+    Updater,
+}
+
+/// The run hangs at the point, for the test to drop it there.
+#[derive(Default)]
+struct Crash {
+    at: Mutex<Option<CrashPoint>>,
+    reached: Notify,
+}
+
+impl Crash {
+    async fn pass(&self, point: CrashPoint) {
+        if *self.at.lock().unwrap() == Some(point) {
+            self.reached.notify_one();
+            std::future::pending::<()>().await;
+        }
+    }
+}
+
+/// Moving `broken` into the instance fails, and so does every move after it: a disk that went
+/// away.
+struct Disk {
+    crash: Arc<Crash>,
+    broken: Mutex<Option<&'static str>>,
+    gone: AtomicBool,
+}
+
+#[async_trait]
+impl MoveInHook for Disk {
+    async fn before(&self, content_path: &str, _: &Path) -> Result<(), InstanceError> {
+        if *self.broken.lock().unwrap() == Some(content_path) {
+            self.gone.store(true, Ordering::SeqCst);
+        }
+        if self.gone.load(Ordering::SeqCst) {
+            return Err(InstanceError::storage(std::io::Error::other("no disk")));
+        }
+        Ok(())
+    }
+
+    async fn after(&self, content_path: &str) {
+        let at = *self.crash.at.lock().unwrap();
+        if let Some(CrashPoint::Written(path)) = at
+            && path == content_path
+        {
+            self.crash.pass(CrashPoint::Written(path)).await;
+        }
+    }
+}
+
 /// Writes the URL as the file's body; fails for a URL containing `fail`.
-struct UrlDownloader;
+struct UrlDownloader(Arc<Crash>);
 
 #[async_trait]
 impl ContentDownloader for UrlDownloader {
@@ -326,6 +411,7 @@ impl ContentDownloader for UrlDownloader {
         destination: &Path,
         _: Option<BytesProgress<'_>>,
     ) -> Result<u64, InstanceError> {
+        self.0.pass(CrashPoint::Download).await;
         let url = url.as_str();
         if url.contains("fail") {
             return Err(InstanceError::ContentDownloadError(
@@ -340,6 +426,8 @@ impl ContentDownloader for UrlDownloader {
 #[derive(Default)]
 struct RecordingUpdater {
     updated: Mutex<Vec<String>>,
+    crash: Arc<Crash>,
+    fails: AtomicBool,
 }
 
 #[async_trait]
@@ -350,6 +438,10 @@ impl Updater for RecordingUpdater {
 
     async fn update(&self, instance_id: &InstanceId) -> Result<(), InstanceError> {
         self.updated.lock().unwrap().push(instance_id.to_string());
+        self.crash.pass(CrashPoint::Updater).await;
+        if self.fails.load(Ordering::SeqCst) {
+            return Err(InstanceError::CapabilityOperationError);
+        }
         Ok(())
     }
 }
@@ -357,6 +449,8 @@ impl Updater for RecordingUpdater {
 #[derive(Default)]
 struct MemInstanceStorage {
     instances: Mutex<HashMap<String, Instance>>,
+    /// How many of the next changes it refuses.
+    refuses: Mutex<usize>,
 }
 
 impl MemInstanceStorage {
@@ -395,6 +489,15 @@ impl InstanceStorage for MemInstanceStorage {
         id: &InstanceId,
         change: crate::features::instance::InstanceChange<'_>,
     ) -> Result<Instance, InstanceError> {
+        {
+            let mut refuses = self.refuses.lock().unwrap();
+            if *refuses > 0 {
+                *refuses -= 1;
+                return Err(InstanceError::storage(
+                    crate::features::instance::StorageError::other("locked"),
+                ));
+            }
+        }
         let mut instance = self.get(id).await?;
         if change(&mut instance)? {
             self.upsert(&instance).await?;
@@ -407,28 +510,40 @@ impl InstanceStorage for MemInstanceStorage {
     }
 }
 
-/// Installs a game as the real install use case moves the stage: an instance whose pack is
-/// being deployed stays `PackInstalling`, any other becomes `Installed`. Records the stage it
-/// found.
+/// Installs a game as the real install use case does for a pack, which leaves the stage alone.
+/// Records the stage it found.
 struct StageKeepingInstall {
     storage: Arc<MemInstanceStorage>,
     stages: Mutex<Vec<InstanceInstallStage>>,
+    crash: Arc<Crash>,
+    /// Fails, and the storage refuses this many changes after it.
+    fails_with_refused_changes: Mutex<Option<usize>>,
 }
 
 #[async_trait]
 impl InstanceInstallService for StageKeepingInstall {
     async fn execute(
         &self,
-        instance_id: InstanceId,
+        _: InstanceId,
         _: bool,
         _: Option<&ProgressBarId>,
     ) -> Result<(), InstanceError> {
-        let mut instance = self.storage.get(&instance_id).await?;
+        unimplemented!("an update installs the game for the pack")
+    }
+
+    async fn execute_for_pack(
+        &self,
+        instance_id: InstanceId,
+        _: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        let instance = self.storage.get(&instance_id).await?;
         self.stages.lock().unwrap().push(instance.install_stage);
-        if instance.install_stage != InstanceInstallStage::PackInstalling {
-            instance.install_stage = InstanceInstallStage::Installed;
+        self.crash.pass(CrashPoint::Game).await;
+        if let Some(refused) = *self.fails_with_refused_changes.lock().unwrap() {
+            *self.storage.refuses.lock().unwrap() = refused;
+            return Err(InstanceError::CapabilityOperationError);
         }
-        self.storage.upsert(&instance).await
+        Ok(())
     }
 }
 
@@ -469,6 +584,7 @@ impl CreateInstanceUseCasePort for NoCreateInstance {
     async fn execute_for_pack(
         &self,
         _: NewInstance,
+        _: Option<ContentVersionId>,
         _: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError> {
         unimplemented!("updates create no instance")
@@ -533,6 +649,8 @@ struct Fixture {
     pack_storage: Arc<SqlitePackStorage>,
     install: Arc<StageKeepingInstall>,
     updater: Arc<RecordingUpdater>,
+    crash: Arc<Crash>,
+    files: Arc<HookedFiles<Disk>>,
     locks: Arc<InstanceLocks>,
     games: Arc<Games>,
     use_case: UpdateInstanceUseCase,
@@ -542,6 +660,7 @@ struct Fixture {
 impl Fixture {
     /// An installed Fabric 1.21.1 instance of the pack's `v1`, its pack served by `provider`
     /// (`None` — by no content provider, only an updater).
+    #[expect(clippy::too_many_lines, reason = "wires the use case to the executor")]
     async fn new(provider: Option<Arc<PackProvider>>) -> Self {
         let temp_dir = TempDir::new().unwrap();
         let location_info = Arc::new(LocationInfo::new(
@@ -581,7 +700,11 @@ impl Fixture {
                 .await
                 .unwrap();
         }
-        let updater = Arc::new(RecordingUpdater::default());
+        let crash = Arc::new(Crash::default());
+        let updater = Arc::new(RecordingUpdater {
+            crash: crash.clone(),
+            ..RecordingUpdater::default()
+        });
         let updaters = Arc::new(MemoryCapabilityRegistry::<Arc<dyn Updater>>::default());
         updaters
             .add(
@@ -595,6 +718,16 @@ impl Fixture {
         let install = Arc::new(StageKeepingInstall {
             storage: storage.clone(),
             stages: Mutex::default(),
+            crash: crash.clone(),
+            fails_with_refused_changes: Mutex::default(),
+        });
+        let files = Arc::new(HookedFiles {
+            real: FsContentFileService::new(location_info.clone()),
+            hook: Disk {
+                crash: crash.clone(),
+                broken: Mutex::default(),
+                gone: AtomicBool::default(),
+            },
         });
         let pack_storage = Arc::new(SqlitePackStorage::in_memory().await);
         let executor = Arc::new(InstallPlanExecutor::new(
@@ -608,8 +741,8 @@ impl Fixture {
                 install.clone(),
             )),
             Arc::new(crate::features::minecraft::test_support::RecordingGameDownload::default()),
-            Arc::new(UrlDownloader),
-            Arc::new(FsContentFileService::new(location_info.clone())),
+            Arc::new(UrlDownloader(crash.clone())),
+            files.clone(),
             pack_storage.clone(),
             location_info.clone(),
             Arc::new(NoProgress),
@@ -637,11 +770,43 @@ impl Fixture {
             pack_storage,
             install,
             updater,
+            crash,
+            files,
             locks,
             games,
             use_case,
             check,
         }
+    }
+
+    /// The launcher is killed at `point` of the update and started again.
+    async fn crash_update(&self, point: CrashPoint) {
+        *self.crash.at.lock().unwrap() = Some(point);
+        {
+            let update = self.update();
+            tokio::pin!(update);
+            tokio::select! {
+                result = &mut update => panic!("the update never got to {point:?}: {result:?}"),
+                () = self.crash.reached.notified() => {}
+            }
+        }
+        *self.crash.at.lock().unwrap() = None;
+        reset_stuck_install_stages(self.storage.as_ref())
+            .await
+            .unwrap();
+    }
+
+    /// What the instance is left in: its stage, and the pack still to be delivered.
+    fn state(&self) -> (InstanceInstallStage, Option<PendingPack>) {
+        let instance = self.storage.instance();
+        (instance.install_stage, instance.pending_pack)
+    }
+
+    async fn set_state(&self, stage: InstanceInstallStage, pending_pack: Option<PendingPack>) {
+        let mut instance = self.storage.instance();
+        instance.install_stage = stage;
+        instance.pending_pack = pending_pack;
+        self.storage.upsert(&instance).await.unwrap();
     }
 
     /// Put the file `name` of the pack at `path`, recorded as installed by `installed_by`.
@@ -996,6 +1161,223 @@ async fn should_install_the_asked_version_without_picking_one_again() {
     assert_eq!(fixture.version_id(), "v1");
 }
 
+// ─── An update cut short ───────────────────────────────────────
+
+/// Nothing changes in the instance while the files download: it is as ready as before.
+#[tokio::test]
+async fn should_come_back_installed_when_the_update_was_cut_short_while_downloading() {
+    let fixture = Fixture::new(Some(Arc::new(PackProvider::v1_and_v2(None)))).await;
+    fixture.put_v1(Some(origin())).await;
+
+    fixture.crash_update(CrashPoint::Download).await;
+
+    assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+    assert_eq!(fixture.mods(), ["a.jar", "b.jar"]);
+    assert_eq!(fixture.version_id(), "v1");
+}
+
+/// One that was not installed before the update is not told to be installed by it.
+#[tokio::test]
+async fn should_not_come_back_installed_when_the_instance_was_not_before_the_update() {
+    let fixture = Fixture::new(Some(Arc::new(PackProvider::v1_and_v2(None)))).await;
+    fixture.put_v1(Some(origin())).await;
+    fixture
+        .set_state(InstanceInstallStage::NotInstalled, None)
+        .await;
+
+    fixture.crash_update(CrashPoint::Download).await;
+
+    assert_eq!(
+        fixture.state(),
+        (InstanceInstallStage::NotInstalled, pending("v1"))
+    );
+}
+
+#[tokio::test]
+async fn should_keep_the_new_version_pending_when_the_update_was_cut_short_in_its_game() {
+    let provider = PackProvider::v1_and_v2(Some(neoforge_1_21_4()));
+    let fixture = Fixture::new(Some(Arc::new(provider))).await;
+    fixture.put_v1(Some(origin())).await;
+
+    fixture.crash_update(CrashPoint::Game).await;
+
+    assert_eq!(
+        fixture.state(),
+        (InstanceInstallStage::NotInstalled, pending("v2"))
+    );
+    assert_eq!(fixture.version_id(), "v1");
+}
+
+/// Whichever version comes next, nothing of the one cut short is left next to it, even when the
+/// user went on without the rest of the pack.
+#[tokio::test]
+async fn should_leave_no_file_of_the_version_cut_short_when_the_pack_is_updated_next() {
+    for (next, mods) in [
+        ("v1", ["a.jar", "b.jar"]),
+        ("v2", ["a2.jar", "b.jar"]),
+        ("v3", ["a3.jar", "b.jar"]),
+    ] {
+        for game_only in [false, true] {
+            let provider = PackProvider::v1_and_v2(None).with_v3();
+            let fixture = Fixture::new(Some(Arc::new(provider))).await;
+            fixture.put_v1(Some(origin())).await;
+
+            fixture
+                .crash_update(CrashPoint::Written("mods/a2.jar"))
+                .await;
+            assert_eq!(
+                fixture.state(),
+                (InstanceInstallStage::NotInstalled, pending("v2"))
+            );
+            assert_eq!(fixture.mods(), ["a.jar", "a2.jar", "b.jar"]);
+
+            if game_only {
+                fixture
+                    .set_state(InstanceInstallStage::Installed, None)
+                    .await;
+            }
+            fixture.update_to(Some(next)).await.unwrap();
+
+            assert_eq!(fixture.mods(), mods, "{next}, game only: {game_only}");
+            assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+            assert_eq!(fixture.version_id(), next);
+        }
+    }
+}
+
+/// A mod the pack ships as an override is the pack's from before it is written, too.
+#[tokio::test]
+async fn should_leave_no_override_of_the_version_cut_short_when_the_pack_is_updated_next() {
+    let shipped = TempDir::new().unwrap();
+    let dir = shipped.path().join("overrides");
+    std::fs::create_dir_all(dir.join("mods")).unwrap();
+    std::fs::write(dir.join("mods/shipped.jar"), "shipped").unwrap();
+    let mut provider = PackProvider::v1_and_v2(None).with_v3();
+    provider.versions.get_mut("v2").unwrap().overrides = vec![OverrideSource::new(
+        OverrideLocation::Directory {
+            path: AnchoredPath::at_parent(&dir),
+        },
+        FileSide::Both,
+    )];
+    let fixture = Fixture::new(Some(Arc::new(provider))).await;
+    fixture.put_v1(Some(origin())).await;
+
+    fixture
+        .crash_update(CrashPoint::Written("mods/shipped.jar"))
+        .await;
+    assert_eq!(fixture.mods(), ["a.jar", "a2.jar", "b.jar", "shipped.jar"]);
+    fixture.update_to(Some("v3")).await.unwrap();
+
+    assert_eq!(fixture.mods(), ["a3.jar", "b.jar"]);
+}
+
+/// Put back as it was, the instance has nothing pending; what was pending before stays so.
+#[tokio::test]
+async fn should_restore_what_was_pending_when_a_file_cannot_be_written() {
+    for (stage, before) in [
+        (InstanceInstallStage::Installed, None),
+        (InstanceInstallStage::NotInstalled, None),
+        (InstanceInstallStage::NotInstalled, pending("v1")),
+    ] {
+        let fixture = Fixture::new(Some(Arc::new(PackProvider::v1_and_v2(None)))).await;
+        fixture.put_v1(Some(origin())).await;
+        fixture.set_state(stage, before.clone()).await;
+        *fixture.files.hook.broken.lock().unwrap() = Some("mods/a2.jar");
+
+        fixture.update().await.unwrap_err();
+
+        assert_eq!(fixture.state(), (stage, before));
+        assert_eq!(fixture.mods(), ["a.jar", "b.jar"]);
+    }
+}
+
+/// The old game is still installed, so putting it back leaves an instance that runs as before.
+#[tokio::test]
+async fn should_put_the_old_game_back_when_the_new_one_cannot_be_installed() {
+    let provider = PackProvider::v1_and_v2(Some(neoforge_1_21_4()));
+    let fixture = Fixture::new(Some(Arc::new(provider))).await;
+    fixture.put_v1(Some(origin())).await;
+    let before = fixture.storage.instance();
+    *fixture.install.fails_with_refused_changes.lock().unwrap() = Some(0);
+
+    fixture.update().await.unwrap_err();
+
+    let instance = fixture.storage.instance();
+    assert_eq!(instance.game_version, before.game_version);
+    assert_eq!(instance.loader, before.loader);
+    assert_eq!(instance.loader_version, before.loader_version);
+    assert_eq!(instance.modified, before.modified);
+    assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+    assert_eq!(fixture.mods(), ["a.jar", "b.jar"]);
+}
+
+/// The new game with the files of the old one is not ready to be launched.
+#[tokio::test]
+async fn should_keep_the_pack_pending_when_the_old_game_cannot_be_put_back() {
+    let provider = PackProvider::v1_and_v2(Some(neoforge_1_21_4()));
+    let fixture = Fixture::new(Some(Arc::new(provider))).await;
+    fixture.put_v1(Some(origin())).await;
+    *fixture.install.fails_with_refused_changes.lock().unwrap() = Some(1);
+
+    fixture.update().await.unwrap_err();
+
+    assert_eq!(fixture.storage.instance().game_version, "1.21.4");
+    assert_eq!(
+        fixture.state(),
+        (InstanceInstallStage::NotInstalled, pending("v2"))
+    );
+}
+
+/// An instance whose files could not be put back is not ready, and the pack mends it.
+#[tokio::test]
+async fn should_keep_the_pack_pending_when_the_instance_cannot_be_put_back() {
+    for (stage, before) in [
+        (InstanceInstallStage::Installed, None),
+        (InstanceInstallStage::NotInstalled, None),
+        (InstanceInstallStage::NotInstalled, pending("v1")),
+    ] {
+        let mut provider = PackProvider::v1_and_v2(None);
+        provider.versions.get_mut("v2").unwrap().files = vec![
+            pack_file("new-a.jar", "mods/a.jar"),
+            pack_file("c.jar", "mods/c.jar"),
+        ];
+        let fixture = Fixture::new(Some(Arc::new(provider))).await;
+        fixture.put_v1(Some(origin())).await;
+        fixture.set_state(stage, before.clone()).await;
+        *fixture.files.hook.broken.lock().unwrap() = Some("mods/c.jar");
+
+        fixture.update().await.unwrap_err();
+
+        assert_eq!(
+            fixture.state(),
+            (InstanceInstallStage::NotInstalled, pending("v2")),
+            "{stage:?}, pending before: {before:?}"
+        );
+    }
+}
+
+/// The install of the game takes no lock, and would settle the stage of the update.
+#[tokio::test]
+async fn should_refuse_an_update_when_the_instance_is_being_installed() {
+    for stage in [
+        InstanceInstallStage::Installing,
+        InstanceInstallStage::PackInstalling,
+    ] {
+        let provider = Arc::new(PackProvider::v1_and_v2(None));
+        let fixture = Fixture::new(Some(provider.clone())).await;
+        fixture.set_state(stage, pending("v1")).await;
+
+        let result = fixture.update().await;
+
+        assert!(
+            matches!(result, Err(InstanceError::InstanceStillInstalling { .. })),
+            "{result:?}"
+        );
+        assert_eq!(fixture.state(), (stage, pending("v1")));
+        assert!(provider.asked_plans().is_empty());
+    }
+}
+
 // ─── A pack installed before owners were recorded ──────────────
 
 /// Records without an owner are not the pack's: the file the new plan drops and the user's own
@@ -1038,6 +1420,38 @@ async fn should_update_through_the_updater_when_the_provider_has_no_plans() {
         InstanceInstallStage::Installed
     );
     assert_eq!(fixture.version_id(), "v1");
+}
+
+/// The plugin says neither what it brings nor when it begins to change files.
+#[tokio::test]
+async fn should_keep_the_pack_pending_when_the_updater_was_cut_short() {
+    let fixture = Fixture::new(None).await;
+
+    fixture.crash_update(CrashPoint::Updater).await;
+
+    assert_eq!(
+        fixture.state(),
+        (
+            InstanceInstallStage::NotInstalled,
+            Some(PendingPack { version: None })
+        )
+    );
+}
+
+#[tokio::test]
+async fn should_restore_the_state_when_the_updater_fails() {
+    for (stage, before) in [
+        (InstanceInstallStage::Installed, None),
+        (InstanceInstallStage::NotInstalled, pending("v1")),
+    ] {
+        let fixture = Fixture::new(None).await;
+        fixture.set_state(stage, before.clone()).await;
+        fixture.updater.fails.store(true, Ordering::SeqCst);
+
+        fixture.update().await.unwrap_err();
+
+        assert_eq!(fixture.state(), (stage, before));
+    }
 }
 
 #[tokio::test]

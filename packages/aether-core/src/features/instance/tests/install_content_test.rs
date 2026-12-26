@@ -27,8 +27,8 @@ use crate::{
             ContentSource, ContentType, ContentVersion, InstallContentUseCase, InstallFileEntry,
             InstallPlan, InstallPlanExecutorPort, InstallTarget, Instance, InstanceBuilder,
             InstanceError, InstanceId, InstanceInstallStage, InstanceLocks, InstanceStorage,
-            ModpackInstallParams, NewInstance, PackFile, PackInfo, PackStorage, PlanOrigin,
-            PluginId, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            ModpackInstallParams, NewInstance, PackFile, PackInfo, PackStorage, PendingPack,
+            PlanOrigin, PluginId, ProviderId, ResolveInstallPlanParams, ResolveTarget,
             infra::SqlitePackStorage,
         },
         minecraft::ModLoader,
@@ -177,6 +177,7 @@ impl ContentProvider for MockProvider {
 #[derive(Default)]
 struct RecordingExecutor {
     calls: Mutex<Vec<PlanOrigin>>,
+    delivers: Mutex<Vec<Option<PendingPack>>>,
     /// Fires when the user calls the run off from its bar.
     cancel: tokio_util::sync::CancellationToken,
 }
@@ -199,8 +200,10 @@ impl InstallPlanExecutorPort for RecordingExecutor {
         &self,
         plan: InstallPlan,
         origin: PlanOrigin,
+        delivers: Option<PendingPack>,
         _: &PlanProgress,
     ) -> Result<InstanceId, InstanceError> {
+        self.delivers.lock().unwrap().push(delivers);
         self.execute(plan, origin).await
     }
 
@@ -223,6 +226,13 @@ struct MemInstanceStorage {
 }
 
 impl MemInstanceStorage {
+    async fn pending_pack(&self, id: &str) -> Option<PendingPack> {
+        self.get(&InstanceId::try_from(id).unwrap())
+            .await
+            .unwrap()
+            .pending_pack
+    }
+
     fn stage(&self, id: &str) -> InstanceInstallStage {
         self.instances
             .lock()
@@ -319,6 +329,9 @@ impl Fixture {
             .with_pack_info(pack_info)
             .build();
             instance.install_stage = stage;
+            if stage == InstanceInstallStage::PackInstalling {
+                instance.pending_pack = Some(PendingPack::default());
+            }
             storage.upsert(&instance).await.unwrap();
         }
 
@@ -531,6 +544,48 @@ async fn should_own_the_new_instance_by_the_recorded_pack_when_a_modpack_is_inst
     assert_eq!(
         fixture.storage.stage(NEW_INSTANCE_ID),
         InstanceInstallStage::Installed
+    );
+}
+
+/// The executor keeps the pack as pending in the version the user chose; nothing is pending any
+/// more once the pack is in.
+#[tokio::test]
+async fn should_deliver_the_chosen_version_when_a_modpack_is_installed() {
+    let provider = MockProvider::new(Some(answer_as_asked()));
+    let fixture = Fixture::new(&provider).await;
+
+    fixture
+        .use_case
+        .execute(ContentInstallParams::Modpack(ModpackInstallParams {
+            base: base("project-id"),
+        }))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        *fixture.executor.delivers.lock().unwrap(),
+        [Some(PendingPack {
+            version: Some(ContentVersionId::try_from("v2").unwrap()),
+        })]
+    );
+    assert_eq!(fixture.storage.pending_pack(NEW_INSTANCE_ID).await, None);
+}
+
+#[tokio::test]
+async fn should_deliver_no_pack_when_a_mod_is_installed() {
+    let provider = MockProvider::new(Some(answer_as_asked()));
+    let fixture = Fixture::new(&provider).await;
+
+    fixture
+        .use_case
+        .execute(atomic_into(NEW_INSTANCE_ID, "sodium"))
+        .await
+        .unwrap();
+
+    assert_eq!(*fixture.executor.delivers.lock().unwrap(), [None]);
+    assert_eq!(
+        fixture.storage.pending_pack(NEW_INSTANCE_ID).await,
+        Some(PendingPack::default())
     );
 }
 

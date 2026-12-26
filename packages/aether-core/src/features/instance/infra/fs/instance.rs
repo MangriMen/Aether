@@ -5,7 +5,7 @@ use crate::{
     features::{
         instance::{
             Instance, InstanceError, InstanceId, InstanceInstallStage, InstanceName,
-            InstanceSnapshot,
+            InstanceSnapshot, PendingPack,
             infra::fs::pack_info::{PackInfoV1, PackInfoV2},
         },
         minecraft::{GameVersion, LoaderVersionPreference, ModLoader},
@@ -162,6 +162,13 @@ pub struct HooksV1 {
     pub post_exit: Option<String>,
 }
 
+/// The files never told whether the pack was still to be delivered.
+fn with_pending_pack(mut snapshot: InstanceSnapshot) -> Instance {
+    snapshot.pending_pack =
+        PendingPack::of_unrecorded(snapshot.install_stage, snapshot.pack_info.as_ref());
+    Instance::from_snapshot(snapshot)
+}
+
 impl TryFrom<InstanceV1> for Instance {
     type Error = InstanceError;
 
@@ -228,9 +235,10 @@ impl TryFrom<InstanceV1> for Instance {
             ),
 
             pack_info: v1.pack_info.and_then(PackInfoV1::into_pack_info),
+            pending_pack: None,
         };
 
-        Ok(Instance::from_snapshot(snapshot))
+        Ok(with_pending_pack(snapshot))
     }
 }
 
@@ -330,9 +338,10 @@ impl TryFrom<InstanceV2> for Instance {
             hooks: v2.hooks.map(Into::into),
 
             pack_info: v2.pack_info.and_then(PackInfoV2::into_pack_info),
+            pending_pack: None,
         };
 
-        Ok(Instance::from_snapshot(snapshot))
+        Ok(with_pending_pack(snapshot))
     }
 }
 

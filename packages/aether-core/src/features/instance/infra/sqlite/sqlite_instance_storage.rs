@@ -119,6 +119,7 @@ fn parse_timestamps(
 }
 
 impl SqliteInstanceStorage {
+    #[expect(clippy::too_many_lines, reason = "a line per column")]
     async fn scan(&self) -> Result<Scan, InstanceError> {
         let rows = sqlx::query!(
             r#"
@@ -137,7 +138,9 @@ impl SqliteInstanceStorage {
                 i.override_hooks, i.hook_pre_launch, i.hook_wrapper, i.hook_post_exit,
                 p.provider_id as "pack_provider_id?", 
                 p.modpack_id as "pack_modpack_id?", 
-                p.version_id as "pack_version_id?"
+                p.version_id as "pack_version_id?",
+                p.delivery_pending as "pack_delivery_pending?",
+                p.pending_version_id as "pack_pending_version_id?"
             FROM instances i
             LEFT JOIN instance_pack_info p ON i.id = p.instance_id
             ORDER BY i.modified_at DESC
@@ -209,12 +212,14 @@ impl SqliteInstanceStorage {
                 row.pack_modpack_id,
                 row.pack_version_id,
             ) {
-                instance.pack_info = SqlPackInfo {
+                SqlPackInfo {
                     provider_id: pid,
                     modpack_id: mid,
                     version_id: vid,
+                    delivery_pending: row.pack_delivery_pending.unwrap_or_default(),
+                    pending_version_id: row.pack_pending_version_id,
                 }
-                .into_pack_info();
+                .fill(&mut instance);
             }
 
             scan.healthy.push(instance);
@@ -292,7 +297,9 @@ async fn read_instance(
                 i.override_hooks, i.hook_pre_launch, i.hook_wrapper, i.hook_post_exit,
                 p.provider_id as "pack_provider_id?", 
                 p.modpack_id as "pack_modpack_id?", 
-                p.version_id as "pack_version_id?"
+                p.version_id as "pack_version_id?",
+                p.delivery_pending as "pack_delivery_pending?",
+                p.pending_version_id as "pack_pending_version_id?"
             FROM instances i
             LEFT JOIN instance_pack_info p ON i.id = p.instance_id
             WHERE i.id = ?
@@ -357,12 +364,14 @@ async fn read_instance(
         row.pack_modpack_id,
         row.pack_version_id,
     ) {
-        instance.pack_info = SqlPackInfo {
+        SqlPackInfo {
             provider_id: pid,
             modpack_id: mid,
             version_id: vid,
+            delivery_pending: row.pack_delivery_pending.unwrap_or_default(),
+            pending_version_id: row.pack_pending_version_id,
         }
-        .into_pack_info();
+        .fill(&mut instance);
     }
 
     Ok(instance)
@@ -463,29 +472,42 @@ async fn write_instance(
     let instance_id = instance.id().as_str();
 
     match &instance.pack_info {
-            Some(pack) => {
-                let sql_pack = SqlPackInfo::from(pack.clone());
-                sqlx::query!(
-                    r#"
-                    INSERT INTO instance_pack_info (instance_id, provider_id, modpack_id, version_id)
-                    VALUES (?, ?, ?, ?)
+        Some(pack) => {
+            let sql_pack = SqlPackInfo::new(pack.clone(), instance.pending_pack.clone());
+            sqlx::query!(
+                r#"
+                    INSERT INTO instance_pack_info (
+                        instance_id, provider_id, modpack_id, version_id,
+                        delivery_pending, pending_version_id
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?)
                     ON CONFLICT(instance_id) DO UPDATE SET
                         provider_id = excluded.provider_id,
                         modpack_id = excluded.modpack_id,
-                        version_id = excluded.version_id
+                        version_id = excluded.version_id,
+                        delivery_pending = excluded.delivery_pending,
+                        pending_version_id = excluded.pending_version_id
                     "#,
-                    instance_id, sql_pack.provider_id, sql_pack.modpack_id, sql_pack.version_id
-                )
-                .execute(&mut *tx)
-                .await
-            }
-            None => {
-                sqlx::query!("DELETE FROM instance_pack_info WHERE instance_id = ?", instance_id)
-                .execute(&mut *tx)
-                .await
-            }
+                instance_id,
+                sql_pack.provider_id,
+                sql_pack.modpack_id,
+                sql_pack.version_id,
+                sql_pack.delivery_pending,
+                sql_pack.pending_version_id
+            )
+            .execute(&mut *tx)
+            .await
         }
-        .map_err(InstanceError::storage)?;
+        None => {
+            sqlx::query!(
+                "DELETE FROM instance_pack_info WHERE instance_id = ?",
+                instance_id
+            )
+            .execute(&mut *tx)
+            .await
+        }
+    }
+    .map_err(InstanceError::storage)?;
 
     Ok(())
 }
@@ -515,7 +537,9 @@ impl BrokenInstanceSource for SqliteInstanceStorage {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::features::instance::InstanceName;
+    use crate::features::instance::{
+        ContentId, ContentVersionId, InstanceName, PackInfo, PendingPack,
+    };
     use crate::features::minecraft::GameVersion;
     use crate::features::{instance::InstanceBuilder, minecraft::ModLoader};
 
@@ -550,6 +574,88 @@ mod tests {
         assert_eq!(loader, "neo_forge");
         assert_eq!(stage, "not_installed");
         assert_eq!(read.snapshot().loader, ModLoader::NeoForge);
+    }
+
+    fn pack_instance(pending_pack: Option<PendingPack>) -> Instance {
+        let mut instance = instance(ModLoader::Fabric);
+        instance.pack_info = Some(PackInfo {
+            provider_id: "aether#modrinth".parse().unwrap(),
+            modpack_id: ContentId::try_from("pack").unwrap(),
+            version_id: "v1".to_owned(),
+        });
+        instance.pending_pack = pending_pack;
+        instance
+    }
+
+    async fn stored_pending_pack(storage: &SqliteInstanceStorage) -> Option<PendingPack> {
+        let read = storage
+            .get(&InstanceId::try_from("a").unwrap())
+            .await
+            .unwrap()
+            .pending_pack;
+        // The list is read by a query of its own.
+        assert_eq!(storage.list().await.unwrap()[0].pending_pack, read);
+        read
+    }
+
+    #[tokio::test]
+    async fn should_store_what_is_pending_when_the_instance_is_written_over() {
+        let storage = SqliteInstanceStorage::in_memory().await;
+        let of_v2 = PendingPack {
+            version: Some(ContentVersionId::try_from("v2").unwrap()),
+        };
+
+        for pending in [None, Some(of_v2), Some(PendingPack { version: None }), None] {
+            storage
+                .upsert(&pack_instance(pending.clone()))
+                .await
+                .unwrap();
+
+            assert_eq!(stored_pending_pack(&storage).await, pending);
+        }
+    }
+
+    #[tokio::test]
+    async fn should_keep_what_is_pending_when_something_else_is_changed() {
+        let storage = SqliteInstanceStorage::in_memory().await;
+        let pending = Some(PendingPack {
+            version: Some(ContentVersionId::try_from("v2").unwrap()),
+        });
+        storage
+            .upsert(&pack_instance(pending.clone()))
+            .await
+            .unwrap();
+
+        storage
+            .update(
+                &InstanceId::try_from("a").unwrap(),
+                Box::new(|instance| Ok(instance.rename(InstanceName::parse("b").unwrap()))),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(stored_pending_pack(&storage).await, pending);
+    }
+
+    /// The migration copies the version label of the pack, which need not be a version id.
+    #[tokio::test]
+    async fn should_keep_the_pack_as_pending_when_its_stored_version_is_no_version_id() {
+        for label in ["", "2024/06"] {
+            let storage = SqliteInstanceStorage::in_memory().await;
+            storage.upsert(&pack_instance(None)).await.unwrap();
+            sqlx::query(
+                "UPDATE instance_pack_info SET delivery_pending = 1, pending_version_id = ?",
+            )
+            .bind(label)
+            .execute(storage.pool())
+            .await
+            .unwrap();
+
+            assert_eq!(
+                stored_pending_pack(&storage).await,
+                Some(PendingPack { version: None })
+            );
+        }
     }
 
     #[tokio::test]

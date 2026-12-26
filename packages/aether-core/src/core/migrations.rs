@@ -22,6 +22,76 @@ mod tests {
     const SLASHES: &str =
         include_str!("../../migrations/20261020120000_pack_files_forward_slashes.sql");
 
+    /// Which of the instances stored by an older build have their pack still to be delivered.
+    #[tokio::test]
+    async fn should_mark_the_pack_as_not_delivered_when_its_instance_is_not_installed() {
+        let pool = sqlx::pool::PoolOptions::new()
+            .max_connections(1)
+            .connect_with(SqliteConnectOptions::new().filename(":memory:"))
+            .await
+            .unwrap();
+        sqlx::raw_sql(include_str!(
+            "../../migrations/20260505171728_instances.sql"
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+        for (id, stage, version) in [
+            ("cut-short", "pack_installing", Some("v1")),
+            ("game-cut-short", "installing", Some("2024/06")),
+            ("reset", "not_installed", Some("")),
+            ("whole", "installed", Some("v1")),
+            ("no-pack", "not_installed", None),
+        ] {
+            sqlx::query(
+                "INSERT INTO instances
+                    (id, name, install_stage, game_version, loader, created_at, modified_at)
+                 VALUES (?, 'n', ?, '1.21.1', 'fabric', '2026-01-01', '2026-01-01')",
+            )
+            .bind(id)
+            .bind(stage)
+            .execute(&pool)
+            .await
+            .unwrap();
+            if let Some(version) = version {
+                sqlx::query("INSERT INTO instance_pack_info VALUES (?, 'p#p', 'pack', ?)")
+                    .bind(id)
+                    .bind(version)
+                    .execute(&pool)
+                    .await
+                    .unwrap();
+            }
+        }
+
+        sqlx::raw_sql(include_str!(
+            "../../migrations/20261227120000_pack_delivery.sql"
+        ))
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let rows: Vec<(String, bool, Option<String>)> = sqlx::query_as(
+            "SELECT instance_id, delivery_pending, pending_version_id
+             FROM instance_pack_info ORDER BY instance_id",
+        )
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            rows,
+            [
+                ("cut-short".to_owned(), true, Some("v1".to_owned())),
+                (
+                    "game-cut-short".to_owned(),
+                    true,
+                    Some("2024/06".to_owned())
+                ),
+                ("reset".to_owned(), true, Some(String::new())),
+                ("whole".to_owned(), false, None),
+            ]
+        );
+    }
+
     /// The pack tables as they were before the migration, with foreign keys enforced as in the app.
     async fn pool_before() -> SqlitePool {
         let options = SqliteConnectOptions::new()

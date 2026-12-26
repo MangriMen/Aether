@@ -58,7 +58,7 @@ impl ImportInstanceUseCase {
             self.instance_storage
                 .upsert_with(&instance_id, |instance| {
                     if instance.install_stage == InstanceInstallStage::PackInstalling {
-                        instance.install_stage = InstanceInstallStage::Installed;
+                        instance.mark_installed();
                     }
                     Ok(())
                 })

@@ -10,8 +10,9 @@ use crate::features::{
     events::{Event, ProgressBarId, SharedEventEmitter, WarningEvent},
     instance::IconAssetReaper,
     instance::{
-        CreateInstanceUseCase, Instance, InstanceError, InstanceFileService, InstanceId,
-        InstanceInstallService, InstanceStorage, InstanceWatcherService, NewInstance,
+        ContentId, ContentVersionId, CreateInstanceUseCase, Instance, InstanceError,
+        InstanceFileService, InstanceId, InstanceInstallService, InstanceInstallStage,
+        InstanceStorage, InstanceWatcherService, NewInstance, PackInfo, PendingPack, ProviderId,
     },
     minecraft::{LoaderVersionPreference, LoaderVersionService, ModLoader},
     settings::LocationInfo,
@@ -44,6 +45,37 @@ impl InstanceInstallService for NoOpInstallService {
         _instance_id: InstanceId,
         _force: bool,
         _parent_bar: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        Ok(())
+    }
+
+    async fn execute_for_pack(
+        &self,
+        _: InstanceId,
+        _: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        unimplemented!("the instance is created for no pack")
+    }
+}
+
+/// Installs only the game of an instance created for a pack.
+struct PackInstallService;
+
+#[async_trait]
+impl InstanceInstallService for PackInstallService {
+    async fn execute(
+        &self,
+        _: InstanceId,
+        _: bool,
+        _: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        unimplemented!("the instance is created for a pack")
+    }
+
+    async fn execute_for_pack(
+        &self,
+        _: InstanceId,
+        _: Option<&ProgressBarId>,
     ) -> Result<(), InstanceError> {
         Ok(())
     }
@@ -340,6 +372,61 @@ async fn should_create_a_vanilla_instance_when_given_valid_params() {
     );
 }
 
+/// The launcher may be killed any time after the instance is stored, so it says from the start
+/// that the pack is to come: in the version asked for, or the one the pack names when that is a
+/// version id.
+#[tokio::test]
+async fn should_keep_the_pack_pending_when_the_instance_is_created_for_it() {
+    for (asked, label, expected) in [
+        (Some("asked"), "label", Some("asked")),
+        (None, "label", Some("label")),
+        (None, "2024/06", None),
+    ] {
+        let (_temp, location_info) = setup_temp_location();
+        let storage = Arc::new(MemInstanceStorage::new());
+        let use_case = make_use_case(
+            storage.clone(),
+            Arc::new(MockLoaderService {
+                try_get_default_result: None,
+            }),
+            Arc::new(PackInstallService),
+            Arc::new(MemInstanceFileService::new(location_info.instances_dir())),
+            Arc::new(NoOpWatcher),
+            Arc::new(NoOpEmitter),
+        );
+
+        let instance_id = use_case
+            .execute_for_pack(
+                NewInstance {
+                    name: InstanceName::parse("Pack").unwrap(),
+                    game_version: GameVersion::from_static("1.21"),
+                    mod_loader: ModLoader::Vanilla,
+                    loader_version: None,
+                    icon_path: None,
+                    skip_install_instance: None,
+                    pack_info: Some(PackInfo {
+                        provider_id: ProviderId::from_parts("aether", "modrinth").unwrap(),
+                        modpack_id: ContentId::try_from("pack").unwrap(),
+                        version_id: label.to_owned(),
+                    }),
+                },
+                asked.map(|version| ContentVersionId::try_from(version).unwrap()),
+                None,
+            )
+            .await
+            .unwrap();
+
+        let stored = storage.get(&instance_id).await.unwrap();
+        assert_eq!(stored.install_stage, InstanceInstallStage::PackInstalling);
+        assert_eq!(
+            stored.pending_pack,
+            Some(PendingPack {
+                version: expected.map(|version| ContentVersionId::try_from(version).unwrap()),
+            })
+        );
+    }
+}
+
 #[tokio::test]
 async fn should_create_an_instance_when_given_a_loader_and_an_explicit_version() {
     let (_temp, location_info) = setup_temp_location();
@@ -447,6 +534,14 @@ async fn should_run_the_install_service_when_an_instance_is_created() {
 
     #[async_trait]
     impl InstanceInstallService for TrackedInstallService {
+        async fn execute_for_pack(
+            &self,
+            _: InstanceId,
+            _: Option<&ProgressBarId>,
+        ) -> Result<(), InstanceError> {
+            unimplemented!("the instance is created for no pack")
+        }
+
         async fn execute(
             &self,
             _instance_id: InstanceId,
@@ -510,6 +605,14 @@ async fn should_skip_the_install_when_it_is_not_requested() {
 
     #[async_trait]
     impl InstanceInstallService for SkippedInstallService {
+        async fn execute_for_pack(
+            &self,
+            _: InstanceId,
+            _: Option<&ProgressBarId>,
+        ) -> Result<(), InstanceError> {
+            unimplemented!("the instance is created for no pack")
+        }
+
         async fn execute(
             &self,
             _instance_id: InstanceId,
@@ -888,6 +991,14 @@ async fn warnings_when_the_install_ends_in(error: InstanceError) -> (usize, bool
 
     #[async_trait]
     impl InstanceInstallService for Ends {
+        async fn execute_for_pack(
+            &self,
+            _: InstanceId,
+            _: Option<&ProgressBarId>,
+        ) -> Result<(), InstanceError> {
+            unimplemented!("the instance is created for no pack")
+        }
+
         async fn execute(
             &self,
             _: InstanceId,
@@ -965,6 +1076,14 @@ async fn should_end_cancelled_and_leave_nothing_when_the_instance_is_removed_dur
 
     #[async_trait]
     impl InstanceInstallService for RemovedMeanwhile {
+        async fn execute_for_pack(
+            &self,
+            _: InstanceId,
+            _: Option<&ProgressBarId>,
+        ) -> Result<(), InstanceError> {
+            unimplemented!("the instance is created for no pack")
+        }
+
         async fn execute(
             &self,
             instance_id: InstanceId,

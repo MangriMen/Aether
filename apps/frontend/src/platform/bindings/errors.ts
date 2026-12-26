@@ -198,6 +198,8 @@ export type InstanceErrorDto = { code: "STORAGE"; payload: {
 	capabilityId: string,
 } } | { code: "CAPABILITY_OPERATION_ERROR" } | { code: "INSTANCE_STILL_INSTALLING"; payload: {
 	instanceId: string,
+} } | { code: "PACK_NOT_DELIVERED"; payload: {
+	instanceId: string,
 } } | { code: "INSTANCE_ALREADY_RUNNING"; payload: {
 	instanceId: string,
 	processId: string,

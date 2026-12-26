@@ -290,6 +290,7 @@ impl CreateInstanceUseCasePort for NoCreateInstance {
     async fn execute_for_pack(
         &self,
         _: NewInstance,
+        _: Option<ContentVersionId>,
         _: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError> {
         unimplemented!("these plans install into an existing instance")

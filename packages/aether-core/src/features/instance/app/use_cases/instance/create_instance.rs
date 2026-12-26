@@ -6,9 +6,9 @@ use log::{error, info};
 use crate::features::{
     events::{EventEmitterExt, ProgressBarId, SharedEventEmitter, WarningEvent},
     instance::{
-        IconAssetGuard, IconAssetReaper, Instance, InstanceBuilder, InstanceError,
-        InstanceFileService, InstanceId, InstanceInstallService, InstanceInstallStage,
-        InstanceStorage, InstanceWatcherService, NewInstance,
+        ContentVersionId, IconAssetGuard, IconAssetReaper, Instance, InstanceBuilder,
+        InstanceError, InstanceFileService, InstanceId, InstanceInstallService,
+        InstanceInstallStage, InstanceStorage, InstanceWatcherService, NewInstance, PendingPack,
         app::ports::CreateInstanceUseCasePort,
     },
     minecraft::{
@@ -94,9 +94,16 @@ impl CreateInstanceUseCase {
             .await?;
 
         if !skip_install_instance.unwrap_or(false) {
-            self.instance_install_service
-                .execute(instance.id().clone(), false, parent_bar)
-                .await?;
+            let instance_id = instance.id().clone();
+            if instance.install_stage == InstanceInstallStage::PackInstalling {
+                self.instance_install_service
+                    .execute_for_pack(instance_id, parent_bar)
+                    .await?;
+            } else {
+                self.instance_install_service
+                    .execute(instance_id, false, parent_bar)
+                    .await?;
+            }
         }
 
         Ok(instance.id().clone())
@@ -107,19 +114,30 @@ impl CreateInstanceUseCase {
         new_instance: NewInstance,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError> {
-        self.create(new_instance, InstanceInstallStage::NotInstalled, parent_bar)
-            .await
+        self.create(
+            new_instance,
+            InstanceInstallStage::NotInstalled,
+            None,
+            parent_bar,
+        )
+        .await
     }
 
     /// See [`CreateInstanceUseCasePort::execute_for_pack`].
     pub async fn execute_for_pack(
         &self,
         new_instance: NewInstance,
+        version: Option<ContentVersionId>,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError> {
+        let pending_pack = new_instance
+            .pack_info
+            .as_ref()
+            .map(|pack_info| PendingPack::of(pack_info, version));
         self.create(
             new_instance,
             InstanceInstallStage::PackInstalling,
+            pending_pack,
             parent_bar,
         )
         .await
@@ -151,11 +169,12 @@ impl CreateInstanceUseCase {
     }
 
     /// `initial_stage` — `PackInstalling` keeps the instance unlaunchable through the install of
-    /// its game, which preserves that stage.
+    /// its game, which leaves that stage to whoever delivers the pack.
     async fn create(
         &self,
         new_instance: NewInstance,
         initial_stage: InstanceInstallStage,
+        pending_pack: Option<PendingPack>,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError> {
         let NewInstance {
@@ -216,6 +235,7 @@ impl CreateInstanceUseCase {
                 .with_pack_info(pack_info)
                 .build();
         instance.install_stage = initial_stage;
+        instance.pending_pack = pending_pack;
 
         let result = self
             .setup_instance(&instance, skip_install_instance, parent_bar, icon_guard)
@@ -327,9 +347,11 @@ impl CreateInstanceUseCasePort for CreateInstanceUseCase {
     async fn execute_for_pack(
         &self,
         new_instance: NewInstance,
+        version: Option<ContentVersionId>,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError> {
-        self.execute_for_pack(new_instance, parent_bar).await
+        self.execute_for_pack(new_instance, version, parent_bar)
+            .await
     }
 }
 

@@ -113,6 +113,7 @@
       "CONTENT_PROVIDER_NOT_FOUND": "Поставщик контента не найден",
       "CAPABILITY_OPERATION_ERROR": "Ошибка выполнения функции компонента",
       "INSTANCE_STILL_INSTALLING": "Инстанс еще устанавливается",
+      "PACK_NOT_DELIVERED": "Модпак установлен не полностью",
       "INSTANCE_ALREADY_RUNNING": "Инстанс уже запущен",
       "CACHES_BEING_CLEARED": "Идёт очистка кеша, повторите через мгновение",
       "ICON_TOO_LARGE": "Иконка слишком большая (лимит {{limit}} байт)",

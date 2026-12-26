@@ -9,7 +9,7 @@ use crate::features::{
     instance::{
         InstallCancellations, Instance, InstanceError, InstanceId, InstanceInstallService,
         InstanceInstallStage, InstanceLockGuard, InstanceLocks, InstanceStorage,
-        InstanceStorageExt,
+        InstanceStorageExt, PendingPack, app::RegisteredInstall,
     },
     minecraft::{
         InstallMinecraftParams, LoaderVersionId, LoaderVersionPreference, LoaderVersionService,
@@ -28,6 +28,12 @@ pub struct InstallInstanceUseCase {
     instance_locks: Arc<InstanceLocks>,
     running_games: Arc<dyn RunningGameService>,
     cancellations: Arc<InstallCancellations>,
+}
+
+/// The instance as an install of its game alone found it.
+struct Before {
+    stage: InstanceInstallStage,
+    pending_pack: Option<PendingPack>,
 }
 
 impl InstallInstanceUseCase {
@@ -60,56 +66,44 @@ impl InstallInstanceUseCase {
         self
     }
 
-    async fn handle_success_installation(
-        &self,
-        instance: &Instance,
-        pack_pending: bool,
-    ) -> Result<(), InstanceError> {
-        tracing::info!(
-            "Installed instance: \"{}\" (minecraft: \"{}\", modloader: \"{:?}\" \"{:?}\")",
-            instance.name(),
-            instance.game_version,
-            instance.loader,
-            instance.loader_version
-        );
-
-        // An instance created for a pack isn't ready until its content is deployed: installing
-        // its game keeps it `PackInstalling`, and whoever deploys the pack moves it on. Only that
-        // stage is kept — an instance merely *from* a pack (`pack_info`) reinstalled for a health
-        // check or a game change is as ready as before.
-        let stage = if pack_pending {
-            InstanceInstallStage::PackInstalling
-        } else {
-            InstanceInstallStage::Installed
-        };
-        self.instance_storage
-            .upsert_with(instance.id(), move |instance| {
-                instance.install_stage = stage;
-                Ok(())
-            })
-            .await
-    }
-
-    async fn handle_failed_installation(
+    /// Write that the game alone is being installed, and tell what the instance was before.
+    async fn begin(
         &self,
         instance_id: &InstanceId,
-        previous_stage: InstanceInstallStage,
-    ) -> Result<(), InstanceError> {
-        // `Installing` was written before the attempt, so a failed reinstall of a working
-        // instance must restore `Installed`. A pack's instance stays `PackInstalling`: whoever deploys
-        // the pack settles it (discards the new instance, or restores the stage of an update).
-        let stage = match previous_stage {
-            InstanceInstallStage::Installed | InstanceInstallStage::PackInstalling => {
-                previous_stage
-            }
-            _ => InstanceInstallStage::NotInstalled,
-        };
-        self.instance_storage
-            .upsert_with(instance_id, move |instance| {
-                instance.install_stage = stage;
-                Ok(())
-            })
-            .await
+        force: bool,
+    ) -> Result<(Instance, Before), InstanceError> {
+        let mut stage = InstanceInstallStage::NotInstalled;
+        let instance = self
+            .instance_storage
+            .update(
+                instance_id,
+                Box::new(|instance| {
+                    // Not to take the stage from the delivery, which settles it itself.
+                    if instance.install_stage == InstanceInstallStage::PackInstalling {
+                        return Err(InstanceError::InstanceStillInstalling {
+                            instance_id: instance.id().to_string(),
+                        });
+                    }
+                    // A repair puts the game back as it was, and would pass for the whole pack.
+                    if force && instance.pending_pack.is_some() {
+                        return Err(InstanceError::PackNotDelivered {
+                            instance_id: instance.id().to_string(),
+                        });
+                    }
+                    stage = instance.install_stage;
+                    instance.install_stage = InstanceInstallStage::Installing;
+                    Ok(true)
+                }),
+            )
+            .await?;
+        let pending_pack = instance.pending_pack.clone();
+        Ok((
+            instance,
+            Before {
+                stage,
+                pending_pack,
+            },
+        ))
     }
 
     /// The loader version an instance is installed with. An instance that still holds `Stable`
@@ -170,29 +164,43 @@ impl InstallInstanceUseCase {
         }
     }
 
-    /// Write the stage the install ended in. What the install ended in comes first; a stage that
-    /// could not be written is logged.
+    /// Write the stage the install of the game alone ended in. What the install ended in comes
+    /// first; a stage that could not be written is logged.
     async fn settle_stage(
         &self,
-        instance: &Instance,
+        instance_id: &InstanceId,
         result: Result<(), InstanceError>,
-        pack_pending: bool,
-        previous_stage: InstanceInstallStage,
+        before: Before,
     ) -> Result<(), InstanceError> {
-        let settled = match result {
-            Ok(()) => {
-                self.handle_success_installation(instance, pack_pending)
-                    .await
-            }
-            Err(_) => {
-                self.handle_failed_installation(instance.id(), previous_stage)
-                    .await
-            }
-        };
+        let installed = result.is_ok();
+        let settled = self
+            .instance_storage
+            .upsert_with(instance_id, move |instance| {
+                // The delivery of a pack began once another install had ended: the stage and the
+                // pack are its own to settle.
+                if instance.install_stage == InstanceInstallStage::PackInstalling
+                    || instance.pending_pack != before.pending_pack
+                {
+                    return Ok(());
+                }
+                if installed {
+                    // A pack left pending by an install cut short is done without.
+                    instance.mark_installed();
+                } else {
+                    // `Installing` was written before the attempt, so a failed reinstall of a
+                    // working instance must restore `Installed`.
+                    instance.install_stage = match before.stage {
+                        InstanceInstallStage::Installed => InstanceInstallStage::Installed,
+                        _ => InstanceInstallStage::NotInstalled,
+                    };
+                }
+                Ok(())
+            })
+            .await;
         match (result, settled) {
             (Ok(()), Err(err)) => Err(err),
             (result, Err(err)) => {
-                tracing::warn!(error = %err, "Could not settle the install stage of \"{}\"", instance.id());
+                tracing::warn!(error = %err, "Could not settle the install stage of \"{instance_id}\"");
                 result
             }
             (result, Ok(())) => result,
@@ -227,19 +235,34 @@ impl InstallInstanceUseCase {
         } else {
             None
         };
-        let mut previous_stage = InstanceInstallStage::NotInstalled;
-        let mut instance = self
-            .instance_storage
-            .update(
-                &instance_id,
-                Box::new(|instance| {
-                    previous_stage = instance.install_stage;
-                    instance.install_stage = InstanceInstallStage::Installing;
-                    Ok(true)
-                }),
-            )
-            .await?;
-        let pack_pending = previous_stage == InstanceInstallStage::PackInstalling;
+        let (instance, before) = self.begin(&instance_id, force).await?;
+        self.install(instance, Some(before), force, parent_bar, removal)
+            .await
+    }
+
+    /// See [`InstanceInstallService::execute_for_pack`].
+    pub async fn execute_for_pack(
+        &self,
+        instance_id: InstanceId,
+        parent_bar: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        let removal = self.cancellations.register(&instance_id);
+        let instance = self.instance_storage.get(&instance_id).await?;
+        self.install(instance, None, false, parent_bar, removal)
+            .await
+    }
+
+    /// Install the game of `instance`. What the instance was `before` settles its stage in the
+    /// end; without it the stage is not touched.
+    async fn install(
+        &self,
+        mut instance: Instance,
+        before: Option<Before>,
+        force: bool,
+        parent_bar: Option<&ProgressBarId>,
+        removal: RegisteredInstall,
+    ) -> Result<(), InstanceError> {
+        let instance_id = instance.id().clone();
         self.pin_loader_version(&mut instance).await;
 
         let install_dir = self.location_info.instance_dir(&instance_id);
@@ -247,7 +270,7 @@ impl InstallInstanceUseCase {
         // Under the bar of a pack being installed into the instance, if any. The shared
         // downloads the game waits on are mirrored under this one.
         let event_type = ProgressEventType::MinecraftDownload {
-            instance_id,
+            instance_id: instance_id.clone(),
             instance_name: instance.name().to_string(),
         };
         // A bar of its own can be called off by the user; under a pack's bar the pack's is the
@@ -306,9 +329,19 @@ impl InstallInstanceUseCase {
             self.progress_service.close_cancellation_safe(bar).await;
         }
 
-        let result = self
-            .settle_stage(&instance, result, pack_pending, previous_stage)
-            .await;
+        if result.is_ok() {
+            tracing::info!(
+                "Installed instance: \"{}\" (minecraft: \"{}\", modloader: \"{:?}\" \"{:?}\")",
+                instance.name(),
+                instance.game_version,
+                instance.loader,
+                instance.loader_version
+            );
+        }
+        let result = match before {
+            Some(before) => self.settle_stage(&instance_id, result, before).await,
+            None => result,
+        };
         drop(removal);
 
         if let Some(loading_bar) = loading_bar {
@@ -340,5 +373,13 @@ impl InstanceInstallService for InstallInstanceUseCase {
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<(), InstanceError> {
         self.execute(instance_id, force, parent_bar).await
+    }
+
+    async fn execute_for_pack(
+        &self,
+        instance_id: InstanceId,
+        parent_bar: Option<&ProgressBarId>,
+    ) -> Result<(), InstanceError> {
+        self.execute_for_pack(instance_id, parent_bar).await
     }
 }

@@ -8,8 +8,9 @@ use tempfile::TempDir;
 
 use crate::features::{
     instance::{
-        FileSide, InstallFileEntry, InstallPlan, InstallTarget, InstanceError, InstanceId,
-        NewInstance, OptionalFile, PackInfo, ProviderId, remove_plan_leftovers,
+        ContentVersionId, FileSide, InstallFileEntry, InstallPlan, InstallTarget, InstanceError,
+        InstanceId, NewInstance, OptionalFile, PackInfo, PendingPack, ProviderId, ResolveTarget,
+        remove_plan_leftovers,
     },
     minecraft::ModLoader,
     settings::LocationInfo,
@@ -73,21 +74,31 @@ async fn should_create_the_instance_of_a_pack_when_the_plan_is_for_a_pack() {
         }),
     };
 
-    fixture
-        .execute(
+    let version = ContentVersionId::try_from("v2").unwrap();
+    let executor = fixture.executor();
+    let progress = executor
+        .begin(&ResolveTarget::New, &ContentId::try_from("pack").unwrap())
+        .await;
+
+    executor
+        .execute_in(
             InstallPlan {
                 target: InstallTarget::New(spec.clone()),
                 files: vec![direct("https://cdn.example/a.jar", "mods/a.jar")],
                 overrides: Vec::new(),
             },
-            &plugin("packwiz"),
+            pack_of(&plugin("packwiz")),
+            Some(PendingPack {
+                version: Some(version.clone()),
+            }),
+            &progress,
         )
         .await
         .unwrap();
 
     assert_eq!(
         *fixture.create_instance.created_for_pack.lock().unwrap(),
-        [spec]
+        [(spec, Some(version))]
     );
     assert!(fixture.create_instance.created.lock().unwrap().is_empty());
 }
