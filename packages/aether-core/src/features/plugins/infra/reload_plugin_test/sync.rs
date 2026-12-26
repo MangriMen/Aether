@@ -29,8 +29,9 @@ use super::common::*;
 struct OnDisk {
     /// `None` is a disk that cannot be listed.
     listed: Option<HashMap<PluginId, Plugin>>,
-    /// Whether a plugin that is not listed has been deleted, or only cannot be read.
-    unlisted_is_gone: bool,
+    /// Whether a plugin that is not listed has been deleted, or only cannot be read; `None`
+    /// when that cannot be told.
+    unlisted_is_gone: Option<bool>,
     lists: AtomicUsize,
     /// Holds up every listing until it gets a permit.
     listing: Option<Arc<Semaphore>>,
@@ -40,7 +41,7 @@ impl OnDisk {
     fn holding(plugins: HashMap<PluginId, Plugin>) -> Self {
         Self {
             listed: Some(plugins),
-            unlisted_is_gone: true,
+            unlisted_is_gone: Some(true),
             lists: AtomicUsize::new(0),
             listing: None,
         }
@@ -53,7 +54,8 @@ impl PluginStorage for OnDisk {
         unimplemented!("the sync does not ask")
     }
     async fn is_gone(&self, _: &PluginId) -> Result<bool, PluginError> {
-        Ok(self.unlisted_is_gone)
+        self.unlisted_is_gone
+            .ok_or_else(|| PluginError::Storage(IoError::DeserializationError("unreadable".into())))
     }
     async fn add(&self, _: ExtractedPlugin) -> Result<(), PluginError> {
         unimplemented!("the sync only lists")
@@ -166,7 +168,7 @@ async fn should_forget_the_plugin_as_enabled_when_its_files_are_gone() {
 async fn should_keep_running_a_plugin_that_is_still_installed_but_cannot_be_read() {
     let harness = Harness::enabled().await;
     let storage = Arc::new(OnDisk {
-        unlisted_is_gone: false,
+        unlisted_is_gone: Some(false),
         ..OnDisk::holding(HashMap::new())
     });
 
@@ -211,19 +213,64 @@ async fn should_take_up_the_other_plugins_when_one_is_busy() {
     call.await.unwrap().unwrap();
 }
 
+/// A deleted plugin is dealt with before the new ones.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_take_up_the_new_plugins_when_a_deleted_one_cannot_be_stopped() {
+    let harness = Harness::enabled().await;
+    let call = harness.start_long_call(&harness.handle()).await;
+    let other = PluginId::from_static("other");
+    let mut newcomer = harness.rebuilt().remove(&plugin_id()).unwrap();
+    newcomer.manifest.metadata.id = other.clone();
+
+    let result = harness
+        .sync(HashMap::from([(other.clone(), newcomer)]))
+        .execute()
+        .await;
+
+    assert!(matches!(result, Err(PluginError::Busy { .. })));
+    assert!(harness.plugins.get(&other).is_ok());
+    assert!(matches!(harness.state(), PluginState::Loaded(_)));
+    harness.let_go();
+    call.await.unwrap().unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_keep_a_plugin_when_its_files_cannot_be_checked() {
+    let harness = Harness::enabled().await;
+    let storage = Arc::new(OnDisk {
+        unlisted_is_gone: None,
+        ..OnDisk::holding(HashMap::new())
+    });
+
+    harness.sync_over(storage).execute().await.unwrap();
+
+    assert!(matches!(harness.state(), PluginState::Loaded(_)));
+    assert!(harness.is_enabled());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_not_put_a_plugin_in_place_of_a_running_one() {
+    let harness = Harness::enabled().await;
+    let rebuilt = harness.rebuilt().remove(&plugin_id()).unwrap();
+
+    assert!(!harness.plugins.insert_if_idle(plugin_id(), rebuilt));
+
+    assert!(matches!(harness.state(), PluginState::Loaded(_)));
+}
+
 /// An enable may wait minutes for the user, and every install ends with a sync.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn should_not_make_another_sync_wait_for_a_plugin_being_enabled_again() {
     let harness = Harness::enabled().await;
-    let rebuilt = harness.rebuilt();
+    // One use case for both, as in the launcher: the lock is its own.
+    let sync = Arc::new(harness.sync(harness.rebuilt()));
     harness.loader.hold_loads.store(true, Ordering::SeqCst);
     let first = tokio::spawn({
-        let sync = harness.sync(rebuilt.clone());
+        let sync = Arc::clone(&sync);
         async move { sync.execute().await }
     });
     harness.loader.load_started.notified().await;
 
-    let sync = harness.sync(rebuilt);
     tokio::time::timeout(PATIENCE, sync.execute())
         .await
         .expect("the second sync waits for the load")
