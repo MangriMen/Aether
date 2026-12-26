@@ -297,7 +297,7 @@ pub trait InstallPluginFromProviderUseCasePort: Send + Sync {
     /// Fails with `ArchiveChangedSincePreview` if the archive does not hash to `expected_sha256`
     /// (hex, case-insensitive), and with `ReplacedPluginChanged` if the plugin of the same id
     /// is no longer as the preview showed it, `replaces_token` being the preview's.
-    /// Returns the id of the plugin the archive holds, and whether the launcher took it up.
+    /// Returns whether the launcher took the plugin up.
     async fn execute(
         &self,
         source_type: PluginSourceType,
@@ -305,7 +305,7 @@ pub trait InstallPluginFromProviderUseCasePort: Send + Sync {
         tag: &str,
         expected_sha256: &str,
         replaces_token: Option<&str>,
-    ) -> Result<(PluginId, PluginInstallOutcome), PluginError>;
+    ) -> Result<PluginInstallOutcome, PluginError>;
 }
 
 #[async_trait]

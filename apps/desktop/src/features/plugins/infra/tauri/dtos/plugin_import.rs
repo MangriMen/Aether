@@ -7,7 +7,7 @@ use specta::Type;
 
 use super::{
     PluginCapabilitiesDto, PluginManifestPreviewDto, PluginSettingsDto, PluginSourceDto,
-    PluginUpdateDiffDto,
+    PluginUpdateDiffDto, ProviderPluginPreviewDto,
 };
 
 /// A local plugin archive as shown before it is imported. The import is given `archive_sha256`
@@ -41,12 +41,12 @@ impl From<PluginImportPreview> for PluginImportPreviewDto {
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginInstallPreviewDto {
-    pub tag: String,
-    pub manifest: PluginManifestPreviewDto,
-    pub capabilities: Option<PluginCapabilitiesDto>,
-    pub archive_sha256: String,
-    /// The provider's name for where the release comes from, as `replaces.source` records it.
+    #[serde(flatten)]
+    pub release: ProviderPluginPreviewDto,
+    /// The provider's name for where the release comes from.
     pub identifier: String,
+    /// The replaced plugin is recorded as coming from elsewhere: another source, or a file.
+    pub changes_source: bool,
     pub replaces: Option<PluginReplacementDto>,
     /// A cache left by a removed plugin of the same id goes to this one.
     pub has_leftover_cache: bool,
@@ -55,11 +55,9 @@ pub struct PluginInstallPreviewDto {
 impl From<PluginInstallPreview> for PluginInstallPreviewDto {
     fn from(value: PluginInstallPreview) -> Self {
         Self {
-            tag: value.release.tag,
-            manifest: value.release.manifest.into(),
-            capabilities: value.release.capabilities.map(Into::into),
-            archive_sha256: value.release.archive_sha256,
+            release: value.release.into(),
             identifier: value.identifier,
+            changes_source: value.changes_source,
             replaces: value.replaces.map(Into::into),
             has_leftover_cache: value.has_leftover_cache,
         }

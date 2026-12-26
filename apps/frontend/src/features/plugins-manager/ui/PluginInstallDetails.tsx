@@ -16,38 +16,13 @@ type Replacement = NonNullable<Preview['replaces']>;
 
 type ReplacementProps = {
   replaces: Replacement;
-  /** Where the new build comes from; undefined when it is a file. */
-  repository?: string;
+  /** Said when the plugin would no longer come from where it came. */
+  sourceChange?: string;
 };
 
 /** What installing over an installed plugin replaces, and what the new build inherits. */
 const PluginReplacementNotice: Component<ReplacementProps> = (props) => {
   const [{ t }] = useTranslation();
-
-  /** Said when the plugin would no longer come from where it came. */
-  const sourceChange = () => {
-    const source = props.replaces.source;
-    const next = props.repository;
-
-    if (source?.source === 'local') {
-      return next ? t('plugins.replacement.fromFile', { next }) : undefined;
-    }
-
-    if (source?.source !== 'remote') {
-      return undefined;
-    }
-
-    const { identifier } = source;
-
-    if (next === undefined) {
-      return t('plugins.replacement.fromSource', { identifier });
-    }
-
-    // Repository names are case-insensitive.
-    return identifier.toLowerCase() === next.toLowerCase()
-      ? undefined
-      : t('plugins.replacement.fromOtherSource', { identifier, next });
-  };
 
   /** The access already given to the installed plugin, which the new build gets as it is. */
   const access = () => [
@@ -83,7 +58,7 @@ const PluginReplacementNotice: Component<ReplacementProps> = (props) => {
         </Show>
       </span>
 
-      <Show when={sourceChange()}>
+      <Show when={props.sourceChange}>
         {(warning) => <span class='text-sm text-warning'>{warning()}</span>}
       </Show>
 
@@ -116,8 +91,6 @@ const PluginReplacementNotice: Component<ReplacementProps> = (props) => {
 
 export type PluginInstallDetailsProps = {
   preview: Preview;
-  /** Where the build comes from; undefined when it is a file. */
-  repository?: string;
   fallbackName: string;
 };
 
@@ -127,13 +100,40 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
 ) => {
   const [{ t }] = useTranslation();
 
+  const sourceChange = () => {
+    const preview = props.preview;
+    const source = preview.replaces?.source;
+
+    // A file: a plugin that came from a provider stops being updated from it.
+    if (!('identifier' in preview)) {
+      return source?.source === 'remote'
+        ? t('plugins.replacement.fromSource', {
+            identifier: source.identifier,
+          })
+        : undefined;
+    }
+
+    if (!preview.changesSource) {
+      return undefined;
+    }
+
+    const next = preview.identifier;
+
+    return source?.source === 'remote'
+      ? t('plugins.replacement.fromOtherSource', {
+          identifier: source.identifier,
+          next,
+        })
+      : t('plugins.replacement.fromFile', { next });
+  };
+
   return (
     <>
       <Show when={props.preview.replaces}>
         {(replaces) => (
           <PluginReplacementNotice
             replaces={replaces()}
-            repository={props.repository}
+            sourceChange={sourceChange()}
           />
         )}
       </Show>

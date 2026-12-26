@@ -3,7 +3,7 @@ use std::{
     io::{Cursor, Write},
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicUsize, Ordering},
     },
 };
 
@@ -14,16 +14,16 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::SlowPluginSettings;
+use crate::features::plugins::test_support::{CountingSync, SlowPluginSettings};
 use crate::features::{
     plugins::{
         AllowedHostChange, AllowedPath, ExtractedPlugin, GrantPluginFolderAccessUseCase,
         HostFunctionRisk, Plugin, PluginError, PluginInstallOutcome, PluginProvider,
         PluginProviderError, PluginProviderFactory, PluginRegistry, PluginSettings,
         PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginSourceType, PluginState,
-        PluginStorage, PluginSyncService, PluginUpdatePreview, PluginVerification,
-        PluginVerificationStorage, PreviewPluginUpdateUseCase, ProviderPluginPreview,
-        ProviderUpdateInfo, ReleaseArchiveCache, ReloadPluginUseCasePort, UpdatePluginUseCase,
+        PluginStorage, PluginUpdatePreview, PluginVerification, PluginVerificationStorage,
+        PreviewPluginUpdateUseCase, ProviderPluginPreview, ProviderUpdateInfo, ReleaseArchiveCache,
+        ReloadPluginUseCasePort, UpdatePluginUseCase,
         domain::ProviderReleaseInfo,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
@@ -176,21 +176,6 @@ struct NoRestart;
 impl ReloadPluginUseCasePort for NoRestart {
     async fn execute(&self, _plugin_id: PluginId) -> Result<(), PluginError> {
         unreachable!("a plugin that is not running is not restarted")
-    }
-}
-
-/// Counts the syncs the update asks for: what puts the new build in the registry.
-#[derive(Default)]
-struct CountingSync(AtomicUsize, AtomicBool);
-
-#[async_trait]
-impl PluginSyncService for CountingSync {
-    async fn execute(&self) -> Result<(), PluginError> {
-        self.0.fetch_add(1, Ordering::SeqCst);
-        if self.1.load(Ordering::SeqCst) {
-            return Err(disk_full());
-        }
-        Ok(())
     }
 }
 

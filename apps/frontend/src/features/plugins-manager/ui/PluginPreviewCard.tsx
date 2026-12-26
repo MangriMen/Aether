@@ -45,11 +45,7 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
         }
       >
         {(preview) => (
-          <PluginInstallDetails
-            preview={preview}
-            repository={preview.identifier}
-            fallbackName={props.repo}
-          />
+          <PluginInstallDetails preview={preview} fallbackName={props.repo} />
         )}
       </Show>
 

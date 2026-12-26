@@ -109,6 +109,7 @@ export const useGithubPluginInstall = (onInstalled: () => void) => {
 
     try {
       await installMutation.mutate({
+        id: preview.manifest.id,
         name: preview.manifest.name,
         sourceType: PROVIDER,
         identifier: debouncedUrl(),

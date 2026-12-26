@@ -4,7 +4,7 @@ use async_trait::async_trait;
 
 use crate::features::plugins::{
     PluginError, PluginExtractor, PluginInstallPreview, PluginManifest, PluginManifestPreview,
-    PluginReleasePreview, PluginSourceType,
+    PluginReleasePreview, PluginSource, PluginSourceType,
 };
 
 use super::ports::PreviewPluginReleaseUseCasePort;
@@ -55,12 +55,44 @@ impl PreviewPluginReleaseUseCase {
             .read(&read.manifest, read.preview.capabilities.as_ref())
             .await?;
 
+        let changes_source = existing
+            .replaces
+            .as_ref()
+            .and_then(|replaces| replaces.source.as_ref())
+            .is_some_and(|recorded| !self.is_from(recorded, &source_type, &read.identifier));
+
         Ok(PluginInstallPreview {
+            changes_source,
             release: read.preview,
             identifier: read.identifier,
             replaces: existing.replaces,
             has_leftover_cache: existing.has_leftover_cache,
         })
+    }
+
+    /// Whether a plugin recorded as `recorded` came from where this release comes from.
+    fn is_from(
+        &self,
+        recorded: &PluginSource,
+        source_type: &PluginSourceType,
+        identifier: &str,
+    ) -> bool {
+        let PluginSource::Remote {
+            source_type: recorded_type,
+            identifier: recorded_identifier,
+            ..
+        } = recorded
+        else {
+            return false;
+        };
+
+        recorded_type == source_type
+            && self
+                .provider_factory
+                .get_provider(source_type)
+                .is_some_and(|provider| {
+                    provider.is_same_identifier(recorded_identifier, identifier)
+                })
     }
 }
 

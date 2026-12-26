@@ -201,6 +201,13 @@ export const pluginsCache = {
         queryKey: pluginKeys.all,
       });
     },
+    // A plugin's build was replaced, or put in anew: what a check for updates found was about
+    // the build before, and is never asked for again on its own.
+    replaced: async (queryClient: QueryClient, id: PluginId) => {
+      queryClient.removeQueries({ queryKey: pluginKeys.updates(id) });
+      queryClient.removeQueries({ queryKey: pluginKeys.updatePreview(id) });
+      await pluginsCache.invalidate.all(queryClient);
+    },
     commandApprovals: (queryClient: QueryClient) =>
       queryClient.invalidateQueries({
         queryKey: pluginKeys.commandApprovals(),

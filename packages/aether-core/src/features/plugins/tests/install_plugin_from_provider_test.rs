@@ -2,7 +2,7 @@ use std::{
     io::{Cursor, Write},
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicUsize, Ordering},
     },
 };
 
@@ -12,15 +12,14 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::{MemorySettings, replacement_reader};
+use crate::features::plugins::test_support::{CountingSync, MemorySettings, replacement_reader};
 use crate::features::{
     plugins::{
         InstallPluginFromProviderUseCase, PluginError, PluginInstallOutcome, PluginInstallPreview,
         PluginProvider, PluginProviderError, PluginProviderFactory, PluginRegistry, PluginSettings,
         PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginSourceType,
-        PluginSyncService, PluginVerification, PluginVerificationStorage,
-        PreviewPluginReleaseUseCase, ProviderPluginPreview, ProviderReleaseInfo,
-        ProviderUpdateInfo, ReleaseArchiveCache,
+        PluginVerification, PluginVerificationStorage, PreviewPluginReleaseUseCase,
+        ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo, ReleaseArchiveCache,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage, ZipPluginExtractor,
@@ -127,21 +126,6 @@ impl PluginProvider for Download {
 
     fn parse_identifier(&self, raw: &str) -> Result<String, PluginProviderError> {
         Ok(raw.to_owned())
-    }
-}
-
-/// Counts the syncs, and fails them when the flag is set.
-#[derive(Default)]
-struct CountingSync(AtomicUsize, AtomicBool);
-
-#[async_trait]
-impl PluginSyncService for CountingSync {
-    async fn execute(&self) -> Result<(), PluginError> {
-        self.0.fetch_add(1, Ordering::SeqCst);
-        if self.1.load(Ordering::SeqCst) {
-            return Err(disk_full());
-        }
-        Ok(())
     }
 }
 
@@ -258,7 +242,7 @@ impl Fixture {
             token.as_deref(),
         )
         .await
-        .map(|(plugin_id, _)| plugin_id)
+        .map(|_| plugin_id())
     }
 
     fn preview_use_case(
@@ -298,7 +282,7 @@ impl Fixture {
         &self,
         archive: Vec<u8>,
         token: Option<&str>,
-    ) -> Result<(PluginId, PluginInstallOutcome), PluginError> {
+    ) -> Result<PluginInstallOutcome, PluginError> {
         let sha256 = sha256_hex(&archive);
         let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(Download::new(
             archive,
@@ -565,7 +549,7 @@ async fn preview_then_install(
             None,
         )
         .await
-        .map(|(plugin_id, _)| plugin_id);
+        .map(|_| plugin_id());
     (result, downloads.load(Ordering::SeqCst))
 }
 
@@ -669,7 +653,35 @@ async fn should_show_what_the_install_replaces_and_inherits() {
         Some(PluginSource::Remote { identifier, .. }) if identifier == "owner/repo"
     ));
     assert_eq!(preview.identifier, "owner/repo");
+    assert!(!preview.changes_source);
     assert!(!preview.has_leftover_cache);
+}
+
+#[rstest::rstest]
+#[case::a_file(PluginSource::Local, true)]
+#[case::another_repository(recorded("other/repo"), true)]
+#[case::the_same_repository(recorded("owner/repo"), false)]
+#[tokio::test]
+async fn should_say_whether_the_install_changes_the_source(
+    #[case] source: PluginSource,
+    #[case] changes: bool,
+) {
+    let fixture = Fixture::empty();
+    installed(&fixture).await;
+    fixture.source.save(&plugin_id(), &source).await.unwrap();
+
+    let preview = fixture.preview(plugin_zip(b"\0asm v2")).await.unwrap();
+
+    assert_eq!(preview.changes_source, changes);
+}
+
+fn recorded(identifier: &str) -> PluginSource {
+    PluginSource::Remote {
+        source_type: PluginSourceType::GitHub,
+        identifier: identifier.into(),
+        current_tag: "v1".into(),
+        current_version: "0.1.0".into(),
+    }
 }
 
 #[tokio::test]
@@ -742,7 +754,7 @@ async fn should_ask_for_a_restart_when_the_sync_after_the_install_fails() {
     let fixture = Fixture::empty();
     fixture.sync.1.store(true, Ordering::SeqCst);
 
-    let (_, outcome) = fixture
+    let outcome = fixture
         .install_confirmed(plugin_zip(b"\0asm v2"), None)
         .await
         .unwrap();

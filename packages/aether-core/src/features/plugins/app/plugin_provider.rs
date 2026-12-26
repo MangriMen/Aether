@@ -42,6 +42,11 @@ pub trait PluginProvider: Send + Sync {
 
     /// Parse a user-facing identifier (e.g., GitHub URL) into a normalized form.
     fn parse_identifier(&self, raw: &str) -> Result<String, PluginProviderError>;
+
+    /// Whether two parsed identifiers name the same plugin of this provider.
+    fn is_same_identifier(&self, a: &str, b: &str) -> bool {
+        a == b
+    }
 }
 
 /// Factory that creates the appropriate `PluginProvider` based on source type.

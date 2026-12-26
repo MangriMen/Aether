@@ -410,16 +410,14 @@ export type PluginInstallOutcomeDto = "installed" |
  *  and `replaces.token` back, as an import is.
  */
 export type PluginInstallPreviewDto = {
-	tag: string,
-	manifest: PluginManifestPreviewDto,
-	capabilities?: PluginCapabilitiesDto | null,
-	archiveSha256: string,
-	/**  The provider's name for where the release comes from, as `replaces.source` records it. */
+	/**  The provider's name for where the release comes from. */
 	identifier: string,
+	/**  The replaced plugin is recorded as coming from elsewhere: another source, or a file. */
+	changesSource: boolean,
 	replaces?: PluginReplacementDto | null,
 	/**  A cache left by a removed plugin of the same id goes to this one. */
 	hasLeftoverCache: boolean,
-};
+} & ProviderPluginPreviewDto;
 
 /**  Why the loader could not bring a plugin up. */
 export type PluginLoadFailureDto = { code: "HASH_MISMATCH"; payload: {

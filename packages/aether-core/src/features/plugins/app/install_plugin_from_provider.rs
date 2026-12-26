@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use crate::features::instance::PluginId;
 use crate::features::plugins::{
     PluginError, PluginExtractor, PluginInstallOutcome, PluginRegistry, PluginSettingsStorage,
     PluginSource, PluginSourceStorage, PluginSourceType, PluginStorage, PluginSyncService,
@@ -76,7 +75,7 @@ impl InstallPluginFromProviderUseCase {
         tag: &str,
         expected_sha256: &str,
         replaces_token: Option<&str>,
-    ) -> Result<(PluginId, PluginInstallOutcome), PluginError> {
+    ) -> Result<PluginInstallOutcome, PluginError> {
         let downloaded = download_release_archive(
             &self.provider_factory,
             &self.archive_cache,
@@ -116,11 +115,10 @@ impl InstallPluginFromProviderUseCase {
             .install(extracted, &source, false, Some(previewed))
             .await?;
 
-        let outcome = self
+        Ok(self
             .installer
             .sync_installed(self.sync_plugins_service.as_ref(), &plugin_id)
-            .await;
-        Ok((plugin_id, outcome))
+            .await)
     }
 }
 
@@ -133,7 +131,7 @@ impl InstallPluginFromProviderUseCasePort for InstallPluginFromProviderUseCase {
         tag: &str,
         expected_sha256: &str,
         replaces_token: Option<&str>,
-    ) -> Result<(PluginId, PluginInstallOutcome), PluginError> {
+    ) -> Result<PluginInstallOutcome, PluginError> {
         self.execute(
             source_type,
             identifier,

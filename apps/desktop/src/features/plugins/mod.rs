@@ -26,7 +26,6 @@ pub use infra::tauri::dtos::PluginUpdateInfoDto;
 pub use infra::tauri::dtos::PluginUpdatePreviewDto;
 pub use infra::tauri::dtos::PluginUpdaterCapabilityDto;
 pub use infra::tauri::dtos::ProviderHandlersDto;
-pub use infra::tauri::dtos::ProviderPluginPreviewDto;
 pub use infra::tauri::dtos::RuntimeConfigDto;
 pub use infra::tauri::dtos::{AllowedHostEntryRejectionDto, AllowedHostRejectionDto};
 pub use infra::tauri::dtos::{CommandAnswerDto, PendingCommandApprovalDto};

@@ -567,7 +567,7 @@ async fn install_plugin_from_provider(
     let _guard = idempotency.lock_cmd(request_id)?;
 
     let container = container.0.clone();
-    let (_, outcome) = container
+    Ok(container
         .install_plugin_from_provider_use_case()
         .execute(
             source_type.into(),
@@ -577,8 +577,8 @@ async fn install_plugin_from_provider(
             replaces_token.as_deref(),
         )
         .await
-        .map_err(aether_core::Error::from)?;
-    Ok(outcome.into())
+        .map_err(aether_core::Error::from)?
+        .into())
 }
 
 /// The commands plugins wait to run, oldest first: the frontend reads them when it starts and

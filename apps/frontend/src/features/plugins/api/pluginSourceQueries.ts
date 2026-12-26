@@ -7,6 +7,7 @@ import { pluginsCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { useAnsweredQuery, useQuery } from '@/shared/query';
 
+import type { PluginId } from '../model/pluginManifest';
 import type { PluginSourceType } from '../model/pluginSource';
 
 import { pluginsCache, pluginsQueries } from './pluginsCache';
@@ -42,6 +43,7 @@ export const useInstallPluginFromProvider = () => {
       archiveSha256,
       replacesToken,
     }: {
+      id: PluginId;
       name: string;
       sourceType: PluginSourceType;
       identifier: string;
@@ -56,9 +58,9 @@ export const useInstallPluginFromProvider = () => {
         archiveSha256,
         replacesToken,
       ),
-    onSuccess: async (outcome, { name }) => {
+    onSuccess: async (outcome, { id, name }) => {
       warnIfRestartRequired(outcome, name, t);
-      await pluginsCache.invalidate.all(queryClient);
+      await pluginsCache.invalidate.replaced(queryClient, id);
     },
     onError: (err) => {
       showError({

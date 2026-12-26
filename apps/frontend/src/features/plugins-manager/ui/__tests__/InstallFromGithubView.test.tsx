@@ -48,6 +48,7 @@ const previewOf = (tag: string) => ({
   capabilities: null,
   archiveSha256: `sha-of-${tag}`,
   identifier: 'o/r',
+  changesSource: false,
   replaces: null,
   hasLeftoverCache: false,
 });
@@ -55,6 +56,7 @@ const previewOf = (tag: string) => ({
 /** A preview over a plugin installed from another repository. */
 const replacingPreview = (tag: string, token: string) => ({
   ...previewOf(tag),
+  changesSource: true,
   replaces: {
     token,
     installed: null,

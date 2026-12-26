@@ -9,7 +9,6 @@ import { useAnsweredQuery } from '@/shared/query';
 
 import type { PluginId } from '../model/pluginManifest';
 
-import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
 import { warnIfRestartRequired } from './warnIfRestartRequired';
 
@@ -46,9 +45,7 @@ export const useImportPlugin = () => {
     }) => pluginsCommands.import(path, archiveSha256, replacesToken),
     onSuccess: async (outcome, { id, name }) => {
       warnIfRestartRequired(outcome, name, t);
-      // The imported build has no source to update from: what a check found is about another.
-      queryClient.removeQueries({ queryKey: pluginKeys.updates(id) });
-      await pluginsCache.invalidate.all(queryClient);
+      await pluginsCache.invalidate.replaced(queryClient, id);
     },
     onError: (err) => {
       if (!isStalePreviewError(err)) {
