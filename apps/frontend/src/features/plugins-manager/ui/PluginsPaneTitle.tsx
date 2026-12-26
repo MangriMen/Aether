@@ -2,11 +2,11 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { type Component, omit } from 'solid-js';
 
+import { InstallFromPluginPackageButton } from '@/features/plugins-install';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import { AddPluginIconButton } from './AddPluginIconButton';
-import { InstallFromPluginPackageButton } from './InstallFromPluginPackageButton';
 import { OpenPluginsFolderButton } from './OpenPluginsFolderButton';
 import { SyncPluginsButton } from './SyncPluginsButton';
 

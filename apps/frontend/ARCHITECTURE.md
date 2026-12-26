@@ -135,9 +135,10 @@ features/instance-list/       the home page: the list of instances
 - The size limits are a guide: split when it makes the code easier to follow.
 
 In the code: `plugins` is the base (queries, models, cards, actions), `plugins-settings` is
-the settings tab of one plugin, `plugins-manager` is the settings pane with the list,
-details and install views; it shows the tab from `plugins-settings`. The settings dialog
-in `instance-edit` and the pane in `instance-defaults` both use the forms from
+the settings tab of one plugin, `plugins-install` previews and installs plugins from GitHub
+or a local archive, `plugins-manager` is the settings pane with the list and details; it
+shows the tab from `plugins-settings` and the views from `plugins-install`. The settings
+dialog in `instance-edit` and the pane in `instance-defaults` both use the forms from
 `instance-settings`. `InstancePage` is a part of its own because it shows the content of
 an instance, and content depends on the base.
 
