@@ -723,6 +723,7 @@ async fn should_end_the_bar_once_when_the_run_and_its_caller_both_end_it() {
         .execute_in(
             existing(vec![direct("https://cdn.example/a.jar", "mods/a.jar")]),
             pack_of(&packwiz),
+            None,
             &progress,
         )
         .await;

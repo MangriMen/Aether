@@ -13,7 +13,7 @@ use crate::features::instance::app::{
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentProviderCapabilityMetadata, ContentType,
     ContentVersion, ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError, InstanceGame,
-    InstanceId, NewInstance, PlanOrigin, ResolveTarget,
+    InstanceId, NewInstance, PendingPack, PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
     ContentId, ContentInstallParams, ContentSearchParams, ContentSearchResult, ContentVersionId,
@@ -33,10 +33,12 @@ pub trait CreateInstanceUseCasePort: Send + Sync {
 
     /// Create an instance whose pack the caller is about to deploy: it stays `PackInstalling`
     /// (not launchable) once the game is installed, and the caller moves it to `Installed` when
-    /// the pack's content is in.
+    /// the pack's content is in. Until then the instance keeps the pack as pending
+    /// ([`PendingPack`]): in `version`, or without one in the version its pack info names.
     async fn execute_for_pack(
         &self,
         new_instance: NewInstance,
+        version: Option<ContentVersionId>,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError>;
 }
@@ -215,10 +217,16 @@ pub trait InstallPlanExecutorPort: Send + Sync {
 
     /// As [`Self::execute`], under a bar started by [`Self::begin`]: ended by this call,
     /// whichever way it goes.
+    ///
+    /// `delivers` — the plan is of the pack the instance is made of: an existing instance keeps
+    /// it as pending from the moment its files start to change, and the caller takes that off
+    /// with the install stage once the run is through. A run that failed leaves what was pending
+    /// before it, unless it could not put the instance back.
     async fn execute_in(
         &self,
         plan: InstallPlan,
         origin: PlanOrigin,
+        delivers: Option<PendingPack>,
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError>;
 }

@@ -10,8 +10,9 @@ use crate::features::{
     events::{Event, ProgressBarId, SharedEventEmitter, WarningEvent},
     instance::IconAssetReaper,
     instance::{
-        CreateInstanceUseCase, Instance, InstanceError, InstanceFileService, InstanceId,
-        InstanceInstallService, InstanceStorage, InstanceWatcherService, NewInstance,
+        ContentId, ContentVersionId, CreateInstanceUseCase, Instance, InstanceError,
+        InstanceFileService, InstanceId, InstanceInstallService, InstanceInstallStage,
+        InstanceStorage, InstanceWatcherService, NewInstance, PackInfo, PendingPack, ProviderId,
     },
     minecraft::{LoaderVersionPreference, LoaderVersionService, ModLoader},
     settings::LocationInfo,
@@ -338,6 +339,61 @@ async fn should_create_a_vanilla_instance_when_given_valid_params() {
         instance_dir.exists(),
         "Instance directory should exist on disk"
     );
+}
+
+/// The launcher may be killed any time after the instance is stored, so it says from the start
+/// that the pack is to come: in the version asked for, or the one the pack names when that is a
+/// version id.
+#[tokio::test]
+async fn should_keep_the_pack_pending_when_the_instance_is_created_for_it() {
+    for (asked, label, expected) in [
+        (Some("asked"), "label", Some("asked")),
+        (None, "label", Some("label")),
+        (None, "2024/06", None),
+    ] {
+        let (_temp, location_info) = setup_temp_location();
+        let storage = Arc::new(MemInstanceStorage::new());
+        let use_case = make_use_case(
+            storage.clone(),
+            Arc::new(MockLoaderService {
+                try_get_default_result: None,
+            }),
+            Arc::new(NoOpInstallService),
+            Arc::new(MemInstanceFileService::new(location_info.instances_dir())),
+            Arc::new(NoOpWatcher),
+            Arc::new(NoOpEmitter),
+        );
+
+        let instance_id = use_case
+            .execute_for_pack(
+                NewInstance {
+                    name: InstanceName::parse("Pack").unwrap(),
+                    game_version: GameVersion::from_static("1.21"),
+                    mod_loader: ModLoader::Vanilla,
+                    loader_version: None,
+                    icon_path: None,
+                    skip_install_instance: None,
+                    pack_info: Some(PackInfo {
+                        provider_id: ProviderId::from_parts("aether", "modrinth").unwrap(),
+                        modpack_id: ContentId::try_from("pack").unwrap(),
+                        version_id: label.to_owned(),
+                    }),
+                },
+                asked.map(|version| ContentVersionId::try_from(version).unwrap()),
+                None,
+            )
+            .await
+            .unwrap();
+
+        let stored = storage.get(&instance_id).await.unwrap();
+        assert_eq!(stored.install_stage, InstanceInstallStage::PackInstalling);
+        assert_eq!(
+            stored.pending_pack,
+            Some(PendingPack {
+                version: expected.map(|version| ContentVersionId::try_from(version).unwrap()),
+            })
+        );
+    }
 }
 
 #[tokio::test]

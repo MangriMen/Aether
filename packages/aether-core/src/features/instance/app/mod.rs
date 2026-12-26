@@ -8,6 +8,7 @@ mod icon_asset_reaper;
 mod install_cancellations;
 mod instance_locks;
 mod launch_cancellations;
+mod pending_pack;
 mod ports;
 mod use_cases;
 

@@ -10,7 +10,7 @@ use crate::{
     shared::overridable::domain::Overridable,
 };
 
-use super::{InstanceId, InstanceInstallStage, InstanceName, PackInfo};
+use super::{InstanceId, InstanceInstallStage, InstanceName, PackInfo, PendingPack};
 
 #[derive(Debug, Clone)]
 pub struct Instance {
@@ -50,9 +50,17 @@ pub struct Instance {
     pub hooks: Overridable<Hooks>,
 
     pub pack_info: Option<PackInfo>,
+    /// Set while the pack is still to be delivered; see [`PendingPack`].
+    pub pending_pack: Option<PendingPack>,
 }
 
 impl Instance {
+    /// Everything the instance is made of is in place, its pack included.
+    pub fn mark_installed(&mut self) {
+        self.install_stage = InstanceInstallStage::Installed;
+        self.pending_pack = None;
+    }
+
     pub fn id(&self) -> &InstanceId {
         &self.id
     }
@@ -238,6 +246,7 @@ impl Instance {
             hooks: snapshot.hooks,
 
             pack_info: snapshot.pack_info,
+            pending_pack: snapshot.pending_pack,
         }
     }
 
@@ -273,6 +282,7 @@ impl Instance {
             hooks: self.hooks.clone(),
 
             pack_info: self.pack_info.clone(),
+            pending_pack: self.pending_pack.clone(),
         }
     }
 }
@@ -362,6 +372,7 @@ impl InstanceBuilder {
             hooks: Overridable::new_disabled_default(),
 
             pack_info: self.pack_info,
+            pending_pack: None,
         }
     }
 }
@@ -412,6 +423,7 @@ mod tests {
             time_played: 0,
             recent_time_played: 0,
             pack_info: None,
+            pending_pack: None,
         }
     }
 

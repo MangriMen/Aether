@@ -41,6 +41,9 @@ pub enum InstanceErrorDto {
     InstanceStillInstalling {
         instance_id: String,
     },
+    PackNotDelivered {
+        instance_id: String,
+    },
     InstanceAlreadyRunning {
         instance_id: String,
         process_id: Uuid,
@@ -222,6 +225,9 @@ impl InstanceErrorDto {
                     instance_id: instance_id.clone(),
                 }
             }
+            InstanceError::PackNotDelivered { instance_id } => Self::PackNotDelivered {
+                instance_id: instance_id.clone(),
+            },
             InstanceError::InstanceAlreadyRunning {
                 instance_id,
                 process_id,

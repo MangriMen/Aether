@@ -15,8 +15,9 @@ use crate::features::{
         test_support::{ChannelEmitter, sent},
     },
     instance::{
-        InstallInstanceUseCase, Instance, InstanceBuilder, InstanceError, InstanceId,
-        InstanceInstallStage, InstanceLocks, InstanceStorage, PackInfo, ProviderId,
+        ContentVersionId, InstallInstanceUseCase, Instance, InstanceBuilder, InstanceError,
+        InstanceId, InstanceInstallStage, InstanceLocks, InstanceStorage, PackInfo, PendingPack,
+        ProviderId,
     },
     minecraft::{
         GameDownloadParams, InstallMinecraftParams, LoaderVersionId, LoaderVersionPreference,
@@ -302,6 +303,17 @@ async fn run_install(
     stage: InstanceInstallStage,
     fail: bool,
 ) -> (Instance, bool) {
+    let (instance, result) = run_install_of(pack, None, stage, fail, false).await;
+    (instance, result.is_ok())
+}
+
+async fn run_install_of(
+    pack: Option<PackInfo>,
+    pending_pack: Option<PendingPack>,
+    stage: InstanceInstallStage,
+    fail: bool,
+    force: bool,
+) -> (Instance, Result<(), InstanceError>) {
     let temp = TempDir::new().unwrap();
     let location_info = Arc::new(LocationInfo::new(
         temp.path().join("settings"),
@@ -317,6 +329,7 @@ async fn run_install(
     .with_pack_info(pack)
     .build();
     instance.install_stage = stage;
+    instance.pending_pack = pending_pack;
     let id = instance.id().clone();
 
     let storage = Arc::new(MemStorage {
@@ -332,8 +345,123 @@ async fn run_install(
         Arc::new(Games::default()),
     );
 
-    let result = use_case.execute(id.clone(), false, None).await;
-    (storage.get(&id).await.unwrap(), result.is_ok())
+    let result = use_case.execute(id.clone(), force, None).await;
+    (storage.get(&id).await.unwrap(), result)
+}
+
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "what the field of an instance holds"
+)]
+fn pending_v2() -> Option<PendingPack> {
+    Some(PendingPack {
+        version: Some(ContentVersionId::try_from("v2").unwrap()),
+    })
+}
+
+/// The user goes on with the game alone, but only once it is in; under the delivery of the pack
+/// the install of its game says nothing about the pack.
+#[tokio::test]
+async fn should_take_the_pending_pack_off_only_when_the_game_alone_was_installed() {
+    use InstanceInstallStage::{Installed, NotInstalled, PackInstalling};
+    for (stage, fail, expected) in [
+        (NotInstalled, false, (Installed, None)),
+        (NotInstalled, true, (NotInstalled, pending_v2())),
+        (PackInstalling, false, (PackInstalling, pending_v2())),
+        (PackInstalling, true, (PackInstalling, pending_v2())),
+    ] {
+        let (instance, _) =
+            run_install_of(Some(pack_info()), pending_v2(), stage, fail, false).await;
+
+        assert_eq!(
+            (instance.install_stage, instance.pending_pack),
+            expected,
+            "{stage:?}, fails: {fail}"
+        );
+    }
+}
+
+/// A repair of the game would pass for a repair of the whole instance.
+#[tokio::test]
+async fn should_refuse_a_repair_when_the_pack_is_not_delivered() {
+    let (instance, result) = run_install_of(
+        Some(pack_info()),
+        pending_v2(),
+        InstanceInstallStage::NotInstalled,
+        false,
+        true,
+    )
+    .await;
+
+    assert!(
+        matches!(result, Err(InstanceError::PackNotDelivered { .. })),
+        "{result:?}"
+    );
+    assert_eq!(instance.install_stage, InstanceInstallStage::NotInstalled);
+    assert_eq!(instance.pending_pack, pending_v2());
+}
+
+/// Installs the game while the delivery of a pack begins in the instance.
+struct DeliveryBegins(Arc<MemStorage>);
+
+#[async_trait]
+impl MinecraftInstallService for DeliveryBegins {
+    async fn download_game(
+        &self,
+        _: GameDownloadParams,
+        _: Option<&ProgressBarId>,
+    ) -> Result<(), MinecraftApplicationError> {
+        unimplemented!("installing an instance downloads nothing ahead")
+    }
+
+    async fn execute(
+        &self,
+        _: InstallMinecraftParams,
+        _: Option<&ProgressBarId>,
+        _: bool,
+    ) -> Result<(), MinecraftApplicationError> {
+        let mut instances = self.0.instances.lock().unwrap();
+        instances[0].install_stage = InstanceInstallStage::PackInstalling;
+        instances[0].pending_pack = pending_v2();
+        Ok(())
+    }
+}
+
+/// An install takes no lock: one that ends late leaves the instance to the delivery.
+#[tokio::test]
+async fn should_leave_the_stage_alone_when_a_pack_is_being_delivered_by_the_end_of_an_install() {
+    let temp = TempDir::new().unwrap();
+    let mut instance = InstanceBuilder::new(
+        InstanceId::try_from("inst").unwrap(),
+        InstanceName::parse("inst").unwrap(),
+        GameVersion::from_static("1.20.1"),
+        ModLoader::Vanilla,
+    )
+    .with_pack_info(Some(pack_info()))
+    .build();
+    instance.install_stage = InstanceInstallStage::Installed;
+    let id = instance.id().clone();
+    let storage = Arc::new(MemStorage {
+        instances: Mutex::new(vec![instance]),
+    });
+    let use_case = InstallInstanceUseCase::new(
+        storage.clone(),
+        Arc::new(NoLoaders),
+        Arc::new(DeliveryBegins(storage.clone())),
+        Arc::new(NoProgress),
+        Arc::new(LocationInfo::new(
+            temp.path().join("settings"),
+            temp.path().to_path_buf(),
+        )),
+        Arc::default(),
+        Arc::new(Games::default()),
+    );
+
+    use_case.execute(id.clone(), false, None).await.unwrap();
+
+    let instance = storage.get(&id).await.unwrap();
+    assert_eq!(instance.install_stage, InstanceInstallStage::PackInstalling);
+    assert_eq!(instance.pending_pack, pending_v2());
 }
 
 #[tokio::test]
@@ -510,6 +638,45 @@ async fn should_reset_only_transient_stages_on_startup_sweep() {
             InstanceInstallStage::NotInstalled,
         ]
     );
+}
+
+/// What the launcher was killed in tells whether the pack is still to be delivered.
+#[tokio::test]
+async fn should_settle_a_pack_instance_by_what_is_pending_when_the_launcher_starts() {
+    use InstanceInstallStage::{Installed, Installing, NotInstalled, PackInstalling};
+    for (stage, pending_pack, expected) in [
+        (Installing, None, NotInstalled),
+        (Installing, pending_v2(), NotInstalled),
+        (PackInstalling, None, Installed),
+        (PackInstalling, pending_v2(), NotInstalled),
+        (NotInstalled, pending_v2(), NotInstalled),
+    ] {
+        let mut instance = InstanceBuilder::new(
+            InstanceId::try_from("pack").unwrap(),
+            InstanceName::parse("pack").unwrap(),
+            GameVersion::from_static("1.20.1"),
+            ModLoader::Vanilla,
+        )
+        .with_pack_info(Some(pack_info()))
+        .build();
+        instance.install_stage = stage;
+        instance.pending_pack.clone_from(&pending_pack);
+        let id = instance.id().clone();
+        let storage = MemStorage {
+            instances: Mutex::new(vec![instance]),
+        };
+
+        crate::features::instance::reset_stuck_install_stages(&storage)
+            .await
+            .unwrap();
+
+        let instance = storage.get(&id).await.unwrap();
+        assert_eq!(
+            (instance.install_stage, &instance.pending_pack),
+            (expected, &pending_pack),
+            "{stage:?}"
+        );
+    }
 }
 
 /// A storage that cannot even be listed.

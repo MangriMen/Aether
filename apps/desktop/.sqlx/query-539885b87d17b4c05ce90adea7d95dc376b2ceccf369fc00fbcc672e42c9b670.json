@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n            SELECT \n                i.id, i.name, i.icon_path, i.install_stage, i.game_version, i.loader, \n                i.loader_version_json, \n                i.override_java_path, i.java_path,\n                i.override_launch_args, i.launch_args_json,\n                i.override_env_vars, i.env_vars_json, \n                i.override_memory, i.memory_maximum, \n                i.override_window_settings, i.force_fullscreen, i.window_width, i.window_height, \n                i.created_at as \"created_at: chrono::DateTime<chrono::Utc>\", \n                i.modified_at as \"modified_at: chrono::DateTime<chrono::Utc>\", \n                i.last_played_at as \"last_played_at?: chrono::DateTime<chrono::Utc>\", \n                i.time_played, i.recent_time_played, \n                i.override_hooks, i.hook_pre_launch, i.hook_wrapper, i.hook_post_exit,\n                p.provider_id as \"pack_provider_id?\", \n                p.modpack_id as \"pack_modpack_id?\", \n                p.version_id as \"pack_version_id?\"\n            FROM instances i\n            LEFT JOIN instance_pack_info p ON i.id = p.instance_id\n            WHERE i.id = ?\n            ",
+  "query": "\n            SELECT \n                i.id, i.name, i.icon_path, i.install_stage, i.game_version, i.loader, \n                i.loader_version_json, \n                i.override_java_path, i.java_path,\n                i.override_launch_args, i.launch_args_json,\n                i.override_env_vars, i.env_vars_json, \n                i.override_memory, i.memory_maximum, \n                i.override_window_settings, i.force_fullscreen, i.window_width, i.window_height, \n                i.created_at as \"created_at: chrono::DateTime<chrono::Utc>\", \n                i.modified_at as \"modified_at: chrono::DateTime<chrono::Utc>\", \n                i.last_played_at as \"last_played_at?: chrono::DateTime<chrono::Utc>\", \n                i.time_played, i.recent_time_played, \n                i.override_hooks, i.hook_pre_launch, i.hook_wrapper, i.hook_post_exit,\n                p.provider_id as \"pack_provider_id?\", \n                p.modpack_id as \"pack_modpack_id?\", \n                p.version_id as \"pack_version_id?\",\n                p.delivery_pending as \"pack_delivery_pending?\",\n                p.pending_version_id as \"pack_pending_version_id?\"\n            FROM instances i\n            LEFT JOIN instance_pack_info p ON i.id = p.instance_id\n            WHERE i.id = ?\n            ",
   "describe": {
     "columns": [
       {
@@ -343,6 +343,28 @@
             "name": "version_id"
           }
         }
+      },
+      {
+        "name": "pack_delivery_pending?",
+        "ordinal": 31,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "instance_pack_info",
+            "name": "delivery_pending"
+          }
+        }
+      },
+      {
+        "name": "pack_pending_version_id?",
+        "ordinal": 32,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_pack_info",
+            "name": "pending_version_id"
+          }
+        }
       }
     ],
     "parameters": {
@@ -379,8 +401,10 @@
       false,
       true,
       true,
+      true,
+      true,
       true
     ]
   },
-  "hash": "1d24da8ffdc0bba130fa413a824a9d408bfa9fb5b264a5f5e6c5e4d0d57906e3"
+  "hash": "539885b87d17b4c05ce90adea7d95dc376b2ceccf369fc00fbcc672e42c9b670"
 }

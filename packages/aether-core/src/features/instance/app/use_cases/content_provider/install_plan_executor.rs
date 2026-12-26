@@ -5,8 +5,8 @@
 //! through the provider chosen for its platform ([`resolve::choose_provider`]) against the game
 //! the target runs once the plan is applied; diff against the instance
 //! ([`diff_against_installed`]); download and verify into staging; create or prepare
-//! the target; move the files in and record them under the plan's [`PlanOrigin`]; remove the
-//! dropped files; apply the overrides.
+//! the target; record the files under the plan's [`PlanOrigin`] and move them in; apply the
+//! overrides; remove the dropped files.
 //!
 //! Invariants:
 //!
@@ -26,9 +26,13 @@
 //! * The user may call a run off ([`PlanProgress::unless_cancelled`]) only until it starts on the
 //!   target ([`PlanProgress::commit`]): until then nothing is changed, so calling off needs no
 //!   rollback. From there on it runs to its end, failing or not.
-//! * Dropped files are removed only once the new ones are in and recorded, and a record goes
-//!   only with its file: a run killed before it could roll back leaves at worst a stale file
-//!   still recorded as the origin's, which the next run of the plan removes.
+//! * A file is recorded before it is moved in, dropped files are removed only once the new ones
+//!   are in, and a record goes only after its file: a run killed before it could roll back leaves
+//!   no file of the origin's without a record, so the next plan of the origin, of whichever
+//!   version, removes what it does not have. A record without its file harms nothing.
+//! * A run that delivers the pack of an existing instance keeps it as pending there
+//!   ([`PendingPack`]) from the moment the target starts to change, so that a run killed after
+//!   that is known to be unfinished, and one killed before it is known to have changed nothing.
 //! * Only a plan of the pack the instance was installed from may change its game
 //!   ([`InstallTarget::Existing::game`](InstallTarget)). A failed update moves the instance back
 //!   to its old game, which stays installed.
@@ -96,10 +100,11 @@ use crate::{
             ContentDownloader, ContentFileService, ContentFileUpdateInfo, ContentId, ContentPath,
             ContentProvider, ContentVersionId, FileSide, InstallCancellations, InstallFileEntry,
             InstallPlan, InstallTarget, Instance, InstanceError, InstanceId, InstanceStorage,
-            OverrideLocation, PackFile, PackStorage, PlanOrigin, PlatformProviderSelection,
-            ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            OverrideLocation, PackFile, PackStorage, PendingPack, PlanOrigin,
+            PlatformProviderSelection, ProviderId, ResolveInstallPlanParams, ResolveTarget,
             app::{
                 DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
+                pending_pack::{mark_pack_pending, restore_pending_pack},
                 ports::{
                     ChangeInstanceGameUseCasePort, ContentMetadataCache, CreateInstanceUseCasePort,
                     InstallPlanExecutorPort, RemoveInstanceUseCasePort,
@@ -900,18 +905,20 @@ impl InstallPlanExecutor {
                     .await
             }
         };
-        self.execute_in(plan, origin, &progress).await
+        self.execute_in(plan, origin, None, &progress).await
     }
 
-    /// Apply `plan` under `progress`, started by [`Self::begin`].
+    /// Apply `plan` under `progress`, started by [`Self::begin`]. For `delivers` see
+    /// [`InstallPlanExecutorPort::execute_in`].
     pub async fn execute_in(
         &self,
         plan: InstallPlan,
         origin: PlanOrigin,
+        delivers: Option<PendingPack>,
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError> {
         progress.reveal().await;
-        let result = self.run(plan, origin, progress).await;
+        let result = self.run(plan, origin, delivers, progress).await;
         progress.end(&result).await;
         result
     }
@@ -920,6 +927,7 @@ impl InstallPlanExecutor {
         &self,
         plan: InstallPlan,
         origin: PlanOrigin,
+        delivers: Option<PendingPack>,
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError> {
         let InstallPlan {
@@ -937,15 +945,19 @@ impl InstallPlanExecutor {
 
         // The bar was started before the refs are resolved and the instance is hashed, so that
         // slow part can be called off too; it is sized once the work is known.
-        let (installed, diff) = progress
+        let changes = progress
             .unless_cancelled(self.diff_plan(files, &target, &origin, &game, &overrides))
             .await?;
         let event_type = self.pack_event(&target, &origin).await;
         progress
-            .size_for(event_type, diff.to_download.len(), overrides.file_count())
+            .size_for(
+                event_type,
+                changes.1.to_download.len(),
+                overrides.file_count(),
+            )
             .await;
         let result = self
-            .apply(target, &origin, installed, diff, overrides, progress)
+            .apply(target, &origin, delivers, changes, overrides, progress)
             .await;
         if matches!(result, Err(InstanceError::Cancelled)) {
             tracing::info!("The user cancelled the install of {origin:?}");
@@ -985,12 +997,14 @@ impl InstallPlanExecutor {
     /// Download and stage everything, then create or prepare the target and fill it; a
     /// failure after the target was touched discards the new instance or rolls the existing
     /// one back. The run's directories go with it.
+    ///
+    /// Every file is recorded before it is written (see the invariants of the module).
     async fn apply(
         &self,
         target: InstallTarget,
         origin: &PlanOrigin,
-        installed: InstalledState,
-        diff: InstallDiff,
+        delivers: Option<PendingPack>,
+        (installed, diff): (InstalledState, InstallDiff),
         overrides: PlanOverrides,
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError> {
@@ -1003,6 +1017,7 @@ impl InstallPlanExecutor {
             game_before: None,
         };
         let mut keep_backups = false;
+        let mut pending_before = None;
 
         let game = self.game_to_download(&target).await;
 
@@ -1011,7 +1026,9 @@ impl InstallPlanExecutor {
                 .stage(diff.to_download, overrides, game, &staging, progress)
                 .await?;
             let created = matches!(target, InstallTarget::New(_));
-            let (instance_id, game_before) = self.prepare_target(target, progress).await?;
+            pending_before = self.mark_target_pending(&target, delivers.as_ref()).await?;
+            let (instance_id, game_before) =
+                self.prepare_target(target, delivers, progress).await?;
             undo.game_before = game_before;
             // An existing instance is registered with the bar ([`Self::progress_of`]); a new one
             // has no id until here. Its removal waits until the run is done writing into it.
@@ -1025,25 +1042,17 @@ impl InstallPlanExecutor {
                     .await
                     .map_err(InstanceError::storage)?;
 
-                let mut installed_files = self
-                    .install_all(&instance_id, staged, progress, &mut undo)
-                    .await?;
-                for unchanged in diff.unchanged {
-                    let sha1 = sha1_of(&unchanged.path, unchanged.file.entry.hash.as_ref()).await?;
-                    installed_files.push(InstalledFile {
-                        entry: unchanged.file.entry,
-                        sha1,
-                    });
-                }
-
+                let (planned_files, to_write) = files_to_record(staged, diff.unchanged).await?;
                 self.record_installed(
                     &instance_id,
                     origin,
                     &installed.records,
-                    installed_files,
+                    planned_files,
                     &mut undo,
                 )
                 .await?;
+                self.install_all(&instance_id, to_write, progress, &mut undo)
+                    .await?;
                 // Before the removals: the paths the overrides write are never among them, and a
                 // failure here leaves the old files as they were.
                 self.apply_overrides(
@@ -1088,6 +1097,14 @@ impl InstallPlanExecutor {
             Ok(instance_id)
         }
         .await;
+
+        // An instance that was not put back whole still has the pack to be delivered.
+        if result.is_err()
+            && !keep_backups
+            && let Some((instance_id, before)) = pending_before
+        {
+            restore_pending_pack(self.instance_storage.as_ref(), &instance_id, before).await;
+        }
 
         // Removed here, retried, rather than by the guard.
         dirs.disarm();
@@ -1419,6 +1436,21 @@ impl InstallPlanExecutor {
         .await
     }
 
+    /// Keep the pack the plan `delivers` into an existing instance as pending there. Returns the
+    /// instance and what was pending in it before. A new instance is created with it.
+    async fn mark_target_pending(
+        &self,
+        target: &InstallTarget,
+        delivers: Option<&PendingPack>,
+    ) -> Result<Option<(InstanceId, Option<PendingPack>)>, InstanceError> {
+        let (InstallTarget::Existing { instance_id, .. }, Some(pack)) = (target, delivers) else {
+            return Ok(None);
+        };
+        let storage = self.instance_storage.as_ref();
+        let before = mark_pack_pending(storage, instance_id, pack.clone()).await?;
+        Ok(Some((instance_id.clone(), before)))
+    }
+
     /// The instance to install into: the new one created, or the existing one moved to the game
     /// the plan names (a no-op when it already runs it) — with the instance as it was before
     /// that move, to move it back.
@@ -1428,6 +1460,7 @@ impl InstallPlanExecutor {
     async fn prepare_target(
         &self,
         target: InstallTarget,
+        delivers: Option<PendingPack>,
         progress: &PlanProgress,
     ) -> Result<(InstanceId, Option<Instance>), InstanceError> {
         let parent_bar = progress.bar.as_ref();
@@ -1447,7 +1480,7 @@ impl InstallPlanExecutor {
             InstallTarget::New(spec) if spec.pack_info.is_some() => {
                 let instance_id = self
                     .create_instance
-                    .execute_for_pack(spec, parent_bar)
+                    .execute_for_pack(spec, delivers.and_then(|pack| pack.version), parent_bar)
                     .await?;
                 Ok((instance_id, None))
             }
@@ -1487,27 +1520,21 @@ impl InstallPlanExecutor {
         }
     }
 
+    /// Move the staged files into the instance; for `to_write` see [`files_to_record`].
     async fn install_all(
         &self,
         instance_id: &InstanceId,
-        staged: Vec<StagedFile>,
+        to_write: Vec<(String, PathBuf)>,
         progress: &PlanProgress,
         undo: &mut Undo,
-    ) -> Result<Vec<InstalledFile>, InstanceError> {
-        let mut installed = Vec::with_capacity(staged.len());
-
-        for StagedFile { file, path, sha1 } in staged {
-            self.put_file(instance_id, &file.install_path(), &path, undo)
+    ) -> Result<(), InstanceError> {
+        for (install_path, staged) in to_write {
+            self.put_file(instance_id, &install_path, &staged, undo)
                 .await?;
             progress.step("Installing").await;
-
-            installed.push(InstalledFile {
-                entry: file.entry,
-                sha1,
-            });
         }
 
-        Ok(installed)
+        Ok(())
     }
 
     /// Record every planned file as `origin`'s, under its content path (never the `.disabled`
@@ -1585,6 +1612,7 @@ impl InstallPlanExecutor {
             .iter()
             .map(|(content_path, record)| (content_path.file_system_key(), (content_path, record)))
             .collect();
+        let mut to_write = Vec::with_capacity(staged.len());
         let mut paths = Vec::new();
         let mut files = Vec::new();
         let mut unrecorded = Vec::new();
@@ -1611,28 +1639,8 @@ impl InstallPlanExecutor {
                 continue;
             }
 
-            let disabled = self
-                .content_file_service
-                .locate_content_file(instance_id, &relative_path)
-                .await?
-                .is_some_and(|located| located.disabled);
-            let install_path = if disabled {
-                format!("{relative_path}{DISABLED_SUFFIX}")
-            } else {
-                relative_path.as_str().to_owned()
-            };
-
-            // Before the file moves into the instance.
-            let recorded_sha1 = if is_recorded_override(&relative_path) {
-                Some(sha1_of(&path, None).await?)
-            } else {
-                None
-            };
-            self.put_file(instance_id, &install_path, &path, undo)
-                .await?;
-            progress.step("Installing").await;
-
-            if let Some(sha1) = recorded_sha1 {
+            if is_recorded_override(&relative_path) {
+                let sha1 = sha1_of(&path, None).await?;
                 let same_bytes = existing
                     .map(|(_, record)| record)
                     .filter(|record| record.hash == sha1);
@@ -1649,27 +1657,50 @@ impl InstallPlanExecutor {
                     side,
                     same_bytes,
                 ));
-                paths.push(relative_path);
-            } else if let Some((owned_path, record)) = existing
-                && record.installed_by.as_ref() == Some(origin)
-            {
+                paths.push(relative_path.clone());
+                to_write.push((relative_path, path, None));
+            } else {
+                let owned_path = existing
+                    .filter(|(_, record)| record.installed_by.as_ref() == Some(origin))
+                    .map(|(owned_path, _)| owned_path);
+                unrecorded.extend(owned_path.cloned());
                 // The pack now ships its file disabled: the enabled one it recorded goes, as
                 // the removal of a dropped file would have taken it.
-                if relative_path.as_str().ends_with(DISABLED_SUFFIX) {
-                    self.move_aside(instance_id, owned_path.as_str(), undo)
-                        .await?;
-                }
-                unrecorded.push(owned_path.clone());
+                let replaced =
+                    owned_path.filter(|_| relative_path.as_str().ends_with(DISABLED_SUFFIX));
+                to_write.push((relative_path, path, replaced));
             }
         }
 
-        undo.records
-            .extend(paths.iter().chain(&unrecorded).cloned());
+        // Before the files, as the planned ones ([`Self::apply`]).
+        undo.records.extend(paths.iter().cloned());
         if !paths.is_empty() {
             self.pack_storage
                 .update_pack_file_many(instance_id, &paths, &files)
                 .await?;
         }
+
+        for (relative_path, staged, replaced) in to_write {
+            let disabled = self
+                .content_file_service
+                .locate_content_file(instance_id, &relative_path)
+                .await?
+                .is_some_and(|located| located.disabled);
+            let install_path = if disabled {
+                format!("{relative_path}{DISABLED_SUFFIX}")
+            } else {
+                relative_path.into_string()
+            };
+            self.put_file(instance_id, &install_path, &staged, undo)
+                .await?;
+            progress.step("Installing").await;
+            if let Some(replaced) = replaced {
+                self.move_aside(instance_id, replaced.as_str(), undo)
+                    .await?;
+            }
+        }
+
+        undo.records.extend(unrecorded.iter().cloned());
         if !unrecorded.is_empty() {
             self.pack_storage
                 .remove_pack_file_many(instance_id, &unrecorded)
@@ -1712,6 +1743,31 @@ impl InstallPlanExecutor {
             .remove_pack_file_many(instance_id, content_paths)
             .await
     }
+}
+
+/// Every file of the plan to record, and the staged ones to move in: where each goes in the
+/// instance, and where it is now.
+async fn files_to_record(
+    staged: Vec<StagedFile>,
+    unchanged: Vec<UnchangedFile>,
+) -> Result<(Vec<InstalledFile>, Vec<(String, PathBuf)>), InstanceError> {
+    let mut files = Vec::with_capacity(staged.len() + unchanged.len());
+    let mut to_write = Vec::with_capacity(staged.len());
+    for StagedFile { file, path, sha1 } in staged {
+        to_write.push((file.install_path(), path));
+        files.push(InstalledFile {
+            entry: file.entry,
+            sha1,
+        });
+    }
+    for UnchangedFile { file, path } in unchanged {
+        let sha1 = sha1_of(&path, file.entry.hash.as_ref()).await?;
+        files.push(InstalledFile {
+            entry: file.entry,
+            sha1,
+        });
+    }
+    Ok((files, to_write))
 }
 
 /// A file of `origin`'s as the pack storage records it. The side is the plan's, and so is the
@@ -1776,9 +1832,10 @@ impl InstallPlanExecutorPort for InstallPlanExecutor {
         &self,
         plan: InstallPlan,
         origin: PlanOrigin,
+        delivers: Option<PendingPack>,
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError> {
-        self.execute_in(plan, origin, progress).await
+        self.execute_in(plan, origin, delivers, progress).await
     }
 }
 

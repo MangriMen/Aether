@@ -301,6 +301,7 @@ impl CreateInstanceUseCasePort for RecordingCreateInstance {
     async fn execute_for_pack(
         &self,
         new_instance: NewInstance,
+        _: Option<ContentVersionId>,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError> {
         self.create_dir(parent_bar).await;

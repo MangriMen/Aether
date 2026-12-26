@@ -116,6 +116,7 @@ fn instance(value: &InstanceError) -> HostError {
         InstanceError::FileTooLarge { .. } | InstanceError::IconTooLarge { .. } => Kind::TooLarge,
 
         InstanceError::InstanceStillInstalling { .. }
+        | InstanceError::PackNotDelivered { .. }
         | InstanceError::InstanceAlreadyRunning { .. }
         | InstanceError::ContentDuplication { .. }
         | InstanceError::PluginNotRunning { .. }

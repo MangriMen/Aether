@@ -8,7 +8,7 @@ use crate::{
     shared::overridable::domain::Overridable,
 };
 
-use super::{InstanceId, InstanceInstallStage, InstanceName, PackInfo};
+use super::{InstanceId, InstanceInstallStage, InstanceName, PackInfo, PendingPack};
 
 #[derive(Debug, Clone)]
 pub struct InstanceSnapshot {
@@ -48,4 +48,5 @@ pub struct InstanceSnapshot {
     pub hooks: Overridable<Hooks>,
 
     pub pack_info: Option<PackInfo>,
+    pub pending_pack: Option<PendingPack>,
 }

@@ -9,7 +9,7 @@ use crate::{
         AtomicInstallParams, ContentId, ContentInstallParams, ContentProvider,
         ContentProviderRejection, ContentSource, ContentType, ContentVersionId, InstallFileEntry,
         InstallPlan, InstallTarget, InstanceError, InstanceId, InstanceInstallStage, InstanceLocks,
-        InstanceStorage, ModpackInstallParams, PackStorage, PlanOrigin, ProviderId,
+        InstanceStorage, ModpackInstallParams, PackStorage, PendingPack, PlanOrigin, ProviderId,
         ResolveInstallPlanParams, ResolveTarget, app::extensions::InstanceStorageExt,
     },
     shared::capability::CapabilityRegistry,
@@ -83,6 +83,12 @@ impl InstallContentUseCase {
                 .await?;
         }
         let requested = resolve_params.target.clone();
+        let delivers = match &install_params {
+            ContentInstallParams::Modpack(params) => Some(PendingPack {
+                version: params.base.content_version.clone(),
+            }),
+            ContentInstallParams::Atomic(_) => None,
+        };
 
         // Started before the plan is resolved: a pack's archive is downloaded then.
         let progress = self.plan_executor.begin(&requested, &content_id).await;
@@ -90,7 +96,7 @@ impl InstallContentUseCase {
             let plan = progress
                 .resolve_plan(provider.as_ref(), resolve_params)
                 .await?;
-            self.execute_plan(&provider, plan, &requested, content_id, &progress)
+            self.execute_plan(&provider, plan, &requested, content_id, delivers, &progress)
                 .await
         }
         .await;
@@ -121,6 +127,7 @@ impl InstallContentUseCase {
         plan: InstallPlan,
         requested: &ResolveTarget,
         content_id: ContentId,
+        delivers: Option<PendingPack>,
         progress: &PlanProgress,
     ) -> Result<Option<ContentType>, InstanceError> {
         // The plugin proxy checks this for plugins; a built-in provider is not behind it, and
@@ -170,7 +177,7 @@ impl InstallContentUseCase {
         };
         let instance_id = self
             .plan_executor
-            .execute_in(plan, origin.clone(), progress)
+            .execute_in(plan, origin.clone(), delivers, progress)
             .await?;
 
         self.finish_pack_install(&instance_id, &origin).await?;
@@ -193,7 +200,7 @@ impl InstallContentUseCase {
 
         self.instance_storage
             .upsert_with(instance_id, |instance| {
-                instance.install_stage = InstanceInstallStage::Installed;
+                instance.mark_installed();
                 Ok(())
             })
             .await?;

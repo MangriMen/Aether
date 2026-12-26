@@ -13,7 +13,7 @@ use crate::{
         instance::{
             CapabilityMetadata, ImportInstance, ImportInstanceUseCase, Importer,
             ImporterCapabilityMetadata, Instance, InstanceBuilder, InstanceError, InstanceId,
-            InstanceInstallStage, InstanceStorage,
+            InstanceInstallStage, InstanceStorage, PendingPack,
         },
         minecraft::ModLoader,
     },
@@ -122,6 +122,7 @@ async fn import(fail: bool) -> (Result<(), InstanceError>, Arc<MemStorage>) {
     )
     .build();
     instance.install_stage = InstanceInstallStage::PackInstalling;
+    instance.pending_pack = Some(PendingPack::default());
     storage.upsert(&instance).await.unwrap();
 
     let registry = Arc::new(MemoryCapabilityRegistry::<Arc<dyn Importer>>::default());
@@ -165,6 +166,7 @@ async fn should_finish_the_pack_instances_when_an_import_succeeds() {
 
     result.unwrap();
     assert_eq!(storage.stage("pack"), InstanceInstallStage::Installed);
+    assert_eq!(storage.instances.lock().unwrap()[0].pending_pack, None);
 }
 
 /// A failed import may have left the pack half deployed: its instance is not launchable.
@@ -174,4 +176,5 @@ async fn should_leave_the_pack_instances_unfinished_when_an_import_fails() {
 
     result.unwrap_err();
     assert_eq!(storage.stage("pack"), InstanceInstallStage::PackInstalling);
+    assert!(storage.instances.lock().unwrap()[0].pending_pack.is_some());
 }

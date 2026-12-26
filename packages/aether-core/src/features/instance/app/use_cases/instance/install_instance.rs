@@ -76,15 +76,19 @@ impl InstallInstanceUseCase {
         // An instance created for a pack isn't ready until its content is deployed: installing
         // its game keeps it `PackInstalling`, and whoever deploys the pack moves it on. Only that
         // stage is kept — an instance merely *from* a pack (`pack_info`) reinstalled for a health
-        // check or a game change is as ready as before.
-        let stage = if pack_pending {
-            InstanceInstallStage::PackInstalling
-        } else {
-            InstanceInstallStage::Installed
-        };
+        // check or a game change is as ready as before. So is one whose pack was left pending by
+        // an install cut short: whoever installs the game alone does without the rest of it.
+        let pending_at_start = instance.pending_pack.clone();
         self.instance_storage
             .upsert_with(instance.id(), move |instance| {
-                instance.install_stage = stage;
+                if pack_pending {
+                    instance.install_stage = InstanceInstallStage::PackInstalling;
+                } else if instance.install_stage != InstanceInstallStage::PackInstalling
+                    && instance.pending_pack == pending_at_start
+                {
+                    instance.mark_installed();
+                }
+                // Otherwise the delivery of a pack began meanwhile, and settles the stage itself.
                 Ok(())
             })
             .await
@@ -233,6 +237,12 @@ impl InstallInstanceUseCase {
             .update(
                 &instance_id,
                 Box::new(|instance| {
+                    // A repair puts the game back as it was, and would pass for the whole pack.
+                    if force && instance.pending_pack.is_some() {
+                        return Err(InstanceError::PackNotDelivered {
+                            instance_id: instance.id().to_string(),
+                        });
+                    }
                     previous_stage = instance.install_stage;
                     instance.install_stage = InstanceInstallStage::Installing;
                     Ok(true)

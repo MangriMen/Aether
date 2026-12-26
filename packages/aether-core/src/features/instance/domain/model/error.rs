@@ -286,6 +286,10 @@ pub enum InstanceError {
     #[error("Instance \"{instance_id}\" still in installing state")]
     InstanceStillInstalling { instance_id: String },
 
+    /// See [`PendingPack`](super::PendingPack): the files of the instance are not the pack's yet.
+    #[error("The modpack of instance \"{instance_id}\" is not fully installed")]
+    PackNotDelivered { instance_id: String },
+
     #[error("Instance \"{instance_id}\" already running with pid \"{process_id}\"")]
     InstanceAlreadyRunning {
         instance_id: String,
