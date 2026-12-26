@@ -55,11 +55,13 @@ impl PreviewPluginReleaseUseCase {
             .read(&read.manifest, read.preview.capabilities.as_ref())
             .await?;
 
-        let changes_source = existing
-            .replaces
-            .as_ref()
-            .and_then(|replaces| replaces.source.as_ref())
-            .is_some_and(|recorded| !self.is_from(recorded, &source_type, &read.identifier));
+        // With no source recorded, nothing says the plugin came from here.
+        let changes_source = existing.replaces.as_ref().is_some_and(|replaces| {
+            !replaces
+                .source
+                .as_ref()
+                .is_some_and(|recorded| self.is_from(recorded, &source_type, &read.identifier))
+        });
 
         Ok(PluginInstallPreview {
             changes_source,

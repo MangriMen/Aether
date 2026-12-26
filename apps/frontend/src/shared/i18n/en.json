@@ -839,6 +839,7 @@
       "fromSource": "It was installed from {{identifier}}. Installed from a file, it is no longer updated from there.",
       "fromFile": "It was installed from a file. Updates will now come from {{next}}.",
       "fromOtherSource": "It was installed from {{identifier}}. Updates will now come from {{next}}.",
+      "fromUnknownSource": "Where it was installed from is not recorded. Updates will now come from {{next}}.",
       "enabled": "It is enabled, so the new build starts right away.",
       "kept": "The new build keeps the access you allowed, and the plugin's cache:",
       "keptCache": "The new build keeps the plugin's cache."

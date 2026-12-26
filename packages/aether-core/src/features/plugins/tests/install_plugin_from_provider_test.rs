@@ -658,17 +658,27 @@ async fn should_show_what_the_install_replaces_and_inherits() {
 }
 
 #[rstest::rstest]
-#[case::a_file(PluginSource::Local, true)]
-#[case::another_repository(recorded("other/repo"), true)]
-#[case::the_same_repository(recorded("owner/repo"), false)]
+#[case::a_file(Some(PluginSource::Local), true)]
+#[case::another_repository(Some(recorded("other/repo")), true)]
+#[case::the_same_repository(Some(recorded("owner/repo")), false)]
+#[case::no_record(None, true)]
 #[tokio::test]
 async fn should_say_whether_the_install_changes_the_source(
-    #[case] source: PluginSource,
+    #[case] source: Option<PluginSource>,
     #[case] changes: bool,
 ) {
     let fixture = Fixture::empty();
     installed(&fixture).await;
-    fixture.source.save(&plugin_id(), &source).await.unwrap();
+    match source {
+        Some(source) => fixture.source.save(&plugin_id(), &source).await.unwrap(),
+        None => std::fs::remove_file(
+            fixture
+                .location_info
+                .plugin_dir(&plugin_id())
+                .join("source.json"),
+        )
+        .unwrap(),
+    }
 
     let preview = fixture.preview(plugin_zip(b"\0asm v2")).await.unwrap();
 

@@ -235,6 +235,24 @@ describe('InstallFromGithubView', () => {
     });
   });
 
+  it('should_install_once_when_clicked_twice_in_a_row', async () => {
+    const container = mountView();
+
+    typeUrl(container, 'https://github.com/o/r');
+    await waitUntil(() =>
+      expect(findButton(container, 'Install')?.disabled).toBe(false),
+    );
+
+    const button = findButton(container, 'Install')!;
+    button.click();
+    button.click();
+
+    await vi.waitFor(() =>
+      expect(commands.installPluginFromProvider).toHaveBeenCalled(),
+    );
+    expect(commands.installPluginFromProvider).toHaveBeenCalledTimes(1);
+  });
+
   it('should_show_the_replaced_plugin_and_confirm_again_after_a_refused_install', async () => {
     commands.previewPluginRelease
       .mockResolvedValueOnce(replacingPreview('v2', 'token-1'))

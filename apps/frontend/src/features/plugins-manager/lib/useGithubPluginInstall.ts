@@ -100,12 +100,17 @@ export const useGithubPluginInstall = (onInstalled: () => void) => {
       : undefined;
   });
 
+  // Not `isPending`: a second click can come before it is seen.
+  let isStarted = false;
+
   const install = async () => {
     const preview = readyPreview();
 
-    if (!preview) {
+    if (!preview || isStarted) {
       return;
     }
+
+    isStarted = true;
 
     try {
       await installMutation.mutate({
@@ -122,6 +127,8 @@ export const useGithubPluginInstall = (onInstalled: () => void) => {
       // The mutation shows the error. What would be installed now is shown again before
       // another try.
       previewQuery.refetch();
+    } finally {
+      isStarted = false;
     }
   };
 

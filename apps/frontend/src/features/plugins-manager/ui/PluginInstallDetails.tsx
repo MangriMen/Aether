@@ -119,12 +119,17 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
 
     const next = preview.identifier;
 
-    return source?.source === 'remote'
-      ? t('plugins.replacement.fromOtherSource', {
+    switch (source?.source) {
+      case 'remote':
+        return t('plugins.replacement.fromOtherSource', {
           identifier: source.identifier,
           next,
-        })
-      : t('plugins.replacement.fromFile', { next });
+        });
+      case 'local':
+        return t('plugins.replacement.fromFile', { next });
+      default:
+        return t('plugins.replacement.fromUnknownSource', { next });
+    }
   };
 
   return (

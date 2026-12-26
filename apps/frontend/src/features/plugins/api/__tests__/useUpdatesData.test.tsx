@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/solid-query';
 import type { Accessor } from 'solid-js';
 
 import { createSignal, flush } from 'solid-js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   PluginUpdateInfoDto,
@@ -63,6 +63,9 @@ const mountUpdatesData = (client: QueryClient, id: Accessor<string>) => {
 };
 
 describe('useUpdatesData', () => {
+  // `checkForUpdates` is shared: what one test asked is not what the next one did.
+  beforeEach(() => commands.checkForUpdates.mockClear());
+
   it('should_hold_nothing_and_ask_nothing_before_a_check', () => {
     const updates = mountUpdatesData(newQueryClient(), () => 'packwiz');
 
@@ -133,6 +136,20 @@ describe('useUpdatesData', () => {
 
     expect(commands.checkForUpdates).not.toHaveBeenCalled();
     expect(updates()?.latestTag).toBe('v2.0.0');
+  });
+
+  it('should_drop_the_shown_check_when_the_build_is_replaced', async () => {
+    const client = newQueryClient();
+    const updates = mountUpdatesData(client, () => 'packwiz');
+
+    client.setQueryData(pluginKeys.updates('packwiz'), info('v2.0.0'));
+    flush();
+
+    await pluginsCache.invalidate.replaced(client, 'packwiz');
+    flush();
+
+    expect(updates()).toBeUndefined();
+    expect(commands.checkForUpdates).not.toHaveBeenCalled();
   });
 
   it('should_give_nothing_at_once_when_the_plugin_changes_to_one_not_checked', () => {
