@@ -12,7 +12,7 @@ mod get_plugin_settings;
 mod grant_plugin_folder_access;
 mod grant_plugin_host_access;
 mod grant_plugin_local_host_access;
-mod import_plugins;
+mod import_plugin;
 mod install_plugin_from_provider;
 mod list_plugin_releases;
 mod list_plugins_dto;
@@ -22,6 +22,7 @@ mod plugin_access_grant;
 mod plugin_enabler;
 mod plugin_provider;
 mod ports;
+mod preview_plugin_import;
 mod preview_plugin_release;
 mod preview_plugin_update;
 mod record_plugin_verification;
@@ -58,7 +59,7 @@ pub(crate) use grant_plugin_folder_access::GrantPluginFolderAccessUseCase;
 pub(crate) use grant_plugin_host_access::GrantPluginHostAccessUseCase;
 pub use grant_plugin_host_access::HostAccess;
 pub(crate) use grant_plugin_local_host_access::GrantPluginLocalHostAccessUseCase;
-pub(crate) use import_plugins::ImportPluginsUseCase;
+pub(crate) use import_plugin::ImportPluginUseCase;
 pub(crate) use install_plugin_from_provider::InstallPluginFromProviderUseCase;
 pub(crate) use list_plugin_releases::ListPluginReleasesUseCase;
 pub(crate) use list_plugins_dto::ListPluginsDtoUseCase;
@@ -70,13 +71,15 @@ pub use ports::{
     EnablePluginUseCasePort, ForceEnablePluginUseCasePort, GetPluginApiVersionUseCasePort,
     GetPluginDtoUseCasePort, GetPluginReadmeUseCasePort, GetPluginSettingsUseCasePort,
     GrantPluginFolderAccessUseCasePort, GrantPluginHostAccessUseCasePort,
-    GrantPluginLocalHostAccessUseCasePort, ImportPluginsUseCasePort,
+    GrantPluginLocalHostAccessUseCasePort, ImportPluginUseCasePort,
     InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCasePort, ListPluginsDtoUseCasePort,
     ListSkippedPluginDirsUseCasePort, PluginDisableService, PluginExtractor, PluginLoader,
     PluginSettingsStorage, PluginSourceStorage, PluginStorage, PluginSyncService,
-    PluginVerificationStorage, PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCasePort,
-    ReloadPluginUseCasePort, RemovePluginUseCasePort, UpdatePluginUseCasePort,
+    PluginVerificationStorage, PreviewPluginImportUseCasePort, PreviewPluginReleaseUseCasePort,
+    PreviewPluginUpdateUseCasePort, ReloadPluginUseCasePort, RemovePluginUseCasePort,
+    UpdatePluginUseCasePort,
 };
+pub(crate) use preview_plugin_import::PreviewPluginImportUseCase;
 pub(crate) use preview_plugin_release::PreviewPluginReleaseUseCase;
 pub(crate) use preview_plugin_update::PreviewPluginUpdateUseCase;
 pub use record_plugin_verification::record_plugin_verification;
@@ -85,5 +88,6 @@ pub(crate) use reload_plugin::ReloadPluginUseCase;
 pub(crate) use remove_plugin::RemovePluginUseCase;
 pub use services::{PluginLoaderRegistry, PluginRegistry};
 pub(crate) use sync_plugins::SyncPluginsUseCase;
+pub(crate) use temp_file::clean_import_snapshots;
 pub use temp_file::{DownloadedArchive, clean_plugin_archives, download_to_temp_file};
 pub(crate) use update_plugin::UpdatePluginUseCase;

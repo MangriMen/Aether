@@ -5,12 +5,13 @@ use crate::features::plugins::app::ports::{
     EnablePluginUseCasePort, ForceEnablePluginUseCasePort, GetPluginApiVersionUseCasePort,
     GetPluginDtoUseCasePort, GetPluginReadmeUseCasePort, GetPluginSettingsUseCasePort,
     GrantPluginFolderAccessUseCasePort, GrantPluginHostAccessUseCasePort,
-    GrantPluginLocalHostAccessUseCasePort, ImportPluginsUseCasePort,
+    GrantPluginLocalHostAccessUseCasePort, ImportPluginUseCasePort,
     InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCasePort, ListPluginsDtoUseCasePort,
     ListSkippedPluginDirsUseCasePort, PluginDisableService, PluginExtractor, PluginLoader,
     PluginSettingsStorage, PluginSourceStorage, PluginStorage, PluginSyncService,
-    PluginVerificationStorage, PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCasePort,
-    ReloadPluginUseCasePort, RemovePluginUseCasePort, UpdatePluginUseCasePort,
+    PluginVerificationStorage, PreviewPluginImportUseCasePort, PreviewPluginReleaseUseCasePort,
+    PreviewPluginUpdateUseCasePort, ReloadPluginUseCasePort, RemovePluginUseCasePort,
+    UpdatePluginUseCasePort,
 };
 use crate::features::plugins::app::services::{PluginLoaderRegistry, PluginRegistry};
 use crate::features::plugins::app::{PluginProviderFactory, ReleaseArchiveCache};
@@ -34,7 +35,8 @@ pub trait PluginsFeature {
     fn grant_plugin_local_host_access_use_case(
         &self,
     ) -> Arc<dyn GrantPluginLocalHostAccessUseCasePort>;
-    fn import_plugins_use_case(&self) -> Arc<dyn ImportPluginsUseCasePort>;
+    fn import_plugin_use_case(&self) -> Arc<dyn ImportPluginUseCasePort>;
+    fn preview_plugin_import_use_case(&self) -> Arc<dyn PreviewPluginImportUseCasePort>;
     fn install_plugin_from_provider_use_case(
         &self,
     ) -> Arc<dyn InstallPluginFromProviderUseCasePort>;

@@ -18,6 +18,8 @@ export const pluginKeys = {
     [...pluginKeys.all, 'releases', provider, identifier] as const,
   preview: (provider: string, identifier: string, tag: string) =>
     [...pluginKeys.all, 'preview', provider, identifier, tag] as const,
+  // Outside `all`: a local file, read again only when asked, not with the installed plugins.
+  importPreview: (path: string) => ['pluginImportPreview', path] as const,
   /** Whether the core finds an `allowedHosts` entry wide; a pure function of the text. */
   wideHost: (entry: string) => [...pluginKeys.all, 'wideHost', entry] as const,
   providers: () => [...pluginKeys.all, 'providers'] as const,

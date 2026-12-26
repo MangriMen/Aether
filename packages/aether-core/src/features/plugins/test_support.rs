@@ -102,6 +102,9 @@ impl PluginStorage for RegistryStorage {
     async fn discard_replaced(&self, _: &PluginId) -> Result<(), PluginError> {
         unimplemented!("enabling only reads")
     }
+    async fn fingerprint(&self, _: &PluginId) -> Result<Option<String>, PluginError> {
+        unimplemented!("enabling only reads")
+    }
     async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
         unimplemented!("enabling only reads")
     }

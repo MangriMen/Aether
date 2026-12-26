@@ -415,6 +415,8 @@ export type PluginErrorDto = { code: "NOT_FOUND"; payload: {
 } } | { code: "ID_MISMATCH"; payload: {
 	pluginId: string,
 	archiveId: string,
+} } | { code: "REPLACED_PLUGIN_CHANGED"; payload: {
+	pluginId: string,
 } } | { code: "LOAD_FAILED"; payload: {
 	pluginId: string,
 	reason: PluginLoadFailureDto,
@@ -524,7 +526,9 @@ export type PluginErrorDto = { code: "NOT_FOUND"; payload: {
 	reason: ProviderFailureDto,
 } } | { code: "PROVIDER_NO_ASSETS"; payload: {
 	sourceType: string,
-} } | { code: "ARCHIVE_CHANGED_SINCE_PREVIEW" } | { code: "NO_REMOTE_SOURCE"; payload: {
+} } | { code: "ARCHIVE_CHANGED_SINCE_PREVIEW" } | { code: "ARCHIVE_TOO_LARGE"; payload: {
+	limit: string,
+} } | { code: "NO_REMOTE_SOURCE"; payload: {
 	pluginId: string,
 } } | { code: "DOWNLOAD_FAILED"; payload: {
 	url: string,

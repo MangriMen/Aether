@@ -79,6 +79,16 @@ pub struct Plugin {
     pub state: PluginState,
 }
 
+impl Plugin {
+    /// Whether both describe one build on disk; the runtime state is not compared.
+    pub(crate) fn is_same_build(&self, other: &Self) -> bool {
+        self.manifest == other.manifest
+            && self.capabilities == other.capabilities
+            && self.hash == other.hash
+            && self.verified == other.verified
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

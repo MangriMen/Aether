@@ -109,7 +109,7 @@ impl UpdatePluginUseCase {
         };
 
         self.installer
-            .install(extracted, &updated_source, true)
+            .install(extracted, &updated_source, true, None)
             .await?;
 
         // Once replaced, so that enabling the new build, which can take seconds, holds nothing.

@@ -285,6 +285,9 @@ pub enum PluginErrorDto {
         plugin_id: String,
         archive_id: String,
     },
+    ReplacedPluginChanged {
+        plugin_id: String,
+    },
     LoadFailed {
         plugin_id: String,
         reason: PluginLoadFailureDto,
@@ -411,6 +414,10 @@ pub enum PluginErrorDto {
         source_type: String,
     },
     ArchiveChangedSincePreview,
+    ArchiveTooLarge {
+        // Formatted before it crosses the boundary: no `u64` in bindings.
+        limit: String,
+    },
     NoRemoteSource {
         plugin_id: String,
     },
@@ -470,6 +477,9 @@ impl PluginErrorDto {
             } => Self::IdMismatch {
                 plugin_id: plugin_id.to_string(),
                 archive_id: archive_id.to_string(),
+            },
+            PluginError::ReplacedPluginChanged { plugin_id } => Self::ReplacedPluginChanged {
+                plugin_id: plugin_id.to_string(),
             },
             PluginError::LoadFailed { plugin_id, reason } => Self::LoadFailed {
                 plugin_id: plugin_id.to_string(),
@@ -653,6 +663,9 @@ impl From<&PluginProviderError> for PluginErrorDto {
                 source_type: source_type.to_string(),
             },
             PluginProviderError::ArchiveChangedSincePreview => Self::ArchiveChangedSincePreview,
+            PluginProviderError::ArchiveTooLarge { limit } => Self::ArchiveTooLarge {
+                limit: limit.to_string(),
+            },
             PluginProviderError::NoRemoteSource { plugin_id } => Self::NoRemoteSource {
                 plugin_id: plugin_id.to_string(),
             },

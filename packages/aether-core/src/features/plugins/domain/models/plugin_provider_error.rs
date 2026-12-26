@@ -93,6 +93,9 @@ pub enum PluginProviderError {
     #[error("The release's archive has changed since it was previewed")]
     ArchiveChangedSincePreview,
 
+    #[error("The plugin archive is larger than {limit} bytes")]
+    ArchiveTooLarge { limit: u64 },
+
     #[error("Plugin \"{plugin_id}\" has no remote source configured")]
     NoRemoteSource { plugin_id: PluginId },
 

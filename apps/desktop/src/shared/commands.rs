@@ -115,6 +115,7 @@ macro_rules! plugin_commands {
     ($($tokens:tt)*) => {
         $($tokens)* [
             import,
+            preview_plugin_import,
             sync,
             list,
             list_skipped_dirs,

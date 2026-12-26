@@ -6,7 +6,9 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
-	import: (paths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|import", { paths, requestId }, options),
+	import: (path: string, archiveSha256: string, replacesToken: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginImportOutcomeDto>("plugin:plugin|import", { path, archiveSha256, replacesToken, requestId }, options),
+	/** What a local archive asks for and what importing it would replace. Installs nothing. */
+	previewPluginImport: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginImportPreviewDto>("plugin:plugin|preview_plugin_import", { path }, options),
 	sync: (requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|sync", { requestId }, options),
 	list: (options?: InvokeOptions) => __TAURI_INVOKE<PluginDto[]>("plugin:plugin|list", undefined, options),
 	listSkippedDirs: (options?: InvokeOptions) => __TAURI_INVOKE<SkippedPluginDirDto[]>("plugin:plugin|list_skipped_dirs", undefined, options),
@@ -377,6 +379,24 @@ export type PluginEventKindDto = { type: "edit"; pluginId: string } | { type: "s
  */
 { type: "command_approval_requested"; pluginId: string; requestId: string } | { type: "command_approval_resolved"; pluginId: string; requestId: string; outcome: CommandApprovalOutcomeDto };
 
+export type PluginImportOutcomeDto = "installed" | 
+/**  The files are in place, but the plugin is taken up only after a restart. */
+"restart_required";
+
+/**
+ *  A local plugin archive as shown before it is imported. The import is given `archive_sha256`
+ *  and `replaces.token` back, so it installs what is shown here over what is shown here, or
+ *  nothing.
+ */
+export type PluginImportPreviewDto = {
+	manifest: PluginManifestPreviewDto,
+	capabilities?: PluginCapabilitiesDto | null,
+	archiveSha256: string,
+	replaces?: PluginReplacementDto | null,
+	/**  A cache left by a removed plugin of the same id goes to this one. */
+	hasLeftoverCache: boolean,
+};
+
 export type PluginImporterCapabilityDto = {
 	/**  Plugin function name to handle this capability call. */
 	handler: string,
@@ -449,6 +469,16 @@ export type PluginReleaseListingDto = {
 	repo: string,
 	releases: ProviderReleaseInfoDto[],
 	defaultTag: string,
+};
+
+/**  The installed plugin of the same id, and what the new build inherits from it. */
+export type PluginReplacementDto = {
+	token: string,
+	/**  Absent when the installed plugin cannot be read. */
+	installed?: ReplacedPluginDto | null,
+	source?: PluginSourceDto | null,
+	settings?: PluginSettingsDto | null,
+	enabled: boolean,
 };
 
 export type PluginSettingsDto = {
@@ -582,6 +612,11 @@ export type ProviderReleaseInfoDto = {
 	publishedAt: string,
 	htmlUrl: string,
 	downloadUrl: string,
+};
+
+export type ReplacedPluginDto = {
+	version: string,
+	diff: PluginUpdateDiffDto,
 };
 
 export type RuntimeConfigDto = {

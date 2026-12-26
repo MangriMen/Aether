@@ -107,7 +107,9 @@ impl InstallPluginFromProviderUseCase {
             &plugin_id,
         )
         .await?;
-        self.installer.install(extracted, &source, false).await?;
+        self.installer
+            .install(extracted, &source, false, None)
+            .await?;
 
         if let Err(err) = self.sync_plugins_service.execute().await {
             tracing::warn!(

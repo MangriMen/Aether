@@ -47,6 +47,9 @@ impl PluginStorage for FakeStorage {
     async fn discard_replaced(&self, _: &PluginId) -> Result<(), PluginError> {
         unimplemented!()
     }
+    async fn fingerprint(&self, _: &PluginId) -> Result<Option<String>, PluginError> {
+        unimplemented!()
+    }
     async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
         unimplemented!()
     }

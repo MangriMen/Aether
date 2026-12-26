@@ -21,7 +21,10 @@ use crate::{
         settings::{LocationInfo, PLUGIN_SETTINGS_FILE_NAME},
     },
     shared::{
-        hash::infra::{sha1_async, sha256_async},
+        hash::{
+            HashAlgorithm,
+            infra::{hash_file_hex_async, sha1_async, sha256_async, sha256_hex},
+        },
         io::domain::IoError,
         io::infra::{
             copy_dir_all, create_dir_all, read_async, read_dir, read_json_async, remove_dir_all,
@@ -698,6 +701,35 @@ impl PluginStorage for FsPluginStorage {
         remove_dir_all(plugin_dir).await?;
 
         Ok(())
+    }
+
+    async fn fingerprint(&self, plugin_id: &PluginId) -> Result<Option<String>, PluginError> {
+        if !self.contains(plugin_id).await? {
+            return Ok(None);
+        }
+
+        let dir = self.location_info.plugin_dir(plugin_id);
+        let mut files = vec![
+            self.get_manifest_path(&dir),
+            self.get_capabilities_path(&dir),
+        ];
+        files.extend(CORE_FILE_NAMES.iter().map(|name| dir.join(name)));
+        // A manifest that cannot be read names no binary; its own bytes are still covered.
+        if let Ok(manifest) = self.load_manifest(&dir).await {
+            files.push(Self::binary_path(&dir, &manifest));
+        }
+
+        let mut digests = String::new();
+        for path in files {
+            match hash_file_hex_async(HashAlgorithm::Sha256, &path).await {
+                Ok(digest) => digests.push_str(&digest),
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+                Err(err) => return Err(IoError::with_path(err, &path).into()),
+            }
+            digests.push(';');
+        }
+
+        Ok(Some(sha256_hex(digests.as_bytes())))
     }
 
     async fn wasm_sha256(&self, plugin_id: &PluginId) -> Result<String, PluginError> {

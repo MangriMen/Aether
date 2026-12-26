@@ -84,6 +84,9 @@ impl PluginStorage for OnDisk {
     async fn discard_replaced(&self, _: &PluginId) -> Result<(), PluginError> {
         unimplemented!("the sync only lists")
     }
+    async fn fingerprint(&self, _: &PluginId) -> Result<Option<String>, PluginError> {
+        unimplemented!("the sync only lists")
+    }
     async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
         unimplemented!("the sync only lists")
     }

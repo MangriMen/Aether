@@ -1,21 +1,11 @@
 import { Show, type Component } from 'solid-js';
 
-import {
-  PluginAllowedHostsSection,
-  PluginCapabilitiesSection,
-  PluginHostFunctionsSection,
-  PluginInfoHeader,
-} from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
-import {
-  Button,
-  CombinedSelect,
-  FieldLabel,
-  Image,
-  Separator,
-} from '@/shared/ui-kit';
+import { Button, CombinedSelect, FieldLabel } from '@/shared/ui-kit';
 
 import type { ProviderPluginPreview } from '../model/pluginProvider';
+
+import { PluginManifestDetails } from './PluginManifestDetails';
 
 export interface ReleaseOption {
   value: string;
@@ -33,7 +23,6 @@ export type PluginPreviewCardProps = {
   onReleaseChange: (option: ReleaseOption | null) => void;
   onInstall: () => void;
   onClear: () => void;
-  authors: string | undefined;
   isInstalling: boolean;
 };
 
@@ -56,42 +45,11 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
         }
       >
         {(preview) => (
-          <>
-            <div class='gap-4 flex items-center'>
-              <Image class='h-31 w-max' />
-              <PluginInfoHeader
-                class='flex-1'
-                name={preview.manifest.name || props.repo}
-                version={preview.manifest.version}
-                apiVersion={preview.manifest.apiVersion ?? null}
-                authors={props.authors}
-                description={preview.manifest.description ?? null}
-              />
-            </div>
-
-            <Separator />
-
-            <Show when={preview.capabilities}>
-              {(c) => <PluginCapabilitiesSection capabilities={c()} />}
-            </Show>
-
-            <PluginAllowedHostsSection
-              allowedHosts={preview.manifest.allowedHosts}
-              wideHosts={preview.manifest.wideAllowedHosts}
-            />
-            <PluginHostFunctionsSection
-              hostFunctions={preview.manifest.hostFunctions}
-              risks={preview.manifest.hostFunctionRisks}
-            />
-
-            <Show when={preview.manifest.license}>
-              {(license) => (
-                <span class='text-sm text-muted-foreground'>
-                  {t('plugins.pluginLicense')}: {license()}
-                </span>
-              )}
-            </Show>
-          </>
+          <PluginManifestDetails
+            manifest={preview.manifest}
+            capabilities={preview.capabilities}
+            fallbackName={props.repo}
+          />
         )}
       </Show>
 

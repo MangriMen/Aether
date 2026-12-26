@@ -10,18 +10,16 @@ use crate::features::plugins::app::{EditPluginSettings, FolderAccess, HostAccess
 use crate::features::plugins::domain::PluginHandle;
 use crate::features::plugins::{
     ArchiveMetadata, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,
-    CommandGrant, ExtractedPlugin, PendingCommandApproval, Plugin, PluginError, PluginManifest,
-    PluginProviderError, PluginReleaseListing, PluginReleasePreview, PluginSettings, PluginSource,
-    PluginSourceType, PluginUpdatePreview, PluginVerification, ProviderUpdateInfo,
-    SkippedPluginDir,
+    CommandGrant, ExtractedPlugin, PendingCommandApproval, Plugin, PluginError,
+    PluginImportOutcome, PluginImportPreview, PluginManifest, PluginProviderError,
+    PluginReleaseListing, PluginReleasePreview, PluginSettings, PluginSource, PluginSourceType,
+    PluginUpdatePreview, PluginVerification, ProviderUpdateInfo, SkippedPluginDir,
 };
 
 #[async_trait]
 pub trait PluginSourceStorage: Send + Sync {
     async fn save(&self, plugin_id: &PluginId, source: &PluginSource) -> Result<(), PluginError>;
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSource>, PluginError>;
-    /// No record is not an error.
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError>;
 }
 
 /// Persists the trust-on-first-use record established when a plugin is fetched
@@ -35,9 +33,6 @@ pub trait PluginVerificationStorage: Send + Sync {
         verification: &PluginVerification,
     ) -> Result<(), PluginError>;
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginVerification>, PluginError>;
-    /// Forget the record: the bytes on disk are no longer the ones it vouched for. No record
-    /// is not an error.
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError>;
 }
 
 #[async_trait]
@@ -83,6 +78,10 @@ pub trait PluginStorage: Send + Sync {
     async fn discard_replaced(&self, plugin_id: &PluginId) -> Result<(), PluginError>;
     /// Lowercase hex sha256 of the plugin's wasm blob as it currently sits on disk.
     async fn wasm_sha256(&self, plugin_id: &PluginId) -> Result<String, PluginError>;
+    /// A digest of what is installed under the id: the files that say what the plugin is and
+    /// may do, and what the core keeps about it. `None` when nothing is installed; a plugin that
+    /// cannot be read has one all the same.
+    async fn fingerprint(&self, plugin_id: &PluginId) -> Result<Option<String>, PluginError>;
     /// The text of the plugin's `README.md`, or `None` when it has none, or one that is not a
     /// plain file or is too large to show.
     async fn read_readme(&self, _plugin_id: &PluginId) -> Result<Option<String>, PluginError> {
@@ -236,8 +235,22 @@ pub trait GetPluginSettingsUseCasePort: Send + Sync {
 }
 
 #[async_trait]
-pub trait ImportPluginsUseCasePort: Send + Sync {
-    async fn execute(&self, paths: Vec<PathBuf>) -> Result<(), PluginError>;
+pub trait ImportPluginUseCasePort: Send + Sync {
+    /// Installs a local archive over the plugin of its id, or anew. `expected_sha256` and
+    /// `replaces_token` are those the preview gave: the import fails with
+    /// `ArchiveChangedSincePreview` or `ReplacedPluginChanged` when either no longer holds.
+    async fn execute(
+        &self,
+        path: PathBuf,
+        expected_sha256: &str,
+        replaces_token: Option<&str>,
+    ) -> Result<PluginImportOutcome, PluginError>;
+}
+
+#[async_trait]
+pub trait PreviewPluginImportUseCasePort: Send + Sync {
+    /// Reads a local archive without installing anything.
+    async fn execute(&self, path: PathBuf) -> Result<PluginImportPreview, PluginError>;
 }
 
 #[async_trait]

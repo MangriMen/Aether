@@ -35,11 +35,6 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
     }
   };
 
-  const authorsStr = createMemo(() => {
-    const authors = github.readyPreview()?.manifest.authors;
-    return authors ? authors.join(', ') : undefined;
-  });
-
   return (
     <div class='gap-4 flex flex-col'>
       {/* URL input row */}
@@ -80,7 +75,6 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
             onReleaseChange={handleReleaseChange}
             onInstall={github.install}
             onClear={github.clearUrl}
-            authors={authorsStr()}
             isInstalling={github.isInstalling()}
           />
         )}

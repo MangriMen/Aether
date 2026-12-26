@@ -13,6 +13,7 @@ mod plugin_command_error;
 mod plugin_dtos;
 mod plugin_error;
 mod plugin_file_path;
+mod plugin_import;
 mod plugin_internal_event;
 mod plugin_load_failure;
 mod plugin_manifest;
@@ -61,6 +62,9 @@ pub use plugin_command_error::PluginCommandError;
 pub use plugin_dtos::PluginCheckCompatibilityParams;
 pub use plugin_error::PluginError;
 pub use plugin_file_path::PluginFilePath;
+pub use plugin_import::{
+    PluginImportOutcome, PluginImportPreview, PluginReplacement, ReplacedPlugin,
+};
 pub use plugin_internal_event::PluginInternalEvent;
 pub use plugin_load_failure::PluginLoadFailure;
 pub use plugin_manifest::{

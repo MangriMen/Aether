@@ -430,6 +430,9 @@ impl PluginStorage for FailingReplace {
     async fn discard_replaced(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
         self.0.discard_replaced(plugin_id).await
     }
+    async fn fingerprint(&self, plugin_id: &PluginId) -> Result<Option<String>, PluginError> {
+        self.0.fingerprint(plugin_id).await
+    }
     async fn wasm_sha256(&self, plugin_id: &PluginId) -> Result<String, PluginError> {
         self.0.wasm_sha256(plugin_id).await
     }
@@ -457,9 +460,6 @@ impl PluginVerificationStorage for FailingVerificationSave {
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginVerification>, PluginError> {
         self.0.get(plugin_id).await
     }
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
-        self.0.remove(plugin_id).await
-    }
 }
 
 struct FailingSourceSave(Arc<FsPluginSourceStorage>);
@@ -471,9 +471,6 @@ impl PluginSourceStorage for FailingSourceSave {
     }
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSource>, PluginError> {
         self.0.get(plugin_id).await
-    }
-    async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
-        self.0.remove(plugin_id).await
     }
 }
 

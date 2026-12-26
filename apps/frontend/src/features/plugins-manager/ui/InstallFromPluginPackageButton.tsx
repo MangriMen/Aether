@@ -1,12 +1,13 @@
 import type { ComponentProps } from '@solidjs/web';
-import type { Component } from 'solid-js';
 
 import { open } from '@tauri-apps/plugin-dialog';
 import IconMdiFileImport from '~icons/mdi/file-import';
+import { createSignal, type Component } from 'solid-js';
 
-import { useImportPlugins } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
+
+import { PluginImportDialog } from './PluginImportDialog';
 
 export type InstallFromPluginPackageButtonProps = ComponentProps<'div'>;
 
@@ -15,32 +16,33 @@ export const InstallFromPluginPackageButton: Component<
 > = (props) => {
   const [{ t }] = useTranslation();
 
-  const importPlugin = useImportPlugins();
+  const [path, setPath] = createSignal<string | null>(null);
 
   const handleSelectPackage = async () => {
-    const path = await open({
+    const selected = await open({
       title: t('plugins.importTitle'),
       filters: [
         { name: t('plugins.packageFilter') ?? '', extensions: ['zip'] },
       ],
-      multiple: true,
+      multiple: false,
     });
 
-    if (!path) {
-      return;
+    if (selected) {
+      setPath(selected);
     }
-
-    void importPlugin.mutate(path);
   };
 
   return (
-    <CombinedTooltip
-      label={t('plugins.importFromPackage')}
-      as={IconButton}
-      variant='secondary'
-      icon={IconMdiFileImport}
-      onClick={handleSelectPackage}
-      {...props}
-    />
+    <>
+      <CombinedTooltip
+        label={t('plugins.importFromPackage')}
+        as={IconButton}
+        variant='secondary'
+        icon={IconMdiFileImport}
+        onClick={handleSelectPackage}
+        {...props}
+      />
+      <PluginImportDialog path={path()} onClose={() => setPath(null)} />
+    </>
   );
 };

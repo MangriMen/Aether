@@ -60,6 +60,7 @@ export const updateCommands = {
 
 export const pluginsCommands = {
   import: withIdempotency(pluginsRawCommands.import),
+  previewPluginImport: pluginsRawCommands.previewPluginImport,
   sync: withIdempotency(pluginsRawCommands.sync),
   list: pluginsRawCommands.list,
   get: pluginsRawCommands.get,

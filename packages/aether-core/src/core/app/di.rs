@@ -65,14 +65,15 @@ use crate::features::{
         GrantPluginFolderAccessUseCase, GrantPluginFolderAccessUseCasePort,
         GrantPluginHostAccessUseCase, GrantPluginHostAccessUseCasePort,
         GrantPluginLocalHostAccessUseCase, GrantPluginLocalHostAccessUseCasePort,
-        ImportPluginsUseCase, ImportPluginsUseCasePort, InstallPluginFromProviderUseCase,
+        ImportPluginUseCase, ImportPluginUseCasePort, InstallPluginFromProviderUseCase,
         InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCase,
         ListPluginReleasesUseCasePort, ListPluginsDtoUseCase, ListPluginsDtoUseCasePort,
         ListSkippedPluginDirsUseCase, ListSkippedPluginDirsUseCasePort, LoadConfigType,
         PluginDisableService, PluginExtractor, PluginLoader, PluginLoaderRegistry,
         PluginProviderFactory, PluginRegistry, PluginSettingsStorage, PluginSourceStorage,
         PluginStorage, PluginSyncService, PluginVerificationStorage, PluginsFeature,
-        PreviewPluginReleaseUseCase, PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCase,
+        PreviewPluginImportUseCase, PreviewPluginImportUseCasePort, PreviewPluginReleaseUseCase,
+        PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCase,
         PreviewPluginUpdateUseCasePort, ReleaseArchiveCache, ReloadPluginUseCase,
         ReloadPluginUseCasePort, RemovePluginUseCase, RemovePluginUseCasePort, SyncPluginsUseCase,
         UpdatePluginUseCase, UpdatePluginUseCasePort,
@@ -258,6 +259,7 @@ impl AetherContainer {
         params.sandbox_limits.assert_consistent();
         // Remove archives a previous run left behind.
         crate::features::plugins::clean_plugin_archives();
+        crate::features::plugins::clean_import_snapshots(&params.location_info);
 
         let content_metadata = Arc::new(ContentMetadataService::new(
             params.storage.content_metadata_cache.clone(),
@@ -1144,8 +1146,8 @@ impl PluginsFeature for AetherContainer {
             self.plugins().settings_storage.clone(),
         ))
     }
-    fn import_plugins_use_case(&self) -> Arc<dyn ImportPluginsUseCasePort> {
-        Arc::new(ImportPluginsUseCase::new(
+    fn import_plugin_use_case(&self) -> Arc<dyn ImportPluginUseCasePort> {
+        Arc::new(ImportPluginUseCase::new(
             self.plugins().registry.clone(),
             self.plugins().settings_storage.clone(),
             self.plugins().extractor.clone(),
@@ -1154,6 +1156,18 @@ impl PluginsFeature for AetherContainer {
             self.plugin_verification_storage(),
             self.sync_plugins_service(),
             self.storage().settings_storage.clone(),
+            self.location_info(),
+        ))
+    }
+    fn preview_plugin_import_use_case(&self) -> Arc<dyn PreviewPluginImportUseCasePort> {
+        Arc::new(PreviewPluginImportUseCase::new(
+            self.plugins().registry.clone(),
+            self.plugins().extractor.clone(),
+            self.plugins().storage.clone(),
+            self.plugins().source_storage.clone(),
+            self.plugins().settings_storage.clone(),
+            self.storage().settings_storage.clone(),
+            self.location_info(),
         ))
     }
     fn list_plugins_dto_use_case(&self) -> Arc<dyn ListPluginsDtoUseCasePort> {
