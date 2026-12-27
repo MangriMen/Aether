@@ -38,7 +38,7 @@ pub use instance_storage::{
     BrokenInstanceSource, InstanceChange, InstanceStorage, LegacyInstanceSource,
 };
 pub use instance_watcher_service::InstanceWatcherService;
-pub use pack_copy_service::{PackCopy, PackCopyService, PackCopySide};
+pub use pack_copy_service::{KeptCopy, PackCopy, PackCopyService, PackCopySide};
 pub use pack_storage::PackStorage;
 pub use platform_provider_selection::PlatformProviderSelection;
 pub use updater::Updater;

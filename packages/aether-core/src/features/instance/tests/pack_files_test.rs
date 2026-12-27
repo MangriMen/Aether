@@ -330,7 +330,8 @@ async fn should_keep_the_file_disabled_when_its_copy_is_chosen() {
         Some("pack")
     );
     assert_eq!(fixture.read(CONFIG), None);
-    assert_eq!(fixture.read(COPY_OF_MINE).as_deref(), Some("mine"));
+    let copy = format!("{COPY_OF_MINE}.disabled");
+    assert_eq!(fixture.read(&copy).as_deref(), Some("mine"));
 }
 
 #[tokio::test]
@@ -501,7 +502,7 @@ async fn should_tell_that_a_copy_is_lost_when_the_dropped_file_has_one() {
 }
 
 #[tokio::test]
-async fn should_delete_a_disabled_dropped_file() {
+async fn should_delete_a_disabled_dropped_file_and_bring_it_back_disabled() {
     let fixture = Fixture::new("pack").await;
     fixture.write("config/a.toml.disabled", "mine");
     fixture.drop_from_pack("pack").await;
@@ -509,7 +510,53 @@ async fn should_delete_a_disabled_dropped_file() {
     fixture.remove().await.unwrap();
 
     assert_eq!(fixture.read("config/a.toml.disabled"), None);
-    assert_eq!(fixture.read(COPY_OF_MINE).as_deref(), Some("mine"));
+    assert_eq!(fixture.versions().await, [version(Mine, false, "mine")]);
+
+    fixture.choose(Mine).await.unwrap();
+
+    assert_eq!(
+        fixture.read("config/a.toml.disabled").as_deref(),
+        Some("mine")
+    );
+    assert_eq!(fixture.read(CONFIG), None);
+    assert_eq!(fixture.versions().await, []);
+}
+
+#[tokio::test]
+async fn should_keep_the_copy_of_a_disabled_file_disabled_when_it_cannot_be_put_back() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write("config/a.toml.disabled", "mine");
+    fixture.drop_from_pack("pack").await;
+    fixture.remove().await.unwrap();
+
+    *fixture.files.hook.0.lock().unwrap() = Some("mine");
+    fixture.choose(Mine).await.unwrap_err();
+    *fixture.files.hook.0.lock().unwrap() = None;
+    fixture.choose(Mine).await.unwrap();
+
+    assert_eq!(
+        fixture.read("config/a.toml.disabled").as_deref(),
+        Some("mine")
+    );
+    assert_eq!(fixture.read(CONFIG), None);
+}
+
+/// The newer file takes the place of the older copy, whichever of the two was disabled.
+#[tokio::test]
+async fn should_keep_one_copy_when_a_disabled_file_and_an_enabled_one_are_deleted_in_turn() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write("config/a.toml.disabled", "older");
+    fixture.drop_from_pack("pack").await;
+    fixture.remove().await.unwrap();
+
+    fixture.write(CONFIG, "newer");
+    fixture.drop_from_pack("pack").await;
+    fixture.remove().await.unwrap();
+
+    assert_eq!(fixture.versions().await, [version(Mine, false, "newer")]);
+    fixture.choose(Mine).await.unwrap();
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("newer"));
+    assert_eq!(fixture.read("config/a.toml.disabled"), None);
 }
 
 /// A list from before an update or an edit must not take a file away.

@@ -72,9 +72,10 @@ impl ListPackFilesUseCase {
                 side,
                 path: path.clone(),
             };
-            let Some(location) = self.pack_copies.locate_copy(instance_id, &copy).await? else {
+            let Some(kept) = self.pack_copies.locate_copy(instance_id, &copy).await? else {
                 continue;
             };
+            let location = kept.location;
             // The user put the same file in by hand: nothing to choose.
             if let Some(in_place) = &in_place
                 && sha1_of_file(&location).await? == in_place.sha1

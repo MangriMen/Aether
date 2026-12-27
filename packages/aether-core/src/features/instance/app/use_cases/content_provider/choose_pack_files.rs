@@ -1,4 +1,4 @@
-use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
 
@@ -14,7 +14,7 @@ use crate::{
             ContentFileService, ContentPath, DeliveredFileStorage, InstanceError, InstanceId,
             InstanceLockGuard, InstanceLocks, KnownPackFile, PackCopy, PackCopyService,
             PackCopySide,
-            app::{ensure_not_running, ports::ChoosePackFilesUseCasePort},
+            app::{KeptCopy, ensure_not_running, ports::ChoosePackFilesUseCasePort},
         },
         process::RunningGameService,
         settings::LocationInfo,
@@ -65,7 +65,7 @@ impl ChoosePackFilesUseCase {
         copy: &PackCopy,
         known: &HashMap<String, KnownPackFile>,
     ) -> Result<(), InstanceError> {
-        let Some(location) = self.pack_copies.locate_copy(instance_id, copy).await? else {
+        let Some(kept) = self.pack_copies.locate_copy(instance_id, copy).await? else {
             // Chosen already, from a list that was out of date.
             return Ok(());
         };
@@ -79,7 +79,7 @@ impl ChoosePackFilesUseCase {
 
         let (dirs, mut changes) = self.begin_changes().await?;
         let files = self.files_of(instance_id);
-        let result = exchange(&files, copy, location, in_place, &mut changes).await;
+        let result = exchange(&files, copy, kept, in_place, &mut changes).await;
         settle(dirs, &files, changes, result).await
     }
 
@@ -180,7 +180,8 @@ async fn settle(
     Ok(())
 }
 
-/// Put the copy at `location` in for the file in place, which becomes a copy.
+/// Put the `kept` copy in for the file in place, which becomes a copy. It goes in disabled when
+/// that file is, or, with no file in place, when the copy was taken out disabled.
 ///
 /// Killed halfway, it leaves both under their names in the copies, still to be chosen. Only a
 /// copy whose very place the file takes has to wait in the backups, which know no names: the log
@@ -188,13 +189,15 @@ async fn settle(
 async fn exchange(
     files: &InstanceFiles<'_>,
     copy: &PackCopy,
-    location: PathBuf,
+    kept: KeptCopy,
     in_place: Option<FileInPlace>,
     changes: &mut FileChanges,
 ) -> Result<(), InstanceError> {
-    let is_disabled = in_place.as_ref().is_some_and(|it| it.file.disabled);
+    let is_disabled = in_place
+        .as_ref()
+        .map_or(kept.disabled, |it| it.file.disabled);
     let install_path = install_path(&copy.path, is_disabled);
-    let mut chosen = location;
+    let mut chosen = kept.location;
     if let Some(in_place) = in_place {
         let replaced = PackCopy {
             side: in_place.side,

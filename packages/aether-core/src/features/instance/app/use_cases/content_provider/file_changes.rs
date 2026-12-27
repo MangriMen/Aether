@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::features::instance::{
-    ContentFileService, InstanceError, InstanceId, PackCopy, PackCopyService,
+    ContentFileService, InstanceError, InstanceId, PackCopy, PackCopyService, app::DISABLED_SUFFIX,
 };
 
 /// One change made to the files of an instance, by the exact path on disk (`.disabled`
@@ -19,7 +19,11 @@ enum FileChange {
     /// A copy was put where there was none.
     CopyStored { copy: PackCopy },
     /// The copy that was there was moved to `backup`.
-    CopyTakenAside { copy: PackCopy, backup: PathBuf },
+    CopyTakenAside {
+        copy: PackCopy,
+        backup: PathBuf,
+        disabled: bool,
+    },
 }
 
 impl FileChange {
@@ -41,7 +45,7 @@ impl FileChange {
             Self::CopyStored { copy } => {
                 format!("take out the new copy of \"{}\"", copy.path)
             }
-            Self::CopyTakenAside { copy, backup } => format!(
+            Self::CopyTakenAside { copy, backup, .. } => format!(
                 "put the copy of \"{}\" back from its backup \"{}\"",
                 copy.path,
                 backup.display()
@@ -157,9 +161,10 @@ impl InstanceFiles<'_> {
         changes: &mut FileChanges,
     ) -> Result<(), InstanceError> {
         self.take_copy_aside(copy, changes).await?;
+        let disabled = install_path.strip_prefix(copy.path.as_str()) == Some(DISABLED_SUFFIX);
         let place = self
             .pack_copies
-            .prepare_place(self.instance_id, copy)
+            .prepare_place(self.instance_id, copy, disabled)
             .await?;
         self.move_aside_to(install_path, place, changes)
             .await
@@ -173,16 +178,17 @@ impl InstanceFiles<'_> {
         changes: &mut FileChanges,
     ) -> Result<Option<PathBuf>, InstanceError> {
         let backup = changes.next_backup();
-        if !self
+        let Some(disabled) = self
             .pack_copies
             .take_copy_out(self.instance_id, copy, &backup)
             .await?
-        {
+        else {
             return Ok(None);
-        }
+        };
         changes.made.push(FileChange::CopyTakenAside {
             copy: copy.clone(),
             backup: backup.clone(),
+            disabled,
         });
         Ok(Some(backup))
     }
@@ -219,9 +225,13 @@ impl InstanceFiles<'_> {
                     .map(drop),
                 // Not over a copy that is there: it is the user's file, moved there by the run
                 // and not moved back, the only one of its kind.
-                FileChange::CopyTakenAside { copy, backup } => {
+                FileChange::CopyTakenAside {
+                    copy,
+                    backup,
+                    disabled,
+                } => {
                     self.pack_copies
-                        .restore_copy(self.instance_id, copy, backup)
+                        .restore_copy(self.instance_id, copy, backup, *disabled)
                         .await
                 }
             };

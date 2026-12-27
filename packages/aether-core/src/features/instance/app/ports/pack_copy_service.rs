@@ -22,18 +22,26 @@ pub struct PackCopy {
     pub path: ContentPath,
 }
 
+/// A [`PackCopy`] as it is kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeptCopy {
+    pub location: PathBuf,
+    /// The file was disabled when it was taken out of the instance.
+    pub disabled: bool,
+}
+
 /// The [`PackCopy`]s of an instance, kept in its metadata folder.
 #[async_trait]
 pub trait PackCopyService: Send + Sync {
     /// Every copy of the instance, in no particular order.
     async fn list_copies(&self, instance_id: &InstanceId) -> Result<Vec<PackCopy>, InstanceError>;
 
-    /// Where the copy is. `None` — there is none.
+    /// The copy as it is kept. `None` — there is none.
     async fn locate_copy(
         &self,
         instance_id: &InstanceId,
         copy: &PackCopy,
-    ) -> Result<Option<PathBuf>, InstanceError>;
+    ) -> Result<Option<KeptCopy>, InstanceError>;
 
     /// Delete every copy of `side`.
     async fn remove_copies(
@@ -42,14 +50,15 @@ pub trait PackCopyService: Send + Sync {
         side: PackCopySide,
     ) -> Result<(), InstanceError>;
 
-    /// Where the copy is kept, its directory created: for a file to be moved there.
+    /// Where the copy is to be kept, its directory created: for a file to be moved there.
     async fn prepare_place(
         &self,
         instance_id: &InstanceId,
         copy: &PackCopy,
+        disabled: bool,
     ) -> Result<PathBuf, InstanceError>;
 
-    /// Move the file at `from` in as the copy, over the one that is there.
+    /// Move the file at `from` in as the copy of an enabled file. There is to be no copy.
     async fn store_copy(
         &self,
         instance_id: &InstanceId,
@@ -64,13 +73,15 @@ pub trait PackCopyService: Send + Sync {
         instance_id: &InstanceId,
         copy: &PackCopy,
         from: &Path,
+        disabled: bool,
     ) -> Result<(), InstanceError>;
 
-    /// Move the copy out to `destination`. `false` — there is none.
+    /// Move the copy out to `destination`, and tell whether it is of a disabled file. `None` —
+    /// there is none.
     async fn take_copy_out(
         &self,
         instance_id: &InstanceId,
         copy: &PackCopy,
         destination: &Path,
-    ) -> Result<bool, InstanceError>;
+    ) -> Result<Option<bool>, InstanceError>;
 }
