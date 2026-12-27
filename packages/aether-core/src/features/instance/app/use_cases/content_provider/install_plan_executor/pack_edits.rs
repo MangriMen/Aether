@@ -357,10 +357,8 @@ impl InstallPlanExecutor {
                 tracing::info!("\"{install_path}\" of \"{instance_id}\" was changed: it is kept");
                 delivery.kept.insert(path_key);
                 if offer {
-                    // It goes in as the kept file is now, or else as the pack ships it.
-                    let disabled = located
-                        .as_ref()
-                        .map_or(path != file.path, |located| located.disabled);
+                    // It goes in as the kept file is now.
+                    let disabled = located.as_ref().is_some_and(|located| located.disabled);
                     let copy = PackCopy {
                         side: PackCopySide::Pack,
                         path,
