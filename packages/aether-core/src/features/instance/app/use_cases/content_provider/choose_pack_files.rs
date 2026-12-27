@@ -182,8 +182,8 @@ async fn settle(
     Ok(())
 }
 
-/// Put the `kept` copy in for the file in place, which becomes a copy. It goes in disabled when
-/// that file is, or, with no file in place, when the copy was taken out disabled.
+/// Put the `kept` copy in for the file in place, which becomes a copy in its own state. The copy
+/// goes in disabled when that file is, or when it was taken out disabled itself.
 ///
 /// Killed halfway, it leaves both under their names in the copies, still to be chosen. Only a
 /// copy whose very place the file takes has to wait in the backups, which know no names: the log
@@ -195,9 +195,12 @@ async fn exchange(
     in_place: Option<FileInPlace>,
     changes: &mut FileChanges,
 ) -> Result<(), InstanceError> {
-    let is_disabled = in_place
-        .as_ref()
-        .map_or(kept.disabled, |it| it.file.disabled);
+    let is_disabled = match &in_place {
+        Some(it) if it.file.disabled => true,
+        // A file at the disabled name beside the enabled one is another one: not written over.
+        Some(_) => kept.disabled && !files.has_disabled_file(&copy.path).await?,
+        None => kept.disabled,
+    };
     let install_path = install_path(&copy.path, is_disabled);
     let mut chosen = kept.location;
     if let Some(in_place) = in_place {
@@ -215,7 +218,9 @@ async fn exchange(
                 chosen = aside;
             }
         }
-        files.move_to_copy(&replaced, is_disabled, changes).await?;
+        files
+            .move_to_copy(&replaced, in_place.file.disabled, changes)
+            .await?;
     }
     files.put_file(&install_path, &chosen, changes).await
 }

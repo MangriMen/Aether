@@ -334,6 +334,41 @@ async fn should_keep_the_file_disabled_when_its_copy_is_chosen() {
     assert_eq!(fixture.read(&copy).as_deref(), Some("mine"));
 }
 
+/// Deleted while disabled, and brought back by the pack meanwhile.
+#[tokio::test]
+async fn should_disable_the_file_when_the_chosen_copy_was_taken_out_disabled() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write("config/a.toml.disabled", "mine");
+    fixture.drop_from_pack("pack").await;
+    fixture.remove().await.unwrap();
+    fixture.write(CONFIG, "pack");
+
+    fixture.choose(Mine).await.unwrap();
+
+    assert_eq!(
+        fixture.read("config/a.toml.disabled").as_deref(),
+        Some("mine")
+    );
+    assert_eq!(fixture.read(CONFIG), None);
+    assert_eq!(fixture.read(COPY_OF_PACK).as_deref(), Some("pack"));
+}
+
+#[tokio::test]
+async fn should_not_write_over_a_disabled_file_beside_the_one_in_place() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write(CONFIG, "pack");
+    fixture.write("config/a.toml.disabled", "other");
+    fixture.write(&format!("{COPY_OF_MINE}.disabled"), "mine");
+
+    fixture.choose(Mine).await.unwrap();
+
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("mine"));
+    assert_eq!(
+        fixture.read("config/a.toml.disabled").as_deref(),
+        Some("other")
+    );
+}
+
 #[tokio::test]
 async fn should_not_list_a_copy_when_the_same_file_is_in_place() {
     let fixture = Fixture::new("pack").await;

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use crate::features::instance::{
     ContentFileService, InstanceError, InstanceId, PackCopy, PackCopyService, app::install_path,
+    domain::ContentPath,
 };
 
 /// One change made to the files of an instance, by the exact path on disk (`.disabled`
@@ -115,6 +116,19 @@ impl InstanceFiles<'_> {
             });
         }
         Ok(moved)
+    }
+
+    /// Whether a file is at the disabled name of `path`.
+    pub(super) async fn has_disabled_file(
+        &self,
+        path: &ContentPath,
+    ) -> Result<bool, InstanceError> {
+        let disabled_path = ContentPath::parse(&install_path(path, true))?;
+        Ok(self
+            .content_file_service
+            .locate_content_file(self.instance_id, &disabled_path)
+            .await?
+            .is_some_and(|located| !located.disabled))
     }
 
     /// Move a staged file to `install_path`, what was there moved aside first.
