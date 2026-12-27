@@ -42,8 +42,8 @@ export const getPackFileOptions = (file: PackFile): PackFileOption[] => {
 };
 
 /**
- * Whether the file is only the user's and not in the instance, as one they deleted: that is put
- * back on its own, not along with all of theirs.
+ * Whether the file is only the user's and not in the instance: one they deleted, or one an update
+ * set aside. Such a file is put back on its own, not along with all of theirs.
  */
 const isSetAside = (file: PackFile) =>
   file.versions.every((version) => !version.inPlace && version.side === 'mine');
