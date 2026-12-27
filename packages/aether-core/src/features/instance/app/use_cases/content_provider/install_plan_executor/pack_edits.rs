@@ -422,6 +422,8 @@ impl InstallPlanExecutor {
         let files = self.files_of(instance_id);
         if is_untouched {
             files.move_aside(&install_path, &mut undo.files).await?;
+        } else if located.disabled && enabled_path(path) != *path {
+            // `.disabled` twice, by hand: no copy has such a name, so it stays.
         } else {
             // The record of a file the pack ships disabled names it so, a copy never does.
             let copy = users_copy(enabled_path(path));

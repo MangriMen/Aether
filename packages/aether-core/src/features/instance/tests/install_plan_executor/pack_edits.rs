@@ -576,6 +576,29 @@ async fn should_leave_the_enabled_file_beside_a_dropped_disabled_one() {
 }
 
 #[tokio::test]
+async fn should_leave_a_file_disabled_twice_and_the_older_copy() {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/a.toml", "config/a.toml.disabled");
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    fixture.remove_file("config/a.toml.disabled");
+    fixture.put("config/a.toml.disabled.disabled", "mine");
+    fixture.put(&format!("{COPIES}/mine/config/a.toml"), "older");
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(
+        read(&fixture, "config/a.toml.disabled.disabled").as_deref(),
+        Some("mine")
+    );
+    assert_eq!(copies(&fixture), ["mine/config/a.toml"]);
+}
+
+#[tokio::test]
 async fn should_keep_a_disabled_file_as_a_disabled_copy_when_it_is_replaced() {
     let fixture = pack_instance().await;
     fixture.put("config/a.toml.disabled", "old");
