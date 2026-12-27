@@ -108,7 +108,9 @@ impl ChoosePackFilesUseCase {
 
         let (dirs, mut changes) = self.begin_changes().await?;
         let files = self.files_of(instance_id);
-        let result = files.move_to_copy(&install_path, &copy, &mut changes).await;
+        let result = files
+            .move_to_copy(&copy, in_place.file.disabled, &mut changes)
+            .await;
         settle(dirs, &files, changes, result).await?;
 
         // The file is gone by now: a mark left behind is no failure of the deletion.
@@ -213,9 +215,7 @@ async fn exchange(
                 chosen = aside;
             }
         }
-        files
-            .move_to_copy(&install_path, &replaced, changes)
-            .await?;
+        files.move_to_copy(&replaced, is_disabled, changes).await?;
     }
     files.put_file(&install_path, &chosen, changes).await
 }

@@ -8,6 +8,24 @@ use crate::features::instance::domain::{ContentPath, InstanceError, InstanceId};
 /// `mods/a.jar.disabled`, its content path staying `mods/a.jar`.
 pub(crate) const DISABLED_SUFFIX: &str = ".disabled";
 
+/// `path` without the suffix of a disabled file: a pack may ship one disabled, and the user turns
+/// it on by dropping the suffix. A file that is named by the suffix alone is not a disabled one.
+pub(crate) fn enabled_path(path: &ContentPath) -> ContentPath {
+    path.as_str()
+        .strip_suffix(DISABLED_SUFFIX)
+        .and_then(|enabled| ContentPath::parse(enabled).ok())
+        .unwrap_or_else(|| path.clone())
+}
+
+/// Where the file of `path` is on disk: at it, or at its `.disabled` variant.
+pub(crate) fn install_path(path: &ContentPath, disabled: bool) -> String {
+    if disabled {
+        format!("{path}{DISABLED_SUFFIX}")
+    } else {
+        path.to_string()
+    }
+}
+
 /// A content file as it is on disk.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocatedContentFile {

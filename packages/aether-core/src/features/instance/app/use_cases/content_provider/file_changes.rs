@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::features::instance::{
-    ContentFileService, InstanceError, InstanceId, PackCopy, PackCopyService, app::DISABLED_SUFFIX,
+    ContentFileService, InstanceError, InstanceId, PackCopy, PackCopyService, app::install_path,
 };
 
 /// One change made to the files of an instance, by the exact path on disk (`.disabled`
@@ -151,22 +151,21 @@ impl InstanceFiles<'_> {
         Ok(())
     }
 
-    /// Move the file at `install_path` out of the instance to be the copy, over the one that is
-    /// there. It is the backup [`Self::undo`] puts back too, so that a run killed halfway leaves
+    /// Move the file of the copy's path, `disabled` or not, out of the instance to be the copy,
+    /// over the one that is there. It is the backup [`Self::undo`] puts back too, so that a run killed halfway leaves
     /// it under its name.
     pub(super) async fn move_to_copy(
         &self,
-        install_path: &str,
         copy: &PackCopy,
+        disabled: bool,
         changes: &mut FileChanges,
     ) -> Result<(), InstanceError> {
         self.take_copy_aside(copy, changes).await?;
-        let disabled = install_path.strip_prefix(copy.path.as_str()) == Some(DISABLED_SUFFIX);
         let place = self
             .pack_copies
             .prepare_place(self.instance_id, copy, disabled)
             .await?;
-        self.move_aside_to(install_path, place, changes)
+        self.move_aside_to(&install_path(&copy.path, disabled), place, changes)
             .await
             .map(drop)
     }

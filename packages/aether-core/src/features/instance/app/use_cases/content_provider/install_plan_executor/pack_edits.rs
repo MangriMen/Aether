@@ -372,8 +372,9 @@ impl InstallPlanExecutor {
                     "\"{install_path}\" of \"{instance_id}\" may have been changed: it is \
                      replaced, and kept as a copy"
                 );
+                let disabled = located.is_some_and(|located| located.disabled);
                 files
-                    .move_to_copy(&install_path, &users_copy(path), &mut undo.files)
+                    .move_to_copy(&users_copy(path), disabled, &mut undo.files)
                     .await?;
                 delivery.copies_kept += 1;
                 files
@@ -423,7 +424,7 @@ impl InstallPlanExecutor {
             files.move_aside(&install_path, &mut undo.files).await?;
         } else {
             files
-                .move_to_copy(&install_path, &users_copy(path.clone()), &mut undo.files)
+                .move_to_copy(&users_copy(path.clone()), located.disabled, &mut undo.files)
                 .await?;
             delivery.copies_kept += 1;
         }
