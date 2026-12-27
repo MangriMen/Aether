@@ -4,7 +4,8 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{
-    DownloadEntry, InstallDiff, InstalledFile, InstalledState, PlannedFile, PlannedOnDisk,
+    DownloadEntry, DroppedFile, InstallDiff, InstalledFile, InstalledState, PlannedFile,
+    PlannedOnDisk,
 };
 use crate::features::instance::{
     ContentPath, ContentType, FileSide, InstallFileEntry, Instance, PackFile, PlanOrigin,
@@ -111,7 +112,7 @@ pub(super) fn dropped_paths(
         .map(|entry| entry.relative_path.file_system_key())
         .collect();
     let overwritten = |content_path: &ContentPath, record: &PackFile| {
-        overridden.contains(&content_path.file_system_key()) && !is_of_another_plan(record, origin)
+        overridden.contains(&override_key(content_path)) && !is_of_another_plan(record, origin)
     };
     let replaced = |record: &PackFile| {
         entries.iter().any(|entry| {
@@ -164,6 +165,13 @@ pub(super) fn install_path(path: &ContentPath, disabled: bool) -> String {
     }
 }
 
+/// The key two paths on disk ([`install_path`]) are compared under: as the file system tells paths
+/// apart.
+fn disk_key(install_path: &str) -> String {
+    ContentPath::parse(install_path)
+        .map_or_else(|_| install_path.to_owned(), |path| path.file_system_key())
+}
+
 /// Whether the file an override writes is recorded as its plan's: a file of a content folder
 /// (`mods/x.jar`, not deeper), which is what `list_content` lists and a plan replaces by name.
 /// Any other override (a config, a file in a subfolder) is the user's from then on, and so is a
@@ -194,14 +202,32 @@ pub(super) fn diff_against_installed(
         .values()
         .filter_map(|on_disk| on_disk.enabled_by_user.as_ref())
         .collect();
+    // Dropped by name only: the pack lists the file disabled now, or no longer so, and the planned
+    // one is what is there.
+    let in_place: HashSet<String> = installed
+        .planned
+        .values()
+        .map(|on_disk| disk_key(&on_disk.install_path))
+        .collect();
+    let (to_forget, to_remove) = installed
+        .dropped
+        .iter()
+        .filter(|dropped| !enabled_by_user.contains(&dropped.content_path))
+        .partition::<Vec<_>, _>(|dropped| {
+            in_place.contains(&disk_key(&install_path(
+                &dropped.content_path,
+                dropped.disabled,
+            )))
+        });
+    let paths = |dropped: Vec<&DroppedFile>| -> Vec<ContentPath> {
+        dropped
+            .into_iter()
+            .map(|dropped| dropped.content_path.clone())
+            .collect()
+    };
     let mut diff = InstallDiff {
-        to_remove: installed
-            .dropped
-            .iter()
-            .map(|dropped| &dropped.content_path)
-            .filter(|content_path| !enabled_by_user.contains(content_path))
-            .cloned()
-            .collect(),
+        to_remove: paths(to_remove),
+        to_forget: paths(to_forget),
         ..InstallDiff::default()
     };
 
@@ -209,11 +235,26 @@ pub(super) fn diff_against_installed(
         match installed.planned.get(&entry.relative_path) {
             Some(PlannedOnDisk {
                 planned_sha1: Some(sha1),
+                enabled_by_user,
                 ..
-            }) => diff.unchanged.push(InstalledFile {
-                entry,
-                sha1: sha1.clone(),
-            }),
+            }) => {
+                // Of other bytes: a run cut short had written the file, and not got to its record.
+                diff.to_forget.extend(
+                    enabled_by_user
+                        .iter()
+                        .filter(|path| {
+                            installed
+                                .records
+                                .get(*path)
+                                .is_some_and(|record| record.hash != *sha1)
+                        })
+                        .cloned(),
+                );
+                diff.unchanged.push(InstalledFile {
+                    entry,
+                    sha1: sha1.clone(),
+                });
+            }
             // Other bytes at the path: replaced in place, in the state the user left it.
             Some(on_disk) => {
                 diff.to_forget.extend(

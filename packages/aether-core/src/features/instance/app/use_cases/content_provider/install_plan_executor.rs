@@ -104,8 +104,9 @@ use crate::{
             ContentProvider, ContentVersionId, DeliveredFileStorage, FileSide,
             InstallCancellations, InstallFileEntry, InstallPlan, InstallTarget, Instance,
             InstanceError, InstanceId, InstanceStorage, InstanceStorageExt, OverrideLocation,
-            PackCopy, PackCopyService, PackFile, PackStorage, PendingPack, PlanOrigin,
-            PlatformProviderSelection, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            PackCopy, PackCopyService, PackFile, PackFileDelivery, PackStorage, PendingPack,
+            PlanOrigin, PlatformProviderSelection, ProviderId, ResolveInstallPlanParams,
+            ResolveTarget,
             app::{
                 DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
                 ports::{
@@ -711,8 +712,8 @@ struct InstallDiff {
     /// Content paths of the files the plan's origin installed and the plan no longer has, and of
     /// the other versions of the contents it installs.
     to_remove: Vec<ContentPath>,
-    /// Paths whose record goes and file stays: another version is written there
-    /// ([`PlannedOnDisk::enabled_by_user`]).
+    /// Paths whose record goes and file stays: it is the file of a planned path, which the user
+    /// has enabled ([`PlannedOnDisk::enabled_by_user`]) or the pack lists in its other state now.
     to_forget: Vec<ContentPath>,
 }
 
@@ -805,13 +806,6 @@ struct FilesToApply {
     to_forget: Vec<ContentPath>,
 }
 
-/// The pack a run delivers.
-struct PackToDeliver {
-    pack: PendingPack,
-    /// An earlier delivery into the instance was cut short: some of its files may be there.
-    was_interrupted: bool,
-}
-
 /// The staged overrides of a plan against the records of the instance.
 #[derive(Default)]
 struct OverridesToApply {
@@ -852,6 +846,8 @@ struct Undo {
     files: Vec<FileChange>,
     /// The content paths whose records the run wrote or removed.
     records: Vec<ContentPath>,
+    /// The files of the pack the run was the first to remember as on their way.
+    pending_files: Vec<PackFileDelivery>,
     /// The instance as it was before the plan moved it to another game.
     game_before: Option<Instance>,
 }
@@ -1078,6 +1074,7 @@ impl InstallPlanExecutor {
             backup_dir: dirs.backup_dir.clone(),
             files: Vec::new(),
             records: Vec::new(),
+            pending_files: Vec::new(),
             game_before: None,
         };
 
@@ -1088,7 +1085,7 @@ impl InstallPlanExecutor {
                 .stage(diff.to_download, overrides, game, &staging, progress)
                 .await?;
             let created = matches!(target, InstallTarget::New(_));
-            let was_interrupted = self.mark_target_pending(&target, delivers.as_ref()).await?;
+            self.mark_target_pending(&target, delivers.as_ref()).await?;
             let prepared = self
                 .prepare_target(target, delivers.clone(), progress, &mut undo.game_before)
                 .await;
@@ -1118,14 +1115,10 @@ impl InstallPlanExecutor {
                     to_remove: diff.to_remove,
                     to_forget: diff.to_forget,
                 };
-                let pack = delivers.map(|pack| PackToDeliver {
-                    pack,
-                    was_interrupted,
-                });
                 self.fill(
                     &instance_id,
                     origin,
-                    pack.as_ref(),
+                    delivers.as_ref(),
                     &installed.records,
                     files,
                     progress,
@@ -1191,7 +1184,7 @@ impl InstallPlanExecutor {
         &self,
         instance_id: &InstanceId,
         origin: &PlanOrigin,
-        pack: Option<&PackToDeliver>,
+        pack: Option<&PendingPack>,
         records: &HashMap<ContentPath, PackFile>,
         files: FilesToApply,
         progress: &PlanProgress,
@@ -1217,7 +1210,7 @@ impl InstallPlanExecutor {
                     )
                     .collect();
                 Some(
-                    self.begin_delivery(instance_id, pack, origin, records, &brought)
+                    self.begin_delivery(instance_id, pack, origin, records, &brought, undo)
                         .await?,
                 )
             }
@@ -1586,23 +1579,22 @@ impl InstallPlanExecutor {
     }
 
     /// Keep the pack the plan `delivers` into an existing instance as pending there. A new
-    /// instance is created with it. `true` — one was pending already: its delivery was cut short.
+    /// instance is created with it.
     async fn mark_target_pending(
         &self,
         target: &InstallTarget,
         delivers: Option<&PendingPack>,
-    ) -> Result<bool, InstanceError> {
+    ) -> Result<(), InstanceError> {
         let (InstallTarget::Existing { instance_id, .. }, Some(pack)) = (target, delivers) else {
-            return Ok(false);
+            return Ok(());
         };
-        let mut was_pending = false;
         self.instance_storage
             .upsert_with(instance_id, |instance| {
-                was_pending = instance.pending_pack.replace(pack.clone()).is_some();
+                instance.pending_pack = Some(pack.clone());
                 Ok(())
             })
-            .await?;
-        Ok(was_pending)
+            .await
+            .map(drop)
     }
 
     /// The instance to install into: the new one created, or the existing one moved to the game
@@ -1895,9 +1887,14 @@ fn overrides_to_apply(
     {
         // The same rule as when the overrides were checked, as a type from here on.
         let path = ContentPath::parse(&relative_path)?;
-        let existing = by_key.get(&override_key(&path)).copied();
-        if let Some((owned_path, record)) = existing
-            && is_of_another_plan(record, origin)
+        let key = override_key(&path);
+        let existing = by_key.get(&key).copied();
+        // The pack listed the file disabled before.
+        let listed_disabled = by_key.get(&format!("{key}{DISABLED_SUFFIX}")).copied();
+        if let Some((owned_path, _)) = [existing, listed_disabled]
+            .into_iter()
+            .flatten()
+            .find(|(_, record)| is_of_another_plan(record, origin))
         {
             tracing::info!(
                 "Override \"{path}\" skipped: \"{owned_path}\" is installed by another plan"
@@ -1906,9 +1903,15 @@ fn overrides_to_apply(
             continue;
         }
 
+        // An override is never recorded under the disabled path.
+        overrides
+            .unrecorded
+            .extend(listed_disabled.map(|(recorded_path, _)| recorded_path.clone()));
+
         let mut replaced = None;
         if is_recorded_override(&path) {
             let same_bytes = existing
+                .or(listed_disabled)
                 .map(|(_, record)| record)
                 .filter(|record| record.hash == sha1);
             if let Some((owned_path, _)) = existing

@@ -44,9 +44,17 @@ pub trait DeliveredFileStorage: Send + Sync {
         instance_id: &InstanceId,
     ) -> Result<HashMap<String, KnownPackFile>, InstanceError>;
 
-    /// Remember the files of a delivery before the first one is written, all or none: whatever
-    /// becomes of the delivery, its files are known as the pack's.
+    /// Remember the files of a delivery before the first one is written, all or none: if it is
+    /// cut short, its files are known as the pack's.
     async fn begin_delivery(
+        &self,
+        instance_id: &InstanceId,
+        files: &[PackFileDelivery],
+    ) -> Result<(), InstanceError>;
+
+    /// Forget that `files` were on their way: their delivery was undone, or nothing will go on
+    /// with it. What a delivery that went in whole put at their paths stays remembered.
+    async fn forget_pending(
         &self,
         instance_id: &InstanceId,
         files: &[PackFileDelivery],

@@ -392,6 +392,84 @@ async fn should_update_the_enabled_mod_when_the_pack_lists_it_disabled() {
     );
 }
 
+/// A run cut short after it wrote the file leaves the old record: the next one finds the planned
+/// bytes there already, and the record is still not of them.
+#[tokio::test]
+async fn should_forget_the_old_record_when_the_enabled_mod_is_the_planned_one_already() {
+    let fixture = pack_instance().await;
+    let url = "https://cdn.example/2.jar";
+    fixture.put_installed("mods/extra.jar", "1", None).await;
+    fixture.put("mods/extra.jar", url);
+
+    let listed = vec![hashed(url, "mods/extra.jar.disabled")];
+    try_deliver(&fixture, "v2", listed, &[]).await.unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["mods/extra.jar"]);
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(
+        records.keys().collect::<Vec<_>>(),
+        ["mods/extra.jar.disabled"]
+    );
+}
+
+/// The bug: a mod the pack lists enabled instead of disabled, or the other way round, was written
+/// where it is and then removed as the one the pack dropped.
+#[rstest::rstest]
+#[case::enabled("mods/a.jar.disabled", "mods/a.jar", "https://cdn.example/2.jar")]
+#[case::enabled_with_the_same_bytes(
+    "mods/a.jar.disabled",
+    "mods/a.jar",
+    "https://cdn.example/1.jar"
+)]
+#[case::disabled_when_the_user_had_it_so(
+    "mods/a.jar",
+    "mods/a.jar.disabled",
+    "https://cdn.example/2.jar"
+)]
+#[tokio::test]
+async fn should_keep_the_mod_when_the_pack_lists_it_in_its_other_state(
+    #[case] before: &str,
+    #[case] after: &str,
+    #[case] url: &str,
+) {
+    let fixture = pack_instance().await;
+    let v1 = vec![hashed("https://cdn.example/1.jar", before)];
+    try_deliver(&fixture, "v1", v1, &[]).await.unwrap();
+    if before == "mods/a.jar" {
+        fixture.remove_file("mods/a.jar");
+        fixture.put("mods/a.jar.disabled", "https://cdn.example/1.jar");
+    }
+
+    let v2 = vec![hashed(url, after)];
+    try_deliver(&fixture, "v2", v2, &[]).await.unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["mods/a.jar.disabled"]);
+    assert_eq!(read(&fixture, "mods/a.jar.disabled").as_deref(), Some(url));
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(records.keys().collect::<Vec<_>>(), [after]);
+}
+
+/// The same when the pack ships as an override the mod it listed disabled.
+#[rstest::rstest]
+#[case::enabled("mods/a.jar", &["mods/a.jar"])]
+#[case::disabled("mods/a.jar.disabled", &[])]
+#[tokio::test]
+async fn should_keep_the_mod_when_an_override_takes_the_place_of_a_disabled_one(
+    #[case] shipped: &str,
+    #[case] recorded: &[&str],
+) {
+    let fixture = pack_instance().await;
+    let v1 = vec![hashed("https://cdn.example/1.jar", "mods/a.jar.disabled")];
+    try_deliver(&fixture, "v1", v1, &[]).await.unwrap();
+
+    deliver(&fixture, "v2", &[(shipped, "2")]).await;
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["mods/a.jar.disabled"]);
+    assert_eq!(read(&fixture, "mods/a.jar.disabled").as_deref(), Some("2"));
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(records.keys().collect::<Vec<_>>(), recorded);
+}
+
 /// A listed config the pack ships disabled now is written where it is, not taken for a dropped
 /// one afterwards.
 #[tokio::test]

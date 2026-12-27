@@ -15,7 +15,7 @@ use std::{
 };
 
 use super::{
-    FileChange, FileToWrite, InstallPlanExecutor, PackToDeliver, Undo,
+    FileChange, FileToWrite, InstallPlanExecutor, Undo,
     installed_state::{
         enabled_path, in_content_folder, install_path, is_installed_by, override_key,
     },
@@ -24,7 +24,7 @@ use super::{
 use crate::{
     features::instance::{
         ContentPath, InstanceError, InstanceId, KnownPackFile, PackCopy, PackCopySide, PackFile,
-        PackFileDelivery, PlanOrigin,
+        PackFileDelivery, PendingPack, PlanOrigin,
     },
     shared::hash::FileHash,
 };
@@ -130,13 +130,11 @@ impl InstallPlanExecutor {
     pub(super) async fn begin_delivery(
         &self,
         instance_id: &InstanceId,
-        PackToDeliver {
-            pack,
-            was_interrupted,
-        }: &PackToDeliver,
+        pack: &PendingPack,
         origin: &PlanOrigin,
         records: &HashMap<ContentPath, PackFile>,
         brought: &[(&ContentPath, &FileHash)],
+        undo: &mut Undo,
     ) -> Result<Delivery, InstanceError> {
         let mut known = self.delivered_files.known_files(instance_id).await?;
         let mut bases = HashMap::new();
@@ -168,9 +166,7 @@ impl InstallPlanExecutor {
             })
             .collect();
 
-        let kept_worlds = self
-            .worlds_to_keep(instance_id, &known, &files, *was_interrupted)
-            .await;
+        let kept_worlds = self.worlds_to_keep(instance_id, &known, &files).await;
         files.retain(|file| !is_in_one_of(&kept_worlds, &file.path_key));
 
         let is_reinstall = match &pack.version {
@@ -186,6 +182,16 @@ impl InstallPlanExecutor {
         self.delivered_files
             .begin_delivery(instance_id, &files)
             .await?;
+        // One known before may be in the instance since an interrupted run.
+        undo.pending_files = files
+            .iter()
+            .filter(|file| {
+                !known
+                    .get(&file.path_key)
+                    .is_some_and(|known| known.holds(&file.sha1))
+            })
+            .cloned()
+            .collect();
 
         Ok(Delivery {
             known,
@@ -197,19 +203,18 @@ impl InstallPlanExecutor {
     }
 
     /// Of the worlds the pack brings or brought, those the instance has. One that an interrupted
-    /// delivery was putting in is not there yet, though its folder may be: it is gone on with. A
-    /// pending file alone does not tell so: it is left by a run that was rolled back too, and the
-    /// user may have made a world of that name since.
+    /// delivery was putting in is not there yet, though its folder may be: it is gone on with. Its
+    /// pending files tell so: a run that was rolled back leaves none, so a world the user made of
+    /// that name since is not taken for the pack's.
     async fn worlds_to_keep(
         &self,
         instance_id: &InstanceId,
         known: &HashMap<String, KnownPackFile>,
         files: &[PackFileDelivery],
-        was_interrupted: bool,
     ) -> HashSet<String> {
         let interrupted: HashSet<&str> = known
             .iter()
-            .filter(|(_, file)| was_interrupted && !file.pending.is_empty())
+            .filter(|(_, file)| !file.pending.is_empty())
             .filter_map(|(path_key, _)| world_of(path_key))
             .collect();
         let worlds: HashSet<&str> = files
@@ -356,7 +361,32 @@ impl InstallPlanExecutor {
         }
         self.delivered_files
             .finish_delivery(instance_id, &delivery.files)
-            .await
+            .await?;
+
+        // A world an earlier run was cut short in, and this one did not bring: nothing goes on
+        // with it, so it is the user's.
+        let abandoned: Vec<PackFileDelivery> = delivery
+            .known
+            .iter()
+            .filter(|(path_key, _)| world_of(path_key).is_some())
+            .flat_map(|(path_key, file)| {
+                file.pending.iter().map(|sha1| PackFileDelivery {
+                    path_key: path_key.clone(),
+                    sha1: sha1.clone(),
+                    base: None,
+                })
+            })
+            .collect();
+        // The delivery is in by now: no reason to undo it.
+        if !abandoned.is_empty()
+            && let Err(err) = self
+                .delivered_files
+                .forget_pending(instance_id, &abandoned)
+                .await
+        {
+            tracing::warn!("Failed to settle the worlds of \"{instance_id}\": {err}");
+        }
+        Ok(())
     }
 
     /// Keep the file at `from` as the copy, over the one that is there.

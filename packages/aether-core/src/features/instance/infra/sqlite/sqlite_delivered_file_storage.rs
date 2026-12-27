@@ -85,6 +85,29 @@ impl DeliveredFileStorage for SqliteDeliveredFileStorage {
         tx.commit().await.map_err(InstanceError::storage)
     }
 
+    async fn forget_pending(
+        &self,
+        instance_id: &InstanceId,
+        files: &[PackFileDelivery],
+    ) -> Result<(), InstanceError> {
+        let mut tx = self.pool.begin().await.map_err(InstanceError::storage)?;
+
+        for file in files {
+            let hash = file.sha1.to_string();
+            sqlx::query!(
+                "DELETE FROM pack_delivered_files WHERE instance_id = ? AND path_key = ? AND hash = ? AND delivered = 0",
+                instance_id.as_str(),
+                file.path_key,
+                hash
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(InstanceError::storage)?;
+        }
+
+        tx.commit().await.map_err(InstanceError::storage)
+    }
+
     async fn finish_delivery(
         &self,
         instance_id: &InstanceId,
@@ -204,6 +227,34 @@ mod tests {
             KnownPackFile {
                 delivered: Some(hash('3')),
                 pending: Vec::new(),
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn should_forget_only_the_pending_files_named_when_a_delivery_is_undone() {
+        let (_, storage, id) = storage_with_instance().await;
+        storage
+            .finish_delivery(&id, &[delivery("a", '1', None)])
+            .await
+            .unwrap();
+        for digit in ['2', '3'] {
+            storage
+                .begin_delivery(&id, &[delivery("a", digit, None)])
+                .await
+                .unwrap();
+        }
+
+        storage
+            .forget_pending(&id, &[delivery("a", '3', None), delivery("a", '1', None)])
+            .await
+            .unwrap();
+
+        assert_eq!(
+            storage.known_files(&id).await.unwrap()["a"],
+            KnownPackFile {
+                delivered: Some(hash('1')),
+                pending: vec![hash('2')],
             }
         );
     }

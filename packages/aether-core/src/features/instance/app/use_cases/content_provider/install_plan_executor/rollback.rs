@@ -117,6 +117,17 @@ impl InstallPlanExecutor {
                 failed("restore the game", &err);
             }
         }
+
+        // Only when not one of them can be in the instance.
+        if progress.put_back()
+            && !undo.pending_files.is_empty()
+            && let Err(err) = self
+                .delivered_files
+                .forget_pending(instance_id, &undo.pending_files)
+                .await
+        {
+            failed("forget the files that were on their way", &err);
+        }
     }
 
     /// Move what is at `install_path` aside before it is written over or removed. `false` —

@@ -1610,6 +1610,27 @@ async fn should_finish_a_world_when_the_delivery_was_cut_short_in_it() {
     assert_eq!(fixture.read("saves/World/level.dat").as_deref(), Some("v2"));
 }
 
+/// Half put in, then given up for a version without it, a world is the user's as well.
+#[tokio::test]
+async fn should_leave_a_world_alone_when_a_version_without_it_went_in_since() {
+    let shipped = TempDir::new().unwrap();
+    let provider = configured_pack(&shipped);
+    std::fs::remove_dir_all(shipped.path().join("v3/saves")).unwrap();
+    let fixture = Fixture::new(Some(Arc::new(provider))).await;
+    fixture
+        .crash_update(CrashPoint::Written("saves/World/icon.png"))
+        .await;
+    fixture.update_to(Some("v3")).await.unwrap();
+    fixture.write("saves/World/level.dat", "played");
+
+    fixture.update_to(Some("v2")).await.unwrap();
+
+    assert_eq!(
+        fixture.read("saves/World/level.dat").as_deref(),
+        Some("played")
+    );
+}
+
 /// That the pack's file was on its way does not make the old one, never remembered, the user's.
 #[tokio::test]
 async fn should_replace_a_file_not_known_when_the_delivery_was_cut_short_before_it() {
