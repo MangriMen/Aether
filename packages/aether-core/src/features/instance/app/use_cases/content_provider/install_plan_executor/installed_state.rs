@@ -3,10 +3,12 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::{DownloadEntry, InstallDiff, InstalledState, PlannedFile, UnchangedFile};
+use super::{
+    DownloadEntry, InstallDiff, InstalledFile, InstalledState, PlannedFile, PlannedOnDisk,
+};
 use crate::features::instance::{
-    ContentPath, ContentType, FileSide, InstallFileEntry, Instance, InstanceError, PackFile,
-    PlanOrigin, app::DISABLED_SUFFIX,
+    ContentPath, ContentType, FileSide, InstallFileEntry, Instance, PackFile, PlanOrigin,
+    app::DISABLED_SUFFIX,
 };
 
 /// The files an instance gets when nobody chose otherwise.
@@ -145,12 +147,12 @@ pub(super) fn override_key(path: &ContentPath) -> String {
 }
 
 /// `path` without the suffix of a disabled file: a pack may ship one disabled, and the user turns
-/// it on by dropping the suffix.
-pub(super) fn enabled_path(path: &ContentPath) -> Result<ContentPath, InstanceError> {
-    match path.as_str().strip_suffix(DISABLED_SUFFIX) {
-        Some(enabled) => Ok(ContentPath::parse(enabled)?),
-        None => Ok(path.clone()),
-    }
+/// it on by dropping the suffix. A file that is named by the suffix alone is not a disabled one.
+pub(super) fn enabled_path(path: &ContentPath) -> ContentPath {
+    path.as_str()
+        .strip_suffix(DISABLED_SUFFIX)
+        .and_then(|enabled| ContentPath::parse(enabled).ok())
+        .unwrap_or_else(|| path.clone())
 }
 
 /// Where the file of `path` is on disk: at it, or at its `.disabled` variant.
@@ -186,29 +188,46 @@ pub(super) fn diff_against_installed(
     entries: Vec<DownloadEntry>,
     installed: &InstalledState,
 ) -> InstallDiff {
+    // Written over in place, even when recorded as another version of a planned content.
+    let enabled_by_user: HashSet<&ContentPath> = installed
+        .planned
+        .values()
+        .filter_map(|on_disk| on_disk.enabled_by_user.as_ref())
+        .collect();
     let mut diff = InstallDiff {
         to_remove: installed
             .dropped
             .iter()
-            .map(|dropped| dropped.content_path.clone())
+            .map(|dropped| &dropped.content_path)
+            .filter(|content_path| !enabled_by_user.contains(content_path))
+            .cloned()
             .collect(),
         ..InstallDiff::default()
     };
 
     for entry in entries {
         match installed.planned.get(&entry.relative_path) {
-            Some(on_disk) if on_disk.matches => diff.unchanged.push(UnchangedFile {
-                file: PlannedFile {
-                    entry,
-                    disabled: on_disk.disabled,
-                },
-                path: on_disk.path.clone(),
+            Some(PlannedOnDisk {
+                planned_sha1: Some(sha1),
+                ..
+            }) => diff.unchanged.push(InstalledFile {
+                entry,
+                sha1: sha1.clone(),
             }),
             // Other bytes at the path: replaced in place, in the state the user left it.
-            Some(on_disk) => diff.to_download.push(PlannedFile {
-                entry,
-                disabled: on_disk.disabled,
-            }),
+            Some(on_disk) => {
+                diff.to_forget.extend(
+                    on_disk
+                        .enabled_by_user
+                        .iter()
+                        .filter(|path| installed.records.contains_key(*path))
+                        .cloned(),
+                );
+                diff.to_download.push(PlannedFile {
+                    entry,
+                    install_path: on_disk.install_path.clone(),
+                });
+            }
             None => {
                 let disabled = entry.resolved.as_ref().is_some_and(|resolved| {
                     installed
@@ -217,7 +236,10 @@ pub(super) fn diff_against_installed(
                         .any(|dropped| dropped.disabled && resolved.is_content_of(&dropped.record))
                 });
 
-                diff.to_download.push(PlannedFile { entry, disabled });
+                diff.to_download.push(PlannedFile {
+                    install_path: install_path(&entry.relative_path, disabled),
+                    entry,
+                });
             }
         }
     }

@@ -697,33 +697,23 @@ impl ResolvedRef {
 #[derive(Debug, Clone, PartialEq)]
 struct PlannedFile {
     entry: DownloadEntry,
-    /// Kept as `<path>.disabled`: the user has it disabled.
-    disabled: bool,
-}
-
-impl PlannedFile {
-    fn install_path(&self) -> String {
-        install_path(&self.entry.relative_path, self.disabled)
-    }
-}
-
-/// A planned file that is already in the instance.
-#[derive(Debug, Clone, PartialEq)]
-struct UnchangedFile {
-    file: PlannedFile,
-    /// The file on disk, to record its sha1 from.
-    path: PathBuf,
+    /// The path of the entry, or its other state (`<path>.disabled`, or the path without the
+    /// suffix the pack ships it with) when the user has it so.
+    install_path: String,
 }
 
 /// The plan against what the instance has.
 #[derive(Debug, Default, PartialEq)]
 struct InstallDiff {
     /// Already in the instance byte for byte: not downloaded again, only recorded.
-    unchanged: Vec<UnchangedFile>,
+    unchanged: Vec<InstalledFile>,
     to_download: Vec<PlannedFile>,
     /// Content paths of the files the plan's origin installed and the plan no longer has, and of
     /// the other versions of the contents it installs.
     to_remove: Vec<ContentPath>,
+    /// Paths whose record goes and file stays: another version is written there
+    /// ([`PlannedOnDisk::enabled_by_user`]).
+    to_forget: Vec<ContentPath>,
 }
 
 /// What an instance has, as far as one plan is concerned.
@@ -741,10 +731,13 @@ struct InstalledState {
 /// The file on disk at a planned path.
 #[derive(Debug, Clone)]
 struct PlannedOnDisk {
-    path: PathBuf,
-    disabled: bool,
-    /// Whether it is the planned file: it hashes to the plan's hash. `false` without one.
-    matches: bool,
+    install_path: String,
+    /// The path without the `.disabled` the plan has it with, when the file is there.
+    enabled_by_user: Option<ContentPath>,
+    /// The sha1 of the file when it is the planned one: it hashes to the plan's hash. `None`
+    /// without one. Taken along with that check, as the user may edit the file while the others
+    /// download, and their edit must not be recorded as the pack's.
+    planned_sha1: Option<FileHash>,
 }
 
 /// A file of the plan's origin the plan no longer has, or another version of a content the plan
@@ -788,6 +781,7 @@ impl PlanOverrides {
 }
 
 /// A planned file now in the instance, as it is recorded.
+#[derive(Debug, PartialEq)]
 struct InstalledFile {
     entry: DownloadEntry,
     sha1: FileHash,
@@ -805,9 +799,17 @@ struct FileToWrite {
 /// What a run puts into its target and takes out of it, all of it at hand.
 struct FilesToApply {
     staged: Vec<StagedFile>,
-    unchanged: Vec<UnchangedFile>,
+    unchanged: Vec<InstalledFile>,
     overrides: Vec<StagedOverride>,
     to_remove: Vec<ContentPath>,
+    to_forget: Vec<ContentPath>,
+}
+
+/// The pack a run delivers.
+struct PackToDeliver {
+    pack: PendingPack,
+    /// An earlier delivery into the instance was cut short: some of its files may be there.
+    was_interrupted: bool,
 }
 
 /// The staged overrides of a plan against the records of the instance.
@@ -1086,7 +1088,7 @@ impl InstallPlanExecutor {
                 .stage(diff.to_download, overrides, game, &staging, progress)
                 .await?;
             let created = matches!(target, InstallTarget::New(_));
-            self.mark_target_pending(&target, delivers.as_ref()).await?;
+            let was_interrupted = self.mark_target_pending(&target, delivers.as_ref()).await?;
             let prepared = self
                 .prepare_target(target, delivers.clone(), progress, &mut undo.game_before)
                 .await;
@@ -1114,11 +1116,16 @@ impl InstallPlanExecutor {
                     unchanged: diff.unchanged,
                     overrides: staged_overrides,
                     to_remove: diff.to_remove,
+                    to_forget: diff.to_forget,
                 };
+                let pack = delivers.map(|pack| PackToDeliver {
+                    pack,
+                    was_interrupted,
+                });
                 self.fill(
                     &instance_id,
                     origin,
-                    delivers.as_ref(),
+                    pack.as_ref(),
                     &installed.records,
                     files,
                     progress,
@@ -1184,7 +1191,7 @@ impl InstallPlanExecutor {
         &self,
         instance_id: &InstanceId,
         origin: &PlanOrigin,
-        pack: Option<&PendingPack>,
+        pack: Option<&PackToDeliver>,
         records: &HashMap<ContentPath, PackFile>,
         files: FilesToApply,
         progress: &PlanProgress,
@@ -1194,7 +1201,7 @@ impl InstallPlanExecutor {
             .await
             .map_err(InstanceError::storage)?;
 
-        let (planned_files, to_write) = files_to_record(files.staged, files.unchanged).await?;
+        let (planned_files, to_write) = files_to_record(files.staged, files.unchanged);
         let overrides = overrides_to_apply(origin, records, files.overrides)?;
 
         let mut delivery = match pack {
@@ -1225,6 +1232,8 @@ impl InstallPlanExecutor {
         self.apply_overrides(instance_id, overrides, delivery.as_mut(), progress, undo)
             .await?;
         self.remove_dropped(instance_id, &files.to_remove, delivery.as_ref(), undo)
+            .await?;
+        self.forget_records(instance_id, &files.to_forget, undo)
             .await?;
         // Last: until then an interrupted run is one whose files are still on their way.
         if let Some(delivery) = &delivery {
@@ -1415,7 +1424,7 @@ impl InstallPlanExecutor {
         // `execute` future fail to be `Send` (rust-lang/rust#102211).
         let lookups: Vec<_> = entries
             .iter()
-            .map(|entry| self.planned_on_disk(instance_id, entry))
+            .map(|entry| self.planned_on_disk(instance_id, entry, &records))
             .collect();
         let found: Vec<_> = futures::stream::iter(lookups)
             .buffer_unordered(CONCURRENT_HASHES)
@@ -1443,30 +1452,59 @@ impl InstallPlanExecutor {
         &self,
         instance_id: &InstanceId,
         entry: &DownloadEntry,
+        records: &HashMap<ContentPath, PackFile>,
     ) -> Result<Option<(ContentPath, PlannedOnDisk)>, InstanceError> {
-        let Some(located) = self
-            .content_file_service
-            .locate_content_file(instance_id, &entry.relative_path)
-            .await?
-        else {
-            return Ok(None);
+        let path = &entry.relative_path;
+
+        // One recorded with an owner is not a file the user enabled: the pack had it enabled
+        // itself, and the plan drops it, or it is another plan's.
+        let enabled = enabled_path(path);
+        let is_enabled_by_user = enabled != *path
+            && records
+                .get(&enabled)
+                .is_none_or(|record| record.installed_by.is_none());
+        let located = if is_enabled_by_user {
+            self.content_file_service
+                .locate_content_file(instance_id, &enabled)
+                .await?
+                .filter(|located| !located.disabled)
+        } else {
+            None
         };
 
-        let matches = match &entry.hash {
-            Some(hash) => hash.matches(
-                &hash_file_hex_async(hash.algorithm(), &located.path)
+        let (located, enabled_by_user) = match located {
+            Some(located) => (located, Some(enabled)),
+            None => match self
+                .content_file_service
+                .locate_content_file(instance_id, path)
+                .await?
+            {
+                Some(located) => (located, None),
+                None => return Ok(None),
+            },
+        };
+
+        let planned_sha1 = match &entry.hash {
+            Some(hash) => {
+                // Before the check: an edit in between fails it.
+                let sha1 = sha1_of(&located.path, Some(hash)).await?;
+                let hex = hash_file_hex_async(hash.algorithm(), &located.path)
                     .await
-                    .map_err(InstanceError::storage)?,
-            ),
-            None => false,
+                    .map_err(InstanceError::storage)?;
+                hash.matches(&hex).then_some(sha1)
+            }
+            None => None,
         };
 
         Ok(Some((
-            entry.relative_path.clone(),
+            path.clone(),
             PlannedOnDisk {
-                path: located.path,
-                disabled: located.disabled,
-                matches,
+                install_path: install_path(
+                    enabled_by_user.as_ref().unwrap_or(path),
+                    located.disabled,
+                ),
+                enabled_by_user,
+                planned_sha1,
             },
         )))
     }
@@ -1548,21 +1586,23 @@ impl InstallPlanExecutor {
     }
 
     /// Keep the pack the plan `delivers` into an existing instance as pending there. A new
-    /// instance is created with it.
+    /// instance is created with it. `true` — one was pending already: its delivery was cut short.
     async fn mark_target_pending(
         &self,
         target: &InstallTarget,
         delivers: Option<&PendingPack>,
-    ) -> Result<(), InstanceError> {
+    ) -> Result<bool, InstanceError> {
         let (InstallTarget::Existing { instance_id, .. }, Some(pack)) = (target, delivers) else {
-            return Ok(());
+            return Ok(false);
         };
+        let mut was_pending = false;
         self.instance_storage
             .upsert_with(instance_id, |instance| {
-                instance.pending_pack = Some(pack.clone());
+                was_pending = instance.pending_pack.replace(pack.clone()).is_some();
                 Ok(())
             })
-            .await
+            .await?;
+        Ok(was_pending)
     }
 
     /// The instance to install into: the new one created, or the existing one moved to the game
@@ -1753,7 +1793,7 @@ impl InstallPlanExecutor {
             }
 
             // The state the user left it in, also when the pack ships it disabled.
-            let enabled_path = enabled_path(&file.path)?;
+            let enabled_path = enabled_path(&file.path);
             let install_path = match self
                 .content_file_service
                 .locate_content_file(instance_id, &enabled_path)
@@ -1773,14 +1813,24 @@ impl InstallPlanExecutor {
             }
         }
 
-        undo.records.extend(unrecorded.iter().cloned());
-        if !unrecorded.is_empty() {
-            self.pack_storage
-                .remove_pack_file_many(instance_id, &unrecorded)
-                .await?;
+        self.forget_records(instance_id, &unrecorded, undo).await
+    }
+
+    /// Remove the records of `content_paths`, whose files stay.
+    async fn forget_records(
+        &self,
+        instance_id: &InstanceId,
+        content_paths: &[ContentPath],
+        undo: &mut Undo,
+    ) -> Result<(), InstanceError> {
+        if content_paths.is_empty() {
+            return Ok(());
         }
 
-        Ok(())
+        undo.records.extend(content_paths.iter().cloned());
+        self.pack_storage
+            .remove_pack_file_many(instance_id, content_paths)
+            .await
     }
 
     /// Remove the dropped files — moved aside, enabled or disabled — then their records. A file
@@ -1796,10 +1846,6 @@ impl InstallPlanExecutor {
         delivery: Option<&Delivery>,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
-        if content_paths.is_empty() {
-            return Ok(());
-        }
-
         for content_path in content_paths {
             if let Some(delivery) = delivery
                 && is_editable(content_path)
@@ -1813,19 +1859,12 @@ impl InstallPlanExecutor {
                 .move_aside(instance_id, content_path.as_str(), undo)
                 .await?
             {
-                self.move_aside(
-                    instance_id,
-                    &format!("{content_path}{DISABLED_SUFFIX}"),
-                    undo,
-                )
-                .await?;
+                self.move_aside(instance_id, &install_path(content_path, true), undo)
+                    .await?;
             }
         }
 
-        undo.records.extend(content_paths.iter().cloned());
-        self.pack_storage
-            .remove_pack_file_many(instance_id, content_paths)
-            .await
+        self.forget_records(instance_id, content_paths, undo).await
     }
 }
 
@@ -1914,15 +1953,15 @@ fn overrides_to_apply(
 
 /// Every file of the plan to record, and the staged ones to move in: where each goes in the
 /// instance, and where it is now.
-async fn files_to_record(
+fn files_to_record(
     staged: Vec<StagedFile>,
-    unchanged: Vec<UnchangedFile>,
-) -> Result<(Vec<InstalledFile>, Vec<FileToWrite>), InstanceError> {
+    unchanged: Vec<InstalledFile>,
+) -> (Vec<InstalledFile>, Vec<FileToWrite>) {
     let mut files = Vec::with_capacity(staged.len() + unchanged.len());
     let mut to_write = Vec::with_capacity(staged.len());
     for StagedFile { file, path, sha1 } in staged {
         to_write.push(FileToWrite {
-            install_path: file.install_path(),
+            install_path: file.install_path,
             path: file.entry.relative_path.clone(),
             staged: path,
             sha1: sha1.clone(),
@@ -1932,14 +1971,8 @@ async fn files_to_record(
             sha1,
         });
     }
-    for UnchangedFile { file, path } in unchanged {
-        let sha1 = sha1_of(&path, file.entry.hash.as_ref()).await?;
-        files.push(InstalledFile {
-            entry: file.entry,
-            sha1,
-        });
-    }
-    Ok((files, to_write))
+    files.extend(unchanged);
+    (files, to_write)
 }
 
 /// A file of `origin`'s as the pack storage records it. The side is the plan's, and so is the

@@ -15,7 +15,7 @@ use std::{
 };
 
 use super::{
-    FileChange, FileToWrite, InstallPlanExecutor, Undo,
+    FileChange, FileToWrite, InstallPlanExecutor, PackToDeliver, Undo,
     installed_state::{
         enabled_path, in_content_folder, install_path, is_installed_by, override_key,
     },
@@ -24,7 +24,7 @@ use super::{
 use crate::{
     features::instance::{
         ContentPath, InstanceError, InstanceId, KnownPackFile, PackCopy, PackCopySide, PackFile,
-        PackFileDelivery, PendingPack, PlanOrigin,
+        PackFileDelivery, PlanOrigin,
     },
     shared::hash::FileHash,
 };
@@ -71,12 +71,16 @@ fn decide(
         return Decision::Write;
     }
 
-    match known.and_then(|known| known.delivered.as_ref()) {
-        Some(delivered) => Decision::Keep {
-            offer: delivered != new || reinstall,
+    match known {
+        // With a pending file the copy, if there is one, may be of that one.
+        Some(KnownPackFile {
+            delivered: Some(delivered),
+            pending,
+        }) => Decision::Keep {
+            offer: delivered != new || reinstall || !pending.is_empty(),
         },
-        None if is_personal => Decision::Keep { offer: true },
-        None => Decision::Replace,
+        _ if is_personal => Decision::Keep { offer: true },
+        _ => Decision::Replace,
     }
 }
 
@@ -126,7 +130,10 @@ impl InstallPlanExecutor {
     pub(super) async fn begin_delivery(
         &self,
         instance_id: &InstanceId,
-        pack: &PendingPack,
+        PackToDeliver {
+            pack,
+            was_interrupted,
+        }: &PackToDeliver,
         origin: &PlanOrigin,
         records: &HashMap<ContentPath, PackFile>,
         brought: &[(&ContentPath, &FileHash)],
@@ -161,7 +168,9 @@ impl InstallPlanExecutor {
             })
             .collect();
 
-        let kept_worlds = self.worlds_to_keep(instance_id, &known, &files).await;
+        let kept_worlds = self
+            .worlds_to_keep(instance_id, &known, &files, *was_interrupted)
+            .await;
         files.retain(|file| !is_in_one_of(&kept_worlds, &file.path_key));
 
         let is_reinstall = match &pack.version {
@@ -188,16 +197,19 @@ impl InstallPlanExecutor {
     }
 
     /// Of the worlds the pack brings or brought, those the instance has. One that an interrupted
-    /// delivery was putting in is not there yet, though its folder may be: it is gone on with.
+    /// delivery was putting in is not there yet, though its folder may be: it is gone on with. A
+    /// pending file alone does not tell so: it is left by a run that was rolled back too, and the
+    /// user may have made a world of that name since.
     async fn worlds_to_keep(
         &self,
         instance_id: &InstanceId,
         known: &HashMap<String, KnownPackFile>,
         files: &[PackFileDelivery],
+        was_interrupted: bool,
     ) -> HashSet<String> {
         let interrupted: HashSet<&str> = known
             .iter()
-            .filter(|(_, file)| !file.pending.is_empty())
+            .filter(|(_, file)| was_interrupted && !file.pending.is_empty())
             .filter_map(|(path_key, _)| world_of(path_key))
             .collect();
         let worlds: HashSet<&str> = files
@@ -237,7 +249,7 @@ impl InstallPlanExecutor {
             return Ok(());
         }
 
-        let path = enabled_path(&file.path)?;
+        let path = enabled_path(&file.path);
         let located = self
             .content_file_service
             .locate_content_file(instance_id, &path)
@@ -300,7 +312,9 @@ impl InstallPlanExecutor {
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
         let path_key = override_key(path);
-        if is_in_one_of(&delivery.kept_worlds, &path_key) {
+        // Delivered: the pack ships it disabled now, or enabled, and it was put in where it is.
+        let is_delivered = delivery.files.iter().any(|file| file.path_key == path_key);
+        if is_delivered || is_in_one_of(&delivery.kept_worlds, &path_key) {
             return Ok(());
         }
         let Some(located) = self
@@ -433,6 +447,10 @@ mod tests {
     )]
     #[case::edited_and_the_pack_did_not(
         known(Some('2'), &[]), Some('a'), Decision::Keep { offer: false }
+    )]
+    // The copy that is there may be of `3`.
+    #[case::edited_and_an_interrupted_delivery_changed_it(
+        known(Some('2'), &['3']), Some('a'), Decision::Keep { offer: true }
     )]
     #[case::not_known(known(None, &[]), Some('a'), Decision::Replace)]
     // Killed before it got to the file: that `2` was on its way tells nothing of what is there.

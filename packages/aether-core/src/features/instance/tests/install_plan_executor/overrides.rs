@@ -781,6 +781,40 @@ async fn should_remove_the_enabled_jar_when_the_pack_ships_it_disabled_instead()
     assert!(fixture.records(INSTANCE_ID).await.is_empty());
 }
 
+/// The same between the sources and the planned files, where one of the two wins instead.
+#[tokio::test]
+async fn should_take_a_file_and_its_disabled_variant_for_one_when_they_come_from_two_sources() {
+    let fixture = Fixture::new().await;
+    let archive = zip_archive(
+        &fixture,
+        &[
+            ("overrides/config/a.json", "enabled"),
+            ("client-overrides/config/a.json.disabled", "disabled"),
+            ("overrides/mods/b.jar", "override"),
+        ],
+    );
+    let url = "https://cdn.example/b.jar";
+
+    fixture
+        .execute(
+            InstallPlan {
+                overrides: vec![
+                    archive_subdir(&archive, "overrides", FileSide::Both),
+                    archive_subdir(&archive, "client-overrides", FileSide::Client),
+                ],
+                ..existing(vec![hashed(url, "mods/b.jar.disabled")])
+            },
+            &plugin("packwiz"),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(
+        fixture.instance_files(INSTANCE_ID),
+        ["config/a.json.disabled", "mods/b.jar.disabled"]
+    );
+}
+
 /// A path is claimed once by a source, enabled or disabled: the two are one file.
 #[tokio::test]
 async fn should_refuse_a_source_when_it_has_a_jar_both_enabled_and_disabled() {

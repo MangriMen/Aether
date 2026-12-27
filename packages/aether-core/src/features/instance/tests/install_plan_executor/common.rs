@@ -195,6 +195,8 @@ pub(super) struct Download {
 pub(super) struct RecordingDownloader {
     pub(super) downloads: Mutex<Vec<Download>>,
     pub(super) hanging: tokio::sync::Notify,
+    /// A file the user saves while the next one downloads, with its body.
+    pub(super) edited_meanwhile: Mutex<Option<(PathBuf, &'static str)>>,
 }
 
 impl RecordingDownloader {
@@ -223,6 +225,9 @@ impl ContentDownloader for RecordingDownloader {
             hash: hash.cloned(),
         });
 
+        if let Some((path, body)) = self.edited_meanwhile.lock().unwrap().take() {
+            std::fs::write(path, body).unwrap();
+        }
         if url.contains("fail") {
             return Err(InstanceError::ContentDownloadError(
                 ContentDownloadFailure::download(url, "connection refused"),

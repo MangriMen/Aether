@@ -1,11 +1,17 @@
 //! Delivering a pack over the files the user edited. Deliveries cut short are in
 //! `update_instance_test`, which can kill a run at a file.
-use crate::features::{
-    instance::{
-        ContentVersionId, InstallFileEntry, InstallPlan, InstanceError, InstanceId, PackFile,
-        PendingPack, ResolveTarget,
+use crate::{
+    features::{
+        instance::{
+            ContentPath, ContentSource, ContentType, ContentVersionId, InstallFileEntry,
+            InstallPlan, InstanceError, InstanceId, PackFile, PendingPack, ResolveTarget,
+        },
+        minecraft::{GameVersion, ModLoader},
     },
-    minecraft::{GameVersion, ModLoader},
+    shared::{
+        hash::{FileHash, HashAlgorithm},
+        web_url::HttpsUrl,
+    },
 };
 
 use super::common::*;
@@ -360,6 +366,156 @@ async fn should_update_the_enabled_mod_when_the_pack_ships_it_disabled() {
     assert!(fixture.records(INSTANCE_ID).await.is_empty());
 }
 
+/// The same for a mod the pack lists among its files.
+#[tokio::test]
+async fn should_update_the_enabled_mod_when_the_pack_lists_it_disabled() {
+    let fixture = pack_instance().await;
+    let listed = |url| vec![hashed(url, "mods/extra.jar.disabled")];
+    try_deliver(&fixture, "v1", listed("https://cdn.example/1.jar"), &[])
+        .await
+        .unwrap();
+    fixture.remove_file("mods/extra.jar.disabled");
+    fixture
+        .put_installed("mods/extra.jar", "https://cdn.example/1.jar", None)
+        .await;
+
+    let url = "https://cdn.example/2.jar";
+    try_deliver(&fixture, "v2", listed(url), &[]).await.unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["mods/extra.jar"]);
+    assert_eq!(read(&fixture, "mods/extra.jar").as_deref(), Some(url));
+    // The old record is not of this file.
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(
+        records.keys().collect::<Vec<_>>(),
+        ["mods/extra.jar.disabled"]
+    );
+}
+
+/// A listed config the pack ships disabled now is written where it is, not taken for a dropped
+/// one afterwards.
+#[tokio::test]
+async fn should_keep_the_file_when_the_pack_lists_it_disabled_instead() {
+    let fixture = pack_instance().await;
+    let v1 = vec![hashed("https://cdn.example/1", "config/a.toml")];
+    try_deliver(&fixture, "v1", v1, &[]).await.unwrap();
+
+    let url = "https://cdn.example/2";
+    let v2 = vec![hashed(url, "config/a.toml.disabled")];
+    try_deliver(&fixture, "v2", v2, &[]).await.unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["config/a.toml"]);
+    assert_eq!(read(&fixture, "config/a.toml").as_deref(), Some(url));
+}
+
+/// A file named by the suffix alone is not the disabled state of any other.
+#[tokio::test]
+async fn should_put_a_file_in_when_it_is_named_disabled() {
+    let fixture = pack_instance().await;
+
+    for version in ["v1", "v2"] {
+        deliver(&fixture, version, &[("config/mod/.disabled", version)]).await;
+
+        assert_eq!(
+            fixture.instance_files(INSTANCE_ID),
+            ["config/mod/.disabled"]
+        );
+        assert_eq!(
+            read(&fixture, "config/mod/.disabled").as_deref(),
+            Some(version)
+        );
+    }
+}
+
+/// Unchanged when the run began, edited while the other files download: the edit is the user's,
+/// not what the pack delivered.
+#[tokio::test]
+async fn should_know_an_edit_when_it_is_made_during_the_download() {
+    let fixture = pack_instance().await;
+    let url = "https://cdn.example/a.toml";
+    let sha512 =
+        crate::shared::hash::infra::hash_hex_async(HashAlgorithm::Sha512, url.as_bytes().to_vec())
+            .await
+            .unwrap();
+    // As Modrinth lists its files: the sha1 is not the plan's to tell.
+    let listed = InstallFileEntry::new(
+        ContentSource::direct(
+            HttpsUrl::parse(url).unwrap(),
+            Some(FileHash::new(HashAlgorithm::Sha512, sha512).unwrap()),
+        ),
+        ContentPath::parse("config/a.toml").unwrap(),
+        ContentType::Mod,
+    );
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+
+    let path = fixture
+        .location_info
+        .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
+        .join("config/a.toml");
+    *fixture.downloader.edited_meanwhile.lock().unwrap() = Some((path, "mine"));
+    let v2 = vec![listed, hashed("https://cdn.example/b.jar", "mods/b.jar")];
+    try_deliver(&fixture, "v2", v2, &[]).await.unwrap();
+    assert_eq!(read(&fixture, "config/a.toml").as_deref(), Some("mine"));
+
+    let v3 = vec![hashed("https://cdn.example/3", "config/a.toml")];
+    try_deliver(&fixture, "v3", v3, &[]).await.unwrap();
+
+    assert_eq!(read(&fixture, "config/a.toml").as_deref(), Some("mine"));
+    assert_eq!(
+        read(&fixture, &format!("{COPIES}/pack/config/a.toml")).as_deref(),
+        Some("https://cdn.example/3")
+    );
+}
+
+/// A run that was rolled back put no world in: one of that name is the user's.
+#[tokio::test]
+async fn should_leave_a_world_alone_when_it_was_made_after_a_failed_delivery() {
+    let fixture = pack_instance().await;
+    let world = [
+        ("saves/World/level.dat", "pack"),
+        ("saves/World/region/r.0.0.mca", "pack"),
+    ];
+    let held = hold_a_removal(&fixture).await;
+    try_deliver(&fixture, "v2", vec![], &world)
+        .await
+        .unwrap_err();
+    std::fs::remove_dir(&held).unwrap();
+    fixture.put("saves/World/level.dat", "played");
+
+    deliver(&fixture, "v2", &world).await;
+
+    assert_eq!(
+        fixture.instance_files(INSTANCE_ID),
+        ["saves/World/level.dat"]
+    );
+    assert_eq!(
+        read(&fixture, "saves/World/level.dat").as_deref(),
+        Some("played")
+    );
+}
+
+/// Make the next delivery fail at its end: the directory returned is at the path of a file the
+/// pack drops, and cannot be removed as one.
+async fn hold_a_removal(fixture: &Fixture) -> std::path::PathBuf {
+    let held = fixture
+        .location_info
+        .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
+        .join("mods/held.jar");
+    std::fs::create_dir_all(&held).unwrap();
+    fixture
+        .record(
+            "mods/held.jar",
+            PackFile {
+                installed_by: Some(pack_of(&plugin("packwiz"))),
+                ..PackFile::from_hash("held.jar".into(), sha1_hash("held"))
+            },
+        )
+        .await;
+    held
+}
+
 /// Rolled back, the files and the copies are as they were, and what is remembered of the pack
 /// still tells the edited file from the untouched one.
 #[tokio::test]
@@ -375,21 +531,7 @@ async fn should_put_files_and_copies_back_when_a_delivery_fails() {
     fixture.put(&format!("{COPIES}/mine/config/unknown.toml"), "older");
     let before = snapshot(&fixture);
 
-    // A directory at the path of a file the pack drops cannot be removed.
-    let held = fixture
-        .location_info
-        .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
-        .join("mods/held.jar");
-    std::fs::create_dir_all(&held).unwrap();
-    fixture
-        .record(
-            "mods/held.jar",
-            PackFile {
-                installed_by: Some(pack_of(&plugin("packwiz"))),
-                ..PackFile::from_hash("held.jar".into(), sha1_hash("held"))
-            },
-        )
-        .await;
+    let held = hold_a_removal(&fixture).await;
     let v3 = [
         ("config/edited.toml", "3"),
         ("config/untouched.toml", "3"),

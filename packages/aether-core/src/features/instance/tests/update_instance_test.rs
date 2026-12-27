@@ -1548,14 +1548,17 @@ async fn should_end_installed_when_the_delivery_was_cut_short_twice() {
 
 // ─── Files the user may edit ───────────────────────────────────
 
-/// A pack with a mod of its own per version, and the config `config/a.toml` whose body is the
-/// version. The mod is written before the config.
+/// A pack with a mod of its own per version, the config `config/a.toml` and a world of two files,
+/// their bodies the version. They are written in this order.
 fn configured_pack(shipped: &TempDir) -> PackProvider {
     let mut provider = PackProvider::v1_and_v2(None).with_v3();
     for (id, version) in &mut provider.versions {
         let dir = shipped.path().join(id);
         std::fs::create_dir_all(dir.join("config")).unwrap();
         std::fs::write(dir.join("config/a.toml"), id).unwrap();
+        std::fs::create_dir_all(dir.join("saves/World")).unwrap();
+        std::fs::write(dir.join("saves/World/icon.png"), id).unwrap();
+        std::fs::write(dir.join("saves/World/level.dat"), id).unwrap();
         version.overrides = vec![OverrideSource::new(
             OverrideLocation::Directory {
                 path: AnchoredPath::at_parent(&dir),
@@ -1588,6 +1591,23 @@ async fn should_update_an_untouched_file_when_two_deliveries_were_cut_short() {
     assert_eq!(fixture.read(CONFIG).as_deref(), Some("v3"));
     assert_eq!(fixture.read(CONFIG_COPY_OF_MINE), None);
     assert_eq!(fixture.read(CONFIG_COPY_OF_PACK), None);
+}
+
+/// A world half put in is gone on with; one that is in is the user's from then on.
+#[tokio::test]
+async fn should_finish_a_world_when_the_delivery_was_cut_short_in_it() {
+    let shipped = TempDir::new().unwrap();
+    let fixture = Fixture::new(Some(Arc::new(configured_pack(&shipped)))).await;
+
+    fixture
+        .crash_update(CrashPoint::Written("saves/World/icon.png"))
+        .await;
+    assert_eq!(fixture.read("saves/World/level.dat"), None);
+    fixture.update_to(Some("v2")).await.unwrap();
+    assert_eq!(fixture.read("saves/World/level.dat").as_deref(), Some("v2"));
+
+    fixture.update_to(Some("v3")).await.unwrap();
+    assert_eq!(fixture.read("saves/World/level.dat").as_deref(), Some("v2"));
 }
 
 /// That the pack's file was on its way does not make the old one, never remembered, the user's.
