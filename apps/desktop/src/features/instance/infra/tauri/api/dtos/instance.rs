@@ -60,6 +60,8 @@ pub struct InstanceDto {
     pub hooks: OverridableDto<HooksDto>,
 
     pub pack_info: Option<PackInfoDto>,
+    /// The pack was not fully delivered: an update goes on with it.
+    pub pack_pending: bool,
 }
 
 impl From<Instance> for InstanceDto {
@@ -95,6 +97,7 @@ impl From<Instance> for InstanceDto {
             hooks: value.hooks.into(),
 
             pack_info: value.pack_info.map(Into::into),
+            pack_pending: value.pending_pack.is_some(),
         }
     }
 }

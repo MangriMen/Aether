@@ -180,7 +180,6 @@ impl LaunchInstanceUseCase {
 
     /// The launch itself, from the install to the start of the game. Leaves the registry when it
     /// returns, so that the end of the launch is told once nobody can call it off any more.
-    #[expect(clippy::too_many_lines, reason = "the launch is one sequence of steps")]
     async fn launch(
         &self,
         instance_id: InstanceId,
@@ -193,13 +192,7 @@ impl LaunchInstanceUseCase {
 
         let launch_settings = Self::resolve_launch_settings(&instance, &settings);
 
-        if instance.install_stage == InstanceInstallStage::PackInstalling
-            || instance.install_stage == InstanceInstallStage::Installing
-        {
-            return Err(InstanceError::InstanceStillInstalling {
-                instance_id: instance_id.into(),
-            });
-        }
+        ensure_launchable(&instance)?;
 
         // Done late so a quick double call doesn't launch two instances. A game an earlier
         // launcher left running counts too, also before it is taken over.
@@ -346,6 +339,25 @@ fn start_error(err: ProcessError, wrapped: bool) -> InstanceError {
     }
 }
 
+/// An instance that only lacks its game is launchable: the launch installs it. That would pass
+/// for the whole pack while one is pending.
+fn ensure_launchable(instance: &Instance) -> Result<(), InstanceError> {
+    if matches!(
+        instance.install_stage,
+        InstanceInstallStage::Installing | InstanceInstallStage::PackInstalling
+    ) {
+        return Err(InstanceError::InstanceStillInstalling {
+            instance_id: instance.id().to_string(),
+        });
+    }
+    if instance.pending_pack.is_some() {
+        return Err(InstanceError::PackNotDelivered {
+            instance_id: instance.id().to_string(),
+        });
+    }
+    Ok(())
+}
+
 fn ensure_not_cancelled(cancel: &CancellationToken) -> Result<(), InstanceError> {
     if cancel.is_cancelled() {
         Err(InstanceError::Cancelled)
@@ -466,7 +478,65 @@ async fn run_hook_command(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::features::{
+        instance::{InstanceBuilder, InstanceName, PendingPack},
+        minecraft::{GameVersion, ModLoader},
+    };
     use crate::shared::serializable_command::CommandParseError;
+
+    fn instance(stage: InstanceInstallStage, pending_pack: Option<PendingPack>) -> Instance {
+        let mut instance = InstanceBuilder::new(
+            InstanceId::try_from("instance").unwrap(),
+            InstanceName::parse("Instance").unwrap(),
+            GameVersion::from_static("1.21.1"),
+            ModLoader::Vanilla,
+        )
+        .build();
+        instance.install_stage = stage;
+        instance.pending_pack = pending_pack;
+        instance
+    }
+
+    #[test]
+    fn should_refuse_a_launch_when_the_pack_is_not_delivered() {
+        let pending = Some(PendingPack { version: None });
+
+        let result = ensure_launchable(&instance(InstanceInstallStage::NotInstalled, pending));
+
+        assert!(
+            matches!(result, Err(InstanceError::PackNotDelivered { .. })),
+            "{result:?}"
+        );
+    }
+
+    #[test]
+    fn should_refuse_a_launch_as_still_installing_when_the_pack_is_being_delivered() {
+        for stage in [
+            InstanceInstallStage::Installing,
+            InstanceInstallStage::PackInstalling,
+        ] {
+            let pending = Some(PendingPack { version: None });
+
+            let result = ensure_launchable(&instance(stage, pending));
+
+            assert!(
+                matches!(result, Err(InstanceError::InstanceStillInstalling { .. })),
+                "{stage:?}: {result:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn should_allow_a_launch_when_only_the_game_is_missing() {
+        for stage in [
+            InstanceInstallStage::Installed,
+            InstanceInstallStage::NotInstalled,
+        ] {
+            let result = ensure_launchable(&instance(stage, None));
+
+            assert!(result.is_ok(), "{stage:?}: {result:?}");
+        }
+    }
 
     /// Not a test: the process the hook tests start (this very binary), which never ends.
     #[test]

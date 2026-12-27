@@ -104,7 +104,8 @@ pub trait RemoveInstanceUseCasePort: Send + Sync {
 #[async_trait]
 pub trait UpdateInstanceUseCasePort: Send + Sync {
     /// `version` — the pack version to install, as [`CheckPackUpdateUseCasePort`] named it;
-    /// `None` — the one the update picks. A plugin that updates its packs itself ignores it.
+    /// `None` — the one still [pending](crate::features::instance::PendingPack), otherwise the
+    /// one the update picks. A plugin that updates its packs itself ignores it.
     async fn execute(
         &self,
         instance_id: InstanceId,

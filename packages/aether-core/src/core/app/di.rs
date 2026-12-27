@@ -834,6 +834,7 @@ impl InstanceCrudPort for AetherContainer {
             self.updaters_registry().clone(),
             self.content_provider_registry().clone(),
             self.install_plan_executor(),
+            self.instance_install_service(),
             self.instance_locks.clone(),
             self.running_game_service(),
         ))

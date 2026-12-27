@@ -1,5 +1,5 @@
 import { flush } from 'solid-js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Instance } from '@/features/instance';
 import type * as Ipc from '@/platform/ipc';
@@ -9,6 +9,7 @@ import { waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
   install: vi.fn(() => new Promise<null>(() => {})),
+  update: vi.fn(() => new Promise<null>(() => {})),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -24,14 +25,36 @@ import { NotInstalledNotice } from '../NotInstalledNotice';
 
 const queryTest = setupQueryTest();
 
-describe('NotInstalledNotice', () => {
-  it('should_install_the_instance_once_however_often_it_is_clicked', async () => {
-    const instance = { id: 'b', installStage: 'not_installed' } as Instance;
-    const { container } = queryTest.mount(() => (
-      <NotInstalledNotice instance={instance} />
-    ));
-    const button = container.querySelector('button')!;
+const mount = (packPending: boolean) => {
+  const instance = {
+    id: 'b',
+    installStage: 'not_installed',
+    packPending,
+  } as Instance;
+  const { container } = queryTest.mount(() => (
+    <NotInstalledNotice instance={instance} />
+  ));
 
+  return [...container.querySelectorAll('button')];
+};
+
+const mountInterrupted = () => {
+  const [gameOnly, goOn] = mount(true);
+
+  return { gameOnly: gameOnly!, goOn: goOn! };
+};
+
+describe('NotInstalledNotice', () => {
+  beforeEach(() => {
+    commands.install.mockClear();
+    commands.update.mockClear();
+  });
+
+  it('should_install_the_instance_once_however_often_it_is_clicked', async () => {
+    const buttons = mount(false);
+    const button = buttons[0]!;
+
+    expect(buttons).toHaveLength(1);
     button.click();
     flush();
     await waitUntil(() => expect(button.disabled).toBe(true));
@@ -39,5 +62,35 @@ describe('NotInstalledNotice', () => {
     flush();
 
     expect(commands.install).toHaveBeenCalledExactlyOnceWith('b', false);
+    expect(commands.update).not.toHaveBeenCalled();
+  });
+
+  it('should_go_on_with_the_pack_once_when_its_install_was_interrupted', async () => {
+    const { gameOnly, goOn } = mountInterrupted();
+
+    goOn.click();
+    flush();
+    await waitUntil(() => expect(goOn.disabled).toBe(true));
+    expect(gameOnly.disabled).toBe(true);
+    goOn.click();
+    gameOnly.click();
+    flush();
+
+    expect(commands.update).toHaveBeenCalledExactlyOnceWith('b', null);
+    expect(commands.install).not.toHaveBeenCalled();
+  });
+
+  it('should_install_only_the_game_when_the_pack_is_done_without', async () => {
+    const { gameOnly, goOn } = mountInterrupted();
+
+    gameOnly.click();
+    flush();
+    await waitUntil(() => expect(gameOnly.disabled).toBe(true));
+    expect(goOn.disabled).toBe(true);
+    goOn.click();
+    flush();
+
+    expect(commands.install).toHaveBeenCalledExactlyOnceWith('b', false);
+    expect(commands.update).not.toHaveBeenCalled();
   });
 });

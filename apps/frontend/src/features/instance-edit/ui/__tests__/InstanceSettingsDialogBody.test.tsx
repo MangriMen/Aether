@@ -85,6 +85,7 @@ const INSTANCE: Instance = {
     data: { preLaunch: '', wrapper: '', postExit: '' },
   },
   packInfo: null,
+  packPending: false,
 };
 
 /** Mounts the body as the dialog route does, under the page's loading boundary. */

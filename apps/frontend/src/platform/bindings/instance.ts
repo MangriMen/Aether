@@ -410,6 +410,8 @@ export type InstanceDto = {
 	recentTimePlayed: string,
 	hooks: OverridableDto<HooksDto>,
 	packInfo?: PackInfoDto | null,
+	/**  The pack was not fully delivered: an update goes on with it. */
+	packPending: boolean,
 };
 
 export type InstanceEventDto = {

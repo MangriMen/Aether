@@ -580,11 +580,17 @@ async fn should_stay_installed_when_reinstalling_a_working_instance_fails() {
     assert_eq!(instance.install_stage, InstanceInstallStage::Installed);
 }
 
+/// The game that comes after a delivered pack starts from `Installing`: it must not stay there.
 #[tokio::test]
 async fn should_become_not_installed_when_the_first_install_fails() {
-    let (instance, ok) = run_install(None, InstanceInstallStage::NotInstalled, true).await;
-    assert!(!ok);
-    assert_eq!(instance.install_stage, InstanceInstallStage::NotInstalled);
+    for stage in [
+        InstanceInstallStage::NotInstalled,
+        InstanceInstallStage::Installing,
+    ] {
+        let (instance, ok) = run_install(None, stage, true).await;
+        assert!(!ok);
+        assert_eq!(instance.install_stage, InstanceInstallStage::NotInstalled);
+    }
 }
 
 /// Reads the stage of the instance while the game is being installed.
