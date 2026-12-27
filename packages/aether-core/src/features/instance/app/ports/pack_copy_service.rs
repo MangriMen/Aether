@@ -28,6 +28,20 @@ pub trait PackCopyService: Send + Sync {
     /// Every copy of the instance, in no particular order.
     async fn list_copies(&self, instance_id: &InstanceId) -> Result<Vec<PackCopy>, InstanceError>;
 
+    /// Where the copy is. `None` — there is none.
+    async fn locate_copy(
+        &self,
+        instance_id: &InstanceId,
+        copy: &PackCopy,
+    ) -> Result<Option<PathBuf>, InstanceError>;
+
+    /// Delete every copy of `side`.
+    async fn remove_copies(
+        &self,
+        instance_id: &InstanceId,
+        side: PackCopySide,
+    ) -> Result<(), InstanceError>;
+
     /// Where the copy is kept, its directory created: for a file to be moved there.
     async fn prepare_place(
         &self,

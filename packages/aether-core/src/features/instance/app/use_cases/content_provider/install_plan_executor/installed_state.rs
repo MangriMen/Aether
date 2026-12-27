@@ -139,7 +139,7 @@ pub(super) fn dropped_paths(
 
 /// The key an override's path is compared under with the recorded ones: as the file system tells
 /// paths apart, and for the enabled file when the override is the disabled one.
-pub(super) fn override_key(path: &ContentPath) -> String {
+pub(in super::super) fn override_key(path: &ContentPath) -> String {
     let key = path.file_system_key();
     match key.strip_suffix(DISABLED_SUFFIX) {
         Some(enabled) => enabled.to_owned(),
@@ -157,7 +157,7 @@ pub(super) fn enabled_path(path: &ContentPath) -> ContentPath {
 }
 
 /// Where the file of `path` is on disk: at it, or at its `.disabled` variant.
-pub(super) fn install_path(path: &ContentPath, disabled: bool) -> String {
+pub(in super::super) fn install_path(path: &ContentPath, disabled: bool) -> String {
     if disabled {
         format!("{path}{DISABLED_SUFFIX}")
     } else {

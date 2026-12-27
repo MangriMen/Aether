@@ -122,6 +122,7 @@ that topic becomes a feature of its own, named `<domain>-<part>`:
 features/instance/            the base: what the parts share
 features/instance-settings/   launch settings: schemas, fields, forms
 features/instance-defaults/   default launch settings and their pane
+features/instance-pack/       the update of an instance's modpack and the files it left a choice in
 features/instance-edit/       the settings dialog of one instance
 features/instance-create/
 features/instance-import/

@@ -57,10 +57,20 @@ impl FsPackCopyService {
 
     /// Where `copy` is on disk, resolved inside the instance directory (symlinks).
     fn resolve(&self, instance_id: &InstanceId, copy: &PackCopy) -> Result<PathBuf, InstanceError> {
+        self.resolve_in_copies(
+            instance_id,
+            &format!("{}/{}", side_folder_name(copy.side), copy.path),
+        )
+    }
+
+    /// Where `path` of the folder of the copies is on disk, resolved as [`Self::resolve`].
+    fn resolve_in_copies(
+        &self,
+        instance_id: &InstanceId,
+        path: &str,
+    ) -> Result<PathBuf, InstanceError> {
         let relative_path = InstanceRelativePath::parse(&format!(
-            "{INSTANCE_METADATA_FOLDER_NAME}/{PACK_COPIES_FOLDER_NAME}/{}/{}",
-            side_folder_name(copy.side),
-            copy.path
+            "{INSTANCE_METADATA_FOLDER_NAME}/{PACK_COPIES_FOLDER_NAME}/{path}"
         ))?;
         resolve_instance_file_path(
             instance_id,
@@ -120,6 +130,36 @@ impl PackCopyService for FsPackCopyService {
         .map_err(|err| InstanceError::storage(std::io::Error::other(err)))?
     }
 
+    async fn locate_copy(
+        &self,
+        instance_id: &InstanceId,
+        copy: &PackCopy,
+    ) -> Result<Option<PathBuf>, InstanceError> {
+        let place = self.resolve(instance_id, copy)?;
+        match tokio::fs::symlink_metadata(&place).await {
+            Ok(_) => Ok(Some(place)),
+            // `NotADirectory`: a copy is kept where this one would need a directory.
+            Err(err) if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+                Ok(None)
+            }
+            Err(err) => Err(InstanceError::storage(IoError::with_path(err, &place))),
+        }
+    }
+
+    async fn remove_copies(
+        &self,
+        instance_id: &InstanceId,
+        side: PackCopySide,
+    ) -> Result<(), InstanceError> {
+        let dir = self.resolve_in_copies(instance_id, side_folder_name(side))?;
+        match tokio::fs::remove_dir_all(&dir).await {
+            Err(err) if err.kind() != ErrorKind::NotFound => {
+                Err(InstanceError::storage(IoError::with_path(err, &dir)))
+            }
+            _ => Ok(()),
+        }
+    }
+
     async fn prepare_place(
         &self,
         instance_id: &InstanceId,
@@ -167,17 +207,11 @@ impl PackCopyService for FsPackCopyService {
         copy: &PackCopy,
         destination: &Path,
     ) -> Result<bool, InstanceError> {
-        let place = self.resolve(instance_id, copy)?;
         // Looked at first, so that a rename failing for want of `destination` is not taken for a
         // copy that is not there.
-        match tokio::fs::symlink_metadata(&place).await {
-            Ok(_) => {}
-            // `NotADirectory`: a copy is kept where this one would need a directory.
-            Err(err) if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
-                return Ok(false);
-            }
-            Err(err) => return Err(InstanceError::storage(IoError::with_path(err, &place))),
-        }
+        let Some(place) = self.locate_copy(instance_id, copy).await? else {
+            return Ok(false);
+        };
         rename(&place, destination)
             .await
             .map_err(InstanceError::storage)?;

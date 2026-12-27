@@ -76,7 +76,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
 };
 
@@ -124,14 +124,14 @@ use crate::{
         web_url::HttpsUrl,
     },
 };
-pub(super) use installed_state::is_pack_of;
 use installed_state::{
-    diff_against_installed, dropped_paths, enabled_path, install_path, is_of_another_plan,
-    is_recorded_override, override_key, select_files, without_separate_installs,
+    diff_against_installed, dropped_paths, enabled_path, is_of_another_plan, is_recorded_override,
+    select_files, without_separate_installs,
 };
+pub(super) use installed_state::{install_path, is_pack_of, override_key};
 use pack_edits::{Delivery, is_editable};
 pub use staging::remove_plan_leftovers;
-use staging::{PlanDirs, remove_staging};
+pub(super) use staging::{PlanDirs, remove_staging};
 
 /// How many files on disk are hashed at once while diffing.
 const CONCURRENT_HASHES: usize = 8;
@@ -181,6 +181,8 @@ pub struct PlanProgress {
     ended: AtomicBool,
     /// Set when a failed run could not undo all it did in an existing instance.
     left_changed: AtomicBool,
+    /// Set once the pack is in: how many files were kept as a copy.
+    files_to_choose: AtomicUsize,
 }
 
 impl PlanProgress {
@@ -206,12 +208,19 @@ impl PlanProgress {
             revealed: AtomicBool::new(true),
             ended: AtomicBool::new(false),
             left_changed: AtomicBool::new(false),
+            files_to_choose: AtomicUsize::new(0),
         }
     }
 
     /// Whether the existing instance of a failed run is as it was before the run.
     pub fn put_back(&self) -> bool {
         !self.left_changed.load(Ordering::Acquire)
+    }
+
+    /// In how many files the run, delivering a pack, left the user a choice between theirs and
+    /// the pack's.
+    pub fn files_to_choose(&self) -> usize {
+        self.files_to_choose.load(Ordering::Acquire)
     }
 
     /// Size the bar once the work is known: three steps per file to download (download, hash,
@@ -1224,13 +1233,16 @@ impl InstallPlanExecutor {
         // here leaves the old files as they were.
         self.apply_overrides(instance_id, overrides, delivery.as_mut(), progress, undo)
             .await?;
-        self.remove_dropped(instance_id, &files.to_remove, delivery.as_ref(), undo)
+        self.remove_dropped(instance_id, &files.to_remove, delivery.as_mut(), undo)
             .await?;
         self.forget_records(instance_id, &files.to_forget, undo)
             .await?;
         // Last: until then an interrupted run is one whose files are still on their way.
         if let Some(delivery) = &delivery {
             self.finish_delivery(instance_id, delivery, undo).await?;
+            progress
+                .files_to_choose
+                .store(delivery.copies_kept, Ordering::Release);
         }
         Ok(())
     }
@@ -1335,6 +1347,7 @@ impl InstallPlanExecutor {
             revealed: AtomicBool::new(false),
             ended: AtomicBool::new(false),
             left_changed: AtomicBool::new(false),
+            files_to_choose: AtomicUsize::new(0),
         };
         // An existing instance is named already. A new one is shown once the provider names the
         // pack, so that the bar does not show the pack's id first.
@@ -1845,11 +1858,11 @@ impl InstallPlanExecutor {
         &self,
         instance_id: &InstanceId,
         content_paths: &[ContentPath],
-        delivery: Option<&Delivery>,
+        mut delivery: Option<&mut Delivery>,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
         for content_path in content_paths {
-            if let Some(delivery) = delivery
+            if let Some(delivery) = delivery.as_deref_mut()
                 && is_editable(content_path)
             {
                 self.remove_dropped_editable(instance_id, delivery, content_path, undo)

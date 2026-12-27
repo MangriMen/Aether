@@ -17,8 +17,13 @@ export const commands = {
 	/** Removes a broken instance by the id `list_broken` gave. Not an instance that is readable. */
 	removeBroken: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_broken", { id, requestId }, options),
 	install: (id: string, force: boolean, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|install", { id, force, requestId }, options),
-	update: (id: string, version: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|update", { id, version, requestId }, options),
+	/** Returns how many files the update left the user a choice in, for `list_pack_files`. */
+	update: (id: string, version: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<number>("plugin:instance|update", { id, version, requestId }, options),
 	checkPackUpdate: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PackUpdateDto>("plugin:instance|check_pack_update", { id }, options),
+	/** The files of the instance the user can choose between theirs and the pack's of. */
+	listPackFiles: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PackFileChoiceDto[]>("plugin:instance|list_pack_files", { id }, options),
+	/** Puts the copies into the instance, each in exchange for the file that is there. */
+	choosePackFiles: (id: string, copies: PackCopyDto[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|choose_pack_files", { id, copies, requestId }, options),
 	edit: (id: string, editInstance: EditInstanceDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<InstanceDto>("plugin:instance|edit", { id, editInstance, requestId }, options),
 	remove: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove", { id, requestId }, options),
 	launch: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<MinecraftProcessMetadataDto>("plugin:instance|launch", { id, requestId }, options),
@@ -472,6 +477,24 @@ export type NewInstanceDto = {
 export type OverridableDto<T> = {
 	isActive: boolean,
 	data: T,
+};
+
+export type PackCopyDto = {
+	side: PackCopySideDto,
+	path: string,
+};
+
+export type PackCopySideDto = "mine" | "pack";
+
+export type PackFileChoiceDto = {
+	path: string,
+	versions: PackFileVersionDto[],
+};
+
+export type PackFileVersionDto = {
+	side: PackCopySideDto,
+	inPlace: boolean,
+	location: string,
 };
 
 export type PackInfoDto = {

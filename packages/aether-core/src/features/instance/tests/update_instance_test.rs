@@ -795,6 +795,7 @@ impl Fixture {
             locks.clone(),
             games.clone(),
             delivered_files.clone(),
+            Arc::new(FsPackCopyService::new(location_info.clone())),
         );
 
         Self {
@@ -887,11 +888,12 @@ impl Fixture {
         self.put("b.jar", "mods/b.jar", installed_by).await;
     }
 
-    async fn update(&self) -> Result<(), InstanceError> {
+    async fn update(&self) -> Result<usize, InstanceError> {
         self.update_to(None).await
     }
 
-    async fn update_to(&self, version: Option<&str>) -> Result<(), InstanceError> {
+    /// Returns how many files the update left the user a choice in.
+    async fn update_to(&self, version: Option<&str>) -> Result<usize, InstanceError> {
         self.use_case
             .execute(
                 InstanceId::try_from(INSTANCE_ID).unwrap(),
@@ -1706,10 +1708,28 @@ async fn should_not_write_an_older_copy_over_a_file_when_it_cannot_be_put_back()
     assert_eq!(fixture.read(CONFIG_COPY_OF_MINE).as_deref(), Some("mine"));
 }
 
-/// What a plan remembered says nothing of the files once the plugin wrote them.
+/// The user is told of the files of this very update, not of the copies the ones before it left.
+#[tokio::test]
+async fn should_count_only_the_files_it_kept_a_copy_of_when_updating() {
+    let shipped = TempDir::new().unwrap();
+    let fixture = Fixture::new(Some(Arc::new(configured_pack(&shipped)))).await;
+    fixture.write(CONFIG, "old");
+
+    assert_eq!(fixture.update_to(Some("v1")).await.unwrap(), 1);
+    assert_eq!(fixture.update_to(Some("v2")).await.unwrap(), 0);
+    assert_eq!(fixture.read(CONFIG_COPY_OF_MINE).as_deref(), Some("old"));
+
+    fixture.write(CONFIG, "edited");
+    assert_eq!(fixture.update_to(Some("v3")).await.unwrap(), 1);
+}
+
+/// What a plan remembered says nothing of the files once the plugin wrote them, and the pack's
+/// copies are of the version before. The user's is still theirs.
 #[tokio::test]
 async fn should_forget_the_delivered_files_when_the_plugin_updates_the_pack() {
     let fixture = Fixture::new(None).await;
+    fixture.write(CONFIG_COPY_OF_MINE, "mine");
+    fixture.write(CONFIG_COPY_OF_PACK, "v1");
     let instance_id = InstanceId::try_from(INSTANCE_ID).unwrap();
     fixture
         .delivered_files
@@ -1732,6 +1752,8 @@ async fn should_forget_the_delivered_files_when_the_plugin_updates_the_pack() {
         .await
         .unwrap();
     assert!(known.is_empty(), "{known:?}");
+    assert_eq!(fixture.read(CONFIG_COPY_OF_PACK), None);
+    assert_eq!(fixture.read(CONFIG_COPY_OF_MINE).as_deref(), Some("mine"));
 }
 
 // ─── A pack installed before owners were recorded ──────────────

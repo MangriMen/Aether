@@ -7,6 +7,7 @@ export const instanceKeys = {
   broken: () => [...instanceKeys.list(), 'broken'] as const,
   get: (id: string) => [...instanceKeys.all, 'get', id] as const,
   dir: (id: string) => [...instanceKeys.get(id), 'dir'] as const,
+  packFiles: (id: string) => [...instanceKeys.get(id), 'packFiles'] as const,
   // Content of an instance belongs to the content queries; the key lives here so
   // that instance changes can invalidate it.
   content: (id: string) => ['content', 'instance', id] as const,

@@ -134,6 +134,8 @@ pub(super) struct Delivery {
     files: Vec<PackFileDelivery>,
     /// The paths where the user's file was kept: a copy of the pack's there still stands.
     kept: HashSet<String>,
+    /// How many files the run kept as a copy, the user's or the pack's.
+    pub(super) copies_kept: usize,
 }
 
 impl InstallPlanExecutor {
@@ -214,6 +216,7 @@ impl InstallPlanExecutor {
             is_reinstall,
             files,
             kept: HashSet::new(),
+            copies_kept: 0,
         })
     }
 
@@ -335,6 +338,7 @@ impl InstallPlanExecutor {
                     };
                     self.store_copy(instance_id, copy, &file.staged, undo)
                         .await?;
+                    delivery.copies_kept += 1;
                 }
             }
             Decision::Replace => {
@@ -344,6 +348,7 @@ impl InstallPlanExecutor {
                 );
                 self.move_to_copy(instance_id, &install_path, path, undo)
                     .await?;
+                delivery.copies_kept += 1;
                 self.put_file(instance_id, &install_path, &file.staged, undo)
                     .await?;
             }
@@ -356,7 +361,7 @@ impl InstallPlanExecutor {
     pub(super) async fn remove_dropped_editable(
         &self,
         instance_id: &InstanceId,
-        delivery: &Delivery,
+        delivery: &mut Delivery,
         path: &ContentPath,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
@@ -385,6 +390,7 @@ impl InstallPlanExecutor {
         } else {
             self.move_to_copy(instance_id, &install_path, path.clone(), undo)
                 .await?;
+            delivery.copies_kept += 1;
         }
         Ok(())
     }

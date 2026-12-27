@@ -3,16 +3,17 @@ use std::sync::Arc;
 use crate::features::instance::app::LaunchCancellations;
 use crate::features::instance::app::ports::{
     ChangeContentStateUseCasePort, CheckContentCompatibilityUseCasePort,
-    CheckPackUpdateUseCasePort, ContentFileService, CreateInstanceUseCasePort,
-    EditInstanceIconUseCasePort, EditInstanceUseCasePort, GetContentUseCasePort,
-    GetContentVersionUseCasePort, GetInstanceUseCasePort, ImportContentUseCasePort,
-    ImportInstanceUseCasePort, InstallContentUseCasePort, InstallPlanExecutorPort,
-    InstanceFileService, InstanceInstallService, InstanceLaunchService, InstanceWatcherService,
-    LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCasePort,
-    ListContentUseCasePort, ListContentVersionsUseCasePort, ListImportersUseCasePort,
-    ListInstancesUseCasePort, ListProvidersUseCasePort, RemoveBrokenInstanceUseCasePort,
-    RemoveContentUseCasePort, RemoveInstanceUseCasePort, SearchContentUseCasePort,
-    StopInstanceUseCasePort, UpdateInstanceUseCasePort,
+    CheckPackUpdateUseCasePort, ChoosePackFilesUseCasePort, ContentFileService,
+    CreateInstanceUseCasePort, EditInstanceIconUseCasePort, EditInstanceUseCasePort,
+    GetContentUseCasePort, GetContentVersionUseCasePort, GetInstanceUseCasePort,
+    ImportContentUseCasePort, ImportInstanceUseCasePort, InstallContentUseCasePort,
+    InstallPlanExecutorPort, InstanceFileService, InstanceInstallService, InstanceLaunchService,
+    InstanceWatcherService, LaunchInstanceWithActiveAccountUseCasePort,
+    ListBrokenInstancesUseCasePort, ListContentUseCasePort, ListContentVersionsUseCasePort,
+    ListImportersUseCasePort, ListInstancesUseCasePort, ListPackFilesUseCasePort,
+    ListProvidersUseCasePort, RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort,
+    RemoveInstanceUseCasePort, SearchContentUseCasePort, StopInstanceUseCasePort,
+    UpdateInstanceUseCasePort,
 };
 
 pub trait InstanceCrudPort {
@@ -26,6 +27,8 @@ pub trait InstanceCrudPort {
     fn remove_instance_use_case(&self) -> Arc<dyn RemoveInstanceUseCasePort>;
     fn update_instance_use_case(&self) -> Arc<dyn UpdateInstanceUseCasePort>;
     fn check_pack_update_use_case(&self) -> Arc<dyn CheckPackUpdateUseCasePort>;
+    fn list_pack_files_use_case(&self) -> Arc<dyn ListPackFilesUseCasePort>;
+    fn choose_pack_files_use_case(&self) -> Arc<dyn ChoosePackFilesUseCasePort>;
 }
 
 pub trait InstanceLifecyclePort {

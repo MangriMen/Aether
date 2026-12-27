@@ -20,27 +20,28 @@ use crate::features::{
     instance::{
         ChangeContentStateUseCase, ChangeContentStateUseCasePort, ChangeInstanceGameUseCase,
         CheckContentCompatibilityUseCase, CheckContentCompatibilityUseCasePort,
-        CheckPackUpdateUseCase, CheckPackUpdateUseCasePort, ContentFileService, ContentIconCache,
-        ContentMetadataCache, ContentMetadataService, ContentProvider, CreateInstanceUseCase,
-        CreateInstanceUseCasePort, DeliveredFileStorage, EditInstanceIconUseCase,
-        EditInstanceIconUseCasePort, EditInstanceUseCase, EditInstanceUseCasePort,
-        GetContentUseCase, GetContentUseCasePort, GetContentVersionUseCase,
-        GetContentVersionUseCasePort, GetInstanceUseCase, GetInstanceUseCasePort, IconAssetReaper,
-        ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
-        ImportInstanceUseCasePort, Importer, InstallCancellations, InstallContentUseCase,
-        InstallContentUseCasePort, InstallInstanceUseCase, InstallPlanExecutor,
-        InstallPlanExecutorPort, InstanceFileService, InstanceInstallService,
+        CheckPackUpdateUseCase, CheckPackUpdateUseCasePort, ChoosePackFilesUseCase,
+        ChoosePackFilesUseCasePort, ContentFileService, ContentIconCache, ContentMetadataCache,
+        ContentMetadataService, ContentProvider, CreateInstanceUseCase, CreateInstanceUseCasePort,
+        DeliveredFileStorage, EditInstanceIconUseCase, EditInstanceIconUseCasePort,
+        EditInstanceUseCase, EditInstanceUseCasePort, GetContentUseCase, GetContentUseCasePort,
+        GetContentVersionUseCase, GetContentVersionUseCasePort, GetInstanceUseCase,
+        GetInstanceUseCasePort, IconAssetReaper, ImportContentUseCase, ImportContentUseCasePort,
+        ImportInstanceUseCase, ImportInstanceUseCasePort, Importer, InstallCancellations,
+        InstallContentUseCase, InstallContentUseCasePort, InstallInstanceUseCase,
+        InstallPlanExecutor, InstallPlanExecutorPort, InstanceFileService, InstanceInstallService,
         InstanceLaunchService, InstanceLocks, InstanceStorage, InstanceWatcherService,
         LaunchCancellations, LaunchInstanceUseCase, LaunchInstanceWithActiveAccountUseCase,
         LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCase,
         ListBrokenInstancesUseCasePort, ListContentUseCase, ListContentUseCasePort,
         ListContentVersionsUseCase, ListContentVersionsUseCasePort, ListImportersUseCase,
         ListImportersUseCasePort, ListInstancesUseCase, ListInstancesUseCasePort,
-        ListProvidersUseCase, ListProvidersUseCasePort, PackCopyService, PackStorage,
-        RemoveBrokenInstanceUseCase, RemoveBrokenInstanceUseCasePort, RemoveContentUseCase,
-        RemoveContentUseCasePort, RemoveInstanceUseCase, RemoveInstanceUseCasePort,
-        SearchContentUseCase, SearchContentUseCasePort, StopInstanceUseCase,
-        StopInstanceUseCasePort, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
+        ListPackFilesUseCase, ListPackFilesUseCasePort, ListProvidersUseCase,
+        ListProvidersUseCasePort, PackCopyService, PackStorage, RemoveBrokenInstanceUseCase,
+        RemoveBrokenInstanceUseCasePort, RemoveContentUseCase, RemoveContentUseCasePort,
+        RemoveInstanceUseCase, RemoveInstanceUseCasePort, SearchContentUseCase,
+        SearchContentUseCasePort, StopInstanceUseCase, StopInstanceUseCasePort,
+        UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
     },
     java::{
         DiscoverJavaUseCase, DiscoverJavaUseCasePort, EditJavaUseCase, EditJavaUseCasePort,
@@ -842,12 +843,30 @@ impl InstanceCrudPort for AetherContainer {
             self.instance_locks.clone(),
             self.running_game_service(),
             self.storage().delivered_file_storage.clone(),
+            self.storage().pack_copy_service.clone(),
         ))
     }
     fn check_pack_update_use_case(&self) -> Arc<dyn CheckPackUpdateUseCasePort> {
         Arc::new(CheckPackUpdateUseCase::new(
             self.storage().instance_storage.clone(),
             self.content_provider_registry().clone(),
+        ))
+    }
+    fn list_pack_files_use_case(&self) -> Arc<dyn ListPackFilesUseCasePort> {
+        Arc::new(ListPackFilesUseCase::new(
+            self.storage().content_file_service.clone(),
+            self.storage().pack_copy_service.clone(),
+            self.storage().delivered_file_storage.clone(),
+        ))
+    }
+    fn choose_pack_files_use_case(&self) -> Arc<dyn ChoosePackFilesUseCasePort> {
+        Arc::new(ChoosePackFilesUseCase::new(
+            self.storage().content_file_service.clone(),
+            self.storage().pack_copy_service.clone(),
+            self.storage().delivered_file_storage.clone(),
+            self.instance_locks.clone(),
+            self.running_game_service(),
+            self.location_info(),
         ))
     }
 }

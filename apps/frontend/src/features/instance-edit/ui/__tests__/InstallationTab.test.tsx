@@ -14,10 +14,12 @@ const mutations = vi.hoisted(() => ({
   install: vi.fn(),
   update: vi.fn(),
   refetch: vi.fn(),
+  showPackFiles: vi.fn(),
 }));
 
-/** What the check for updates answers. */
+/** What the check for updates and the list of the pack's files answer. */
 const answers = vi.hoisted(() => ({
+  packFiles: undefined as unknown[] | undefined,
   check: undefined as unknown,
   failed: false,
   pending: false,
@@ -33,7 +35,6 @@ const [running, setRunning] = createRoot(() =>
 vi.mock('@/features/instance', async (importOriginal) => ({
   ...(await importOriginal<typeof InstanceFeature>()),
   useInstallInstance: () => ({ mutate: mutations.install }),
-  useUpdateInstance: () => ({ mutate: mutations.update }),
   usePackUpdate: () => ({
     data: () => answers.check,
     isFailed: () => answers.failed,
@@ -41,6 +42,12 @@ vi.mock('@/features/instance', async (importOriginal) => ({
     refetch: mutations.refetch,
   }),
   useRunningInstancesContext: () => [{}, { get: () => running() }],
+}));
+
+vi.mock('@/features/instance-pack', () => ({
+  showPackFiles: mutations.showPackFiles,
+  usePackFiles: () => ({ data: () => answers.packFiles }),
+  useUpdateInstance: () => ({ mutate: mutations.update }),
 }));
 
 vi.mock('@/shared/i18n', () => ({
@@ -141,6 +148,8 @@ afterEach(() => {
   mutations.install.mockReset();
   mutations.update.mockReset();
   mutations.refetch.mockReset();
+  mutations.showPackFiles.mockReset();
+  answers.packFiles = undefined;
   answers.check = undefined;
   answers.failed = false;
   answers.pending = false;
@@ -191,6 +200,24 @@ describe('InstallationTab', () => {
     const container = mount('installed');
 
     expect(button(container, 'common.update')).toBeUndefined();
+  });
+
+  it('should_offer_the_choice_of_files_while_there_are_any', () => {
+    answers.packFiles = [{}, {}];
+    const container = mount('installed', PACK);
+
+    button(container, 'instance.packFiles.differ')?.click();
+
+    expect(mutations.showPackFiles).toHaveBeenCalledExactlyOnceWith(
+      'instance-1',
+    );
+  });
+
+  it('should_offer_no_choice_of_files_when_there_are_none', () => {
+    answers.packFiles = [];
+    const container = mount('installed', PACK);
+
+    expect(button(container, 'instance.packFiles.differ')).toBeUndefined();
   });
 
   const openDialog = () => {

@@ -3,7 +3,7 @@ use aether_core::features::instance::{
     ContentInstallParams, ContentListVersionsParams, ContentManagementPort, ContentPath,
     ContentProviderPort, ContentSearchParams, ContentStateAction, ContentVersionId,
     EditInstanceIcon, ImportContent, ImportInstance, InstanceCrudPort, InstanceError, InstanceId,
-    InstanceLifecyclePort, InstanceServicesPort, NewInstance, RemoveContent,
+    InstanceLifecyclePort, InstanceServicesPort, NewInstance, PackCopy, RemoveContent,
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -22,7 +22,8 @@ use crate::{
             ContentListVersionParamsDto, ContentProviderCapabilityMetadataDto,
             ContentSearchParamsDto, ContentSearchResultDto, ContentTypeDto, ContentVersionDto,
             EditInstanceDto, EditInstanceIconDto, ImportInstanceDto, ImporterCapabilityMetadataDto,
-            InstanceDto, InstanceEventDto, NewInstanceDto, PackUpdateDto,
+            InstanceDto, InstanceEventDto, NewInstanceDto, PackCopyDto, PackFileChoiceDto,
+            PackUpdateDto,
         },
         process::MinecraftProcessMetadataDto,
     },
@@ -196,6 +197,7 @@ async fn install(
         .map_err(aether_core::Error::from)?)
 }
 
+/// Returns how many files the update left the user a choice in, for `list_pack_files`.
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn update(
@@ -204,7 +206,7 @@ async fn update(
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
-) -> FrontendResult<()> {
+) -> FrontendResult<u32> {
     let _guard = idempotency.lock_cmd(request_id)?;
 
     let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
@@ -214,11 +216,12 @@ async fn update(
         .map_err(InstanceError::from)
         .map_err(aether_core::Error::from)?;
     let container = container.0.clone();
-    Ok(container
+    let files_to_choose = container
         .update_instance_use_case()
         .execute(id, version)
         .await
-        .map_err(aether_core::Error::from)?)
+        .map_err(aether_core::Error::from)?;
+    Ok(u32::try_from(files_to_choose).unwrap_or(u32::MAX))
 }
 
 #[tauri::command]
@@ -235,6 +238,51 @@ async fn check_pack_update(
         .await
         .map_err(aether_core::Error::from)?
         .into())
+}
+
+/// The files of the instance the user can choose between theirs and the pack's of.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn list_pack_files(
+    id: String,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<Vec<PackFileChoiceDto>> {
+    let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .list_pack_files_use_case()
+        .execute(id)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into_iter()
+        .map(Into::into)
+        .collect())
+}
+
+/// Puts the copies into the instance, each in exchange for the file that is there.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn choose_pack_files(
+    id: String,
+    copies: Vec<PackCopyDto>,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let copies = copies
+        .into_iter()
+        .map(PackCopy::try_from)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .choose_pack_files_use_case()
+        .execute(id, copies)
+        .await
+        .map_err(aether_core::Error::from)?)
 }
 
 #[tauri::command]

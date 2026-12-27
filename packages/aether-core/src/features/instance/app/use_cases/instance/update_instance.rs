@@ -14,8 +14,8 @@ use crate::{
         instance::{
             ContentProvider, ContentProviderRejection, ContentVersionId, DeliveredFileStorage,
             Instance, InstanceError, InstanceId, InstanceInstallStage, InstanceLocks,
-            InstanceStorage, InstanceStorageExt, PackInfo, PendingPack, PlanOrigin,
-            ResolveInstallPlanParams, ResolveTarget, Updater,
+            InstanceStorage, InstanceStorageExt, PackCopyService, PackCopySide, PackInfo,
+            PendingPack, PlanOrigin, ResolveInstallPlanParams, ResolveTarget, Updater,
         },
         minecraft::ModLoader,
     },
@@ -42,13 +42,17 @@ pub struct UpdateInstanceUseCase {
     instance_locks: Arc<InstanceLocks>,
     running_games: Arc<dyn RunningGameService>,
     delivered_files: Arc<dyn DeliveredFileStorage>,
+    pack_copies: Arc<dyn PackCopyService>,
 }
 
 /// How an update went through.
 enum Updated {
-    /// By a plan; the version it installed, when the provider named it.
+    /// By a plan.
     Plan {
+        /// The version it installed, when the provider named it.
         version_id: Option<ContentVersionId>,
+        /// How many files it left the user a choice in.
+        files_to_choose: usize,
     },
     /// By the plugin's updater, which keeps the pack info itself.
     Updater,
@@ -85,6 +89,7 @@ impl UpdateInstanceUseCase {
         instance_locks: Arc<InstanceLocks>,
         running_games: Arc<dyn RunningGameService>,
         delivered_files: Arc<dyn DeliveredFileStorage>,
+        pack_copies: Arc<dyn PackCopyService>,
     ) -> Self {
         Self {
             instance_storage,
@@ -95,6 +100,7 @@ impl UpdateInstanceUseCase {
             instance_locks,
             running_games,
             delivered_files,
+            pack_copies,
         }
     }
 
@@ -123,8 +129,11 @@ impl UpdateInstanceUseCase {
             })
             .await?;
         // Which files the plugin writes is not known either: what a plan remembered of them
-        // would make them look edited by the user.
+        // would make them look edited by the user, and its own copies are of an older version.
         self.delivered_files.forget_delivered(instance_id).await?;
+        self.pack_copies
+            .remove_copies(instance_id, PackCopySide::Pack)
+            .await?;
         updater.capability.update(instance_id).await
     }
 
@@ -240,7 +249,10 @@ impl UpdateInstanceUseCase {
                 progress,
             )
             .await?;
-        Ok(Updated::Plan { version_id })
+        Ok(Updated::Plan {
+            version_id,
+            files_to_choose: progress.files_to_choose(),
+        })
     }
 }
 
@@ -250,7 +262,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
         &self,
         instance_id: InstanceId,
         version: Option<ContentVersionId>,
-    ) -> Result<(), InstanceError> {
+    ) -> Result<usize, InstanceError> {
         // Taken before the instance is read: a plan that ran meanwhile changes its stage.
         let _lock = self.instance_locks.lock(&instance_id).await;
         // Under the lock, so that a launch waited for is seen as the game it started.
@@ -313,6 +325,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
                         }
                         if let Updated::Plan {
                             version_id: Some(version_id),
+                            ..
                         } = updated
                             && let Some(current) = instance.pack_info.as_mut()
                             && current.modpack_id == pack_info.modpack_id
@@ -331,7 +344,10 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
             })
             .await?;
 
-        if let Ok(Updated::Plan { version_id: None }) = &result {
+        if let Ok(Updated::Plan {
+            version_id: None, ..
+        }) = &result
+        {
             tracing::warn!(
                 "Pack \"{}\" of \"{instance_id}\" updated, but its provider did not name the \
                  version: the instance still records \"{}\"",
@@ -340,12 +356,19 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
             );
         }
 
-        result.map_err(|failed| failed.error)?;
-        if had_game {
-            return Ok(());
+        let files_to_choose = match result.map_err(|failed| failed.error)? {
+            Updated::Plan {
+                files_to_choose, ..
+            } => files_to_choose,
+            Updated::Updater => 0,
+        };
+        if !had_game {
+            // Not forced: a forced install takes the lock held here. Under a bar of its own: the
+            // plan's has ended.
+            self.install_service
+                .execute(instance_id, false, None)
+                .await?;
         }
-        // Not forced: a forced install takes the lock held here. Under a bar of its own: the
-        // plan's has ended.
-        self.install_service.execute(instance_id, false, None).await
+        Ok(files_to_choose)
     }
 }
