@@ -1,10 +1,16 @@
+import type { ContentVersion } from '@/features/content';
 import type { Instance, PackUpdate } from '@/features/instance';
 
 import { MOD_LOADER_NAMES } from '@/features/minecraft';
 
-type AvailableUpdate = Extract<PackUpdate, { status: 'available' }>;
+type VersionGame = Pick<
+  Extract<PackUpdate, { status: 'available' }>,
+  'gameVersion' | 'modLoader'
+>;
 
-type VersionSupport = { gameVersions: string[]; loaders: string[] };
+type VersionSupport = Pick<ContentVersion, 'gameVersions' | 'loaders'>;
+
+type InstanceGame = Pick<Instance, 'gameVersion' | 'loader'>;
 
 export type GameChange = { isCertain: boolean; game: string };
 
@@ -15,8 +21,8 @@ export type GameChange = { isCertain: boolean; game: string };
  * when the list rules the current game or loader out.
  */
 export const getGameChange = (
-  instance: Pick<Instance, 'gameVersion' | 'loader'>,
-  update: AvailableUpdate,
+  instance: InstanceGame,
+  update: VersionGame,
   listed: VersionSupport | undefined,
 ): GameChange | undefined => {
   const games = listed?.gameVersions.length
@@ -36,3 +42,40 @@ export const getGameChange = (
     game: `Minecraft ${games.join(' / ')} (${MOD_LOADER_NAMES[update.modLoader]})`,
   };
 };
+
+/** {@link getGameChange} for a version taken from the list, which no check was made for. */
+export const getListedGameChange = (
+  instance: InstanceGame,
+  listed: VersionSupport,
+): GameChange | undefined => {
+  const [gameVersion] = listed.gameVersions;
+
+  if (gameVersion === undefined) {
+    return;
+  }
+
+  const modLoader = listed.loaders.includes(instance.loader)
+    ? instance.loader
+    : (listed.loaders[0] ?? instance.loader);
+
+  return getGameChange(instance, { gameVersion, modLoader }, listed);
+};
+
+const isOlderGame = (version: string, than: string) =>
+  version.localeCompare(than, 'en', { numeric: true }) < 0;
+
+/**
+ * Whether the worlds and the kept settings may be of a later version than `version`: it was
+ * published before the installed one, which may be gone from the list, or is for an older game.
+ */
+export const isDowngrade = (
+  instance: Pick<Instance, 'gameVersion'>,
+  version: Pick<ContentVersion, 'datePublished' | 'gameVersions'>,
+  installed: Pick<ContentVersion, 'datePublished'> | undefined,
+): boolean =>
+  !installed ||
+  new Date(version.datePublished) < new Date(installed.datePublished) ||
+  (version.gameVersions.length > 0 &&
+    version.gameVersions.every((game) =>
+      isOlderGame(game, instance.gameVersion),
+    ));

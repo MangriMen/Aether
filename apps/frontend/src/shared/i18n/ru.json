@@ -724,7 +724,15 @@
       "updateByPluginDescription": "Плагин обновит пак. Ваши изменения в его файлах могут пропасть.",
       "updateUncheckedDescription": "Какая версия будет установлена, неизвестно. Ваши изменения в файлах пака могут пропасть.",
       "updateChangesGame": "Сборка перейдёт на {{game}}.",
-      "updateMayChangeGame": "Версия игры может измениться: эта версия пака поддерживает {{game}}."
+      "updateMayChangeGame": "Версия игры может измениться: эта версия пака поддерживает {{game}}.",
+      "downgradeWarning": "Миры и оставшиеся настройки могут не подойти модам более старой версии.",
+      "chooseVersion": "Выбрать версию",
+      "versionsTitle": "Версии модпака",
+      "versionsDescription": "Вместо текущей версии можно установить любую другую.",
+      "versionsLoadError": "Не удалось загрузить версии модпака",
+      "versionsEmpty": "У модпака нет версий",
+      "versionInstalled": "установлена",
+      "installVersionTitle": "Установить версию {{version}}?"
     },
     "failedToRemove": "Не удалось удалить {{name}}",
     "removeUnfinished": "Сборка ещё не установлена до конца.",

@@ -51,7 +51,7 @@ vi.mock('@/features/instance-pack', () => ({
 }));
 
 vi.mock('@/shared/i18n', () => ({
-  useTranslation: () => [{ t: (key: string) => key }],
+  useTranslation: () => [{ t: (key: string) => key, locale: () => 'en' }],
 }));
 
 vi.mock('@/features/content', () => ({
@@ -60,28 +60,47 @@ vi.mock('@/features/content', () => ({
     data: () => ({ name: 'Cool Pack' }),
     isLoading: () => false,
   }),
+  ContentVersionTypeBadge: () => null,
   useContentVersions: () => ({
     data: () => [
-      { id: 'v1', versionNumber: '1.2.3' },
+      {
+        id: 'v1',
+        versionNumber: '1.2.3',
+        gameVersions: ['1.21.4'],
+        loaders: ['vanilla'],
+        datePublished: '2026-02-01T00:00:00Z',
+      },
+      {
+        id: 'v0',
+        versionNumber: '1.0.0',
+        gameVersions: ['1.21.4'],
+        loaders: ['vanilla'],
+        datePublished: '2026-01-01T00:00:00Z',
+      },
       {
         id: 'v2',
         versionNumber: '2.0.0',
         gameVersions: ['1.21.4'],
         loaders: ['vanilla'],
+        datePublished: '2026-03-01T00:00:00Z',
       },
       {
         id: 'v4',
         versionNumber: '4.0.0',
         gameVersions: ['1.20.1'],
         loaders: ['fabric'],
+        datePublished: '2026-05-01T00:00:00Z',
       },
       {
         id: 'v3',
         versionNumber: '3.0.0',
         gameVersions: ['1.21.4', '1.21.5'],
         loaders: ['vanilla'],
+        datePublished: '2026-04-01T00:00:00Z',
       },
     ],
+    isFailed: () => false,
+    refetch: () => {},
   }),
 }));
 
@@ -352,5 +371,101 @@ describe('InstallationTab', () => {
     const container = mount('not_installed', PACK);
 
     expect(button(container, 'common.update')?.disabled).toBe(true);
+  });
+
+  describe('versions', () => {
+    const CHOOSE = 'instance.instanceSettings.chooseVersion';
+    const WARNING = 'instance.instanceSettings.downgradeWarning';
+
+    const versionButton = (label: string) =>
+      document.querySelector<HTMLButtonElement>(
+        `button[aria-label="${label}"]`,
+      )!;
+
+    const openVersions = () => {
+      answers.check = { status: 'up_to_date', versionId: 'v1' };
+      const container = mount('installed', PACK);
+      button(container, CHOOSE)?.click();
+      flush();
+    };
+
+    /** The question asked over the list of the versions. */
+    const question = () => {
+      flush();
+      return [
+        ...document.querySelectorAll('[role="dialog"], [role="alertdialog"]'),
+      ].at(-1)!;
+    };
+
+    it('should_install_an_older_version_when_the_warned_user_agrees', async () => {
+      openVersions();
+
+      versionButton('common.install: 1.0.0').click();
+      expect(question().textContent).toContain(WARNING);
+      expect(mutations.update).not.toHaveBeenCalled();
+      button(question(), 'common.install')?.click();
+
+      await waitUntil(() =>
+        expect(mutations.update).toHaveBeenCalledExactlyOnceWith({
+          id: 'instance-1',
+          version: 'v0',
+        }),
+      );
+    });
+
+    it('should_not_warn_when_the_version_is_newer', () => {
+      openVersions();
+
+      versionButton('common.install: 2.0.0').click();
+
+      expect(question().textContent).toContain('installVersionTitle');
+      expect(question().textContent).not.toContain(WARNING);
+    });
+
+    it('should_tell_of_the_game_when_the_version_is_for_another_one', () => {
+      openVersions();
+
+      versionButton('common.install: 4.0.0').click();
+
+      expect(question().textContent).toContain('updateChangesGame');
+    });
+
+    it('should_reinstall_when_the_installed_version_is_chosen', () => {
+      openVersions();
+
+      versionButton('instance.instanceSettings.reinstall: 1.2.3').click();
+
+      expect(question().textContent).toContain('reinstallTitle');
+      expect(question().textContent).not.toContain(WARNING);
+    });
+
+    it('should_install_nothing_when_the_game_starts_over_the_list', () => {
+      openVersions();
+
+      setRunning({ isLoading: false, isRunning: true });
+      flush();
+
+      expect(versionButton('common.install: 2.0.0').disabled).toBe(true);
+    });
+
+    it('should_offer_the_versions_when_the_check_failed', () => {
+      answers.failed = true;
+      const container = mount('installed', PACK);
+
+      expect(button(container, CHOOSE)?.disabled).toBe(false);
+    });
+
+    it('should_offer_no_versions_when_a_plugin_updates_the_pack', () => {
+      answers.check = { status: 'unknown' };
+      const container = mount('installed', PACK);
+
+      expect(button(container, CHOOSE)).toBeUndefined();
+    });
+
+    it('should_offer_no_versions_when_the_instance_is_not_installed', () => {
+      const container = mount('not_installed', PACK);
+
+      expect(button(container, CHOOSE)).toBeUndefined();
+    });
   });
 });
