@@ -14,6 +14,8 @@ pub struct KnownPackFile {
     pub delivered: Option<FileHash>,
     /// The files of deliveries that did not finish: any of them may be in the instance.
     pub pending: Vec<FileHash>,
+    /// Whether the last pack that went in no longer had the file, which the user had changed.
+    pub dropped: bool,
 }
 
 impl KnownPackFile {
@@ -34,11 +36,22 @@ pub struct PackFileDelivery {
     pub base: Option<FileHash>,
 }
 
+/// What became of the files a delivery no longer has.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DroppedPackFiles {
+    /// The paths nothing is left of to remember.
+    pub forget: Vec<String>,
+    /// The paths where a file the user changed stays, with what was delivered there.
+    pub keep: Vec<(String, FileHash)>,
+    /// The paths remembered as dropped which the pack has again, delivered or not.
+    pub returned: Vec<String>,
+}
+
 /// Remembers the files a pack delivered, to tell the ones the user edited since.
 #[async_trait]
 pub trait DeliveredFileStorage: Send + Sync {
-    /// Every path the pack of the instance ever delivered to, also those it no longer has: a
-    /// later version may bring the file back.
+    /// Every path the pack of the instance delivered to and is still remembered at, also those it
+    /// no longer has: a later version may bring the file back.
     async fn known_files(
         &self,
         instance_id: &InstanceId,
@@ -61,11 +74,13 @@ pub trait DeliveredFileStorage: Send + Sync {
     ) -> Result<(), InstanceError>;
 
     /// The delivery went in whole: its files are what the pack delivered, and nothing else is
-    /// remembered at their paths. Of two files at one path the later one counts.
+    /// remembered at their paths. Of two files at one path the later one counts. What
+    /// `dropped` tells of the paths the delivery no longer has is taken along, all or none.
     async fn finish_delivery(
         &self,
         instance_id: &InstanceId,
         files: &[PackFileDelivery],
+        dropped: &DroppedPackFiles,
     ) -> Result<(), InstanceError>;
 
     /// Forget all of the instance: its files were changed by someone who does not tell which.

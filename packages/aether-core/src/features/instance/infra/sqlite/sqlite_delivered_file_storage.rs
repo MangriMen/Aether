@@ -4,8 +4,8 @@ use async_trait::async_trait;
 use sqlx::SqlitePool;
 
 use crate::features::instance::{
-    DeliveredFileStorage, InstanceError, InstanceId, KnownPackFile, PackFileDelivery,
-    infra::stored_hash::parse_stored_hash,
+    DeliveredFileStorage, DroppedPackFiles, InstanceError, InstanceId, KnownPackFile,
+    PackFileDelivery, infra::stored_hash::parse_stored_hash,
 };
 
 pub struct SqliteDeliveredFileStorage {
@@ -25,7 +25,7 @@ impl DeliveredFileStorage for SqliteDeliveredFileStorage {
         instance_id: &InstanceId,
     ) -> Result<HashMap<String, KnownPackFile>, InstanceError> {
         let rows = sqlx::query!(
-            "SELECT path_key, hash, delivered FROM pack_delivered_files WHERE instance_id = ?",
+            "SELECT path_key, hash, delivered, dropped FROM pack_delivered_files WHERE instance_id = ?",
             instance_id.as_str()
         )
         .fetch_all(&self.pool)
@@ -41,6 +41,7 @@ impl DeliveredFileStorage for SqliteDeliveredFileStorage {
             let file = known.entry(row.path_key).or_default();
             if row.delivered {
                 file.delivered = Some(hash);
+                file.dropped = row.dropped;
             } else {
                 file.pending.push(hash);
             }
@@ -112,8 +113,48 @@ impl DeliveredFileStorage for SqliteDeliveredFileStorage {
         &self,
         instance_id: &InstanceId,
         files: &[PackFileDelivery],
+        dropped: &DroppedPackFiles,
     ) -> Result<(), InstanceError> {
         let mut tx = self.pool.begin().await.map_err(InstanceError::storage)?;
+
+        let gone = dropped
+            .forget
+            .iter()
+            .chain(dropped.keep.iter().map(|(path_key, _)| path_key));
+        for path_key in gone {
+            sqlx::query!(
+                "DELETE FROM pack_delivered_files WHERE instance_id = ? AND path_key = ?",
+                instance_id.as_str(),
+                path_key
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(InstanceError::storage)?;
+        }
+
+        for path_key in &dropped.returned {
+            sqlx::query!(
+                "UPDATE pack_delivered_files SET dropped = 0 WHERE instance_id = ? AND path_key = ?",
+                instance_id.as_str(),
+                path_key
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(InstanceError::storage)?;
+        }
+
+        for (path_key, delivered) in &dropped.keep {
+            let hash = delivered.to_string();
+            sqlx::query!(
+                "INSERT INTO pack_delivered_files (instance_id, path_key, hash, delivered, dropped) VALUES (?, ?, ?, 1, 1)",
+                instance_id.as_str(),
+                path_key,
+                hash
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(InstanceError::storage)?;
+        }
 
         for file in files {
             sqlx::query!(
@@ -217,7 +258,11 @@ mod tests {
         assert!(known["a"].holds(&hash('2')) && known["a"].holds(&hash('3')));
 
         storage
-            .finish_delivery(&id, &[delivery("a", '3', None)])
+            .finish_delivery(
+                &id,
+                &[delivery("a", '3', None)],
+                &DroppedPackFiles::default(),
+            )
             .await
             .unwrap();
 
@@ -227,6 +272,7 @@ mod tests {
             KnownPackFile {
                 delivered: Some(hash('3')),
                 pending: Vec::new(),
+                dropped: false,
             }
         );
     }
@@ -235,7 +281,11 @@ mod tests {
     async fn should_forget_only_the_pending_files_named_when_a_delivery_is_undone() {
         let (_, storage, id) = storage_with_instance().await;
         storage
-            .finish_delivery(&id, &[delivery("a", '1', None)])
+            .finish_delivery(
+                &id,
+                &[delivery("a", '1', None)],
+                &DroppedPackFiles::default(),
+            )
             .await
             .unwrap();
         for digit in ['2', '3'] {
@@ -255,6 +305,7 @@ mod tests {
             KnownPackFile {
                 delivered: Some(hash('1')),
                 pending: vec![hash('2')],
+                dropped: false,
             }
         );
     }
@@ -263,7 +314,11 @@ mod tests {
     async fn should_forget_the_files_when_the_instance_is_removed() {
         let (pool, storage, id) = storage_with_instance().await;
         storage
-            .finish_delivery(&id, &[delivery("a", '1', None)])
+            .finish_delivery(
+                &id,
+                &[delivery("a", '1', None)],
+                &DroppedPackFiles::default(),
+            )
             .await
             .unwrap();
 

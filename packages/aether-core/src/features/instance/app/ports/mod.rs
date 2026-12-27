@@ -27,7 +27,9 @@ pub use content_metadata_cache::{
     CachedMetadata, ContentMetadataCache,
 };
 pub use content_provider::{ContentProvider, DownloadEvent, DownloadReport};
-pub use delivered_file_storage::{DeliveredFileStorage, KnownPackFile, PackFileDelivery};
+pub use delivered_file_storage::{
+    DeliveredFileStorage, DroppedPackFiles, KnownPackFile, PackFileDelivery,
+};
 pub use importer::Importer;
 pub use instance_file_service::InstanceFileService;
 pub use instance_install_service::InstanceInstallService;

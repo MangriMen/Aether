@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO pack_delivered_files (instance_id, path_key, hash, delivered, dropped) VALUES (?, ?, ?, 1, 1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "39488c1620b5a3f4def53beb97b43d1876fcfcfffb030cd0f3165d15d4c09900"
+}

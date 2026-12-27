@@ -16,6 +16,7 @@ use std::{
 
 use super::{
     FileToWrite, InstallPlanExecutor, Undo,
+    dropped_files::DroppedOutcome,
     installed_state::{
         enabled_path, in_content_folder, install_path, is_installed_by, override_key,
     },
@@ -34,7 +35,7 @@ const WORLDS_FOLDER_NAME: &str = "saves";
 
 /// The files that are the user's own as soon as the game has run: the settings of the game and
 /// the list of servers. Without a known version of the pack's they are not taken for untouched.
-const PERSONAL_FILES: [&str; 2] = ["options.txt", "servers.dat"];
+pub(super) const PERSONAL_FILES: [&str; 2] = ["options.txt", "servers.dat"];
 
 /// What to do with the pack's file for a path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,6 +77,7 @@ fn decide(
         Some(KnownPackFile {
             delivered: Some(delivered),
             pending,
+            ..
         }) => Decision::Keep {
             offer: delivered != new || reinstall || !pending.is_empty(),
         },
@@ -97,11 +99,18 @@ pub(super) fn is_editable(path: &ContentPath) -> bool {
 
 /// The key of the folder of the world a file is in, for one that is in a world.
 fn world_of(path_key: &str) -> Option<&str> {
+    if !is_in_saves(path_key) {
+        return None;
+    }
     let (folder, rest) = path_key.split_once('/')?;
     let (world, _) = rest.split_once('/')?;
-    folder
-        .eq_ignore_ascii_case(WORLDS_FOLDER_NAME)
-        .then(|| &path_key[..=folder.len() + world.len()])
+    Some(&path_key[..=folder.len() + world.len()])
+}
+
+pub(super) fn is_in_saves(path_key: &str) -> bool {
+    path_key
+        .split_once('/')
+        .is_some_and(|(folder, _)| folder.eq_ignore_ascii_case(WORLDS_FOLDER_NAME))
 }
 
 fn is_in_one_of(worlds: &HashSet<String>, path_key: &str) -> bool {
@@ -125,7 +134,7 @@ fn holds_a_file(dir: &Path) -> bool {
 
 /// What a run knows of the editable files of the pack it delivers.
 pub(super) struct Delivery {
-    known: HashMap<String, KnownPackFile>,
+    pub(super) known: HashMap<String, KnownPackFile>,
     /// The worlds that were there before the run. Not one file of them is touched: of the files
     /// of two worlds no world comes out.
     kept_worlds: HashSet<String>,
@@ -166,6 +175,7 @@ impl InstallPlanExecutor {
                 unknown.insert(KnownPackFile {
                     delivered: Some(record.hash.clone()),
                     pending: Vec::new(),
+                    dropped: false,
                 });
             }
         }
@@ -196,8 +206,21 @@ impl InstallPlanExecutor {
             None => false,
         };
 
+        // Those of the files the pack dropped too: their records are removed before the files are
+        // settled, and a run cut short, or a file it cannot take out, must not be forgotten.
+        let brought_keys: HashSet<&str> = files.iter().map(|file| file.path_key.as_str()).collect();
+        let dropped_bases = bases
+            .iter()
+            .filter(|(path_key, _)| !brought_keys.contains(path_key.as_str()))
+            .map(|(path_key, base)| PackFileDelivery {
+                path_key: path_key.clone(),
+                sha1: base.clone(),
+                base: Some(base.clone()),
+            });
+        let remembered: Vec<PackFileDelivery> =
+            files.iter().cloned().chain(dropped_bases).collect();
         self.delivered_files
-            .begin_delivery(instance_id, &files)
+            .begin_delivery(instance_id, &remembered)
             .await?;
         // One known before may be in the instance since an interrupted run.
         undo.pending_files = files
@@ -361,8 +384,10 @@ impl InstallPlanExecutor {
         Ok(())
     }
 
-    /// Take out a file the pack dropped: one the user changed is kept as a copy, and one of a
-    /// world stays.
+    /// Take out a file of another plan which the delivery replaces with its content, or one the
+    /// pack still names and no longer selects for this instance: one the user changed is kept as a
+    /// copy, and one of a world stays. Those whose path the pack no longer names are
+    /// [`Self::drop_unshipped`]'s.
     pub(super) async fn remove_dropped_editable(
         &self,
         instance_id: &InstanceId,
@@ -373,7 +398,10 @@ impl InstallPlanExecutor {
         let path_key = override_key(path);
         // Delivered: the pack ships it disabled now, or enabled, and it was put in where it is.
         let is_delivered = delivery.files.iter().any(|file| file.path_key == path_key);
-        if is_delivered || is_in_one_of(&delivery.kept_worlds, &path_key) {
+        if is_delivered
+            || is_in_one_of(&delivery.kept_worlds, &path_key)
+            || PERSONAL_FILES.contains(&path_key.as_str())
+        {
             return Ok(());
         }
         let Some(located) = self
@@ -403,11 +431,12 @@ impl InstallPlanExecutor {
     }
 
     /// Settle a delivery whose files are all in: drop the copies of the pack's files that are no
-    /// longer a choice, and remember what was delivered.
+    /// longer a choice, and remember what was delivered and what became of the `dropped`.
     pub(super) async fn finish_delivery(
         &self,
         instance_id: &InstanceId,
         delivery: &Delivery,
+        dropped: &DroppedOutcome,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
         for copy in self.pack_copies.list_copies(instance_id).await? {
@@ -420,8 +449,11 @@ impl InstallPlanExecutor {
             }
         }
         self.delivered_files
-            .finish_delivery(instance_id, &delivery.files)
-            .await
+            .finish_delivery(instance_id, &delivery.files, &dropped.files)
+            .await?;
+        // Only now that nothing can fail: a rollback would need the folders.
+        self.remove_emptied_folders(instance_id, dropped).await;
+        Ok(())
     }
 }
 
@@ -447,6 +479,7 @@ mod tests {
         KnownPackFile {
             delivered: delivered.map(hash),
             pending: pending.iter().copied().map(hash).collect(),
+            dropped: false,
         }
     }
 

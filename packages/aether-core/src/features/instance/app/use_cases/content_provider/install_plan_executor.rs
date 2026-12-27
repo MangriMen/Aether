@@ -30,7 +30,9 @@
 //!   are in, and a record goes only after its file: a run killed before it could roll back leaves
 //!   no file of the origin's without a record, so the next plan of the origin, of whichever
 //!   version, removes what it does not have. A record without its file is taken for a file the
-//!   user deleted: the next plan of the origin writes it again.
+//!   user deleted: the next plan of the origin writes it again. The exception are the files a
+//!   pack's user may edit and the pack no longer names: their records go before they are settled,
+//!   and what the pack delivered there stays remembered until then ([`dropped_files`]).
 //! * A run that delivers the pack of an existing instance keeps it as pending there
 //!   ([`PendingPack`]) from the moment the target starts to change, so that a run killed after
 //!   that is known to be unfinished, and one killed before it is known to have changed nothing.
@@ -42,7 +44,9 @@
 //!
 //! * **Removed**: a file recorded as installed by the same origin ([`installed_state::is_installed_by`]) whose path
 //!   the plan no longer has, and another version of a content the plan installs, whoever
-//!   installed it. Files added by hand or by another plan are otherwise never removed.
+//!   installed it. Files added by hand or by another plan are otherwise never removed. A run that
+//!   delivers the pack also takes out the untouched files the pack delivered and no longer names,
+//!   recorded or not ([`dropped_files`]).
 //! * **Kept**: a planned path already holding the plan's bytes, checked on disk against the plan's
 //!   hash (not the possibly stale record). A planned file without a hash is downloaded again.
 //! * **Written over**: a planned path holding other bytes; the plan claims its paths. A run that
@@ -67,8 +71,9 @@
 //! planned file is: the next update replaces it, and removes it when the pack drops it, so an
 //! instance never holds two versions of a mod the pack ships as an override. An override over a
 //! file another plan installed is left out; any other (a config, a nested file, a disabled one)
-//! is not recorded, so no update removes it, and the record of the plan's own file at such a path
-//! goes while the file stays. Overrides are applied before the removals, and their paths are
+//! is not recorded, and the record of the plan's own file at such a path goes while the file
+//! stays; what the pack delivered there is remembered apart, by which an update removes it
+//! ([`dropped_files`]). Overrides are applied before the removals, and their paths are
 //! never among them. A pack installed before this was not recorded this way and is not migrated.
 
 use std::{
@@ -85,6 +90,7 @@ use futures::{StreamExt, TryStreamExt, future::try_join_all};
 use tokio_util::sync::CancellationToken;
 
 mod checks;
+mod dropped_files;
 mod installed_state;
 mod pack_edits;
 mod resolve;
@@ -127,8 +133,8 @@ use crate::{
     },
 };
 use installed_state::{
-    diff_against_installed, dropped_paths, enabled_path, is_of_another_plan, is_recorded_override,
-    select_files, without_separate_installs,
+    diff_against_installed, dropped_paths, enabled_path, is_installed_by, is_of_another_plan,
+    is_recorded_override, select_files, without_separate_installs,
 };
 pub(super) use installed_state::{install_path, is_pack_of, override_key};
 use pack_edits::{Delivery, is_editable};
@@ -815,6 +821,9 @@ struct FilesToApply {
     overrides: Vec<StagedOverride>,
     to_remove: Vec<ContentPath>,
     to_forget: Vec<ContentPath>,
+    /// The paths of the listed files, chosen or not, and of the overrides this side applies
+    /// ([`override_key`]).
+    plan_keys: HashSet<String>,
 }
 
 /// The staged overrides of a plan against the records of the instance.
@@ -957,11 +966,17 @@ impl InstallPlanExecutor {
         } = plan;
 
         self.check_file_count(files.len())?;
+        // Before the choice among them: an optional file left out is still the pack's.
+        let mut plan_keys: HashSet<String> = files
+            .iter()
+            .map(|file| override_key(&file.relative_path))
+            .collect();
         let files = select_files(files);
         Self::check_paths(&files)?;
         let game = self.target_game(&target, &origin).await?;
 
         let overrides = self.check_overrides(overrides, &files).await?;
+        plan_keys.extend(overrides.overridden_keys());
 
         // The bar was started before the refs are resolved and the instance is hashed, so that
         // slow part can be called off too; it is sized once the work is known.
@@ -972,7 +987,7 @@ impl InstallPlanExecutor {
         progress
             .size_for(event_type, diff.to_download.len(), overrides.file_count())
             .await;
-        let changes = (installed, diff);
+        let changes = (installed, diff, plan_keys);
         let result = self
             .apply(target, &origin, delivers, changes, overrides, progress)
             .await;
@@ -1021,7 +1036,7 @@ impl InstallPlanExecutor {
         target: InstallTarget,
         origin: &PlanOrigin,
         delivers: Option<PendingPack>,
-        (installed, diff): (InstalledState, InstallDiff),
+        (installed, diff, plan_keys): (InstalledState, InstallDiff, HashSet<String>),
         overrides: PlanOverrides,
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError> {
@@ -1070,6 +1085,7 @@ impl InstallPlanExecutor {
                     overrides: staged_overrides,
                     to_remove: diff.to_remove,
                     to_forget: diff.to_forget,
+                    plan_keys,
                 };
                 self.fill(
                     &instance_id,
@@ -1188,13 +1204,32 @@ impl InstallPlanExecutor {
         // here leaves the old files as they were.
         self.apply_overrides(instance_id, overrides, delivery.as_mut(), progress, undo)
             .await?;
-        self.remove_dropped(instance_id, &files.to_remove, delivery.as_mut(), undo)
-            .await?;
+        self.remove_dropped(
+            instance_id,
+            origin,
+            records,
+            &files.to_remove,
+            &files.plan_keys,
+            delivery.as_mut(),
+            undo,
+        )
+        .await?;
         self.forget_records(instance_id, &files.to_forget, undo)
             .await?;
         // Last: until then an interrupted run is one whose files are still on their way.
         if let Some(delivery) = &delivery {
-            self.finish_delivery(instance_id, delivery, undo).await?;
+            let dropped = self
+                .drop_unshipped(
+                    instance_id,
+                    delivery,
+                    &files.plan_keys,
+                    records,
+                    origin,
+                    undo,
+                )
+                .await;
+            self.finish_delivery(instance_id, delivery, &dropped, undo)
+                .await?;
             progress
                 .files_to_choose
                 .store(delivery.copies_kept, Ordering::Release);
@@ -1809,12 +1844,21 @@ impl InstallPlanExecutor {
     /// that cannot be removed fails the plan before any record goes: dropping its record would
     /// leave an unrecorded copy next to the new version.
     ///
-    /// A file the user edited is kept as a copy when the plan delivers the pack
-    /// ([`Self::remove_dropped_editable`]).
+    /// When the plan delivers the pack, the files of its own which the user may edit and it no
+    /// longer names only lose their records here, and are settled by [`Self::drop_unshipped`]; a
+    /// run cut short in between still knows them as delivered. Another one the user edited is kept
+    /// as a copy ([`Self::remove_dropped_editable`]).
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the state of one run, handed down from `fill`"
+    )]
     async fn remove_dropped(
         &self,
         instance_id: &InstanceId,
+        origin: &PlanOrigin,
+        records: &HashMap<ContentPath, PackFile>,
         content_paths: &[ContentPath],
+        plan_keys: &HashSet<String>,
         mut delivery: Option<&mut Delivery>,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
@@ -1822,8 +1866,15 @@ impl InstallPlanExecutor {
             if let Some(delivery) = delivery.as_deref_mut()
                 && is_editable(content_path)
             {
-                self.remove_dropped_editable(instance_id, delivery, content_path, undo)
-                    .await?;
+                // The pack's own whose path it no longer names are settled with all it no longer
+                // has ([`Self::drop_unshipped`]).
+                let is_own = records
+                    .get(content_path)
+                    .is_some_and(|record| is_installed_by(record, origin));
+                if !is_own || plan_keys.contains(&override_key(content_path)) {
+                    self.remove_dropped_editable(instance_id, delivery, content_path, undo)
+                        .await?;
+                }
                 continue;
             }
             // A file that is gone already counts as removed.

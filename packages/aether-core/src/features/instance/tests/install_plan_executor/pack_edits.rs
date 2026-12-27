@@ -3,8 +3,9 @@
 use crate::{
     features::{
         instance::{
-            ContentPath, ContentSource, ContentType, ContentVersionId, InstallFileEntry,
-            InstallPlan, InstanceError, InstanceId, PackFile, PendingPack, ResolveTarget,
+            ContentPath, ContentSource, ContentType, ContentVersionId, DeliveredFileStorage,
+            FileSide, InstallFileEntry, InstallPlan, InstanceError, InstanceId, PackFile,
+            PackFileDelivery, PendingPack, ResolveTarget, infra::SqliteDeliveredFileStorage,
         },
         minecraft::{GameVersion, ModLoader},
     },
@@ -284,41 +285,287 @@ async fn should_keep_an_edited_file_when_the_pack_moves_it_between_its_files_and
     }
 }
 
-/// Files the pack lists are removed when it drops them; of an edited one a copy is left.
+/// What the pack no longer has goes while it is untouched, whether the pack listed it or shipped
+/// it as an override; the folders it leaves empty go too, but for those right in the instance.
 #[tokio::test]
-async fn should_keep_a_copy_when_the_pack_drops_an_edited_file() {
+async fn should_remove_only_the_untouched_files_when_the_pack_drops_them() {
     let fixture = pack_instance().await;
-    let files = ["config/edited.toml", "config/untouched.toml"]
+    let listed = ["config/listed/edited.toml", "config/listed/untouched.toml"]
         .map(|path| hashed(&format!("https://cdn.example/{path}"), path));
-    try_deliver(&fixture, "v1", files.to_vec(), &[])
-        .await
-        .unwrap();
-    fixture.put("config/edited.toml", "mine");
+    try_deliver(
+        &fixture,
+        "v1",
+        listed.to_vec(),
+        &[
+            ("kubejs/server_scripts/edited.js", "1"),
+            ("kubejs/server_scripts/untouched.js", "1"),
+            ("defaultconfigs/a/b/untouched.toml", "1"),
+        ],
+    )
+    .await
+    .unwrap();
+    fixture.put("config/listed/edited.toml", "mine");
+    fixture.put("kubejs/server_scripts/edited.js", "mine");
 
     deliver(&fixture, "v2", &[]).await;
 
     assert_eq!(
         fixture.instance_files(INSTANCE_ID),
-        [format!("{COPIES}/mine/config/edited.toml")]
+        [
+            "config/listed/edited.toml",
+            "kubejs/server_scripts/edited.js"
+        ]
     );
-    assert_eq!(
-        read(&fixture, &format!("{COPIES}/mine/config/edited.toml")).as_deref(),
-        Some("mine")
-    );
+    let instance_dir = fixture
+        .location_info
+        .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap());
+    assert!(!instance_dir.join("defaultconfigs/a").exists());
+    assert!(instance_dir.join("defaultconfigs").exists());
+    assert!(fixture.records(INSTANCE_ID).await.is_empty());
 }
 
-/// An override the pack drops stays, and is still known when a later version brings it back.
+/// An edited file the pack drops stays, over later updates too, and is still known as edited when
+/// a version brings it back: the older copy of the user's is not pushed out.
 #[tokio::test]
 async fn should_keep_an_edited_file_when_the_pack_drops_it_and_brings_it_back() {
     let fixture = pack_instance().await;
     deliver(&fixture, "v1", &[("config/a.toml", "1")]).await;
     fixture.put("config/a.toml", "mine");
+    fixture.put(&format!("{COPIES}/mine/config/a.toml"), "older");
 
     deliver(&fixture, "v2", &[]).await;
-    deliver(&fixture, "v3", &[("config/a.toml", "1")]).await;
+    deliver(&fixture, "v3", &[]).await;
+    deliver(&fixture, "v4", &[("config/a.toml", "1")]).await;
 
     assert_eq!(read(&fixture, "config/a.toml").as_deref(), Some("mine"));
-    assert!(copies(&fixture).is_empty());
+    assert_eq!(
+        read(&fixture, &format!("{COPIES}/mine/config/a.toml")).as_deref(),
+        Some("older")
+    );
+}
+
+/// A path the pack has again is no longer remembered as dropped, though nothing was written there.
+#[tokio::test]
+async fn should_not_call_a_file_dropped_when_the_pack_has_it_again() {
+    let fixture = pack_instance().await;
+    let storage = SqliteDeliveredFileStorage::new(fixture.pack_storage.pool().clone());
+    let instance_id = InstanceId::try_from(INSTANCE_ID).unwrap();
+    deliver(&fixture, "v1", &[("config/a.toml", "1")]).await;
+    fixture.put("config/a.toml", "mine");
+    deliver(&fixture, "v2", &[]).await;
+    assert!(storage.known_files(&instance_id).await.unwrap()["config/a.toml"].dropped);
+
+    // Another plan's file is at the path now, so the pack's is left out.
+    fixture
+        .put_installed("config/a.toml", "mine", Some(pack_of(&plugin("other"))))
+        .await;
+    deliver(&fixture, "v3", &[("config/a.toml", "3")]).await;
+
+    assert!(!storage.known_files(&instance_id).await.unwrap()["config/a.toml"].dropped);
+}
+
+/// The settings of the game, the worlds, and a file another plan installed at the path are not
+/// the pack's to take out.
+#[tokio::test]
+async fn should_leave_the_users_files_when_the_pack_drops_them() {
+    let fixture = pack_instance().await;
+    deliver(
+        &fixture,
+        "v1",
+        &[
+            ("options.txt", "1"),
+            ("saves/World/level.dat", "1"),
+            ("config/taken.toml", "1"),
+        ],
+    )
+    .await;
+    fixture
+        .put_installed("config/taken.toml", "1", Some(pack_of(&plugin("other"))))
+        .await;
+
+    deliver(&fixture, "v2", &[]).await;
+
+    assert_eq!(
+        fixture.instance_files(INSTANCE_ID),
+        ["config/taken.toml", "options.txt", "saves/World/level.dat"]
+    );
+}
+
+/// The user turned the file the other way: it is the pack's file still.
+#[tokio::test]
+async fn should_remove_a_dropped_file_when_the_user_disabled_it() {
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("config/a.toml", "1")]).await;
+    fixture.remove_file("config/a.toml");
+    fixture.put("config/a.toml.disabled", "1");
+
+    deliver(&fixture, "v2", &[]).await;
+
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// Rolled back, a removed file is where it was, spelled as it was, and the next update still
+/// takes it out.
+#[tokio::test]
+async fn should_put_a_dropped_file_back_when_the_delivery_fails() {
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("config/Sub/Mod.toml", "1")]).await;
+    let before = snapshot(&fixture);
+    // Remembering the delivery deletes rows, after the removals.
+    sqlx::query(
+        "CREATE TRIGGER held BEFORE DELETE ON pack_delivered_files BEGIN SELECT RAISE(ABORT, 'held'); END",
+    )
+    .execute(fixture.pack_storage.pool())
+    .await
+    .unwrap();
+
+    try_deliver(&fixture, "v2", vec![], &[]).await.unwrap_err();
+
+    assert_eq!(snapshot(&fixture), before);
+    sqlx::query("DROP TRIGGER held")
+        .execute(fixture.pack_storage.pool())
+        .await
+        .unwrap();
+    deliver(&fixture, "v2", &[]).await;
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// A run killed before it got to a file leaves it remembered as on its way only. When the pack
+/// has it no more, what is at the path is the user's, and nothing is remembered of it.
+#[tokio::test]
+async fn should_leave_a_file_of_the_users_when_only_an_interrupted_delivery_brought_it() {
+    let fixture = pack_instance().await;
+    let storage = SqliteDeliveredFileStorage::new(fixture.pack_storage.pool().clone());
+    let instance_id = InstanceId::try_from(INSTANCE_ID).unwrap();
+    let on_its_way = PackFileDelivery {
+        path_key: "config/a.toml".to_owned(),
+        sha1: sha1_hash("2"),
+        base: None,
+    };
+    storage
+        .begin_delivery(&instance_id, &[on_its_way])
+        .await
+        .unwrap();
+    fixture.put("config/a.toml", "mine");
+
+    deliver(&fixture, "v3", &[]).await;
+
+    assert_eq!(read(&fixture, "config/a.toml").as_deref(), Some("mine"));
+    assert!(storage.known_files(&instance_id).await.unwrap().is_empty());
+}
+
+/// A dropped file that cannot be read does not undo the update, and goes with a later one.
+#[cfg(windows)]
+#[tokio::test]
+async fn should_go_on_when_a_dropped_file_is_held_open() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("config/held.toml", "1")]).await;
+    let path = fixture
+        .location_info
+        .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
+        .join("config/held.toml");
+    let held = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&path)
+        .unwrap();
+
+    deliver(&fixture, "v2", &[]).await;
+
+    drop(held);
+    assert_eq!(read(&fixture, "config/held.toml").as_deref(), Some("1"));
+    deliver(&fixture, "v3", &[]).await;
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// A content listing records the files of a content folder without an owner: they are still the
+/// pack's to take out.
+#[tokio::test]
+async fn should_remove_a_dropped_file_when_its_record_has_no_owner() {
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("shaderpacks/a.zip.txt", "1")]).await;
+    fixture
+        .put_installed("shaderpacks/a.zip.txt", "1", None)
+        .await;
+
+    deliver(&fixture, "v2", &[]).await;
+
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// A file the pack now has for servers only: it goes, as any the instance no longer gets.
+#[tokio::test]
+async fn should_remove_a_file_when_the_pack_no_longer_selects_it() {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/a.toml", "config/a.toml");
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// The settings of the game stay the user's also when the pack only stops selecting them.
+#[tokio::test]
+async fn should_keep_the_settings_of_the_game_when_the_pack_no_longer_selects_them() {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/options.txt", "options.txt");
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["options.txt"]);
+}
+
+/// Installed before its files were remembered, and the dropped one cannot be read: it is known
+/// all the same, and goes with a later update.
+#[cfg(windows)]
+#[tokio::test]
+async fn should_remember_a_dropped_file_when_only_its_record_told_of_it() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let fixture = pack_instance().await;
+    fixture
+        .put_installed("config/held.toml", "1", Some(pack_of(&plugin("packwiz"))))
+        .await;
+    let path = fixture
+        .location_info
+        .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
+        .join("config/held.toml");
+    let held = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&path)
+        .unwrap();
+
+    deliver(&fixture, "v2", &[]).await;
+
+    drop(held);
+    deliver(&fixture, "v3", &[]).await;
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// Only at the top of an instance is the folder the launcher's.
+#[tokio::test]
+async fn should_remove_a_dropped_file_when_a_folder_is_named_as_the_launchers() {
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("config/.metadata/a.toml", "1")]).await;
+
+    deliver(&fixture, "v2", &[]).await;
+
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
 }
 
 /// The files of a world make sense only together: one that is there is left alone as a whole,
