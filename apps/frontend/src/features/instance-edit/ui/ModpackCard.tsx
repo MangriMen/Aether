@@ -94,16 +94,17 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
   const describeInstall = (gameChange?: GameChange, downgrade = false) => {
     const sentences = [t('instance.instanceSettings.updateDescription')];
 
+    // Before the long text, where it would be missed.
+    if (downgrade) {
+      sentences.unshift(t('instance.instanceSettings.downgradeWarning'));
+    }
+
     if (gameChange) {
       const key = gameChange.isCertain
         ? 'instance.instanceSettings.updateChangesGame'
         : 'instance.instanceSettings.updateMayChangeGame';
 
       sentences.push(t(key, { game: gameChange.game }));
-    }
-
-    if (downgrade) {
-      sentences.push(t('instance.instanceSettings.downgradeWarning'));
     }
 
     return sentences.join(' ');
