@@ -35,7 +35,10 @@ use crate::{
             OverrideSource, PackFile, PackInfo, PackStorage, PlanOrigin, PlatformProviderSelection,
             ProviderId, RemoveInstanceUseCasePort, ResolvedFile,
             app::ContentFileService,
-            infra::{FsContentFileService, SqlitePackStorage},
+            infra::{
+                FsContentFileService, FsPackCopyService, SqliteDeliveredFileStorage,
+                SqlitePackStorage,
+            },
         },
         minecraft::{LoaderVersionPreference, ModLoader},
         settings::LocationInfo,
@@ -192,6 +195,8 @@ pub(super) struct Download {
 pub(super) struct RecordingDownloader {
     pub(super) downloads: Mutex<Vec<Download>>,
     pub(super) hanging: tokio::sync::Notify,
+    /// A file the user saves while the next one downloads, with its body.
+    pub(super) edited_meanwhile: Mutex<Option<(PathBuf, &'static str)>>,
 }
 
 impl RecordingDownloader {
@@ -220,6 +225,9 @@ impl ContentDownloader for RecordingDownloader {
             hash: hash.cloned(),
         });
 
+        if let Some((path, body)) = self.edited_meanwhile.lock().unwrap().take() {
+            std::fs::write(path, body).unwrap();
+        }
         if url.contains("fail") {
             return Err(InstanceError::ContentDownloadError(
                 ContentDownloadFailure::download(url, "connection refused"),
@@ -804,6 +812,10 @@ impl Fixture {
             self.downloader.clone(),
             self.content_file_service(),
             self.pack_storage.clone(),
+            Arc::new(SqliteDeliveredFileStorage::new(
+                self.pack_storage.pool().clone(),
+            )),
+            Arc::new(FsPackCopyService::new(self.location_info.clone())),
             self.location_info.clone(),
             self.progress_service
                 .clone()
@@ -898,6 +910,15 @@ impl Fixture {
             .join(relative_path);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, body).unwrap();
+    }
+
+    /// Remove a file of the existing instance, as the user would.
+    pub(super) fn remove_file(&self, relative_path: &str) {
+        let path = self
+            .location_info
+            .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
+            .join(relative_path);
+        std::fs::remove_file(path).unwrap();
     }
 
     /// Record a file of the existing instance in the pack storage.

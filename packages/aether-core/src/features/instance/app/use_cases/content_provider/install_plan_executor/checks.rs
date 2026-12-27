@@ -9,6 +9,17 @@ use crate::features::instance::{
     OverrideSource, app::DISABLED_SUFFIX,
 };
 
+/// What a path of a plan is told apart by: in any case, as on a case-insensitive file system
+/// ([`path_key`]), and `X` and `X.disabled` as one file, the second the disabled state of the
+/// first.
+fn file_key(relative_path: &str) -> String {
+    let key = path_key(relative_path);
+    match key.strip_suffix(DISABLED_SUFFIX) {
+        Some(enabled) => enabled.to_owned(),
+        None => key,
+    }
+}
+
 impl InstallPlanExecutor {
     /// A plan of more files than [`ContentInstallLimits::max_plan_files`](crate::shared::limits::ContentInstallLimits::max_plan_files) is refused as it comes,
     /// before anything of it is resolved.
@@ -31,10 +42,7 @@ impl InstallPlanExecutor {
         let mut seen = HashSet::new();
 
         for file in files {
-            // `X` and `X.disabled` are one file, the second the disabled state of the first.
-            let key = file.relative_path.case_insensitive_key();
-            let key = key.strip_suffix(DISABLED_SUFFIX).unwrap_or(&key).to_owned();
-            if !seen.insert(key) {
+            if !seen.insert(file_key(file.relative_path.as_str())) {
                 return Err(InstanceError::ContentDuplication {
                     content_path: file.relative_path.to_string(),
                 });
@@ -54,10 +62,7 @@ impl InstallPlanExecutor {
     ) -> Result<PlanOverrides, InstanceError> {
         let planned: HashSet<String> = files
             .iter()
-            .flat_map(|file| {
-                let path = file.relative_path.case_insensitive_key();
-                [format!("{path}{DISABLED_SUFFIX}"), path]
-            })
+            .map(|file| file_key(file.relative_path.as_str()))
             .collect();
 
         let limits = self.limits;
@@ -88,16 +93,15 @@ impl InstallPlanExecutor {
             for mut file in listed {
                 ContentPath::parse(&file.relative_path)?;
 
-                // `X` and `X.disabled` are one file, as for the planned ones.
-                let key = path_key(&file.relative_path);
-                let key = key.strip_suffix(DISABLED_SUFFIX).unwrap_or(&key).to_owned();
+                let key = file_key(&file.relative_path);
+                let is_planned = planned.contains(&key);
                 if !seen.insert(key) {
                     return Err(InstanceError::ContentDuplication {
                         content_path: file.relative_path,
                     });
                 }
 
-                if planned.contains(&path_key(&file.relative_path)) {
+                if is_planned {
                     tracing::debug!(
                         "Override \"{}\" skipped: the plan installs that path",
                         file.relative_path
@@ -112,15 +116,14 @@ impl InstallPlanExecutor {
             checked.push((location, kept));
         }
 
-        // Across sources paths are compared as path keys: on a case-insensitive file system
-        // they are one file, and the later source's must be the one left.
+        // Across sources the later source's file must be the one left.
         let mut claimed_later = HashSet::new();
         for (_, files) in checked.iter_mut().rev() {
             let keys: Vec<String> = files
                 .iter()
-                .map(|file| path_key(&file.relative_path))
+                .map(|file| file_key(&file.relative_path))
                 .collect();
-            files.retain(|file| !claimed_later.contains(&path_key(&file.relative_path)));
+            files.retain(|file| !claimed_later.contains(&file_key(&file.relative_path)));
             claimed_later.extend(keys);
         }
 

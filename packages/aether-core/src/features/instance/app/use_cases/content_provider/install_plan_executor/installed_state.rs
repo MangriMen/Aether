@@ -3,7 +3,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::{DownloadEntry, InstallDiff, InstalledState, PlannedFile, UnchangedFile};
+use super::{
+    DownloadEntry, DroppedFile, InstallDiff, InstalledFile, InstalledState, PlannedFile,
+    PlannedOnDisk,
+};
 use crate::features::instance::{
     ContentPath, ContentType, FileSide, InstallFileEntry, Instance, PackFile, PlanOrigin,
     app::DISABLED_SUFFIX,
@@ -47,6 +50,14 @@ pub(super) fn is_installed_by(record: &PackFile, origin: &PlanOrigin) -> bool {
             .and_then(|update| update.get(&origin.provider_id))
             .is_some_and(|info| info.content_id == origin.content_id),
     }
+}
+
+/// Whether the recorded file belongs to another plan than `origin`'s.
+pub(super) fn is_of_another_plan(record: &PackFile, origin: &PlanOrigin) -> bool {
+    record
+        .installed_by
+        .as_ref()
+        .is_some_and(|installed_by| installed_by != origin)
 }
 
 /// The entries a plan of `origin` installs, without its files of a content the user installed
@@ -101,11 +112,7 @@ pub(super) fn dropped_paths(
         .map(|entry| entry.relative_path.file_system_key())
         .collect();
     let overwritten = |content_path: &ContentPath, record: &PackFile| {
-        overridden.contains(&content_path.file_system_key())
-            && record
-                .installed_by
-                .as_ref()
-                .is_none_or(|installed_by| installed_by == origin)
+        overridden.contains(&override_key(content_path)) && !is_of_another_plan(record, origin)
     };
     let replaced = |record: &PackFile| {
         entries.iter().any(|entry| {
@@ -140,20 +147,48 @@ pub(super) fn override_key(path: &ContentPath) -> String {
     }
 }
 
+/// `path` without the suffix of a disabled file: a pack may ship one disabled, and the user turns
+/// it on by dropping the suffix. A file that is named by the suffix alone is not a disabled one.
+pub(super) fn enabled_path(path: &ContentPath) -> ContentPath {
+    path.as_str()
+        .strip_suffix(DISABLED_SUFFIX)
+        .and_then(|enabled| ContentPath::parse(enabled).ok())
+        .unwrap_or_else(|| path.clone())
+}
+
+/// Where the file of `path` is on disk: at it, or at its `.disabled` variant.
+pub(super) fn install_path(path: &ContentPath, disabled: bool) -> String {
+    if disabled {
+        format!("{path}{DISABLED_SUFFIX}")
+    } else {
+        path.to_string()
+    }
+}
+
+/// The key two paths on disk ([`install_path`]) are compared under: as the file system tells paths
+/// apart.
+fn disk_key(install_path: &str) -> String {
+    ContentPath::parse(install_path)
+        .map_or_else(|_| install_path.to_owned(), |path| path.file_system_key())
+}
+
 /// Whether the file an override writes is recorded as its plan's: a file of a content folder
 /// (`mods/x.jar`, not deeper), which is what `list_content` lists and a plan replaces by name.
 /// Any other override (a config, a file in a subfolder) is the user's from then on, and so is a
 /// disabled one, which stays as the pack shipped it.
 pub(super) fn is_recorded_override(path: &ContentPath) -> bool {
+    !path.file_system_key().ends_with(DISABLED_SUFFIX) && in_content_folder(path)
+}
+
+/// Whether the file is right in a content folder (`mods/x.jar`), not deeper.
+pub(super) fn in_content_folder(path: &ContentPath) -> bool {
     let key = path.file_system_key();
     let mut segments = key.split('/');
-    let (Some(folder), Some(file), None) = (segments.next(), segments.next(), segments.next())
-    else {
+    let (Some(folder), Some(_), None) = (segments.next(), segments.next(), segments.next()) else {
         return false;
     };
 
-    !file.ends_with(DISABLED_SUFFIX)
-        && ContentType::iterator().any(|content_type| content_type.get_folder() == folder)
+    ContentType::iterator().any(|content_type| content_type.get_folder() == folder)
 }
 
 /// What to download, keep and remove for the plan's `entries` given what the instance has.
@@ -161,29 +196,79 @@ pub(super) fn diff_against_installed(
     entries: Vec<DownloadEntry>,
     installed: &InstalledState,
 ) -> InstallDiff {
-    let mut diff = InstallDiff {
-        to_remove: installed
-            .dropped
-            .iter()
+    // Written over in place, even when recorded as another version of a planned content.
+    let enabled_by_user: HashSet<&ContentPath> = installed
+        .planned
+        .values()
+        .filter_map(|on_disk| on_disk.enabled_by_user.as_ref())
+        .collect();
+    // Dropped by name only: the pack lists the file disabled now, or no longer so, and the planned
+    // one is what is there.
+    let in_place: HashSet<String> = installed
+        .planned
+        .values()
+        .map(|on_disk| disk_key(&on_disk.install_path))
+        .collect();
+    let (to_forget, to_remove) = installed
+        .dropped
+        .iter()
+        .filter(|dropped| !enabled_by_user.contains(&dropped.content_path))
+        .partition::<Vec<_>, _>(|dropped| {
+            in_place.contains(&disk_key(&install_path(
+                &dropped.content_path,
+                dropped.disabled,
+            )))
+        });
+    let paths = |dropped: Vec<&DroppedFile>| -> Vec<ContentPath> {
+        dropped
+            .into_iter()
             .map(|dropped| dropped.content_path.clone())
-            .collect(),
+            .collect()
+    };
+    let mut diff = InstallDiff {
+        to_remove: paths(to_remove),
+        to_forget: paths(to_forget),
         ..InstallDiff::default()
     };
 
     for entry in entries {
         match installed.planned.get(&entry.relative_path) {
-            Some(on_disk) if on_disk.matches => diff.unchanged.push(UnchangedFile {
-                file: PlannedFile {
+            Some(PlannedOnDisk {
+                planned_sha1: Some(sha1),
+                enabled_by_user,
+                ..
+            }) => {
+                // Of other bytes: a run cut short had written the file, and not got to its record.
+                diff.to_forget.extend(
+                    enabled_by_user
+                        .iter()
+                        .filter(|path| {
+                            installed
+                                .records
+                                .get(*path)
+                                .is_some_and(|record| record.hash != *sha1)
+                        })
+                        .cloned(),
+                );
+                diff.unchanged.push(InstalledFile {
                     entry,
-                    disabled: on_disk.disabled,
-                },
-                path: on_disk.path.clone(),
-            }),
+                    sha1: sha1.clone(),
+                });
+            }
             // Other bytes at the path: replaced in place, in the state the user left it.
-            Some(on_disk) => diff.to_download.push(PlannedFile {
-                entry,
-                disabled: on_disk.disabled,
-            }),
+            Some(on_disk) => {
+                diff.to_forget.extend(
+                    on_disk
+                        .enabled_by_user
+                        .iter()
+                        .filter(|path| installed.records.contains_key(*path))
+                        .cloned(),
+                );
+                diff.to_download.push(PlannedFile {
+                    entry,
+                    install_path: on_disk.install_path.clone(),
+                });
+            }
             None => {
                 let disabled = entry.resolved.as_ref().is_some_and(|resolved| {
                     installed
@@ -192,7 +277,10 @@ pub(super) fn diff_against_installed(
                         .any(|dropped| dropped.disabled && resolved.is_content_of(&dropped.record))
                 });
 
-                diff.to_download.push(PlannedFile { entry, disabled });
+                diff.to_download.push(PlannedFile {
+                    install_path: install_path(&entry.relative_path, disabled),
+                    entry,
+                });
             }
         }
     }

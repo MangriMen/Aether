@@ -3,12 +3,14 @@ mod content_file_service;
 mod content_icon_cache;
 mod content_metadata_cache;
 mod content_provider;
+mod delivered_file_storage;
 mod importer;
 mod instance_file_service;
 mod instance_install_service;
 mod instance_launch_service;
 mod instance_storage;
 mod instance_watcher_service;
+mod pack_copy_service;
 mod pack_storage;
 mod platform_provider_selection;
 mod updater;
@@ -25,6 +27,7 @@ pub use content_metadata_cache::{
     CachedMetadata, ContentMetadataCache,
 };
 pub use content_provider::{ContentProvider, DownloadEvent, DownloadReport};
+pub use delivered_file_storage::{DeliveredFileStorage, KnownPackFile, PackFileDelivery};
 pub use importer::Importer;
 pub use instance_file_service::InstanceFileService;
 pub use instance_install_service::InstanceInstallService;
@@ -33,6 +36,7 @@ pub use instance_storage::{
     BrokenInstanceSource, InstanceChange, InstanceStorage, LegacyInstanceSource,
 };
 pub use instance_watcher_service::InstanceWatcherService;
+pub use pack_copy_service::{PackCopy, PackCopyService, PackCopySide};
 pub use pack_storage::PackStorage;
 pub use platform_provider_selection::PlatformProviderSelection;
 pub use updater::Updater;

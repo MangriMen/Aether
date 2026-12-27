@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT OR IGNORE INTO pack_delivered_files (instance_id, path_key, hash, delivered) VALUES (?, ?, ?, 0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "3669fcc66955fe4df89e740a9bff853f2b2c57f795d8bfee2bfd7d2d9eb572a4"
+}
