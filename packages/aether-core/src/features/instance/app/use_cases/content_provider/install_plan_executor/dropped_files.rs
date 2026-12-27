@@ -270,6 +270,9 @@ impl NamesOnDisk {
             names.push(name.clone());
         }
 
-        Ok(ContentPath::parse(&names.join("/")).ok())
+        // A key may name no path (`a/.disabled` without its suffix): that is not a file gone.
+        ContentPath::parse(&names.join("/"))
+            .map(Some)
+            .map_err(std::io::Error::other)
     }
 }

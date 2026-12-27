@@ -398,7 +398,10 @@ impl InstallPlanExecutor {
         let path_key = override_key(path);
         // Delivered: the pack ships it disabled now, or enabled, and it was put in where it is.
         let is_delivered = delivery.files.iter().any(|file| file.path_key == path_key);
-        if is_delivered || is_in_one_of(&delivery.kept_worlds, &path_key) {
+        if is_delivered
+            || is_in_one_of(&delivery.kept_worlds, &path_key)
+            || PERSONAL_FILES.contains(&path_key.as_str())
+        {
             return Ok(());
         }
         let Some(located) = self

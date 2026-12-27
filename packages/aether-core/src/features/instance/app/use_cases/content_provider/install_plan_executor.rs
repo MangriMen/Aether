@@ -30,7 +30,9 @@
 //!   are in, and a record goes only after its file: a run killed before it could roll back leaves
 //!   no file of the origin's without a record, so the next plan of the origin, of whichever
 //!   version, removes what it does not have. A record without its file is taken for a file the
-//!   user deleted: the next plan of the origin writes it again.
+//!   user deleted: the next plan of the origin writes it again. The exception are the files a
+//!   pack's user may edit and the pack no longer names: their records go before they are settled,
+//!   and what the pack delivered there stays remembered until then ([`dropped_files`]).
 //! * A run that delivers the pack of an existing instance keeps it as pending there
 //!   ([`PendingPack`]) from the moment the target starts to change, so that a run killed after
 //!   that is known to be unfinished, and one killed before it is known to have changed nothing.

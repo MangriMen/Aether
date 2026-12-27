@@ -512,6 +512,23 @@ async fn should_remove_a_file_when_the_pack_no_longer_selects_it() {
     assert!(fixture.instance_files(INSTANCE_ID).is_empty());
 }
 
+/// The settings of the game stay the user's also when the pack only stops selecting them.
+#[tokio::test]
+async fn should_keep_the_settings_of_the_game_when_the_pack_no_longer_selects_them() {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/options.txt", "options.txt");
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["options.txt"]);
+}
+
 /// Installed before its files were remembered, and the dropped one cannot be read: it is known
 /// all the same, and goes with a later update.
 #[cfg(windows)]
