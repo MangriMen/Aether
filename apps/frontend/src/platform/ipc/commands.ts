@@ -128,6 +128,7 @@ export const instanceCommands = {
   checkPackUpdate: instanceRawCommands.checkPackUpdate,
   listPackFiles: instanceRawCommands.listPackFiles,
   choosePackFiles: withIdempotency(instanceRawCommands.choosePackFiles),
+  removePackFile: withIdempotency(instanceRawCommands.removePackFile),
   edit: withIdempotency(instanceRawCommands.edit),
   remove: withIdempotency(instanceRawCommands.remove),
   launch: withIdempotency(instanceRawCommands.launch),

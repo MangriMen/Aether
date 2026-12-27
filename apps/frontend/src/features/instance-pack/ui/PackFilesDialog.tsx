@@ -17,12 +17,17 @@ import {
   Skeleton,
 } from '@/shared/ui-kit';
 
-import { useChoosePackFiles, usePackFiles } from '../api/packFiles';
+import {
+  useChoosePackFiles,
+  usePackFiles,
+  useRemovePackFile,
+} from '../api/packFiles';
 import {
   copiesToTake,
   countLostVersions,
   type PackCopy,
   type PackCopySide,
+  type PackFile,
 } from '../model/packFiles';
 import { PackFileRow } from './PackFileRow';
 
@@ -39,6 +44,7 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
 
   const files = usePackFiles(() => props.instanceId);
   const choose = useChoosePackFiles();
+  const remove = useRemovePackFile();
 
   const isGameOn = createMemo(() => {
     const running = getRunning(props.instanceId);
@@ -46,8 +52,33 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
     return Boolean(running?.isRunning || running?.isLoading);
   });
 
-  // The controls are not disabled for the moment a choice takes: they would lose the focus.
-  const isBlocked = () => isGameOn() || choose.isPending;
+  // The controls are not disabled for the moment a change takes: they would lose the focus.
+  const isBlocked = () => isGameOn() || choose.isPending || remove.isPending;
+
+  const deleteFile = async ({ path, removal }: PackFile) => {
+    if (isBlocked()) {
+      return;
+    }
+
+    const id = props.instanceId;
+
+    if (removal?.dropsCopy) {
+      const allowed = await askConfirmation({
+        header: t('instance.packFiles.loseTitle'),
+        description: t('instance.packFiles.loseDescription', { count: 1 }),
+        allow: t('common.delete'),
+        deny: t('common.cancel'),
+        destructive: true,
+      });
+
+      // A game may have started while the question was open.
+      if (!allowed || isBlocked()) {
+        return;
+      }
+    }
+
+    void remove.mutate({ id, path });
+  };
 
   const take = async (copies: PackCopy[]) => {
     if (isBlocked()) {
@@ -139,6 +170,7 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
                     file={file()}
                     disabled={isGameOn()}
                     onChoose={(copy) => void take([copy])}
+                    onRemove={() => void deleteFile(file())}
                   />
                 )}
               </For>

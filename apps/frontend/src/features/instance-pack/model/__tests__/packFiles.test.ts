@@ -22,6 +22,7 @@ const version = (side: PackCopySide, more: Partial<Version> = {}): Version => ({
 const file = (path: string, ...versions: Version[]): PackFile => ({
   path,
   versions,
+  removal: null,
 });
 
 const IN_PLACE = { inPlace: true };

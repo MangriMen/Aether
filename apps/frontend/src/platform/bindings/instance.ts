@@ -24,6 +24,8 @@ export const commands = {
 	listPackFiles: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PackFileChoiceDto[]>("plugin:instance|list_pack_files", { id }, options),
 	/** Puts the copies into the instance, each in exchange for the file that is there. */
 	choosePackFiles: (id: string, copies: PackCopyDto[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|choose_pack_files", { id, copies, requestId }, options),
+	/** Takes a changed file the pack no longer has out of the instance, keeping it as a copy. */
+	removePackFile: (id: string, path: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_pack_file", { id, path, requestId }, options),
 	edit: (id: string, editInstance: EditInstanceDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<InstanceDto>("plugin:instance|edit", { id, editInstance, requestId }, options),
 	remove: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove", { id, requestId }, options),
 	launch: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<MinecraftProcessMetadataDto>("plugin:instance|launch", { id, requestId }, options),
@@ -489,6 +491,13 @@ export type PackCopySideDto = "mine" | "pack";
 export type PackFileChoiceDto = {
 	path: string,
 	versions: PackFileVersionDto[],
+	/**  What deleting the file takes; `null` unless the pack no longer has it. */
+	removal?: PackFileRemovalDto | null,
+};
+
+export type PackFileRemovalDto = {
+	/**  The deleted file takes the place of another version of the user's, which is lost. */
+	dropsCopy: boolean,
 };
 
 export type PackFileVersionDto = {

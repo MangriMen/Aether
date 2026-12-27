@@ -858,6 +858,7 @@ impl InstanceCrudPort for AetherContainer {
             self.storage().content_file_service.clone(),
             self.storage().pack_copy_service.clone(),
             self.storage().delivered_file_storage.clone(),
+            self.location_info(),
         ))
     }
     fn choose_pack_files_use_case(&self) -> Arc<dyn ChoosePackFilesUseCasePort> {

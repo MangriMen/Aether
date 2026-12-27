@@ -32,7 +32,7 @@ async fn try_deliver(
     version: &str,
     files: Vec<InstallFileEntry>,
     overrides: &[(&str, &str)],
-) -> Result<InstanceId, InstanceError> {
+) -> Result<(InstanceId, usize), InstanceError> {
     let named: Vec<(String, &str)> = overrides
         .iter()
         .map(|(path, body)| (format!("overrides/{path}"), *body))
@@ -57,15 +57,24 @@ async fn try_deliver(
     let pack = PendingPack {
         version: Some(ContentVersionId::try_from(version).unwrap()),
     };
-    executor
+    let result = executor
         .execute_in(plan, origin, Some(pack), &progress)
-        .await
+        .await;
+    result.map(|instance_id| (instance_id, progress.files_to_choose()))
 }
 
 async fn deliver(fixture: &Fixture, version: &str, overrides: &[(&str, &str)]) {
     try_deliver(fixture, version, vec![], overrides)
         .await
         .unwrap();
+}
+
+/// [`deliver`], telling in how many files the user was left a choice.
+async fn deliver_counting(fixture: &Fixture, version: &str, overrides: &[(&str, &str)]) -> usize {
+    let (_, files_to_choose) = try_deliver(fixture, version, vec![], overrides)
+        .await
+        .unwrap();
+    files_to_choose
 }
 
 fn read(fixture: &Fixture, path: &str) -> Option<String> {
@@ -342,6 +351,17 @@ async fn should_keep_an_edited_file_when_the_pack_drops_it_and_brings_it_back() 
         read(&fixture, &format!("{COPIES}/mine/config/a.toml")).as_deref(),
         Some("older")
     );
+}
+
+/// The update that drops an edited file tells of it; the ones after it do not tell again.
+#[tokio::test]
+async fn should_count_a_dropped_file_to_choose_only_when_it_is_first_dropped() {
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("config/a.toml", "1")]).await;
+    fixture.put("config/a.toml", "mine");
+
+    assert_eq!(deliver_counting(&fixture, "v2", &[]).await, 1);
+    assert_eq!(deliver_counting(&fixture, "v3", &[]).await, 0);
 }
 
 /// A path the pack has again is no longer remembered as dropped, though nothing was written there.

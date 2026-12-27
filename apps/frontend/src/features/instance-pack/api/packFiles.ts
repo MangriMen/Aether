@@ -26,24 +26,45 @@ export const usePackFiles = (instanceId: Accessor<Instance['id']>) =>
     };
   });
 
-export const useChoosePackFiles = () => {
+const useRefreshPackFiles = () => {
   const queryClient = useQueryClient();
+
+  return (id: Instance['id']) => {
+    void instanceCache.invalidate.content(queryClient, id);
+
+    // Awaited: a change is under way until the list tells its outcome.
+    return queryClient.invalidateQueries({
+      queryKey: instanceKeys.packFiles(id),
+    });
+  };
+};
+
+export const useChoosePackFiles = () => {
+  const refresh = useRefreshPackFiles();
   const [{ t }] = useTranslation();
 
   return useMutation(() => ({
     mutationFn: ({ id, copies }: { id: Instance['id']; copies: PackCopy[] }) =>
       instanceCommands.choosePackFiles(id, copies),
     // Of several files some may be exchanged before one fails.
-    onSettled: (_data, _err, { id }) => {
-      void instanceCache.invalidate.content(queryClient, id);
-
-      // Awaited: the choice is under way until the list tells its outcome.
-      return queryClient.invalidateQueries({
-        queryKey: instanceKeys.packFiles(id),
-      });
-    },
+    onSettled: (_data, _err, { id }) => refresh(id),
     onError: (err) => {
       showError({ title: t('instance.packFiles.chooseError'), err, t });
+    },
+  }));
+};
+
+/** Deletes a changed file the pack no longer has; it is kept as a version to choose. */
+export const useRemovePackFile = () => {
+  const refresh = useRefreshPackFiles();
+  const [{ t }] = useTranslation();
+
+  return useMutation(() => ({
+    mutationFn: ({ id, path }: { id: Instance['id']; path: string }) =>
+      instanceCommands.removePackFile(id, path),
+    onSettled: (_data, _err, { id }) => refresh(id),
+    onError: (err) => {
+      showError({ title: t('instance.packFiles.removeError'), err, t });
     },
   }));
 };

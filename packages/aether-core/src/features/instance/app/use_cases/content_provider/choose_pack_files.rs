@@ -5,13 +5,15 @@ use async_trait::async_trait;
 use super::{
     file_changes::{FileChanges, InstanceFiles},
     install_plan_executor::{PlanDirs, install_path, remove_staging},
-    list_pack_files::{FileInPlace, file_in_place},
+    instance_tree::remove_empty_parents,
+    list_pack_files::{FileInPlace, file_in_place, is_left_by_pack},
 };
 use crate::{
     features::{
         instance::{
-            ContentFileService, DeliveredFileStorage, InstanceError, InstanceId, InstanceLocks,
-            KnownPackFile, PackCopy, PackCopyService,
+            ContentFileService, ContentPath, DeliveredFileStorage, InstanceError, InstanceId,
+            InstanceLockGuard, InstanceLocks, KnownPackFile, PackCopy, PackCopyService,
+            PackCopySide,
             app::{ensure_not_running, ports::ChoosePackFilesUseCasePort},
         },
         process::RunningGameService,
@@ -75,30 +77,102 @@ impl ChoosePackFilesUseCase {
         )
         .await?;
 
-        // Backups as those of a plan: a launcher killed halfway leaves them.
+        let (dirs, mut changes) = self.begin_changes().await?;
+        let files = self.files_of(instance_id);
+        let result = exchange(&files, copy, location, in_place, &mut changes).await;
+        settle(dirs, &files, changes, result).await
+    }
+
+    async fn take_out(
+        &self,
+        instance_id: &InstanceId,
+        path: &ContentPath,
+    ) -> Result<(), InstanceError> {
+        let known = self.delivered_files.known_files(instance_id).await?;
+        let Some(in_place) = file_in_place(
+            self.content_file_service.as_ref(),
+            instance_id,
+            path,
+            &known,
+        )
+        .await?
+        .filter(|in_place| is_left_by_pack(&known, path, in_place)) else {
+            // Changed since the list the user saw.
+            return Ok(());
+        };
+        let install_path = install_path(path, in_place.file.disabled);
+        let copy = PackCopy {
+            side: PackCopySide::Mine,
+            path: path.clone(),
+        };
+
+        let (dirs, mut changes) = self.begin_changes().await?;
+        let files = self.files_of(instance_id);
+        let result = files.move_to_copy(&install_path, &copy, &mut changes).await;
+        settle(dirs, &files, changes, result).await?;
+
+        let instance_dir = self.location_info.instance_dir(instance_id);
+        // What cannot be removed is only an empty folder left behind.
+        let _ = tokio::task::spawn_blocking(move || {
+            remove_empty_parents(&instance_dir, &install_path);
+        })
+        .await;
+        Ok(())
+    }
+
+    /// Backups as those of a plan: a launcher killed halfway leaves them.
+    async fn begin_changes(&self) -> Result<(PlanDirs, FileChanges), InstanceError> {
         let dirs = PlanDirs::new(&self.location_info.temp_dir());
         create_dir_all(&dirs.backup_dir)
             .await
             .map_err(InstanceError::storage)?;
-        let files = InstanceFiles {
+        let changes = FileChanges::new(dirs.backup_dir.clone());
+        Ok((dirs, changes))
+    }
+
+    fn files_of<'a>(&'a self, instance_id: &'a InstanceId) -> InstanceFiles<'a> {
+        InstanceFiles {
             instance_id,
             content_file_service: self.content_file_service.as_ref(),
             pack_copies: self.pack_copies.as_ref(),
-        };
-        let mut changes = FileChanges::new(dirs.backup_dir.clone());
-
-        if let Err(err) = exchange(&files, copy, location, in_place, &mut changes).await {
-            let failed = |what: &str, err: &InstanceError| {
-                tracing::error!("Undoing a choice in \"{instance_id}\": failed to {what}: {err}");
-            };
-            files.undo(&changes, failed).await;
-            return Err(err);
         }
-
-        dirs.disarm();
-        remove_staging(&changes.backup_dir).await;
-        Ok(())
     }
+
+    /// Hold the instance for a change of its files, with no game running on it.
+    async fn hold(&self, instance_id: &InstanceId) -> Result<InstanceLockGuard, InstanceError> {
+        let Some(lock) = self
+            .instance_locks
+            .lock_within(instance_id, LOCK_WAIT)
+            .await
+        else {
+            return Err(InstanceError::InstanceStillInstalling {
+                instance_id: instance_id.clone().into(),
+            });
+        };
+        // Under the lock, so that a launch waited for is seen as the game it started.
+        ensure_not_running(self.running_games.as_ref(), instance_id).await?;
+        Ok(lock)
+    }
+}
+
+/// Keep the changes made when they all went through, undo them otherwise.
+async fn settle(
+    dirs: PlanDirs,
+    files: &InstanceFiles<'_>,
+    changes: FileChanges,
+    result: Result<(), InstanceError>,
+) -> Result<(), InstanceError> {
+    if let Err(err) = result {
+        let instance_id = files.instance_id;
+        let failed = |what: &str, err: &InstanceError| {
+            tracing::error!("Undoing a choice in \"{instance_id}\": failed to {what}: {err}");
+        };
+        files.undo(&changes, failed).await;
+        return Err(err);
+    }
+    dirs.disarm();
+    remove_staging(&changes.backup_dir).await;
+    Ok(())
 }
 
 /// Put the copy at `location` in for the file in place, which becomes a copy.
@@ -145,22 +219,20 @@ impl ChoosePackFilesUseCasePort for ChoosePackFilesUseCase {
         instance_id: InstanceId,
         copies: Vec<PackCopy>,
     ) -> Result<(), InstanceError> {
-        let Some(_lock) = self
-            .instance_locks
-            .lock_within(&instance_id, LOCK_WAIT)
-            .await
-        else {
-            return Err(InstanceError::InstanceStillInstalling {
-                instance_id: instance_id.into(),
-            });
-        };
-        // Under the lock, so that a launch waited for is seen as the game it started.
-        ensure_not_running(self.running_games.as_ref(), &instance_id).await?;
-
+        let _lock = self.hold(&instance_id).await?;
         let known = self.delivered_files.known_files(&instance_id).await?;
         for copy in &copies {
             self.put_in(&instance_id, copy, &known).await?;
         }
         Ok(())
+    }
+
+    async fn remove_dropped(
+        &self,
+        instance_id: InstanceId,
+        path: ContentPath,
+    ) -> Result<(), InstanceError> {
+        let _lock = self.hold(&instance_id).await?;
+        self.take_out(&instance_id, &path).await
     }
 }

@@ -5,6 +5,7 @@ mod get_content;
 mod get_content_version;
 mod install_content;
 mod install_plan_executor;
+mod instance_tree;
 mod list_content_version;
 mod list_pack_files;
 mod list_providers;

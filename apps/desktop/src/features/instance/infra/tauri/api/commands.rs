@@ -285,6 +285,30 @@ async fn choose_pack_files(
         .map_err(aether_core::Error::from)?)
 }
 
+/// Takes a changed file the pack no longer has out of the instance, keeping it as a copy.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn remove_pack_file(
+    id: String,
+    path: String,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let path = ContentPath::parse(&path)
+        .map_err(InstanceError::from)
+        .map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .choose_pack_files_use_case()
+        .remove_dropped(id, path)
+        .await
+        .map_err(aether_core::Error::from)?)
+}
+
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn edit(

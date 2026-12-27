@@ -1232,7 +1232,7 @@ impl InstallPlanExecutor {
                 .await?;
             progress
                 .files_to_choose
-                .store(delivery.copies_kept, Ordering::Release);
+                .store(delivery.copies_kept + dropped.newly_kept, Ordering::Release);
         }
         Ok(())
     }

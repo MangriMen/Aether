@@ -17,6 +17,7 @@ import type { PackCopy, PackFile } from '../../model/packFiles';
 const commands = vi.hoisted(() => ({
   listPackFiles: vi.fn<(id: string) => Promise<PackFile[]>>(),
   choosePackFiles: vi.fn<(id: string, copies: PackCopy[]) => Promise<null>>(),
+  removePackFile: vi.fn<(id: string, path: string) => Promise<null>>(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -50,18 +51,32 @@ const pack = (inPlace: boolean, dropsCopy = false) =>
 const OPTIONS: PackFile = {
   path: 'options.txt',
   versions: [mine(true), pack(false)],
+  removal: null,
 };
 const OPTIONS_OF_PACK: PackFile = {
   path: 'options.txt',
   versions: [pack(true), mine(false)],
+  removal: null,
 };
 const CONFIG: PackFile = {
   path: 'config/a.toml',
   versions: [mine(true), pack(false)],
+  removal: null,
 };
 const EDITED_AGAIN: PackFile = {
   path: 'config/b.toml',
   versions: [mine(true), mine(false, true), pack(false, true)],
+  removal: null,
+};
+const DROPPED: PackFile = {
+  path: 'kubejs/a.js',
+  versions: [mine(true)],
+  removal: { dropsCopy: false },
+};
+const DELETED: PackFile = {
+  path: 'kubejs/a.js',
+  versions: [mine(false)],
+  removal: null,
 };
 
 const queryTest = setupQueryTest();
@@ -98,6 +113,47 @@ describe('PackFilesDialog', () => {
   beforeEach(() => {
     commands.listPackFiles.mockReset();
     commands.choosePackFiles.mockReset().mockResolvedValue(null);
+    commands.removePackFile.mockReset().mockResolvedValue(null);
+  });
+
+  it('should_delete_a_file_the_pack_no_longer_has_and_keep_the_focus_in_its_row', async () => {
+    await mount([DROPPED]);
+    expect(button('Mine')).toBeUndefined();
+
+    commands.listPackFiles.mockResolvedValue([DELETED]);
+    const remove = button('Delete');
+    remove.focus();
+    click(remove);
+
+    await waitUntil(() => expect(button('Mine')).toBeDefined());
+    expect(button('Delete')).toBeUndefined();
+    expect(document.activeElement?.getAttribute('aria-label')).toContain(
+      DROPPED.path,
+    );
+    expect(commands.removePackFile).toHaveBeenCalledExactlyOnceWith(
+      'a',
+      DROPPED.path,
+    );
+  });
+
+  it('should_ask_first_when_deleting_a_file_loses_a_kept_version', async () => {
+    await mount([{ ...DROPPED, removal: { dropsCopy: true } }]);
+
+    click(button('Delete'));
+    await waitUntil(() => expect(button('Cancel')).toBeDefined());
+    expect(commands.removePackFile).not.toHaveBeenCalled();
+    // The one in the question, after the one in the row.
+    click(button('Delete', 1));
+
+    await waitUntil(() =>
+      expect(commands.removePackFile).toHaveBeenCalledOnce(),
+    );
+  });
+
+  it('should_delete_nothing_while_the_game_runs', async () => {
+    await mount([DROPPED], { isLoading: false, isRunning: true });
+
+    expect(button('Delete').disabled).toBe(true);
   });
 
   it('should_put_in_the_version_chosen_for_one_file', async () => {
