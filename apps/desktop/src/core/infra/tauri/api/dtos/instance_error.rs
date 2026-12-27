@@ -71,6 +71,9 @@ pub enum InstanceErrorDto {
         plugin_id: String,
     },
     CachesBeingCleared,
+    ContentAlreadyInstalling {
+        content_id: String,
+    },
     IconTooLarge {
         // As for `FileTooLarge`, formatted before it crosses the boundary: no `u64` in bindings.
         limit: String,
@@ -262,6 +265,11 @@ impl InstanceErrorDto {
                 plugin_id: plugin_id.clone(),
             },
             InstanceError::CachesBeingCleared => Self::CachesBeingCleared,
+            InstanceError::ContentAlreadyInstalling { content_id } => {
+                Self::ContentAlreadyInstalling {
+                    content_id: content_id.clone(),
+                }
+            }
             InstanceError::IconTooLarge { limit_bytes } => Self::IconTooLarge {
                 limit: limit_bytes.to_string(),
             },

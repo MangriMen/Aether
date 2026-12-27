@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use crate::features::instance::app::LaunchCancellations;
 use crate::features::instance::app::ports::{
     ChangeContentStateUseCasePort, CheckContentCompatibilityUseCasePort,
     CheckPackUpdateUseCasePort, ChoosePackFilesUseCasePort, ContentFileService,
@@ -15,6 +14,7 @@ use crate::features::instance::app::ports::{
     RemoveInstanceUseCasePort, SearchContentUseCasePort, StopInstanceUseCasePort,
     UpdateInstanceUseCasePort,
 };
+use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
 pub trait InstanceCrudPort {
     fn create_instance_use_case(&self) -> Arc<dyn CreateInstanceUseCasePort>;
@@ -52,6 +52,8 @@ pub trait ContentManagementPort {
 pub trait ContentProviderPort {
     fn search_content_use_case(&self) -> Arc<dyn SearchContentUseCasePort>;
     fn get_content_use_case(&self) -> Arc<dyn GetContentUseCasePort>;
+    /// The content installs in progress.
+    fn content_installs(&self) -> Arc<ContentInstalls>;
     fn install_content_use_case(&self) -> Arc<dyn InstallContentUseCasePort>;
     fn install_plan_executor(&self) -> Arc<dyn InstallPlanExecutorPort>;
     fn check_content_compatibility_use_case(&self)

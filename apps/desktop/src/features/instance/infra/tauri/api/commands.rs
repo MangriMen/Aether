@@ -18,12 +18,12 @@ use crate::{
         instance::infra::{
             BrokenInstanceDto, CapabilityEntryDto, ContentCompatibilityCheckParamsDto,
             ContentCompatibilityResultDto, ContentFileDto, ContentGetParamsDto,
-            ContentGetVersionParamsDto, ContentInstallParamsDto, ContentItemDto,
-            ContentListVersionParamsDto, ContentProviderCapabilityMetadataDto,
-            ContentSearchParamsDto, ContentSearchResultDto, ContentTypeDto, ContentVersionDto,
-            EditInstanceDto, EditInstanceIconDto, ImportInstanceDto, ImporterCapabilityMetadataDto,
-            InstanceDto, InstanceEventDto, NewInstanceDto, PackCopyDto, PackFileChoiceDto,
-            PackUpdateDto,
+            ContentGetVersionParamsDto, ContentInstallDto, ContentInstallEventDto,
+            ContentInstallParamsDto, ContentItemDto, ContentListVersionParamsDto,
+            ContentProviderCapabilityMetadataDto, ContentSearchParamsDto, ContentSearchResultDto,
+            ContentTypeDto, ContentVersionDto, EditInstanceDto, EditInstanceIconDto,
+            ImportInstanceDto, ImporterCapabilityMetadataDto, InstanceDto, InstanceEventDto,
+            NewInstanceDto, PackCopyDto, PackFileChoiceDto, PackUpdateDto,
         },
         process::MinecraftProcessMetadataDto,
     },
@@ -47,7 +47,7 @@ pub fn get_specta_commands<R: tauri::Runtime>() -> tauri_specta::Commands<R> {
 
 #[must_use]
 pub fn get_specta_events() -> tauri_specta::Events {
-    tauri_specta::collect_events![InstanceEventDto]
+    tauri_specta::collect_events![InstanceEventDto, ContentInstallEventDto]
 }
 
 #[tauri::command]
@@ -504,6 +504,22 @@ async fn install_content(
         .await
         .map_err(aether_core::Error::from)?
         .map(ContentTypeDto::from))
+}
+
+/// The content installs in progress. The page asks it when it opens, for an install that began
+/// before it was reloaded; the events of [`ContentInstallEventDto`] tell the rest.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn list_content_installs(
+    container: State<'_, ContainerState>,
+) -> FrontendResult<Vec<ContentInstallDto>> {
+    Ok(container
+        .0
+        .content_installs()
+        .list()
+        .into_iter()
+        .map(ContentInstallDto::from)
+        .collect())
 }
 
 #[tauri::command]

@@ -1,4 +1,5 @@
 pub(crate) mod cache_event;
+pub(crate) mod content_install;
 mod event;
 pub(crate) mod event_error;
 pub(crate) mod game_log;
@@ -15,6 +16,7 @@ pub(crate) mod transfer_window;
 pub(crate) mod warning;
 
 pub use cache_event::*;
+pub use content_install::*;
 pub use event::*;
 pub use event_error::*;
 pub use game_log::*;

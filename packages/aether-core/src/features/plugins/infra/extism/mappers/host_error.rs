@@ -121,6 +121,7 @@ fn instance(value: &InstanceError) -> HostError {
         | InstanceError::ContentDuplication { .. }
         | InstanceError::PluginNotRunning { .. }
         | InstanceError::CachesBeingCleared
+        | InstanceError::ContentAlreadyInstalling { .. }
         | InstanceError::NotBroken { .. }
         | InstanceError::PlatformProviderNotChosen { .. } => Kind::Conflict,
 
