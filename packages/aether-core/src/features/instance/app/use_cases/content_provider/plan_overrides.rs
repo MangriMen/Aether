@@ -31,7 +31,10 @@ use crate::features::instance::{
     AnchoredPath, ContentProviderRejection, FileSide, InstanceError, OverrideLocation, StorageError,
 };
 use crate::shared::{
-    archive::infra::zip_entries::declared_entries, io::IoError, limits::MAX_ARCHIVE_ENTRIES,
+    archive::infra::zip_entries::declared_entries,
+    hash::{FileHash, HashAlgorithm, infra::hash_file_hex},
+    io::IoError,
+    limits::MAX_ARCHIVE_ENTRIES,
 };
 
 /// One file of the overrides, by the path it gets in the instance.
@@ -60,6 +63,7 @@ pub(super) struct StagedOverride {
     pub relative_path: String,
     pub path: PathBuf,
     pub side: FileSide,
+    pub sha1: FileHash,
 }
 
 /// The files `source` holds, in the order of the source (sorted for a directory), but no more
@@ -111,12 +115,11 @@ pub(super) async fn stage_overrides(
                 // One byte over what is left tells a file that fits from one that does not.
                 let remaining = max_bytes.saturating_sub(copied);
 
+                let mut out = File::create(&path)
+                    .map_err(|err| InstanceError::storage(IoError::with_path(err, &path)))?;
                 let written = match (&file.source, archive.as_mut(), &root) {
                     (OverrideFileSource::ArchiveEntry(entry), Some(archive), _) => {
                         let mut entry = archive.by_index(*entry).map_err(invalid_archive)?;
-                        let mut out = File::create(&path).map_err(|err| {
-                            InstanceError::storage(IoError::with_path(err, &path))
-                        })?;
                         copy(
                             &mut (&mut entry).take(remaining.saturating_add(1)),
                             &mut out,
@@ -129,9 +132,6 @@ pub(super) async fn stage_overrides(
                             InstanceError::storage(IoError::with_path(err, &file.relative_path))
                         })?;
                         // Counted as it is read: the file may have grown since it was listed.
-                        let mut out = File::create(&path).map_err(|err| {
-                            InstanceError::storage(IoError::with_path(err, &path))
-                        })?;
                         copy(&mut input.take(remaining.saturating_add(1)), &mut out)
                     }
                     (OverrideFileSource::ArchiveEntry(_), None, _) => {
@@ -152,10 +152,14 @@ pub(super) async fn stage_overrides(
                 }
                 copied += written;
 
+                let sha1 = hash_file_hex(HashAlgorithm::Sha1, &path)
+                    .map_err(|err| InstanceError::storage(IoError::with_path(err, &path)))?;
                 staged.push(StagedOverride {
                     relative_path: file.relative_path,
                     path,
                     side: file.side,
+                    sha1: FileHash::new(HashAlgorithm::Sha1, sha1)
+                        .map_err(InstanceError::storage)?,
                 });
             }
         }

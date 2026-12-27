@@ -14,6 +14,7 @@ mod install;
 mod metadata_cache;
 mod one_version;
 mod overrides;
+mod pack_edits;
 mod progress_tree;
 mod resolve;
 mod rollback;

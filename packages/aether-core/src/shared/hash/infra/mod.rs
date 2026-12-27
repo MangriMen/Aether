@@ -66,23 +66,26 @@ pub(crate) async fn hash_file_hex_async(
 ) -> std::io::Result<String> {
     let path = path.as_ref().to_path_buf();
 
-    spawn_blocking(move || {
-        let mut file = std::fs::File::open(path)?;
-        let mut hasher = FileHasher::new(algorithm);
-        let mut buffer = vec![0_u8; 64 * 1024];
+    spawn_blocking(move || hash_file_hex(algorithm, &path))
+        .await
+        .map_err(task_failed)?
+}
 
-        loop {
-            let read = file.read(&mut buffer)?;
-            if read == 0 {
-                break;
-            }
-            hasher.update(&buffer[..read]);
+/// [`hash_file_hex_async`] for code that is on the blocking pool already.
+pub(crate) fn hash_file_hex(algorithm: HashAlgorithm, path: &Path) -> std::io::Result<String> {
+    let mut file = std::fs::File::open(path)?;
+    let mut hasher = FileHasher::new(algorithm);
+    let mut buffer = vec![0_u8; 64 * 1024];
+
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
         }
+        hasher.update(&buffer[..read]);
+    }
 
-        Ok(hasher.finalize_hex())
-    })
-    .await
-    .map_err(task_failed)?
+    Ok(hasher.finalize_hex())
 }
 
 /// An incremental digest, so a download can be hashed while it streams to disk instead of

@@ -45,7 +45,8 @@
 //!   installed it. Files added by hand or by another plan are otherwise never removed.
 //! * **Kept**: a planned path already holding the plan's bytes, checked on disk against the plan's
 //!   hash (not the possibly stale record). A planned file without a hash is downloaded again.
-//! * **Written over**: a planned path holding other bytes; the plan claims its paths.
+//! * **Written over**: a planned path holding other bytes; the plan claims its paths. A run that
+//!   delivers the pack keeps what the user edited, or a copy of it ([`pack_edits`]).
 //! * **Disabled** files stay disabled (`<path>.disabled`), and a new version of a disabled content
 //!   under a new path is installed disabled too.
 //!
@@ -61,14 +62,14 @@
 //! Server sources are skipped, later sources win over earlier ones, and planned files win over
 //! overrides. Their count and bytes are bounded over the whole plan, the bytes counted while
 //! staging so an archive declaring less than it holds is still refused. Overrides overwrite their
-//! paths on every update. One in a content folder (`mods/x.jar`, not deeper, not disabled) is
-//! recorded under the plan's origin, as a planned file is: the next update replaces it, and
-//! removes it when the pack drops it, so an instance never holds two versions of a mod the pack
-//! ships as an override. An override over a file another plan installed is left out; any other
-//! (a config, a nested file, a disabled one) is not recorded, so no update removes it, and the
-//! record of the plan's own file at such a path goes while the file stays. Overrides are applied
-//! before the removals, and their paths are never among them. A pack installed before this was
-//! not recorded this way and is not migrated.
+//! paths on every update, but for the files the user edited ([`pack_edits`]). One in a content
+//! folder (`mods/x.jar`, not deeper, not disabled) is recorded under the plan's origin, as a
+//! planned file is: the next update replaces it, and removes it when the pack drops it, so an
+//! instance never holds two versions of a mod the pack ships as an override. An override over a
+//! file another plan installed is left out; any other (a config, a nested file, a disabled one)
+//! is not recorded, so no update removes it, and the record of the plan's own file at such a path
+//! goes while the file stays. Overrides are applied before the removals, and their paths are
+//! never among them. A pack installed before this was not recorded this way and is not migrated.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -85,6 +86,7 @@ use tokio_util::sync::CancellationToken;
 
 mod checks;
 mod installed_state;
+mod pack_edits;
 mod resolve;
 mod rollback;
 mod staging;
@@ -99,9 +101,10 @@ use crate::{
         },
         instance::{
             ContentDownloader, ContentFileService, ContentFileUpdateInfo, ContentId, ContentPath,
-            ContentProvider, ContentVersionId, FileSide, InstallCancellations, InstallFileEntry,
-            InstallPlan, InstallTarget, Instance, InstanceError, InstanceId, InstanceStorage,
-            InstanceStorageExt, OverrideLocation, PackFile, PackStorage, PendingPack, PlanOrigin,
+            ContentProvider, ContentVersionId, DeliveredFileStorage, FileSide,
+            InstallCancellations, InstallFileEntry, InstallPlan, InstallTarget, Instance,
+            InstanceError, InstanceId, InstanceStorage, InstanceStorageExt, OverrideLocation,
+            PackCopy, PackCopyService, PackFile, PackStorage, PendingPack, PlanOrigin,
             PlatformProviderSelection, ProviderId, ResolveInstallPlanParams, ResolveTarget,
             app::{
                 DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
@@ -122,9 +125,10 @@ use crate::{
 };
 pub(super) use installed_state::is_pack_of;
 use installed_state::{
-    diff_against_installed, dropped_paths, is_recorded_override, override_key, select_files,
-    without_separate_installs,
+    diff_against_installed, dropped_paths, enabled_path, install_path, is_of_another_plan,
+    is_recorded_override, override_key, select_files, without_separate_installs,
 };
+use pack_edits::{Delivery, is_editable};
 pub use staging::remove_plan_leftovers;
 use staging::{PlanDirs, remove_staging};
 
@@ -141,6 +145,8 @@ pub struct InstallPlanExecutor {
     content_downloader: Arc<dyn ContentDownloader>,
     content_file_service: Arc<dyn ContentFileService>,
     pack_storage: Arc<dyn PackStorage>,
+    delivered_files: Arc<dyn DeliveredFileStorage>,
+    pack_copies: Arc<dyn PackCopyService>,
     location_info: Arc<LocationInfo>,
     progress_service: Arc<dyn ProgressService>,
     remove_instance: Arc<dyn RemoveInstanceUseCasePort>,
@@ -697,11 +703,7 @@ struct PlannedFile {
 
 impl PlannedFile {
     fn install_path(&self) -> String {
-        if self.disabled {
-            format!("{}{DISABLED_SUFFIX}", self.entry.relative_path)
-        } else {
-            self.entry.relative_path.to_string()
-        }
+        install_path(&self.entry.relative_path, self.disabled)
     }
 }
 
@@ -791,6 +793,38 @@ struct InstalledFile {
     sha1: FileHash,
 }
 
+/// A staged file, planned or an override, on its way into the instance.
+struct FileToWrite {
+    path: ContentPath,
+    /// `path`, or its `.disabled` variant.
+    install_path: String,
+    staged: PathBuf,
+    sha1: FileHash,
+}
+
+/// What a run puts into its target and takes out of it, all of it at hand.
+struct FilesToApply {
+    staged: Vec<StagedFile>,
+    unchanged: Vec<UnchangedFile>,
+    overrides: Vec<StagedOverride>,
+    to_remove: Vec<ContentPath>,
+}
+
+/// The staged overrides of a plan against the records of the instance.
+#[derive(Default)]
+struct OverridesToApply {
+    /// Each with the enabled file of the pack's a disabled one takes the place of.
+    to_write: Vec<(FileToWrite, Option<ContentPath>)>,
+    /// How many are left out: another plan installed the file at the path.
+    skipped: usize,
+    /// The files to record, by path.
+    recorded: Vec<ContentPath>,
+    /// Their records, one per path of `recorded`.
+    records: Vec<PackFile>,
+    /// The records an override takes the file of without being recorded itself.
+    unrecorded: Vec<ContentPath>,
+}
+
 /// One change a run made to the files of an instance, by the exact path on disk (`.disabled`
 /// included).
 enum FileChange {
@@ -801,6 +835,10 @@ enum FileChange {
         install_path: String,
         backup: PathBuf,
     },
+    /// A copy was put where there was none.
+    CopyStored { copy: PackCopy },
+    /// The copy that was there was moved to `backup`.
+    CopyTakenAside { copy: PackCopy, backup: PathBuf },
 }
 
 /// What a run changed in an instance, kept until it is through so that a failure can put an
@@ -814,6 +852,13 @@ struct Undo {
     records: Vec<ContentPath>,
     /// The instance as it was before the plan moved it to another game.
     game_before: Option<Instance>,
+}
+
+impl Undo {
+    /// Where the next file moved aside goes.
+    fn next_backup(&self) -> PathBuf {
+        self.backup_dir.join(self.files.len().to_string())
+    }
 }
 
 impl FileChange {
@@ -830,6 +875,14 @@ impl FileChange {
                 backup,
             } => format!(
                 "put \"{install_path}\" back from its backup \"{}\"",
+                backup.display()
+            ),
+            Self::CopyStored { copy } => {
+                format!("take out the new copy of \"{}\"", copy.path)
+            }
+            Self::CopyTakenAside { copy, backup } => format!(
+                "put the copy of \"{}\" back from its backup \"{}\"",
+                copy.path,
                 backup.display()
             ),
         }
@@ -853,6 +906,8 @@ impl InstallPlanExecutor {
         content_downloader: Arc<dyn ContentDownloader>,
         content_file_service: Arc<dyn ContentFileService>,
         pack_storage: Arc<dyn PackStorage>,
+        delivered_files: Arc<dyn DeliveredFileStorage>,
+        pack_copies: Arc<dyn PackCopyService>,
         location_info: Arc<LocationInfo>,
         progress_service: Arc<dyn ProgressService>,
         remove_instance: Arc<dyn RemoveInstanceUseCasePort>,
@@ -869,6 +924,8 @@ impl InstallPlanExecutor {
             content_downloader,
             content_file_service,
             pack_storage,
+            delivered_files,
+            pack_copies,
             location_info,
             progress_service,
             remove_instance,
@@ -1031,7 +1088,7 @@ impl InstallPlanExecutor {
             let created = matches!(target, InstallTarget::New(_));
             self.mark_target_pending(&target, delivers.as_ref()).await?;
             let prepared = self
-                .prepare_target(target, delivers, progress, &mut undo.game_before)
+                .prepare_target(target, delivers.clone(), progress, &mut undo.game_before)
                 .await;
             let instance_id = match prepared {
                 Ok(instance_id) => instance_id,
@@ -1052,34 +1109,22 @@ impl InstallPlanExecutor {
                 if let Some(registered) = &registration {
                     self.check_not_removed(&instance_id, registered).await?;
                 }
-                crate::shared::io::infra::create_dir_all(&undo.backup_dir)
-                    .await
-                    .map_err(InstanceError::storage)?;
-
-                let (planned_files, to_write) = files_to_record(staged, diff.unchanged).await?;
-                self.record_installed(
+                let files = FilesToApply {
+                    staged,
+                    unchanged: diff.unchanged,
+                    overrides: staged_overrides,
+                    to_remove: diff.to_remove,
+                };
+                self.fill(
                     &instance_id,
                     origin,
+                    delivers.as_ref(),
                     &installed.records,
-                    planned_files,
-                    &mut undo,
-                )
-                .await?;
-                self.install_all(&instance_id, to_write, progress, &mut undo)
-                    .await?;
-                // Before the removals: the paths the overrides write are never among them, and a
-                // failure here leaves the old files as they were.
-                self.apply_overrides(
-                    &instance_id,
-                    origin,
-                    &installed.records,
-                    staged_overrides,
+                    files,
                     progress,
                     &mut undo,
                 )
-                .await?;
-                self.remove_dropped(&instance_id, &diff.to_remove, &mut undo)
-                    .await
+                .await
             }
             .await;
 
@@ -1127,6 +1172,65 @@ impl InstallPlanExecutor {
         }
 
         result
+    }
+
+    /// Record the files and put them into the instance, over what `records` say it has; with a
+    /// `pack` the run delivers, as [`pack_edits`] tells.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the state of one run, handed down from `apply`"
+    )]
+    async fn fill(
+        &self,
+        instance_id: &InstanceId,
+        origin: &PlanOrigin,
+        pack: Option<&PendingPack>,
+        records: &HashMap<ContentPath, PackFile>,
+        files: FilesToApply,
+        progress: &PlanProgress,
+        undo: &mut Undo,
+    ) -> Result<(), InstanceError> {
+        crate::shared::io::infra::create_dir_all(&undo.backup_dir)
+            .await
+            .map_err(InstanceError::storage)?;
+
+        let (planned_files, to_write) = files_to_record(files.staged, files.unchanged).await?;
+        let overrides = overrides_to_apply(origin, records, files.overrides)?;
+
+        let mut delivery = match pack {
+            Some(pack) => {
+                let brought: Vec<(&ContentPath, &FileHash)> = planned_files
+                    .iter()
+                    .map(|file| (&file.entry.relative_path, &file.sha1))
+                    .chain(
+                        overrides
+                            .to_write
+                            .iter()
+                            .map(|(file, _)| (&file.path, &file.sha1)),
+                    )
+                    .collect();
+                Some(
+                    self.begin_delivery(instance_id, pack, origin, records, &brought)
+                        .await?,
+                )
+            }
+            None => None,
+        };
+        self.record_installed(instance_id, origin, records, planned_files, undo)
+            .await?;
+        self.install_all(instance_id, to_write, delivery.as_mut(), progress, undo)
+            .await?;
+        // Before the removals: the paths the overrides write are never among them, and a failure
+        // here leaves the old files as they were.
+        self.apply_overrides(instance_id, overrides, delivery.as_mut(), progress, undo)
+            .await?;
+        self.remove_dropped(instance_id, &files.to_remove, delivery.as_ref(), undo)
+            .await?;
+        // Last: until then an interrupted run is one whose files are still on their way.
+        if let Some(delivery) = &delivery {
+            self.finish_delivery(instance_id, delivery, undo).await?;
+        }
+        Ok(())
     }
 
     /// The game the target is about to run, when it is not installed yet: a new instance's, or
@@ -1525,17 +1629,28 @@ impl InstallPlanExecutor {
         }
     }
 
-    /// Move the staged files into the instance; for `to_write` see [`files_to_record`].
+    /// Move the staged files into the instance; for `to_write` see [`files_to_record`]. Over a
+    /// file the user edited only as [`Self::deliver_editable`] decides, when the plan delivers
+    /// the pack.
     async fn install_all(
         &self,
         instance_id: &InstanceId,
-        to_write: Vec<(String, PathBuf)>,
+        to_write: Vec<FileToWrite>,
+        mut delivery: Option<&mut Delivery>,
         progress: &PlanProgress,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
-        for (install_path, staged) in to_write {
-            self.put_file(instance_id, &install_path, &staged, undo)
-                .await?;
+        for file in to_write {
+            match delivery.as_deref_mut() {
+                Some(delivery) if is_editable(&file.path) => {
+                    self.deliver_editable(instance_id, delivery, &file, undo)
+                        .await?;
+                }
+                _ => {
+                    self.put_file(instance_id, &file.install_path, &file.staged, undo)
+                        .await?;
+                }
+            }
             progress.step("Installing").await;
         }
 
@@ -1597,106 +1712,59 @@ impl InstallPlanExecutor {
             .await
     }
 
-    /// Move the staged overrides into the instance, over whatever is at their paths; a path the
-    /// user disabled stays disabled. A file of a content folder is recorded as `origin`'s, so
-    /// that the next plan of the pack replaces it and removes it when the pack drops it.
-    ///
-    /// An override over a file another plan installed is left out: that file stays the other's.
-    /// A record of `origin`'s at a path an override takes without recording (a config) goes,
-    /// the file stays.
+    /// Move the overrides into the instance, over whatever is at their paths; a path the user
+    /// disabled stays disabled. Over a file the user edited only as [`Self::deliver_editable`]
+    /// decides, when the plan delivers the pack.
     async fn apply_overrides(
         &self,
         instance_id: &InstanceId,
-        origin: &PlanOrigin,
-        records: &HashMap<ContentPath, PackFile>,
-        staged: Vec<StagedOverride>,
+        overrides: OverridesToApply,
+        mut delivery: Option<&mut Delivery>,
         progress: &PlanProgress,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
-        let by_key: HashMap<String, (&ContentPath, &PackFile)> = records
-            .iter()
-            .map(|(content_path, record)| (content_path.file_system_key(), (content_path, record)))
-            .collect();
-        let mut to_write = Vec::with_capacity(staged.len());
-        let mut paths = Vec::new();
-        let mut files = Vec::new();
-        let mut unrecorded = Vec::new();
+        let OverridesToApply {
+            to_write,
+            skipped,
+            recorded,
+            records,
+            unrecorded,
+        } = overrides;
 
-        for StagedOverride {
-            relative_path,
-            path,
-            side,
-        } in staged
-        {
-            // The same rule as when the overrides were checked, as a type from here on.
-            let relative_path = ContentPath::parse(&relative_path)?;
-            let existing = by_key.get(&override_key(&relative_path)).copied();
-            if let Some((owned_path, record)) = existing
-                && record
-                    .installed_by
-                    .as_ref()
-                    .is_some_and(|installed_by| installed_by != origin)
+        // Before the files, as the planned ones ([`Self::apply`]).
+        undo.records.extend(recorded.iter().cloned());
+        if !recorded.is_empty() {
+            self.pack_storage
+                .update_pack_file_many(instance_id, &recorded, &records)
+                .await?;
+        }
+
+        for _ in 0..skipped {
+            progress.step("Installing").await;
+        }
+        for (file, replaced) in to_write {
+            if let Some(delivery) = delivery.as_deref_mut()
+                && is_editable(&file.path)
             {
-                tracing::info!(
-                    "Override \"{relative_path}\" skipped: \"{owned_path}\" is installed by another plan"
-                );
+                self.deliver_editable(instance_id, delivery, &file, undo)
+                    .await?;
                 progress.step("Installing").await;
                 continue;
             }
 
-            if is_recorded_override(&relative_path) {
-                let sha1 = sha1_of(&path, None).await?;
-                let same_bytes = existing
-                    .map(|(_, record)| record)
-                    .filter(|record| record.hash == sha1);
-                if let Some((owned_path, _)) = existing
-                    && *owned_path != relative_path
-                {
-                    unrecorded.push(owned_path.clone());
-                }
-                files.push(recorded_file(
-                    origin,
-                    &relative_path,
-                    None,
-                    sha1,
-                    side,
-                    same_bytes,
-                ));
-                paths.push(relative_path.clone());
-                to_write.push((relative_path, path, None));
-            } else {
-                let owned_path = existing
-                    .filter(|(_, record)| record.installed_by.as_ref() == Some(origin))
-                    .map(|(owned_path, _)| owned_path);
-                unrecorded.extend(owned_path.cloned());
-                // The pack now ships its file disabled: the enabled one it recorded goes, as
-                // the removal of a dropped file would have taken it.
-                let replaced =
-                    owned_path.filter(|_| relative_path.as_str().ends_with(DISABLED_SUFFIX));
-                to_write.push((relative_path, path, replaced));
-            }
-        }
-
-        // Before the files, as the planned ones ([`Self::apply`]).
-        undo.records.extend(paths.iter().cloned());
-        if !paths.is_empty() {
-            self.pack_storage
-                .update_pack_file_many(instance_id, &paths, &files)
-                .await?;
-        }
-
-        for (relative_path, staged, replaced) in to_write {
-            let disabled = self
+            // The state the user left it in, also when the pack ships it disabled.
+            let enabled_path = enabled_path(&file.path)?;
+            let install_path = match self
                 .content_file_service
-                .locate_content_file(instance_id, &relative_path)
+                .locate_content_file(instance_id, &enabled_path)
                 .await?
-                .is_some_and(|located| located.disabled);
-            let install_path = if disabled {
-                format!("{relative_path}{DISABLED_SUFFIX}")
-            } else {
-                relative_path.into_string()
+            {
+                Some(located) if located.disabled || replaced.is_none() => {
+                    install_path(&enabled_path, located.disabled)
+                }
+                _ => file.install_path,
             };
-            self.put_file(instance_id, &install_path, &staged, undo)
+            self.put_file(instance_id, &install_path, &file.staged, undo)
                 .await?;
             progress.step("Installing").await;
             if let Some(replaced) = replaced {
@@ -1718,10 +1786,14 @@ impl InstallPlanExecutor {
     /// Remove the dropped files — moved aside, enabled or disabled — then their records. A file
     /// that cannot be removed fails the plan before any record goes: dropping its record would
     /// leave an unrecorded copy next to the new version.
+    ///
+    /// A file the user edited is kept as a copy when the plan delivers the pack
+    /// ([`Self::remove_dropped_editable`]).
     async fn remove_dropped(
         &self,
         instance_id: &InstanceId,
         content_paths: &[ContentPath],
+        delivery: Option<&Delivery>,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
         if content_paths.is_empty() {
@@ -1729,6 +1801,13 @@ impl InstallPlanExecutor {
         }
 
         for content_path in content_paths {
+            if let Some(delivery) = delivery
+                && is_editable(content_path)
+            {
+                self.remove_dropped_editable(instance_id, delivery, content_path, undo)
+                    .await?;
+                continue;
+            }
             // A file that is gone already counts as removed.
             if !self
                 .move_aside(instance_id, content_path.as_str(), undo)
@@ -1750,16 +1829,104 @@ impl InstallPlanExecutor {
     }
 }
 
+/// What the `staged` overrides do to an instance with these `records`. A file of a content folder
+/// is recorded as `origin`'s, so that the next plan of the pack replaces it and removes it when
+/// the pack drops it.
+///
+/// An override over a file another plan installed is left out: that file stays the other's. A
+/// record of `origin`'s at a path an override takes without recording (a config) goes, the file
+/// stays.
+fn overrides_to_apply(
+    origin: &PlanOrigin,
+    records: &HashMap<ContentPath, PackFile>,
+    staged: Vec<StagedOverride>,
+) -> Result<OverridesToApply, InstanceError> {
+    let by_key: HashMap<String, (&ContentPath, &PackFile)> = records
+        .iter()
+        .map(|(content_path, record)| (content_path.file_system_key(), (content_path, record)))
+        .collect();
+    let mut overrides = OverridesToApply::default();
+
+    for StagedOverride {
+        relative_path,
+        path: staged,
+        side,
+        sha1,
+    } in staged
+    {
+        // The same rule as when the overrides were checked, as a type from here on.
+        let path = ContentPath::parse(&relative_path)?;
+        let existing = by_key.get(&override_key(&path)).copied();
+        if let Some((owned_path, record)) = existing
+            && is_of_another_plan(record, origin)
+        {
+            tracing::info!(
+                "Override \"{path}\" skipped: \"{owned_path}\" is installed by another plan"
+            );
+            overrides.skipped += 1;
+            continue;
+        }
+
+        let mut replaced = None;
+        if is_recorded_override(&path) {
+            let same_bytes = existing
+                .map(|(_, record)| record)
+                .filter(|record| record.hash == sha1);
+            if let Some((owned_path, _)) = existing
+                && *owned_path != path
+            {
+                overrides.unrecorded.push(owned_path.clone());
+            }
+            overrides.records.push(recorded_file(
+                origin,
+                &path,
+                None,
+                sha1.clone(),
+                side,
+                same_bytes,
+            ));
+            overrides.recorded.push(path.clone());
+        } else if let Some((recorded_path, record)) = existing {
+            let is_owned = record.installed_by.is_some();
+            let is_shipped_disabled = path.as_str().ends_with(DISABLED_SUFFIX);
+            // The record nobody owns is of a file the user enabled, about to be another one.
+            if is_owned || is_shipped_disabled {
+                overrides.unrecorded.push(recorded_path.clone());
+            }
+            // The pack now ships its file disabled: the enabled one it recorded goes, as the
+            // removal of a dropped file would have taken it.
+            if is_owned && is_shipped_disabled {
+                replaced = Some(recorded_path.clone());
+            }
+        }
+
+        let file = FileToWrite {
+            install_path: path.to_string(),
+            path,
+            staged,
+            sha1,
+        };
+        overrides.to_write.push((file, replaced));
+    }
+
+    Ok(overrides)
+}
+
 /// Every file of the plan to record, and the staged ones to move in: where each goes in the
 /// instance, and where it is now.
 async fn files_to_record(
     staged: Vec<StagedFile>,
     unchanged: Vec<UnchangedFile>,
-) -> Result<(Vec<InstalledFile>, Vec<(String, PathBuf)>), InstanceError> {
+) -> Result<(Vec<InstalledFile>, Vec<FileToWrite>), InstanceError> {
     let mut files = Vec::with_capacity(staged.len() + unchanged.len());
     let mut to_write = Vec::with_capacity(staged.len());
     for StagedFile { file, path, sha1 } in staged {
-        to_write.push((file.install_path(), path));
+        to_write.push(FileToWrite {
+            install_path: file.install_path(),
+            path: file.entry.relative_path.clone(),
+            staged: path,
+            sha1: sha1.clone(),
+        });
         files.push(InstalledFile {
             entry: file.entry,
             sha1,

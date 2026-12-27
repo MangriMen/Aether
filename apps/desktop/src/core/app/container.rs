@@ -13,9 +13,10 @@ use aether_core::features::file_watcher::infra::NotifyFileWatcher;
 use aether_core::features::instance;
 use aether_core::features::instance::infra::{
     CONTENT_METADATA_NAMESPACES, EventEmittingInstanceStorage, FsContentFileService,
-    FsContentIconCache, FsInstanceFileService, InstanceEventHandler, InstanceWatcherServiceImpl,
-    LegacyInstanceScanner, ModrinthContentProvider, MrpackCacheCleaner, SqliteInstanceStorage,
-    SqlitePackStorage, UniversalContentMetadataCache, icon_redirect_policy, mrpack_dir,
+    FsContentIconCache, FsInstanceFileService, FsPackCopyService, InstanceEventHandler,
+    InstanceWatcherServiceImpl, LegacyInstanceScanner, ModrinthContentProvider, MrpackCacheCleaner,
+    SqliteDeliveredFileStorage, SqliteInstanceStorage, SqlitePackStorage,
+    UniversalContentMetadataCache, icon_redirect_policy, mrpack_dir,
 };
 use aether_core::features::instance::{
     ContentIconHousekeeping, ContentProvider, Importer, PluginId, Updater,
@@ -365,7 +366,9 @@ pub async fn build_container(
             broken_instances: Arc::new(SqliteInstanceStorage::new(pool.clone())),
             legacy_instances: Arc::new(LegacyInstanceScanner::new(location_info.clone())),
             pack_storage,
+            delivered_file_storage: Arc::new(SqliteDeliveredFileStorage::new(pool.clone())),
             content_file_service,
+            pack_copy_service: Arc::new(FsPackCopyService::new(location_info.clone())),
             content_metadata_cache,
             content_icon_cache,
             instance_file_service,

@@ -1,6 +1,10 @@
 //! Putting an instance back as it was when a run fails halfway.
 
-use std::{collections::HashMap, path::Path, sync::atomic::Ordering};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::atomic::Ordering,
+};
 
 use super::{FileChange, InstallPlanExecutor, PlanProgress, Undo};
 use crate::features::instance::{
@@ -45,6 +49,22 @@ impl InstallPlanExecutor {
                 } => {
                     self.content_file_service
                         .install_content_file(instance_id, install_path, backup)
+                        .await
+                }
+                FileChange::CopyStored { copy } => self
+                    .pack_copies
+                    .take_copy_out(
+                        instance_id,
+                        copy,
+                        &undo.backup_dir.join(format!("created-{index}")),
+                    )
+                    .await
+                    .map(drop),
+                // Not over a copy that is there: it is the user's file, moved there by the run
+                // and not moved back, the only one of its kind.
+                FileChange::CopyTakenAside { copy, backup } => {
+                    self.pack_copies
+                        .restore_copy(instance_id, copy, backup)
                         .await
                 }
             };
@@ -107,7 +127,19 @@ impl InstallPlanExecutor {
         install_path: &str,
         undo: &mut Undo,
     ) -> Result<bool, InstanceError> {
-        let backup = undo.backup_dir.join(undo.files.len().to_string());
+        let backup = undo.next_backup();
+        self.move_aside_to(instance_id, install_path, backup, undo)
+            .await
+    }
+
+    /// [`Self::move_aside`] to a place of the caller's choice, which may outlive the run.
+    pub(super) async fn move_aside_to(
+        &self,
+        instance_id: &InstanceId,
+        install_path: &str,
+        backup: PathBuf,
+        undo: &mut Undo,
+    ) -> Result<bool, InstanceError> {
         let moved = self
             .content_file_service
             .move_content_file_out(instance_id, install_path, &backup)

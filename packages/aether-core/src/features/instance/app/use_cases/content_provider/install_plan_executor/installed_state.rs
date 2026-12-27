@@ -5,8 +5,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::{DownloadEntry, InstallDiff, InstalledState, PlannedFile, UnchangedFile};
 use crate::features::instance::{
-    ContentPath, ContentType, FileSide, InstallFileEntry, Instance, PackFile, PlanOrigin,
-    app::DISABLED_SUFFIX,
+    ContentPath, ContentType, FileSide, InstallFileEntry, Instance, InstanceError, PackFile,
+    PlanOrigin, app::DISABLED_SUFFIX,
 };
 
 /// The files an instance gets when nobody chose otherwise.
@@ -47,6 +47,14 @@ pub(super) fn is_installed_by(record: &PackFile, origin: &PlanOrigin) -> bool {
             .and_then(|update| update.get(&origin.provider_id))
             .is_some_and(|info| info.content_id == origin.content_id),
     }
+}
+
+/// Whether the recorded file belongs to another plan than `origin`'s.
+pub(super) fn is_of_another_plan(record: &PackFile, origin: &PlanOrigin) -> bool {
+    record
+        .installed_by
+        .as_ref()
+        .is_some_and(|installed_by| installed_by != origin)
 }
 
 /// The entries a plan of `origin` installs, without its files of a content the user installed
@@ -101,11 +109,7 @@ pub(super) fn dropped_paths(
         .map(|entry| entry.relative_path.file_system_key())
         .collect();
     let overwritten = |content_path: &ContentPath, record: &PackFile| {
-        overridden.contains(&content_path.file_system_key())
-            && record
-                .installed_by
-                .as_ref()
-                .is_none_or(|installed_by| installed_by == origin)
+        overridden.contains(&content_path.file_system_key()) && !is_of_another_plan(record, origin)
     };
     let replaced = |record: &PackFile| {
         entries.iter().any(|entry| {
@@ -140,20 +144,41 @@ pub(super) fn override_key(path: &ContentPath) -> String {
     }
 }
 
+/// `path` without the suffix of a disabled file: a pack may ship one disabled, and the user turns
+/// it on by dropping the suffix.
+pub(super) fn enabled_path(path: &ContentPath) -> Result<ContentPath, InstanceError> {
+    match path.as_str().strip_suffix(DISABLED_SUFFIX) {
+        Some(enabled) => Ok(ContentPath::parse(enabled)?),
+        None => Ok(path.clone()),
+    }
+}
+
+/// Where the file of `path` is on disk: at it, or at its `.disabled` variant.
+pub(super) fn install_path(path: &ContentPath, disabled: bool) -> String {
+    if disabled {
+        format!("{path}{DISABLED_SUFFIX}")
+    } else {
+        path.to_string()
+    }
+}
+
 /// Whether the file an override writes is recorded as its plan's: a file of a content folder
 /// (`mods/x.jar`, not deeper), which is what `list_content` lists and a plan replaces by name.
 /// Any other override (a config, a file in a subfolder) is the user's from then on, and so is a
 /// disabled one, which stays as the pack shipped it.
 pub(super) fn is_recorded_override(path: &ContentPath) -> bool {
+    !path.file_system_key().ends_with(DISABLED_SUFFIX) && in_content_folder(path)
+}
+
+/// Whether the file is right in a content folder (`mods/x.jar`), not deeper.
+pub(super) fn in_content_folder(path: &ContentPath) -> bool {
     let key = path.file_system_key();
     let mut segments = key.split('/');
-    let (Some(folder), Some(file), None) = (segments.next(), segments.next(), segments.next())
-    else {
+    let (Some(folder), Some(_), None) = (segments.next(), segments.next(), segments.next()) else {
         return false;
     };
 
-    !file.ends_with(DISABLED_SUFFIX)
-        && ContentType::iterator().any(|content_type| content_type.get_folder() == folder)
+    ContentType::iterator().any(|content_type| content_type.get_folder() == folder)
 }
 
 /// What to download, keep and remove for the plan's `entries` given what the instance has.

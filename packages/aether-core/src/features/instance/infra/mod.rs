@@ -18,10 +18,10 @@ pub use fs::LegacyInstanceScanner;
 pub use fs_content_icon_cache::{CONTENT_ICONS_FOLDER, FsContentIconCache, icon_redirect_policy};
 pub use instance_event_handler::InstanceEventHandler;
 pub use services::{
-    FsContentFileService, FsInstanceFileService, InstanceWatcherServiceImpl,
+    FsContentFileService, FsInstanceFileService, FsPackCopyService, InstanceWatcherServiceImpl,
     NoPlatformProviderSelection, SettingsPlatformProviderSelection, check_plugin_write_allowed,
     check_size, resolve_instance_file_path,
 };
-pub use sqlite::{SqliteInstanceStorage, SqlitePackStorage};
+pub use sqlite::{SqliteDeliveredFileStorage, SqliteInstanceStorage, SqlitePackStorage};
 pub use universal_content_metadata_cache::NAMESPACES as CONTENT_METADATA_NAMESPACES;
 pub use universal_content_metadata_cache::UniversalContentMetadataCache;

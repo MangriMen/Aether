@@ -690,7 +690,7 @@
       "reinstall": "Reinstall",
       "updateTitle": "Update the modpack?",
       "reinstallTitle": "Reinstall the modpack?",
-      "updateDescription": "The pack's files will be written over yours, including settings such as options.txt. Files you removed will come back, and mods the pack no longer has will be removed. Files you added stay, unless the pack has a file at the same path.",
+      "updateDescription": "Settings and other pack files you changed will stay yours. If it is not known whether a file was changed, it will be replaced and the old one kept in the instance folder .metadata/pack-copies. Files you removed will come back, and mods the pack no longer has will be removed. Files you added stay, unless the pack has a file at the same path.",
       "updateByPluginDescription": "The plugin will update the pack. Your changes to its files may be lost.",
       "updateUncheckedDescription": "Which version will be installed is not known. Your changes to the pack's files may be lost.",
       "updateChangesGame": "The instance will move to {{game}}.",

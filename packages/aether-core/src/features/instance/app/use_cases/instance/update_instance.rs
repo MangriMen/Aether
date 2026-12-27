@@ -12,9 +12,10 @@ use crate::features::process::RunningGameService;
 use crate::{
     features::{
         instance::{
-            ContentProvider, ContentProviderRejection, ContentVersionId, Instance, InstanceError,
-            InstanceId, InstanceInstallStage, InstanceLocks, InstanceStorage, InstanceStorageExt,
-            PackInfo, PendingPack, PlanOrigin, ResolveInstallPlanParams, ResolveTarget, Updater,
+            ContentProvider, ContentProviderRejection, ContentVersionId, DeliveredFileStorage,
+            Instance, InstanceError, InstanceId, InstanceInstallStage, InstanceLocks,
+            InstanceStorage, InstanceStorageExt, PackInfo, PendingPack, PlanOrigin,
+            ResolveInstallPlanParams, ResolveTarget, Updater,
         },
         minecraft::ModLoader,
     },
@@ -40,6 +41,7 @@ pub struct UpdateInstanceUseCase {
     install_service: Arc<dyn InstanceInstallService>,
     instance_locks: Arc<InstanceLocks>,
     running_games: Arc<dyn RunningGameService>,
+    delivered_files: Arc<dyn DeliveredFileStorage>,
 }
 
 /// How an update went through.
@@ -70,6 +72,10 @@ impl From<InstanceError> for Failed {
 }
 
 impl UpdateInstanceUseCase {
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one collaborator per argument, wired once in the DI container"
+    )]
     pub fn new(
         instance_storage: Arc<dyn InstanceStorage>,
         updaters_registry: Arc<dyn CapabilityRegistry<Arc<dyn Updater>>>,
@@ -78,6 +84,7 @@ impl UpdateInstanceUseCase {
         install_service: Arc<dyn InstanceInstallService>,
         instance_locks: Arc<InstanceLocks>,
         running_games: Arc<dyn RunningGameService>,
+        delivered_files: Arc<dyn DeliveredFileStorage>,
     ) -> Self {
         Self {
             instance_storage,
@@ -87,6 +94,7 @@ impl UpdateInstanceUseCase {
             install_service,
             instance_locks,
             running_games,
+            delivered_files,
         }
     }
 
@@ -114,6 +122,9 @@ impl UpdateInstanceUseCase {
                 Ok(())
             })
             .await?;
+        // Which files the plugin writes is not known either: what a plan remembered of them
+        // would make them look edited by the user.
+        self.delivered_files.forget_delivered(instance_id).await?;
         updater.capability.update(instance_id).await
     }
 

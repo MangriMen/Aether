@@ -36,7 +36,10 @@ use crate::{
             InstallPlanExecutor, InstallTarget, Instance, InstanceBuilder, InstanceError,
             InstanceGame, InstanceId, InstanceStorage, NewInstance, PlanOrigin, ProviderId,
             RemoveInstanceUseCasePort, ResolvedFile,
-            infra::{FsContentFileService, NoPlatformProviderSelection, SqlitePackStorage},
+            infra::{
+                FsContentFileService, FsPackCopyService, NoPlatformProviderSelection,
+                SqliteDeliveredFileStorage, SqlitePackStorage,
+            },
         },
         minecraft::ModLoader,
         plugins::{
@@ -443,6 +446,7 @@ impl Fixture {
         origin: ProviderId,
     ) -> Result<InstanceId, InstanceError> {
         let downloader = self.downloader();
+        let pack_storage = Arc::new(SqlitePackStorage::in_memory().await);
         let instance = InstanceBuilder::new(
             InstanceId::try_from(INSTANCE_ID).unwrap(),
             InstanceName::parse("Instance").unwrap(),
@@ -460,7 +464,9 @@ impl Fixture {
             Arc::new(crate::features::minecraft::test_support::RecordingGameDownload::default()),
             Arc::new(downloader),
             Arc::new(FsContentFileService::new(self.location_info.clone())),
-            Arc::new(SqlitePackStorage::in_memory().await),
+            pack_storage.clone(),
+            Arc::new(SqliteDeliveredFileStorage::new(pack_storage.pool().clone())),
+            Arc::new(FsPackCopyService::new(self.location_info.clone())),
             self.location_info.clone(),
             Arc::new(NoProgress),
             Arc::new(NoRemoveInstance),

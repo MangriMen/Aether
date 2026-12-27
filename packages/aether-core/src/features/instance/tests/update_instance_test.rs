@@ -37,15 +37,18 @@ use crate::{
             ContentMetadata, ContentMetadataCache, ContentPath, ContentProvider,
             ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
             ContentSearchResult, ContentSource, ContentType, ContentVersion,
-            ContentVersionMetadata, CreateInstanceUseCasePort, FileSide, InstallFileEntry,
-            InstallPlan, InstallPlanExecutor, InstallTarget, Instance, InstanceBuilder,
-            InstanceError, InstanceGame, InstanceId, InstanceInstallService, InstanceInstallStage,
-            InstanceLocks, InstanceStorage, NewInstance, OverrideLocation, OverrideSource,
-            PackFile, PackInfo, PackMetadata, PackSource, PackStorage, PackUpdate, PendingPack,
-            PlanOrigin, ProviderId, RemoveInstanceUseCasePort, ResolveInstallPlanParams,
-            ResolveTarget, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
-            UpdaterCapabilityMetadata,
-            infra::{FsContentFileService, NoPlatformProviderSelection, SqlitePackStorage},
+            ContentVersionMetadata, CreateInstanceUseCasePort, DeliveredFileStorage, FileSide,
+            InstallFileEntry, InstallPlan, InstallPlanExecutor, InstallTarget, Instance,
+            InstanceBuilder, InstanceError, InstanceGame, InstanceId, InstanceInstallService,
+            InstanceInstallStage, InstanceLocks, InstanceStorage, NewInstance, OverrideLocation,
+            OverrideSource, PackFile, PackFileDelivery, PackInfo, PackMetadata, PackSource,
+            PackStorage, PackUpdate, PendingPack, PlanOrigin, ProviderId,
+            RemoveInstanceUseCasePort, ResolveInstallPlanParams, ResolveTarget,
+            UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
+            infra::{
+                FsContentFileService, FsPackCopyService, NoPlatformProviderSelection,
+                SqliteDeliveredFileStorage, SqlitePackStorage,
+            },
             reset_stuck_install_stages,
         },
         minecraft::{
@@ -669,6 +672,7 @@ struct Fixture {
     location_info: Arc<LocationInfo>,
     storage: Arc<MemInstanceStorage>,
     pack_storage: Arc<SqlitePackStorage>,
+    delivered_files: Arc<SqliteDeliveredFileStorage>,
     install: Arc<StageKeepingInstall>,
     updater: Arc<RecordingUpdater>,
     crash: Arc<Crash>,
@@ -754,6 +758,8 @@ impl Fixture {
             },
         });
         let pack_storage = Arc::new(SqlitePackStorage::in_memory().await);
+        let delivered_files =
+            Arc::new(SqliteDeliveredFileStorage::new(pack_storage.pool().clone()));
         let executor = Arc::new(InstallPlanExecutor::new(
             providers.clone(),
             Arc::new(NoPlatformProviderSelection),
@@ -768,6 +774,8 @@ impl Fixture {
             Arc::new(UrlDownloader(crash.clone())),
             files.clone(),
             pack_storage.clone(),
+            delivered_files.clone(),
+            Arc::new(FsPackCopyService::new(location_info.clone())),
             location_info.clone(),
             Arc::new(NoProgress),
             Arc::new(NoRemoveInstance),
@@ -786,6 +794,7 @@ impl Fixture {
             install.clone(),
             locks.clone(),
             games.clone(),
+            delivered_files.clone(),
         );
 
         Self {
@@ -793,6 +802,7 @@ impl Fixture {
             location_info,
             storage,
             pack_storage,
+            delivered_files,
             install,
             updater,
             crash,
@@ -806,9 +816,13 @@ impl Fixture {
 
     /// The launcher is killed at `point` of the update and started again.
     async fn crash_update(&self, point: CrashPoint) {
+        self.crash_update_to(None, point).await;
+    }
+
+    async fn crash_update_to(&self, version: Option<&str>, point: CrashPoint) {
         *self.crash.at.lock().unwrap() = Some(point);
         {
-            let update = self.update();
+            let update = self.update_to(version);
             tokio::pin!(update);
             tokio::select! {
                 result = &mut update => panic!("the update never got to {point:?}: {result:?}"),
@@ -834,14 +848,25 @@ impl Fixture {
         self.storage.upsert(&instance).await.unwrap();
     }
 
+    fn full_path(&self, path: &str) -> std::path::PathBuf {
+        self.location_info
+            .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
+            .join(path)
+    }
+
+    fn read(&self, path: &str) -> Option<String> {
+        std::fs::read_to_string(self.full_path(path)).ok()
+    }
+
+    fn write(&self, path: &str, body: &str) {
+        let full = self.full_path(path);
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        std::fs::write(full, body).unwrap();
+    }
+
     /// Put the file `name` of the pack at `path`, recorded as installed by `installed_by`.
     async fn put(&self, name: &str, path: &str, installed_by: Option<PlanOrigin>) {
-        let full = self
-            .location_info
-            .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
-            .join(path);
-        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
-        std::fs::write(full, url(name)).unwrap();
+        self.write(path, &url(name));
 
         self.pack_storage
             .update_pack_file(
@@ -1519,6 +1544,126 @@ async fn should_end_installed_when_the_delivery_was_cut_short_twice() {
         assert_eq!(fixture.version_id(), "v2", "{point:?}");
         assert_eq!(fixture.storage.instance().game_version, "1.21.4");
     }
+}
+
+// ─── Files the user may edit ───────────────────────────────────
+
+/// A pack with a mod of its own per version, and the config `config/a.toml` whose body is the
+/// version. The mod is written before the config.
+fn configured_pack(shipped: &TempDir) -> PackProvider {
+    let mut provider = PackProvider::v1_and_v2(None).with_v3();
+    for (id, version) in &mut provider.versions {
+        let dir = shipped.path().join(id);
+        std::fs::create_dir_all(dir.join("config")).unwrap();
+        std::fs::write(dir.join("config/a.toml"), id).unwrap();
+        version.overrides = vec![OverrideSource::new(
+            OverrideLocation::Directory {
+                path: AnchoredPath::at_parent(&dir),
+            },
+            FileSide::Both,
+        )];
+    }
+    provider
+}
+
+const CONFIG: &str = "config/a.toml";
+const CONFIG_COPY_OF_MINE: &str = ".metadata/pack-copies/mine/config/a.toml";
+const CONFIG_COPY_OF_PACK: &str = ".metadata/pack-copies/pack/config/a.toml";
+
+/// Cut short twice, on the way to different versions, the config of either is still the pack's.
+#[tokio::test]
+async fn should_update_an_untouched_file_when_two_deliveries_were_cut_short() {
+    let shipped = TempDir::new().unwrap();
+    let fixture = Fixture::new(Some(Arc::new(configured_pack(&shipped)))).await;
+    fixture.update_to(Some("v1")).await.unwrap();
+
+    fixture.crash_update(CrashPoint::Written(CONFIG)).await;
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("v2"));
+    fixture
+        .crash_update_to(Some("v3"), CrashPoint::Written("mods/a3.jar"))
+        .await;
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("v2"));
+    fixture.update_to(Some("v3")).await.unwrap();
+
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("v3"));
+    assert_eq!(fixture.read(CONFIG_COPY_OF_MINE), None);
+    assert_eq!(fixture.read(CONFIG_COPY_OF_PACK), None);
+}
+
+/// That the pack's file was on its way does not make the old one, never remembered, the user's.
+#[tokio::test]
+async fn should_replace_a_file_not_known_when_the_delivery_was_cut_short_before_it() {
+    let shipped = TempDir::new().unwrap();
+    let fixture = Fixture::new(Some(Arc::new(configured_pack(&shipped)))).await;
+    fixture.write(CONFIG, "old");
+
+    fixture
+        .crash_update(CrashPoint::Written("mods/a2.jar"))
+        .await;
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("old"));
+    fixture.update_to(Some("v2")).await.unwrap();
+
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("v2"));
+    assert_eq!(fixture.read(CONFIG_COPY_OF_MINE).as_deref(), Some("old"));
+}
+
+/// A replaced file is under its own name from the start, and gone on with the copy stays.
+#[tokio::test]
+async fn should_keep_the_copy_of_a_replaced_file_when_the_delivery_was_cut_short_after_it() {
+    let shipped = TempDir::new().unwrap();
+    let fixture = Fixture::new(Some(Arc::new(configured_pack(&shipped)))).await;
+    fixture.write(CONFIG, "old");
+
+    fixture.crash_update(CrashPoint::Written(CONFIG)).await;
+    assert_eq!(fixture.read(CONFIG_COPY_OF_MINE).as_deref(), Some("old"));
+    fixture.update_to(Some("v2")).await.unwrap();
+
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("v2"));
+    assert_eq!(fixture.read(CONFIG_COPY_OF_MINE).as_deref(), Some("old"));
+}
+
+/// The user's file that could not be put back stays where it is: the older copy that was there
+/// does not take its place.
+#[tokio::test]
+async fn should_not_write_an_older_copy_over_a_file_when_it_cannot_be_put_back() {
+    let shipped = TempDir::new().unwrap();
+    let fixture = Fixture::new(Some(Arc::new(configured_pack(&shipped)))).await;
+    fixture.write(CONFIG, "mine");
+    fixture.write(CONFIG_COPY_OF_MINE, "older");
+    *fixture.files.hook.broken.lock().unwrap() = Some(CONFIG);
+
+    fixture.update_to(Some("v2")).await.unwrap_err();
+
+    assert_eq!(fixture.read(CONFIG), None);
+    assert_eq!(fixture.read(CONFIG_COPY_OF_MINE).as_deref(), Some("mine"));
+}
+
+/// What a plan remembered says nothing of the files once the plugin wrote them.
+#[tokio::test]
+async fn should_forget_the_delivered_files_when_the_plugin_updates_the_pack() {
+    let fixture = Fixture::new(None).await;
+    let instance_id = InstanceId::try_from(INSTANCE_ID).unwrap();
+    fixture
+        .delivered_files
+        .finish_delivery(
+            &instance_id,
+            &[PackFileDelivery {
+                path_key: CONFIG.to_owned(),
+                sha1: sha1_hash("v1"),
+                base: None,
+            }],
+        )
+        .await
+        .unwrap();
+
+    fixture.update().await.unwrap();
+
+    let known = fixture
+        .delivered_files
+        .known_files(&instance_id)
+        .await
+        .unwrap();
+    assert!(known.is_empty(), "{known:?}");
 }
 
 // ─── A pack installed before owners were recorded ──────────────
