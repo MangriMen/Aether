@@ -557,6 +557,24 @@ async fn should_keep_a_disabled_file_as_a_disabled_copy_when_no_longer_selected(
     assert_eq!(copies(&fixture), ["mine/config/a.toml.disabled"]);
 }
 
+/// The enabled file beside one the pack ships disabled is another file, not the pack's.
+#[tokio::test]
+async fn should_leave_the_enabled_file_beside_a_dropped_disabled_one() {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/a.toml", "config/a.toml.disabled");
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    fixture.put("config/a.toml", "mine");
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["config/a.toml"]);
+}
+
 #[tokio::test]
 async fn should_keep_a_disabled_file_as_a_disabled_copy_when_it_is_replaced() {
     let fixture = pack_instance().await;

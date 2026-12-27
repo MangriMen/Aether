@@ -396,8 +396,6 @@ impl InstallPlanExecutor {
         path: &ContentPath,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
-        // The record of a file the pack ships disabled names it so.
-        let path = &enabled_path(path);
         let path_key = override_key(path);
         // Delivered: the pack ships it disabled now, or enabled, and it was put in where it is.
         let is_delivered = delivery.files.iter().any(|file| file.path_key == path_key);
@@ -425,9 +423,10 @@ impl InstallPlanExecutor {
         if is_untouched {
             files.move_aside(&install_path, &mut undo.files).await?;
         } else {
-            files
-                .move_to_copy(&users_copy(path.clone()), located.disabled, &mut undo.files)
-                .await?;
+            // The record of a file the pack ships disabled names it so, a copy never does.
+            let copy = users_copy(enabled_path(path));
+            let disabled = located.disabled || copy.path != *path;
+            files.move_to_copy(&copy, disabled, &mut undo.files).await?;
             delivery.copies_kept += 1;
         }
         Ok(())

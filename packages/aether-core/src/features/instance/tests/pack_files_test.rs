@@ -559,26 +559,6 @@ async fn should_keep_one_copy_when_a_disabled_file_and_an_enabled_one_are_delete
     assert_eq!(fixture.read("config/a.toml.disabled"), None);
 }
 
-/// Both names are there only when the user put one by hand.
-#[tokio::test]
-async fn should_put_both_copies_of_a_path_back_when_a_choice_fails() {
-    let fixture = Fixture::new("pack").await;
-    let disabled_copy = format!("{COPY_OF_MINE}.disabled");
-    fixture.write(CONFIG, "in place");
-    fixture.write(COPY_OF_MINE, "enabled copy");
-    fixture.write(&disabled_copy, "disabled copy");
-
-    *fixture.files.hook.0.lock().unwrap() = Some("enabled copy");
-    fixture.choose(Mine).await.unwrap_err();
-
-    assert_eq!(fixture.read(CONFIG).as_deref(), Some("in place"));
-    assert_eq!(fixture.read(COPY_OF_MINE).as_deref(), Some("enabled copy"));
-    assert_eq!(
-        fixture.read(&disabled_copy).as_deref(),
-        Some("disabled copy")
-    );
-}
-
 /// A list from before an update or an edit must not take a file away.
 #[tokio::test]
 async fn should_delete_nothing_when_the_file_is_not_a_dropped_one() {

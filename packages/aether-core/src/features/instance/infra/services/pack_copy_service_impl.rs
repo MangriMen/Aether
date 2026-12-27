@@ -231,8 +231,7 @@ impl PackCopyService for FsPackCopyService {
         disabled: bool,
     ) -> Result<(), InstanceError> {
         let place = self.prepare_place(instance_id, copy, disabled).await?;
-        // This very place only: with both names kept, the other one is put back as well.
-        if tokio::fs::symlink_metadata(&place).await.is_ok() {
+        if self.look_at(instance_id, copy).await?.is_some() {
             return Err(InstanceError::storage(IoError::with_path(
                 ErrorKind::AlreadyExists.into(),
                 &place,

@@ -170,30 +170,26 @@ impl InstanceFiles<'_> {
             .map(drop)
     }
 
-    /// Move the copy to the backups, under both names should both be there, and tell where the
-    /// one [`PackCopyService::locate_copy`] finds is. `None` — there is no such copy.
+    /// Move the copy to the backups, and tell where it is there. `None` — there is no such copy.
     pub(super) async fn take_copy_aside(
         &self,
         copy: &PackCopy,
         changes: &mut FileChanges,
     ) -> Result<Option<PathBuf>, InstanceError> {
-        let mut first = None;
-        loop {
-            let backup = changes.next_backup();
-            let Some(disabled) = self
-                .pack_copies
-                .take_copy_out(self.instance_id, copy, &backup)
-                .await?
-            else {
-                return Ok(first);
-            };
-            first.get_or_insert_with(|| backup.clone());
-            changes.made.push(FileChange::CopyTakenAside {
-                copy: copy.clone(),
-                backup,
-                disabled,
-            });
-        }
+        let backup = changes.next_backup();
+        let Some(disabled) = self
+            .pack_copies
+            .take_copy_out(self.instance_id, copy, &backup)
+            .await?
+        else {
+            return Ok(None);
+        };
+        changes.made.push(FileChange::CopyTakenAside {
+            copy: copy.clone(),
+            backup: backup.clone(),
+            disabled,
+        });
+        Ok(Some(backup))
     }
 
     /// Put the files and the copies back as they were. Goes on past a step that fails, telling
