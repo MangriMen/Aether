@@ -31,9 +31,9 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 import { PackFilesDialog } from '../PackFilesDialog';
 
 const mine = (inPlace: boolean) =>
-  ({ side: 'mine', inPlace, location: 'mine' }) as const;
-const pack = (inPlace: boolean) =>
-  ({ side: 'pack', inPlace, location: 'pack' }) as const;
+  ({ side: 'mine', inPlace, dropsOlder: false, location: 'mine' }) as const;
+const pack = (inPlace: boolean, dropsOlder = false) =>
+  ({ side: 'pack', inPlace, dropsOlder, location: 'pack' }) as const;
 
 const OPTIONS: PackFile = {
   path: 'options.txt',
@@ -49,7 +49,7 @@ const CONFIG: PackFile = {
 };
 const EDITED_AGAIN: PackFile = {
   path: 'config/b.toml',
-  versions: [mine(true), mine(false), pack(false)],
+  versions: [mine(true), mine(false), pack(false, true)],
 };
 
 const queryTest = setupQueryTest();
@@ -108,6 +108,23 @@ describe('PackFilesDialog', () => {
 
     expect(button('Mine').ariaPressed).toBe('true');
     expect(commands.choosePackFiles).not.toHaveBeenCalled();
+  });
+
+  it('should_keep_the_focus_and_take_no_other_choice_while_one_is_under_way', async () => {
+    commands.choosePackFiles.mockReturnValue(new Promise(() => {}));
+    await mount([OPTIONS, CONFIG]);
+
+    const chosen = button("The pack's");
+    chosen.focus();
+    click(chosen);
+    await waitUntil(() =>
+      expect(commands.choosePackFiles).toHaveBeenCalledOnce(),
+    );
+    click(button("The pack's", 1));
+
+    expect(chosen.disabled).toBe(false);
+    expect(document.activeElement).toBe(chosen);
+    expect(commands.choosePackFiles).toHaveBeenCalledOnce();
   });
 
   it('should_put_in_a_version_of_every_file_when_all_are_chosen', async () => {

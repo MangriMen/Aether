@@ -1,5 +1,6 @@
 mod check_content_compatibility;
 mod choose_pack_files;
+mod file_changes;
 mod get_content;
 mod get_content_version;
 mod install_content;

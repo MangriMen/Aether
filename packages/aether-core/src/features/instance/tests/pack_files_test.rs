@@ -149,6 +149,16 @@ impl Fixture {
             .collect()
     }
 
+    /// Whether choosing each version of the config is told to lose an older one.
+    async fn losses(&self) -> Vec<bool> {
+        let choices = self.list.execute(instance_id()).await.unwrap();
+        choices
+            .iter()
+            .flat_map(|choice| &choice.versions)
+            .map(|version| version.drops_older)
+            .collect()
+    }
+
     fn backups(&self) -> usize {
         std::fs::read_dir(self.location_info.temp_dir()).map_or(0, Iterator::count)
     }
@@ -208,6 +218,8 @@ async fn should_drop_the_older_copy_when_the_file_taken_out_needs_its_place() {
             version(Pack, false, "pack"),
         ]
     );
+    // The older one itself is only exchanged.
+    assert_eq!(fixture.losses().await, [false, false, true]);
 
     fixture.choose(Pack).await.unwrap();
 
@@ -215,6 +227,7 @@ async fn should_drop_the_older_copy_when_the_file_taken_out_needs_its_place() {
         fixture.versions().await,
         [version(Pack, true, "pack"), version(Mine, false, "edited")]
     );
+    assert_eq!(fixture.losses().await, [false, false]);
     assert_eq!(fixture.backups(), 0);
 }
 

@@ -18,6 +18,9 @@ pub struct PackFileVersion {
     /// Whether it is the one in the instance; a copy otherwise. Both may be the user's: the
     /// pack's file was edited after it took the place of theirs.
     pub in_place: bool,
+    /// Choosing it loses another copy: the file in the instance takes the place of an older one
+    /// of its side.
+    pub drops_older: bool,
     /// The file itself.
     pub location: PathBuf,
 }

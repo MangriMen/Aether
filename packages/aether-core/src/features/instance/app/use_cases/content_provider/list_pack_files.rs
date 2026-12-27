@@ -69,6 +69,7 @@ impl ListPackFilesUseCase {
             versions.push(PackFileVersion {
                 side,
                 in_place: false,
+                drops_older: false,
                 location,
             });
         }
@@ -76,11 +77,16 @@ impl ListPackFilesUseCase {
         if let Some(in_place) = in_place
             && !versions.is_empty()
         {
+            let has_older = versions.iter().any(|copy| copy.side == in_place.side);
+            for copy in &mut versions {
+                copy.drops_older = has_older && copy.side != in_place.side;
+            }
             versions.insert(
                 0,
                 PackFileVersion {
                     side: in_place.side,
                     in_place: true,
+                    drops_older: false,
                     location: in_place.file.path,
                 },
             );

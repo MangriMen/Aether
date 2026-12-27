@@ -57,14 +57,10 @@ export const copiesToTake = (
     .filter((file) => versionInPlace(file)?.side !== side && copyOf(file, side))
     .map(({ path }) => ({ side, path }));
 
-/**
- * How many older versions are gone once the copies are put in: one copy of a side is kept, and
- * the file taken out becomes it.
- */
+/** How many older versions are gone for good once the copies are put in. */
 export const countLostVersions = (files: PackFile[], copies: PackCopy[]) =>
   copies.filter(({ path, side }) => {
     const file = files.find((candidate) => candidate.path === path);
-    const previous = file && previousVersion(file);
 
-    return previous !== undefined && previous.side !== side;
+    return file && copyOf(file, side)?.dropsOlder;
   }).length;

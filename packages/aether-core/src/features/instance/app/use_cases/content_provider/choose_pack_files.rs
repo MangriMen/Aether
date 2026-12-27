@@ -1,15 +1,11 @@
-use std::{
-    collections::HashMap,
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
-};
+use std::{collections::HashMap, path::Path, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
 
 use super::{
+    file_changes::{FileChanges, InstanceFiles},
     install_plan_executor::{PlanDirs, install_path, remove_staging},
-    list_pack_files::file_in_place,
+    list_pack_files::{FileInPlace, file_in_place},
 };
 use crate::{
     features::{
@@ -40,22 +36,6 @@ pub struct ChoosePackFilesUseCase {
     instance_locks: Arc<InstanceLocks>,
     running_games: Arc<dyn RunningGameService>,
     location_info: Arc<LocationInfo>,
-}
-
-/// What an exchange moved so far, to be put back when it fails.
-struct Exchange<'a> {
-    instance_id: &'a InstanceId,
-    chosen: &'a PackCopy,
-    /// Where the chosen copy waits.
-    chosen_aside: PathBuf,
-    /// Where the file goes in: the path of the copy, or its `.disabled` variant.
-    install_path: String,
-    /// The file there now, as the copy it becomes.
-    replaced: Option<PackCopy>,
-    /// Where the copy that file takes the place of waits.
-    older_aside: PathBuf,
-    older_is_aside: bool,
-    replaced_is_out: bool,
 }
 
 impl ChoosePackFilesUseCase {
@@ -96,114 +76,52 @@ impl ChoosePackFilesUseCase {
         create_dir_all(&dirs.backup_dir)
             .await
             .map_err(InstanceError::storage)?;
-        let mut exchange = Exchange {
+        let files = InstanceFiles {
             instance_id,
-            chosen: copy,
-            chosen_aside: dirs.backup_dir.join("chosen"),
-            install_path: install_path(
-                &copy.path,
-                in_place.as_ref().is_some_and(|it| it.file.disabled),
-            ),
-            replaced: in_place.map(|it| PackCopy {
-                side: it.side,
-                path: copy.path.clone(),
-            }),
-            older_aside: dirs.backup_dir.join("older"),
-            older_is_aside: false,
-            replaced_is_out: false,
+            content_file_service: self.content_file_service.as_ref(),
+            pack_copies: self.pack_copies.as_ref(),
         };
+        let mut changes = FileChanges::new(dirs.backup_dir.clone());
 
         // First: the file it is exchanged for may take its very place.
-        if !self
-            .pack_copies
-            .take_copy_out(instance_id, copy, &exchange.chosen_aside)
-            .await?
-        {
+        let Some(chosen) = files.take_copy_aside(copy, &mut changes).await? else {
             // Chosen already, from a list that was out of date.
             return Ok(());
-        }
-        if let Err(err) = self.exchange(&mut exchange).await {
-            self.put_back(&exchange).await;
+        };
+        if let Err(err) = exchange(&files, copy, &chosen, in_place, &mut changes).await {
+            let failed = |what: &str, err: &InstanceError| {
+                tracing::error!("Undoing a choice in \"{instance_id}\": failed to {what}: {err}");
+            };
+            files.undo(&changes, failed).await;
             return Err(err);
         }
 
-        let backup_dir = dirs.backup_dir.clone();
         dirs.disarm();
-        remove_staging(&backup_dir).await;
+        remove_staging(&changes.backup_dir).await;
         Ok(())
     }
+}
 
-    async fn exchange(&self, exchange: &mut Exchange<'_>) -> Result<(), InstanceError> {
-        let instance_id = exchange.instance_id;
-        if let Some(replaced) = &exchange.replaced {
-            exchange.older_is_aside = self
-                .pack_copies
-                .take_copy_out(instance_id, replaced, &exchange.older_aside)
-                .await?;
-            let place = self
-                .pack_copies
-                .prepare_place(instance_id, replaced)
-                .await?;
-            exchange.replaced_is_out = self
-                .content_file_service
-                .move_content_file_out(instance_id, &exchange.install_path, &place)
-                .await?;
-        }
-        self.content_file_service
-            .install_content_file(instance_id, &exchange.install_path, &exchange.chosen_aside)
-            .await
-    }
-
-    /// Undo a failed exchange, going on past a step that fails: what it could not put back stays
-    /// in the backups.
-    async fn put_back(&self, exchange: &Exchange<'_>) {
-        let instance_id = exchange.instance_id;
-        let path = &exchange.install_path;
-        let failed = |what: &str, err: &InstanceError| {
-            tracing::error!("Could not put {what} of \"{path}\" of \"{instance_id}\" back: {err}");
+/// Put `chosen`, the file of `copy`, in for the one in place, which becomes a copy.
+async fn exchange(
+    files: &InstanceFiles<'_>,
+    copy: &PackCopy,
+    chosen: &Path,
+    in_place: Option<FileInPlace>,
+    changes: &mut FileChanges,
+) -> Result<(), InstanceError> {
+    let is_disabled = in_place.as_ref().is_some_and(|it| it.file.disabled);
+    let install_path = install_path(&copy.path, is_disabled);
+    if let Some(in_place) = in_place {
+        let replaced = PackCopy {
+            side: in_place.side,
+            path: copy.path.clone(),
         };
-
-        if let Some(replaced) = &exchange.replaced {
-            if exchange.replaced_is_out
-                && let Err(err) = self.restore_file(exchange, replaced).await
-            {
-                failed("the file", &err);
-            }
-            if exchange.older_is_aside {
-                self.restore_copy(instance_id, replaced, &exchange.older_aside)
-                    .await
-                    .unwrap_or_else(|err| failed("the older copy", &err));
-            }
-        }
-        self.restore_copy(instance_id, exchange.chosen, &exchange.chosen_aside)
-            .await
-            .unwrap_or_else(|err| failed("the chosen copy", &err));
-    }
-
-    async fn restore_file(
-        &self,
-        exchange: &Exchange<'_>,
-        replaced: &PackCopy,
-    ) -> Result<(), InstanceError> {
-        let place = self
-            .pack_copies
-            .prepare_place(exchange.instance_id, replaced)
+        files
+            .move_to_copy(&install_path, &replaced, changes)
             .await?;
-        self.content_file_service
-            .install_content_file(exchange.instance_id, &exchange.install_path, &place)
-            .await
     }
-
-    async fn restore_copy(
-        &self,
-        instance_id: &InstanceId,
-        copy: &PackCopy,
-        aside: &Path,
-    ) -> Result<(), InstanceError> {
-        self.pack_copies
-            .restore_copy(instance_id, copy, aside)
-            .await
-    }
+    files.put_file(&install_path, chosen, changes).await
 }
 
 #[async_trait]

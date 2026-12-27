@@ -494,6 +494,8 @@ export type PackFileChoiceDto = {
 export type PackFileVersionDto = {
 	side: PackCopySideDto,
 	inPlace: boolean,
+	/**  Choosing it loses an older version for good. */
+	dropsOlder: boolean,
 	location: string,
 };
 

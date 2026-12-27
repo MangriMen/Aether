@@ -36,6 +36,8 @@ impl From<PackCopySideDto> for PackCopySide {
 pub struct PackFileVersionDto {
     pub side: PackCopySideDto,
     pub in_place: bool,
+    /// Choosing it loses an older version for good.
+    pub drops_older: bool,
     pub location: PathBuf,
 }
 
@@ -44,6 +46,7 @@ impl From<PackFileVersion> for PackFileVersionDto {
         Self {
             side: value.side.into(),
             in_place: value.in_place,
+            drops_older: value.drops_older,
             location: value.location,
         }
     }

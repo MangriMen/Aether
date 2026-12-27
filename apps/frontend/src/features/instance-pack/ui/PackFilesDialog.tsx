@@ -46,9 +46,14 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
     return Boolean(running?.isRunning || running?.isLoading);
   });
 
+  // The controls are not disabled for the moment a choice takes: they would lose the focus.
   const isBlocked = () => isGameOn() || choose.isPending;
 
   const take = async (copies: PackCopy[]) => {
+    if (isBlocked()) {
+      return;
+    }
+
     const id = props.instanceId;
     const lost = countLostVersions(files.data() ?? [], copies);
 
@@ -76,7 +81,7 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
     return (
       <Button
         variant='secondary'
-        disabled={isBlocked() || copies().length === 0}
+        disabled={isGameOn() || copies().length === 0}
         onClick={() => void take(copies())}
       >
         {t(`instance.packFiles.all.${side}`)}
@@ -124,7 +129,7 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
                 {(file) => (
                   <PackFileRow
                     file={file()}
-                    disabled={isBlocked()}
+                    disabled={isGameOn()}
                     onChoose={(copy) => void take([copy])}
                   />
                 )}

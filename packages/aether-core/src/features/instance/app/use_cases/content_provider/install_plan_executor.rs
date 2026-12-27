@@ -91,7 +91,10 @@ mod resolve;
 mod rollback;
 mod staging;
 
-use super::plan_overrides::{self, OverrideFile, StagedOverride};
+use super::{
+    file_changes::{FileChanges, InstanceFiles},
+    plan_overrides::{self, OverrideFile, StagedOverride},
+};
 use crate::shared::limits::ContentInstallLimits;
 use crate::{
     features::{
@@ -104,9 +107,8 @@ use crate::{
             ContentProvider, ContentVersionId, DeliveredFileStorage, FileSide,
             InstallCancellations, InstallFileEntry, InstallPlan, InstallTarget, Instance,
             InstanceError, InstanceId, InstanceStorage, InstanceStorageExt, OverrideLocation,
-            PackCopy, PackCopyService, PackFile, PackFileDelivery, PackStorage, PendingPack,
-            PlanOrigin, PlatformProviderSelection, ProviderId, ResolveInstallPlanParams,
-            ResolveTarget,
+            PackCopyService, PackFile, PackFileDelivery, PackStorage, PendingPack, PlanOrigin,
+            PlatformProviderSelection, ProviderId, ResolveInstallPlanParams, ResolveTarget,
             app::{
                 DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
                 ports::{
@@ -830,70 +832,16 @@ struct OverridesToApply {
     unrecorded: Vec<ContentPath>,
 }
 
-/// One change a run made to the files of an instance, by the exact path on disk (`.disabled`
-/// included).
-enum FileChange {
-    /// A file was put where there was none.
-    Created { install_path: String },
-    /// What was at the path was moved to `backup` before being written over or removed.
-    MovedAside {
-        install_path: String,
-        backup: PathBuf,
-    },
-    /// A copy was put where there was none.
-    CopyStored { copy: PackCopy },
-    /// The copy that was there was moved to `backup`.
-    CopyTakenAside { copy: PackCopy, backup: PathBuf },
-}
-
 /// What a run changed in an instance, kept until it is through so that a failure can put an
 /// existing instance back as it was.
 struct Undo {
-    /// Where the files moved aside wait. Kept when they could not all be put back.
-    backup_dir: PathBuf,
-    /// In the order made; undone in reverse, so a path changed twice ends up as it first was.
-    files: Vec<FileChange>,
+    files: FileChanges,
     /// The content paths whose records the run wrote or removed.
     records: Vec<ContentPath>,
     /// The files of the pack the run was the first to remember as on their way.
     pending_files: Vec<PackFileDelivery>,
     /// The instance as it was before the plan moved it to another game.
     game_before: Option<Instance>,
-}
-
-impl Undo {
-    /// Where the next file moved aside goes.
-    fn next_backup(&self) -> PathBuf {
-        self.backup_dir.join(self.files.len().to_string())
-    }
-}
-
-impl FileChange {
-    /// What undoing the change is, for the log: a file moved aside names its backup together
-    /// with the path it goes back to, so that the only copy of it can be matched with its place
-    /// by hand when putting it back failed.
-    fn restore_description(&self) -> String {
-        match self {
-            Self::Created { install_path } => {
-                format!("take out the new \"{install_path}\"")
-            }
-            Self::MovedAside {
-                install_path,
-                backup,
-            } => format!(
-                "put \"{install_path}\" back from its backup \"{}\"",
-                backup.display()
-            ),
-            Self::CopyStored { copy } => {
-                format!("take out the new copy of \"{}\"", copy.path)
-            }
-            Self::CopyTakenAside { copy, backup } => format!(
-                "put the copy of \"{}\" back from its backup \"{}\"",
-                copy.path,
-                backup.display()
-            ),
-        }
-    }
 }
 
 impl InstallPlanExecutor {
@@ -1080,8 +1028,7 @@ impl InstallPlanExecutor {
         let dirs = PlanDirs::new(&self.location_info.temp_dir());
         let staging = dirs.staging.clone();
         let mut undo = Undo {
-            backup_dir: dirs.backup_dir.clone(),
-            files: Vec::new(),
+            files: FileChanges::new(dirs.backup_dir.clone()),
             records: Vec::new(),
             pending_files: Vec::new(),
             game_before: None,
@@ -1170,17 +1117,25 @@ impl InstallPlanExecutor {
         // Whatever is left there was never moved into the instance.
         remove_staging(&staging).await;
         if progress.put_back() {
-            remove_staging(&undo.backup_dir).await;
-        } else if undo.backup_dir.exists() {
+            remove_staging(&undo.files.backup_dir).await;
+        } else if undo.files.backup_dir.exists() {
             // Not there when only the game was changed: no file had been moved yet.
             tracing::error!(
                 "Files that could not be put back are kept in \"{}\"; the failures logged above \
                  name the backup of each",
-                undo.backup_dir.display()
+                undo.files.backup_dir.display()
             );
         }
 
         result
+    }
+
+    fn files_of<'a>(&'a self, instance_id: &'a InstanceId) -> InstanceFiles<'a> {
+        InstanceFiles {
+            instance_id,
+            content_file_service: self.content_file_service.as_ref(),
+            pack_copies: self.pack_copies.as_ref(),
+        }
     }
 
     /// Record the files and put them into the instance, over what `records` say it has; with a
@@ -1199,7 +1154,7 @@ impl InstallPlanExecutor {
         progress: &PlanProgress,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
-        crate::shared::io::infra::create_dir_all(&undo.backup_dir)
+        crate::shared::io::infra::create_dir_all(&undo.files.backup_dir)
             .await
             .map_err(InstanceError::storage)?;
 
@@ -1702,7 +1657,8 @@ impl InstallPlanExecutor {
                         .await?;
                 }
                 _ => {
-                    self.put_file(instance_id, &file.install_path, &file.staged, undo)
+                    self.files_of(instance_id)
+                        .put_file(&file.install_path, &file.staged, &mut undo.files)
                         .await?;
                 }
             }
@@ -1819,12 +1775,13 @@ impl InstallPlanExecutor {
                 }
                 _ => file.install_path,
             };
-            self.put_file(instance_id, &install_path, &file.staged, undo)
+            let files = self.files_of(instance_id);
+            files
+                .put_file(&install_path, &file.staged, &mut undo.files)
                 .await?;
             progress.step("Installing").await;
             if let Some(replaced) = replaced {
-                self.move_aside(instance_id, replaced.as_str(), undo)
-                    .await?;
+                files.move_aside(replaced.as_str(), &mut undo.files).await?;
             }
         }
 
@@ -1870,11 +1827,13 @@ impl InstallPlanExecutor {
                 continue;
             }
             // A file that is gone already counts as removed.
-            if !self
-                .move_aside(instance_id, content_path.as_str(), undo)
+            let files = self.files_of(instance_id);
+            if !files
+                .move_aside(content_path.as_str(), &mut undo.files)
                 .await?
             {
-                self.move_aside(instance_id, &install_path(content_path, true), undo)
+                files
+                    .move_aside(&install_path(content_path, true), &mut undo.files)
                     .await?;
             }
         }
@@ -2067,46 +2026,5 @@ impl InstallPlanExecutorPort for InstallPlanExecutor {
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError> {
         self.execute_in(plan, origin, delivers, progress).await
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn should_name_the_backup_and_the_path_when_describing_a_file_moved_aside() {
-        let change = FileChange::MovedAside {
-            install_path: "mods/a.jar".into(),
-            backup: PathBuf::from("temp")
-                .join("install-plan-1-backup")
-                .join("3"),
-        };
-
-        let description = change.restore_description();
-
-        assert!(description.contains("\"mods/a.jar\""), "{description}");
-        assert!(
-            description.contains(
-                &PathBuf::from("temp")
-                    .join("install-plan-1-backup")
-                    .join("3")
-                    .display()
-                    .to_string()
-            ),
-            "{description}"
-        );
-    }
-
-    #[test]
-    fn should_name_only_the_path_when_describing_a_created_file() {
-        let change = FileChange::Created {
-            install_path: "mods/b.jar".into(),
-        };
-
-        assert_eq!(
-            change.restore_description(),
-            "take out the new \"mods/b.jar\""
-        );
     }
 }
