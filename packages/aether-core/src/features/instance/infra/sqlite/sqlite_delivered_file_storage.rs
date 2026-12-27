@@ -181,6 +181,22 @@ impl DeliveredFileStorage for SqliteDeliveredFileStorage {
         tx.commit().await.map_err(InstanceError::storage)
     }
 
+    async fn unmark_dropped(
+        &self,
+        instance_id: &InstanceId,
+        path_key: &str,
+    ) -> Result<(), InstanceError> {
+        sqlx::query!(
+            "UPDATE pack_delivered_files SET dropped = 0 WHERE instance_id = ? AND path_key = ?",
+            instance_id.as_str(),
+            path_key
+        )
+        .execute(&self.pool)
+        .await
+        .map(drop)
+        .map_err(InstanceError::storage)
+    }
+
     async fn forget_delivered(&self, instance_id: &InstanceId) -> Result<(), InstanceError> {
         sqlx::query!(
             "DELETE FROM pack_delivered_files WHERE instance_id = ?",

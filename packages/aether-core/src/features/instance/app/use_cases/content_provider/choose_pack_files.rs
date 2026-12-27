@@ -4,7 +4,7 @@ use async_trait::async_trait;
 
 use super::{
     file_changes::{FileChanges, InstanceFiles},
-    install_plan_executor::{PlanDirs, install_path, remove_staging},
+    install_plan_executor::{PlanDirs, install_path, override_key, remove_staging},
     instance_tree::remove_emptied_folders,
     list_pack_files::{FileInPlace, file_in_place, is_left_by_pack},
 };
@@ -110,6 +110,15 @@ impl ChoosePackFilesUseCase {
         let files = self.files_of(instance_id);
         let result = files.move_to_copy(&install_path, &copy, &mut changes).await;
         settle(dirs, &files, changes, result).await?;
+
+        // The file is gone by now: a mark left behind is no failure of the deletion.
+        if let Err(err) = self
+            .delivered_files
+            .unmark_dropped(instance_id, &override_key(path))
+            .await
+        {
+            tracing::warn!("Deleted \"{path}\" of \"{instance_id}\", still marked dropped: {err}");
+        }
 
         let instance_dir = self.location_info.instance_dir(instance_id);
         remove_emptied_folders(instance_dir, vec![install_path]).await;

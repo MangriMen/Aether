@@ -66,9 +66,9 @@ describe('getPackFileOptions', () => {
 
 describe('copiesToTake', () => {
   it('should_take_only_the_files_that_are_not_of_the_side_yet', () => {
+    // Not the deleted one, `dropped`.
     expect(copiesToTake(FILES, 'mine')).toEqual([
       { side: 'mine', path: 'pack-in' },
-      { side: 'mine', path: 'dropped' },
     ]);
     expect(copiesToTake(FILES, 'pack')).toEqual([
       { side: 'pack', path: 'mine-in' },

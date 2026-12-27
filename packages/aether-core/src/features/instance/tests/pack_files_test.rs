@@ -447,7 +447,7 @@ async fn should_offer_to_delete_a_changed_file_when_the_pack_dropped_it() {
     assert_eq!(fixture.removal().await, Some(false));
 }
 
-/// Deleted, it can be put back, and is then a dropped file again.
+/// Deleted, it can be put back; what the pack delivered there stays known.
 #[tokio::test]
 async fn should_keep_a_deleted_file_as_a_copy_when_it_is_removed() {
     let fixture = Fixture::new("pack").await;
@@ -464,7 +464,27 @@ async fn should_keep_a_deleted_file_as_a_copy_when_it_is_removed() {
 
     fixture.choose(Mine).await.unwrap();
     assert_eq!(fixture.read(CONFIG).as_deref(), Some("mine"));
-    assert_eq!(fixture.removal().await, Some(false));
+    // Not offered for deletion until a pack is found without it again.
+    assert_eq!(fixture.versions().await, []);
+    let known = fixture
+        .delivered_files
+        .known_files(&instance_id())
+        .await
+        .unwrap();
+    assert!(known[CONFIG].delivered.is_some(), "{known:?}");
+}
+
+/// The game may write its default where the deleted file was.
+#[tokio::test]
+async fn should_not_offer_to_delete_a_file_made_after_the_dropped_one_was_deleted() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write(CONFIG, "mine");
+    fixture.drop_from_pack("pack").await;
+    fixture.remove().await.unwrap();
+
+    fixture.write(CONFIG, "default");
+
+    assert_eq!(fixture.removal().await, None);
 }
 
 #[tokio::test]

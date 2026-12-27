@@ -41,13 +41,25 @@ export const getPackFileOptions = (file: PackFile): PackFileOption[] => {
     .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role));
 };
 
+/**
+ * Whether the file is only the user's and not in the instance, as one they deleted: that is put
+ * back on its own, not along with all of theirs.
+ */
+const isSetAside = (file: PackFile) =>
+  file.versions.every((version) => !version.inPlace && version.side === 'mine');
+
 /** The copies to put in so that every file is of this side, where there is such a version. */
 export const copiesToTake = (
   files: PackFile[],
   side: PackCopySide,
 ): PackCopy[] =>
   files
-    .filter((file) => versionInPlace(file)?.side !== side && copyOf(file, side))
+    .filter(
+      (file) =>
+        !isSetAside(file) &&
+        versionInPlace(file)?.side !== side &&
+        copyOf(file, side),
+    )
     .map(({ path }) => ({ side, path }));
 
 /** How many other versions are gone for good once the copies are put in. */
