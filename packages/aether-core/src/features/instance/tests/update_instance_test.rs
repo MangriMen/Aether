@@ -37,14 +37,15 @@ use crate::{
             ContentMetadata, ContentMetadataCache, ContentPath, ContentProvider,
             ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
             ContentSearchResult, ContentSource, ContentType, ContentVersion,
-            ContentVersionMetadata, CreateInstanceUseCasePort, DeliveredFileStorage, FileSide,
-            InstallFileEntry, InstallPlan, InstallPlanExecutor, InstallTarget, Instance,
-            InstanceBuilder, InstanceError, InstanceGame, InstanceId, InstanceInstallService,
-            InstanceInstallStage, InstanceLocks, InstanceStorage, ListPackFilesUseCase,
-            NewInstance, OverrideLocation, OverrideSource, PackFile, PackFileDelivery, PackInfo,
-            PackMetadata, PackSource, PackStorage, PackUpdate, PendingPack, PlanOrigin, ProviderId,
-            RemoveInstanceUseCasePort, ResolveInstallPlanParams, ResolveTarget,
-            UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
+            ContentVersionMetadata, CreateInstanceUseCasePort, DeliveredFileStorage,
+            DroppedPackFiles, FileSide, InstallFileEntry, InstallPlan, InstallPlanExecutor,
+            InstallTarget, Instance, InstanceBuilder, InstanceError, InstanceGame, InstanceId,
+            InstanceInstallService, InstanceInstallStage, InstanceLocks, InstanceStorage,
+            ListPackFilesUseCase, NewInstance, OverrideLocation, OverrideSource, PackFile,
+            PackFileDelivery, PackInfo, PackMetadata, PackSource, PackStorage, PackUpdate,
+            PendingPack, PlanOrigin, ProviderId, RemoveInstanceUseCasePort,
+            ResolveInstallPlanParams, ResolveTarget, UpdateInstanceUseCase,
+            UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
             infra::{
                 FsContentFileService, FsPackCopyService, NoPlatformProviderSelection,
                 SqliteDeliveredFileStorage, SqlitePackStorage,
@@ -1758,6 +1759,7 @@ async fn should_forget_the_delivered_files_when_the_plugin_updates_the_pack() {
                 sha1: sha1_hash("v1"),
                 base: None,
             }],
+            &DroppedPackFiles::default(),
         )
         .await
         .unwrap();

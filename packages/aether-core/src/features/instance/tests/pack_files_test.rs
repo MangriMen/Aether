@@ -17,7 +17,7 @@ use crate::{
     features::{
         instance::{
             ChoosePackFilesUseCase, ChoosePackFilesUseCasePort, ContentPath, DeliveredFileStorage,
-            InstanceError, InstanceId, InstanceLocks, ListPackFilesUseCase,
+            DroppedPackFiles, InstanceError, InstanceId, InstanceLocks, ListPackFilesUseCase,
             ListPackFilesUseCasePort, PackCopy, PackCopySide, PackFileDelivery, StorageError,
             infra::{
                 FsContentFileService, FsPackCopyService, SqliteDeliveredFileStorage,
@@ -88,6 +88,7 @@ impl Fixture {
                     .unwrap(),
                     base: None,
                 }],
+                &DroppedPackFiles::default(),
             )
             .await
             .unwrap();

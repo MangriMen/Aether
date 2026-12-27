@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT path_key, hash, delivered FROM pack_delivered_files WHERE instance_id = ?",
+  "query": "SELECT path_key, hash, delivered, dropped FROM pack_delivered_files WHERE instance_id = ?",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,17 @@
             "name": "delivered"
           }
         }
+      },
+      {
+        "name": "dropped",
+        "ordinal": 3,
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "pack_delivered_files",
+            "name": "dropped"
+          }
+        }
       }
     ],
     "parameters": {
@@ -43,8 +54,9 @@
     "nullable": [
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "6b625e76700908b21258c1fd8ab0a397a3acb9ccb86028b03691416802eb3e3d"
+  "hash": "0d01692949aa6d6f70c7531424cde60d3024f0d8df79560f94c0d85cff007e3c"
 }
