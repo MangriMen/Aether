@@ -12,15 +12,15 @@ const BACKUP_DIR_SUFFIX: &str = "-backup";
 ///
 /// The backup directory goes only when it is empty. One holding files was dropped in the middle
 /// of a run, before a rollback could put them back: they are kept, and their place logged.
-pub(super) struct PlanDirs {
+pub(in super::super) struct PlanDirs {
     pub(super) staging: PathBuf,
-    pub(super) backup_dir: PathBuf,
+    pub(in super::super) backup_dir: PathBuf,
     pub(super) armed: bool,
 }
 
 impl PlanDirs {
     /// The directories of a new run in `temp_dir`, not created yet.
-    pub(super) fn new(temp_dir: &Path) -> Self {
+    pub(in super::super) fn new(temp_dir: &Path) -> Self {
         let run_id = uuid::Uuid::new_v4();
         Self {
             staging: temp_dir.join(format!("{PLAN_DIR_PREFIX}{run_id}")),
@@ -30,7 +30,7 @@ impl PlanDirs {
     }
 
     /// The run got through to removing its directories itself.
-    pub(super) fn disarm(mut self) {
+    pub(in super::super) fn disarm(mut self) {
         self.armed = false;
     }
 }
@@ -111,7 +111,7 @@ pub async fn remove_plan_leftovers(temp_dir: &Path) {
 /// Retried a few times: a cancelled download may still hold a file open for a moment, and on
 /// Windows an open file cannot be removed. A leftover stays in the temp directory, never in the
 /// instance.
-pub(super) async fn remove_staging(staging: &Path) {
+pub(in super::super) async fn remove_staging(staging: &Path) {
     const ATTEMPTS: u64 = 5;
 
     for attempt in 1..=ATTEMPTS {

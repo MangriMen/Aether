@@ -15,7 +15,7 @@ use std::{
 };
 
 use super::{
-    FileChange, FileToWrite, InstallPlanExecutor, Undo,
+    FileToWrite, InstallPlanExecutor, Undo,
     installed_state::{
         enabled_path, in_content_folder, install_path, is_installed_by, override_key,
     },
@@ -134,6 +134,8 @@ pub(super) struct Delivery {
     files: Vec<PackFileDelivery>,
     /// The paths where the user's file was kept: a copy of the pack's there still stands.
     kept: HashSet<String>,
+    /// How many files the run kept as a copy, the user's or the pack's.
+    pub(super) copies_kept: usize,
 }
 
 impl InstallPlanExecutor {
@@ -214,6 +216,7 @@ impl InstallPlanExecutor {
             is_reinstall,
             files,
             kept: HashSet::new(),
+            copies_kept: 0,
         })
     }
 
@@ -319,9 +322,11 @@ impl InstallPlanExecutor {
             PERSONAL_FILES.contains(&path_key.as_str()),
             delivery.is_reinstall,
         );
+        let files = self.files_of(instance_id);
         match decision {
             Decision::Write => {
-                self.put_file(instance_id, &install_path, &file.staged, undo)
+                files
+                    .put_file(&install_path, &file.staged, &mut undo.files)
                     .await?;
             }
             Decision::AlreadyThere => {}
@@ -333,8 +338,10 @@ impl InstallPlanExecutor {
                         side: PackCopySide::Pack,
                         path,
                     };
-                    self.store_copy(instance_id, copy, &file.staged, undo)
+                    files
+                        .store_copy(copy, &file.staged, &mut undo.files)
                         .await?;
+                    delivery.copies_kept += 1;
                 }
             }
             Decision::Replace => {
@@ -342,9 +349,12 @@ impl InstallPlanExecutor {
                     "\"{install_path}\" of \"{instance_id}\" may have been changed: it is \
                      replaced, and kept as a copy"
                 );
-                self.move_to_copy(instance_id, &install_path, path, undo)
+                files
+                    .move_to_copy(&install_path, &users_copy(path), &mut undo.files)
                     .await?;
-                self.put_file(instance_id, &install_path, &file.staged, undo)
+                delivery.copies_kept += 1;
+                files
+                    .put_file(&install_path, &file.staged, &mut undo.files)
                     .await?;
             }
         }
@@ -356,7 +366,7 @@ impl InstallPlanExecutor {
     pub(super) async fn remove_dropped_editable(
         &self,
         instance_id: &InstanceId,
-        delivery: &Delivery,
+        delivery: &mut Delivery,
         path: &ContentPath,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
@@ -380,11 +390,14 @@ impl InstallPlanExecutor {
             .known
             .get(&path_key)
             .is_some_and(|known| known.holds(&on_disk));
+        let files = self.files_of(instance_id);
         if is_untouched {
-            self.move_aside(instance_id, &install_path, undo).await?;
+            files.move_aside(&install_path, &mut undo.files).await?;
         } else {
-            self.move_to_copy(instance_id, &install_path, path.clone(), undo)
+            files
+                .move_to_copy(&install_path, &users_copy(path.clone()), &mut undo.files)
                 .await?;
+            delivery.copies_kept += 1;
         }
         Ok(())
     }
@@ -400,70 +413,22 @@ impl InstallPlanExecutor {
         for copy in self.pack_copies.list_copies(instance_id).await? {
             if copy.side == PackCopySide::Pack && !delivery.kept.contains(&override_key(&copy.path))
             {
-                self.take_copy_aside(instance_id, &copy, undo).await?;
+                // It goes with the backups once the run is through.
+                self.files_of(instance_id)
+                    .take_copy_aside(&copy, &mut undo.files)
+                    .await?;
             }
         }
         self.delivered_files
             .finish_delivery(instance_id, &delivery.files)
             .await
     }
+}
 
-    /// Keep the file at `from` as the copy, over the one that is there.
-    async fn store_copy(
-        &self,
-        instance_id: &InstanceId,
-        copy: PackCopy,
-        from: &Path,
-        undo: &mut Undo,
-    ) -> Result<(), InstanceError> {
-        self.take_copy_aside(instance_id, &copy, undo).await?;
-        self.pack_copies
-            .store_copy(instance_id, &copy, from)
-            .await?;
-        undo.files.push(FileChange::CopyStored { copy });
-        Ok(())
-    }
-
-    /// Move the file at `install_path` out of the instance to be the user's copy. It is the
-    /// backup a rollback puts back too, so that a run killed halfway leaves it under its name.
-    async fn move_to_copy(
-        &self,
-        instance_id: &InstanceId,
-        install_path: &str,
-        path: ContentPath,
-        undo: &mut Undo,
-    ) -> Result<(), InstanceError> {
-        let copy = PackCopy {
-            side: PackCopySide::Mine,
-            path,
-        };
-        self.take_copy_aside(instance_id, &copy, undo).await?;
-        let place = self.pack_copies.prepare_place(instance_id, &copy).await?;
-        self.move_aside_to(instance_id, install_path, place, undo)
-            .await
-            .map(drop)
-    }
-
-    /// Move the copy, if there is one, to the backups of the run: it goes with them once the run
-    /// is through.
-    async fn take_copy_aside(
-        &self,
-        instance_id: &InstanceId,
-        copy: &PackCopy,
-        undo: &mut Undo,
-    ) -> Result<(), InstanceError> {
-        let backup = undo.next_backup();
-        if self
-            .pack_copies
-            .take_copy_out(instance_id, copy, &backup)
-            .await?
-        {
-            undo.files.push(FileChange::CopyTakenAside {
-                copy: copy.clone(),
-                backup,
-            });
-        }
-        Ok(())
+const fn users_copy(path: ContentPath) -> PackCopy {
+    PackCopy {
+        side: PackCopySide::Mine,
+        path,
     }
 }
 

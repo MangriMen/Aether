@@ -1,11 +1,8 @@
 import IconMdiDownload from '~icons/mdi/download';
 import { Show, type Component } from 'solid-js';
 
-import {
-  useInstallInstance,
-  useUpdateInstance,
-  type Instance,
-} from '@/features/instance';
+import { useInstallInstance, type Instance } from '@/features/instance';
+import { useUpdateInstance } from '@/features/instance-pack';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
 

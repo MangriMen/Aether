@@ -65,6 +65,8 @@ macro_rules! instance_commands {
             install,
             update,
             check_pack_update,
+            list_pack_files,
+            choose_pack_files,
             edit,
             remove,
             launch,

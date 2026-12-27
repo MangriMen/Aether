@@ -8,7 +8,8 @@ use crate::features::instance::app::PlanProgress;
 use crate::features::instance::app::{
     ChangeContentState, ContentCompatibilityCheckParams, ContentCompatibilityResult,
     ContentGetParams, ContentGetVersionParams, ContentListVersionsParams, EditInstance,
-    EditInstanceIcon, ImportContent, ImportInstance, PackUpdate, RemoveContent,
+    EditInstanceIcon, ImportContent, ImportInstance, PackCopy, PackFileChoice, PackUpdate,
+    RemoveContent,
 };
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentProviderCapabilityMetadata, ContentType,
@@ -106,10 +107,30 @@ pub trait UpdateInstanceUseCasePort: Send + Sync {
     /// `version` — the pack version to install, as [`CheckPackUpdateUseCasePort`] named it;
     /// `None` — the one still [pending](crate::features::instance::PendingPack), otherwise the
     /// one the update picks. A plugin that updates its packs itself ignores it.
+    ///
+    /// Returns in how many files this update left the user a choice, each of them listed by
+    /// [`ListPackFilesUseCasePort`]: that list also has the files of the updates before it.
     async fn execute(
         &self,
         instance_id: InstanceId,
         version: Option<ContentVersionId>,
+    ) -> Result<usize, InstanceError>;
+}
+
+/// The files of an instance the user can choose between theirs and the pack's of.
+#[async_trait]
+pub trait ListPackFilesUseCasePort: Send + Sync {
+    async fn execute(&self, instance_id: InstanceId) -> Result<Vec<PackFileChoice>, InstanceError>;
+}
+
+/// Puts the chosen copies into the instance. A copy that is no longer there is passed over; the
+/// first one that cannot be put in ends the call, the ones before it staying in.
+#[async_trait]
+pub trait ChoosePackFilesUseCasePort: Send + Sync {
+    async fn execute(
+        &self,
+        instance_id: InstanceId,
+        copies: Vec<PackCopy>,
     ) -> Result<(), InstanceError>;
 }
 

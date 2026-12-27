@@ -9,9 +9,13 @@ import {
   getLaunchControl,
   usePackUpdate,
   useRunningInstancesContext,
-  useUpdateInstance,
   type Instance,
 } from '@/features/instance';
+import {
+  showPackFiles,
+  usePackFiles,
+  useUpdateInstance,
+} from '@/features/instance-pack';
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { Button, Image, LabeledField, Skeleton } from '@/shared/ui-kit';
@@ -41,6 +45,8 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
   const currentVersion = createMemo(() => findVersion(props.packInfo.version));
 
   const check = usePackUpdate(() => props.instance);
+
+  const packFiles = usePackFiles(() => props.instance.id);
 
   const isBlocked = createMemo(
     () =>
@@ -165,6 +171,18 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
                 {t('common.retry')}
               </Button>
             </span>
+          </Show>
+          <Show when={packFiles.data()?.length}>
+            {(count) => (
+              <Button
+                size='sm'
+                variant='link'
+                class='px-0 h-auto w-fit'
+                onClick={() => showPackFiles(props.instance.id)}
+              >
+                {t('instance.packFiles.available', { count: count() })}
+              </Button>
+            )}
           </Show>
         </div>
         <div class='gap-1 ml-auto flex items-center'>

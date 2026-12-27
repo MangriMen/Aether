@@ -15,6 +15,7 @@ pub(crate) mod install_stage;
 pub(crate) mod instance;
 pub(crate) mod instance_event;
 pub(crate) mod new_instance;
+pub(crate) mod pack_file;
 pub(crate) mod pack_info;
 pub(crate) mod pack_update;
 
@@ -35,5 +36,6 @@ pub(crate) use install_stage::*;
 pub(crate) use instance::*;
 pub(crate) use instance_event::*;
 pub(crate) use new_instance::*;
+pub(crate) use pack_file::*;
 pub(crate) use pack_info::*;
 pub(crate) use pack_update::*;
