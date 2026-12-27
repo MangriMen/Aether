@@ -55,6 +55,20 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
   // The controls are not disabled for the moment a change takes: they would lose the focus.
   const isBlocked = () => isGameOn() || choose.isPending || remove.isPending;
 
+  /** Whether the user agrees to lose `count` kept versions, and the files can still be changed. */
+  const confirmLoss = async (count: number, allow: string | undefined) => {
+    const allowed = await askConfirmation({
+      header: t('instance.packFiles.loseTitle'),
+      description: t('instance.packFiles.loseDescription', { count }),
+      allow,
+      deny: t('common.cancel'),
+      destructive: true,
+    });
+
+    // A game may have started while the question was open.
+    return allowed && !isBlocked();
+  };
+
   const deleteFile = async ({ path, removal }: PackFile) => {
     if (isBlocked()) {
       return;
@@ -62,19 +76,8 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
 
     const id = props.instanceId;
 
-    if (removal?.dropsCopy) {
-      const allowed = await askConfirmation({
-        header: t('instance.packFiles.loseTitle'),
-        description: t('instance.packFiles.loseDescription', { count: 1 }),
-        allow: t('common.delete'),
-        deny: t('common.cancel'),
-        destructive: true,
-      });
-
-      // A game may have started while the question was open.
-      if (!allowed || isBlocked()) {
-        return;
-      }
+    if (removal?.dropsCopy && !(await confirmLoss(1, t('common.delete')))) {
+      return;
     }
 
     void remove.mutate({ id, path });
@@ -88,19 +91,11 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
     const id = props.instanceId;
     const lost = countLostVersions(files.data() ?? [], copies);
 
-    if (lost > 0) {
-      const allowed = await askConfirmation({
-        header: t('instance.packFiles.loseTitle'),
-        description: t('instance.packFiles.loseDescription', { count: lost }),
-        allow: t('instance.packFiles.choose'),
-        deny: t('common.cancel'),
-        destructive: true,
-      });
-
-      // A game may have started while the question was open.
-      if (!allowed || isBlocked()) {
-        return;
-      }
+    if (
+      lost > 0 &&
+      !(await confirmLoss(lost, t('instance.packFiles.choose')))
+    ) {
+      return;
     }
 
     void choose.mutate({ id, copies });

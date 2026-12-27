@@ -5,11 +5,41 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::features::instance::{ContentPath, app::DISABLED_SUFFIX};
+use super::plan_overrides::blocking;
+use crate::features::instance::{ContentPath, InstanceError, app::DISABLED_SUFFIX};
 
-/// Delete the folders that taking `path` out left empty, but for those right in the instance,
+/// The files of `path_keys` as they are spelled on disk, which the keys have lost the case of;
+/// `None` for a key that has no file. Each folder is listed once.
+pub(super) async fn find_on_disk(
+    instance_dir: PathBuf,
+    path_keys: Vec<String>,
+) -> Result<Vec<(String, std::io::Result<Option<ContentPath>>)>, InstanceError> {
+    let mut disk = NamesOnDisk::new(instance_dir);
+    blocking(move || {
+        Ok(path_keys
+            .into_iter()
+            .map(|path_key| {
+                let found = disk.find(&path_key);
+                (path_key, found)
+            })
+            .collect())
+    })
+    .await
+}
+
+/// Delete the folders that taking `paths` out left empty, but for those right in the instance,
 /// which the game and the launcher expect.
-pub(super) fn remove_empty_parents(instance_dir: &Path, path: &str) {
+pub(super) async fn remove_emptied_folders(instance_dir: PathBuf, paths: Vec<String>) {
+    // What cannot be removed is only an empty folder left behind.
+    let _ = tokio::task::spawn_blocking(move || {
+        for path in paths {
+            remove_empty_parents(&instance_dir, &path);
+        }
+    })
+    .await;
+}
+
+fn remove_empty_parents(instance_dir: &Path, path: &str) {
     let mut folder = Path::new(path).parent();
     while let Some(relative) = folder.filter(|folder| folder.components().count() > 1) {
         let dir = instance_dir.join(relative);
@@ -65,13 +95,13 @@ fn name_key(name: &str) -> Option<String> {
 }
 
 /// The paths of an instance as they are spelled on disk.
-pub(super) struct NamesOnDisk {
+struct NamesOnDisk {
     instance_dir: PathBuf,
     listings: HashMap<PathBuf, Listing>,
 }
 
 impl NamesOnDisk {
-    pub(super) fn new(instance_dir: PathBuf) -> Self {
+    fn new(instance_dir: PathBuf) -> Self {
         Self {
             instance_dir,
             listings: HashMap::new(),
@@ -80,7 +110,7 @@ impl NamesOnDisk {
 
     /// The path of the file of `path_key` without the `.disabled` suffix. `None` — there is no
     /// such file.
-    pub(super) fn find(&mut self, path_key: &str) -> std::io::Result<Option<ContentPath>> {
+    fn find(&mut self, path_key: &str) -> std::io::Result<Option<ContentPath>> {
         let mut dir = self.instance_dir.clone();
         let mut names = Vec::new();
         let mut segments = path_key.split('/').peekable();

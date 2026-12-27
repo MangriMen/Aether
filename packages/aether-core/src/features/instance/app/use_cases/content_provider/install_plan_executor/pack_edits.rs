@@ -452,7 +452,7 @@ impl InstallPlanExecutor {
             .finish_delivery(instance_id, &delivery.files, &dropped.files)
             .await?;
         // Only now that nothing can fail: a rollback would need the folders.
-        self.remove_emptied_folders(instance_id, dropped).await;
+        self.remove_folders_emptied_by(instance_id, dropped).await;
         Ok(())
     }
 }

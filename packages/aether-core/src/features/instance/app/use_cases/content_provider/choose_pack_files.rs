@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use super::{
     file_changes::{FileChanges, InstanceFiles},
     install_plan_executor::{PlanDirs, install_path, remove_staging},
-    instance_tree::remove_empty_parents,
+    instance_tree::remove_emptied_folders,
     list_pack_files::{FileInPlace, file_in_place, is_left_by_pack},
 };
 use crate::{
@@ -112,11 +112,7 @@ impl ChoosePackFilesUseCase {
         settle(dirs, &files, changes, result).await?;
 
         let instance_dir = self.location_info.instance_dir(instance_id);
-        // What cannot be removed is only an empty folder left behind.
-        let _ = tokio::task::spawn_blocking(move || {
-            remove_empty_parents(&instance_dir, &install_path);
-        })
-        .await;
+        remove_emptied_folders(instance_dir, vec![install_path]).await;
         Ok(())
     }
 

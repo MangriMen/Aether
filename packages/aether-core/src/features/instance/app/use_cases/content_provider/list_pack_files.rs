@@ -7,9 +7,7 @@ use std::{
 
 use async_trait::async_trait;
 
-use super::{
-    install_plan_executor::override_key, instance_tree::NamesOnDisk, plan_overrides::blocking,
-};
+use super::{install_plan_executor::override_key, instance_tree::find_on_disk};
 use crate::{
     features::{
         instance::{
@@ -51,29 +49,6 @@ impl ListPackFilesUseCase {
         }
     }
 
-    /// The paths of `path_keys` which have a file, as they are spelled on disk: the keys have
-    /// lost the case.
-    async fn files_on_disk(
-        &self,
-        instance_id: &InstanceId,
-        path_keys: Vec<String>,
-    ) -> Result<Vec<(String, ContentPath)>, InstanceError> {
-        let mut disk = NamesOnDisk::new(self.location_info.instance_dir(instance_id));
-        blocking(move || {
-            Ok(path_keys
-                .into_iter()
-                .filter_map(|path_key| match disk.find(&path_key) {
-                    Ok(path) => path.map(|path| (path_key, path)),
-                    Err(err) => {
-                        tracing::warn!("Could not look for \"{path_key}\": {err}");
-                        None
-                    }
-                })
-                .collect())
-        })
-        .await
-    }
-
     /// The versions of the file at `path`, of which `sides` are kept as copies. None when there
     /// is nothing to do about it.
     async fn choice_of(
@@ -90,9 +65,6 @@ impl ListPackFilesUseCase {
             known,
         )
         .await?;
-        let is_left = in_place
-            .as_ref()
-            .is_some_and(|in_place| is_left_by_pack(known, &path, in_place));
 
         let mut versions = Vec::new();
         for side in sides {
@@ -118,9 +90,12 @@ impl ListPackFilesUseCase {
             });
         }
 
-        let removal = is_left.then(|| PackFileRemoval {
-            drops_copy: versions.iter().any(|copy| copy.side == PackCopySide::Mine),
-        });
+        let removal = in_place
+            .as_ref()
+            .filter(|in_place| is_left_by_pack(known, &path, in_place))
+            .map(|_| PackFileRemoval {
+                drops_copy: versions.iter().any(|copy| copy.side == PackCopySide::Mine),
+            });
 
         if let Some(in_place) = in_place
             && (removal.is_some() || !versions.is_empty())
@@ -183,11 +158,22 @@ impl ListPackFilesUseCasePort for ListPackFilesUseCase {
         let known = self.delivered_files.known_files(&instance_id).await?;
         let dropped = known
             .iter()
-            .filter(|(path_key, known)| known.dropped && !sides_by_path.contains_key(*path_key))
+            .filter(|(path_key, known)| {
+                known.dropped && known.pending.is_empty() && !sides_by_path.contains_key(*path_key)
+            })
             .map(|(path_key, _)| path_key.clone())
             .collect();
-        for (path_key, path) in self.files_on_disk(&instance_id, dropped).await? {
-            sides_by_path.insert(path_key, (path, Vec::new()));
+        let instance_dir = self.location_info.instance_dir(&instance_id);
+        for (path_key, found) in find_on_disk(instance_dir, dropped).await? {
+            match found {
+                Ok(Some(path)) => {
+                    sides_by_path.insert(path_key, (path, Vec::new()));
+                }
+                Ok(None) => {}
+                Err(err) => {
+                    tracing::warn!("Could not look for \"{path_key}\" of \"{instance_id}\": {err}");
+                }
+            }
         }
 
         let mut choices = Vec::new();

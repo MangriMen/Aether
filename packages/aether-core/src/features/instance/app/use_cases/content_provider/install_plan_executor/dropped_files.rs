@@ -3,10 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::super::{
-    instance_tree::{NamesOnDisk, remove_empty_parents},
-    plan_overrides::blocking,
-};
+use super::super::instance_tree::{find_on_disk, remove_emptied_folders};
 use super::{
     InstallPlanExecutor, Undo,
     installed_state::{install_path, is_of_another_plan, override_key},
@@ -73,14 +70,24 @@ impl InstallPlanExecutor {
             }
         }
 
-        for (path_key, named) in self.names_on_disk(instance_id, candidates).await {
+        // The case the keys have lost is what a rollback must put back.
+        let instance_dir = self.location_info.instance_dir(instance_id);
+        let found = find_on_disk(instance_dir, candidates)
+            .await
+            .unwrap_or_else(|err| {
+                tracing::warn!(
+                    "Could not look for the files the pack of \"{instance_id}\" dropped: {err}"
+                );
+                Vec::new()
+            });
+        for (path_key, found) in found {
             let Some(known) = delivery.known.get(&path_key) else {
                 continue;
             };
-            let dropped = match named {
+            let dropped = match found {
                 Ok(Some(path)) => self.drop_file(instance_id, &path, known, undo).await,
                 Ok(None) => Ok(Dropped::Forgotten),
-                Err(err) => Err(err),
+                Err(err) => Err(InstanceError::storage(err)),
             };
             match dropped {
                 Ok(Dropped::Forgotten) => outcome.files.forget.push(path_key),
@@ -99,32 +106,6 @@ impl InstallPlanExecutor {
             }
         }
         outcome
-    }
-
-    /// How the files of `path_keys` are spelled on disk, which the keys have lost the case of and
-    /// a rollback must put back. Each folder is listed once.
-    async fn names_on_disk(
-        &self,
-        instance_id: &InstanceId,
-        path_keys: Vec<String>,
-    ) -> Vec<(String, Result<Option<ContentPath>, InstanceError>)> {
-        let mut disk = NamesOnDisk::new(self.location_info.instance_dir(instance_id));
-        let named = blocking(move || {
-            Ok(path_keys
-                .into_iter()
-                .map(|path_key| {
-                    let named = disk.find(&path_key).map_err(InstanceError::storage);
-                    (path_key, named)
-                })
-                .collect())
-        })
-        .await;
-        named.unwrap_or_else(|err| {
-            tracing::warn!(
-                "Could not look for the files the pack of \"{instance_id}\" dropped: {err}"
-            );
-            Vec::new()
-        })
     }
 
     async fn drop_file(
@@ -161,21 +142,13 @@ impl InstallPlanExecutor {
         Ok(Dropped::Removed(install_path))
     }
 
-    /// Delete the folders that taking the files out left empty, but for those right in the
-    /// instance, which the game and the launcher expect.
-    pub(super) async fn remove_emptied_folders(
+    /// [`remove_emptied_folders`] after the files the run took out.
+    pub(super) async fn remove_folders_emptied_by(
         &self,
         instance_id: &InstanceId,
         outcome: &DroppedOutcome,
     ) {
         let instance_dir = self.location_info.instance_dir(instance_id);
-        let removed = outcome.removed.clone();
-        // What cannot be removed is only an empty folder left behind.
-        let _ = tokio::task::spawn_blocking(move || {
-            for path in removed {
-                remove_empty_parents(&instance_dir, &path);
-            }
-        })
-        .await;
+        remove_emptied_folders(instance_dir, outcome.removed.clone()).await;
     }
 }
