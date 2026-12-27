@@ -193,6 +193,18 @@ async fn should_know_the_packs_files_when_another_plan_ran_between_its_updates()
     assert!(copies(&fixture).is_empty());
 }
 
+#[tokio::test]
+async fn should_keep_the_packs_version_disabled_when_the_edited_file_is() {
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("config/a.toml", "1")]).await;
+    fixture.remove_file("config/a.toml");
+    fixture.put("config/a.toml.disabled", "mine");
+
+    deliver(&fixture, "v2", &[("config/a.toml", "2")]).await;
+
+    assert_eq!(copies(&fixture), ["pack/config/a.toml.disabled"]);
+}
+
 /// The version that is installed already, again: also what the pack did not change is offered.
 #[tokio::test]
 async fn should_offer_the_packs_files_when_the_same_version_is_installed_again() {

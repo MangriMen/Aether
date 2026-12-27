@@ -155,11 +155,12 @@ impl InstanceFiles<'_> {
         &self,
         copy: PackCopy,
         from: &Path,
+        disabled: bool,
         changes: &mut FileChanges,
     ) -> Result<(), InstanceError> {
         self.take_copy_aside(&copy, changes).await?;
         self.pack_copies
-            .store_copy(self.instance_id, &copy, from)
+            .store_copy(self.instance_id, &copy, from, disabled)
             .await?;
         changes.made.push(FileChange::CopyStored { copy });
         Ok(())

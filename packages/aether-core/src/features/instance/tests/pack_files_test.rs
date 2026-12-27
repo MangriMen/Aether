@@ -321,7 +321,7 @@ async fn should_put_the_copy_in_when_there_is_no_file() {
 async fn should_keep_the_file_disabled_when_its_copy_is_chosen() {
     let fixture = Fixture::new("pack").await;
     fixture.write("config/a.toml.disabled", "mine");
-    fixture.write(COPY_OF_PACK, "pack");
+    fixture.write(&format!("{COPY_OF_PACK}.disabled"), "pack");
 
     fixture.choose(Pack).await.unwrap();
 
@@ -351,6 +351,13 @@ async fn should_disable_the_file_when_the_chosen_copy_was_taken_out_disabled() {
     );
     assert_eq!(fixture.read(CONFIG), None);
     assert_eq!(fixture.read(COPY_OF_PACK).as_deref(), Some("pack"));
+
+    fixture.choose(Pack).await.unwrap();
+
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("pack"));
+    assert_eq!(fixture.read("config/a.toml.disabled"), None);
+    let copy = format!("{COPY_OF_MINE}.disabled");
+    assert_eq!(fixture.read(&copy).as_deref(), Some("mine"));
 }
 
 #[tokio::test]

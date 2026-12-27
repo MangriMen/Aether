@@ -26,7 +26,8 @@ pub struct PackCopy {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeptCopy {
     pub location: PathBuf,
-    /// The file was disabled when it was taken out of the instance.
+    /// The state it goes into the instance in: that of the file it was kept from, or, for the
+    /// pack's, of the one that was kept instead of it.
     pub disabled: bool,
 }
 
@@ -58,12 +59,13 @@ pub trait PackCopyService: Send + Sync {
         disabled: bool,
     ) -> Result<PathBuf, InstanceError>;
 
-    /// Move the file at `from` in as the copy of an enabled file. There is to be no copy.
+    /// Move the file at `from` in as the copy. There is to be no copy.
     async fn store_copy(
         &self,
         instance_id: &InstanceId,
         copy: &PackCopy,
         from: &Path,
+        disabled: bool,
     ) -> Result<(), InstanceError>;
 
     /// Move the file at `from` back in as the copy, unless there is one: it fails then, and

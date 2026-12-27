@@ -218,8 +218,9 @@ impl PackCopyService for FsPackCopyService {
         instance_id: &InstanceId,
         copy: &PackCopy,
         from: &Path,
+        disabled: bool,
     ) -> Result<(), InstanceError> {
-        let place = self.prepare_place(instance_id, copy, false).await?;
+        let place = self.prepare_place(instance_id, copy, disabled).await?;
         rename(from, place).await.map_err(InstanceError::storage)
     }
 
