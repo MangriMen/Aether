@@ -1407,7 +1407,7 @@ async fn should_refuse_an_update_when_the_instance_is_being_installed() {
 // ─── Going on with a pack that was not delivered ───────────────
 
 /// The version cut short is gone on with, though a newer one is out. The game comes after the
-/// pack: nothing tells that it is there.
+/// pack: nothing tells that it is there. The instance is not seen as not installed in between.
 #[tokio::test]
 async fn should_deliver_the_pending_version_and_the_game_when_no_version_is_asked() {
     let provider = Arc::new(PackProvider::v1_and_v2(None));
@@ -1424,7 +1424,7 @@ async fn should_deliver_the_pending_version_and_the_game_when_no_version_is_aske
     assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
     assert_eq!(
         *fixture.install.alone.lock().unwrap(),
-        [(InstanceInstallStage::NotInstalled, None)]
+        [(InstanceInstallStage::Installing, None)]
     );
 }
 
@@ -1596,7 +1596,7 @@ async fn should_install_the_game_after_the_updater_when_the_instance_was_not_ins
     assert_eq!(*fixture.updater.updated.lock().unwrap(), [INSTANCE_ID]);
     assert_eq!(
         *fixture.install.alone.lock().unwrap(),
-        [(InstanceInstallStage::NotInstalled, None)]
+        [(InstanceInstallStage::Installing, None)]
     );
     assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
 }

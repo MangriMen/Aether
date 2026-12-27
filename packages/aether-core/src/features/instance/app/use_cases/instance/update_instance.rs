@@ -295,9 +295,10 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
                             instance.mark_installed();
                         } else {
                             // The pack is in, only the game is left: calling its install off, or
-                            // a failure of it, does not cost the pack.
+                            // a failure of it, does not cost the pack. Said to be installing
+                            // already, or it would show as not installed until that begins.
                             instance.pending_pack = None;
-                            instance.install_stage = InstanceInstallStage::NotInstalled;
+                            instance.install_stage = InstanceInstallStage::Installing;
                         }
                         if let Updated::Plan {
                             version_id: Some(version_id),
