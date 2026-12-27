@@ -193,6 +193,18 @@ async fn should_know_the_packs_files_when_another_plan_ran_between_its_updates()
     assert!(copies(&fixture).is_empty());
 }
 
+#[tokio::test]
+async fn should_keep_the_packs_version_disabled_when_the_edited_file_is() {
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("config/a.toml", "1")]).await;
+    fixture.remove_file("config/a.toml");
+    fixture.put("config/a.toml.disabled", "mine");
+
+    deliver(&fixture, "v2", &[("config/a.toml", "2")]).await;
+
+    assert_eq!(copies(&fixture), ["pack/config/a.toml.disabled"]);
+}
+
 /// The version that is installed already, again: also what the pack did not change is offered.
 #[tokio::test]
 async fn should_offer_the_packs_files_when_the_same_version_is_installed_again() {
@@ -530,6 +542,86 @@ async fn should_remove_a_file_when_the_pack_no_longer_selects_it() {
         .unwrap();
 
     assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// Its copy is that of the one file, however the pack's list named it.
+#[rstest::rstest]
+#[case::listed_enabled("config/a.toml")]
+#[case::listed_disabled("config/a.toml.disabled")]
+#[tokio::test]
+async fn should_keep_a_disabled_file_as_a_disabled_copy_when_no_longer_selected(
+    #[case] path: &str,
+) {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/a.toml", path);
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    fixture.remove_file(path);
+    fixture.put("config/a.toml.disabled", "mine");
+    fixture.put(&format!("{COPIES}/mine/config/a.toml"), "older");
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(copies(&fixture), ["mine/config/a.toml.disabled"]);
+}
+
+/// The enabled file beside one the pack ships disabled is another file, not the pack's.
+#[tokio::test]
+async fn should_leave_the_enabled_file_beside_a_dropped_disabled_one() {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/a.toml", "config/a.toml.disabled");
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    fixture.put("config/a.toml", "mine");
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["config/a.toml"]);
+}
+
+#[tokio::test]
+async fn should_leave_a_file_disabled_twice_and_the_older_copy() {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/a.toml", "config/a.toml.disabled");
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    fixture.remove_file("config/a.toml.disabled");
+    fixture.put("config/a.toml.disabled.disabled", "mine");
+    fixture.put(&format!("{COPIES}/mine/config/a.toml"), "older");
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(
+        read(&fixture, "config/a.toml.disabled.disabled").as_deref(),
+        Some("mine")
+    );
+    assert_eq!(copies(&fixture), ["mine/config/a.toml"]);
+}
+
+#[tokio::test]
+async fn should_keep_a_disabled_file_as_a_disabled_copy_when_it_is_replaced() {
+    let fixture = pack_instance().await;
+    fixture.put("config/a.toml.disabled", "old");
+
+    deliver(&fixture, "v2", &[("config/a.toml", "2")]).await;
+
+    assert_eq!(
+        read(&fixture, "config/a.toml.disabled").as_deref(),
+        Some("2")
+    );
+    assert_eq!(copies(&fixture), ["mine/config/a.toml.disabled"]);
 }
 
 /// The settings of the game stay the user's also when the pack only stops selecting them.

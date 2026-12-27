@@ -1,5 +1,5 @@
 use std::{
-    fs::Metadata,
+    collections::HashSet,
     io::ErrorKind,
     path::{Path, PathBuf},
     sync::Arc,
@@ -10,7 +10,7 @@ use async_trait::async_trait;
 use crate::{
     features::{
         instance::{
-            app::{PackCopy, PackCopyService, PackCopySide},
+            app::{KeptCopy, PackCopy, PackCopyService, PackCopySide, enabled_path, install_path},
             domain::{
                 ContentPath, INSTANCE_METADATA_FOLDER_NAME, InstanceError, InstanceId,
                 InstanceRelativePath,
@@ -39,7 +39,7 @@ fn side_folder_name(side: PackCopySide) -> &'static str {
 }
 
 /// Keeps each copy at its own path under `.metadata/pack-copies/<side>/`, so that the user finds
-/// it by hand too.
+/// it by hand too. The copy of a disabled file has the `.disabled` suffix there.
 pub struct FsPackCopyService {
     location_info: Arc<LocationInfo>,
 }
@@ -57,28 +57,50 @@ impl FsPackCopyService {
     }
 
     /// Where `copy` is on disk, resolved inside the instance directory (symlinks).
-    fn resolve(&self, instance_id: &InstanceId, copy: &PackCopy) -> Result<PathBuf, InstanceError> {
+    fn resolve(
+        &self,
+        instance_id: &InstanceId,
+        copy: &PackCopy,
+        disabled: bool,
+    ) -> Result<PathBuf, InstanceError> {
         self.resolve_in_copies(
             instance_id,
-            &format!("{}/{}", side_folder_name(copy.side), copy.path),
+            &format!(
+                "{}/{}",
+                side_folder_name(copy.side),
+                install_path(&copy.path, disabled)
+            ),
         )
     }
 
-    /// Whatever is at the place of `copy`. `None` — nothing.
+    /// The file of `copy`, under either name, or else whatever is at its place, with whether that
+    /// is a file. `None` — nothing.
     async fn look_at(
         &self,
         instance_id: &InstanceId,
         copy: &PackCopy,
-    ) -> Result<Option<(PathBuf, Metadata)>, InstanceError> {
-        let place = self.resolve(instance_id, copy)?;
-        match tokio::fs::symlink_metadata(&place).await {
-            Ok(metadata) => Ok(Some((place, metadata))),
-            // `NotADirectory`: a copy is kept where this one would need a directory.
-            Err(err) if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
-                Ok(None)
+    ) -> Result<Option<(KeptCopy, bool)>, InstanceError> {
+        let mut other = None;
+        for disabled in [false, true] {
+            let place = self.resolve(instance_id, copy, disabled)?;
+            match tokio::fs::symlink_metadata(&place).await {
+                Ok(metadata) => {
+                    let kept = KeptCopy {
+                        location: place,
+                        disabled,
+                    };
+                    if metadata.is_file() {
+                        return Ok(Some((kept, true)));
+                    }
+                    other = other.or(Some((kept, false)));
+                }
+                // `NotADirectory`: a copy is kept where this one would need a directory.
+                Err(err)
+                    if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {}
+                Err(err) => return Err(InstanceError::storage(IoError::with_path(err, &place))),
             }
-            Err(err) => Err(InstanceError::storage(IoError::with_path(err, &place))),
         }
+        Ok(other)
     }
 
     /// Where `path` of the folder of the copies is on disk, resolved as [`Self::resolve`].
@@ -134,13 +156,14 @@ impl PackCopyService for FsPackCopyService {
             for side in SIDES {
                 let files = files_under(&copies_dir.join(side_folder_name(side)))
                     .map_err(InstanceError::storage)?;
-                copies.extend(
-                    files
-                        .iter()
-                        // Not put there by the launcher.
-                        .filter_map(|path| ContentPath::parse(path).ok())
-                        .map(|path| PackCopy { side, path }),
-                );
+                // Once, should both names of a path be there.
+                let paths: HashSet<ContentPath> = files
+                    .iter()
+                    // Not put there by the launcher.
+                    .filter_map(|path| ContentPath::parse(path).ok())
+                    .map(|path| enabled_path(&path))
+                    .collect();
+                copies.extend(paths.into_iter().map(|path| PackCopy { side, path }));
             }
             Ok(copies)
         })
@@ -152,12 +175,12 @@ impl PackCopyService for FsPackCopyService {
         &self,
         instance_id: &InstanceId,
         copy: &PackCopy,
-    ) -> Result<Option<PathBuf>, InstanceError> {
+    ) -> Result<Option<KeptCopy>, InstanceError> {
         // A directory is where copies are kept, not one of them.
         Ok(self
             .look_at(instance_id, copy)
             .await?
-            .and_then(|(place, metadata)| metadata.is_file().then_some(place)))
+            .and_then(|(kept, is_file)| is_file.then_some(kept)))
     }
 
     async fn remove_copies(
@@ -178,15 +201,16 @@ impl PackCopyService for FsPackCopyService {
         &self,
         instance_id: &InstanceId,
         copy: &PackCopy,
+        disabled: bool,
     ) -> Result<PathBuf, InstanceError> {
-        let place = self.resolve(instance_id, copy)?;
+        let place = self.resolve(instance_id, copy, disabled)?;
         if let Some(parent) = place.parent() {
             create_dir_all(parent)
                 .await
                 .map_err(InstanceError::storage)?;
         }
         // Again, now that its directories exist, as for a content file.
-        self.resolve(instance_id, copy)
+        self.resolve(instance_id, copy, disabled)
     }
 
     async fn store_copy(
@@ -194,8 +218,9 @@ impl PackCopyService for FsPackCopyService {
         instance_id: &InstanceId,
         copy: &PackCopy,
         from: &Path,
+        disabled: bool,
     ) -> Result<(), InstanceError> {
-        let place = self.prepare_place(instance_id, copy).await?;
+        let place = self.prepare_place(instance_id, copy, disabled).await?;
         rename(from, place).await.map_err(InstanceError::storage)
     }
 
@@ -204,9 +229,10 @@ impl PackCopyService for FsPackCopyService {
         instance_id: &InstanceId,
         copy: &PackCopy,
         from: &Path,
+        disabled: bool,
     ) -> Result<(), InstanceError> {
-        let place = self.prepare_place(instance_id, copy).await?;
-        if tokio::fs::try_exists(&place).await.unwrap_or(true) {
+        let place = self.prepare_place(instance_id, copy, disabled).await?;
+        if self.look_at(instance_id, copy).await?.is_some() {
             return Err(InstanceError::storage(IoError::with_path(
                 ErrorKind::AlreadyExists.into(),
                 &place,
@@ -220,12 +246,16 @@ impl PackCopyService for FsPackCopyService {
         instance_id: &InstanceId,
         copy: &PackCopy,
         destination: &Path,
-    ) -> Result<bool, InstanceError> {
+    ) -> Result<Option<bool>, InstanceError> {
         // Looked at first, so that a rename failing for want of `destination` is not taken for a
         // copy that is not there. A directory of copies goes as well: the new one takes its place.
-        let Some((place, _)) = self.look_at(instance_id, copy).await? else {
-            return Ok(false);
+        let Some((kept, _)) = self.look_at(instance_id, copy).await? else {
+            return Ok(None);
         };
+        let KeptCopy {
+            location: place,
+            disabled,
+        } = kept;
         rename(&place, destination)
             .await
             .map_err(InstanceError::storage)?;
@@ -239,6 +269,6 @@ impl PackCopyService for FsPackCopyService {
             }
         }
 
-        Ok(true)
+        Ok(Some(disabled))
     }
 }

@@ -17,8 +17,8 @@ mod updater;
 mod use_case_ports;
 
 pub use content_downloader::ContentDownloader;
-pub(crate) use content_file_service::DISABLED_SUFFIX;
 pub use content_file_service::{ContentFileService, LocatedContentFile};
+pub(crate) use content_file_service::{DISABLED_SUFFIX, enabled_path, install_path};
 pub use content_icon_cache::{CachedContentIcon, ContentIconCache, ContentIconError};
 #[cfg(test)]
 pub use content_metadata_cache::{CONTENT_AUTHOR_TTL, CONTENT_VERSION_METADATA_TTL};
@@ -38,7 +38,7 @@ pub use instance_storage::{
     BrokenInstanceSource, InstanceChange, InstanceStorage, LegacyInstanceSource,
 };
 pub use instance_watcher_service::InstanceWatcherService;
-pub use pack_copy_service::{PackCopy, PackCopyService, PackCopySide};
+pub use pack_copy_service::{KeptCopy, PackCopy, PackCopyService, PackCopySide};
 pub use pack_storage::PackStorage;
 pub use platform_provider_selection::PlatformProviderSelection;
 pub use updater::Updater;

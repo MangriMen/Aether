@@ -7,6 +7,7 @@ use super::{
     DownloadEntry, DroppedFile, InstallDiff, InstalledFile, InstalledState, PlannedFile,
     PlannedOnDisk,
 };
+pub(in super::super) use crate::features::instance::app::{enabled_path, install_path};
 use crate::features::instance::{
     ContentPath, ContentType, FileSide, InstallFileEntry, Instance, PackFile, PlanOrigin,
     app::DISABLED_SUFFIX,
@@ -144,24 +145,6 @@ pub(in super::super) fn override_key(path: &ContentPath) -> String {
     match key.strip_suffix(DISABLED_SUFFIX) {
         Some(enabled) => enabled.to_owned(),
         None => key,
-    }
-}
-
-/// `path` without the suffix of a disabled file: a pack may ship one disabled, and the user turns
-/// it on by dropping the suffix. A file that is named by the suffix alone is not a disabled one.
-pub(super) fn enabled_path(path: &ContentPath) -> ContentPath {
-    path.as_str()
-        .strip_suffix(DISABLED_SUFFIX)
-        .and_then(|enabled| ContentPath::parse(enabled).ok())
-        .unwrap_or_else(|| path.clone())
-}
-
-/// Where the file of `path` is on disk: at it, or at its `.disabled` variant.
-pub(in super::super) fn install_path(path: &ContentPath, disabled: bool) -> String {
-    if disabled {
-        format!("{path}{DISABLED_SUFFIX}")
-    } else {
-        path.to_string()
     }
 }
 

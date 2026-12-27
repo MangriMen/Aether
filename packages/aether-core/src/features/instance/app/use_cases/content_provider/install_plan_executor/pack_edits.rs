@@ -357,12 +357,14 @@ impl InstallPlanExecutor {
                 tracing::info!("\"{install_path}\" of \"{instance_id}\" was changed: it is kept");
                 delivery.kept.insert(path_key);
                 if offer {
+                    // It goes in as the kept file is now.
+                    let disabled = located.as_ref().is_some_and(|located| located.disabled);
                     let copy = PackCopy {
                         side: PackCopySide::Pack,
                         path,
                     };
                     files
-                        .store_copy(copy, &file.staged, &mut undo.files)
+                        .store_copy(copy, &file.staged, disabled, &mut undo.files)
                         .await?;
                     delivery.copies_kept += 1;
                 }
@@ -372,8 +374,9 @@ impl InstallPlanExecutor {
                     "\"{install_path}\" of \"{instance_id}\" may have been changed: it is \
                      replaced, and kept as a copy"
                 );
+                let disabled = located.is_some_and(|located| located.disabled);
                 files
-                    .move_to_copy(&install_path, &users_copy(path), &mut undo.files)
+                    .move_to_copy(&users_copy(path), disabled, &mut undo.files)
                     .await?;
                 delivery.copies_kept += 1;
                 files
@@ -421,10 +424,13 @@ impl InstallPlanExecutor {
         let files = self.files_of(instance_id);
         if is_untouched {
             files.move_aside(&install_path, &mut undo.files).await?;
+        } else if located.disabled && enabled_path(path) != *path {
+            // `.disabled` twice, by hand: no copy has such a name, so it stays.
         } else {
-            files
-                .move_to_copy(&install_path, &users_copy(path.clone()), &mut undo.files)
-                .await?;
+            // The record of a file the pack ships disabled names it so, a copy never does.
+            let copy = users_copy(enabled_path(path));
+            let disabled = located.disabled || copy.path != *path;
+            files.move_to_copy(&copy, disabled, &mut undo.files).await?;
             delivery.copies_kept += 1;
         }
         Ok(())
