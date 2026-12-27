@@ -12,9 +12,9 @@ use crate::features::instance::app::{
     RemoveContent,
 };
 use crate::features::instance::domain::{
-    BrokenInstance, ContentFileView, ContentItem, ContentProviderCapabilityMetadata, ContentType,
-    ContentVersion, ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError, InstanceGame,
-    InstanceId, NewInstance, PendingPack, PlanOrigin, ResolveTarget,
+    BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentProviderCapabilityMetadata,
+    ContentType, ContentVersion, ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError,
+    InstanceGame, InstanceId, NewInstance, PendingPack, PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
     ContentId, ContentInstallParams, ContentSearchParams, ContentSearchResult, ContentVersionId,
@@ -118,7 +118,8 @@ pub trait UpdateInstanceUseCasePort: Send + Sync {
     ) -> Result<usize, InstanceError>;
 }
 
-/// The files of an instance the user can choose between theirs and the pack's of.
+/// The files of an instance the user can choose between theirs and the pack's of, and the changed
+/// ones the pack no longer has.
 #[async_trait]
 pub trait ListPackFilesUseCasePort: Send + Sync {
     async fn execute(&self, instance_id: InstanceId) -> Result<Vec<PackFileChoice>, InstanceError>;
@@ -132,6 +133,14 @@ pub trait ChoosePackFilesUseCasePort: Send + Sync {
         &self,
         instance_id: InstanceId,
         copies: Vec<PackCopy>,
+    ) -> Result<(), InstanceError>;
+
+    /// Take the file at `path`, which the pack no longer has, out of the instance: it becomes the
+    /// user's copy, to be put back by choosing it. Passed over when it is no longer such a file.
+    async fn remove_dropped(
+        &self,
+        instance_id: InstanceId,
+        path: ContentPath,
     ) -> Result<(), InstanceError>;
 }
 

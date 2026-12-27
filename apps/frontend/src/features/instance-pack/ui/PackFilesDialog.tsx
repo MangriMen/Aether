@@ -17,12 +17,17 @@ import {
   Skeleton,
 } from '@/shared/ui-kit';
 
-import { useChoosePackFiles, usePackFiles } from '../api/packFiles';
+import {
+  useChoosePackFiles,
+  usePackFiles,
+  useRemovePackFile,
+} from '../api/packFiles';
 import {
   copiesToTake,
   countLostVersions,
   type PackCopy,
   type PackCopySide,
+  type PackFile,
 } from '../model/packFiles';
 import { PackFileRow } from './PackFileRow';
 
@@ -39,6 +44,7 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
 
   const files = usePackFiles(() => props.instanceId);
   const choose = useChoosePackFiles();
+  const remove = useRemovePackFile();
 
   const isGameOn = createMemo(() => {
     const running = getRunning(props.instanceId);
@@ -46,8 +52,36 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
     return Boolean(running?.isRunning || running?.isLoading);
   });
 
-  // The controls are not disabled for the moment a choice takes: they would lose the focus.
-  const isBlocked = () => isGameOn() || choose.isPending;
+  // The controls are not disabled for the moment a change takes: they would lose the focus.
+  const isBlocked = () => isGameOn() || choose.isPending || remove.isPending;
+
+  /** Whether the user agrees to lose `count` kept versions, and the files can still be changed. */
+  const confirmLoss = async (count: number, allow: string | undefined) => {
+    const allowed = await askConfirmation({
+      header: t('instance.packFiles.loseTitle'),
+      description: t('instance.packFiles.loseDescription', { count }),
+      allow,
+      deny: t('common.cancel'),
+      destructive: true,
+    });
+
+    // A game may have started while the question was open.
+    return allowed && !isBlocked();
+  };
+
+  const deleteFile = async ({ path, removal }: PackFile) => {
+    if (isBlocked()) {
+      return;
+    }
+
+    const id = props.instanceId;
+
+    if (removal?.dropsCopy && !(await confirmLoss(1, t('common.delete')))) {
+      return;
+    }
+
+    void remove.mutate({ id, path });
+  };
 
   const take = async (copies: PackCopy[]) => {
     if (isBlocked()) {
@@ -57,19 +91,11 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
     const id = props.instanceId;
     const lost = countLostVersions(files.data() ?? [], copies);
 
-    if (lost > 0) {
-      const allowed = await askConfirmation({
-        header: t('instance.packFiles.loseTitle'),
-        description: t('instance.packFiles.loseDescription', { count: lost }),
-        allow: t('instance.packFiles.choose'),
-        deny: t('common.cancel'),
-        destructive: true,
-      });
-
-      // A game may have started while the question was open.
-      if (!allowed || isBlocked()) {
-        return;
-      }
+    if (
+      lost > 0 &&
+      !(await confirmLoss(lost, t('instance.packFiles.choose')))
+    ) {
+      return;
     }
 
     void choose.mutate({ id, copies });
@@ -139,6 +165,7 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
                     file={file()}
                     disabled={isGameOn()}
                     onChoose={(copy) => void take([copy])}
+                    onRemove={() => void deleteFile(file())}
                   />
                 )}
               </For>

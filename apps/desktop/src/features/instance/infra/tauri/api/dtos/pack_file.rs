@@ -60,6 +60,15 @@ impl From<PackFileVersion> for PackFileVersionDto {
 pub struct PackFileChoiceDto {
     pub path: String,
     pub versions: Vec<PackFileVersionDto>,
+    /// What deleting the file takes; `null` unless the pack no longer has it.
+    pub removal: Option<PackFileRemovalDto>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PackFileRemovalDto {
+    /// The deleted file takes the place of another version of the user's, which is lost.
+    pub drops_copy: bool,
 }
 
 impl From<PackFileChoice> for PackFileChoiceDto {
@@ -67,6 +76,9 @@ impl From<PackFileChoice> for PackFileChoiceDto {
         Self {
             path: value.path.to_string(),
             versions: value.versions.into_iter().map(Into::into).collect(),
+            removal: value.removal.map(|removal| PackFileRemovalDto {
+                drops_copy: removal.drops_copy,
+            }),
         }
     }
 }

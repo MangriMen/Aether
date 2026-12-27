@@ -802,6 +802,7 @@ impl Fixture {
                 files.clone(),
                 pack_copies,
                 delivered_files.clone(),
+                location_info.clone(),
             )),
         );
 

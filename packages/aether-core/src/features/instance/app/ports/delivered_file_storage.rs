@@ -83,6 +83,14 @@ pub trait DeliveredFileStorage: Send + Sync {
         dropped: &DroppedPackFiles,
     ) -> Result<(), InstanceError>;
 
+    /// No longer remember the file at `path_key` as dropped, though what was delivered there
+    /// still is: the user deleted it, and another file there later is not the one.
+    async fn unmark_dropped(
+        &self,
+        instance_id: &InstanceId,
+        path_key: &str,
+    ) -> Result<(), InstanceError>;
+
     /// Forget all of the instance: its files were changed by someone who does not tell which.
     async fn forget_delivered(&self, instance_id: &InstanceId) -> Result<(), InstanceError>;
 }

@@ -101,7 +101,12 @@ impl Fixture {
         let games = Arc::new(Games::default());
         Self {
             _temp_dir: temp_dir,
-            list: ListPackFilesUseCase::new(files.clone(), copies.clone(), delivered_files.clone()),
+            list: ListPackFilesUseCase::new(
+                files.clone(),
+                copies.clone(),
+                delivered_files.clone(),
+                location_info.clone(),
+            ),
             choose: ChoosePackFilesUseCase::new(
                 files.clone(),
                 copies,
@@ -397,6 +402,148 @@ async fn should_put_the_copies_back_when_the_file_is_held_open() {
     drop(held);
 
     assert_eq!(fixture.versions().await, before);
+}
+
+impl Fixture {
+    /// The last pack that went in no longer had the config, which the user had changed.
+    async fn drop_from_pack(&self, delivered: &str) {
+        let sha1 = FileHash::new(
+            HashAlgorithm::Sha1,
+            sha1_smol::Sha1::from(delivered).hexdigest(),
+        )
+        .unwrap();
+        let dropped = DroppedPackFiles {
+            keep: vec![(CONFIG.to_owned(), sha1)],
+            ..DroppedPackFiles::default()
+        };
+        self.delivered_files
+            .finish_delivery(&instance_id(), &[], &dropped)
+            .await
+            .unwrap();
+    }
+
+    /// Whether deleting the config is told to lose a copy; `None` when it cannot be deleted.
+    async fn removal(&self) -> Option<bool> {
+        let choices = self.list.execute(instance_id()).await.unwrap();
+        choices
+            .first()
+            .and_then(|choice| choice.removal)
+            .map(|removal| removal.drops_copy)
+    }
+
+    async fn remove(&self) -> Result<(), InstanceError> {
+        let path = ContentPath::parse(CONFIG).unwrap();
+        self.choose.remove_dropped(instance_id(), path).await
+    }
+}
+
+#[tokio::test]
+async fn should_offer_to_delete_a_changed_file_when_the_pack_dropped_it() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write(CONFIG, "mine");
+    fixture.drop_from_pack("pack").await;
+
+    assert_eq!(fixture.versions().await, [version(Mine, true, "mine")]);
+    assert_eq!(fixture.removal().await, Some(false));
+}
+
+/// Deleted, it can be put back; what the pack delivered there stays known.
+#[tokio::test]
+async fn should_keep_a_deleted_file_as_a_copy_when_it_is_removed() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write(CONFIG, "mine");
+    fixture.drop_from_pack("pack").await;
+
+    fixture.remove().await.unwrap();
+
+    assert_eq!(fixture.read(CONFIG), None);
+    assert_eq!(fixture.versions().await, [version(Mine, false, "mine")]);
+    assert_eq!(fixture.removal().await, None);
+    assert!(fixture.full_path("config").exists());
+    assert_eq!(fixture.backups(), 0);
+
+    fixture.choose(Mine).await.unwrap();
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("mine"));
+    // Not offered for deletion until a pack is found without it again.
+    assert_eq!(fixture.versions().await, []);
+    let known = fixture
+        .delivered_files
+        .known_files(&instance_id())
+        .await
+        .unwrap();
+    assert!(known[CONFIG].delivered.is_some(), "{known:?}");
+}
+
+/// The game may write its default where the deleted file was.
+#[tokio::test]
+async fn should_not_offer_to_delete_a_file_made_after_the_dropped_one_was_deleted() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write(CONFIG, "mine");
+    fixture.drop_from_pack("pack").await;
+    fixture.remove().await.unwrap();
+
+    fixture.write(CONFIG, "default");
+
+    assert_eq!(fixture.removal().await, None);
+}
+
+#[tokio::test]
+async fn should_tell_that_a_copy_is_lost_when_the_dropped_file_has_one() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write(CONFIG, "mine");
+    fixture.write(COPY_OF_MINE, "older");
+    fixture.drop_from_pack("pack").await;
+    assert_eq!(fixture.removal().await, Some(true));
+
+    fixture.remove().await.unwrap();
+
+    assert_eq!(fixture.read(COPY_OF_MINE).as_deref(), Some("mine"));
+}
+
+#[tokio::test]
+async fn should_delete_a_disabled_dropped_file() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write("config/a.toml.disabled", "mine");
+    fixture.drop_from_pack("pack").await;
+
+    fixture.remove().await.unwrap();
+
+    assert_eq!(fixture.read("config/a.toml.disabled"), None);
+    assert_eq!(fixture.read(COPY_OF_MINE).as_deref(), Some("mine"));
+}
+
+/// A list from before an update or an edit must not take a file away.
+#[tokio::test]
+async fn should_delete_nothing_when_the_file_is_not_a_dropped_one() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write(CONFIG, "mine");
+
+    fixture.remove().await.unwrap();
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("mine"));
+    assert_eq!(fixture.removal().await, None);
+
+    // As the pack had it.
+    fixture.drop_from_pack("pack").await;
+    fixture.write(CONFIG, "pack");
+    fixture.remove().await.unwrap();
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("pack"));
+    assert_eq!(fixture.versions().await, []);
+}
+
+#[tokio::test]
+async fn should_refuse_to_delete_when_the_game_runs() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write(CONFIG, "mine");
+    fixture.drop_from_pack("pack").await;
+    *fixture.games.0.lock().unwrap() = Some(uuid::Uuid::new_v4());
+
+    let result = fixture.remove().await;
+
+    assert!(
+        matches!(result, Err(InstanceError::InstanceAlreadyRunning { .. })),
+        "{result:?}"
+    );
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("mine"));
 }
 
 #[tokio::test]
