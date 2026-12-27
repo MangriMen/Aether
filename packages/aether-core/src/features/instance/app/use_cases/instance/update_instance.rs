@@ -6,7 +6,8 @@ use super::super::content_provider::PlanProgress;
 use super::check_pack_update::next_pack_version;
 use crate::features::instance::app::ensure_not_running;
 use crate::features::instance::app::ports::{
-    InstallPlanExecutorPort, InstanceInstallService, UpdateInstanceUseCasePort,
+    InstallPlanExecutorPort, InstanceInstallService, ListPackFilesUseCasePort,
+    UpdateInstanceUseCasePort,
 };
 use crate::features::process::RunningGameService;
 use crate::{
@@ -43,6 +44,7 @@ pub struct UpdateInstanceUseCase {
     running_games: Arc<dyn RunningGameService>,
     delivered_files: Arc<dyn DeliveredFileStorage>,
     pack_copies: Arc<dyn PackCopyService>,
+    list_pack_files: Arc<dyn ListPackFilesUseCasePort>,
 }
 
 /// How an update went through.
@@ -90,6 +92,7 @@ impl UpdateInstanceUseCase {
         running_games: Arc<dyn RunningGameService>,
         delivered_files: Arc<dyn DeliveredFileStorage>,
         pack_copies: Arc<dyn PackCopyService>,
+        list_pack_files: Arc<dyn ListPackFilesUseCasePort>,
     ) -> Self {
         Self {
             instance_storage,
@@ -101,6 +104,26 @@ impl UpdateInstanceUseCase {
             running_games,
             delivered_files,
             pack_copies,
+            list_pack_files,
+        }
+    }
+
+    /// How many files the user has a choice in after an update that went on with one cut short:
+    /// which copies that one kept is not known any more, so all there are count. `by_this_run`
+    /// when they cannot be listed.
+    async fn files_to_choose_after_resume(
+        &self,
+        instance_id: &InstanceId,
+        by_this_run: usize,
+    ) -> usize {
+        match self.list_pack_files.execute(instance_id.clone()).await {
+            Ok(files) => files.len(),
+            Err(err) => {
+                tracing::warn!(
+                    "Could not list the files of the pack of \"{instance_id}\" to choose: {err}"
+                );
+                by_this_run
+            }
         }
     }
 
@@ -313,6 +336,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
 
         // A delivery cut short is gone on with, not swapped for a newer version.
         let version = version.or_else(|| original_pending.as_ref()?.version.clone());
+        let is_resumed = original_pending.is_some();
 
         // Installing a new game on the way keeps the instance `PackInstalling`: the stage is
         // settled here, once the whole update is in or has failed.
@@ -366,6 +390,12 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
         }
 
         let files_to_choose = match result.map_err(|failed| failed.error)? {
+            Updated::Plan {
+                files_to_choose, ..
+            } if is_resumed => {
+                self.files_to_choose_after_resume(&instance_id, files_to_choose)
+                    .await
+            }
             Updated::Plan {
                 files_to_choose, ..
             } => files_to_choose,

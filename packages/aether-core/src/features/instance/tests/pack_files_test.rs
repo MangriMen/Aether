@@ -348,6 +348,20 @@ async fn should_change_nothing_when_the_copy_is_gone() {
     assert_eq!(fixture.backups(), 0);
 }
 
+/// Not told by the list, but asked for all the same.
+#[tokio::test]
+async fn should_change_nothing_when_a_folder_of_copies_is_chosen() {
+    let fixture = Fixture::new("pack").await;
+    let inside = format!("{COPY_OF_PACK}/b.toml");
+    fixture.write(CONFIG, "mine");
+    fixture.write(&inside, "pack");
+
+    fixture.choose(Pack).await.unwrap();
+
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("mine"));
+    assert_eq!(fixture.read(&inside).as_deref(), Some("pack"));
+}
+
 /// Every file is where it was, whichever step of the exchange fails.
 #[tokio::test]
 async fn should_put_every_file_back_when_the_copy_cannot_be_put_in() {
