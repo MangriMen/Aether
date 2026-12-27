@@ -1,5 +1,3 @@
-import { render } from '@solidjs/web';
-import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,7 +5,7 @@ import type * as Settings from '@/features/settings';
 import type { ContentInstallDto } from '@/platform/bindings/instance';
 
 import { useContentInstallStore } from '@/features/content';
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
 import { useContentInstaller } from '../useContentInstaller';
@@ -25,28 +23,21 @@ vi.mock('@/features/settings', async (importOriginal) => ({
 
 const providerId = { pluginId: 'aether', capabilityId: 'modrinth' };
 
-let dispose: (() => void) | undefined;
+const view = setupQueryTest();
 
 const mountInstaller = () => {
   let installer!: ReturnType<typeof useContentInstaller>;
-  const container = document.createElement('div');
-  document.body.append(container);
-  dispose = render(
-    () => (
-      <QueryClientProvider client={new QueryClient()}>
-        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          {(() => {
-            installer = useContentInstaller(
-              { instanceId: undefined, providerId, filters: undefined },
-              () => [],
-            );
-            return null;
-          })()}
-        </I18nProvider>
-      </QueryClientProvider>
-    ),
-    container,
-  );
+
+  const Installer = () => {
+    installer = useContentInstaller(
+      { instanceId: undefined, providerId, filters: undefined },
+      () => [],
+    );
+
+    return null;
+  };
+
+  view.mount(() => <Installer />);
 
   return installer;
 };
@@ -63,10 +54,7 @@ const setRunning = (installs: ContentInstallDto[]) => {
 
 afterEach(() => {
   setRunning([]);
-  dispose?.();
-  dispose = undefined;
   vi.clearAllMocks();
-  document.body.replaceChildren();
 });
 
 describe('useContentInstaller isInstalling', () => {

@@ -69,22 +69,25 @@ export const useContentInstaller = (
       });
     },
     isInstalling: (contentId, instanceId) => {
-      // A modpack makes its own instance: it shows as installing in every place.
-      const isHere = (targetId: string | null | undefined) =>
-        !targetId || !instanceId || targetId === instanceId;
+      // The mutation tells at once, the store also of installs begun before a reload.
+      const installs = [
+        ...pendingInstalls().map(({ type, data }) => ({
+          contentId: data.contentId,
+          instanceId: type === 'modpack' ? null : data.instanceId,
+        })),
+        ...Object.values(runningInstalls.installs),
+      ];
 
       return (
         Boolean(contentId) &&
-        // The mutation tells at once, the store also of installs begun before a reload.
-        (pendingInstalls().some(
-          ({ type, data }) =>
-            data.contentId === contentId &&
-            isHere(type === 'modpack' ? null : data.instanceId),
-        ) ||
-          Object.values(runningInstalls.installs).some(
-            (install) =>
-              install.contentId === contentId && isHere(install.instanceId),
-          ))
+        installs.some(
+          (install) =>
+            install.contentId === contentId &&
+            // A modpack makes its own instance: it shows as installing in every place.
+            (!install.instanceId ||
+              !instanceId ||
+              install.instanceId === instanceId),
+        )
       );
     },
   };

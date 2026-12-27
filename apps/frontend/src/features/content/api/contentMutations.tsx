@@ -84,15 +84,8 @@ export const useRemoveContents = () => {
   }));
 };
 
-const isProviderNotChosen = (err: unknown) =>
-  isLauncherError(err) &&
-  err.type === 'instance' &&
-  err.payload.code === 'PLATFORM_PROVIDER_NOT_CHOSEN';
-
-const isAlreadyInstalling = (err: unknown): err is LauncherError =>
-  isLauncherError(err) &&
-  err.type === 'instance' &&
-  err.payload.code === 'CONTENT_ALREADY_INSTALLING';
+const isInstanceError = (err: unknown, code: string): err is LauncherError =>
+  isLauncherError(err) && err.type === 'instance' && err.payload.code === code;
 
 interface ContentInstall {
   payload: ContentInstallParamsDto;
@@ -163,7 +156,7 @@ export const useInstallContent = () => {
       }
 
       // Nothing failed: the install asked for is running.
-      if (isAlreadyInstalling(err)) {
+      if (isInstanceError(err, 'CONTENT_ALREADY_INSTALLING')) {
         showToast({ title: getTranslatedError(err, t) });
         return;
       }
@@ -173,7 +166,7 @@ export const useInstallContent = () => {
           title,
           err,
           t,
-          action: isProviderNotChosen(err) ? (
+          action: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN') ? (
             <Button
               size='sm'
               onClick={() => settingsParams.open(SettingsTab.ContentProviders)}

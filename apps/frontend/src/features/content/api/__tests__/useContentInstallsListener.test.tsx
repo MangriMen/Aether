@@ -1,5 +1,3 @@
-import { render } from '@solidjs/web';
-import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +10,7 @@ import type * as Log from '@/shared/log';
 
 import { instanceCache } from '@/features/instance';
 import { deferred } from '@/test/deferred';
+import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
 import { useContentInstallStore } from '../../model/contentInstallStore';
@@ -44,25 +43,15 @@ const install: ContentInstallDto = {
   instanceId: 'instance',
 };
 
-let dispose: (() => void) | undefined;
+const view = setupQueryTest();
 
-const mount = () => {
-  dispose = render(() => {
-    const Listener = () => {
-      useContentInstallsListener();
+const Listener = () => {
+  useContentInstallsListener();
 
-      return <div />;
-    };
-
-    return (
-      <QueryClientProvider client={new QueryClient()}>
-        <Listener />
-      </QueryClientProvider>
-    );
-  }, document.body);
-  // The listener starts on flush.
-  flush();
+  return <div />;
 };
+
+const mount = () => view.mount(() => <Listener />);
 
 const installs = () => {
   const [store] = useContentInstallStore();
@@ -92,10 +81,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  dispose?.();
-  dispose = undefined;
   ipc.listContentInstalls.mockReset();
-  vi.restoreAllMocks();
 });
 
 describe('useContentInstallsListener', () => {

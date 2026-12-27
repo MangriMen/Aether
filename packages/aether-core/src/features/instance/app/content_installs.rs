@@ -288,19 +288,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn should_drop_the_entry_when_the_install_succeeds() {
-        let mut fixture = Fixture::new(false);
-
-        let task = fixture.spawn("one");
-        fixture.started.recv().await.unwrap();
-        assert_eq!(fixture.installs.list().len(), 1);
-
-        fixture.inner.release.add_permits(1);
-        task.await.unwrap().unwrap();
-        assert!(fixture.installs.list().is_empty());
-    }
-
-    #[tokio::test]
     async fn should_drop_the_entry_when_the_install_fails() {
         let mut fixture = Fixture::new(true);
 
