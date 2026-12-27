@@ -218,7 +218,9 @@ export type InstanceErrorDto = { code: "STORAGE"; payload: {
 	cause: CauseDto,
 } } | { code: "PLUGIN_NOT_RUNNING"; payload: {
 	pluginId: string,
-} } | { code: "CACHES_BEING_CLEARED" } | { code: "ICON_TOO_LARGE"; payload: {
+} } | { code: "CACHES_BEING_CLEARED" } | { code: "CONTENT_ALREADY_INSTALLING"; payload: {
+	contentId: string,
+} } | { code: "ICON_TOO_LARGE"; payload: {
 	limit: string,
 } } | { code: "ICON_NOT_SUPPORTED" } | { code: "CANCELLED" } | { code: "PACK_INFO_NOT_FOUND" } | { code: "UPDATER_NOT_FOUND"; payload: {
 	modpackId: string,

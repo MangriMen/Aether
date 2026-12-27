@@ -1,0 +1,74 @@
+use aether_core::features::{events::ContentInstallEvent, instance::ContentInstall};
+use serde::Serialize;
+use specta::Type;
+use tauri_specta::Event;
+use uuid::Uuid;
+
+use super::ProviderIdDto;
+
+/// A content install in progress.
+#[derive(Debug, Serialize, Clone, Type)]
+#[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::struct_field_names,
+    reason = "three different ids, as the frontend reads them"
+)]
+pub struct ContentInstallDto {
+    pub install_id: Uuid,
+    pub provider_id: ProviderIdDto,
+    pub content_id: String,
+    /// The instance the content goes into; `null` for a modpack, which creates its own.
+    pub instance_id: Option<String>,
+}
+
+#[derive(Debug, Serialize, Clone, Type, Event)]
+pub struct ContentInstallEventDto {
+    /// The number of the event, from one counter for all the events the backend sends: the
+    /// frontend drops what it has seen already.
+    pub seq: u32,
+    #[serde(flatten)]
+    pub kind: ContentInstallEventKindDto,
+}
+
+#[derive(Debug, Serialize, Clone, Type)]
+#[serde(
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase",
+    tag = "type"
+)]
+pub enum ContentInstallEventKindDto {
+    Started(ContentInstallDto),
+    Finished {
+        install_id: Uuid,
+        instance_id: Option<String>,
+    },
+}
+
+impl From<ContentInstall> for ContentInstallDto {
+    fn from(value: ContentInstall) -> Self {
+        Self {
+            install_id: value.install_id,
+            provider_id: value.provider_id.into(),
+            content_id: value.content_id.to_string(),
+            instance_id: value.instance_id.map(|id| id.to_string()),
+        }
+    }
+}
+
+impl From<ContentInstallEvent> for ContentInstallEventDto {
+    fn from(value: ContentInstallEvent) -> Self {
+        let kind = match value {
+            ContentInstallEvent::Started(install) => {
+                ContentInstallEventKindDto::Started(install.into())
+            }
+            ContentInstallEvent::Finished {
+                install_id,
+                instance_id,
+            } => ContentInstallEventKindDto::Finished {
+                install_id,
+                instance_id: instance_id.map(|id| id.to_string()),
+            },
+        };
+        Self { seq: 0, kind }
+    }
+}

@@ -21,15 +21,16 @@ use crate::features::{
         ChangeContentStateUseCase, ChangeContentStateUseCasePort, ChangeInstanceGameUseCase,
         CheckContentCompatibilityUseCase, CheckContentCompatibilityUseCasePort,
         CheckPackUpdateUseCase, CheckPackUpdateUseCasePort, ChoosePackFilesUseCase,
-        ChoosePackFilesUseCasePort, ContentFileService, ContentIconCache, ContentMetadataCache,
-        ContentMetadataService, ContentProvider, CreateInstanceUseCase, CreateInstanceUseCasePort,
-        DeliveredFileStorage, EditInstanceIconUseCase, EditInstanceIconUseCasePort,
-        EditInstanceUseCase, EditInstanceUseCasePort, GetContentUseCase, GetContentUseCasePort,
-        GetContentVersionUseCase, GetContentVersionUseCasePort, GetInstanceUseCase,
-        GetInstanceUseCasePort, IconAssetReaper, ImportContentUseCase, ImportContentUseCasePort,
-        ImportInstanceUseCase, ImportInstanceUseCasePort, Importer, InstallCancellations,
-        InstallContentUseCase, InstallContentUseCasePort, InstallInstanceUseCase,
-        InstallPlanExecutor, InstallPlanExecutorPort, InstanceFileService, InstanceInstallService,
+        ChoosePackFilesUseCasePort, ContentFileService, ContentIconCache, ContentInstalls,
+        ContentMetadataCache, ContentMetadataService, ContentProvider, CreateInstanceUseCase,
+        CreateInstanceUseCasePort, DeliveredFileStorage, EditInstanceIconUseCase,
+        EditInstanceIconUseCasePort, EditInstanceUseCase, EditInstanceUseCasePort,
+        GetContentUseCase, GetContentUseCasePort, GetContentVersionUseCase,
+        GetContentVersionUseCasePort, GetInstanceUseCase, GetInstanceUseCasePort, IconAssetReaper,
+        ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
+        ImportInstanceUseCasePort, Importer, InstallCancellations, InstallContentUseCase,
+        InstallContentUseCasePort, InstallInstanceUseCase, InstallPlanExecutor,
+        InstallPlanExecutorPort, InstanceFileService, InstanceInstallService,
         InstanceLaunchService, InstanceLocks, InstanceStorage, InstanceWatcherService,
         LaunchCancellations, LaunchInstanceUseCase, LaunchInstanceWithActiveAccountUseCase,
         LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCase,
@@ -41,7 +42,7 @@ use crate::features::{
         RemoveBrokenInstanceUseCasePort, RemoveContentUseCase, RemoveContentUseCasePort,
         RemoveInstanceUseCase, RemoveInstanceUseCasePort, SearchContentUseCase,
         SearchContentUseCasePort, StopInstanceUseCase, StopInstanceUseCasePort,
-        UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
+        TrackedContentInstall, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
     },
     java::{
         DiscoverJavaUseCase, DiscoverJavaUseCasePort, EditJavaUseCase, EditJavaUseCasePort,
@@ -249,6 +250,8 @@ pub struct AetherContainer {
     /// Shared by the install of games and the removal of instances.
     install_cancellations: Arc<InstallCancellations>,
     launch_cancellations: Arc<LaunchCancellations>,
+    /// Every install of content goes through it: use cases are created per call.
+    content_installs: Arc<ContentInstalls>,
     /// Launches share it, a restart of the launcher takes it alone.
     launch_gate: Arc<LaunchGate>,
     /// Held busy by installs and instance locks, paused while the caches are emptied.
@@ -298,6 +301,7 @@ impl AetherContainer {
             instance_locks,
             install_cancellations: Arc::default(),
             launch_cancellations: Arc::default(),
+            content_installs: Arc::default(),
             launch_gate: Arc::default(),
             activity_gate,
             content_metadata,
@@ -947,6 +951,9 @@ impl ContentProviderPort for AetherContainer {
             self.content_provider_registry().clone(),
         ))
     }
+    fn content_installs(&self) -> Arc<ContentInstalls> {
+        self.content_installs.clone()
+    }
     fn install_content_use_case(&self) -> Arc<dyn InstallContentUseCasePort> {
         let inner: Arc<dyn InstallContentUseCasePort> = Arc::new(InstallContentUseCase::new(
             self.storage().pack_storage.clone(),
@@ -955,7 +962,11 @@ impl ContentProviderPort for AetherContainer {
             self.install_plan_executor(),
             self.instance_locks.clone(),
         ));
-        Arc::new(Leased::new(inner, self.activity_gate.clone()))
+        Arc::new(TrackedContentInstall::new(
+            Arc::new(Leased::new(inner, self.activity_gate.clone())),
+            self.content_installs.clone(),
+            self.event_emitter().clone(),
+        ))
     }
     fn install_plan_executor(&self) -> Arc<dyn InstallPlanExecutorPort> {
         Arc::new(

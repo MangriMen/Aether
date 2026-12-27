@@ -57,10 +57,16 @@ export const commands = {
 	listContentVersion: (params: ContentListVersionParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentVersionDto[]>("plugin:instance|list_content_version", { params }, options),
 	getContentVersion: (params: ContentGetVersionParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentVersionDto>("plugin:instance|get_content_version", { params }, options),
 	editIcon: (editInstanceIcon: EditInstanceIconDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|edit_icon", { editInstanceIcon, requestId }, options),
+	/**
+	 * The content installs in progress. The page asks it when it opens, for an install that began
+	 * before it was reloaded; the events of [`ContentInstallEventDto`] tell the rest.
+	 */
+	listContentInstalls: (options?: InvokeOptions) => __TAURI_INVOKE<ContentInstallDto[]>("plugin:instance|list_content_installs", undefined, options),
 };
 
 /** Events */
 export const events = {
+	contentInstallEventDto: makeEvent<ContentInstallEventDto, ContentInstallEventDto>("plugin:instance:content-install-event-dto"),
 	instanceEventDto: makeEvent<InstanceEventDto, InstanceEventDto>("plugin:instance:instance-event-dto"),
 };
 
@@ -231,6 +237,27 @@ export type ContentGetVersionParamsDto = {
 	versionId: string,
 	providerId: ProviderIdDto,
 };
+
+/**  A content install in progress. */
+export type ContentInstallDto = {
+	installId: string,
+	providerId: ProviderIdDto,
+	contentId: string,
+	/**  The instance the content goes into; `null` for a modpack, which creates its own. */
+	instanceId?: string | null,
+};
+
+export type ContentInstallEventDto = {
+	/**
+	 *  The number of the event, from one counter for all the events the backend sends: the
+	 *  frontend drops what it has seen already.
+	 */
+	seq: number,
+} & ContentInstallEventKindDto;
+
+export type ContentInstallEventKindDto = {
+	type: "started",
+} & ContentInstallDto | { type: "finished"; installId: string; instanceId?: string | null };
 
 export type ContentInstallParamsDto = { type: "atomic"; data: AtomicInstallParamsDto } | { type: "modpack"; data: ModpackInstallParamsDto };
 

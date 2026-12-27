@@ -1,6 +1,7 @@
 export * from './api/contentCache';
 export * from './api/contentMutations';
 export * from './api/contentQueries';
+export * from './api/useContentInstallsListener';
 export * from './api/useContentProvidersListener';
 export * from './lib/useContentHrefParams';
 export * from './lib/useContentItemActions';
@@ -8,6 +9,7 @@ export * from './lib/useInstallContentDialog';
 export * from './model/contentContext';
 export * from './model/contentFile';
 export * from './model/contentFiltersLock';
+export * from './model/contentInstallStore';
 export * from './model/contentItem';
 export * from './model/contentItemMappers';
 export * from './model/contentPageSearchParams';

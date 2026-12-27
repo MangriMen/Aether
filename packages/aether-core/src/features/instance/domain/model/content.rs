@@ -1,5 +1,7 @@
 use std::ops::Deref;
 
+use uuid::Uuid;
+
 use crate::{
     features::minecraft::{GameVersion, ModLoader},
     shared::web_url::{HttpUrl, HttpsUrl},
@@ -79,6 +81,17 @@ impl ContentInstallParams {
             Self::Modpack(p) => &p.base.provider_id,
         }
     }
+}
+
+/// A content install in progress.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContentInstall {
+    /// Tells this run from any other, an earlier one of the same content included.
+    pub install_id: Uuid,
+    pub provider_id: ProviderId,
+    pub content_id: ContentId,
+    /// The instance the content goes into; `None` for a modpack, which creates its own.
+    pub instance_id: Option<InstanceId>,
 }
 
 #[derive(Clone, Debug)]

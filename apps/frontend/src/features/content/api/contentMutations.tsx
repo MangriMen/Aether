@@ -7,8 +7,10 @@ import {
 import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 
 import {
+  getTranslatedError,
   isCancelledError,
   isLauncherError,
+  type LauncherError,
   showError,
 } from '@/features/errors';
 import { instanceCache, useInstanceName } from '@/features/instance';
@@ -82,10 +84,8 @@ export const useRemoveContents = () => {
   }));
 };
 
-const isProviderNotChosen = (err: unknown) =>
-  isLauncherError(err) &&
-  err.type === 'instance' &&
-  err.payload.code === 'PLATFORM_PROVIDER_NOT_CHOSEN';
+const isInstanceError = (err: unknown, code: string): err is LauncherError =>
+  isLauncherError(err) && err.type === 'instance' && err.payload.code === code;
 
 interface ContentInstall {
   payload: ContentInstallParamsDto;
@@ -155,12 +155,18 @@ export const useInstallContent = () => {
         return;
       }
 
+      // Nothing failed: the install asked for is running.
+      if (isInstanceError(err, 'CONTENT_ALREADY_INSTALLING')) {
+        showToast({ title: getTranslatedError(err, t) });
+        return;
+      }
+
       const showFailed = (title: string | undefined) =>
         showError({
           title,
           err,
           t,
-          action: isProviderNotChosen(err) ? (
+          action: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN') ? (
             <Button
               size='sm'
               onClick={() => settingsParams.open(SettingsTab.ContentProviders)}
