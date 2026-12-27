@@ -739,8 +739,6 @@ struct InstalledState {
     /// The files of the plan's origin whose paths the plan no longer has, and the other versions
     /// of the contents it installs ([`dropped_paths`]).
     dropped: Vec<DroppedFile>,
-    /// Every path the plan names, as in [`FilesToApply`].
-    plan_keys: HashSet<String>,
 }
 
 /// The file on disk at a planned path.
@@ -976,15 +974,14 @@ impl InstallPlanExecutor {
 
         // The bar was started before the refs are resolved and the instance is hashed, so that
         // slow part can be called off too; it is sized once the work is known.
-        let (mut installed, diff) = progress
+        let (installed, diff) = progress
             .unless_cancelled(self.diff_plan(files, &target, &origin, &game, &overrides))
             .await?;
         let event_type = self.pack_event(&target, &origin).await;
         progress
             .size_for(event_type, diff.to_download.len(), overrides.file_count())
             .await;
-        installed.plan_keys = plan_keys;
-        let changes = (installed, diff);
+        let changes = (installed, diff, plan_keys);
         let result = self
             .apply(target, &origin, delivers, changes, overrides, progress)
             .await;
@@ -1033,7 +1030,7 @@ impl InstallPlanExecutor {
         target: InstallTarget,
         origin: &PlanOrigin,
         delivers: Option<PendingPack>,
-        (installed, diff): (InstalledState, InstallDiff),
+        (installed, diff, plan_keys): (InstalledState, InstallDiff, HashSet<String>),
         overrides: PlanOverrides,
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError> {
@@ -1082,7 +1079,7 @@ impl InstallPlanExecutor {
                     overrides: staged_overrides,
                     to_remove: diff.to_remove,
                     to_forget: diff.to_forget,
-                    plan_keys: installed.plan_keys,
+                    plan_keys,
                 };
                 self.fill(
                     &instance_id,
@@ -1437,7 +1434,6 @@ impl InstallPlanExecutor {
             records,
             planned,
             dropped,
-            plan_keys: HashSet::new(),
         })
     }
 
@@ -1856,17 +1852,14 @@ impl InstallPlanExecutor {
             if let Some(delivery) = delivery.as_deref_mut()
                 && is_editable(content_path)
             {
-                let is_of_another = records
+                // The pack's own are settled with all it no longer has ([`Self::drop_unshipped`]).
+                if !records
                     .get(content_path)
-                    .is_some_and(|record| !is_installed_by(record, origin));
-                self.remove_dropped_editable(
-                    instance_id,
-                    delivery,
-                    content_path,
-                    is_of_another,
-                    undo,
-                )
-                .await?;
+                    .is_some_and(|record| is_installed_by(record, origin))
+                {
+                    self.remove_dropped_editable(instance_id, delivery, content_path, undo)
+                        .await?;
+                }
                 continue;
             }
             // A file that is gone already counts as removed.

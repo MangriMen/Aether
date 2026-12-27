@@ -43,6 +43,8 @@ pub struct DroppedPackFiles {
     pub forget: Vec<String>,
     /// The paths where a file the user changed stays, with what was delivered there.
     pub keep: Vec<(String, FileHash)>,
+    /// The paths remembered as dropped which the pack has again, delivered or not.
+    pub returned: Vec<String>,
 }
 
 /// Remembers the files a pack delivered, to tell the ones the user edited since.

@@ -2,10 +2,11 @@
 //! one stays where it is and is remembered as dropped.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, hash_map::Entry},
     path::{Path, PathBuf},
 };
 
+use super::super::plan_overrides::blocking;
 use super::{
     InstallPlanExecutor, Undo,
     installed_state::{install_path, is_installed_by, override_key},
@@ -16,6 +17,7 @@ use crate::features::instance::{
     ContentPath, DroppedPackFiles, InstanceError, InstanceId, KnownPackFile, PackFile, PlanOrigin,
     app::DISABLED_SUFFIX,
 };
+use crate::shared::hash::FileHash;
 
 /// What became of one file the pack no longer has.
 enum Dropped {
@@ -23,8 +25,8 @@ enum Dropped {
     Forgotten,
     /// Untouched, taken out from this path.
     Removed(String),
-    /// Changed by the user: it stays.
-    Kept,
+    /// Changed by the user: it stays. With what was delivered there.
+    Kept(FileHash),
 }
 
 /// What a run did with the files its pack no longer has.
@@ -36,7 +38,7 @@ pub(super) struct DroppedOutcome {
 }
 
 impl InstallPlanExecutor {
-    /// Take out the untouched files the pack had and `pack_keys`, all it has now, do not name.
+    /// Take out the untouched files the pack had and `plan_keys`, all it has now, do not name.
     /// The worlds, the personal files and what `records` give to another plan are left alone.
     ///
     /// A file that cannot be dealt with stays remembered as it was, for the next update: a
@@ -45,7 +47,7 @@ impl InstallPlanExecutor {
         &self,
         instance_id: &InstanceId,
         delivery: &Delivery,
-        pack_keys: &HashSet<String>,
+        plan_keys: &HashSet<String>,
         records: &HashMap<ContentPath, PackFile>,
         origin: &PlanOrigin,
         undo: &mut Undo,
@@ -56,29 +58,36 @@ impl InstallPlanExecutor {
             .map(|(path, _)| override_key(path))
             .collect();
         let mut outcome = DroppedOutcome::default();
-
+        let mut candidates = Vec::new();
         for (path_key, known) in &delivery.known {
-            if pack_keys.contains(path_key)
-                || others.contains(path_key)
-                || is_in_saves(path_key)
-                || PERSONAL_FILES.contains(&path_key.as_str())
+            if plan_keys.contains(path_key) {
+                if known.dropped {
+                    outcome.files.returned.push(path_key.clone());
+                }
+            } else if !others.contains(path_key)
+                && !is_in_saves(path_key)
+                && !PERSONAL_FILES.contains(&path_key.as_str())
             {
-                continue;
+                candidates.push(path_key.clone());
             }
-            match self.drop_file(instance_id, path_key, known, undo).await {
-                Ok(Dropped::Forgotten) => outcome.files.forget.push(path_key.clone()),
+        }
+
+        for (path_key, named) in self.names_on_disk(instance_id, candidates).await {
+            let Some(known) = delivery.known.get(&path_key) else {
+                continue;
+            };
+            let dropped = match named {
+                Ok(Some(path)) => self.drop_file(instance_id, &path, known, undo).await,
+                Ok(None) => Ok(Dropped::Forgotten),
+                Err(err) => Err(err),
+            };
+            match dropped {
+                Ok(Dropped::Forgotten) => outcome.files.forget.push(path_key),
                 Ok(Dropped::Removed(install_path)) => {
-                    outcome.files.forget.push(path_key.clone());
+                    outcome.files.forget.push(path_key);
                     outcome.removed.push(install_path);
                 }
-                Ok(Dropped::Kept) => {
-                    if let Some(delivered) = &known.delivered {
-                        outcome
-                            .files
-                            .keep
-                            .push((path_key.clone(), delivered.clone()));
-                    }
-                }
+                Ok(Dropped::Kept(delivered)) => outcome.files.keep.push((path_key, delivered)),
                 Err(err) => tracing::warn!(
                     "Could not deal with \"{path_key}\" of \"{instance_id}\", which the pack no \
                      longer has: {err}"
@@ -88,27 +97,42 @@ impl InstallPlanExecutor {
         outcome
     }
 
+    /// How the files of `path_keys` are spelled on disk, which the keys have lost the case of and
+    /// a rollback must put back. Each folder is listed once.
+    async fn names_on_disk(
+        &self,
+        instance_id: &InstanceId,
+        path_keys: Vec<String>,
+    ) -> Vec<(String, Result<Option<ContentPath>, InstanceError>)> {
+        let mut disk = NamesOnDisk::new(self.location_info.instance_dir(instance_id));
+        let named = blocking(move || {
+            Ok(path_keys
+                .into_iter()
+                .map(|path_key| {
+                    let named = disk.find(&path_key).map_err(InstanceError::storage);
+                    (path_key, named)
+                })
+                .collect())
+        })
+        .await;
+        named.unwrap_or_else(|err| {
+            tracing::warn!(
+                "Could not look for the files the pack of \"{instance_id}\" dropped: {err}"
+            );
+            Vec::new()
+        })
+    }
+
     async fn drop_file(
         &self,
         instance_id: &InstanceId,
-        path_key: &str,
+        path: &ContentPath,
         known: &KnownPackFile,
         undo: &mut Undo,
     ) -> Result<Dropped, InstanceError> {
-        // The key has lost the case of the name, which a rollback must put back.
-        let instance_dir = self.location_info.instance_dir(instance_id);
-        let key = path_key.to_owned();
-        let named = tokio::task::spawn_blocking(move || name_on_disk(&instance_dir, &key))
-            .await
-            .map_err(std::io::Error::other)
-            .and_then(|named| named)
-            .map_err(InstanceError::storage)?;
-        let Some(path) = named else {
-            return Ok(Dropped::Forgotten);
-        };
         let Some(located) = self
             .content_file_service
-            .locate_content_file(instance_id, &path)
+            .locate_content_file(instance_id, path)
             .await?
         else {
             return Ok(Dropped::Forgotten);
@@ -117,18 +141,16 @@ impl InstallPlanExecutor {
         let on_disk = sha1_of(&located.path, None).await?;
         if !known.holds(&on_disk) {
             // Without a delivered file it is one an interrupted run never got to.
-            return Ok(if known.delivered.is_some() {
-                tracing::info!(
-                    "The pack of \"{instance_id}\" dropped \"{path}\", which was changed: it is \
-                     kept"
-                );
-                Dropped::Kept
-            } else {
-                Dropped::Forgotten
-            });
+            let Some(delivered) = &known.delivered else {
+                return Ok(Dropped::Forgotten);
+            };
+            tracing::info!(
+                "The pack of \"{instance_id}\" dropped \"{path}\", which was changed: it is kept"
+            );
+            return Ok(Dropped::Kept(delivered.clone()));
         }
 
-        let install_path = install_path(&path, located.disabled);
+        let install_path = install_path(path, located.disabled);
         self.files_of(instance_id)
             .move_aside(&install_path, &mut undo.files)
             .await?;
@@ -167,21 +189,22 @@ fn remove_empty_parents(instance_dir: &Path, path: &str) {
     }
 }
 
-/// The path of the file of `path_key` as it is spelled on disk, without the `.disabled` suffix.
-/// `None` — there is no such file.
-fn name_on_disk(instance_dir: &Path, path_key: &str) -> std::io::Result<Option<ContentPath>> {
-    let mut dir: PathBuf = instance_dir.to_owned();
-    let mut names = Vec::new();
-    let mut segments = path_key.split('/').peekable();
+/// The names in one folder, by the key each is compared under.
+#[derive(Default)]
+struct Listing {
+    entries: HashMap<String, String>,
+    /// The disabled files by the key of the enabled one, with the name that one would have.
+    disabled: HashMap<String, String>,
+}
 
-    while let Some(segment) = segments.next() {
-        let is_file = segments.peek().is_none();
-        let entries = match std::fs::read_dir(&dir) {
+impl Listing {
+    fn read(dir: &Path) -> std::io::Result<Self> {
+        let mut listing = Self::default();
+        let entries = match std::fs::read_dir(dir) {
             Ok(entries) => entries,
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(listing),
             Err(err) => return Err(err),
         };
-        let mut found = None;
         for entry in entries {
             let Ok(name) = entry?.file_name().into_string() else {
                 continue;
@@ -189,22 +212,57 @@ fn name_on_disk(instance_dir: &Path, path_key: &str) -> std::io::Result<Option<C
             let Ok(key) = ContentPath::parse(&name).map(|name| name.file_system_key()) else {
                 continue;
             };
-            if key == segment {
-                found = Some(name);
-                break;
+            if let Some(enabled) = key.strip_suffix(DISABLED_SUFFIX) {
+                let length = name.len() - DISABLED_SUFFIX.len();
+                listing
+                    .disabled
+                    .insert(enabled.to_owned(), name[..length].to_owned());
             }
-            // Kept looking: the enabled file comes before the disabled one.
-            if is_file && key.strip_suffix(DISABLED_SUFFIX) == Some(segment) {
-                let enabled = name.len() - DISABLED_SUFFIX.len();
-                found = Some(name[..enabled].to_owned());
-            }
+            listing.entries.insert(key, name);
         }
-        let Some(name) = found else {
-            return Ok(None);
-        };
-        dir.push(&name);
-        names.push(name);
+        Ok(listing)
+    }
+}
+
+/// The paths of an instance as they are spelled on disk.
+struct NamesOnDisk {
+    instance_dir: PathBuf,
+    listings: HashMap<PathBuf, Listing>,
+}
+
+impl NamesOnDisk {
+    fn new(instance_dir: PathBuf) -> Self {
+        Self {
+            instance_dir,
+            listings: HashMap::new(),
+        }
     }
 
-    Ok(ContentPath::parse(&names.join("/")).ok())
+    /// The path of the file of `path_key` without the `.disabled` suffix. `None` — there is no
+    /// such file.
+    fn find(&mut self, path_key: &str) -> std::io::Result<Option<ContentPath>> {
+        let mut dir = self.instance_dir.clone();
+        let mut names = Vec::new();
+        let mut segments = path_key.split('/').peekable();
+
+        while let Some(segment) = segments.next() {
+            let is_file = segments.peek().is_none();
+            let listing = match self.listings.entry(dir.clone()) {
+                Entry::Occupied(listed) => listed.into_mut(),
+                Entry::Vacant(unlisted) => unlisted.insert(Listing::read(&dir)?),
+            };
+            // The enabled file comes before the disabled one.
+            let found = listing
+                .entries
+                .get(segment)
+                .or_else(|| is_file.then(|| listing.disabled.get(segment)).flatten());
+            let Some(name) = found else {
+                return Ok(None);
+            };
+            dir.push(name);
+            names.push(name.clone());
+        }
+
+        Ok(ContentPath::parse(&names.join("/")).ok())
+    }
 }

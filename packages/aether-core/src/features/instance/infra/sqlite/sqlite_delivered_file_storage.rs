@@ -132,6 +132,17 @@ impl DeliveredFileStorage for SqliteDeliveredFileStorage {
             .map_err(InstanceError::storage)?;
         }
 
+        for path_key in &dropped.returned {
+            sqlx::query!(
+                "UPDATE pack_delivered_files SET dropped = 0 WHERE instance_id = ? AND path_key = ?",
+                instance_id.as_str(),
+                path_key
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(InstanceError::storage)?;
+        }
+
         for (path_key, delivered) in &dropped.keep {
             let hash = delivered.to_string();
             sqlx::query!(

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE pack_delivered_files SET dropped = 0 WHERE instance_id = ? AND path_key = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "b60fe3c7d6c6d3b92831ca350227be363b94bbcd8131e3ace18d9e8b0f002cd8"
+}

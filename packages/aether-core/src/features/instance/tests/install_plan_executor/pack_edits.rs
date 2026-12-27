@@ -344,6 +344,26 @@ async fn should_keep_an_edited_file_when_the_pack_drops_it_and_brings_it_back() 
     );
 }
 
+/// A path the pack has again is no longer remembered as dropped, though nothing was written there.
+#[tokio::test]
+async fn should_not_call_a_file_dropped_when_the_pack_has_it_again() {
+    let fixture = pack_instance().await;
+    let storage = SqliteDeliveredFileStorage::new(fixture.pack_storage.pool().clone());
+    let instance_id = InstanceId::try_from(INSTANCE_ID).unwrap();
+    deliver(&fixture, "v1", &[("config/a.toml", "1")]).await;
+    fixture.put("config/a.toml", "mine");
+    deliver(&fixture, "v2", &[]).await;
+    assert!(storage.known_files(&instance_id).await.unwrap()["config/a.toml"].dropped);
+
+    // Another plan's file is at the path now, so the pack's is left out.
+    fixture
+        .put_installed("config/a.toml", "mine", Some(pack_of(&plugin("other"))))
+        .await;
+    deliver(&fixture, "v3", &[("config/a.toml", "3")]).await;
+
+    assert!(!storage.known_files(&instance_id).await.unwrap()["config/a.toml"].dropped);
+}
+
 /// The settings of the game, the worlds, and a file another plan installed at the path are not
 /// the pack's to take out.
 #[tokio::test]

@@ -99,11 +99,12 @@ pub(super) fn is_editable(path: &ContentPath) -> bool {
 
 /// The key of the folder of the world a file is in, for one that is in a world.
 fn world_of(path_key: &str) -> Option<&str> {
+    if !is_in_saves(path_key) {
+        return None;
+    }
     let (folder, rest) = path_key.split_once('/')?;
     let (world, _) = rest.split_once('/')?;
-    folder
-        .eq_ignore_ascii_case(WORLDS_FOLDER_NAME)
-        .then(|| &path_key[..=folder.len() + world.len()])
+    Some(&path_key[..=folder.len() + world.len()])
 }
 
 pub(super) fn is_in_saves(path_key: &str) -> bool {
@@ -370,23 +371,17 @@ impl InstallPlanExecutor {
         Ok(())
     }
 
-    /// Take out a file recorded as the pack's which it dropped, and which is not remembered as
-    /// delivered, or replaced with another plan's content: one the user changed is kept as a copy,
-    /// and one of a world stays.
+    /// Take out a file of another plan which the delivery replaces with its content: one the user
+    /// changed is kept as a copy, and one of a world stays. The files of the pack's own it no
+    /// longer has are [`Self::drop_unshipped`]'s.
     pub(super) async fn remove_dropped_editable(
         &self,
         instance_id: &InstanceId,
         delivery: &mut Delivery,
         path: &ContentPath,
-        is_of_another_plan: bool,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
         let path_key = override_key(path);
-        // One the pack is remembered to have delivered is settled with the others it no longer
-        // has ([`Self::drop_unshipped`]).
-        if !is_of_another_plan && delivery.known.contains_key(&path_key) {
-            return Ok(());
-        }
         // Delivered: the pack ships it disabled now, or enabled, and it was put in where it is.
         let is_delivered = delivery.files.iter().any(|file| file.path_key == path_key);
         if is_delivered || is_in_one_of(&delivery.kept_worlds, &path_key) {

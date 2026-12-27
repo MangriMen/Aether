@@ -397,7 +397,7 @@ fn invalid_archive(err: zip::result::ZipError) -> InstanceError {
     }
 }
 
-async fn blocking<T: Send + 'static>(
+pub(super) async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> Result<T, InstanceError> + Send + 'static,
 ) -> Result<T, InstanceError> {
     tokio::task::spawn_blocking(f)
