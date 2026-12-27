@@ -152,8 +152,8 @@ impl InstanceFiles<'_> {
     }
 
     /// Move the file of the copy's path, `disabled` or not, out of the instance to be the copy,
-    /// over the one that is there. It is the backup [`Self::undo`] puts back too, so that a run killed halfway leaves
-    /// it under its name.
+    /// over the one that is there. It is the backup [`Self::undo`] puts back too, so that a run
+    /// killed halfway leaves it under its name.
     pub(super) async fn move_to_copy(
         &self,
         copy: &PackCopy,
@@ -170,26 +170,30 @@ impl InstanceFiles<'_> {
             .map(drop)
     }
 
-    /// Move the copy to the backups, and tell where it is there. `None` — there is no such copy.
+    /// Move the copy to the backups, under both names should both be there, and tell where the
+    /// one [`PackCopyService::locate_copy`] finds is. `None` — there is no such copy.
     pub(super) async fn take_copy_aside(
         &self,
         copy: &PackCopy,
         changes: &mut FileChanges,
     ) -> Result<Option<PathBuf>, InstanceError> {
-        let backup = changes.next_backup();
-        let Some(disabled) = self
-            .pack_copies
-            .take_copy_out(self.instance_id, copy, &backup)
-            .await?
-        else {
-            return Ok(None);
-        };
-        changes.made.push(FileChange::CopyTakenAside {
-            copy: copy.clone(),
-            backup: backup.clone(),
-            disabled,
-        });
-        Ok(Some(backup))
+        let mut first = None;
+        loop {
+            let backup = changes.next_backup();
+            let Some(disabled) = self
+                .pack_copies
+                .take_copy_out(self.instance_id, copy, &backup)
+                .await?
+            else {
+                return Ok(first);
+            };
+            first.get_or_insert_with(|| backup.clone());
+            changes.made.push(FileChange::CopyTakenAside {
+                copy: copy.clone(),
+                backup,
+                disabled,
+            });
+        }
     }
 
     /// Put the files and the copies back as they were. Goes on past a step that fails, telling

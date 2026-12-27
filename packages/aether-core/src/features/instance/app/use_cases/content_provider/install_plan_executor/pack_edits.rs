@@ -396,6 +396,8 @@ impl InstallPlanExecutor {
         path: &ContentPath,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
+        // The record of a file the pack ships disabled names it so.
+        let path = &enabled_path(path);
         let path_key = override_key(path);
         // Delivered: the pack ships it disabled now, or enabled, and it was put in where it is.
         let is_delivered = delivery.files.iter().any(|file| file.path_key == path_key);

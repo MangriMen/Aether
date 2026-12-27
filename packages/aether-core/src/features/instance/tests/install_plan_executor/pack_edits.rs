@@ -532,6 +532,45 @@ async fn should_remove_a_file_when_the_pack_no_longer_selects_it() {
     assert!(fixture.instance_files(INSTANCE_ID).is_empty());
 }
 
+/// Its copy is that of the one file, however the pack's list named it.
+#[rstest::rstest]
+#[case::listed_enabled("config/a.toml")]
+#[case::listed_disabled("config/a.toml.disabled")]
+#[tokio::test]
+async fn should_keep_a_disabled_file_as_a_disabled_copy_when_no_longer_selected(
+    #[case] path: &str,
+) {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/a.toml", path);
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    fixture.remove_file(path);
+    fixture.put("config/a.toml.disabled", "mine");
+    fixture.put(&format!("{COPIES}/mine/config/a.toml"), "older");
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(copies(&fixture), ["mine/config/a.toml.disabled"]);
+}
+
+#[tokio::test]
+async fn should_keep_a_disabled_file_as_a_disabled_copy_when_it_is_replaced() {
+    let fixture = pack_instance().await;
+    fixture.put("config/a.toml.disabled", "old");
+
+    deliver(&fixture, "v2", &[("config/a.toml", "2")]).await;
+
+    assert_eq!(
+        read(&fixture, "config/a.toml.disabled").as_deref(),
+        Some("2")
+    );
+    assert_eq!(copies(&fixture), ["mine/config/a.toml.disabled"]);
+}
+
 /// The settings of the game stay the user's also when the pack only stops selecting them.
 #[tokio::test]
 async fn should_keep_the_settings_of_the_game_when_the_pack_no_longer_selects_them() {
