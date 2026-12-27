@@ -108,6 +108,21 @@ fn is_in_one_of(worlds: &HashSet<String>, path_key: &str) -> bool {
     world_of(path_key).is_some_and(|world| worlds.contains(world))
 }
 
+/// Whether there is a file in `dir`, however deep. A run that was rolled back leaves the empty
+/// folders of the world it was putting in, which are no world. What cannot be read counts as one.
+fn holds_a_file(dir: &Path) -> bool {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(err) => return err.kind() != std::io::ErrorKind::NotFound,
+    };
+    entries.into_iter().any(|entry| match entry {
+        Ok(entry) => {
+            !entry.file_type().is_ok_and(|kind| kind.is_dir()) || holds_a_file(&entry.path())
+        }
+        Err(_) => true,
+    })
+}
+
 /// What a run knows of the editable files of the pack it delivers.
 pub(super) struct Delivery {
     known: HashMap<String, KnownPackFile>,
@@ -202,10 +217,38 @@ impl InstallPlanExecutor {
         })
     }
 
+    /// Forget the worlds deliveries were cut short in, for an instance with no pack pending: the
+    /// user did without the rest of that pack, or got another version, and plays them by now.
+    pub(super) async fn forget_unfinished_worlds(
+        &self,
+        instance_id: &InstanceId,
+    ) -> Result<(), InstanceError> {
+        let unfinished: Vec<PackFileDelivery> = self
+            .delivered_files
+            .known_files(instance_id)
+            .await?
+            .into_iter()
+            .filter(|(path_key, _)| world_of(path_key).is_some())
+            .flat_map(|(path_key, file)| {
+                file.pending.into_iter().map(move |sha1| PackFileDelivery {
+                    path_key: path_key.clone(),
+                    sha1,
+                    base: None,
+                })
+            })
+            .collect();
+        if unfinished.is_empty() {
+            return Ok(());
+        }
+        self.delivered_files
+            .forget_pending(instance_id, &unfinished)
+            .await
+    }
+
     /// Of the worlds the pack brings or brought, those the instance has. One that an interrupted
     /// delivery was putting in is not there yet, though its folder may be: it is gone on with. Its
-    /// pending files tell so: a run that was rolled back leaves none, so a world the user made of
-    /// that name since is not taken for the pack's.
+    /// pending files tell so: a run that was rolled back leaves none, and those of a delivery
+    /// nobody went on with are forgotten ([`Self::forget_unfinished_worlds`]).
     async fn worlds_to_keep(
         &self,
         instance_id: &InstanceId,
@@ -228,8 +271,9 @@ impl InstallPlanExecutor {
         let instance_dir = self.location_info.instance_dir(instance_id);
         let mut kept = HashSet::new();
         for world in worlds {
+            let dir = instance_dir.join(world);
             // One that cannot be looked at is taken as there.
-            if tokio::fs::try_exists(instance_dir.join(world))
+            if tokio::task::spawn_blocking(move || holds_a_file(&dir))
                 .await
                 .unwrap_or(true)
             {
@@ -361,32 +405,7 @@ impl InstallPlanExecutor {
         }
         self.delivered_files
             .finish_delivery(instance_id, &delivery.files)
-            .await?;
-
-        // A world an earlier run was cut short in, and this one did not bring: nothing goes on
-        // with it, so it is the user's.
-        let abandoned: Vec<PackFileDelivery> = delivery
-            .known
-            .iter()
-            .filter(|(path_key, _)| world_of(path_key).is_some())
-            .flat_map(|(path_key, file)| {
-                file.pending.iter().map(|sha1| PackFileDelivery {
-                    path_key: path_key.clone(),
-                    sha1: sha1.clone(),
-                    base: None,
-                })
-            })
-            .collect();
-        // The delivery is in by now: no reason to undo it.
-        if !abandoned.is_empty()
-            && let Err(err) = self
-                .delivered_files
-                .forget_pending(instance_id, &abandoned)
-                .await
-        {
-            tracing::warn!("Failed to settle the worlds of \"{instance_id}\": {err}");
-        }
-        Ok(())
+            .await
     }
 
     /// Keep the file at `from` as the copy, over the one that is there.

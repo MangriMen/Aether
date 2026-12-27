@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM pack_delivered_files WHERE instance_id = ? AND path_key = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "c279cfb6e6f99d2ac85174750b0cabc11fe2afe6c0f1ed25ed750e8830f2a5f1"
+}

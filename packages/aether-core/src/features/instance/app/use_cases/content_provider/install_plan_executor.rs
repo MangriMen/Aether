@@ -1588,6 +1588,16 @@ impl InstallPlanExecutor {
         let (InstallTarget::Existing { instance_id, .. }, Some(pack)) = (target, delivers) else {
             return Ok(());
         };
+        // First: once the pack is pending, a world left unfinished is one to go on with.
+        if self
+            .instance_storage
+            .get(instance_id)
+            .await?
+            .pending_pack
+            .is_none()
+        {
+            self.forget_unfinished_worlds(instance_id).await?;
+        }
         self.instance_storage
             .upsert_with(instance_id, |instance| {
                 instance.pending_pack = Some(pack.clone());

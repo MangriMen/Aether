@@ -574,6 +574,28 @@ async fn should_leave_a_world_alone_when_it_was_made_after_a_failed_delivery() {
     );
 }
 
+/// What a rolled back run leaves of the world is its empty folders: the next one puts it in.
+#[tokio::test]
+async fn should_put_a_world_in_when_the_delivery_before_was_rolled_back() {
+    let fixture = pack_instance().await;
+    let world = [
+        ("saves/World/level.dat", "pack"),
+        ("saves/World/region/r.0.0.mca", "pack"),
+    ];
+    let held = hold_a_removal(&fixture).await;
+    try_deliver(&fixture, "v2", vec![], &world)
+        .await
+        .unwrap_err();
+    std::fs::remove_dir(&held).unwrap();
+
+    deliver(&fixture, "v2", &world).await;
+
+    assert_eq!(
+        fixture.instance_files(INSTANCE_ID),
+        world.map(|(path, _)| path)
+    );
+}
+
 /// Make the next delivery fail at its end: the directory returned is at the path of a file the
 /// pack drops, and cannot be removed as one.
 async fn hold_a_removal(fixture: &Fixture) -> std::path::PathBuf {

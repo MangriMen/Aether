@@ -52,8 +52,8 @@ pub trait DeliveredFileStorage: Send + Sync {
         files: &[PackFileDelivery],
     ) -> Result<(), InstanceError>;
 
-    /// Forget that `files` were on their way: their delivery was undone, or nothing will go on
-    /// with it. What a delivery that went in whole put at their paths stays remembered.
+    /// Forget that `files` were on their way: their delivery was undone, or nobody goes on with
+    /// it. What a delivery that went in whole put at their paths stays remembered.
     async fn forget_pending(
         &self,
         instance_id: &InstanceId,

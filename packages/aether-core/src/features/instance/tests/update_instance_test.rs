@@ -1610,6 +1610,33 @@ async fn should_finish_a_world_when_the_delivery_was_cut_short_in_it() {
     assert_eq!(fixture.read("saves/World/level.dat").as_deref(), Some("v2"));
 }
 
+/// The user installed only the game instead of the rest of the pack, and played the world the
+/// delivery had got to: neither the next update nor going on with that one, cut short in its
+/// turn, takes the world for an unfinished one.
+#[tokio::test]
+async fn should_leave_a_world_alone_when_the_user_did_without_the_rest_of_the_pack() {
+    let shipped = TempDir::new().unwrap();
+    let fixture = Fixture::new(Some(Arc::new(configured_pack(&shipped)))).await;
+    fixture
+        .crash_update(CrashPoint::Written("saves/World/level.dat"))
+        .await;
+    fixture
+        .set_state(InstanceInstallStage::Installed, None)
+        .await;
+    fixture.write("saves/World/level.dat", "played");
+
+    fixture
+        .crash_update_to(Some("v3"), CrashPoint::Written(CONFIG))
+        .await;
+    fixture.update_to(Some("v3")).await.unwrap();
+
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("v3"));
+    assert_eq!(
+        fixture.read("saves/World/level.dat").as_deref(),
+        Some("played")
+    );
+}
+
 /// Half put in, then given up for a version without it, a world is the user's as well.
 #[tokio::test]
 async fn should_leave_a_world_alone_when_a_version_without_it_went_in_since() {
