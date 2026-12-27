@@ -3,6 +3,7 @@
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
+    time::{Duration, UNIX_EPOCH},
 };
 
 use async_trait::async_trait;
@@ -54,6 +55,7 @@ struct Fixture {
     _temp_dir: TempDir,
     location_info: Arc<LocationInfo>,
     files: Arc<HookedFiles<Refusal>>,
+    delivered_files: Arc<SqliteDeliveredFileStorage>,
     games: Arc<Games>,
     list: ListPackFilesUseCase,
     choose: ChoosePackFilesUseCase,
@@ -102,11 +104,12 @@ impl Fixture {
             choose: ChoosePackFilesUseCase::new(
                 files.clone(),
                 copies,
-                delivered_files,
+                delivered_files.clone(),
                 Arc::new(InstanceLocks::new()),
                 games.clone(),
                 location_info.clone(),
             ),
+            delivered_files,
             location_info,
             files,
             games,
@@ -149,14 +152,38 @@ impl Fixture {
             .collect()
     }
 
-    /// Whether choosing each version of the config is told to lose an older one.
+    /// Whether choosing each version of the config is told to lose another one.
     async fn losses(&self) -> Vec<bool> {
         let choices = self.list.execute(instance_id()).await.unwrap();
         choices
             .iter()
             .flat_map(|choice| &choice.versions)
-            .map(|version| version.drops_older)
+            .map(|version| version.drops_copy)
             .collect()
+    }
+
+    /// The body of the version told to be the older one.
+    async fn older(&self) -> Option<String> {
+        let choices = self.list.execute(instance_id()).await.unwrap();
+        let older: Vec<_> = choices
+            .iter()
+            .flat_map(|choice| &choice.versions)
+            .filter(|version| version.is_older)
+            .collect();
+        assert!(older.len() <= 1, "{older:?}");
+        older
+            .first()
+            .map(|version| std::fs::read_to_string(&version.location).unwrap())
+    }
+
+    /// Set when the file was changed, in seconds from the epoch.
+    fn change_at(&self, path: &str, seconds: u64) {
+        std::fs::File::options()
+            .write(true)
+            .open(self.full_path(path))
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(seconds))
+            .unwrap();
     }
 
     fn backups(&self) -> usize {
@@ -201,6 +228,45 @@ async fn should_exchange_two_files_of_the_user_when_the_packs_was_edited() {
         fixture.versions().await,
         [version(Mine, true, "mine"), version(Mine, false, "edited")]
     );
+}
+
+/// Which of the two is older does not change with which of them is in the instance.
+#[tokio::test]
+async fn should_tell_the_older_file_of_the_user_when_the_two_are_exchanged() {
+    let fixture = Fixture::new("pack").await;
+    fixture.write(CONFIG, "newer");
+    fixture.write(COPY_OF_MINE, "older");
+    fixture.change_at(CONFIG, 2_000);
+    fixture.change_at(COPY_OF_MINE, 1_000);
+    assert_eq!(fixture.older().await.as_deref(), Some("older"));
+
+    fixture.choose(Mine).await.unwrap();
+
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("older"));
+    assert_eq!(fixture.older().await.as_deref(), Some("older"));
+}
+
+/// The next update drops the copies of the pack's files: one that may be the user's must not
+/// become one.
+#[tokio::test]
+async fn should_keep_a_file_as_the_users_when_nothing_is_known_of_its_path() {
+    let fixture = Fixture::new("pack").await;
+    fixture
+        .delivered_files
+        .forget_delivered(&instance_id())
+        .await
+        .unwrap();
+    fixture.write(CONFIG, "mine");
+    fixture.write(COPY_OF_PACK, "pack");
+
+    fixture.choose(Pack).await.unwrap();
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("pack"));
+    assert_eq!(fixture.read(COPY_OF_MINE).as_deref(), Some("mine"));
+
+    fixture.choose(Mine).await.unwrap();
+    assert_eq!(fixture.read(CONFIG).as_deref(), Some("mine"));
+    assert_eq!(fixture.read(COPY_OF_MINE).as_deref(), Some("pack"));
+    assert_eq!(fixture.read(COPY_OF_PACK), None);
 }
 
 /// One copy of the user's: the file just taken out, not the one from before it.

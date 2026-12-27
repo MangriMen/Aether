@@ -1756,6 +1756,18 @@ async fn should_forget_the_delivered_files_when_the_plugin_updates_the_pack() {
     assert_eq!(fixture.read(CONFIG_COPY_OF_MINE).as_deref(), Some("mine"));
 }
 
+/// The version they are of is still the installed one.
+#[tokio::test]
+async fn should_keep_the_copies_of_the_pack_when_the_updater_fails() {
+    let fixture = Fixture::new(None).await;
+    fixture.write(CONFIG_COPY_OF_PACK, "v1");
+    fixture.updater.fails.store(true, Ordering::SeqCst);
+
+    fixture.update().await.unwrap_err();
+
+    assert_eq!(fixture.read(CONFIG_COPY_OF_PACK).as_deref(), Some("v1"));
+}
+
 // ─── A pack installed before owners were recorded ──────────────
 
 /// Records without an owner are not the pack's: the file the new plan drops and the user's own

@@ -5,7 +5,7 @@ import type * as Ipc from '@/platform/ipc';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
-import type { ShowPackFilesLeftParams } from '../../ui/showPackFilesLeft';
+import type { ShowPackFilesLeftParams } from '../../ui/showPackFiles';
 
 const commands = vi.hoisted(() => ({
   list: vi.fn(() => Promise.resolve([{ id: 'a', name: 'Cool Pack' }])),
@@ -25,7 +25,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
   };
 });
 
-vi.mock('../../ui/showPackFilesLeft', () => ({ showPackFilesLeft }));
+vi.mock('../../ui/showPackFiles', () => ({ showPackFilesLeft }));
 
 import { useUpdateInstance } from '../updateInstance';
 

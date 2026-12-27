@@ -2,6 +2,7 @@ use std::{
     collections::{BTreeMap, HashMap},
     path::Path,
     sync::Arc,
+    time::SystemTime,
 };
 
 use async_trait::async_trait;
@@ -69,7 +70,8 @@ impl ListPackFilesUseCase {
             versions.push(PackFileVersion {
                 side,
                 in_place: false,
-                drops_older: false,
+                is_older: false,
+                drops_copy: false,
                 location,
             });
         }
@@ -77,22 +79,30 @@ impl ListPackFilesUseCase {
         if let Some(in_place) = in_place
             && !versions.is_empty()
         {
-            let has_older = versions.iter().any(|copy| copy.side == in_place.side);
-            for copy in &mut versions {
-                copy.drops_older = has_older && copy.side != in_place.side;
+            let mut in_place = PackFileVersion {
+                side: in_place.side,
+                in_place: true,
+                is_older: false,
+                drops_copy: false,
+                location: in_place.file.path,
+            };
+            if let Some(twin) = versions.iter_mut().find(|copy| copy.side == in_place.side) {
+                in_place.is_older =
+                    modified(&in_place.location).await < modified(&twin.location).await;
+                twin.is_older = !in_place.is_older;
+                for copy in &mut versions {
+                    copy.drops_copy = copy.side != in_place.side;
+                }
             }
-            versions.insert(
-                0,
-                PackFileVersion {
-                    side: in_place.side,
-                    in_place: true,
-                    drops_older: false,
-                    location: in_place.file.path,
-                },
-            );
+            versions.insert(0, in_place);
         }
         Ok(versions)
     }
+}
+
+/// `None`, which is before any time, when it cannot be told.
+async fn modified(path: &Path) -> Option<SystemTime> {
+    tokio::fs::metadata(path).await.ok()?.modified().ok()
 }
 
 #[async_trait]
@@ -113,9 +123,14 @@ impl ListPackFilesUseCasePort for ListPackFilesUseCase {
         let known = self.delivered_files.known_files(&instance_id).await?;
         let mut choices = Vec::new();
         for (path, sides) in sides_by_path.into_values() {
-            let versions = self.versions_of(&instance_id, &path, sides, &known).await?;
-            if !versions.is_empty() {
-                choices.push(PackFileChoice { path, versions });
+            match self.versions_of(&instance_id, &path, sides, &known).await {
+                Ok(versions) if versions.is_empty() => {}
+                Ok(versions) => choices.push(PackFileChoice { path, versions }),
+                // Held open by a program, or moved by a choice going on: the others are still
+                // there to choose.
+                Err(err) => tracing::warn!(
+                    "Could not read the versions of \"{path}\" of \"{instance_id}\": {err}"
+                ),
             }
         }
         Ok(choices)
@@ -126,8 +141,9 @@ impl ListPackFilesUseCasePort for ListPackFilesUseCase {
 pub(super) struct FileInPlace {
     pub(super) file: LocatedContentFile,
     sha1: FileHash,
-    /// Whose it is. The pack's while it is one the pack delivered, and also when nothing is
-    /// remembered of the path: a plugin wrote the files since, and only it knows what they are.
+    /// Whose it is. The user's unless it is known to be one the pack delivered: the copies of the
+    /// pack's files are dropped by the next update, and a file of the user's must not be among
+    /// them.
     pub(super) side: PackCopySide,
 }
 
@@ -146,7 +162,7 @@ pub(super) async fn file_in_place(
     let sha1 = sha1_of_file(&file.path).await?;
     let is_the_packs = known
         .get(&override_key(path))
-        .is_none_or(|known| known.holds(&sha1));
+        .is_some_and(|known| known.holds(&sha1));
 
     Ok(Some(FileInPlace {
         file,

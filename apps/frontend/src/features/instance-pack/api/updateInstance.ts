@@ -5,7 +5,7 @@ import { instanceKeys, useInstanceName } from '@/features/instance';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
-import { showPackFilesLeft } from '../ui/showPackFilesLeft';
+import { showPackFilesLeft } from '../ui/showPackFiles';
 
 export const useUpdateInstance = () => {
   const [{ t }] = useTranslation();

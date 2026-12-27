@@ -206,7 +206,7 @@ describe('InstallationTab', () => {
     answers.packFiles = [{}, {}];
     const container = mount('installed', PACK);
 
-    button(container, 'instance.packFiles.differ')?.click();
+    button(container, 'instance.packFiles.available')?.click();
 
     expect(mutations.showPackFiles).toHaveBeenCalledExactlyOnceWith(
       'instance-1',
@@ -217,7 +217,7 @@ describe('InstallationTab', () => {
     answers.packFiles = [];
     const container = mount('installed', PACK);
 
-    expect(button(container, 'instance.packFiles.differ')).toBeUndefined();
+    expect(button(container, 'instance.packFiles.available')).toBeUndefined();
   });
 
   const openDialog = () => {

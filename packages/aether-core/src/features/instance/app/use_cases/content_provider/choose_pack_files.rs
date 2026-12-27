@@ -1,4 +1,4 @@
-use std::{collections::HashMap, path::Path, sync::Arc, time::Duration};
+use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 
 use async_trait::async_trait;
 
@@ -63,6 +63,10 @@ impl ChoosePackFilesUseCase {
         copy: &PackCopy,
         known: &HashMap<String, KnownPackFile>,
     ) -> Result<(), InstanceError> {
+        let Some(location) = self.pack_copies.locate_copy(instance_id, copy).await? else {
+            // Chosen already, from a list that was out of date.
+            return Ok(());
+        };
         let in_place = file_in_place(
             self.content_file_service.as_ref(),
             instance_id,
@@ -71,7 +75,7 @@ impl ChoosePackFilesUseCase {
         )
         .await?;
 
-        // Backups as those of a plan: a launcher killed halfway leaves them, and tells where.
+        // Backups as those of a plan: a launcher killed halfway leaves them.
         let dirs = PlanDirs::new(&self.location_info.temp_dir());
         create_dir_all(&dirs.backup_dir)
             .await
@@ -83,12 +87,7 @@ impl ChoosePackFilesUseCase {
         };
         let mut changes = FileChanges::new(dirs.backup_dir.clone());
 
-        // First: the file it is exchanged for may take its very place.
-        let Some(chosen) = files.take_copy_aside(copy, &mut changes).await? else {
-            // Chosen already, from a list that was out of date.
-            return Ok(());
-        };
-        if let Err(err) = exchange(&files, copy, &chosen, in_place, &mut changes).await {
+        if let Err(err) = exchange(&files, copy, location, in_place, &mut changes).await {
             let failed = |what: &str, err: &InstanceError| {
                 tracing::error!("Undoing a choice in \"{instance_id}\": failed to {what}: {err}");
             };
@@ -102,26 +101,41 @@ impl ChoosePackFilesUseCase {
     }
 }
 
-/// Put `chosen`, the file of `copy`, in for the one in place, which becomes a copy.
+/// Put the copy at `location` in for the file in place, which becomes a copy.
+///
+/// Killed halfway, it leaves both under their names in the copies, still to be chosen. Only a
+/// copy whose very place the file takes has to wait in the backups, which know no names: the log
+/// tells what it is.
 async fn exchange(
     files: &InstanceFiles<'_>,
     copy: &PackCopy,
-    chosen: &Path,
+    location: PathBuf,
     in_place: Option<FileInPlace>,
     changes: &mut FileChanges,
 ) -> Result<(), InstanceError> {
     let is_disabled = in_place.as_ref().is_some_and(|it| it.file.disabled);
     let install_path = install_path(&copy.path, is_disabled);
+    let mut chosen = location;
     if let Some(in_place) = in_place {
         let replaced = PackCopy {
             side: in_place.side,
             path: copy.path.clone(),
         };
+        if replaced == *copy {
+            tracing::info!(
+                "Exchanging \"{install_path}\" of \"{}\": its copy waits in \"{}\"",
+                files.instance_id,
+                changes.backup_dir.display()
+            );
+            if let Some(aside) = files.take_copy_aside(copy, changes).await? {
+                chosen = aside;
+            }
+        }
         files
             .move_to_copy(&install_path, &replaced, changes)
             .await?;
     }
-    files.put_file(&install_path, chosen, changes).await
+    files.put_file(&install_path, &chosen, changes).await
 }
 
 #[async_trait]

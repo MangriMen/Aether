@@ -180,7 +180,7 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
                 class='px-0 h-auto w-fit'
                 onClick={() => showPackFiles(props.instance.id)}
               >
-                {t('instance.packFiles.differ', { count: count() })}
+                {t('instance.packFiles.available', { count: count() })}
               </Button>
             )}
           </Show>

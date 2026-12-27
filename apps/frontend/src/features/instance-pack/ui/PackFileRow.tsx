@@ -74,7 +74,7 @@ export const PackFileRow: Component<PackFileRowProps> = (props) => {
           variant='ghost'
           class='p-0 shrink-0'
           icon={IconMdiMore}
-          aria-label={t('common.moreActions')}
+          aria-label={`${t('common.moreActions')}: ${props.file.path}`}
         />
         <DropdownMenuContent>
           <For each={options()} keyed={(option) => option.role}>

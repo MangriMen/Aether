@@ -129,12 +129,21 @@ impl UpdateInstanceUseCase {
             })
             .await?;
         // Which files the plugin writes is not known either: what a plan remembered of them
-        // would make them look edited by the user, and its own copies are of an older version.
+        // would make them look edited by the user.
         self.delivered_files.forget_delivered(instance_id).await?;
-        self.pack_copies
+        updater.capability.update(instance_id).await?;
+
+        // Of the version before, but the pack is updated already: one left is only a choice more.
+        if let Err(err) = self
+            .pack_copies
             .remove_copies(instance_id, PackCopySide::Pack)
-            .await?;
-        updater.capability.update(instance_id).await
+            .await
+        {
+            tracing::warn!(
+                "Could not remove the old copies of the pack of \"{instance_id}\": {err}"
+            );
+        }
+        Ok(())
     }
 
     async fn update(

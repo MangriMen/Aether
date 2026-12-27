@@ -8,45 +8,58 @@ import {
   type PackFile,
 } from '../packFiles';
 
-const version = (side: PackCopySide, inPlace: boolean, dropsOlder = false) => ({
+type Version = PackFile['versions'][number];
+
+const version = (side: PackCopySide, more: Partial<Version> = {}): Version => ({
   side,
-  inPlace,
-  dropsOlder,
+  inPlace: false,
+  isOlder: false,
+  dropsCopy: false,
   location: '',
+  ...more,
 });
 
-const file = (path: string, ...versions: PackFile['versions']): PackFile => ({
+const file = (path: string, ...versions: Version[]): PackFile => ({
   path,
   versions,
 });
 
-const MINE_IN = file('mine-in', version('mine', true), version('pack', false));
-const PACK_IN = file('pack-in', version('pack', true), version('mine', false));
-const EDITED_AGAIN = file(
-  'edited-again',
-  version('mine', true),
-  version('mine', false),
-  version('pack', false, true),
+const IN_PLACE = { inPlace: true };
+
+const MINE_IN = file('mine-in', version('mine', IN_PLACE), version('pack'));
+const PACK_IN = file('pack-in', version('pack', IN_PLACE), version('mine'));
+const NEWER_IN = file(
+  'newer-in',
+  version('mine', IN_PLACE),
+  version('mine', { isOlder: true }),
+  version('pack', { dropsCopy: true }),
 );
-const DROPPED = file('dropped', version('mine', false));
+const OLDER_IN = file(
+  'older-in',
+  version('mine', { inPlace: true, isOlder: true }),
+  version('mine'),
+  version('pack', { dropsCopy: true }),
+);
+const DROPPED = file('dropped', version('mine'));
 
-const FILES = [MINE_IN, PACK_IN, EDITED_AGAIN, DROPPED];
+const FILES = [MINE_IN, PACK_IN, NEWER_IN, DROPPED];
 
-const rolesOf = (of: PackFile) =>
-  getPackFileOptions(of).map((option) => option.role);
+/** The names of the versions, the one in place marked. */
+const optionsOf = (of: PackFile) =>
+  getPackFileOptions(of).map(
+    (option) => option.role + (option.inPlace ? '*' : ''),
+  );
 
 describe('getPackFileOptions', () => {
-  it('should_keep_the_order_when_the_versions_are_exchanged', () => {
-    expect(rolesOf(MINE_IN)).toEqual(['mine', 'pack']);
-    expect(rolesOf(PACK_IN)).toEqual(['mine', 'pack']);
-  });
-
-  it('should_tell_the_file_in_place_from_an_older_one_of_the_same_side', () => {
-    expect(rolesOf(EDITED_AGAIN)).toEqual(['current', 'previous', 'pack']);
+  it('should_keep_names_and_order_when_the_versions_are_exchanged', () => {
+    expect(optionsOf(MINE_IN)).toEqual(['mine*', 'pack']);
+    expect(optionsOf(PACK_IN)).toEqual(['mine', 'pack*']);
+    expect(optionsOf(NEWER_IN)).toEqual(['newer*', 'older', 'pack']);
+    expect(optionsOf(OLDER_IN)).toEqual(['newer', 'older*', 'pack']);
   });
 
   it('should_offer_only_the_copy_when_the_file_is_not_in_the_instance', () => {
-    expect(rolesOf(DROPPED)).toEqual(['mine']);
+    expect(optionsOf(DROPPED)).toEqual(['mine']);
   });
 });
 
@@ -58,13 +71,13 @@ describe('copiesToTake', () => {
     ]);
     expect(copiesToTake(FILES, 'pack')).toEqual([
       { side: 'pack', path: 'mine-in' },
-      { side: 'pack', path: 'edited-again' },
+      { side: 'pack', path: 'newer-in' },
     ]);
   });
 });
 
 describe('countLostVersions', () => {
-  it('should_count_the_files_whose_older_version_gives_its_place', () => {
+  it('should_count_the_files_whose_other_copy_gives_its_place', () => {
     expect(countLostVersions(FILES, copiesToTake(FILES, 'pack'))).toBe(1);
     expect(countLostVersions(FILES, copiesToTake(FILES, 'mine'))).toBe(0);
   });

@@ -682,26 +682,27 @@
     "packFiles": {
       "differ": "Files that differ from the pack: {{count}}",
       "choose": "Choose",
-      "title": "Files that differ from the pack",
+      "available": "Files with a choice of version: {{count}}",
+      "title": "File versions",
       "description": "Choose which version of a file the instance has. The other one is kept, and the choice can be changed.",
       "gameRunning": "The version of a file cannot be chosen while the game is running.",
-      "empty": "All files are the same as in the pack",
+      "empty": "No files have a choice of version",
       "absent": "The instance does not have this file now",
       "loadError": "Could not read the list of files",
       "chooseError": "Could not choose the version of the file",
-      "loseTitle": "Delete the previous versions?",
-      "loseDescription": "One previous version is kept for a file. The one in the instance now will take its place, and the previous one cannot be brought back. Files affected: {{count}}.",
+      "loseTitle": "Delete the kept version?",
+      "loseDescription": "The file the instance has now will take the place of the kept version, which cannot be brought back. Files affected: {{count}}.",
       "version": {
         "mine": "Mine",
         "pack": "The pack's",
-        "current": "Current",
-        "previous": "Previous"
+        "newer": "Newer",
+        "older": "Older"
       },
       "reveal": {
         "mine": "Show mine in the folder",
         "pack": "Show the pack's in the folder",
-        "current": "Show the current one in the folder",
-        "previous": "Show the previous one in the folder"
+        "newer": "Show the newer one in the folder",
+        "older": "Show the older one in the folder"
       },
       "all": {
         "mine": "Keep all mine",

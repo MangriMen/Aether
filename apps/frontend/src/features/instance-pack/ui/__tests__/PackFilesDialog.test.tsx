@@ -30,10 +30,22 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 
 import { PackFilesDialog } from '../PackFilesDialog';
 
-const mine = (inPlace: boolean) =>
-  ({ side: 'mine', inPlace, dropsOlder: false, location: 'mine' }) as const;
-const pack = (inPlace: boolean, dropsOlder = false) =>
-  ({ side: 'pack', inPlace, dropsOlder, location: 'pack' }) as const;
+const mine = (inPlace: boolean, isOlder = false) =>
+  ({
+    side: 'mine',
+    inPlace,
+    isOlder,
+    dropsCopy: false,
+    location: 'mine',
+  }) as const;
+const pack = (inPlace: boolean, dropsCopy = false) =>
+  ({
+    side: 'pack',
+    inPlace,
+    isOlder: false,
+    dropsCopy,
+    location: 'pack',
+  }) as const;
 
 const OPTIONS: PackFile = {
   path: 'options.txt',
@@ -49,7 +61,7 @@ const CONFIG: PackFile = {
 };
 const EDITED_AGAIN: PackFile = {
   path: 'config/b.toml',
-  versions: [mine(true), mine(false), pack(false, true)],
+  versions: [mine(true), mine(false, true), pack(false, true)],
 };
 
 const queryTest = setupQueryTest();
@@ -79,6 +91,9 @@ const click = (element: HTMLElement) => {
   flush();
 };
 
+/** A mutation calls its command a few microtasks after `mutate`. */
+const letMutationsRun = () => new Promise((resolve) => setTimeout(resolve));
+
 describe('PackFilesDialog', () => {
   beforeEach(() => {
     commands.listPackFiles.mockReset();
@@ -105,6 +120,7 @@ describe('PackFilesDialog', () => {
     await mount([OPTIONS]);
 
     click(button('Mine'));
+    await letMutationsRun();
 
     expect(button('Mine').ariaPressed).toBe('true');
     expect(commands.choosePackFiles).not.toHaveBeenCalled();
@@ -121,6 +137,7 @@ describe('PackFilesDialog', () => {
       expect(commands.choosePackFiles).toHaveBeenCalledOnce(),
     );
     click(button("The pack's", 1));
+    await letMutationsRun();
 
     expect(chosen.disabled).toBe(false);
     expect(document.activeElement).toBe(chosen);
@@ -141,7 +158,7 @@ describe('PackFilesDialog', () => {
     );
   });
 
-  it('should_ask_first_when_a_previous_version_would_be_lost', async () => {
+  it('should_ask_first_when_a_kept_version_would_be_lost', async () => {
     await mount([EDITED_AGAIN]);
 
     click(button("The pack's"));

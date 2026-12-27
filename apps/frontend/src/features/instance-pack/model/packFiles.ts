@@ -12,7 +12,7 @@ export type PackCopy = PackCopyDto;
 export type PackFile = PackFileChoiceDto;
 
 /** What a version is to the user, unique among the versions of a file. */
-type PackFileRole = PackCopySide | 'current' | 'previous';
+type PackFileRole = PackCopySide | 'newer' | 'older';
 
 export type PackFileOption = PackFileVersionDto & { role: PackFileRole };
 
@@ -22,26 +22,19 @@ const versionInPlace = (file: PackFile) =>
 const copyOf = (file: PackFile, side: PackCopySide) =>
   file.versions.find((version) => !version.inPlace && version.side === side);
 
-/** A copy of the same side as the file in place: an older version of it. */
-const previousVersion = (file: PackFile) => {
-  const inPlace = versionInPlace(file);
-
-  return inPlace && copyOf(file, inPlace.side);
-};
-
-/** The versions to choose from, in an order that a choice does not change. */
+/** The versions to choose from, under names and in an order that a choice does not change. */
 export const getPackFileOptions = (file: PackFile): PackFileOption[] => {
-  const previous = previousVersion(file);
+  const older = file.versions.find((version) => version.isOlder);
 
   const roleOf = (version: PackFileVersionDto): PackFileRole => {
-    if (previous && version.inPlace) {
-      return 'current';
+    if (version === older) {
+      return 'older';
     }
 
-    return version === previous ? 'previous' : version.side;
+    return version.side === older?.side ? 'newer' : version.side;
   };
 
-  const order: PackFileRole[] = ['current', 'previous', 'mine', 'pack'];
+  const order: PackFileRole[] = ['newer', 'older', 'mine', 'pack'];
 
   return file.versions
     .map((version) => ({ ...version, role: roleOf(version) }))
@@ -57,10 +50,10 @@ export const copiesToTake = (
     .filter((file) => versionInPlace(file)?.side !== side && copyOf(file, side))
     .map(({ path }) => ({ side, path }));
 
-/** How many older versions are gone for good once the copies are put in. */
+/** How many other versions are gone for good once the copies are put in. */
 export const countLostVersions = (files: PackFile[], copies: PackCopy[]) =>
   copies.filter(({ path, side }) => {
     const file = files.find((candidate) => candidate.path === path);
 
-    return file && copyOf(file, side)?.dropsOlder;
+    return file && copyOf(file, side)?.dropsCopy;
   }).length;
