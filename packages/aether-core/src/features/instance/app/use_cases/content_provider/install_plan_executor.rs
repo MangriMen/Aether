@@ -42,7 +42,9 @@
 //!
 //! * **Removed**: a file recorded as installed by the same origin ([`installed_state::is_installed_by`]) whose path
 //!   the plan no longer has, and another version of a content the plan installs, whoever
-//!   installed it. Files added by hand or by another plan are otherwise never removed.
+//!   installed it. Files added by hand or by another plan are otherwise never removed. A run that
+//!   delivers the pack also takes out the untouched files the pack delivered and no longer names,
+//!   recorded or not ([`dropped_files`]).
 //! * **Kept**: a planned path already holding the plan's bytes, checked on disk against the plan's
 //!   hash (not the possibly stale record). A planned file without a hash is downloaded again.
 //! * **Written over**: a planned path holding other bytes; the plan claims its paths. A run that
@@ -67,8 +69,9 @@
 //! planned file is: the next update replaces it, and removes it when the pack drops it, so an
 //! instance never holds two versions of a mod the pack ships as an override. An override over a
 //! file another plan installed is left out; any other (a config, a nested file, a disabled one)
-//! is not recorded, so no update removes it, and the record of the plan's own file at such a path
-//! goes while the file stays. Overrides are applied before the removals, and their paths are
+//! is not recorded, and the record of the plan's own file at such a path goes while the file
+//! stays; what the pack delivered there is remembered apart, by which an update removes it
+//! ([`dropped_files`]). Overrides are applied before the removals, and their paths are
 //! never among them. A pack installed before this was not recorded this way and is not migrated.
 
 use std::{
@@ -816,7 +819,8 @@ struct FilesToApply {
     overrides: Vec<StagedOverride>,
     to_remove: Vec<ContentPath>,
     to_forget: Vec<ContentPath>,
-    /// Every path the plan names, on either side and chosen or not ([`override_key`]).
+    /// The paths of the listed files, chosen or not, and of the overrides this side applies
+    /// ([`override_key`]).
     plan_keys: HashSet<String>,
 }
 
@@ -1203,6 +1207,7 @@ impl InstallPlanExecutor {
             origin,
             records,
             &files.to_remove,
+            &files.plan_keys,
             delivery.as_mut(),
             undo,
         )
@@ -1837,14 +1842,21 @@ impl InstallPlanExecutor {
     /// that cannot be removed fails the plan before any record goes: dropping its record would
     /// leave an unrecorded copy next to the new version.
     ///
-    /// A file the user edited is kept as a copy when the plan delivers the pack
-    /// ([`Self::remove_dropped_editable`]).
+    /// When the plan delivers the pack, the files of its own which the user may edit and it no
+    /// longer names only lose their records here, and are settled by [`Self::drop_unshipped`]; a
+    /// run cut short in between still knows them as delivered. Another one the user edited is kept
+    /// as a copy ([`Self::remove_dropped_editable`]).
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the state of one run, handed down from `fill`"
+    )]
     async fn remove_dropped(
         &self,
         instance_id: &InstanceId,
         origin: &PlanOrigin,
         records: &HashMap<ContentPath, PackFile>,
         content_paths: &[ContentPath],
+        plan_keys: &HashSet<String>,
         mut delivery: Option<&mut Delivery>,
         undo: &mut Undo,
     ) -> Result<(), InstanceError> {
@@ -1852,11 +1864,12 @@ impl InstallPlanExecutor {
             if let Some(delivery) = delivery.as_deref_mut()
                 && is_editable(content_path)
             {
-                // The pack's own are settled with all it no longer has ([`Self::drop_unshipped`]).
-                if !records
+                // The pack's own whose path it no longer names are settled with all it no longer
+                // has ([`Self::drop_unshipped`]).
+                let is_own = records
                     .get(content_path)
-                    .is_some_and(|record| is_installed_by(record, origin))
-                {
+                    .is_some_and(|record| is_installed_by(record, origin));
+                if !is_own || plan_keys.contains(&override_key(content_path)) {
                     self.remove_dropped_editable(instance_id, delivery, content_path, undo)
                         .await?;
                 }

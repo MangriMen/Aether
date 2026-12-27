@@ -4,8 +4,8 @@ use crate::{
     features::{
         instance::{
             ContentPath, ContentSource, ContentType, ContentVersionId, DeliveredFileStorage,
-            InstallFileEntry, InstallPlan, InstanceError, InstanceId, PackFile, PackFileDelivery,
-            PendingPack, ResolveTarget, infra::SqliteDeliveredFileStorage,
+            FileSide, InstallFileEntry, InstallPlan, InstanceError, InstanceId, PackFile,
+            PackFileDelivery, PendingPack, ResolveTarget, infra::SqliteDeliveredFileStorage,
         },
         minecraft::{GameVersion, ModLoader},
     },
@@ -411,13 +411,21 @@ async fn should_put_a_dropped_file_back_when_the_delivery_fails() {
     let fixture = pack_instance().await;
     deliver(&fixture, "v1", &[("config/Sub/Mod.toml", "1")]).await;
     let before = snapshot(&fixture);
-    // An older copy the delivery drops, and cannot: the run fails after the removals.
-    let held = hold_a_removal(&fixture).await;
+    // Remembering the delivery deletes rows, after the removals.
+    sqlx::query(
+        "CREATE TRIGGER held BEFORE DELETE ON pack_delivered_files BEGIN SELECT RAISE(ABORT, 'held'); END",
+    )
+    .execute(fixture.pack_storage.pool())
+    .await
+    .unwrap();
 
     try_deliver(&fixture, "v2", vec![], &[]).await.unwrap_err();
 
     assert_eq!(snapshot(&fixture), before);
-    std::fs::remove_dir(&held).unwrap();
+    sqlx::query("DROP TRIGGER held")
+        .execute(fixture.pack_storage.pool())
+        .await
+        .unwrap();
     deliver(&fixture, "v2", &[]).await;
     assert!(fixture.instance_files(INSTANCE_ID).is_empty());
 }
@@ -469,6 +477,77 @@ async fn should_go_on_when_a_dropped_file_is_held_open() {
     drop(held);
     assert_eq!(read(&fixture, "config/held.toml").as_deref(), Some("1"));
     deliver(&fixture, "v3", &[]).await;
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// A content listing records the files of a content folder without an owner: they are still the
+/// pack's to take out.
+#[tokio::test]
+async fn should_remove_a_dropped_file_when_its_record_has_no_owner() {
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("shaderpacks/a.zip.txt", "1")]).await;
+    fixture
+        .put_installed("shaderpacks/a.zip.txt", "1", None)
+        .await;
+
+    deliver(&fixture, "v2", &[]).await;
+
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// A file the pack now has for servers only: it goes, as any the instance no longer gets.
+#[tokio::test]
+async fn should_remove_a_file_when_the_pack_no_longer_selects_it() {
+    let fixture = pack_instance().await;
+    let mut listed = hashed("https://cdn.example/a.toml", "config/a.toml");
+    try_deliver(&fixture, "v1", vec![listed.clone()], &[])
+        .await
+        .unwrap();
+    listed.side = FileSide::Server;
+
+    try_deliver(&fixture, "v2", vec![listed], &[])
+        .await
+        .unwrap();
+
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// Installed before its files were remembered, and the dropped one cannot be read: it is known
+/// all the same, and goes with a later update.
+#[cfg(windows)]
+#[tokio::test]
+async fn should_remember_a_dropped_file_when_only_its_record_told_of_it() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let fixture = pack_instance().await;
+    fixture
+        .put_installed("config/held.toml", "1", Some(pack_of(&plugin("packwiz"))))
+        .await;
+    let path = fixture
+        .location_info
+        .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
+        .join("config/held.toml");
+    let held = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&path)
+        .unwrap();
+
+    deliver(&fixture, "v2", &[]).await;
+
+    drop(held);
+    deliver(&fixture, "v3", &[]).await;
+    assert!(fixture.instance_files(INSTANCE_ID).is_empty());
+}
+
+/// Only at the top of an instance is the folder the launcher's.
+#[tokio::test]
+async fn should_remove_a_dropped_file_when_a_folder_is_named_as_the_launchers() {
+    let fixture = pack_instance().await;
+    deliver(&fixture, "v1", &[("config/.metadata/a.toml", "1")]).await;
+
+    deliver(&fixture, "v2", &[]).await;
+
     assert!(fixture.instance_files(INSTANCE_ID).is_empty());
 }
 

@@ -206,8 +206,21 @@ impl InstallPlanExecutor {
             None => false,
         };
 
+        // Those of the files the pack dropped too: their records are removed before the files are
+        // settled, and a run cut short, or a file it cannot take out, must not be forgotten.
+        let brought_keys: HashSet<&str> = files.iter().map(|file| file.path_key.as_str()).collect();
+        let dropped_bases = bases
+            .iter()
+            .filter(|(path_key, _)| !brought_keys.contains(path_key.as_str()))
+            .map(|(path_key, base)| PackFileDelivery {
+                path_key: path_key.clone(),
+                sha1: base.clone(),
+                base: Some(base.clone()),
+            });
+        let remembered: Vec<PackFileDelivery> =
+            files.iter().cloned().chain(dropped_bases).collect();
         self.delivered_files
-            .begin_delivery(instance_id, &files)
+            .begin_delivery(instance_id, &remembered)
             .await?;
         // One known before may be in the instance since an interrupted run.
         undo.pending_files = files
@@ -371,9 +384,10 @@ impl InstallPlanExecutor {
         Ok(())
     }
 
-    /// Take out a file of another plan which the delivery replaces with its content: one the user
-    /// changed is kept as a copy, and one of a world stays. The files of the pack's own it no
-    /// longer has are [`Self::drop_unshipped`]'s.
+    /// Take out a file of another plan which the delivery replaces with its content, or one the
+    /// pack still names and no longer selects for this instance: one the user changed is kept as a
+    /// copy, and one of a world stays. Those whose path the pack no longer names are
+    /// [`Self::drop_unshipped`]'s.
     pub(super) async fn remove_dropped_editable(
         &self,
         instance_id: &InstanceId,

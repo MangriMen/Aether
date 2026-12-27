@@ -9,7 +9,7 @@ use std::{
 use super::super::plan_overrides::blocking;
 use super::{
     InstallPlanExecutor, Undo,
-    installed_state::{install_path, is_installed_by, override_key},
+    installed_state::{install_path, is_of_another_plan, override_key},
     pack_edits::{Delivery, PERSONAL_FILES, is_in_saves},
     sha1_of,
 };
@@ -54,7 +54,7 @@ impl InstallPlanExecutor {
     ) -> DroppedOutcome {
         let others: HashSet<String> = records
             .iter()
-            .filter(|(_, record)| !is_installed_by(record, origin))
+            .filter(|(_, record)| is_of_another_plan(record, origin))
             .map(|(path, _)| override_key(path))
             .collect();
         let mut outcome = DroppedOutcome::default();
@@ -209,7 +209,7 @@ impl Listing {
             let Ok(name) = entry?.file_name().into_string() else {
                 continue;
             };
-            let Ok(key) = ContentPath::parse(&name).map(|name| name.file_system_key()) else {
+            let Some(key) = name_key(&name) else {
                 continue;
             };
             if let Some(enabled) = key.strip_suffix(DISABLED_SUFFIX) {
@@ -222,6 +222,13 @@ impl Listing {
         }
         Ok(listing)
     }
+}
+
+/// The key of one name in a folder of an instance. Parsed below another one: a name is not a path
+/// from the instance, where some are the launcher's.
+fn name_key(name: &str) -> Option<String> {
+    let path = ContentPath::parse(&format!("_/{name}")).ok()?;
+    path.file_system_key().strip_prefix("_/").map(str::to_owned)
 }
 
 /// The paths of an instance as they are spelled on disk.
