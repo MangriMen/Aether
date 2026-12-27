@@ -2,7 +2,10 @@ import {
   useMicaUpdateListener,
   useTransparencyUpdateListener,
 } from '@/features/appearance';
-import { useContentProvidersListener } from '@/features/content';
+import {
+  useContentInstallsListener,
+  useContentProvidersListener,
+} from '@/features/content';
 import { useWarningEventsListener } from '@/features/errors';
 import {
   useInstanceEventsListener,
@@ -25,6 +28,7 @@ export const useSetupListeners = () => {
   useProgressEventsListener();
   usePluginEventListener();
   useContentProvidersListener();
+  useContentInstallsListener();
   // Error toasts of a refused host offer to allow it.
   useAllowRefusedHost();
   // ... and of a blocked local address offer to allow it, behind a warning.

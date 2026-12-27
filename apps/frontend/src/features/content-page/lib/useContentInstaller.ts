@@ -7,6 +7,7 @@ import type {
 import type { Instance } from '@/features/instance';
 
 import {
+  useContentInstallStore,
   useInstallContent,
   usePendingContentInstalls,
 } from '@/features/content';
@@ -24,6 +25,7 @@ export const useContentInstaller = (
 ): Pick<ContentContextActions, 'installContent' | 'isInstalling'> => {
   const { mutate } = useInstallContent();
   const pendingInstalls = usePendingContentInstalls();
+  const [runningInstalls] = useContentInstallStore();
   const [{ t }] = useTranslation();
 
   return {
@@ -66,13 +68,24 @@ export const useContentInstaller = (
         variant: 'destructive',
       });
     },
-    isInstalling: (contentId, instanceId) =>
-      Boolean(contentId) &&
-      pendingInstalls().some(
-        ({ type, data }) =>
-          data.contentId === contentId &&
-          // A modpack makes its own instance: it shows as installing in every place.
-          (type === 'modpack' || !instanceId || data.instanceId === instanceId),
-      ),
+    isInstalling: (contentId, instanceId) => {
+      // A modpack makes its own instance: it shows as installing in every place.
+      const isHere = (targetId: string | null | undefined) =>
+        !targetId || !instanceId || targetId === instanceId;
+
+      return (
+        Boolean(contentId) &&
+        // The mutation tells at once, the store also of installs begun before a reload.
+        (pendingInstalls().some(
+          ({ type, data }) =>
+            data.contentId === contentId &&
+            isHere(type === 'modpack' ? null : data.instanceId),
+        ) ||
+          Object.values(runningInstalls.installs).some(
+            (install) =>
+              install.contentId === contentId && isHere(install.instanceId),
+          ))
+      );
+    },
   };
 };

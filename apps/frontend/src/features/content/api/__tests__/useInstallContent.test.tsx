@@ -123,6 +123,21 @@ describe('useInstallContent', () => {
     });
   });
 
+  it('tells without an error that the content is already being installed', async () => {
+    installContent.mockRejectedValue({
+      type: 'instance',
+      payload: { code: 'CONTENT_ALREADY_INSTALLING' },
+    });
+
+    await mountInstall()
+      .mutate({ payload: mod, name: 'Sodium' })
+      ?.catch(() => {});
+
+    await expect(toastShown()).resolves.toEqual({
+      title: 'This content is already being installed',
+    });
+  });
+
   it('tells to add a data pack to a world when one was installed for a mod', async () => {
     installContent.mockResolvedValue('datapack');
     list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);

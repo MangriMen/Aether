@@ -7,8 +7,10 @@ import {
 import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 
 import {
+  getTranslatedError,
   isCancelledError,
   isLauncherError,
+  type LauncherError,
   showError,
 } from '@/features/errors';
 import { instanceCache, useInstanceName } from '@/features/instance';
@@ -87,6 +89,11 @@ const isProviderNotChosen = (err: unknown) =>
   err.type === 'instance' &&
   err.payload.code === 'PLATFORM_PROVIDER_NOT_CHOSEN';
 
+const isAlreadyInstalling = (err: unknown): err is LauncherError =>
+  isLauncherError(err) &&
+  err.type === 'instance' &&
+  err.payload.code === 'CONTENT_ALREADY_INSTALLING';
+
 interface ContentInstall {
   payload: ContentInstallParamsDto;
   /** Of the project, for the messages: the payload has its id only. */
@@ -152,6 +159,12 @@ export const useInstallContent = () => {
     onError: (err, { payload, name }) => {
       // Called off by the user: nothing to report.
       if (isCancelledError(err)) {
+        return;
+      }
+
+      // Nothing failed: the install asked for is running.
+      if (isAlreadyInstalling(err)) {
+        showToast({ title: getTranslatedError(err, t) });
         return;
       }
 

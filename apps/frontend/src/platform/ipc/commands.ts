@@ -148,6 +148,7 @@ export const instanceCommands = {
   listContentVersion: instanceRawCommands.listContentVersion,
   getContentVersion: instanceRawCommands.getContentVersion,
   editIcon: withIdempotency(instanceRawCommands.editIcon),
+  listContentInstalls: instanceRawCommands.listContentInstalls,
 };
 
 export const gameLogCommands = {
