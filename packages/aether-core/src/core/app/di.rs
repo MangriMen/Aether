@@ -844,6 +844,7 @@ impl InstanceCrudPort for AetherContainer {
             self.running_game_service(),
             self.storage().delivered_file_storage.clone(),
             self.storage().pack_copy_service.clone(),
+            self.list_pack_files_use_case(),
         ))
     }
     fn check_pack_update_use_case(&self) -> Arc<dyn CheckPackUpdateUseCasePort> {

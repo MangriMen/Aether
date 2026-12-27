@@ -1,6 +1,7 @@
 import { createMemo } from 'solid-js';
 
 import {
+  ContentVersionTypeBadge,
   createContentVersionHref,
   useContentHrefParams,
 } from '@/features/content';
@@ -14,7 +15,6 @@ import { CombinedTooltip } from '@/shared/ui-kit';
 
 import { contentVersionsColumnHelper } from '../model/contentVersionsColumnHelper';
 import { ContentVersionBadgeList } from './ContentVersionBadgeList';
-import { ContentVersionTypeBadge } from './ContentVersionTypeBadge';
 
 export const createContentVersionsColumns = () =>
   contentVersionsColumnHelper.columns([

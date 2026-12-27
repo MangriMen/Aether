@@ -1,4 +1,5 @@
 use std::{
+    fs::Metadata,
     io::ErrorKind,
     path::{Path, PathBuf},
     sync::Arc,
@@ -61,6 +62,23 @@ impl FsPackCopyService {
             instance_id,
             &format!("{}/{}", side_folder_name(copy.side), copy.path),
         )
+    }
+
+    /// Whatever is at the place of `copy`. `None` — nothing.
+    async fn look_at(
+        &self,
+        instance_id: &InstanceId,
+        copy: &PackCopy,
+    ) -> Result<Option<(PathBuf, Metadata)>, InstanceError> {
+        let place = self.resolve(instance_id, copy)?;
+        match tokio::fs::symlink_metadata(&place).await {
+            Ok(metadata) => Ok(Some((place, metadata))),
+            // `NotADirectory`: a copy is kept where this one would need a directory.
+            Err(err) if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+                Ok(None)
+            }
+            Err(err) => Err(InstanceError::storage(IoError::with_path(err, &place))),
+        }
     }
 
     /// Where `path` of the folder of the copies is on disk, resolved as [`Self::resolve`].
@@ -135,15 +153,11 @@ impl PackCopyService for FsPackCopyService {
         instance_id: &InstanceId,
         copy: &PackCopy,
     ) -> Result<Option<PathBuf>, InstanceError> {
-        let place = self.resolve(instance_id, copy)?;
-        match tokio::fs::symlink_metadata(&place).await {
-            Ok(_) => Ok(Some(place)),
-            // `NotADirectory`: a copy is kept where this one would need a directory.
-            Err(err) if matches!(err.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
-                Ok(None)
-            }
-            Err(err) => Err(InstanceError::storage(IoError::with_path(err, &place))),
-        }
+        // A directory is where copies are kept, not one of them.
+        Ok(self
+            .look_at(instance_id, copy)
+            .await?
+            .and_then(|(place, metadata)| metadata.is_file().then_some(place)))
     }
 
     async fn remove_copies(
@@ -208,8 +222,8 @@ impl PackCopyService for FsPackCopyService {
         destination: &Path,
     ) -> Result<bool, InstanceError> {
         // Looked at first, so that a rename failing for want of `destination` is not taken for a
-        // copy that is not there.
-        let Some(place) = self.locate_copy(instance_id, copy).await? else {
+        // copy that is not there. A directory of copies goes as well: the new one takes its place.
+        let Some((place, _)) = self.look_at(instance_id, copy).await? else {
             return Ok(false);
         };
         rename(&place, destination)

@@ -16,3 +16,4 @@ export * from './model/contentSearchParams';
 export * from './model/contentType';
 export * from './model/instanceToContentGetParams';
 export * from './ui/ContentInstallButton';
+export * from './ui/ContentVersionTypeBadge';

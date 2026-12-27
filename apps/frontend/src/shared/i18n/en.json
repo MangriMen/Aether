@@ -724,7 +724,15 @@
       "updateByPluginDescription": "The plugin will update the pack. Your changes to its files may be lost.",
       "updateUncheckedDescription": "Which version will be installed is not known. Your changes to the pack's files may be lost.",
       "updateChangesGame": "The instance will move to {{game}}.",
-      "updateMayChangeGame": "The game version may change: this pack version supports {{game}}."
+      "updateMayChangeGame": "The game version may change: this pack version supports {{game}}.",
+      "downgradeWarning": "The worlds and the settings that stay may not suit the mods of an older version.",
+      "chooseVersion": "Choose a version",
+      "versionsTitle": "Modpack versions",
+      "versionsDescription": "Any version can be installed in place of the current one.",
+      "versionsLoadError": "Could not load the versions of the modpack",
+      "versionsEmpty": "The modpack has no versions",
+      "versionInstalled": "installed",
+      "installVersionTitle": "Install version {{version}}?"
     },
     "failedToRemove": "Failed to remove {{name}}",
     "removeUnfinished": "This instance is not fully installed yet.",

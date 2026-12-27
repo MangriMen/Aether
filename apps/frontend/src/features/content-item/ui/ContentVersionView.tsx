@@ -8,6 +8,7 @@ import { Match, Show, Switch, type Component, omit } from 'solid-js';
 import type { ContentItem } from '@/features/content';
 
 import {
+  ContentVersionTypeBadge,
   createContentVersionsHref,
   useContentContext,
   useContentHrefParams,
@@ -27,7 +28,6 @@ import { cn } from '@/shared/utils';
 
 import { useContentVersionInstall } from '../lib/useContentVersionInstall';
 import { ContentVersionDetails } from './ContentVersionDetails';
-import { ContentVersionTypeBadge } from './ContentVersionTypeBadge';
 
 export type ContentVersionViewProps = ComponentProps<'div'> & {
   versionId: string;

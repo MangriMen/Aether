@@ -109,7 +109,8 @@ pub trait UpdateInstanceUseCasePort: Send + Sync {
     /// one the update picks. A plugin that updates its packs itself ignores it.
     ///
     /// Returns in how many files this update left the user a choice, each of them listed by
-    /// [`ListPackFilesUseCasePort`]: that list also has the files of the updates before it.
+    /// [`ListPackFilesUseCasePort`]: that list also has the files of the updates before it. After
+    /// an update that went on with one cut short, all of the list.
     async fn execute(
         &self,
         instance_id: InstanceId,

@@ -40,9 +40,9 @@ use crate::{
             ContentVersionMetadata, CreateInstanceUseCasePort, DeliveredFileStorage, FileSide,
             InstallFileEntry, InstallPlan, InstallPlanExecutor, InstallTarget, Instance,
             InstanceBuilder, InstanceError, InstanceGame, InstanceId, InstanceInstallService,
-            InstanceInstallStage, InstanceLocks, InstanceStorage, NewInstance, OverrideLocation,
-            OverrideSource, PackFile, PackFileDelivery, PackInfo, PackMetadata, PackSource,
-            PackStorage, PackUpdate, PendingPack, PlanOrigin, ProviderId,
+            InstanceInstallStage, InstanceLocks, InstanceStorage, ListPackFilesUseCase,
+            NewInstance, OverrideLocation, OverrideSource, PackFile, PackFileDelivery, PackInfo,
+            PackMetadata, PackSource, PackStorage, PackUpdate, PendingPack, PlanOrigin, ProviderId,
             RemoveInstanceUseCasePort, ResolveInstallPlanParams, ResolveTarget,
             UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
             infra::{
@@ -760,6 +760,7 @@ impl Fixture {
         let pack_storage = Arc::new(SqlitePackStorage::in_memory().await);
         let delivered_files =
             Arc::new(SqliteDeliveredFileStorage::new(pack_storage.pool().clone()));
+        let pack_copies = Arc::new(FsPackCopyService::new(location_info.clone()));
         let executor = Arc::new(InstallPlanExecutor::new(
             providers.clone(),
             Arc::new(NoPlatformProviderSelection),
@@ -775,7 +776,7 @@ impl Fixture {
             files.clone(),
             pack_storage.clone(),
             delivered_files.clone(),
-            Arc::new(FsPackCopyService::new(location_info.clone())),
+            pack_copies.clone(),
             location_info.clone(),
             Arc::new(NoProgress),
             Arc::new(NoRemoveInstance),
@@ -795,7 +796,12 @@ impl Fixture {
             locks.clone(),
             games.clone(),
             delivered_files.clone(),
-            Arc::new(FsPackCopyService::new(location_info.clone())),
+            pack_copies.clone(),
+            Arc::new(ListPackFilesUseCase::new(
+                files.clone(),
+                pack_copies,
+                delivered_files.clone(),
+            )),
         );
 
         Self {
@@ -1721,6 +1727,18 @@ async fn should_count_only_the_files_it_kept_a_copy_of_when_updating() {
 
     fixture.write(CONFIG, "edited");
     assert_eq!(fixture.update_to(Some("v3")).await.unwrap(), 1);
+}
+
+/// The file was replaced before the launcher was killed: the run that goes on finds the pack's in
+/// its place, and still has to tell of it.
+#[tokio::test]
+async fn should_count_the_files_kept_before_the_delivery_was_cut_short_when_it_is_gone_on_with() {
+    let shipped = TempDir::new().unwrap();
+    let fixture = Fixture::new(Some(Arc::new(configured_pack(&shipped)))).await;
+    fixture.write(CONFIG, "old");
+    fixture.crash_update(CrashPoint::Written(CONFIG)).await;
+
+    assert_eq!(fixture.update().await.unwrap(), 1);
 }
 
 /// What a plan remembered says nothing of the files once the plugin wrote them, and the pack's

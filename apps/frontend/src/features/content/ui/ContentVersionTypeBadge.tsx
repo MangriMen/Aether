@@ -2,9 +2,9 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { createMemo, type Component, omit } from 'solid-js';
 
-import type { ContentVersion } from '@/features/content';
-
 import { cn } from '@/shared/utils';
+
+import type { ContentVersion } from '../model/contentItem';
 
 export interface ContentVersionTypeBadgeProps {
   type: ContentVersion['versionType'];

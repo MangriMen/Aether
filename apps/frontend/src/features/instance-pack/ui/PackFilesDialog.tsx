@@ -77,12 +77,20 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
 
   const bulkButton = (side: PackCopySide) => {
     const copies = createMemo(() => copiesToTake(files.data() ?? [], side));
+    const isNothingToTake = () => copies().length === 0;
 
     return (
       <Button
         variant='secondary'
-        disabled={isGameOn() || copies().length === 0}
-        onClick={() => void take(copies())}
+        class='aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
+        disabled={isGameOn()}
+        // Its own click leaves nothing to take: disabled, it would lose the focus.
+        aria-disabled={isNothingToTake() ? 'true' : undefined}
+        onClick={() => {
+          if (!isNothingToTake()) {
+            void take(copies());
+          }
+        }}
       >
         {t(`instance.packFiles.all.${side}`)}
       </Button>

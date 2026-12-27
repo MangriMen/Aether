@@ -146,7 +146,6 @@ describe('PackFilesDialog', () => {
 
   it('should_put_in_a_version_of_every_file_when_all_are_chosen', async () => {
     await mount([OPTIONS, CONFIG]);
-    expect(button('Keep all mine').disabled).toBe(true);
 
     click(button('Take all from the pack'));
 
@@ -156,6 +155,23 @@ describe('PackFilesDialog', () => {
         { side: 'pack', path: 'config/a.toml' },
       ]),
     );
+  });
+
+  it('should_keep_the_focus_and_take_nothing_more_when_all_are_of_the_side', async () => {
+    await mount([OPTIONS]);
+    commands.listPackFiles.mockResolvedValue([OPTIONS_OF_PACK]);
+    const takeAll = button('Take all from the pack');
+    expect(takeAll.ariaDisabled).toBeNull();
+
+    takeAll.focus();
+    click(takeAll);
+    await waitUntil(() => expect(takeAll.ariaDisabled).toBe('true'));
+    click(takeAll);
+    await letMutationsRun();
+
+    expect(document.activeElement).toBe(takeAll);
+    expect(takeAll.disabled).toBe(false);
+    expect(commands.choosePackFiles).toHaveBeenCalledOnce();
   });
 
   it('should_ask_first_when_a_kept_version_would_be_lost', async () => {
