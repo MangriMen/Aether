@@ -139,6 +139,31 @@ describe('plugin events', () => {
     );
   });
 
+  it('asks about a command reported while the list is first read', async () => {
+    let answer: (value: PendingCommandApproval[]) => void = () => {};
+    mocks.listPendingCommandApprovals.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    queryTest.mount(() => (
+      <>
+        <Listener />
+        <CommandApprovalDialog />
+      </>
+    ));
+    await waitUntil(() =>
+      expect(mocks.listPendingCommandApprovals).toHaveBeenCalled(),
+    );
+
+    fake.register();
+    request();
+    // The first read answers with what was there before the request.
+    answer([]);
+
+    await waitUntil(() =>
+      expect(dialog()?.textContent).toContain('Packwiz (packwiz)'),
+    );
+  });
+
   it('takes the question away once it is resolved elsewhere', async () => {
     await mount();
     request();
