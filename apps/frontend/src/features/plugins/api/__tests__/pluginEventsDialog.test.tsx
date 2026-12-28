@@ -120,6 +120,25 @@ describe('plugin events', () => {
     expect(mocks.requestUserAttention).toHaveBeenCalledTimes(1);
   });
 
+  it('asks about a command reported before the listener was there', async () => {
+    const { client } = queryTest.mount(() => (
+      <>
+        <Listener />
+        <CommandApprovalDialog />
+      </>
+    ));
+    await waitUntil(() =>
+      expect(client.getQueryData(pluginKeys.commandApprovals())).toEqual([]),
+    );
+
+    pending = [APPROVAL];
+    fake.register();
+
+    await waitUntil(() =>
+      expect(dialog()?.textContent).toContain('Packwiz (packwiz)'),
+    );
+  });
+
   it('takes the question away once it is resolved elsewhere', async () => {
     await mount();
     request();

@@ -183,7 +183,15 @@ export const useContentBrowserFilters = (
       loader: () => context.filters?.loaders?.[0],
     },
     actions: {
-      setContentType: (contentType: ContentType) => takeStep({ contentType }),
+      setContentType: (contentType: ContentType) => {
+        const current = context.filters?.contentType ?? defaultContentType();
+
+        // From a type that is not offered, the tabs move on by themselves: no step to go back to.
+        takeStep(
+          { contentType },
+          types().includes(current) ? undefined : { replace: true },
+        );
+      },
       setPage: (page: number) => takeStep({ page }),
       setPageSize: (pageSize: number) => takeStep({ pageSize }),
       search,

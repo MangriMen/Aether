@@ -1,7 +1,11 @@
 import { createStore } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ContentContextType, ContentFilters } from '@/features/content';
+import type {
+  ContentContextType,
+  ContentFilters,
+  ContentType,
+} from '@/features/content';
 
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
@@ -85,6 +89,17 @@ describe('ContentBrowser provider', () => {
 
     await waitUntil(() => expect(chosen(setFilters)).toEqual(idOf('first')));
     // A correction by the page: no history entry to go back to.
+    expect(setFilters.mock.calls.at(-1)).toHaveProperty('1', { replace: true });
+  });
+
+  it('leaves a content type that is not offered without a history entry', async () => {
+    const setFilters = mount({
+      providerId: idOf('second'),
+      contentType: 'world' as ContentType,
+    });
+
+    await waitUntil(() => expect(setFilters).toHaveBeenCalled());
+
     expect(setFilters.mock.calls.at(-1)).toHaveProperty('1', { replace: true });
   });
 

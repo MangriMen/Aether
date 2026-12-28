@@ -33,6 +33,43 @@ describe('invalidateAnew', () => {
     expect(queryClient.getQueryData(KEY)).toEqual(['asked since']);
   });
 
+  it('does not count a late answer nobody observes as fresh', async () => {
+    const queryClient = new QueryClient();
+    const first = deferred<string[]>();
+    void queryClient.prefetchQuery({
+      queryKey: KEY,
+      queryFn: () => first.promise,
+    });
+
+    const done = invalidateAnew(queryClient, { queryKey: KEY });
+    first.resolve([]);
+    await done;
+
+    expect(queryClient.getQueryState(KEY)?.isInvalidated).toBe(true);
+  });
+
+  it('does not hold a quick query for a slow one', async () => {
+    const queryClient = new QueryClient();
+    const quick = deferred<string[]>();
+    const queryFn = vi
+      .fn<() => Promise<string[]>>()
+      .mockReturnValueOnce(quick.promise)
+      .mockResolvedValue(['asked since']);
+    observe(queryClient, queryFn);
+    const slow = new QueryObserver(queryClient, {
+      queryKey: [...KEY, 'slow'],
+      queryFn: () => deferred<string[]>().promise,
+    });
+    onTestFinished(slow.subscribe(() => {}));
+
+    void invalidateAnew(queryClient, { queryKey: KEY });
+    quick.resolve([]);
+
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryData(KEY)).toEqual(['asked since']),
+    );
+  });
+
   it('reads once when nothing was in flight', async () => {
     const queryClient = new QueryClient();
     const queryFn = vi.fn<() => Promise<string[]>>().mockResolvedValue([]);
