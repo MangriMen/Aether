@@ -95,12 +95,15 @@ const openMenu = async () => {
   );
 };
 
-const chooseRemove = async () => {
+const chooseInMenu = async (item: string) => {
   await openMenu();
-  named('[role=menuitem]', 'Remove')!.dispatchEvent(
+  named('[role=menuitem]', item)!.dispatchEvent(
     new MouseEvent('pointerup', { bubbles: true, button: 0 }),
   );
+  flush();
 };
+
+const chooseRemove = () => chooseInMenu('Remove');
 
 const confirmation = () => document.querySelector('[role="dialog"]');
 
@@ -180,6 +183,31 @@ describe('launching from the card', () => {
 
     expect(commands.launch).toHaveBeenCalledTimes(2);
   });
+
+  it('should_launch_from_the_menu', async () => {
+    mount();
+
+    await chooseInMenu('Launch');
+
+    await waitUntil(() => expect(commands.launch.mock.calls).toEqual([['a']]));
+  });
+});
+
+describe.each([
+  ['the button of the card', () => named('button', 'Stop')!.click()],
+  ['the menu', () => chooseInMenu('Stop')],
+])('stopping by %s', (_way, pressStop) => {
+  it.each([
+    ['a running game', startGame],
+    ['a launch', startLaunch],
+  ])('should_send_stop_for_%s', async (_what, happen) => {
+    mount();
+    happen();
+
+    await pressStop();
+
+    await waitUntil(() => expect(commands.stop.mock.calls).toEqual([['a']]));
+  });
 });
 
 describe('removing from the card', () => {
@@ -210,6 +238,18 @@ describe('removing from the card', () => {
 
     expect(commands.remove).not.toHaveBeenCalled();
     await waitUntil(() => expect(confirmation()).toBeNull());
+  });
+
+  it('should_refuse_at_once_with_no_confirmation_while_the_game_runs', async () => {
+    mount();
+    startGame();
+
+    await chooseRemove();
+
+    await waitUntil(() => expect(toastStop()).toBeDefined());
+    expect(document.body.textContent).toContain('Stop the game to delete');
+    expect(confirmation()).toBeNull();
+    expect(commands.remove).not.toHaveBeenCalled();
   });
 
   it.each([
