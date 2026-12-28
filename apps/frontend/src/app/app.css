@@ -46,10 +46,11 @@
   /* "You can, but think first": an action that is allowed and may not work out */
   --color-warning-soft: oklch(var(--warning-soft));
   --color-warning-soft-foreground: oklch(var(--warning-soft-foreground));
+  /* A bigger share takes the text of the light theme below 4.5:1 */
   --color-warning-soft-hover: color-mix(
     in oklab,
     var(--color-warning-soft),
-    var(--color-warning-soft-foreground) 14%
+    var(--color-warning-soft-foreground) 8%
   );
   --color-error: oklch(var(--error));
   --color-error-foreground: oklch(var(--error-foreground));
