@@ -78,7 +78,9 @@ describe('useContentPageSearchParams', () => {
       providerId: { pluginId: 'c', capabilityId: 'd' },
     });
 
-    await vi.waitFor(() => expect(window.location.search).toContain('c'));
+    await vi.waitFor(() =>
+      expect(window.location.search).toContain('plugin=c'),
+    );
     expect(window.history).toHaveLength(length);
     expect(location.state).toEqual(OPENED_IN_APP_STATE);
   });
