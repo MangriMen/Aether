@@ -1,72 +1,86 @@
-import { render } from '@solidjs/web';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSignal, flush, Show } from 'solid-js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { LOCALE_RESOURCES } from '@/shared/i18n';
+import { deferred } from '@/test/deferred';
+import { button } from '@/test/dom';
+import { renderWithLanguage } from '@/test/renderWithLanguage';
+import { letMutationsRun, waitForText, waitUntil } from '@/test/waitUntil';
 
-const mutate = vi.hoisted(() => vi.fn<() => Promise<void>>());
+const mutate = vi.hoisted(() => vi.fn<(username: string) => Promise<void>>());
 
 vi.mock('../../api/accountQueries', () => ({
   useCreateOfflineAccount: () => ({ mutate, isPending: false }),
 }));
-vi.mock('../CreateOfflineAccountForm', () => ({
-  CreateOfflineAccountForm: (props: {
-    onCreate: (name: string) => Promise<string | undefined>;
-  }) => (
-    <button data-testid='submit' onClick={() => props.onCreate('player')} />
-  ),
-}));
 
 import { CreateOfflineAccountDialog } from '../CreateOfflineAccountDialog';
 
-let dispose: (() => void) | undefined;
-
-const submit = () => {
-  let finishRequest!: () => void;
-  mutate.mockReturnValue(
-    new Promise<void>((resolve) => {
-      finishRequest = resolve;
-    }),
-  );
+const openAndSubmit = async (name: string) => {
   const onOpenChange = vi.fn();
-  const container = document.createElement('div');
-  document.body.append(container);
+  const [isShown, setIsShown] = createSignal(true);
 
-  dispose = render(
-    () => (
-      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        <CreateOfflineAccountDialog open onOpenChange={onOpenChange} />
-      </I18nProvider>
-    ),
-    container,
-  );
-  document.querySelector<HTMLElement>('[data-testid="submit"]')!.click();
+  renderWithLanguage(() => (
+    <Show when={isShown()}>
+      <CreateOfflineAccountDialog open onOpenChange={onOpenChange} />
+    </Show>
+  ));
 
-  return { finishRequest, onOpenChange };
+  await waitUntil(() => expect(document.querySelector('input')).not.toBeNull());
+  const input = document.querySelector('input')!;
+  input.value = name;
+  input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+  button(document, 'Create')!.click();
+  await waitUntil(() => expect(mutate).toHaveBeenCalledWith(name));
+
+  return {
+    onOpenChange,
+    remove: () => {
+      setIsShown(false);
+      flush();
+    },
+  };
 };
 
-afterEach(() => {
-  dispose?.();
-  dispose = undefined;
-  document.body.innerHTML = '';
+beforeEach(() => {
+  mutate.mockReset();
 });
 
 describe('CreateOfflineAccountDialog', () => {
-  it('should close once the account is created', async () => {
-    const { finishRequest, onOpenChange } = submit();
+  it('should_close_once_the_account_is_created', async () => {
+    const request = deferred<void>();
+    mutate.mockReturnValue(request.promise);
+    const { onOpenChange } = await openAndSubmit('player');
 
-    finishRequest();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    request.resolve();
 
     await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
   });
 
-  it('should not close anything when removed before the request ends', async () => {
-    const { finishRequest, onOpenChange } = submit();
+  it('should_not_close_anything_when_removed_before_the_request_ends', async () => {
+    const request = deferred<void>();
+    mutate.mockReturnValue(request.promise);
+    const { onOpenChange, remove } = await openAndSubmit('player');
 
-    dispose?.();
-    dispose = undefined;
-    finishRequest();
-    await new Promise((resolve) => setTimeout(resolve));
+    remove();
+    request.resolve();
+    await letMutationsRun();
 
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('should_show_why_the_backend_refused_the_name_and_stay_open', async () => {
+    mutate.mockRejectedValue({
+      type: 'auth',
+      payload: { code: 'ACCOUNT_ALREADY_EXISTS' },
+    });
+
+    const { onOpenChange } = await openAndSubmit('player');
+
+    await waitForText(
+      document.body,
+      LOCALE_RESOURCES.en.errors.auth.ACCOUNT_ALREADY_EXISTS,
+    );
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

@@ -182,12 +182,13 @@ describe('InstanceLogsTab', () => {
       await waitUntil(() => expect(ipc.readLog).toHaveBeenCalled());
 
       const search = container.querySelector('input')!;
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      onTestFinished(() => void vi.useRealTimers());
       search.value = 'needle';
       search.dispatchEvent(new InputEvent('input', { bubbles: true }));
       // A large log is searched with the filter as it stands after the typing pause.
-      await new Promise((resolve) =>
-        setTimeout(resolve, SEARCH_DEBOUNCE_MS * 2),
-      );
+      await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS);
+      flush();
       answer.resolve(tail);
 
       await waitUntil(() =>

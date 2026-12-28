@@ -5,6 +5,10 @@ const getVersion = vi.hoisted(() => vi.fn<() => Promise<string>>());
 
 vi.mock('@tauri-apps/api/app', () => ({ getVersion }));
 
+const logError = vi.hoisted(() => vi.fn());
+
+vi.mock('@/shared/log', () => ({ logError }));
+
 import { AppVersion } from '../AppVersion';
 
 let dispose: (() => void) | undefined;
@@ -51,12 +55,18 @@ describe('AppVersion', () => {
   });
 
   it('should show the app name when the version cannot be read', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    getVersion.mockRejectedValue(new Error('boom'));
+    const error = new Error('boom');
+    getVersion.mockRejectedValue(error);
 
     const container = renderVersion();
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
+    // The failure is taken by the component's own boundary, which keeps the name.
+    await vi.waitFor(() =>
+      expect(logError).toHaveBeenCalledWith(
+        'Failed to read the app version:',
+        error,
+      ),
+    );
     expect(versionText(container)).toBe('Aether ');
   });
 });

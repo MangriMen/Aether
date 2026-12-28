@@ -90,6 +90,28 @@ describe('SettingsView', () => {
     expect(onChangeTab).not.toHaveBeenCalled();
   });
 
+  it('should_report_the_tab_the_user_picks', async () => {
+    prefetchMaxRam();
+    const onChangeTab = vi.fn();
+    const { tabs } = mount(onChangeTab);
+    await vi.waitFor(() =>
+      expect(tabs()[0]?.getAttribute('aria-selected')).toBe('true'),
+    );
+
+    tabs()[1]!.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        button: 0,
+        pointerType: 'mouse',
+      }),
+    );
+    (tabs()[1] as HTMLElement).click();
+
+    await vi.waitFor(() =>
+      expect(onChangeTab).toHaveBeenCalledExactlyOnceWith(SettingsTab.Update),
+    );
+  });
+
   it('should_hide_the_experimental_tab_outside_developer_mode', () => {
     prefetchMaxRam();
 

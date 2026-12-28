@@ -1,6 +1,7 @@
-import { render } from '@solidjs/web';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { button } from '@/test/dom';
+import { renderWithLanguage } from '@/test/renderWithLanguage';
 import { runningInstancesValue } from '@/test/runningInstances';
 
 import type { InstanceInstallStage } from '../../model/installStage';
@@ -9,72 +10,103 @@ import type { Instance } from '../../model/instance';
 import { RunningInstancesContext } from '../../model/runningInstancesContext';
 import { InstanceActionButton } from '../InstanceActionButton';
 
-vi.mock('@/shared/i18n', () => ({
-  useTranslation: () => [{ t: (key: string) => key }],
-}));
-
-vi.mock('../InstancePlayButton', () => ({
-  InstancePlayButton: (props: { loading?: boolean; label?: string }) => (
-    <div data-testid='loading' title={props.label}>
-      {String(props.loading === true)}
-    </div>
-  ),
-}));
-
-vi.mock('../InstanceStopButton', () => ({
-  InstanceStopButton: () => null,
-}));
+const actions = vi.hoisted(() => ({ launch: vi.fn(), stop: vi.fn() }));
 
 vi.mock('../../lib/useInstanceActions', () => ({
-  useInstanceActions: () => ({ launch: vi.fn(), stop: vi.fn() }),
+  useInstanceActions: () => actions,
 }));
 
-let dispose: (() => void) | undefined;
+const NOT_INSTALLED = 'Cannot launch: the instance is not installed';
 
-const mount = (installStage: InstanceInstallStage) => {
-  const container = document.createElement('div');
-  document.body.append(container);
+type Running = Parameters<typeof runningInstancesValue>[0];
 
+const mount = (installStage: InstanceInstallStage, state?: Running) => {
   const instance = { id: 'instance-1', installStage } as Instance;
+  const onParentClick = vi.fn();
 
-  dispose = render(
-    () => (
-      <RunningInstancesContext value={runningInstancesValue()}>
-        <InstanceActionButton instance={instance} />
-      </RunningInstancesContext>
-    ),
-    container,
+  const { host } = renderWithLanguage(() => (
+    <RunningInstancesContext value={runningInstancesValue(state)}>
+      <InstanceActionButton instance={instance} />
+    </RunningInstancesContext>
+  ));
+  // Above the root, where a click stopped by the button's handler does not arrive.
+  document.body.addEventListener('click', onParentClick);
+  onTestFinished(() =>
+    document.body.removeEventListener('click', onParentClick),
   );
 
-  return container;
+  return { host, instance, onParentClick };
 };
 
-afterEach(() => {
-  dispose?.();
-  dispose = undefined;
-  document.body.innerHTML = '';
+const running = (entry: { isLoading: boolean; isRunning: boolean }) => ({
+  instances: { 'instance-1': { processId: undefined, ...entry } },
+});
+
+/** Whether the button shows its spinner. */
+const busy = (name: string, host: HTMLElement) =>
+  button(host, name)!.getAttribute('aria-busy') === 'true';
+
+beforeEach(() => {
+  actions.launch.mockClear();
+  actions.stop.mockClear();
 });
 
 describe('InstanceActionButton', () => {
+  it('should_launch_the_instance_and_nothing_around_it_when_play_is_clicked', () => {
+    const { host, instance, onParentClick } = mount('installed');
+
+    button(host, 'Launch')!.click();
+
+    expect(actions.launch).toHaveBeenCalledExactlyOnceWith(instance);
+    expect(actions.stop).not.toHaveBeenCalled();
+    expect(onParentClick).not.toHaveBeenCalled();
+  });
+
+  it('should_stop_the_instance_and_nothing_around_it_when_stop_is_clicked', () => {
+    const { host, instance, onParentClick } = mount(
+      'installed',
+      running({ isLoading: false, isRunning: true }),
+    );
+
+    button(host, 'Stop')!.click();
+
+    expect(actions.stop).toHaveBeenCalledExactlyOnceWith(instance);
+    expect(actions.launch).not.toHaveBeenCalled();
+    expect(onParentClick).not.toHaveBeenCalled();
+  });
+
   it.each([
-    ['installing', 'true'],
-    ['pack_installing', 'true'],
-    ['not_installed', 'false'],
-    ['installed', 'false'],
-  ] as const)(
-    'should_tell_the_loading_of_the_play_button_when_the_stage_is_%s',
-    (stage, loading) => {
-      expect(mount(stage).textContent).toBe(loading);
+    ['installing', 'Launch'],
+    ['pack_installing', 'Launch'],
+    ['not_installed', NOT_INSTALLED],
+  ] as const)('should_block_the_launch_when_the_stage_is_%s', (stage, name) => {
+    const { host } = mount(stage);
+
+    expect(button(host, name)?.disabled).toBe(true);
+
+    button(host, name)!.click();
+
+    expect(actions.launch).not.toHaveBeenCalled();
+  });
+
+  it.each(['installing', 'pack_installing'] as const)(
+    'should_show_a_spinner_when_the_stage_is_%s',
+    (stage) => {
+      expect(busy('Launch', mount(stage).host)).toBe(true);
     },
   );
 
-  it.each([
-    ['not_installed', 'instance.launchNotInstalled'],
-    ['installed', 'instance.launch'],
-  ] as const)(
-    'should_label_the_play_button_when_the_stage_is_%s',
-    (stage, label) => {
-      expect(mount(stage).querySelector('div')?.title).toBe(label);
-    },
-  );
+  it('should_show_no_spinner_when_the_instance_is_not_installed', () => {
+    expect(busy(NOT_INSTALLED, mount('not_installed').host)).toBe(false);
+  });
+
+  it('should_spin_and_block_the_launch_while_it_is_starting', () => {
+    const { host } = mount(
+      'installed',
+      running({ isLoading: true, isRunning: false }),
+    );
+
+    expect(button(host, 'Launch')?.disabled).toBe(true);
+    expect(busy('Launch', host)).toBe(true);
+  });
 });
