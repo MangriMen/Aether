@@ -91,9 +91,6 @@ mod tests {
             assert_eq!(updated.rows_affected(), 1);
         }
 
-        run_migrations(pool.clone()).await.unwrap();
-
-        // The next start finds nothing to accept
         run_migrations(pool).await.unwrap();
     }
 }

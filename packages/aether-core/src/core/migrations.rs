@@ -45,6 +45,7 @@ async fn accept_other_line_endings(
         {
             continue;
         }
+        // Runtime form: the table is of sqlx itself, and its name depends on the migrator.
         sqlx::query(AssertSqlSafe(format!(
             "UPDATE {table} SET checksum = ? WHERE version = ?"
         )))
