@@ -7,6 +7,7 @@ import type { ContentFile } from '@/features/content';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
@@ -95,8 +96,9 @@ const clickRemoveIcon = () => {
 };
 
 describe('ContentActions remove', () => {
-  it('asks before removing and does not call the mutation yet', () => {
+  it('asks before removing and does not call the mutation yet', async () => {
     clickRemoveIcon();
+    await letMutationsRun();
 
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
       'a.jar',
@@ -131,9 +133,13 @@ describe('ContentActions remove', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('does not remove the file when cancelled', () => {
+  it('does not remove the file when cancelled', async () => {
     clickRemoveIcon();
     buttonByText('Cancel')!.click();
+    await waitUntil(() =>
+      expect(document.querySelector('[role="dialog"]')).toBeNull(),
+    );
+    await letMutationsRun();
 
     expect(mocks.remove).not.toHaveBeenCalled();
   });

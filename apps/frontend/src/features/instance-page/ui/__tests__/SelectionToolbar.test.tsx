@@ -9,6 +9,7 @@ import type { AppTableFeatures } from '@/shared/ui-kit';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({ remove: vi.fn() }));
 
@@ -119,5 +120,22 @@ describe('SelectionToolbar', () => {
       paths: ['mods/a.jar', 'mods/b.jar'],
     });
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes nothing and keeps the selection when the removal is refused', async () => {
+    const { onClear } = mount(['mods/a.jar', 'mods/b.jar'], 2);
+
+    document
+      .querySelector<HTMLButtonElement>('button[class*="destructive"]')!
+      .click();
+    flush();
+    buttonByText('Cancel')!.click();
+    await waitUntil(() =>
+      expect(document.querySelector('[role="dialog"]')).toBeNull(),
+    );
+    await letMutationsRun();
+
+    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(onClear).not.toHaveBeenCalled();
   });
 });

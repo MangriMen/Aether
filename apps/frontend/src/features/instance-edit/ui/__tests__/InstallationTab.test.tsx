@@ -6,7 +6,7 @@ import type { Instance, InstanceInstallStage } from '@/features/instance';
 import type * as InstanceFeature from '@/features/instance';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
-import { waitUntil } from '@/test/waitUntil';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 import { InstallationTab } from '../InstallationTab';
 
@@ -213,6 +213,20 @@ describe('InstallationTab', () => {
         force: true,
       }),
     );
+  });
+
+  it('should_not_repair_when_the_repair_is_refused', async () => {
+    const container = mount('not_installed');
+
+    button(container, 'common.repair')?.click();
+    flush();
+    const dialog = () =>
+      document.querySelector('[role="dialog"], [role="alertdialog"]');
+    button(dialog()!, 'common.cancel')?.click();
+    await waitUntil(() => expect(dialog()).toBeNull());
+    await letMutationsRun();
+
+    expect(mutations.install).not.toHaveBeenCalled();
   });
 
   it('should_show_no_modpack_card_when_the_instance_has_no_pack', () => {
