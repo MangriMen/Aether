@@ -1,0 +1,275 @@
+import { createRouter, memoryHistory } from '@solidjs/router';
+import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
+import { flush } from 'solid-js';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+
+import type { Instance } from '@/features/instance';
+
+import { Toaster } from '@/shared/ui-kit';
+import { deferred } from '@/test/deferred';
+import { renderWithLanguage } from '@/test/renderWithLanguage';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
+
+// The card with its real actions and running instances, over the backend commands they send
+// and the events they hear.
+const commands = vi.hoisted(() => ({
+  launch: vi.fn(),
+  stop: vi.fn(),
+  remove: vi.fn(),
+  list: vi.fn(),
+  listLaunching: vi.fn(),
+}));
+
+const backend = vi.hoisted(() => ({
+  listProcesses: vi.fn(),
+  process: undefined as ((update: unknown) => void) | undefined,
+  instance: undefined as ((event: unknown) => void) | undefined,
+}));
+
+vi.mock('@/platform/ipc', () => ({
+  instanceCommands: commands,
+  instanceEvents: {},
+  applicationCommands: {},
+  pluginsCommands: {},
+  importersCommands: {},
+  useSnapshotListener: (
+    _event: unknown,
+    options: { onEvent: (event: unknown) => void },
+  ) => {
+    backend.instance = options.onEvent;
+  },
+}));
+
+vi.mock('@/features/process', () => ({
+  listRunningProcesses: backend.listProcesses,
+  useRunningProcessesListener: (callback: (update: unknown) => void) => {
+    backend.process = callback;
+  },
+}));
+
+import { RunningInstancesProvider } from '@/features/instance';
+
+import { InstanceControlledCard } from '../InstanceControlledCard';
+
+const INSTANCE = {
+  id: 'a',
+  name: 'Sky pack',
+  installStage: 'installed',
+} as Instance;
+
+const mount = () => {
+  const Card = () => (
+    <QueryClientProvider client={new QueryClient()}>
+      <RunningInstancesProvider>
+        <InstanceControlledCard instance={INSTANCE} />
+        <Toaster />
+      </RunningInstancesProvider>
+    </QueryClientProvider>
+  );
+  const Router = createRouter({
+    history: memoryHistory('/'),
+    routes: [{ path: '*', component: Card }],
+  });
+
+  renderWithLanguage(() => <Router />);
+};
+
+const nameOf = (element: Element) =>
+  element.getAttribute('aria-label') ?? element.textContent.trim();
+
+const named = (selector: string, name: string) =>
+  [...document.querySelectorAll<HTMLElement>(selector)].find(
+    (element) => nameOf(element) === name,
+  );
+
+const toastStop = () => named('[role="status"] button', 'Stop');
+
+const openMenu = async () => {
+  [...document.querySelectorAll('button')]
+    .find((button) => button.textContent.includes(INSTANCE.name))!
+    .dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+    );
+  await waitUntil(() =>
+    expect(named('[role=menuitem]', 'Remove')).toBeDefined(),
+  );
+};
+
+const chooseRemove = async () => {
+  await openMenu();
+  named('[role=menuitem]', 'Remove')!.dispatchEvent(
+    new MouseEvent('pointerup', { bubbles: true, button: 0 }),
+  );
+};
+
+const confirmation = () => document.querySelector('[role="dialog"]');
+
+const askToRemove = async () => {
+  await chooseRemove();
+  await waitUntil(() => expect(confirmation()).not.toBeNull());
+};
+
+const confirmRemoval = () => {
+  named('[role="dialog"] button', 'Remove')!.click();
+  flush();
+};
+
+const tellProcess = (isRunning: boolean) => {
+  backend.process!({ instanceId: 'a', processId: 'p', isRunning });
+  flush();
+};
+
+const startGame = () => tellProcess(true);
+
+const startLaunch = () => {
+  backend.instance!({
+    payload: { event: 'launch_started', instanceId: 'a' },
+  });
+  flush();
+};
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  commands.launch.mockReset().mockResolvedValue(undefined);
+  commands.stop.mockReset().mockResolvedValue(undefined);
+  commands.remove.mockReset().mockResolvedValue(undefined);
+  commands.list.mockReset().mockResolvedValue([INSTANCE]);
+  backend.listProcesses.mockReset().mockResolvedValue([]);
+
+  return () => {
+    // The toaster is one for the whole file.
+    document
+      .querySelectorAll<HTMLButtonElement>('[role="status"] button')
+      .forEach((button) => {
+        if (nameOf(button) === 'Close') {
+          button.click();
+        }
+      });
+    vi.unstubAllGlobals();
+  };
+});
+
+describe('launching from the card', () => {
+  it('should_send_one_launch_for_a_double_press_and_another_once_it_is_over', async () => {
+    const answer = deferred<void>();
+    commands.launch.mockReturnValueOnce(answer.promise);
+    mount();
+    onTestFinished(() => answer.resolve());
+    const press = () => named('button', 'Launch')!.click();
+
+    press();
+    await letMutationsRun();
+    flush();
+    press();
+    await letMutationsRun();
+
+    expect(commands.launch.mock.calls).toEqual([['a']]);
+
+    answer.resolve();
+    await letMutationsRun();
+    flush();
+    press();
+    await letMutationsRun();
+
+    expect(commands.launch).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('removing from the card', () => {
+  it('should_remove_the_instance_once_the_removal_is_confirmed', async () => {
+    const answer = deferred<void>();
+    commands.remove.mockReturnValue(answer.promise);
+    mount();
+    await askToRemove();
+    expect(commands.remove).not.toHaveBeenCalled();
+
+    confirmRemoval();
+
+    await waitUntil(() => expect(commands.remove.mock.calls).toEqual([['a']]));
+    // Held off while the removal runs.
+    const launch = () => named('button', 'Launch') as HTMLButtonElement;
+    await waitUntil(() => expect(launch().disabled).toBe(true));
+
+    answer.resolve();
+    await waitUntil(() => expect(launch().disabled).toBe(false));
+  });
+
+  it('should_remove_nothing_when_the_confirmation_is_refused', async () => {
+    mount();
+    await askToRemove();
+
+    named('[role="dialog"] button', 'Cancel')!.click();
+    await letMutationsRun();
+
+    expect(commands.remove).not.toHaveBeenCalled();
+    await waitUntil(() => expect(confirmation()).toBeNull());
+  });
+
+  it.each([
+    ['the game has started', startGame, 'Stop the game to delete'],
+    ['a launch has begun', startLaunch, 'is launching'],
+  ])(
+    'should_remove_nothing_when_%s_during_the_confirmation',
+    async (_case, happen, reason) => {
+      mount();
+      await askToRemove();
+
+      happen();
+      confirmRemoval();
+      await letMutationsRun();
+
+      expect(commands.remove).not.toHaveBeenCalled();
+      await waitUntil(() => expect(toastStop()).toBeDefined());
+      expect(document.body.textContent).toContain(reason);
+    },
+  );
+});
+
+describe('Stop on the refusal of a removal', () => {
+  /** A removal confirmed after the instance got busy: the refusal is shown. */
+  const refuse = async (happen: () => void) => {
+    mount();
+    await askToRemove();
+    happen();
+    confirmRemoval();
+    await waitUntil(() => expect(toastStop()).toBeDefined());
+  };
+
+  it('should_stop_the_game_read_the_processes_again_and_remove_nothing', async () => {
+    await refuse(startGame);
+
+    toastStop()!.click();
+
+    await waitUntil(() => expect(toastStop()).toBeUndefined());
+    expect(commands.stop.mock.calls).toEqual([['a']]);
+    expect(backend.listProcesses).toHaveBeenCalledOnce();
+    expect(commands.remove).not.toHaveBeenCalled();
+  });
+
+  it('should_call_a_launch_off', async () => {
+    await refuse(startLaunch);
+
+    toastStop()!.click();
+
+    await waitUntil(() => expect(toastStop()).toBeUndefined());
+    expect(commands.stop.mock.calls).toEqual([['a']]);
+    expect(commands.remove).not.toHaveBeenCalled();
+  });
+
+  it('should_stop_nothing_when_the_game_is_over_by_then', async () => {
+    await refuse(startGame);
+    tellProcess(false);
+
+    toastStop()!.click();
+
+    await waitUntil(() => expect(toastStop()).toBeUndefined());
+    expect(commands.stop).not.toHaveBeenCalled();
+  });
+});
