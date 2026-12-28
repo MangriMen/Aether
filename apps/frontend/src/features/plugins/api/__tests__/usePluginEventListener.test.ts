@@ -14,8 +14,10 @@ vi.mock('@tauri-apps/api/window', () => ({
 }));
 vi.mock('@/platform/ipc', () => ({
   pluginsEvents: { pluginEventDto: {} },
-  useEventListener: (_: unknown, cb: typeof mocks.deliver) => {
+  useReadyEventListener: (_: unknown, cb: typeof mocks.deliver) => {
     mocks.deliver = cb;
+
+    return Promise.resolve(true);
   },
 }));
 vi.mock('@/shared/i18n', () => ({

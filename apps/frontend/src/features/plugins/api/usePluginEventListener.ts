@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/solid-query';
 import { getCurrentWindow, UserAttentionType } from '@tauri-apps/api/window';
 
-import { pluginsEvents, useEventListener } from '@/platform/ipc';
+import { pluginsEvents, useReadyEventListener } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { logDebug, logError } from '@/shared/log';
 
@@ -15,11 +15,7 @@ export const usePluginEventListener = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
 
-  // The backend loads and runs plugins on its own at startup, possibly before this listener
-  // exists: their state may have changed, and a command may already wait for an answer.
-  void pluginsCache.invalidate.all(queryClient);
-
-  useEventListener(pluginsEvents.pluginEventDto, (e) => {
+  const listening = useReadyEventListener(pluginsEvents.pluginEventDto, (e) => {
     logDebug('[EVENT][DEBUG]', e);
 
     switch (e.payload.type) {
@@ -55,4 +51,9 @@ export const usePluginEventListener = () => {
         break;
     }
   });
+
+  // The backend loads and runs plugins on its own at startup, possibly before this listener is
+  // there: their state may have changed, and a command may already wait for an answer. Read
+  // again even if listening failed.
+  void listening.then(() => pluginsCache.invalidate.all(queryClient));
 };

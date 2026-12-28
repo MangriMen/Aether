@@ -2,6 +2,7 @@ import type { QueryClient, Updater } from '@tanstack/solid-query';
 
 import { type SettingsDto } from '@/platform/bindings/settings';
 import { settingsCommands } from '@/platform/ipc';
+import { invalidateAnew } from '@/shared/query';
 
 import { settingsKeys } from './settingsQueryKeys';
 
@@ -46,13 +47,9 @@ export const settingsQueries = {
 export const settingsCache = {
   invalidate: {
     storageUsage: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({
-        queryKey: settingsKeys.storageUsage(),
-      }),
+      invalidateAnew(queryClient, { queryKey: settingsKeys.storageUsage() }),
     cacheUsage: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({
-        queryKey: settingsKeys.cacheUsage(),
-      }),
+      invalidateAnew(queryClient, { queryKey: settingsKeys.cacheUsage() }),
   },
   set: (
     queryClient: QueryClient,

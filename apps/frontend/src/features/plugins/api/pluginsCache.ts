@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/solid-query';
 
 import { pluginsCommands } from '@/platform/ipc';
+import { invalidateAnew } from '@/shared/query';
 
 import type { Plugin } from '../model/plugin';
 import type { PluginId } from '../model/pluginManifest';
@@ -196,11 +197,8 @@ export const pluginsCache = {
       queryClient.getQueryState(pluginKeys.settings(id))?.status === 'error',
   },
   invalidate: {
-    all: async (queryClient: QueryClient) => {
-      await queryClient.invalidateQueries({
-        queryKey: pluginKeys.all,
-      });
-    },
+    all: (queryClient: QueryClient) =>
+      invalidateAnew(queryClient, { queryKey: pluginKeys.all }),
     // A plugin's build was replaced, or put in anew: what a check for updates found was about
     // the build before, and is never asked for again on its own.
     replaced: async (queryClient: QueryClient, id: PluginId) => {
@@ -210,31 +208,21 @@ export const pluginsCache = {
       await pluginsCache.invalidate.all(queryClient);
     },
     commandApprovals: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({
+      invalidateAnew(queryClient, {
         queryKey: pluginKeys.commandApprovals(),
       }),
     // Importers are registered by the plugins that are running, so the list changes
     // with a plugin's state.
     importers: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({
-        queryKey: pluginKeys.importers(),
-      }),
+      invalidateAnew(queryClient, { queryKey: pluginKeys.importers() }),
     list: (queryClient: QueryClient) =>
-      queryClient.invalidateQueries({
-        queryKey: pluginKeys.list(),
-      }),
+      invalidateAnew(queryClient, { queryKey: pluginKeys.list() }),
     settings: (queryClient: QueryClient, id: PluginId) =>
-      queryClient.invalidateQueries({
-        queryKey: pluginKeys.settings(id),
-      }),
+      invalidateAnew(queryClient, { queryKey: pluginKeys.settings(id) }),
     source: (queryClient: QueryClient, id: PluginId) =>
-      queryClient.invalidateQueries({
-        queryKey: pluginKeys.source(id),
-      }),
+      invalidateAnew(queryClient, { queryKey: pluginKeys.source(id) }),
     updates: (queryClient: QueryClient, id: PluginId) =>
-      queryClient.invalidateQueries({
-        queryKey: pluginKeys.updates(id),
-      }),
+      invalidateAnew(queryClient, { queryKey: pluginKeys.updates(id) }),
     // The plugin's state and what it is computed from: its settings decide whether a running
     // plugin needs a restart. Only this plugin is asked for again; the list gets its new state.
     state: async (queryClient: QueryClient, id: PluginId) => {

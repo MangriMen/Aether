@@ -98,13 +98,17 @@ export const useContentBrowserFilters = (
 
   // A step taken while typing carries the typed query. An unchanged one stays out: it would
   // count as a new search and reset the page.
-  const takeStep = (updates: Partial<ContentFilters>) => {
+  const takeStep = (
+    updates: Partial<ContentFilters>,
+    options?: FiltersChangeOptions,
+  ) => {
     const pending = takePendingQuery();
 
     setFilters(
       pending === undefined || pending === query()
         ? updates
         : { ...updates, query: pending },
+      options,
     );
   };
 
@@ -156,7 +160,13 @@ export const useContentBrowserFilters = (
       // No provider chosen yet, or the chosen one is gone (a stale id in the URL).
       if (firstProvider !== undefined && !current) {
         // An action, not a derivation: what it reads to set the filters is not followed.
-        untrack(() => setProvider(firstProvider));
+        // Over the current entry: going back to it would only be corrected again.
+        untrack(() =>
+          takeStep(
+            { providerId: toProviderId(firstProvider.value) },
+            { replace: true },
+          ),
+        );
       }
     },
   );
@@ -173,7 +183,15 @@ export const useContentBrowserFilters = (
       loader: () => context.filters?.loaders?.[0],
     },
     actions: {
-      setContentType: (contentType: ContentType) => takeStep({ contentType }),
+      setContentType: (contentType: ContentType) => {
+        const current = context.filters?.contentType ?? defaultContentType();
+
+        // From a type that is not offered, the tabs move on by themselves: no step to go back to.
+        takeStep(
+          { contentType },
+          types().includes(current) ? undefined : { replace: true },
+        );
+      },
       setPage: (page: number) => takeStep({ page }),
       setPageSize: (pageSize: number) => takeStep({ pageSize }),
       search,

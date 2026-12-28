@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/solid-query';
 import type { InstanceDto } from '@/platform/bindings/instance';
 
 import { instanceCommands } from '@/platform/ipc';
+import { invalidateAnew } from '@/shared/query';
 
 import type { Instance } from '../model/instance';
 
@@ -27,9 +28,7 @@ export const instanceCache = {
     data: (queryClient: QueryClient, id: Instance['id']) => {
       instanceCache.invalidate.list(queryClient);
       // The folder is under `get(id)`.
-      void queryClient.invalidateQueries({
-        queryKey: instanceKeys.get(id),
-      });
+      void invalidateAnew(queryClient, { queryKey: instanceKeys.get(id) });
       void instanceCache.invalidate.content(queryClient, id);
     },
     /** Resolves once the contents on screen are read again. */
@@ -41,9 +40,7 @@ export const instanceCache = {
       await queryClient.invalidateQueries(filter);
     },
     list: (queryClient: QueryClient) => {
-      void queryClient.invalidateQueries({
-        queryKey: instanceKeys.list(),
-      });
+      void invalidateAnew(queryClient, { queryKey: instanceKeys.list() });
     },
   },
 } as const;
