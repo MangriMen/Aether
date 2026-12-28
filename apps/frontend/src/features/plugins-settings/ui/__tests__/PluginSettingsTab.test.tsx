@@ -107,6 +107,12 @@ const button = (root: Element, name: string) =>
       item.getAttribute('aria-label') === name || item.textContent === name,
   )!;
 
+/** The button of the granted item whose row shows `text`. */
+const revokeButton = (container: HTMLElement, text: string) =>
+  [...container.querySelectorAll('li')]
+    .find((row) => row.textContent?.includes(text))!
+    .querySelector('button')!;
+
 const type = (input: HTMLInputElement, value: string) => {
   input.value = value;
   input.dispatchEvent(new InputEvent('input', { bubbles: true }));
@@ -138,6 +144,41 @@ describe('PluginSettingsTab', () => {
     await vi.waitFor(() => expect(edits.count).toBe(2));
 
     expect(sentHosts(1)).toEqual(['good.com', 'next.com']);
+  });
+
+  it('should_revoke_exactly_the_local_host_pressed', async () => {
+    saved.localHosts = ['localhost:443', '192.168.1.10:8080'];
+    const container = await mount();
+
+    click(revokeButton(container, '192.168.1.10:8080'));
+    await vi.waitFor(() => expect(edits.count).toBe(1));
+
+    expect(commands.editSettings).toHaveBeenCalledExactlyOnceWith('a', {
+      revokeLocalHosts: ['192.168.1.10:8080'],
+    });
+  });
+
+  it('should_revoke_exactly_the_command_approval_pressed', async () => {
+    const approval = (jar: string, jarSha256: string) => ({
+      jar,
+      jarSha256,
+      jvmOptions: ['-Xmx2G'],
+      approvedAt: '2026-11-16T10:00:00Z',
+    });
+    saved.commandApprovals = [
+      approval('/cache/first.jar', 'a'.repeat(64)),
+      approval('/cache/second.jar', 'b'.repeat(64)),
+    ];
+    const container = await mount();
+
+    click(revokeButton(container, '/cache/second.jar'));
+    await vi.waitFor(() => expect(edits.count).toBe(1));
+
+    expect(commands.editSettings).toHaveBeenCalledExactlyOnceWith('a', {
+      revokeCommandApprovals: [
+        { jarSha256: 'b'.repeat(64), jvmOptions: ['-Xmx2G'] },
+      ],
+    });
   });
 
   it('should_put_back_a_removed_folder_when_the_removal_is_refused', async () => {

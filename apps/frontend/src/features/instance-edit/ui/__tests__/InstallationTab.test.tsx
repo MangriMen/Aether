@@ -215,6 +215,20 @@ describe('InstallationTab', () => {
     );
   });
 
+  it('should_not_repair_when_the_repair_is_refused', async () => {
+    const container = mount('not_installed');
+
+    button(container, 'common.repair')?.click();
+    flush();
+    const dialog = () =>
+      document.querySelector('[role="dialog"], [role="alertdialog"]');
+    button(dialog()!, 'common.cancel')?.click();
+    await waitUntil(() => expect(dialog()).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(mutations.install).not.toHaveBeenCalled();
+  });
+
   it('should_show_no_modpack_card_when_the_instance_has_no_pack', () => {
     const container = mount('installed');
 

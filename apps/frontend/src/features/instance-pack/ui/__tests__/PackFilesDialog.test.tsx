@@ -150,6 +150,18 @@ describe('PackFilesDialog', () => {
     );
   });
 
+  it('should_delete_nothing_when_losing_a_kept_version_is_refused', async () => {
+    await mount([{ ...DROPPED, removal: { dropsCopy: true } }]);
+
+    click(button('Delete'));
+    await waitUntil(() => expect(button('Cancel')).toBeDefined());
+    click(button('Cancel'));
+    await waitUntil(() => expect(button('Cancel')).toBeUndefined());
+    await letMutationsRun();
+
+    expect(commands.removePackFile).not.toHaveBeenCalled();
+  });
+
   it('should_delete_nothing_while_the_game_runs', async () => {
     await mount([DROPPED], { isLoading: false, isRunning: true });
 
@@ -243,6 +255,18 @@ describe('PackFilesDialog', () => {
         { side: 'pack', path: 'config/b.toml' },
       ]),
     );
+  });
+
+  it('should_choose_nothing_when_losing_a_kept_version_is_refused', async () => {
+    await mount([EDITED_AGAIN]);
+
+    click(button("The pack's"));
+    await waitUntil(() => expect(button('Cancel')).toBeDefined());
+    click(button('Cancel'));
+    await waitUntil(() => expect(button('Cancel')).toBeUndefined());
+    await letMutationsRun();
+
+    expect(commands.choosePackFiles).not.toHaveBeenCalled();
   });
 
   it('should_allow_no_choice_while_the_game_runs', async () => {

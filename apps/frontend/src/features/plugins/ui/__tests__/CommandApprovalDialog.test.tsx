@@ -1,3 +1,4 @@
+import { flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
@@ -58,8 +59,15 @@ const mountAnswered = async (list: PendingCommandApproval[]) => {
   return mounted;
 };
 
+// The arming delay is real time, close to the default timeout of `waitFor`.
 const waitArmed = () =>
-  waitUntil(() => expect(button('Allow once')?.disabled).toBe(false));
+  vi.waitFor(
+    () => {
+      flush();
+      expect(button('Allow once')?.disabled).toBe(false);
+    },
+    { timeout: 3000 },
+  );
 
 describe('CommandApprovalDialog', () => {
   beforeEach(() => {
@@ -99,16 +107,43 @@ describe('CommandApprovalDialog', () => {
     queryTest.expectNothingLeaked();
   });
 
-  it('should_send_the_answer_of_the_button_for_the_question_shown', async () => {
-    await mountAnswered([approval()]);
-    await waitArmed();
+  it.each([
+    ['Deny', 'deny'],
+    ['Allow once', 'once'],
+    ['Always allow', 'always'],
+  ])(
+    'should_send_the_answer_of_the_%s_button_for_the_question_shown',
+    async (label, answer) => {
+      await mountAnswered([approval()]);
+      await waitArmed();
 
-    button('Allow once')!.click();
+      button(label)!.click();
+
+      await vi.waitFor(() =>
+        expect(commands.answerCommandApproval).toHaveBeenCalledExactlyOnceWith(
+          'r1',
+          answer,
+        ),
+      );
+      // The answer settles with a new read of the list: take it, so it does not reach the next test.
+      await calls.answer(1, []);
+    },
+  );
+
+  it('should_deny_when_the_dialog_is_closed_with_escape', async () => {
+    await mountAnswered([approval()]);
+
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    flush();
 
     await vi.waitFor(() =>
-      expect(commands.answerCommandApproval).toHaveBeenCalledWith('r1', 'once'),
+      expect(commands.answerCommandApproval).toHaveBeenCalledExactlyOnceWith(
+        'r1',
+        'deny',
+      ),
     );
-    // The answer settles with a new read of the list: take it, so it does not reach the next test.
     await calls.answer(1, []);
   });
 
