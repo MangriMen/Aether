@@ -64,7 +64,8 @@ describe('useContentPageSearchParams', () => {
   it('should_keep_the_entry_and_its_state_when_written_under_a_dialog', async () => {
     mount();
 
-    navigate('/content?providerId=a:b&modal=settings', {
+    // With a provider in the address, only the dialog is a reason to replace.
+    navigate('/content?plugin=a&capability=b&modal=settings', {
       state: OPENED_IN_APP_STATE,
     });
     await vi.waitFor(() =>

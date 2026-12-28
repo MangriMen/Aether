@@ -29,6 +29,9 @@ describe('createDelayedFlag', () => {
     const { flag, setSource, dispose } = setup();
 
     vi.advanceTimersByTime(100);
+    flush();
+    expect(flag()).toBe(false);
+
     setSource(false);
     flush();
     vi.advanceTimersByTime(500);

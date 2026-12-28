@@ -169,6 +169,10 @@ describe('plugins cache', () => {
     await pluginsCache.remove.plugin(queryClient, 'a');
 
     expect(queryClient.getQueryData(pluginKeys.detail('a'))).toBeUndefined();
+    // Nothing observes the list here, so it is marked for the next read.
+    expect(queryClient.getQueryState(pluginKeys.list())!.isInvalidated).toBe(
+      true,
+    );
   });
 
   it('should_settle_through_the_list_when_the_plugin_cannot_be_read_any_more', async () => {

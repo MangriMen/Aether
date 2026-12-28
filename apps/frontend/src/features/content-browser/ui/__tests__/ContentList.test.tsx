@@ -41,9 +41,11 @@ afterEach(() => {
 
 describe('ContentList', () => {
   it('should_explain_that_providers_failed_when_the_providers_query_errored', () => {
-    const container = mount({ isProvidersError: true });
+    // A failed query leaves no providers either.
+    const container = mount({ isProvidersError: true, hasNoProviders: true });
 
     expect(container.textContent).toContain('Failed to load content providers');
+    expect(container.textContent).not.toContain('No content providers');
   });
 
   it('should_offer_plugin_settings_when_there_are_no_providers', () => {

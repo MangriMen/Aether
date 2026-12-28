@@ -11,6 +11,7 @@ vi.mock('../ErrorDetails', () => ({
   ErrorDetails: (props: { details: string }) => <>{props.details}</>,
 }));
 
+import { registerErrorAction } from '../../model/errorActions';
 import { showError } from '../showError';
 
 const t = ((key: string) => key) as unknown as TFunction;
@@ -43,6 +44,28 @@ describe('showError', () => {
     showError({ err: refused, t, action: undefined });
 
     expect(typeof toastAction()).toBe('function');
+  });
+
+  it('should show a launcher error as a destructive toast that tells why', () => {
+    showError({ err: refused, t });
+
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: expect.stringContaining('HOST_NOT_ALLOWED'),
+        variant: 'destructive',
+      }),
+    );
+  });
+
+  it('should show a registered fix above the details', () => {
+    const unregister = registerErrorAction(() => () => <>Allow host</>);
+
+    showError({ err: refused, t });
+    unregister();
+
+    const render = toastAction() as () => HTMLElement;
+
+    expect(render().textContent).toBe('Allow hostcdn refused');
   });
 
   it('should use the action of the caller when it passes one', () => {

@@ -52,7 +52,12 @@ describe('ProgressMenuButton', () => {
   it('should_list_the_ongoing_tasks_in_the_menu_when_it_opens', async () => {
     const [, setStore] = useProgressStore();
     setStore((draft) => {
-      draft.payloads = { bar: runningBar('bar') };
+      draft.payloads = {
+        bar: {
+          ...runningBar('bar'),
+          event: { type: 'file_download', fileName: 'sodium.jar' },
+        } as ProgressEvent,
+      };
     });
 
     dispose = render(
@@ -68,7 +73,7 @@ describe('ProgressMenuButton', () => {
     // A new bar opens the menu by itself.
     await vi.waitFor(() =>
       expect(document.querySelector('[role=dialog]')?.textContent).toContain(
-        'Ongoing tasks',
+        'sodium.jar',
       ),
     );
 

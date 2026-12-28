@@ -211,6 +211,7 @@ describe('AppearancePane', () => {
     select.click();
     await chooseOption(select, 'System');
 
+    await waitUntil(() => expect(select.textContent).toBe('System'));
     expect(entry().getAttribute('aria-expanded')).toBe('false');
     expectNothingLeaked();
   });

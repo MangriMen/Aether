@@ -1,12 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ProviderIdDto } from '@/platform/bindings/settings';
+import type * as Ipc from '@/platform/ipc';
 
 import { setupQueryTest } from '@/test/queryTest';
 import { chooseOption } from '@/test/select';
 import { waitUntil } from '@/test/waitUntil';
 
 import { PlatformProviderEntry } from '../PlatformProviderEntry';
+
+const edit = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise<void>>());
+
+vi.mock('@/platform/ipc', async (importOriginal) => {
+  const original = await importOriginal<typeof Ipc>();
+
+  return {
+    ...original,
+    settingsCommands: { ...original.settingsCommands, edit },
+  };
+});
 
 const queryTest = setupQueryTest();
 
@@ -49,6 +61,25 @@ describe('PlatformProviderEntry', () => {
     await chooseOption(trigger(), 'Automatic');
 
     expect(onChoose.mock.calls).toEqual([['modrinth', null]]);
+  });
+
+  // As the app mounts it: without `onChoose`.
+  it('should_save_the_choice_to_the_settings', async () => {
+    edit.mockResolvedValue(undefined);
+    const { container } = queryTest.mount(() => (
+      <PlatformProviderEntry platform='modrinth' providers={providers} />
+    ));
+
+    await chooseOption(
+      container.querySelector('button[aria-haspopup="listbox"]')!,
+      'Catalog (plugin)',
+    );
+
+    await waitUntil(() =>
+      expect(edit.mock.calls[0]?.[0]).toEqual({
+        platformProvider: { platform: 'modrinth', providerId: catalog },
+      }),
+    );
   });
 
   it('should_show_a_stored_provider_that_is_gone', async () => {
