@@ -2,8 +2,7 @@
 @plugin "@tailwindcss/typography";
 @plugin "tailwindcss-animate";
 
-/* The webview fetches a font file only when text on the page needs it: Inter while it is chosen
-   in the settings or fills in for Days One, Days One while a name is set in it */
+/* Both cost nothing until used: the webview fetches a font file only when text needs it */
 @import '@fontsource-variable/inter/wght.css';
 @import '@fontsource/days-one/400.css';
 
@@ -253,9 +252,8 @@
   --name-size-page: 23px;
   --name-size-page-wide: 33px;
 
-  /* Days One has a single weight, 400, and no Polish, Turkish or Kazakh letters: Inter gives
-     those. Asked for 800, Inter is as heavy as Days One, which stays as drawn because nothing
-     may be made bold artificially. */
+  /* Days One is 400 only and has no Polish, Turkish or Kazakh letters. The 800 is for Inter,
+     which fills those in; without synthesis Days One itself is not made bolder. */
   font-family: 'Days One', 'Inter Variable', var(--font-sans);
   font-weight: 800;
   font-synthesis: none;
