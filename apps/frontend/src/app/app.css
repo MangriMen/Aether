@@ -2,8 +2,10 @@
 @plugin "@tailwindcss/typography";
 @plugin "tailwindcss-animate";
 
-/* Fetched by the webview only while the Inter font is chosen in the settings */
+/* The webview fetches a font file only when text on the page needs it: Inter while it is chosen
+   in the settings or fills in for Days One, Days One while a name is set in it */
 @import '@fontsource-variable/inter/wght.css';
+@import '@fontsource/days-one/400.css';
 
 @theme {
   /* Only the colors below exist: `bg-red-500` of Tailwind's palette gives no style. The
@@ -22,6 +24,12 @@
   --color-popover-foreground: oklch(var(--popover-foreground));
   --color-card: oklch(var(--card));
   --color-card-foreground: oklch(var(--card-foreground));
+  /* The one backing of a card, a whole table or a catalog entry, with `border` around it. Dense,
+     so that text on it stays readable when the window behind is transparent. */
+  --color-surface: oklch(var(--surface));
+  /* A button that is not the main one of the screen: a fill without a border */
+  --color-quiet: oklch(var(--quiet));
+  --color-quiet-hover: oklch(var(--quiet-hover));
   --color-primary: oklch(var(--primary));
   --color-primary-foreground: oklch(var(--primary-foreground));
   --color-secondary: oklch(var(--secondary));
@@ -36,6 +44,14 @@
   --color-success-foreground: oklch(var(--success-foreground));
   --color-warning: oklch(var(--warning));
   --color-warning-foreground: oklch(var(--warning-foreground));
+  /* "You can, but think first": an action that is allowed and may not work out */
+  --color-warning-soft: oklch(var(--warning-soft));
+  --color-warning-soft-foreground: oklch(var(--warning-soft-foreground));
+  --color-warning-soft-hover: color-mix(
+    in oklab,
+    var(--color-warning-soft),
+    var(--color-warning-soft-foreground) 14%
+  );
   --color-error: oklch(var(--error));
   --color-error-foreground: oklch(var(--error-foreground));
   --color-release: oklch(var(--release));
@@ -56,6 +72,12 @@
   --spacing-titlebar: 2.5rem;
 
   --ease-custom-expo: cubic-bezier(0, 0.9, 0.1, 1);
+
+  /* `duration-color`: a change of color; `duration-small`: a press, a small shift;
+     `duration-move`: a thing going to another place */
+  --transition-duration-color: 100ms;
+  --transition-duration-small: 180ms;
+  --transition-duration-move: 420ms;
 
   --animate-content-show: content-show 0.2s ease-out;
   --animate-content-hide: content-hide 0.2s ease-out;
@@ -218,10 +240,32 @@
   }
 }
 
+/* The name of an instance in large type. The font may still change, and the letters of another
+   one are wider or narrower, so everything that depends on it is here. */
+@utility instance-name {
+  /* The size follows the length of the name: from min to max, and below comfort the name gets
+     more room before it gets smaller. The page of an instance has a fixed size for each width
+     of the window. */
+  --name-size-min: 18px;
+  --name-size-comfort: 24px;
+  --name-size-max: 88px;
+  --name-size-page-narrow: 19px;
+  --name-size-page: 23px;
+  --name-size-page-wide: 33px;
+
+  /* Days One has a single weight, 400, and no Polish, Turkish or Kazakh letters: Inter gives
+     those. Asked for 800, Inter is as heavy as Days One, which stays as drawn because nothing
+     may be made bold artificially. */
+  font-family: 'Days One', 'Inter Variable', var(--font-sans);
+  font-weight: 800;
+  font-synthesis: none;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+}
+
 @layer base {
   :root {
     --transparency: 1;
-    --opacity-border-base: 0.07;
   }
 
   :root,
@@ -236,6 +280,9 @@
     --input: 0% 0 0;
     --card: 0% 0 0;
     --card-foreground: 21.78% 0 0;
+    --surface: 100% 0 0 / 72%;
+    --quiet: 0% 0 0 / 5.5%;
+    --quiet-hover: 0% 0 0 / 8.5%;
     --primary: 21.78% 0 0;
     --primary-foreground: 100% 0 0;
     --secondary: 0% 0 0;
@@ -250,6 +297,8 @@
     --success-foreground: 100% 0 0;
     --warning: 75% 0.15 80;
     --warning-foreground: 20% 0.05 80;
+    --warning-soft: 88% 0.09 80;
+    --warning-soft-foreground: 46% 0.1 65;
     --error: 55% 0.2 25;
     --error-foreground: 100% 0 0;
     --ring: 21.78% 0 0;
@@ -257,6 +306,7 @@
     --progress: 72.3% 0.219 149.579;
     --link: 80.9% 0.105 251.813;
 
+    --opacity-border-base: 0.09;
     --opacity-card-val: 3%;
     --opacity-secondary-val: 8%;
     --opacity-hard-val: 97%;
@@ -288,6 +338,9 @@
     --input: 100% 0 0;
     --card: 100% 0 0;
     --card-foreground: 98% 0 240;
+    --surface: 29.7% 0 0 / 78%;
+    --quiet: 100% 0 0 / 6.5%;
+    --quiet-hover: 100% 0 0 / 9.5%;
     --primary: 98.5% 0 0;
     --primary-foreground: 20.5% 0 0;
     --secondary: 100% 0 0;
@@ -302,6 +355,8 @@
     --success-foreground: 98% 0.01 160;
     --warning: 0.71 0.186 48.13;
     --warning-foreground: 15% 0.01 75;
+    --warning-soft: 40% 0.065 75;
+    --warning-soft-foreground: 86% 0.11 85;
     --error: 55% 0.2 25;
     --error-foreground: 98% 0.01 25;
     --ring: 85% 0.01 231;
@@ -309,6 +364,7 @@
     --progress: 72.3% 0.219 149.579;
     --link: 80.9% 0.105 251.813;
 
+    --opacity-border-base: 0.075;
     --opacity-card-val: 3%;
     --opacity-secondary-val: 8%;
     --opacity-hard-val: 97%;
