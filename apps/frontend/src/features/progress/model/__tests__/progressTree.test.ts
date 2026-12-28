@@ -94,7 +94,7 @@ describe('progress tree', () => {
   });
 
   it('detects a failed descendant at any depth', () => {
-    expect(findFailedDescendant(index, 'root')).toBeDefined();
+    expect(findFailedDescendant(index, 'root')?.progressBarId).toBe('a1');
     expect(findFailedDescendant(index, 'b')).toBeUndefined();
   });
 

@@ -38,14 +38,14 @@ describe('BrowseTrailingIcon', () => {
     expect(onBrowse).toHaveBeenCalledTimes(1);
   });
 
-  it('renders inside a labels provider', () => {
+  it('is named by the label from the provider', () => {
     mount(() => (
       <UiKitLabelsProvider labels={{ browse: 'Обзор' }}>
         <BrowseTrailingIcon onBrowse={() => {}} />
       </UiKitLabelsProvider>
     ));
 
-    expect(button()).not.toBeNull();
+    expect(button().getAttribute('aria-label')).toBe('Обзор');
   });
 
   it('renders a square icon button', () => {

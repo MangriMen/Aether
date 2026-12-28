@@ -74,9 +74,13 @@ describe('TransitionList', () => {
   });
 
   it('should_not_mark_items_present_at_mount_as_entering', () => {
+    // The class is gone right after it is added, so only the call shows it
+    const added = vi.spyOn(DOMTokenList.prototype, 'add');
+
     mount([{ id: 1, label: 'a' }]);
 
-    expect(find(1).classList.contains('row-enter')).toBe(false);
+    expect(added).not.toHaveBeenCalledWith('row-enter');
+    added.mockRestore();
   });
 
   it('should_clear_the_enter_class_of_an_added_item_so_the_transition_runs', () => {

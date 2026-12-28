@@ -89,7 +89,9 @@ describe('useContentProvidersListener', () => {
     await waitUntil(() => expect(providers.data()).toBe('old'));
 
     mocks.deliver!({ payload: { type: 'command_approval_requested' } });
+    // A read the approval had started would be a third one after the edit's.
+    mocks.deliver!({ payload: { type: 'edit' } });
 
-    expect(providers.answers).toHaveLength(1);
+    await waitUntil(() => expect(providers.answers).toHaveLength(2));
   });
 });

@@ -84,8 +84,10 @@ describe('markup of third-party text', () => {
     ['dialog', '<dialog id="d" open>hi</dialog>'],
     ['svg', '<svg><a href="https://a.test"><text>s</text></a></svg>'],
     ['input', '<input type="password">'],
+    ['iframe', '<iframe src="https://a.test"></iframe>'],
   ])('removes %s', async (tag, markdown) => {
-    expect((await render(markdown)).querySelector(tag)).toBeNull();
+    // A tag that opens the text is parsed into the head and would vanish whatever the rules say
+    expect((await render(`x${markdown}`)).querySelector(tag)).toBeNull();
   });
 
   it('removes the attributes that open over the app or imitate it', async () => {

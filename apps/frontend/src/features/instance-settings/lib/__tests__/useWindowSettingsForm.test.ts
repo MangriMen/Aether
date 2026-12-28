@@ -1,5 +1,5 @@
 import { createForm, getInput, setInput } from '@formisch/solid/v2';
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 
 import type { WindowSettingsSchemaInput } from '../../model/windowSettingsSchema';
@@ -26,10 +26,12 @@ const mount = () =>
 describe('useResetWindowSettingsFormValues', () => {
   it('should_keep_the_typed_height_when_the_width_is_saved', () => {
     const { form, setValues, dispose } = mount();
+    flush();
 
     setInput(form, { path: ['resolution', 'width'], input: '1280' });
     setInput(form, { path: ['resolution', 'height'], input: '72' });
     setValues({ ...saved, resolution: { width: '1280', height: '540' } });
+    flush();
 
     expect(getInput(form, { path: ['resolution', 'height'] })).toBe('72');
     expect(getInput(form, { path: ['resolution', 'width'] })).toBe('1280');

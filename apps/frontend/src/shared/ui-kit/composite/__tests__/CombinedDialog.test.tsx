@@ -99,8 +99,12 @@ describe('CombinedDialog', () => {
   it('renders no header or description when they are omitted', () => {
     mount(() => <CombinedDialog open />);
 
-    expect(document.body.textContent).not.toContain('Title');
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    const dialog = document.querySelector('[role="dialog"]')!;
+
+    // An empty title or description would still be announced as the dialog's
+    expect(dialog.hasAttribute('aria-labelledby')).toBe(false);
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+    expect(dialog.querySelector('h2, p')).toBeNull();
   });
 });
 

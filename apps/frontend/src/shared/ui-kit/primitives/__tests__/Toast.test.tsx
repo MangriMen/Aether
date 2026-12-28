@@ -41,6 +41,7 @@ describe('showToast', () => {
     });
     await expect.poll(closeButton).not.toBeNull();
     closeToast(id);
+    await expect.poll(closeButton).toBeNull();
 
     expect(onDismiss).not.toHaveBeenCalled();
   });

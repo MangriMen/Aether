@@ -97,9 +97,10 @@ describe('BrokenInstanceCard', () => {
   it('should_be_one_stop_for_the_arrow_keys_when_the_card_is_drawn', () => {
     const container = mount(make());
 
-    const stops = container.querySelectorAll('button:not([class*="absolute"])');
+    const stops = container.querySelectorAll('[data-arrow-nav-item]');
 
     expect(stops).toHaveLength(1);
+    expect(stops[0]).toBe(card(container));
   });
 
   it('should_show_the_reason_and_the_folder_in_full_when_the_card_is_clicked', () => {

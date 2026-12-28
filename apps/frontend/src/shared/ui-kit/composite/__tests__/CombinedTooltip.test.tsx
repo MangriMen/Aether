@@ -91,7 +91,12 @@ describe('CombinedTooltip', () => {
   });
 
   it('should_not_name_the_trigger_when_the_label_is_not_a_string', () => {
-    mount(() => <CombinedTooltip label={<b>Close</b>}>x</CombinedTooltip>);
+    // No text in the trigger, so only the type of the label keeps it unnamed
+    mount(() => (
+      <CombinedTooltip label={<b>Close</b>}>
+        <svg />
+      </CombinedTooltip>
+    ));
 
     expect(trigger().hasAttribute('aria-label')).toBe(false);
   });
