@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Instance } from '@/features/instance';
 
@@ -8,18 +8,6 @@ import { waitUntil } from '@/test/waitUntil';
 import { GeneralTab } from '../GeneralTab';
 
 const queryTest = setupQueryTest();
-
-beforeEach(() => {
-  // The instance icon is sized by a ResizeObserver, which jsdom lacks.
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-});
 
 describe('GeneralTab', () => {
   it('should_show_the_saved_name_again_when_the_rename_fails', async () => {

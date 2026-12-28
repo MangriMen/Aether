@@ -84,14 +84,6 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   // Not `vi.resetAllMocks()`: it would reset the console spies of `setupQueryTest` too.
   Object.values(commands).forEach((command) => command.mockReset());
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   commands.listPluginReleases.mockResolvedValue(listing);
   commands.previewPluginRelease.mockImplementation(
     (_provider: string, _url: string, tag: string) =>
@@ -102,7 +94,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 const mountView = () =>

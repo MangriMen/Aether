@@ -39,14 +39,6 @@ const instance = (gameVersion: string, loader: string) =>
   }) as unknown as InstanceDto;
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   commands.listContents.mockResolvedValue({});
 });
 

@@ -1,5 +1,5 @@
 import { flush } from 'solid-js';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Instance } from '@/features/instance';
 import type { DefaultInstanceSettingsDto } from '@/platform/bindings/settings';
@@ -36,15 +36,6 @@ vi.mock('@tauri-apps/api/window', () => ({
 }));
 
 import { InstanceSettingsDialogBody } from '../InstanceSettingsDialogBody';
-
-// The instance icon is sized by a ResizeObserver, which jsdom lacks.
-beforeAll(() => {
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-});
 
 const calls = deferredCalls(getDefaultInstanceSettings);
 const { answer, fail } = calls;

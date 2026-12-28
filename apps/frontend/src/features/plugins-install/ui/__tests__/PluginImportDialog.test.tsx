@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deferred } from '@/test/deferred';
 import { setupQueryTest } from '@/test/queryTest';
@@ -53,20 +53,8 @@ const queryTest = setupQueryTest();
 beforeEach(() => {
   // Not `vi.resetAllMocks()`: it would reset the console spies of `setupQueryTest` too.
   Object.values(commands).forEach((command) => command.mockReset());
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   commands.previewPluginImport.mockResolvedValue(previewOf('first'));
   commands.import.mockResolvedValue('installed');
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 const mount = async (onClose = vi.fn()) => {

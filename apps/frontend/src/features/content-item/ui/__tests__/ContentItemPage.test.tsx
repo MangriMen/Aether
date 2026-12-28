@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 
 import { flush } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentContextType } from '@/features/content';
 import type {
@@ -88,18 +88,6 @@ const mount = (ui: () => JSX.Element) => {
 
 beforeEach(() => {
   route.params = { contentId: 'c1' };
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('ContentItemPage', () => {

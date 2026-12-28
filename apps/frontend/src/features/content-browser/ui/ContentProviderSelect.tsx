@@ -4,7 +4,6 @@ import type { Option } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedSelect, Skeleton } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
 
 import type { ContentProviderEntry } from '../model/contentProviderMapper';
 
@@ -13,7 +12,6 @@ export interface ContentProviderSelectProps {
   value: Option<ContentProviderEntry> | null | undefined;
   onChange: (value: Option<ContentProviderEntry> | null) => void;
   isLoading?: boolean;
-  class?: string;
 }
 
 export const ContentProviderSelect: Component<ContentProviderSelectProps> = (
@@ -22,7 +20,7 @@ export const ContentProviderSelect: Component<ContentProviderSelectProps> = (
   const [{ t }] = useTranslation();
 
   return (
-    <div class={cn('gap-2 flex items-center', props.class)}>
+    <div class='gap-2 flex items-center'>
       <span class='text-muted-foreground'>{t('content.provider')}:</span>
       <Show
         when={!props.isLoading}

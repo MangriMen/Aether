@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { RamSettingsDto } from '@/platform/bindings/settings';
 import type * as Ipc from '@/platform/ipc';
@@ -60,19 +60,6 @@ const expectCappedAt = (
     commit(container, '16000');
     expect(onChange).toHaveBeenLastCalledWith(cap);
   });
-
-beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-
-  return () => vi.unstubAllGlobals();
-});
 
 describe('OverridableMemoryField', () => {
   it('should_not_cap_the_value_nor_wait_when_the_ram_is_not_known_yet', async () => {

@@ -1,6 +1,6 @@
 import { render } from '@solidjs/web';
 import { createRoot, createSignal, flush } from 'solid-js';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Instance, InstanceInstallStage } from '@/features/instance';
 import type * as InstanceFeature from '@/features/instance';
@@ -151,15 +151,6 @@ const button = (root: ParentNode, label: string) =>
   [...root.querySelectorAll('button')].find(
     (element) => element.textContent?.trim() === label,
   );
-
-// The image is sized by a ResizeObserver, which jsdom lacks.
-beforeAll(() => {
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-});
 
 afterEach(() => {
   dispose?.();

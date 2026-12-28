@@ -1,5 +1,5 @@
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { Instance } from '@/features/instance';
 
@@ -15,21 +15,6 @@ const queryTest = setupQueryTest();
 
 const item = { id: 'c1', contentType: 'mod' } as ContentItem;
 const instance = { id: 'a', name: 'a' } as Instance;
-
-beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('InstallContentDialogListItem', () => {
   it('should_offer_no_install_once_the_build_turns_out_incompatible', async () => {
