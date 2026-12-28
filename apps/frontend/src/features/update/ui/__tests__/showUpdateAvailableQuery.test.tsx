@@ -2,14 +2,15 @@ import { createEffect, createSignal, flush, getOwner } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
+import type { ShowToastParams } from '@/shared/ui-kit';
 
+import { button } from '@/test/dom';
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
 const gamesCarryOnUpdate = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
-const toast = vi.hoisted(() => ({ show: vi.fn(() => 1) }));
-const buttons = vi.hoisted(() => ({
-  props: [] as { disabled?: boolean }[],
+const toast = vi.hoisted(() => ({
+  show: vi.fn<(params: ShowToastParams) => number>(() => 1),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -28,11 +29,8 @@ vi.mock('@/features/settings', () => ({
   SettingsTab: { Update: 'update' },
   useSettingsSearchParams: () => ({ open: vi.fn() }),
 }));
-vi.mock('@/shared/ui-kit', () => ({
-  Button: (props: { disabled?: boolean }) => {
-    buttons.props.push(props);
-    return null;
-  },
+vi.mock('@/shared/ui-kit', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   showToast: toast.show,
   closeToast: vi.fn(),
 }));
@@ -83,7 +81,10 @@ describe('showUpdateAvailable with the running games', () => {
 
     expect(toast.show).toHaveBeenCalledTimes(1);
 
-    const update = buttons.props[0]!;
+    const update = button(
+      toast.show.mock.calls[0]![0].description as HTMLElement,
+      'Update',
+    )!;
 
     expect(update.disabled).toBe(true);
 

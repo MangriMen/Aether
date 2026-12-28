@@ -4,6 +4,7 @@ import { type Component, For, omit } from 'solid-js';
 
 import type { Plugin, PluginMetadata } from '@/features/plugins';
 
+import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import { PluginControlledCard } from './PluginControlledCard';
@@ -23,12 +24,24 @@ export const PluginsList: Component<PluginsListProps> = (props) => {
     'class',
   );
 
+  const [{ t }] = useTranslation();
+
   return (
-    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
+    <div
+      class={cn('gap-1 flex flex-col', props.class)}
+      role='group'
+      aria-label={t('settings.tab.plugins')}
+      {...others}
+    >
       <For each={props.plugins}>
         {(plugin) => (
           <button
             class='w-full text-left'
+            aria-pressed={
+              props.selectedPluginId === plugin.manifest.metadata.id
+                ? 'true'
+                : 'false'
+            }
             onClick={() => props.onPluginSelect?.(plugin.manifest.metadata.id)}
           >
             <PluginControlledCard

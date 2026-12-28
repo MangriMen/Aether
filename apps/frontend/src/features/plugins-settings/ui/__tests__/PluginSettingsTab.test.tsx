@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Plugin, PluginSettings } from '@/features/plugins';
 
 import { deferred } from '@/test/deferred';
+import { group } from '@/test/dom';
 import {
   deferredCalls,
   newQueryClient,
@@ -87,12 +88,19 @@ const mountScreen = async (client = newQueryClient()) => {
 
 const mount = () => mountScreen();
 
-/** The hosts are the first list, the folders the second. */
-const list = (container: HTMLElement, index: 0 | 1) =>
-  container.querySelectorAll('ul')[index]!;
+const SECTIONS = { hosts: 'Allowed hosts', folders: 'Allowed paths' };
 
-const rows = (container: HTMLElement, index: 0 | 1) =>
-  [...list(container, index).querySelectorAll('li')].map(
+/** The part of the form that lists one kind of access, with its way to add to it. */
+const list = (container: HTMLElement, kind: keyof typeof SECTIONS) =>
+  group(container, SECTIONS[kind])!;
+
+const pathInput = (root: Element, side: 'host' | 'plugin') =>
+  root.querySelector<HTMLInputElement>(
+    `input[placeholder="Enter ${side} path"]`,
+  )!;
+
+const rows = (container: HTMLElement, kind: keyof typeof SECTIONS) =>
+  [...list(container, kind).querySelectorAll('li')].map(
     (row) => row.querySelector('input')?.value ?? row.textContent,
   );
 
@@ -120,7 +128,7 @@ const type = (input: HTMLInputElement, value: string) => {
 };
 
 const addHost = (container: HTMLElement, host: string) => {
-  const hosts = list(container, 0).parentElement!;
+  const hosts = list(container, 'hosts');
   click(button(hosts, 'Add item'));
   type(hosts.querySelector('input')!, host);
   click(button(hosts, 'Ok'));
@@ -138,7 +146,7 @@ describe('PluginSettingsTab', () => {
 
     addHost(container, 'https://bad/');
     await edits.fail(0);
-    await waitUntil(() => expect(rows(container, 0)).toHaveLength(1));
+    await waitUntil(() => expect(rows(container, 'hosts')).toHaveLength(1));
 
     addHost(container, 'next.com');
     await vi.waitFor(() => expect(edits.count).toBe(2));
@@ -184,8 +192,8 @@ describe('PluginSettingsTab', () => {
   it('should_put_back_a_removed_folder_when_the_removal_is_refused', async () => {
     const container = await mount();
 
-    click(button(list(container, 1), 'Remove'));
-    await waitUntil(() => expect(rows(container, 1)).toHaveLength(0));
+    click(button(list(container, 'folders'), 'Remove'));
+    await waitUntil(() => expect(rows(container, 'folders')).toHaveLength(0));
 
     await edits.fail(0);
     await waitForText(container, 'C:/a');
@@ -194,9 +202,9 @@ describe('PluginSettingsTab', () => {
   it('should_show_the_saved_entry_when_the_core_writes_it_down_unchanged', async () => {
     const container = await mount();
 
-    click(button(list(container, 0), 'Edit'));
-    type(list(container, 0).querySelector('input')!, 'Good.com');
-    click(button(list(container, 0), 'Ok'));
+    click(button(list(container, 'hosts'), 'Edit'));
+    type(list(container, 'hosts').querySelector('input')!, 'Good.com');
+    click(button(list(container, 'hosts'), 'Ok'));
     await waitForText(container, 'Good.com');
 
     await edits.answer(0, undefined);
@@ -209,7 +217,7 @@ describe('PluginSettingsTab', () => {
     const container = await mount();
     expect(locked(container)).toBe(false);
 
-    click(button(list(container, 1), 'Remove'));
+    click(button(list(container, 'folders'), 'Remove'));
     await waitUntil(() => expect(locked(container)).toBe(true));
 
     await edits.fail(0);
@@ -219,7 +227,7 @@ describe('PluginSettingsTab', () => {
   it('should_stay_locked_when_the_screen_is_opened_again_during_a_save', async () => {
     const client = newQueryClient();
     const first = await mountScreen(client);
-    click(button(list(first, 1), 'Remove'));
+    click(button(list(first, 'folders'), 'Remove'));
     await vi.waitFor(() => expect(edits.count).toBe(1));
 
     const second = await mountScreen(client);
@@ -234,18 +242,18 @@ describe('PluginSettingsTab', () => {
 
     read.resolve({ ...saved, allowedPaths: [] });
     await waitUntil(() => expect(locked(second)).toBe(false));
-    expect(rows(second, 1)).toHaveLength(0);
+    expect(rows(second, 'folders')).toHaveLength(0);
   });
 
   it('should_keep_the_saved_edit_on_screen_when_the_settings_cannot_be_read_back', async () => {
     const container = await mount();
     commands.getSettings.mockRejectedValue(new Error('unreadable'));
 
-    click(button(list(container, 1), 'Remove'));
+    click(button(list(container, 'folders'), 'Remove'));
     await edits.answer(0, undefined);
     await waitUntil(() => expect(locked(container)).toBe(false));
 
-    expect(rows(container, 1)).toHaveLength(0);
+    expect(rows(container, 'folders')).toHaveLength(0);
   });
 
   it('should_keep_an_empty_host_out_of_the_list', async () => {
@@ -253,11 +261,11 @@ describe('PluginSettingsTab', () => {
 
     addHost(container, '  ');
 
-    expect(rows(container, 0)).toHaveLength(1);
+    expect(rows(container, 'hosts')).toHaveLength(1);
     await waitForText(container, 'Enter a host name');
     expect(commands.editSettings).not.toHaveBeenCalled();
 
-    type(list(container, 0).parentElement!.querySelector('input')!, 'n');
+    type(list(container, 'hosts').querySelector('input')!, 'n');
     await waitUntil(() =>
       expect(container.textContent).not.toContain('Enter a host name'),
     );
@@ -265,17 +273,17 @@ describe('PluginSettingsTab', () => {
 
   it('should_keep_a_folder_with_an_empty_path_in_the_editor', async () => {
     const container = await mount();
-    const folders = list(container, 1).parentElement!;
+    const folders = list(container, 'folders');
 
     click(button(folders, 'Add item'));
-    type(folders.querySelector('input')!, 'D:/typed');
+    type(pathInput(folders, 'host'), 'D:/typed');
     click(button(folders, 'Ok'));
 
     await waitForText(container, 'Enter a path');
-    expect(folders.querySelector('input')!.value).toBe('D:/typed');
+    expect(pathInput(folders, 'host').value).toBe('D:/typed');
     expect(commands.editSettings).not.toHaveBeenCalled();
 
-    type(folders.querySelectorAll('input')[1]!, '/mnt/typed');
+    type(pathInput(folders, 'plugin'), '/mnt/typed');
     await waitUntil(() =>
       expect(container.textContent).not.toContain('Enter a path'),
     );
@@ -285,7 +293,7 @@ describe('PluginSettingsTab', () => {
     saved.allowedHosts = ['good.com', ''];
     const container = await mount();
 
-    click(button(list(container, 1), 'Remove'));
+    click(button(list(container, 'folders'), 'Remove'));
     await vi.waitFor(() => expect(edits.count).toBe(1));
 
     expect(commands.editSettings.mock.calls[0]![1].allowedPaths).toEqual([]);
@@ -294,28 +302,28 @@ describe('PluginSettingsTab', () => {
   it('should_leave_the_folder_being_typed_when_a_host_is_refused', async () => {
     const container = await mount();
 
-    const folders = list(container, 1).parentElement!;
+    const folders = list(container, 'folders');
     click(button(folders, 'Add item'));
-    type(folders.querySelector('input')!, 'D:/typed');
+    type(pathInput(folders, 'host'), 'D:/typed');
     addHost(container, 'https://bad/');
 
     await edits.fail(0);
-    await waitUntil(() => expect(rows(container, 0)).toHaveLength(1));
+    await waitUntil(() => expect(rows(container, 'hosts')).toHaveLength(1));
 
-    expect(folders.querySelector('input')!.value).toBe('D:/typed');
+    expect(pathInput(folders, 'host').value).toBe('D:/typed');
   });
 
   it('should_close_the_row_editor_when_another_row_is_removed', async () => {
     saved.allowedPaths = [folder('C:/a'), folder('C:/b'), folder('C:/c')];
     const container = await mount();
     const row = (index: number) =>
-      list(container, 1).querySelectorAll('li')[index]!;
+      list(container, 'folders').querySelectorAll('li')[index]!;
 
     click(button(row(1), 'Edit'));
     expect(row(1).querySelector('input')).not.toBeNull();
     click(button(row(0), 'Remove'));
 
-    await waitUntil(() => expect(rows(container, 1)).toHaveLength(2));
-    expect(list(container, 1).querySelector('input')).toBeNull();
+    await waitUntil(() => expect(rows(container, 'folders')).toHaveLength(2));
+    expect(list(container, 'folders').querySelector('input')).toBeNull();
   });
 });

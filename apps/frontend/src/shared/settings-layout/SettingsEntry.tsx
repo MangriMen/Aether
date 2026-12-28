@@ -68,6 +68,8 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
             'bg-card/card p-4 rounded-md border': props.variant === 'card',
           },
         )}
+        role={labelId() ? 'group' : undefined}
+        aria-labelledby={labelId()}
         {...others}
       >
         <div class='text-pretty'>

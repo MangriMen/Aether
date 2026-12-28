@@ -22,6 +22,7 @@ export const ProgressBadge: Component<ProgressBadgeProps> = (props) => {
         `,
         props.class,
       )}
+      data-spinning={props.isSpinning ? '' : undefined}
       {...others}
     >
       <div class='size-full bg-secondary/secondary' />

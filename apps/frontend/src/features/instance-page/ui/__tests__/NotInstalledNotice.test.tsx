@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Instance } from '@/features/instance';
 import type * as Ipc from '@/platform/ipc';
 
+import { button, buttonNames } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
@@ -35,13 +36,16 @@ const mount = (packPending: boolean) => {
     <NotInstalledNotice instance={instance} />
   ));
 
-  return [...container.querySelectorAll('button')];
+  return container;
 };
 
 const mountInterrupted = () => {
-  const [gameOnly, goOn] = mount(true);
+  const container = mount(true);
 
-  return { gameOnly: gameOnly!, goOn: goOn! };
+  return {
+    gameOnly: button(container, 'Install only the game')!,
+    goOn: button(container, 'Continue')!,
+  };
 };
 
 describe('NotInstalledNotice', () => {
@@ -51,14 +55,14 @@ describe('NotInstalledNotice', () => {
   });
 
   it('should_install_the_instance_once_however_often_it_is_clicked', async () => {
-    const buttons = mount(false);
-    const button = buttons[0]!;
+    const container = mount(false);
+    const install = button(container, 'Install')!;
 
-    expect(buttons).toHaveLength(1);
-    button.click();
+    expect(buttonNames(container)).toEqual(['Install']);
+    install.click();
     flush();
-    await waitUntil(() => expect(button.disabled).toBe(true));
-    button.click();
+    await waitUntil(() => expect(install.disabled).toBe(true));
+    install.click();
     flush();
 
     expect(commands.install).toHaveBeenCalledExactlyOnceWith('b', false);

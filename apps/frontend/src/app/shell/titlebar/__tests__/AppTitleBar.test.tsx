@@ -25,14 +25,16 @@ vi.mock('@/features/progress', () => ({
       throw progressMenu.error;
     }
 
-    return <button {...props} />;
+    return <button aria-label='progress' {...props} />;
   },
 }));
 vi.mock('@/features/update', () => ({
-  UpdateBanner: () => <button />,
+  UpdateBanner: () => <button aria-label='update-banner' />,
   UpdateNotificationStyle: { Banner: 'banner' },
   useUpdateNotificationStyle: () => [() => 'banner'],
 }));
+
+import { buttonNames } from '@/test/dom';
 
 import { AppTitleBar } from '../AppTitleBar';
 
@@ -45,6 +47,16 @@ afterEach(() => {
   progressMenu.error = undefined;
 });
 
+/** Back, forward, update banner and the three window controls: all but the progress menu. */
+const OWN_BUTTONS = [
+  'common.close',
+  'common.maximize',
+  'common.minimize',
+  'navigation.goBack',
+  'navigation.goForward',
+  'update-banner',
+];
+
 describe('AppTitleBar', () => {
   it('should_keep_the_rest_of_the_title_bar_when_the_progress_menu_fails', () => {
     progressMenu.error = new Error('no progress');
@@ -53,7 +65,7 @@ describe('AppTitleBar', () => {
     dispose = render(() => <AppTitleBar />, container);
     flush();
 
-    expect(container.querySelectorAll('button')).toHaveLength(6);
+    expect(buttonNames(container).sort()).toEqual(OWN_BUTTONS);
     expect(logError).toHaveBeenCalledWith(progressMenu.error);
   });
 
@@ -63,8 +75,9 @@ describe('AppTitleBar', () => {
     dispose = render(() => <AppTitleBar />, container);
     flush();
 
-    // Back, forward, update banner, progress menu and the three window controls.
-    expect(container.querySelectorAll('button')).toHaveLength(7);
+    expect(buttonNames(container).sort()).toEqual(
+      [...OWN_BUTTONS, 'progress'].sort(),
+    );
 
     const elements = [...container.querySelectorAll('*')];
 

@@ -23,6 +23,8 @@ export const AllowedItems = (props: AllowedItemsProps) => {
   return (
     <LabeledField
       label={<span class='text-base font-medium'>{props.label}</span>}
+      role='group'
+      aria-label={props.label}
       {...others}
     >
       <Show when={props.fixedItems}>

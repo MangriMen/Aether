@@ -2,6 +2,7 @@ import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { button } from '@/test/dom';
 
 const mocks = vi.hoisted(() => ({
   brokenFailed: false,
@@ -56,12 +57,14 @@ afterEach(() => {
   mocks.brokenRetrying = false;
 });
 
+const NO_INSTANCES = 'No instances available';
+
 describe('InstancesPanel', () => {
   it('says that there are no instances when both lists are empty', () => {
     const container = mount();
 
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    expect(container.querySelector('p')).not.toBeNull();
+    expect(container.textContent).toContain(NO_INSTANCES);
   });
 
   // A retry of a failed query is loading again: no answer, and no failure either.
@@ -70,7 +73,7 @@ describe('InstancesPanel', () => {
 
     const container = mount();
 
-    expect(container.querySelector('p')).toBeNull();
+    expect(container.textContent).not.toContain(NO_INSTANCES);
   });
 
   it('offers a retry, not an empty list, when the damaged ones fail to load', () => {
@@ -81,9 +84,9 @@ describe('InstancesPanel', () => {
     expect(container.textContent).toContain(
       'Failed to load the damaged instances',
     );
-    expect(container.querySelectorAll('p')).toHaveLength(1);
+    expect(container.textContent).not.toContain(NO_INSTANCES);
 
-    container.querySelector('button')?.click();
+    button(container, 'Retry')?.click();
 
     expect(mocks.refetch).toHaveBeenCalledOnce();
   });

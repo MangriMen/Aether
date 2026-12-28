@@ -127,6 +127,7 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
         as={IconButton}
         class='size-8 p-0 text-lg'
         variant='destructive'
+        data-destructive=''
         size='sm'
         icon={IconMdiDelete}
         onClick={() => void handleDeleteContents()}

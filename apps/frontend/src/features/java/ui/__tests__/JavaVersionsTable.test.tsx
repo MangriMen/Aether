@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as Ipc from '@/platform/ipc';
 
 import { deferred } from '@/test/deferred';
+import { group } from '@/test/dom';
 import {
   alert,
   deferredCalls,
@@ -60,8 +61,16 @@ const { state, unmountAll, expectNothingLeaked } = queryTest;
 const mount = (client = newQueryClient()) =>
   queryTest.mount(() => <JavaVersionsTable />, client);
 
+const pathInput = (container: HTMLElement, majorVersion: number) =>
+  container.querySelector<HTMLInputElement>(
+    `input[aria-label="Java ${majorVersion} path"]`,
+  );
+
+/** The paths of the offered versions, newest first; empty while there are no rows. */
 const paths = (container: HTMLElement) =>
-  [...container.querySelectorAll('input')].map((input) => input.value);
+  [25, 21, 17, 8].flatMap(
+    (majorVersion) => pathInput(container, majorVersion)?.value ?? [],
+  );
 
 const showsRows = (container: HTMLElement, expected: string[]) =>
   waitUntil(() => expect(paths(container)).toEqual(expected));
@@ -160,16 +169,15 @@ describe('JavaVersionsTable', () => {
     await answer(0, LIST);
     await showsRows(container, ROWS);
 
-    const pathInput = (index: number) =>
-      container.querySelectorAll('input')[index]!;
-
     expect(active.count).toBe(1);
-    expect(pathInput(2).disabled).toBe(false);
+    expect(pathInput(container, 17)!.disabled).toBe(false);
 
     await active.answer(0, [17]);
-    await waitUntil(() => expect(pathInput(2).disabled).toBe(true));
+    await waitUntil(() =>
+      expect(pathInput(container, 17)!.disabled).toBe(true),
+    );
 
-    expect(pathInput(1).disabled).toBe(false);
+    expect(pathInput(container, 21)!.disabled).toBe(false);
     expectNothingLeaked();
   });
 
@@ -184,14 +192,14 @@ describe('JavaVersionsTable', () => {
 
     await answer(0, LIST);
     await showsRows(container, ROWS);
-    type(container.querySelectorAll('input')[2]!, 'E:/typed');
+    type(pathInput(container, 17)!, 'E:/typed');
 
     const refetch = client.refetchQueries({ queryKey: javaKeys.list() });
     await answer(1, [...LIST]);
     await refetch;
     flush();
 
-    expect(paths(container)[2]).toBe('E:/typed');
+    expect(pathInput(container, 17)!.value).toBe('E:/typed');
   });
 
   it('keeps the typed path when another version appears in the list', async () => {
@@ -199,7 +207,7 @@ describe('JavaVersionsTable', () => {
 
     await answer(0, LIST);
     await showsRows(container, ROWS);
-    type(container.querySelectorAll('input')[2]!, 'E:/typed');
+    type(pathInput(container, 17)!, 'E:/typed');
 
     const refetch = client.refetchQueries({ queryKey: javaKeys.list() });
     await answer(1, [...LIST, java(8, 'C:/jdk-8/javaw.exe')]);
@@ -222,13 +230,13 @@ describe('JavaVersionsTable', () => {
     await showsRows(container, ROWS);
 
     const testButton = () =>
-      container.querySelectorAll('tbody tr')[2]!.querySelector('button')!;
+      group(container, 'Java 17')!.querySelector('button')!;
     const idle = testButton().textContent;
 
     testButton().click();
     await waitUntil(() => expect(testButton().textContent).not.toBe(idle));
     const tested = testButton().textContent;
-    type(container.querySelectorAll('input')[2]!, 'E:/typed');
+    type(pathInput(container, 17)!, 'E:/typed');
 
     const refetch = client.refetchQueries({ queryKey: javaKeys.list() });
     await answer(1, [java(21, 'D:/jdk-21/javaw.exe'), LIST[1]!]);
@@ -251,7 +259,7 @@ describe('JavaVersionsTable', () => {
     await answer(0, LIST);
     await showsRows(container, ROWS);
 
-    const input = container.querySelectorAll('input')[2]!;
+    const input = pathInput(container, 17)!;
     type(input, 'E:/typed');
     input.dispatchEvent(new FocusEvent('blur'));
 
@@ -270,7 +278,7 @@ describe('JavaVersionsTable', () => {
     await answer(0, LIST);
     await showsRows(container, ROWS);
 
-    const input = container.querySelectorAll('input')[2]!;
+    const input = pathInput(container, 17)!;
     const leave = () => input.dispatchEvent(new FocusEvent('blur'));
     type(input, 'E:/typed');
     input.dispatchEvent(

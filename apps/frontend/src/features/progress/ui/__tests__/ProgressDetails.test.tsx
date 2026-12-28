@@ -71,9 +71,9 @@ const openAll = (container: HTMLElement) => {
 };
 
 const titles = (container: HTMLElement, names: string[]) =>
-  [...container.querySelectorAll('span.truncate')]
-    .map((el) => el.textContent ?? '')
-    .filter((text) => names.includes(text));
+  [...container.querySelectorAll('[role="group"][aria-label]')]
+    .map((bar) => bar.getAttribute('aria-label')!)
+    .filter((name) => names.includes(name));
 
 afterEach(() => {
   dispose?.();
