@@ -63,12 +63,21 @@ export const createJavaVersionsColumns = ({
       minSize: 160,
       header: () => t('javaVersion.status'),
       cell: (cellProps) => (
-        <JavaVersionStatusButton
-          class='w-full whitespace-nowrap'
-          majorVersion={cellProps.row.original.majorVersion}
-          path={cellProps.row.original.path}
-          isInstalling={isInstalling?.(cellProps.row.original.majorVersion)}
-        />
+        // Names the button's row: every version has a "Test" button.
+        <div
+          class='w-full'
+          role='group'
+          aria-label={t('javaVersion.versionWithNumber', {
+            majorVersion: cellProps.row.original.majorVersion,
+          })}
+        >
+          <JavaVersionStatusButton
+            class='w-full whitespace-nowrap'
+            majorVersion={cellProps.row.original.majorVersion}
+            path={cellProps.row.original.path}
+            isInstalling={isInstalling?.(cellProps.row.original.majorVersion)}
+          />
+        </div>
       ),
       meta: {
         center: true,

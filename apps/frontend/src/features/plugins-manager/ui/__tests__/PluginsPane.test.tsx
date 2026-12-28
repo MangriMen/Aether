@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Plugin, PluginSettings } from '@/features/plugins';
 
+import { group } from '@/test/dom';
 import {
   alert,
   deferredCalls,
@@ -102,23 +103,26 @@ const savedSettings = (hostPath: string): PluginSettings => ({
 const mount = (client = newQueryClient({ staleTime: 60_000 })) =>
   queryTest.mount(() => <PluginsPane />, client);
 
+/** The buttons that pick a plugin. */
+const cardButtons = (container: HTMLElement) => [
+  ...(group(container, 'Plugins')?.querySelectorAll<HTMLButtonElement>(
+    'button[aria-pressed]',
+  ) ?? []),
+];
+
 const cards = (container: HTMLElement) =>
-  [...container.querySelectorAll('button.text-left')].map(
-    (card) => card.textContent,
-  );
+  cardButtons(container).map((card) => card.textContent);
 
 const select = (container: HTMLElement, name: string) => {
-  [...container.querySelectorAll<HTMLButtonElement>('button.text-left')]
+  cardButtons(container)
     .find((card) => card.textContent.includes(name))!
     .click();
   flush();
 };
 
-/** The tabs of the details shown. */
-const details = (container: HTMLElement) =>
-  container
-    .querySelector('[role="tablist"]')
-    ?.closest<HTMLElement>('.flex-1') ?? null;
+/** The open tab of the details shown. */
+const panel = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>('[role="tabpanel"]');
 
 const press = (element: Element) => {
   for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
@@ -136,9 +140,9 @@ const press = (element: Element) => {
 };
 
 const openSettingsTab = async (container: HTMLElement) => {
-  await waitUntil(() => expect(details(container)).not.toBeNull());
+  await waitUntil(() => expect(panel(container)).not.toBeNull());
   press(
-    [...details(container)!.querySelectorAll('[role="tab"]')].find((tab) =>
+    [...container.querySelectorAll('[role="tab"]')].find((tab) =>
       tab.textContent.includes('Settings'),
     )!,
   );
@@ -198,12 +202,12 @@ describe('PluginsPane', () => {
     expect(container.textContent).toContain('1.0.0-b');
     expect(container.textContent).not.toContain('1.0.0-a');
     expect(container.textContent).not.toContain('C:/a');
-    expect(hasSkeleton(details(container)!)).toBe(true);
+    expect(hasSkeleton(panel(container)!)).toBe(true);
 
     await settings.answer(1, savedSettings('C:/b'));
     await waitForText(container, 'C:/b');
 
-    expect(hasSkeleton(details(container)!)).toBe(false);
+    expect(hasSkeleton(panel(container)!)).toBe(false);
     queryTest.expectNothingLeaked();
   });
 
@@ -243,7 +247,7 @@ describe('PluginsPane', () => {
     await settings.answer(0, savedSettings('C:/a'));
     await waitForText(container, 'C:/a');
 
-    press(details(container)!.querySelector('button[aria-label="Remove"]')!);
+    press(panel(container)!.querySelector('button[aria-label="Remove"]')!);
     await vi.waitFor(() =>
       expect(commands.editSettings).toHaveBeenCalledWith(
         'a',
@@ -264,7 +268,7 @@ describe('PluginsPane', () => {
       capabilities: { importers: [], updaters: [], contentProviders: [] },
     });
     const selectedTab = (container: HTMLElement) =>
-      details(container)?.querySelector('[role="tab"][aria-selected="true"]')
+      container.querySelector('[role="tab"][aria-selected="true"]')
         ?.textContent;
     const { container } = mount();
 

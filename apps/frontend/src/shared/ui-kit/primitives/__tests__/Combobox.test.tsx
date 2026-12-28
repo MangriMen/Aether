@@ -3,6 +3,7 @@ import { createSignal } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
+import { rowHeight } from '@/test/virtualRows';
 
 import {
   Combobox,
@@ -125,7 +126,7 @@ describe('virtualized ComboboxContent', () => {
     mount(makeOptions(1000), true);
     await tick();
 
-    expect(totalSize()).toBe(1000 * 32);
+    expect(totalSize()).toBe(1000 * rowHeight());
     expect(itemTexts().length).toBeGreaterThan(0);
     expect(itemTexts().length).toBeLessThan(40);
     expect(itemTexts()[0]).toBe('v0');
@@ -136,19 +137,19 @@ describe('virtualized ComboboxContent', () => {
     await tick();
 
     const before = listbox();
-    expect(totalSize()).toBe(50 * 32);
+    expect(totalSize()).toBe(50 * rowHeight());
 
     setOptions(makeOptions(200));
     await tick();
 
     expect(listbox()).toBe(before);
-    expect(totalSize()).toBe(200 * 32);
+    expect(totalSize()).toBe(200 * rowHeight());
     expect(itemTexts().length).toBeLessThan(40);
 
     setOptions(makeOptions(10));
     await tick();
 
-    expect(totalSize()).toBe(10 * 32);
+    expect(totalSize()).toBe(10 * rowHeight());
   });
 
   it('draws only the options the typed text keeps', async () => {
@@ -158,11 +159,11 @@ describe('virtualized ComboboxContent', () => {
     await type('v99');
 
     // v99, v990..v999
-    expect(totalSize()).toBe(11 * 32);
+    expect(totalSize()).toBe(11 * rowHeight());
     expect(itemTexts().every((text) => text!.startsWith('v99'))).toBe(true);
 
     await type('');
 
-    expect(totalSize()).toBe(1000 * 32);
+    expect(totalSize()).toBe(1000 * rowHeight());
   });
 });

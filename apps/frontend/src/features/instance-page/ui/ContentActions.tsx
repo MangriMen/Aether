@@ -102,6 +102,7 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
           enabled:active:bg-destructive/solid-active
         '
         icon={IconMdiDelete}
+        data-destructive=''
         onClick={() => void handleRemove()}
       />
       <DropdownMenu>

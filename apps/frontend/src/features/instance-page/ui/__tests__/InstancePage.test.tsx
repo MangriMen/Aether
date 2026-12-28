@@ -38,6 +38,7 @@ const get = deferredCalls<InstanceDto>(commands.get);
 const queryTest = setupQueryTest();
 
 const NOT_FOUND = { type: 'instance', payload: { code: 'NOT_FOUND' } };
+const NOT_FOUND_TEXT = 'Instance "b" not found';
 
 const mount = () =>
   queryTest.mount(() => (
@@ -54,9 +55,10 @@ describe('InstancePage', () => {
 
     await list.answer(0, []);
     await get.fail(0, NOT_FOUND);
-    await waitUntil(() => expect(container.textContent).toContain('b'));
+    await waitUntil(() =>
+      expect(container.textContent).toContain(NOT_FOUND_TEXT),
+    );
 
-    expect(container.querySelector('h2')).not.toBeNull();
     expect(alert(container)).toBeNull();
   });
 
@@ -67,12 +69,14 @@ describe('InstancePage', () => {
     await get.fail(0);
     await waitUntil(() => expect(alert(container)).not.toBeNull());
 
-    expect(container.querySelector('h2')).toBeNull();
+    expect(container.textContent).not.toContain(NOT_FOUND_TEXT);
 
     retryButton(container).click();
     flush();
     await get.fail(1, NOT_FOUND);
-    await waitUntil(() => expect(container.querySelector('h2')).not.toBeNull());
+    await waitUntil(() =>
+      expect(container.textContent).toContain(NOT_FOUND_TEXT),
+    );
   });
 
   it('should_keep_loading_while_the_instance_is_fetched_after_a_failed_list', async () => {

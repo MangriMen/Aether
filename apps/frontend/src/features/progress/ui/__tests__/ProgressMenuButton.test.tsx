@@ -139,7 +139,7 @@ describe('ProgressMenuButton', () => {
       document.body,
     );
     flush();
-    const isSpinning = () => !!document.querySelector('button .animate-spin');
+    const isSpinning = () => !!document.querySelector('button [data-spinning]');
 
     expect(isSpinning()).toBe(true);
 

@@ -26,14 +26,13 @@ export const ProgressBadge: Component<ProgressBadgeProps> = (props) => {
     >
       <div class='size-full bg-secondary/secondary' />
       <div
-        class={cn(
-          `
-            absolute -top-4.5 -left-5.5 aspect-square w-[130%]
-            rounded-[110%_30%_80%_20%/40%_90%_40%_60%] bg-progress
-            [animation-duration:12s]
-          `,
-          { 'animate-spin': props.isSpinning },
-        )}
+        class='
+          absolute -top-4.5 -left-5.5 aspect-square w-[130%]
+          rounded-[110%_30%_80%_20%/40%_90%_40%_60%] bg-progress
+          [animation-duration:12s]
+          data-spinning:animate-spin
+        '
+        data-spinning={props.isSpinning ? '' : undefined}
       />
     </div>
   );

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ShowToastParams } from '@/shared/ui-kit';
 
+import { button } from '@/test/dom';
+
 import { showUpdateAvailable } from '../showUpdateAvailable';
 
 // Showing a toast writes the toaster's reactive store, as Kobalte's does.
@@ -16,20 +18,14 @@ const dialog = vi.hoisted(() => ({
   onOk: undefined as (() => unknown) | undefined,
 }));
 const update = vi.hoisted(() => ({ updateAndRestart: vi.fn() }));
-const buttons = vi.hoisted(() => ({
-  props: [] as { disabled?: boolean; onClick?: () => void }[],
-}));
 const games = vi.hoisted(() => ({
   names: [] as string[],
   carryOn: false,
 }));
 const settings = vi.hoisted(() => ({ open: vi.fn() }));
 
-vi.mock('@/shared/ui-kit', () => ({
-  Button: (props: { disabled?: boolean; onClick?: () => void }) => {
-    buttons.props.push(props);
-    return null;
-  },
+vi.mock('@/shared/ui-kit', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   showToast: toast.show,
   closeToast: toast.close,
 }));
@@ -69,6 +65,13 @@ const status = { version: '2.0.0', date: null, body: null };
 // No owner: nothing here reads a context.
 const show = (update: typeof status) => showUpdateAvailable(update, null);
 
+/** The button that installs, in what the toast was given to show. */
+const updateButton = () =>
+  button(
+    toast.show.mock.calls[0]![0].description as HTMLElement,
+    'settings.update',
+  )!;
+
 beforeEach(() => {
   toast.show.mockReset();
   toast.show.mockImplementation(() => {
@@ -80,7 +83,6 @@ beforeEach(() => {
   dialog.onOk = undefined;
   games.names = [];
   games.carryOn = false;
-  buttons.props = [];
 });
 
 describe('showUpdateAvailable', () => {
@@ -113,7 +115,7 @@ describe('showUpdateAvailable', () => {
 
     show(status);
 
-    expect(buttons.props[0]?.disabled).toBe(true);
+    expect(updateButton().disabled).toBe(true);
   });
 
   it('should_enable_the_update_button_when_the_games_carry_on_across_the_restart', async () => {
@@ -124,13 +126,13 @@ describe('showUpdateAvailable', () => {
     show(status);
     await dialog.onOk!();
 
-    expect(buttons.props[0]?.disabled).toBe(false);
+    expect(updateButton().disabled).toBe(false);
     expect(update.updateAndRestart).toHaveBeenCalledWith(status, true);
   });
 
   it('should_enable_the_update_button_when_no_game_runs', () => {
     show(status);
 
-    expect(buttons.props[0]?.disabled).toBe(false);
+    expect(updateButton().disabled).toBe(false);
   });
 });

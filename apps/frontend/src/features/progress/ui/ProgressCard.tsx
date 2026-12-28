@@ -96,6 +96,8 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
         { 'opacity-60': isSettled() },
         props.class,
       )}
+      role='group'
+      aria-label={title() ?? undefined}
       {...others}
     >
       <div class='gap-4 flex items-center justify-between'>

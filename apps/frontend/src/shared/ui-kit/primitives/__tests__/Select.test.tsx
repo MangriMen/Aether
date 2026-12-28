@@ -3,6 +3,7 @@ import { createSignal } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
+import { rowHeight } from '@/test/virtualRows';
 
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../Select';
 
@@ -81,7 +82,7 @@ describe('virtualized SelectContent', () => {
     await tick();
 
     expect(listbox()).not.toBeNull();
-    expect(totalSize()).toBe(1000 * 32);
+    expect(totalSize()).toBe(1000 * rowHeight());
     expect(itemCount()).toBeGreaterThan(0);
     expect(itemCount()).toBeLessThan(40);
   });
@@ -91,20 +92,20 @@ describe('virtualized SelectContent', () => {
     await tick();
 
     const before = listbox();
-    expect(totalSize()).toBe(50 * 32);
+    expect(totalSize()).toBe(50 * rowHeight());
 
     setOptions(makeOptions(200));
     await tick();
 
     expect(listbox()).toBe(before);
-    expect(totalSize()).toBe(200 * 32);
+    expect(totalSize()).toBe(200 * rowHeight());
     expect(itemCount()).toBeLessThan(40);
 
     setOptions(makeOptions(10));
     await tick();
 
     expect(listbox()).toBe(before);
-    expect(totalSize()).toBe(10 * 32);
+    expect(totalSize()).toBe(10 * rowHeight());
   });
 
   // The only test here that fails when the virtualizer is recreated on option changes.
@@ -113,7 +114,8 @@ describe('virtualized SelectContent', () => {
     await tick();
 
     const element = listbox()!;
-    element.scrollTop = 3200;
+    // A hundred rows down.
+    element.scrollTop = 100 * rowHeight();
     element.dispatchEvent(new Event('scroll'));
     await tick();
 

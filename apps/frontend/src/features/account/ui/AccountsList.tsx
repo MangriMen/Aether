@@ -46,6 +46,7 @@ export const AccountsList: Component<AccountsListProps> = (props) => {
           <AccountCard
             class='animate-list-item'
             as='li'
+            aria-label={account().username}
             username={account().username}
             active={account().active}
             accountType={account().accountType}

@@ -80,7 +80,7 @@ const controlOf = <E extends Element = HTMLButtonElement>(
   title: string,
   selector = 'button[aria-haspopup="listbox"]',
 ) => {
-  const label = [...container.querySelectorAll('span[id]')].find(
+  const label = [...container.querySelectorAll('[id]')].find(
     (element) => element.textContent === title,
   );
 
@@ -96,8 +96,30 @@ const transparencySwitch = (container: HTMLElement) =>
     'input[role="switch"]',
   );
 
-const alerts = (container: HTMLElement) =>
-  container.querySelectorAll('[role="alert"]');
+/** The titles of the entries that show a load error, in any order. */
+const failedEntries = (container: HTMLElement) =>
+  [...container.querySelectorAll('[role="alert"]')]
+    .map((error) => {
+      const titleId = error
+        .closest('[aria-labelledby]')
+        ?.getAttribute('aria-labelledby');
+
+      return titleId ? document.getElementById(titleId)?.textContent : null;
+    })
+    .sort();
+
+const BOTH_FAILED = [
+  'Launcher behavior on game launch',
+  'Toggle window transparency',
+];
+
+/** The button that opens the theme entry. */
+const themeExpander = (container: HTMLElement) =>
+  controlOf(
+    container,
+    'Color scheme',
+    'button[aria-expanded]:not([aria-haspopup])',
+  )!;
 
 describe('AppearancePane', () => {
   // The chosen language is stored.
@@ -140,13 +162,15 @@ describe('AppearancePane', () => {
 
     await settingsCalls.fail(0);
 
-    await waitUntil(() => expect(alerts(container)).toHaveLength(2));
+    await waitUntil(() =>
+      expect(failedEntries(container)).toEqual(BOTH_FAILED),
+    );
     expect(controlOf(container, 'Color scheme')).not.toBeNull();
 
     retryButton(container).click();
     await settingsCalls.answer(1, SETTINGS);
 
-    await waitUntil(() => expect(alerts(container)).toHaveLength(0));
+    await waitUntil(() => expect(failedEntries(container)).toEqual([]));
     expect(transparencySwitch(container)!.checked).toBe(true);
     expect(
       controlOf(container, 'Launcher behavior on game launch')?.textContent,
@@ -186,9 +210,7 @@ describe('AppearancePane', () => {
     const { container } = mount();
 
     await settingsCalls.answer(0, SETTINGS);
-    container
-      .querySelector<HTMLElement>('[aria-expanded]:not([aria-haspopup])')!
-      .click();
+    themeExpander(container).click();
 
     await waitUntil(() => {
       expect(controlOf(container, 'Light')).not.toBeNull();
@@ -202,9 +224,6 @@ describe('AppearancePane', () => {
 
   it('should_keep_the_theme_entry_closed_when_a_theme_is_picked', async () => {
     const { container } = mount();
-    const entry = () =>
-      container.querySelector('[aria-expanded]:not([aria-haspopup])')!;
-
     await settingsCalls.answer(0, SETTINGS);
     const select = controlOf(container, 'Color scheme')!;
 
@@ -212,7 +231,9 @@ describe('AppearancePane', () => {
     await chooseOption(select, 'System');
 
     await waitUntil(() => expect(select.textContent).toBe('System'));
-    expect(entry().getAttribute('aria-expanded')).toBe('false');
+    expect(themeExpander(container).getAttribute('aria-expanded')).toBe(
+      'false',
+    );
     expectNothingLeaked();
   });
 
@@ -268,12 +289,14 @@ describe('AppearancePane', () => {
 
     // Opening asks again, and that fails too.
     await settingsCalls.fail(1);
-    await waitUntil(() => expect(alerts(container)).toHaveLength(2));
+    await waitUntil(() =>
+      expect(failedEntries(container)).toEqual(BOTH_FAILED),
+    );
 
     retryButton(container).click();
     await settingsCalls.answer(2, SETTINGS);
 
-    await waitUntil(() => expect(alerts(container)).toHaveLength(0));
+    await waitUntil(() => expect(failedEntries(container)).toEqual([]));
     expect(transparencySwitch(container)!.checked).toBe(true);
     expect(
       controlOf(container, 'Launcher behavior on game launch')?.textContent,

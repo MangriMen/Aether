@@ -7,6 +7,7 @@ import type { ContentFile } from '@/features/content';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { button } from '@/test/dom';
 import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({
@@ -88,9 +89,10 @@ afterEach(() => {
 });
 
 const clickRemoveIcon = () => {
-  document
-    .querySelector<HTMLButtonElement>('button[class*="destructive"]')!
-    .click();
+  const remove = button(document, 'Remove')!;
+
+  expect(remove.hasAttribute('data-destructive')).toBe(true);
+  remove.click();
   // The dialog opens and portals its content on flush.
   flush();
 };

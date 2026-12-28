@@ -40,7 +40,7 @@ describe('AllowedPath', () => {
       ignoredReason: 'plugin_reserved',
     });
 
-    const warning = container.querySelector('svg[aria-label]');
+    const warning = container.querySelector('[role="img"]');
 
     expect(warning?.getAttribute('aria-label')).toContain(
       'taken by a folder the launcher gives every plugin',
@@ -54,6 +54,6 @@ describe('AllowedPath', () => {
       readOnly: true,
     });
 
-    expect(container.querySelector('svg[aria-label]')).toBeNull();
+    expect(container.querySelector('[role="img"]')).toBeNull();
   });
 });
