@@ -84,6 +84,8 @@ describe('ContentBrowser provider', () => {
     const setFilters = mount({ providerId });
 
     await waitUntil(() => expect(chosen(setFilters)).toEqual(idOf('first')));
+    // A correction by the page: no history entry to go back to.
+    expect(setFilters.mock.calls.at(-1)).toHaveProperty('1', { replace: true });
   });
 
   it('keeps the chosen provider', async () => {
