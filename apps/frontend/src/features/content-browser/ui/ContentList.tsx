@@ -36,7 +36,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-3 flex flex-col overflow-y-auto', props.class)}
+      class={cn('gap-3 flex grow flex-col overflow-y-auto', props.class)}
       {...others}
     >
       <Switch>
