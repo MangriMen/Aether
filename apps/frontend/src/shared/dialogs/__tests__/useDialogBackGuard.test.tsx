@@ -223,6 +223,9 @@ describe('useDialogBackGuard', () => {
     await waitUntil(() => expect(window.location.search).toBe(''));
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(shown()).toContain('store dialog');
+    // Closing by a replaced address would leave nothing to go forward to.
+    window.history.forward();
+    await waitUntil(() => expect(window.location.search).toBe('?modal=url'));
   });
 
   // The first entry of the window has nothing behind it, so no navigation is raised there.
