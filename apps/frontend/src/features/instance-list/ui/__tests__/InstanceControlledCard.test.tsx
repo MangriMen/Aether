@@ -64,20 +64,11 @@ const askToRemove = async (installStage: Instance['installStage']) => {
 };
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   // A removal that is still going on.
   mocks.remove.mockReset().mockReturnValue(new Promise(() => {}));
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';

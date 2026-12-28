@@ -67,20 +67,11 @@ const openMenu = (container: HTMLElement) =>
   );
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   mocks.removeBroken.mockReset().mockResolvedValue(null);
   mocks.revealInExplorer.mockReset().mockResolvedValue(undefined);
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';

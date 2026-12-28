@@ -1,6 +1,6 @@
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { flush } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
@@ -43,14 +43,6 @@ const instance = (id: string, name: string) => ({
 });
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   mocks.list
     .mockReset()
     .mockResolvedValue([instance('a', 'Skyblock'), instance('b', 'Vanilla')]);
@@ -58,10 +50,6 @@ beforeEach(() => {
     a: { isCompatible: true },
     b: { isCompatible: false },
   });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 const open = () => {

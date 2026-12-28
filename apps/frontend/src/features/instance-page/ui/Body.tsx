@@ -46,7 +46,7 @@ export const Body: Component<BodyProps> = (props) => {
       onChange={setTab}
       {...others}
     >
-      <TabsList class='p-0 self-start'>
+      <TabsList class='self-start'>
         <TabsTrigger value={InstancePageTabs.Content}>
           {t('instance.content')}
         </TabsTrigger>

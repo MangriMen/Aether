@@ -1,3 +1,4 @@
+import IconMdiAlertOutline from '~icons/mdi/alert-outline';
 import { Show, type Component } from 'solid-js';
 
 import { InlineError } from '@/features/errors';
@@ -119,6 +120,7 @@ const PluginUpdateBody: Component<{
         </Button>
         <Button
           variant={ready()?.diff.addsRisk ? 'warning' : 'default'}
+          leadingIcon={ready()?.diff.addsRisk ? IconMdiAlertOutline : undefined}
           disabled={!ready() || updatePlugin.isPending}
           loading={updatePlugin.isPending}
           onClick={() => void confirm()}

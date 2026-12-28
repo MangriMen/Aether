@@ -62,6 +62,20 @@ export const PrimitiveOptions: Story = {
   ),
 };
 
+export const Multiple: Story = {
+  render: () => (
+    <CombinedSelect<Named, never>
+      class='w-60'
+      multiple
+      options={NAMED}
+      optionValue='id'
+      optionTextValue='name'
+      placeholder='Letters'
+      defaultValue={[NAMED[0]!, NAMED[1]!]}
+    />
+  ),
+};
+
 export const WithClass: Story = {
   render: (args) => (
     <CombinedSelect<Named, never>

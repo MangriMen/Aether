@@ -6,7 +6,7 @@ import type { ContentItem } from '@/features/content';
 
 import { useSettingsSearchParams, SettingsTab } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { Button } from '@/shared/ui-kit';
+import { Button, EmptyState } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { ContentListItem } from './ContentListItem';
@@ -36,7 +36,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-3 flex flex-col overflow-y-auto', props.class)}
+      class={cn('gap-3 flex grow flex-col overflow-y-auto', props.class)}
       {...others}
     >
       <Switch>
@@ -56,17 +56,14 @@ export const ContentList: Component<ContentListProps> = (props) => {
         </Match>
 
         <Match when={props.hasNoProviders}>
-          <div class='gap-3 flex grow flex-col items-center justify-center'>
-            <span class='text-lg text-muted-foreground'>
-              {t('content.noProviders')}
-            </span>
+          <EmptyState title={t('content.noProviders')}>
             <Button
               variant='secondary'
               onClick={() => settingsParams.open(SettingsTab.Plugins)}
             >
               {t('content.openPluginSettings')}
             </Button>
-          </div>
+          </EmptyState>
         </Match>
 
         <Match when={props.isError}>
@@ -81,14 +78,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
         </Match>
 
         <Match when={!props.items || props.items.length === 0}>
-          <span
-            class='
-              text-lg text-muted-foreground flex grow items-center
-              justify-center italic
-            '
-          >
-            {t('content.noResultsFound')}
-          </span>
+          <EmptyState title={t('content.noResultsFound')} />
         </Match>
 
         <Match when={props.items}>

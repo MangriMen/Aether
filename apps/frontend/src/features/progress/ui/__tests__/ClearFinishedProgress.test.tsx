@@ -1,5 +1,5 @@
 import { flush } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { button } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
@@ -38,23 +38,11 @@ const FAILED = {
 } as unknown as ProgressEvent['status'];
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   const [, setStore] = useProgressStore();
   setStore((draft) => {
     draft.payloads = {};
   });
   flush();
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 const open = () => {

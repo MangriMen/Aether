@@ -53,14 +53,6 @@ const buttonByText = (text: string) =>
   );
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   mocks.remove.mockReset().mockResolvedValue(undefined);
   dispose = render(
     () => (
@@ -76,7 +68,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';

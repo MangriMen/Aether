@@ -1,5 +1,3 @@
-import { vi } from 'vitest';
-
 const VIEWPORT = 170;
 
 const originals = {
@@ -18,8 +16,6 @@ const originals = {
     'clientHeight',
   ),
 };
-
-const hadResizeObserver = 'ResizeObserver' in globalThis;
 
 /** jsdom has no layout, and a virtualized list draws the rows that fit its height. */
 export const fakeLayout = () => {
@@ -56,17 +52,6 @@ export const fakeLayout = () => {
     this.scrollTop = typeof options === 'object' ? (options.top ?? 0) : 0;
     this.dispatchEvent(new Event('scroll'));
   } as Element['scrollTo'];
-
-  if (!hadResizeObserver) {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-  }
 };
 
 export const restoreLayout = () => {
@@ -85,5 +70,4 @@ export const restoreLayout = () => {
   }
 
   Element.prototype.scrollTo = originals.scrollTo;
-  vi.unstubAllGlobals();
 };

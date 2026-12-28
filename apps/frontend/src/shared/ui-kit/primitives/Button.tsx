@@ -71,15 +71,16 @@ const buttonVariants = cva(
           enabled:hover:underline
         `,
 
+        // Amber: allowed, but think first. The text does not fade on press, or it would be
+        // hard to read on the light theme.
         warning: `
-          bg-warning text-warning-foreground
-          enabled:hover:bg-warning/solid-hover
-          enabled:active:bg-warning/solid-active
-          enabled:active:text-warning-foreground/solid-text-active
+          bg-warning-soft text-warning-soft-foreground
+          enabled:hover:bg-warning-soft/solid-hover
+          enabled:active:bg-warning-soft/solid-active
         `,
 
         ghostWarning: `
-          text-warning
+          text-warning-soft-foreground
           enabled:hover:bg-warning/control
           enabled:active:bg-warning/secondary
         `,

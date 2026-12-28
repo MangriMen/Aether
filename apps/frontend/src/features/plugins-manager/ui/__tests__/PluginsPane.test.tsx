@@ -52,15 +52,6 @@ const queryTest = setupQueryTest();
 const { state } = queryTest;
 
 beforeEach(() => {
-  // The icons of the header are sized by a ResizeObserver, which jsdom lacks.
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   commands.listSkippedDirs.mockResolvedValue([]);
   commands.getReadme.mockResolvedValue(null);
   commands.getApiVersion.mockResolvedValue('0.5.0');

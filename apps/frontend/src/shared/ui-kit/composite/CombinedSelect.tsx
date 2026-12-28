@@ -18,13 +18,18 @@ import {
   SelectValue,
 } from '../primitives/Select';
 
+// Over each member of the union apart: a plain `Omit` would lose which `value` and `onChange`
+// go with `multiple`.
+type OptionalItemComponent<Props> = Props extends { itemComponent?: unknown }
+  ? PartialBy<Props, 'itemComponent'>
+  : never;
+
 export type CombinedSelectProps<
   Option,
   OptGroup,
   T extends ValidComponent = 'div',
-> = PartialBy<
-  PolymorphicProps<T, SelectRootProps<Option, OptGroup, T>>,
-  'itemComponent'
+> = OptionalItemComponent<
+  PolymorphicProps<T, SelectRootProps<Option, OptGroup, T>>
 > & {
   selectValueComponent?: JSX.Element | Component<SelectValueOptions<Option>>;
 };
@@ -53,7 +58,11 @@ export const CombinedSelect = <
       return null;
     }
 
-    const optionTextValue = props.optionTextValue;
+    // Named by hand: TypeScript cannot call it over the union of single and multiple
+    const optionTextValue = props.optionTextValue as
+      | PropertyKey
+      | ((option: Option) => string)
+      | undefined;
 
     if (typeof optionTextValue === 'function') {
       return optionTextValue(selected);
@@ -92,7 +101,17 @@ export const CombinedSelect = <
         fallback={
           <SelectTrigger class='gap-1.5 whitespace-nowrap'>
             <SelectValue<Option>>
-              {(state) => getSelectedValue(state)}
+              {(state) => (
+                <Show
+                  when={state.selectedOptions().length > 1}
+                  fallback={getSelectedValue(state)}
+                >
+                  {/* Several do not fit in the button: what they are, and how many */}
+                  {[props.placeholder, state.selectedOptions().length]
+                    .filter(Boolean)
+                    .join(': ')}
+                </Show>
+              )}
             </SelectValue>
           </SelectTrigger>
         }

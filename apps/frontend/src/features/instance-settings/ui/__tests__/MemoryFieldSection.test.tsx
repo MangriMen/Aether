@@ -1,5 +1,5 @@
 import { createForm } from '@formisch/solid/v2';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { RamSettingsDto } from '@/platform/bindings/settings';
 import type * as Ipc from '@/platform/ipc';
@@ -23,19 +23,6 @@ import { JavaAndMemorySettingsSchema } from '../../model/javaAndMemorySettingsSc
 import { MemoryFieldSection } from '../MemoryFieldSection';
 
 const queryTest = setupQueryTest();
-
-beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-
-  return () => vi.unstubAllGlobals();
-});
 
 describe('MemoryFieldSection', () => {
   it('saves the value still waiting when the field goes away', () => {

@@ -1,5 +1,5 @@
 import { createStore } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type {
   ContentContextType,
@@ -38,21 +38,6 @@ const PROVIDERS = [
 ] as ContentBrowserProps['providers'];
 
 const idOf = (capabilityId: string) => ({ pluginId: 'plugin', capabilityId });
-
-beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 const mount = (filters: ContentFilters) => {
   const [store, setStore] = createStore<{ filters: ContentFilters }>({

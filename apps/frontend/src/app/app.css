@@ -27,6 +27,9 @@
      so that text on it stays readable when the window behind is transparent. Takes the place of
      `bg-card/card` as the screens move to the redesign. */
   --color-surface: oklch(var(--surface));
+  /* What is selected: a quiet fill and a stripe of the accent */
+  --color-selected: oklch(var(--selected));
+  --color-indicator: oklch(var(--indicator));
   --color-primary: oklch(var(--primary));
   --color-primary-foreground: oklch(var(--primary-foreground));
   --color-secondary: oklch(var(--secondary));
@@ -273,6 +276,8 @@
     --card: 0% 0 0;
     --card-foreground: 21.78% 0 0;
     --surface: 100% 0 0 / 72%;
+    --selected: 100% 0 0;
+    --indicator: var(--primary);
     --primary: 21.78% 0 0;
     --primary-foreground: 100% 0 0;
     --secondary: 0% 0 0;
@@ -329,6 +334,8 @@
     --card: 100% 0 0;
     --card-foreground: 98% 0 240;
     --surface: 29.7% 0 0 / 78%;
+    --selected: 100% 0 0 / 12%;
+    --indicator: var(--primary);
     --primary: 98.5% 0 0;
     --primary-foreground: 20.5% 0 0;
     --secondary: 100% 0 0;
@@ -375,11 +382,13 @@
   [data-theme='aether-light'] {
     --primary: 57.07% 0.039 229.9;
     --primary-foreground: 95.4% 0.0039 236.49;
+    --indicator: 52% 0.043 231;
   }
 
   [data-theme='aether-dark'] {
     --primary: 53.2% 0.043 231;
     --primary-foreground: 98% 0 231;
+    --indicator: 70% 0.05 231;
   }
 
   * {

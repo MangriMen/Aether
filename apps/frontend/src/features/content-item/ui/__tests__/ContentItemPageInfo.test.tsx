@@ -1,5 +1,5 @@
 import { createSignal, flush } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentItem } from '@/features/content';
 
@@ -41,18 +41,6 @@ beforeEach(() => {
   actions.isInstalled = () => false;
   actions.isInstalling = () => false;
   actions.isPrefetching = () => false;
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 describe('ContentItemPageInfo', () => {

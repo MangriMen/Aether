@@ -132,14 +132,6 @@ const startLaunch = () => {
 };
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
   commands.launch.mockReset().mockResolvedValue(undefined);
   commands.stop.mockReset().mockResolvedValue(undefined);
   commands.remove.mockReset().mockResolvedValue(undefined);
@@ -155,7 +147,6 @@ beforeEach(() => {
           button.click();
         }
       });
-    vi.unstubAllGlobals();
   };
 });
 

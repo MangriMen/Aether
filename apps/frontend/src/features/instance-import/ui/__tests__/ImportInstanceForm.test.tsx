@@ -109,18 +109,6 @@ beforeEach(() => {
   picker.open.mockReset();
   onSubmit.mockReset();
   dismissDialogsWithoutUrl();
-
-  // jsdom has none, and the tooltip of the browse button asks for it.
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-
-  return () => vi.unstubAllGlobals();
 });
 
 describe('ImportInstanceForm', () => {

@@ -1,6 +1,6 @@
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
@@ -8,22 +8,10 @@ import { MemoryInput, type MemoryInputProps } from '../MemoryInput';
 
 let dispose: (() => void) | undefined;
 
-beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-});
-
 afterEach(() => {
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';
-  vi.unstubAllGlobals();
 });
 
 const renderMemoryInput = (props: MemoryInputProps) => {

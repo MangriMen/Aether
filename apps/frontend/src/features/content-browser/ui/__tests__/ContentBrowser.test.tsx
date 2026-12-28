@@ -1,5 +1,5 @@
 import { createStore, flush } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentContextType, ContentFilters } from '@/features/content';
 import type { ContentSearchResultDto } from '@/platform/bindings/instance';
@@ -89,20 +89,8 @@ const mount = (props: ContentBrowserProps) => {
 const pagination = (container: HTMLElement) =>
   container.querySelector('[aria-label="Content pagination"]');
 
-beforeEach(() => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    },
-  );
-});
-
 afterEach(() => {
   vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
 describe('ContentBrowser', () => {

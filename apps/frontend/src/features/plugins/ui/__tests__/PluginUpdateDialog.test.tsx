@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
@@ -324,16 +324,6 @@ describe('PluginUpdateDialog', () => {
       updaters: [],
       contentProviders: [{ id: 'mods', name: 'Mods catalogue' }],
     } as unknown as PluginUpdatePreview['release']['capabilities'];
-    // The capability cards measure themselves; jsdom has no ResizeObserver.
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-    onTestFinished(() => void vi.unstubAllGlobals());
     await mountReady(answer);
 
     expect(document.body.textContent).toContain(

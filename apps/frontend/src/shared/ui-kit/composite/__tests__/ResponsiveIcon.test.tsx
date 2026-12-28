@@ -1,17 +1,9 @@
 import type { ComponentProps, JSX } from '@solidjs/web';
 
 import { render } from '@solidjs/web';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { ResponsiveIcon } from '../ResponsiveIcon';
-
-beforeAll(() => {
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-});
 
 const TestIcon = (props: ComponentProps<'svg'>) => (
   <svg data-testid='icon' {...props} />
