@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Plugin, PluginSettings } from '@/features/plugins';
 
 import { deferred } from '@/test/deferred';
-import { group } from '@/test/dom';
+import { button as findButton, group } from '@/test/dom';
 import {
   deferredCalls,
   newQueryClient,
@@ -109,11 +109,7 @@ const click = (element: Element) => {
   flush();
 };
 
-const button = (root: Element, name: string) =>
-  [...root.querySelectorAll('button')].find(
-    (item) =>
-      item.getAttribute('aria-label') === name || item.textContent === name,
-  )!;
+const button = (root: Element, name: string) => findButton(root, name)!;
 
 /** The button of the granted item whose row shows `text`. */
 const revokeButton = (container: HTMLElement, text: string) =>
