@@ -1,4 +1,8 @@
-use sqlx::{SqlitePool, migrate::MigrateError};
+use sha2::{Digest, Sha384};
+use sqlx::{
+    AssertSqlSafe, SqlitePool,
+    migrate::{Migrate, MigrateError, Migration, Migrator},
+};
 
 /// Run all `SQLx` migrations for the `aether-core` library.
 ///
@@ -9,12 +13,132 @@ use sqlx::{SqlitePool, migrate::MigrateError};
 /// Fails with [`MigrateError::VersionMissing`] when the database was migrated by a newer
 /// version of the library.
 pub async fn run_migrations(pool: &SqlitePool) -> Result<(), MigrateError> {
-    sqlx::migrate!("./migrations").run(pool).await
+    run_migrator(pool, &sqlx::migrate!("./migrations")).await
+}
+
+/// Runs `migrator` on a database whose migrations may have been applied from files with other
+/// line endings.
+///
+/// `SQLx` compares the checksums of the files byte by byte, and the Windows builds up to 0.10.5
+/// had them with CRLF. Without this the launcher would not start on a database of such a build.
+pub async fn run_migrator(pool: &SqlitePool, migrator: &Migrator) -> Result<(), MigrateError> {
+    accept_other_line_endings(pool, migrator).await?;
+    migrator.run(pool).await
+}
+
+/// Replaces the stored checksums that differ from those of `migrator` in the line endings only.
+/// Any other difference is left for the migrator to report.
+async fn accept_other_line_endings(
+    pool: &SqlitePool,
+    migrator: &Migrator,
+) -> Result<(), MigrateError> {
+    let table = migrator.table_name.as_ref();
+    let mut tx = pool.begin().await?;
+    tx.ensure_migrations_table(table).await?;
+
+    for applied in tx.list_applied_migrations(table).await? {
+        let Some(migration) = migrator.iter().find(|m| m.version == applied.version) else {
+            continue;
+        };
+        if applied.checksum == migration.checksum
+            || !checksums_of_line_endings(migration).contains(&applied.checksum.to_vec())
+        {
+            continue;
+        }
+        sqlx::query(AssertSqlSafe(format!(
+            "UPDATE {table} SET checksum = ? WHERE version = ?"
+        )))
+        .bind(migration.checksum.as_ref())
+        .bind(migration.version)
+        .execute(&mut *tx)
+        .await?;
+        tracing::info!(
+            version = migration.version,
+            "Accepted a migration applied with other line endings"
+        );
+    }
+
+    tx.commit().await?;
+    Ok(())
+}
+
+/// The checksums of the migration with LF and with CRLF.
+fn checksums_of_line_endings(migration: &Migration) -> [Vec<u8>; 2] {
+    let lf = migration.sql.as_str().replace("\r\n", "\n");
+    let crlf = lf.replace('\n', "\r\n");
+    [lf, crlf].map(|sql| Sha384::digest(sql).to_vec())
 }
 
 #[cfg(test)]
 mod tests {
     use sqlx::{Row, SqlitePool, sqlite::SqliteConnectOptions};
+
+    use super::*;
+
+    /// The last migration of 0.10.5.
+    const LAST_OF_0_10_5: i64 = 20_260_508_194_654;
+
+    /// A database as 0.10.5 left it on Windows: its migrations only, applied from CRLF files.
+    async fn pool_of_0_10_5(migrator: &Migrator) -> SqlitePool {
+        let pool = sqlx::pool::PoolOptions::new()
+            .max_connections(1)
+            .connect_with(SqliteConnectOptions::new().filename(":memory:"))
+            .await
+            .unwrap();
+        migrator.run_to(LAST_OF_0_10_5, &pool).await.unwrap();
+        for migration in migrator.iter().filter(|m| m.version <= LAST_OF_0_10_5) {
+            let [_, crlf] = checksums_of_line_endings(migration);
+            store_checksum(&pool, migration.version, &crlf).await;
+        }
+        pool
+    }
+
+    async fn store_checksum(pool: &SqlitePool, version: i64, checksum: &[u8]) {
+        sqlx::query("UPDATE _sqlx_migrations_aether_core SET checksum = ? WHERE version = ?")
+            .bind(checksum)
+            .bind(version)
+            .execute(pool)
+            .await
+            .unwrap();
+    }
+
+    async fn checksums(pool: &SqlitePool) -> Vec<(i64, Vec<u8>)> {
+        sqlx::query_as(
+            "SELECT version, checksum FROM _sqlx_migrations_aether_core ORDER BY version",
+        )
+        .fetch_all(pool)
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn should_upgrade_when_the_migrations_were_applied_with_crlf() {
+        let migrator = sqlx::migrate!("./migrations");
+        let pool = pool_of_0_10_5(&migrator).await;
+
+        run_migrations(&pool).await.unwrap();
+
+        let expected: Vec<_> = migrator
+            .iter()
+            .map(|m| (m.version, m.checksum.to_vec()))
+            .collect();
+        assert_eq!(checksums(&pool).await, expected);
+    }
+
+    #[tokio::test]
+    async fn should_refuse_when_a_migration_differs_in_more_than_line_endings() {
+        let pool = pool_of_0_10_5(&sqlx::migrate!("./migrations")).await;
+        let other = Sha384::digest("CREATE TABLE other (id INTEGER);\r\n").to_vec();
+        store_checksum(&pool, LAST_OF_0_10_5, &other).await;
+
+        let result = run_migrations(&pool).await;
+
+        assert!(matches!(
+            result,
+            Err(MigrateError::VersionMismatch(LAST_OF_0_10_5))
+        ));
+        assert!(checksums(&pool).await.contains(&(LAST_OF_0_10_5, other)));
+    }
 
     const PACKS: &str = include_str!("../../migrations/20260507192000_packs.sql");
     const INSTALLED_BY: &str =
