@@ -1,8 +1,6 @@
-import type { PolymorphicProps } from '@kobalte/core/polymorphic';
+import { type Component, Show } from 'solid-js';
 
-import { omit, Show } from 'solid-js';
-
-import type { CombinedSelectProps, Option } from '@/shared/ui-kit';
+import type { Option } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedSelect, Skeleton } from '@/shared/ui-kit';
@@ -11,29 +9,20 @@ import { cn } from '@/shared/utils';
 import type { ContentProviderEntry } from '../model/contentProviderMapper';
 
 export interface ContentProviderSelectProps {
+  options: Option<ContentProviderEntry>[];
+  value: Option<ContentProviderEntry> | null | undefined;
+  onChange: (value: Option<ContentProviderEntry> | null) => void;
   isLoading?: boolean;
+  class?: string;
 }
 
-export const ContentProviderSelect = <
-  Opt extends Option<ContentProviderEntry> | null,
-  OptGroup,
->(
-  props: ContentProviderSelectProps &
-    PolymorphicProps<'div', CombinedSelectProps<Opt, OptGroup, 'div'>>,
+export const ContentProviderSelect: Component<ContentProviderSelectProps> = (
+  props,
 ) => {
-  const others = omit(
-    props,
-    'isLoading',
-    'class',
-    'options',
-    'value',
-    'onChange',
-  );
-
   const [{ t }] = useTranslation();
 
   return (
-    <div class={cn('gap-2 flex items-center', props.class)} {...others}>
+    <div class={cn('gap-2 flex items-center', props.class)}>
       <span class='text-muted-foreground'>{t('content.provider')}:</span>
       <Show
         when={!props.isLoading}
@@ -43,7 +32,7 @@ export const ContentProviderSelect = <
           </div>
         }
       >
-        <CombinedSelect
+        <CombinedSelect<Option<ContentProviderEntry>, never>
           title={t('content.provider')}
           optionValue='value'
           optionTextValue='name'

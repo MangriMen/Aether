@@ -33,6 +33,17 @@ const open = () => {
   flush();
 };
 
+const choose = (name: string) => {
+  const option = [
+    ...document.body.querySelectorAll<HTMLElement>('[role="option"]'),
+  ].find((item) => item.textContent === name)!;
+
+  option.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+  );
+  flush();
+};
+
 afterEach(() => {
   dispose?.();
   dispose = undefined;
@@ -119,6 +130,44 @@ describe('CombinedSelect selected value', () => {
     ));
 
     expect(triggerText().trim()).toBe('');
+  });
+});
+
+describe('CombinedSelect with several values', () => {
+  it('shows the placeholder and the count for more than one', () => {
+    mount(() => (
+      <CombinedSelect<Named, never>
+        multiple
+        options={NAMED}
+        optionValue='id'
+        optionTextValue='name'
+        placeholder='Letters'
+        value={NAMED}
+      />
+    ));
+
+    expect(triggerText()).toContain('Letters: 2');
+  });
+
+  it('stays open while values are chosen one by one', () => {
+    mount(() => (
+      <CombinedSelect<Named, never>
+        multiple
+        options={NAMED}
+        optionValue='id'
+        optionTextValue='name'
+        placeholder='Letters'
+      />
+    ));
+
+    open();
+    choose('Alpha');
+
+    expect(triggerText()).toContain('Alpha');
+
+    choose('Beta');
+
+    expect(triggerText()).toContain('Letters: 2');
   });
 });
 
