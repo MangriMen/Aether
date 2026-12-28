@@ -37,8 +37,6 @@ vi.mock('@/features/appearance', async (importOriginal) => {
   };
 });
 
-import { settingsQueries } from '@/features/settings';
-
 import { UiFontEntry } from '../UiFontEntry';
 
 const calls = deferredCalls(commands.listSystemFonts);
@@ -216,31 +214,30 @@ describe('UiFontEntry', () => {
     expect(theme.setCustomFontFamily.mock.calls).toEqual([['Font 59']]);
   });
 
-  it('should_show_the_applied_name_when_the_applied_option_is_picked_with_the_arrows', async () => {
-    const container = await openWithFonts(['System Mono']);
+  it.each([
+    [
+      'picked with the arrows',
+      async (container: HTMLElement) => {
+        await press(container, 'ArrowDown');
+        await press(container, 'ArrowUp');
+        await press(container, 'Enter');
+      },
+    ],
+    ['clicked', () => click(option('System'))],
+  ])(
+    'should_show_the_applied_name_when_the_applied_option_is_%s',
+    async (_, pick) => {
+      const container = await openWithFonts(['System Mono']);
 
-    type(container, 'Syst');
-    await press(container, 'ArrowDown');
-    await press(container, 'ArrowUp');
-    await press(container, 'Enter');
+      type(container, 'Syst');
+      await pick(container);
 
-    expect(input(container).value).toBe('System');
-    expect(optionLabels()).toEqual([]);
-    await leave(container);
-    expectSystemFontKept();
-  });
-
-  it('should_show_the_applied_name_when_the_applied_option_is_clicked', async () => {
-    const container = await openWithFonts(['System Mono']);
-
-    type(container, 'Syst');
-    await click(option('System'));
-
-    expect(input(container).value).toBe('System');
-    expect(optionLabels()).toEqual([]);
-    await leave(container);
-    expectSystemFontKept();
-  });
+      expect(input(container).value).toBe('System');
+      expect(optionLabels()).toEqual([]);
+      await leave(container);
+      expectSystemFontKept();
+    },
+  );
 
   it('should_apply_the_clicked_option_rather_than_the_typed_name', async () => {
     const container = await openWithFonts(['Fira Code']);
@@ -336,28 +333,26 @@ describe('UiFontEntry', () => {
     },
   );
 
-  it('should_keep_showing_the_applied_name_after_a_second_escape', async () => {
-    const container = await openWithFonts(['Fira Code']);
+  it.each([
+    ['a_second_escape', ['Escape', 'Escape'], undefined],
+    ['alt_arrow_up', ['ArrowUp'], { altKey: true }],
+  ])(
+    'should_drop_the_typed_name_on_%s',
+    async (_, keys, modifiers?: KeyboardEventInit) => {
+      const container = await openWithFonts(['Fira Code']);
 
-    type(container, 'Nothing');
-    await press(container, 'Escape');
-    await press(container, 'Escape');
-    await leave(container);
+      type(container, 'Fira');
 
-    expect(input(container).value).toBe('System');
-    expectNothingApplied();
-  });
+      for (const key of keys) {
+        await press(container, key, modifiers);
+      }
 
-  it('should_drop_the_typed_name_on_alt_arrow_up', async () => {
-    const container = await openWithFonts(['Fira Code']);
+      await leave(container);
 
-    type(container, 'Fira');
-    await press(container, 'ArrowUp', { altKey: true });
-    await leave(container);
-
-    expect(input(container).value).toBe('System');
-    expectNothingApplied();
-  });
+      expect(input(container).value).toBe('System');
+      expectNothingApplied();
+    },
+  );
 
   it('should_leave_the_keys_of_a_composition_to_the_input_method', async () => {
     const container = await openWithFonts(['Fira Code']);
@@ -389,6 +384,9 @@ describe('UiFontEntry', () => {
     const { container } = mount();
 
     await calls.fail(0);
+    // Nothing on screen tells of the failure: give it a task to reach the view.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flush();
     openList(container);
 
     expect(optionLabels()).toEqual(['System', 'Inter']);
@@ -397,15 +395,9 @@ describe('UiFontEntry', () => {
   });
 
   it('should_offer_the_installed_fonts_when_they_are_listed', async () => {
-    const { client, container } = mount();
+    const { container } = mount();
 
     await calls.answer(0, ['Fira Code', 'Inter']);
-    await vi.waitFor(() =>
-      expect(
-        client.getQueryState(settingsQueries.systemFonts().queryKey)
-          ?.dataUpdatedAt,
-      ).toBeGreaterThan(0),
-    );
     openList(container);
 
     await vi.waitFor(() => {

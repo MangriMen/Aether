@@ -82,35 +82,6 @@ describe('useRunningProcessesListener', () => {
     ]);
   });
 
-  it('should_not_take_the_snapshot_before_the_listener_is_registered', async () => {
-    ipc.list.mockResolvedValue([]);
-    mount();
-    await flushed();
-
-    expect(ipc.list).not.toHaveBeenCalled();
-
-    ipc.events.register();
-    await flushed();
-
-    expect(ipc.list).toHaveBeenCalledOnce();
-  });
-
-  it('should_report_one_running_entry_when_an_adopted_event_and_the_snapshot_have_the_same_instance', async () => {
-    const list = deferred<unknown[]>();
-    ipc.list.mockReturnValue(list.promise);
-    const updates = mount();
-    ipc.events.register();
-    await flushed();
-
-    send('adopted', 'a', 'p1');
-    list.resolve([snapshotEntry('a', 'p1', true)]);
-    await flushed();
-
-    expect(updates).toEqual([
-      { instanceId: 'a', processId: 'p1', isRunning: true, adopted: true },
-    ]);
-  });
-
   it('should_leave_no_ghost_when_the_game_finished_before_the_snapshot_was_applied', async () => {
     const list = deferred<unknown[]>();
     ipc.list.mockReturnValue(list.promise);

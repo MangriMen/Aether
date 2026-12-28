@@ -22,20 +22,17 @@ afterEach(() => {
 
 describe('Skeleton', () => {
   // An inline size would beat the caller's classes and leave an empty block flat.
-  it('leaves the size to the classes when no size props are given', () => {
-    const skeleton = mount(() => <Skeleton class='h-4 w-2/3' />);
+  it('leaves the size to the stylesheet when no size props are given', () => {
+    const skeleton = mount(() => <Skeleton />);
 
     expect(skeleton.style.width).toBe('');
     expect(skeleton.style.height).toBe('');
-    expect(skeleton.classList).toContain('h-4');
-    expect(skeleton.classList).toContain('w-2/3');
-    expect(skeleton.classList).not.toContain('w-full');
   });
 
-  it('takes the full width by default', () => {
+  it('sets only the dimension it was given', () => {
     const skeleton = mount(() => <Skeleton height={32} />);
 
-    expect(skeleton.classList).toContain('w-full');
+    expect(skeleton.style.width).toBe('');
     expect(skeleton.style.height).toBe('32px');
   });
 

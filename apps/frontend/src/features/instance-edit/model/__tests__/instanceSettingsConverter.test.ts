@@ -16,35 +16,26 @@ const instance = {
 } as Instance;
 
 describe('windowSettingsValuesToEditInstanceSettings', () => {
-  it('keeps fullscreen when only the resolution changes', () => {
+  it.each([
+    [
+      'keeps fullscreen when only the resolution changes',
+      { resolution: { width: 1920, height: 1080 } },
+      { window: { forceFullscreen: true, gameResolution: [1920, 1080] } },
+    ],
+    [
+      'keeps the resolution when only fullscreen changes',
+      { forceFullscreen: false },
+      { window: { forceFullscreen: false, gameResolution: [1280, 720] } },
+    ],
+    [
+      'sends the override flag alone',
+      { overrideWindowSettings: false },
+      { overrideWindowSettings: false },
+    ],
+  ])('%s', (_, values, expected) => {
     expect(
-      windowSettingsValuesToEditInstanceSettings(
-        { resolution: { width: 1920, height: 1080 } },
-        instance,
-      ),
-    ).toEqual({
-      window: { forceFullscreen: true, gameResolution: [1920, 1080] },
-    });
-  });
-
-  it('keeps the resolution when only fullscreen changes', () => {
-    expect(
-      windowSettingsValuesToEditInstanceSettings(
-        { forceFullscreen: false },
-        instance,
-      ),
-    ).toEqual({
-      window: { forceFullscreen: false, gameResolution: [1280, 720] },
-    });
-  });
-
-  it('sends the override flag alone', () => {
-    expect(
-      windowSettingsValuesToEditInstanceSettings(
-        { overrideWindowSettings: false },
-        instance,
-      ),
-    ).toEqual({ overrideWindowSettings: false });
+      windowSettingsValuesToEditInstanceSettings(values, instance),
+    ).toEqual(expected);
   });
 });
 

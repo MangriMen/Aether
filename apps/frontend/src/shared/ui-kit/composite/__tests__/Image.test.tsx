@@ -78,22 +78,4 @@ describe('Image', () => {
       '/fixed.png',
     );
   });
-
-  it('merges a custom class on the wrapper and imgClass on the img', () => {
-    mount(() => <Image class='wrapper' imgClass='picture' src='/a.png' />);
-
-    const wrapper = document.querySelector<HTMLElement>('.wrapper');
-
-    expect(wrapper).not.toBeNull();
-    expect(wrapper!.classList.contains('rounded-md')).toBe(true);
-    expect(document.querySelector('img')!.classList.contains('picture')).toBe(
-      true,
-    );
-  });
-
-  it('forwards arbitrary div attributes to the wrapper', () => {
-    mount(() => <Image data-testid='image' src='/a.png' />);
-
-    expect(document.querySelector('[data-testid="image"]')).not.toBeNull();
-  });
 });

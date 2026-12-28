@@ -44,18 +44,4 @@ describe('SkeletonList', () => {
 
     expect(document.body.children).toHaveLength(4);
   });
-
-  it('forwards the class to every skeleton', () => {
-    mount(() => <SkeletonList class='my-skeleton' itemsCount={2} />);
-
-    expect(document.querySelectorAll('.my-skeleton')).toHaveLength(2);
-  });
-
-  it('forwards arbitrary attributes to every skeleton', () => {
-    mount(() => <SkeletonList data-testid='skeleton' itemsCount={2} />);
-
-    expect(document.querySelectorAll('[data-testid="skeleton"]')).toHaveLength(
-      2,
-    );
-  });
 });

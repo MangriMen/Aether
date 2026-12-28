@@ -4,10 +4,7 @@ import type { Accessor } from 'solid-js';
 import { createSignal, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type {
-  PluginUpdateInfoDto,
-  ProviderReleaseInfoDto,
-} from '@/platform/bindings/plugin';
+import type { PluginUpdateInfoDto } from '@/platform/bindings/plugin';
 
 import { newQueryClient, setupQueryTest } from '@/test/queryTest';
 
@@ -21,30 +18,18 @@ vi.mock('@/platform/ipc', () => ({
 }));
 
 import { pluginKeys } from '../pluginQueryKeys';
-import { pluginsCache, pluginsQueries } from '../pluginsCache';
+import { pluginsCache } from '../pluginsCache';
 import { useUpdatesData } from '../pluginUpdateQueries';
 
 const queryTest = setupQueryTest();
 
-const release = (tagName: string): ProviderReleaseInfoDto => ({
-  tagName,
-  version: tagName.slice(1),
-  isPrerelease: false,
-  publishedAt: '',
-  htmlUrl: '',
-  downloadUrl: '',
-});
-
-const info = (
-  latestTag: string,
-  ...allTags: string[]
-): PluginUpdateInfoDto => ({
+const info = (latestTag: string): PluginUpdateInfoDto => ({
   currentVersion: '1.0.0',
   currentTag: 'v1.0.0',
   latestVersion: latestTag.slice(1),
   latestTag,
   hasUpdate: true,
-  allReleases: allTags.map(release),
+  allReleases: [],
 });
 
 /** The hook mounted inside a component under a query client, as the app mounts it. */
@@ -71,57 +56,6 @@ describe('useUpdatesData', () => {
 
     expect(updates()).toBeUndefined();
     expect(commands.checkForUpdates).not.toHaveBeenCalled();
-  });
-
-  it('should_show_what_a_check_put_into_the_cache', () => {
-    const client = newQueryClient();
-    const updates = mountUpdatesData(client, () => 'packwiz');
-
-    client.setQueryData(pluginKeys.updates('packwiz'), info('v2.0.0'));
-    flush();
-
-    expect(updates()?.latestTag).toBe('v2.0.0');
-    queryTest.expectNothingLeaked();
-  });
-
-  it('should_show_a_longer_list_of_releases_when_a_second_check_puts_it_into_the_cache', () => {
-    const client = newQueryClient();
-    const updates = mountUpdatesData(client, () => 'packwiz');
-
-    client.setQueryData(
-      pluginKeys.updates('packwiz'),
-      info('v2.0.0', 'v2.0.0', 'v1.0.0'),
-    );
-    flush();
-
-    expect(updates()?.allReleases.map((r) => r.tagName)).toEqual([
-      'v2.0.0',
-      'v1.0.0',
-    ]);
-
-    client.setQueryData(
-      pluginKeys.updates('packwiz'),
-      info('v3.0.0', 'v3.0.0', 'v2.0.0', 'v1.0.0'),
-    );
-    flush();
-
-    expect(updates()?.allReleases.map((r) => r.tagName)).toEqual([
-      'v3.0.0',
-      'v2.0.0',
-      'v1.0.0',
-    ]);
-    queryTest.expectNothingLeaked();
-  });
-
-  it('should_show_the_updates_fetched_again_after_an_update', async () => {
-    const client = newQueryClient();
-    const updates = mountUpdatesData(client, () => 'packwiz');
-    commands.checkForUpdates.mockResolvedValue(info('v3.0.0'));
-
-    await client.fetchQuery(pluginsQueries.updates('packwiz'));
-    flush();
-
-    expect(updates()?.latestTag).toBe('v3.0.0');
   });
 
   it('should_not_ask_again_when_the_updates_are_invalidated', async () => {

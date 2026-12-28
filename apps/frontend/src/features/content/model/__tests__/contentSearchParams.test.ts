@@ -1,15 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
 import {
   createContentCatalogHref,
   decodeContentSearchParams,
   encodeContentSearchParams,
 } from '../contentSearchParams';
-import * as contentType from '../contentType';
-
-vi.spyOn(contentType, 'isContentType').mockImplementation((val) =>
-  ['mods', 'packs'].includes(val as string),
-);
 
 describe('Content Search Params Mapping', () => {
   it('links to the catalog with the instance the page reads back', () => {
@@ -23,20 +18,21 @@ describe('Content Search Params Mapping', () => {
   });
 
   describe('decodeContentSearchParams', () => {
-    it('should drop page and page size when they are out of range', () => {
-      for (const [page, pageSize] of [
-        ['0', '500'],
-        ['-1', '0'],
-        ['1.5', '7'],
-        ['abc', 'abc'],
-        ['99999999999', '500'],
-      ]) {
+    it.each([
+      ['0', '500'],
+      ['-1', '0'],
+      ['1.5', '7'],
+      ['abc', 'abc'],
+      ['99999999999', '500'],
+    ])(
+      'should drop page %s and page size %s as out of range',
+      (page, pageSize) => {
         const result = decodeContentSearchParams({ page, pageSize });
 
         expect(result.page).toBeUndefined();
         expect(result.pageSize).toBeUndefined();
-      }
-    });
+      },
+    );
 
     it('should correctly decode valid search params', () => {
       const raw = {
@@ -44,7 +40,7 @@ describe('Content Search Params Mapping', () => {
         page: '2',
         pageSize: '20',
         query: 'test-query',
-        contentType: 'mods',
+        contentType: 'mod',
         gameVersions: ['1.20.1', '1.19.2'],
       };
 
@@ -55,8 +51,8 @@ describe('Content Search Params Mapping', () => {
         page: 2,
         pageSize: 20,
         query: 'test-query',
-        provider: undefined,
-        contentType: 'mods',
+        providerId: undefined,
+        contentType: 'mod',
         gameVersions: ['1.20.1', '1.19.2'],
         loaders: undefined,
       });

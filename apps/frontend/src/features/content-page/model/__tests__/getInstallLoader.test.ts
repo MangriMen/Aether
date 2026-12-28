@@ -3,20 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { getInstallLoader } from '../getInstallLoader';
 
 describe('getInstallLoader', () => {
-  it('takes the instance loader when the content is a mod', () => {
-    expect(getInstallLoader('mod', 'fabric', 'forge')).toBe('fabric');
-  });
-
-  it('takes the filter loader when the instance has none', () => {
-    expect(getInstallLoader('mod', undefined, 'forge')).toBe('forge');
-  });
-
-  it('ignores the filter loader when it is not a loader name', () => {
-    expect(getInstallLoader('mod', undefined, 'neo')).toBeUndefined();
-  });
-
-  it('has no loader when neither the instance nor the filter gives one', () => {
-    expect(getInstallLoader('mod', undefined, undefined)).toBeUndefined();
+  it.each([
+    ['the instance loader first', 'fabric', 'forge', 'fabric'],
+    [
+      'the filter loader when the instance has none',
+      undefined,
+      'forge',
+      'forge',
+    ],
+    ['no filter loader that is not a loader name', undefined, 'neo', undefined],
+    ['no loader when neither gives one', undefined, undefined, undefined],
+  ] as const)('takes for a mod %s', (_, instance, filter, expected) => {
+    expect(getInstallLoader('mod', instance, filter)).toBe(expected);
   });
 
   it.each(['resourcepack', 'shaderpack', 'datapack'] as const)(

@@ -103,26 +103,22 @@ describe('createContentTable selection', () => {
     ctx.dispose();
   });
 
-  it('drops the selection when the search changes', () => {
+  it.each([
+    [
+      'the search changes',
+      (ctx: ReturnType<typeof setup>) => ctx.setSearchQuery('m1'),
+    ],
+    [
+      'the instance changes',
+      (ctx: ReturnType<typeof setup>) => ctx.setInstanceId('b'),
+    ],
+  ])('drops the selection when %s', (_, change) => {
     const ctx = setup(files(5));
     ctx.table.toggleAllRowsSelected(true);
     flush();
     expect(selectedPaths(ctx.table)).toHaveLength(5);
 
-    ctx.setSearchQuery('m1');
-    flush();
-
-    expect(selectedPaths(ctx.table)).toEqual([]);
-    ctx.dispose();
-  });
-
-  it('drops the selection when the instance changes', () => {
-    const ctx = setup(files(5));
-    ctx.table.toggleAllRowsSelected(true);
-    flush();
-    expect(selectedPaths(ctx.table)).toHaveLength(5);
-
-    ctx.setInstanceId('b');
+    change(ctx);
     flush();
 
     expect(selectedPaths(ctx.table)).toEqual([]);

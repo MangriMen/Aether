@@ -40,54 +40,54 @@ afterEach(() => {
 });
 
 describe('CombinedSelect selected value', () => {
-  it('shows the property named by a string optionTextValue', () => {
-    mount(() => (
-      <CombinedSelect<Named, never>
-        options={NAMED}
-        optionValue='id'
-        optionTextValue='name'
-        value={NAMED[1]}
-      />
-    ));
+  it.each([
+    [
+      'the property named by a string optionTextValue',
+      'Beta',
+      () => (
+        <CombinedSelect<Named, never>
+          options={NAMED}
+          optionValue='id'
+          optionTextValue='name'
+          value={NAMED[1]}
+        />
+      ),
+    ],
+    [
+      'the result of a function optionTextValue',
+      '#1 Alpha',
+      () => (
+        <CombinedSelect<Named, never>
+          options={NAMED}
+          optionValue='id'
+          optionTextValue={(option) => `#${option.id} ${option.name}`}
+          value={NAMED[0]}
+        />
+      ),
+    ],
+    [
+      'a primitive string option',
+      'two',
+      () => (
+        <CombinedSelect<string, never> options={['one', 'two']} value='two' />
+      ),
+    ],
+    [
+      'the falsy number 0',
+      '0',
+      () => <CombinedSelect<number, never> options={[0, 1, 2]} value={0} />,
+    ],
+    [
+      'the falsy boolean false',
+      'false',
+      () => (
+        <CombinedSelect<boolean, never> options={[true, false]} value={false} />
+      ),
+    ],
+  ])('shows %s', (_, expected, select) => {
+    mount(select);
 
-    expect(triggerText()).toContain('Beta');
-  });
-
-  it('shows the result of a function optionTextValue', () => {
-    mount(() => (
-      <CombinedSelect<Named, never>
-        options={NAMED}
-        optionValue='id'
-        optionTextValue={(option) => `#${option.id} ${option.name}`}
-        value={NAMED[0]}
-      />
-    ));
-
-    expect(triggerText()).toContain('#1 Alpha');
-  });
-
-  it('shows a primitive string option', () => {
-    mount(() => (
-      <CombinedSelect<string, never> options={['one', 'two']} value='two' />
-    ));
-
-    expect(triggerText()).toContain('two');
-  });
-
-  it('shows the falsy number 0', () => {
-    mount(() => (
-      <CombinedSelect<number, never> options={[0, 1, 2]} value={0} />
-    ));
-
-    expect(triggerText()).toContain('0');
-  });
-
-  it('shows the falsy boolean false', () => {
-    mount(() => (
-      <CombinedSelect<boolean, never> options={[true, false]} value={false} />
-    ));
-
-    expect(triggerText()).toContain('false');
+    expect(triggerText()).toContain(expected);
   });
 
   it('shows nothing for an empty string option', () => {

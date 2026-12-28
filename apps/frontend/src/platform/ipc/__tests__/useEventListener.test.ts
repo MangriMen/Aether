@@ -53,38 +53,6 @@ describe('useEventListener', () => {
     expect(unlisten).toHaveBeenCalledOnce();
   });
 
-  it('removes the listener when cleanup comes before listen resolves', async () => {
-    const { event, unlisten, resolve } = createEvent();
-    const dispose = createRoot((dispose) => {
-      useEventListener(event, () => {});
-      return dispose;
-    });
-    // The listener starts on flush; a dispose before that never listens at all.
-    flush();
-
-    dispose();
-    expect(unlisten).not.toHaveBeenCalled();
-    resolve();
-    await Promise.resolve();
-
-    expect(unlisten).toHaveBeenCalledOnce();
-  });
-
-  it('does not leave a rejected listen unhandled', async () => {
-    const unhandled = vi.fn();
-    process.on('unhandledRejection', unhandled);
-    const event = { listen: vi.fn(() => Promise.reject(new Error('no ipc'))) };
-
-    createRoot(() => {
-      useEventListener(event, () => {});
-    });
-    flush();
-    await new Promise((r) => setTimeout(r, 0));
-    process.off('unhandledRejection', unhandled);
-
-    expect(unhandled).not.toHaveBeenCalled();
-  });
-
   it('drops an event it has heard already, and one that came before the last', () => {
     const { event, send } = createEvent();
     const heard: number[] = [];

@@ -1,4 +1,5 @@
 import { render } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { closeToast, showToast, Toaster } from '../Toast';
@@ -19,6 +20,27 @@ afterEach(() => {
 });
 
 describe('showToast', () => {
+  it('should_change_the_text_of_a_shown_toast_when_what_its_functions_read_changes', async () => {
+    const [language, setLanguage] = createSignal('en');
+    mount();
+
+    const id = showToast({
+      title: () => `title ${language()}`,
+      description: () => `description ${language()}`,
+      persistent: true,
+    });
+    await expect
+      .poll(() => document.body.textContent)
+      .toContain('description en');
+
+    setLanguage('ru');
+    flush();
+
+    expect(document.body.textContent).toContain('title ru');
+    expect(document.body.textContent).toContain('description ru');
+    closeToast(id);
+  });
+
   it('should_tell_when_the_user_closes_the_toast', async () => {
     mount();
     const onDismiss = vi.fn();

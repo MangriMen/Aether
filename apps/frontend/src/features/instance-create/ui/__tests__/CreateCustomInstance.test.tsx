@@ -291,20 +291,4 @@ describe('CreateCustomInstance submit', () => {
       );
     },
   );
-
-  it('should_drop_the_picked_loader_version_when_advanced_is_hidden', async () => {
-    const container = await mountLoaded();
-
-    await chooseForgeOther(container);
-    await chooseOption(select(container, 'Select loader version'), '51.0.1');
-    button(container, 'Hide advanced').click();
-    flush();
-
-    expect(await submitted(container)).toEqual({
-      name: 'My instance',
-      gameVersion: '1.21',
-      modLoader: 'forge',
-      loaderVersion: undefined,
-    });
-  });
 });

@@ -6,7 +6,6 @@ import type { Plugin } from '../../model/plugin';
 const commands = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
-  listPluginReleases: vi.fn(),
   previewPluginRelease: vi.fn(),
 }));
 
@@ -196,40 +195,6 @@ describe('plugin release queries', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     queryClient = new QueryClient();
-  });
-
-  it('should_list_the_releases_of_the_given_provider_without_asking_for_an_archive', async () => {
-    commands.listPluginReleases.mockResolvedValue({ defaultTag: 'v1' });
-
-    await queryClient.fetchQuery(pluginsQueries.releases('github', 'o/r'));
-
-    expect(commands.listPluginReleases).toHaveBeenCalledWith('github', 'o/r');
-    expect(commands.previewPluginRelease).not.toHaveBeenCalled();
-  });
-
-  it('should_ask_for_the_tag_and_keep_each_tag_apart_when_previewing', async () => {
-    commands.previewPluginRelease
-      .mockResolvedValueOnce({ tag: 'v1' })
-      .mockResolvedValueOnce({ tag: 'v2' });
-
-    await queryClient.fetchQuery(pluginsQueries.preview('github', 'x', 'v1'));
-    await queryClient.fetchQuery(pluginsQueries.preview('github', 'x', 'v2'));
-
-    expect(commands.previewPluginRelease).toHaveBeenLastCalledWith(
-      'github',
-      'x',
-      'v2',
-    );
-    expect(
-      queryClient.getQueryData(
-        pluginsQueries.preview('github', 'x', 'v1').queryKey,
-      ),
-    ).toEqual({ tag: 'v1' });
-  });
-
-  it('should_not_preview_until_there_is_a_tag', () => {
-    expect(pluginsQueries.preview('github', 'x', '').enabled).toBe(false);
-    expect(pluginsQueries.preview('github', 'x', 'v1').enabled).toBe(true);
   });
 
   it('should_keep_the_preview_of_each_provider_apart_when_the_url_is_the_same', async () => {

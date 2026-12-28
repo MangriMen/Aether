@@ -26,37 +26,27 @@ describe('formatLogData', () => {
     expect(lines).toHaveLength(6);
   });
 
-  it('formats a launcher-error-like object as type.code', async () => {
-    const { formatLogData } = await load();
+  const circular: Record<string, unknown> = {};
+  circular.self = circular;
+  const shared = { a: { b: 1 } };
 
-    expect(
-      formatLogData([
-        { type: 'instance', payload: { code: 'NOT_FOUND', id: 'secret' } },
-      ]),
-    ).toBe('instance.NOT_FOUND');
-  });
-
-  it('serializes an arbitrary object as JSON', async () => {
-    const { formatLogData } = await load();
-
-    expect(formatLogData(['ctx', { a: 1 }])).toBe('ctx {"a":1}');
-  });
-
-  it('survives a circular structure', async () => {
-    const { formatLogData } = await load();
-    const a: Record<string, unknown> = {};
-    a.self = a;
-
-    expect(formatLogData([a])).toBe('{"self":"[Circular]"}');
-  });
-
-  it('serializes an object referred to twice both times', async () => {
-    const { formatLogData } = await load();
-    const shared = { a: { b: 1 } };
-
-    expect(formatLogData([{ x: shared, y: shared, list: [shared] }])).toBe(
+  it.each([
+    [
+      'a launcher-error-like object as type.code',
+      [{ type: 'instance', payload: { code: 'NOT_FOUND', id: 'secret' } }],
+      'instance.NOT_FOUND',
+    ],
+    ['an arbitrary object as JSON', ['ctx', { a: 1 }], 'ctx {"a":1}'],
+    ['a circular structure', [circular], '{"self":"[Circular]"}'],
+    [
+      'an object referred to twice both times',
+      [{ x: shared, y: shared, list: [shared] }],
       '{"x":{"a":{"b":1}},"y":{"a":{"b":1}},"list":[{"a":{"b":1}}]}',
-    );
+    ],
+  ])('formats %s', async (_, data, expected) => {
+    const { formatLogData } = await load();
+
+    expect(formatLogData(data)).toBe(expected);
   });
 
   it('truncates the result to 2000 characters', async () => {
@@ -108,20 +98,19 @@ describe('logError', () => {
     expect(errorMock).toHaveBeenCalledTimes(22);
   });
 
-  it('does not throw when the plugin rejects', async () => {
-    errorMock.mockRejectedValue(new Error('no tauri'));
+  it.each([
+    ['rejects', () => Promise.reject(new Error('no tauri'))],
+    [
+      'throws synchronously',
+      (): Promise<void> => {
+        throw new Error('no ipc');
+      },
+    ],
+  ])('does not throw when the plugin %s', async (_, fail) => {
+    errorMock.mockImplementation(fail);
     const { logError } = await load();
 
     expect(() => logError('x')).not.toThrow();
     await vi.advanceTimersByTimeAsync(0);
-  });
-
-  it('does not throw when the plugin throws synchronously', async () => {
-    errorMock.mockImplementation(() => {
-      throw new Error('no ipc');
-    });
-    const { logError } = await load();
-
-    expect(() => logError('x')).not.toThrow();
   });
 });
