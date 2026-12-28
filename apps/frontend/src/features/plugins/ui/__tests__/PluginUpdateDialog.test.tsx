@@ -340,8 +340,8 @@ describe('PluginUpdateDialog', () => {
       'Capabilities that work differently now',
     );
     expect(document.body.textContent).toContain('Mods (content provider)');
-    expect(document.body.textContent).toContain('Mrpack files(mrpack)');
-    expect(document.body.textContent).toContain('Mods catalogue(mods)');
+    expect(document.body.textContent).toMatch(/Mrpack files\s*\(mrpack\)/);
+    expect(document.body.textContent).toMatch(/Mods catalogue\s*\(mods\)/);
   });
 
   it('should_show_nothing_and_ask_nothing_when_no_release_is_picked', () => {

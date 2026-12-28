@@ -42,9 +42,9 @@ const running = (entry: { isLoading: boolean; isRunning: boolean }) => ({
   instances: { 'instance-1': { processId: undefined, ...entry } },
 });
 
-/** What the button draws: its icon, or a spinner in its place. */
-const picture = (name: string, host: HTMLElement) =>
-  button(host, name)!.innerHTML;
+/** Whether the button shows its spinner. */
+const busy = (name: string, host: HTMLElement) =>
+  button(host, name)!.getAttribute('aria-busy') === 'true';
 
 beforeEach(() => {
   actions.launch.mockClear();
@@ -90,29 +90,23 @@ describe('InstanceActionButton', () => {
   });
 
   it.each(['installing', 'pack_installing'] as const)(
-    'should_show_a_spinner_in_place_of_the_icon_when_the_stage_is_%s',
+    'should_show_a_spinner_when_the_stage_is_%s',
     (stage) => {
-      const idle = picture('Launch', mount('installed').host);
-
-      expect(picture('Launch', mount(stage).host)).not.toBe(idle);
+      expect(busy('Launch', mount(stage).host)).toBe(true);
     },
   );
 
   it('should_show_no_spinner_when_the_instance_is_not_installed', () => {
-    const idle = picture('Launch', mount('installed').host);
-
-    expect(picture(NOT_INSTALLED, mount('not_installed').host)).toBe(idle);
+    expect(busy(NOT_INSTALLED, mount('not_installed').host)).toBe(false);
   });
 
   it('should_spin_and_block_the_launch_while_it_is_starting', () => {
-    const idle = picture('Launch', mount('installed').host);
-
     const { host } = mount(
       'installed',
       running({ isLoading: true, isRunning: false }),
     );
 
     expect(button(host, 'Launch')?.disabled).toBe(true);
-    expect(picture('Launch', host)).not.toBe(idle);
+    expect(busy('Launch', host)).toBe(true);
   });
 });

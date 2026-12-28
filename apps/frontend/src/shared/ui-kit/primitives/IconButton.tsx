@@ -74,6 +74,7 @@ const IconButton = <T extends ValidComponent = 'button'>(
         props.class,
       )}
       disabled={props.disabled || props.loading}
+      aria-busy={props.loading ? 'true' : undefined}
       {...others}
     >
       <Switch fallback={props.children}>

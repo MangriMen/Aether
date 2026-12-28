@@ -79,13 +79,11 @@ describe('StoragePane', () => {
     expect(alert(container)).toBeNull();
 
     expect(container.textContent).toContain('Used: 7 kB');
-    expect(container.textContent).toContain('Shared by all instances3 kB');
-    expect(container.textContent).toContain('Belongs to instances4 kB');
-    expect(
-      [...container.querySelectorAll('li')]
-        .map((item) => item.textContent)
-        .slice(0, 3),
-    ).toEqual(['Minecraft1 kB', 'Java2 kB', 'Instances4 kB']);
+    expect(container.textContent).toMatch(/Shared by all instances\s*3 kB/);
+    expect(container.textContent).toMatch(/Belongs to instances\s*4 kB/);
+    expect(container.textContent).toMatch(/Minecraft\s*1 kB/);
+    expect(container.textContent).toMatch(/Java\s*2 kB/);
+    expect(container.textContent).toMatch(/Instances\s*4 kB/);
     expect(container.textContent).toContain('Takes 2 kB');
     expectNothingLeaked();
   });

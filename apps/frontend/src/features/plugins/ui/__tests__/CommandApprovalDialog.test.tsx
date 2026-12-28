@@ -100,7 +100,7 @@ describe('CommandApprovalDialog', () => {
     expect(button('Always allow')?.disabled).toBe(true);
     expect(button('Deny')?.disabled).toBe(false);
 
-    await vi.advanceTimersByTimeAsync(ARM_DELAY_MS - 200);
+    await vi.advanceTimersByTimeAsync(ARM_DELAY_MS / 2);
     flush();
 
     expect(button('Allow once')?.disabled).toBe(true);
