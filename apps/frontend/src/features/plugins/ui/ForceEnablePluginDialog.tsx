@@ -1,6 +1,7 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { Component } from 'solid-js';
 
+import IconMdiAlertOutline from '~icons/mdi/alert-outline';
 import { omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
@@ -43,7 +44,11 @@ export const ForceEnablePluginDialog: Component<
           <Button variant='outline' onClick={() => props.onOpenChange?.(false)}>
             {t('plugin.forceEnableCancel')}
           </Button>
-          <Button variant='warning' onClick={handleConfirm}>
+          <Button
+            variant='warning'
+            leadingIcon={IconMdiAlertOutline}
+            onClick={handleConfirm}
+          >
             {t('plugin.forceEnableConfirm')}
           </Button>
         </DialogFooter>
