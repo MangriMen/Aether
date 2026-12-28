@@ -10,7 +10,7 @@ describe('cn', () => {
     ['duration-move', 'duration-200'],
     ['ease-out', 'ease-custom-expo'],
     ['ease-custom-expo', 'ease-out'],
-  ])('keeps the last of %s and %s', (first, last) => {
+  ])('should_keep_the_last_when_%s_meets_%s', (first, last) => {
     expect(cn(first, last)).toBe(last);
   });
 });

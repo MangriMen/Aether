@@ -107,7 +107,9 @@ export const CombinedSelect = <
                   fallback={getSelectedValue(state)}
                 >
                   {/* Several do not fit in the button: what they are, and how many */}
-                  {props.placeholder}: {state.selectedOptions().length}
+                  {[props.placeholder, state.selectedOptions().length]
+                    .filter(Boolean)
+                    .join(': ')}
                 </Show>
               )}
             </SelectValue>
