@@ -46,5 +46,13 @@ describe('pluginSettingsConverter', () => {
     });
 
     expect(edit.ignoredPaths).toEqual([]);
+    // The folder that stayed is saved, read-only as the user did not say otherwise.
+    expect(edit.allowedPaths).toEqual([
+      { hostPath: '/b', pluginPath: '/b', readOnly: true },
+    ]);
+  });
+
+  it('should_leave_the_saved_folders_and_hosts_alone_when_the_form_has_neither', () => {
+    expect(pluginSettingsValuesToEditPluginSettings({})).toEqual({});
   });
 });

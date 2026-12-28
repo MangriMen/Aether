@@ -1,3 +1,4 @@
+import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deferred, type Deferred } from '@/test/deferred';
@@ -80,6 +81,7 @@ const findButton = (container: HTMLElement, text: string) =>
 const queryTest = setupQueryTest();
 
 beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   // Not `vi.resetAllMocks()`: it would reset the console spies of `setupQueryTest` too.
   Object.values(commands).forEach((command) => command.mockReset());
   vi.stubGlobal(
@@ -99,16 +101,27 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
 const mountView = () =>
   queryTest.mount(() => <InstallFromGithubView />).container;
 
-const typeUrl = (container: HTMLElement, url: string) => {
+/** The URL is applied after this pause in typing. */
+const URL_DEBOUNCE_MS = 500;
+
+const changeUrl = (container: HTMLElement, url: string) => {
   const input = container.querySelector('input')!;
   input.value = url;
   input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+};
+
+/** Types the URL and waits out the pause after it. */
+const typeUrl = async (container: HTMLElement, url: string) => {
+  changeUrl(container, url);
+  await vi.advanceTimersByTimeAsync(URL_DEBOUNCE_MS);
+  flush();
 };
 
 /** The release picker of the view. */
@@ -161,7 +174,7 @@ describe('InstallFromGithubView', () => {
     );
     const container = mountView();
 
-    typeUrl(container, 'https://github.com/o/r');
+    await typeUrl(container, 'https://github.com/o/r');
     await vi.waitFor(() => {
       expect(findButton(container, 'Install')?.disabled).toBe(false);
     });
@@ -174,7 +187,7 @@ describe('InstallFromGithubView', () => {
       );
     });
 
-    typeUrl(container, 'https://github.com/o/b');
+    await typeUrl(container, 'https://github.com/o/b');
     await vi.waitFor(() => {
       expect(commands.previewPluginRelease).toHaveBeenLastCalledWith(
         'github',
@@ -192,7 +205,7 @@ describe('InstallFromGithubView', () => {
   it('should_preview_the_picked_tag_and_install_with_the_hash_of_that_preview', async () => {
     const container = mountView();
 
-    typeUrl(container, 'https://github.com/o/r');
+    await typeUrl(container, 'https://github.com/o/r');
 
     await vi.waitFor(() => {
       expect(commands.listPluginReleases).toHaveBeenCalledWith(
@@ -238,7 +251,7 @@ describe('InstallFromGithubView', () => {
   it('should_install_once_when_clicked_twice_in_a_row', async () => {
     const container = mountView();
 
-    typeUrl(container, 'https://github.com/o/r');
+    await typeUrl(container, 'https://github.com/o/r');
     await waitUntil(() =>
       expect(findButton(container, 'Install')?.disabled).toBe(false),
     );
@@ -262,7 +275,7 @@ describe('InstallFromGithubView', () => {
     );
     const container = mountView();
 
-    typeUrl(container, 'https://github.com/o/r');
+    await typeUrl(container, 'https://github.com/o/r');
     await waitUntil(() =>
       expect(findButton(container, 'Install')?.disabled).toBe(false),
     );
@@ -305,7 +318,7 @@ describe('InstallFromGithubView picked release', () => {
   const mountWithPickedV1 = async () => {
     const view = queryTest.mount(() => <InstallFromGithubView />);
 
-    typeUrl(view.container, URL);
+    await typeUrl(view.container, URL);
     await shows(view.container, 'v2');
     await pickTag('v1');
     await shows(view.container, 'v1');
@@ -318,7 +331,7 @@ describe('InstallFromGithubView picked release', () => {
       <InstallFromGithubView />
     ));
 
-    typeUrl(container, URL);
+    await typeUrl(container, URL);
     await shows(container, 'v2');
 
     commands.listPluginReleases.mockResolvedValue({
@@ -335,8 +348,9 @@ describe('InstallFromGithubView picked release', () => {
   it('should_start_from_the_default_when_a_typed_character_is_erased', async () => {
     const { container } = await mountWithPickedV1();
 
-    typeUrl(container, `${URL}x`);
-    typeUrl(container, URL);
+    // Both within the pause, so only the last one is applied.
+    changeUrl(container, `${URL}x`);
+    await typeUrl(container, URL);
 
     await shows(container, 'v2');
     expect(lastPreviewed()).toBe('v2');
@@ -346,11 +360,11 @@ describe('InstallFromGithubView picked release', () => {
     const { container } = await mountWithPickedV1();
     commands.listPluginReleases.mockClear();
 
-    typeUrl(container, `${URL}x`);
+    await typeUrl(container, `${URL}x`);
     await vi.waitFor(() =>
       expect(commands.listPluginReleases).toHaveBeenCalled(),
     );
-    typeUrl(container, URL);
+    await typeUrl(container, URL);
 
     await shows(container, 'v2');
     expect(lastPreviewed()).toBe('v2');
@@ -363,7 +377,7 @@ describe('InstallFromGithubView picked release', () => {
     await waitUntil(() =>
       expect(findButton(container, 'Install')).toBeUndefined(),
     );
-    typeUrl(container, URL);
+    await typeUrl(container, URL);
 
     await shows(container, 'v2');
     expect(picker()?.textContent).not.toContain('v1');
@@ -394,7 +408,7 @@ describe('InstallFromGithubView answers', () => {
   it('should_show_no_loading_when_the_url_is_cleared', async () => {
     const container = mountView();
 
-    typeUrl(container, 'https://github.com/o/r');
+    await typeUrl(container, 'https://github.com/o/r');
     await waitUntil(() => expect(installDisabled(container)).toBe(false));
 
     findButton(container, 'Clear')!.click();
@@ -410,12 +424,12 @@ describe('InstallFromGithubView answers', () => {
     const previews = manualPreviews();
     const container = mountView();
 
-    typeUrl(container, 'https://github.com/o/r');
+    await typeUrl(container, 'https://github.com/o/r');
     await vi.waitFor(() => expect(previews).toHaveLength(1));
     previews[0]!.resolve(previewOf('v2'));
     await waitUntil(() => expect(installDisabled(container)).toBe(false));
 
-    typeUrl(container, 'https://github.com/o/b');
+    await typeUrl(container, 'https://github.com/o/b');
     await vi.waitFor(() => expect(previews).toHaveLength(2));
     await waitUntil(() => expect(installDisabled(container)).toBe(true));
 
@@ -428,7 +442,7 @@ describe('InstallFromGithubView answers', () => {
     const previews = manualPreviews();
     const container = mountView();
 
-    typeUrl(container, 'https://github.com/o/r');
+    await typeUrl(container, 'https://github.com/o/r');
     await vi.waitFor(() => expect(previews).toHaveLength(1));
     previews[0]!.resolve(previewOf('v2'));
     await waitUntil(() => expect(installDisabled(container)).toBe(false));

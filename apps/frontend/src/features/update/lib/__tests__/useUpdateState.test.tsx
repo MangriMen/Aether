@@ -10,7 +10,9 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
   updateCommands: commands,
 }));
 
-vi.mock('@/features/errors', () => ({ showError: vi.fn() }));
+const showError = vi.hoisted(() => vi.fn());
+
+vi.mock('@/features/errors', () => ({ showError }));
 
 import { useUpdate } from '../useUpdate';
 
@@ -48,5 +50,23 @@ describe('useUpdate state', () => {
     await installs.answer(0, undefined);
     await waitUntil(() => expect(container.textContent).toBe('false'));
     queryTest.expectNothingLeaked();
+  });
+
+  it('should_show_the_translated_error_when_the_install_fails', async () => {
+    let install!: ReturnType<typeof useUpdate>;
+    queryTest.mount(() => {
+      install = useUpdate();
+
+      return null;
+    });
+    const err = { type: 'update', payload: { code: 'NETWORK' } };
+
+    const installed = install.updateAndRestart(update);
+    await installs.fail(0, err);
+
+    await expect(installed).resolves.toBe(false);
+    expect(showError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: 'Failed to install update', err }),
+    );
   });
 });

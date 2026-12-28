@@ -1,12 +1,10 @@
 import { flush } from 'solid-js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
 import type { PendingCommandApproval } from '../../model/commandApproval';
-
-import { pluginKeys } from '../../api/pluginQueryKeys';
 
 const commands = vi.hoisted(() => ({
   listPendingCommandApprovals: vi.fn(),
@@ -59,14 +57,19 @@ const mountAnswered = async (list: PendingCommandApproval[]) => {
   return mounted;
 };
 
-// The arming delay is real time, close to the default timeout of `waitFor`.
-const waitArmed = () =>
-  waitUntil(() => expect(button('Allow once')?.disabled).toBe(false), {
-    timeout: 3000,
-  });
+const ARM_DELAY_MS = 700;
+
+/** Runs the timers past the delay an allow waits after a question shows. */
+const waitArmed = async () => {
+  await vi.advanceTimersByTimeAsync(ARM_DELAY_MS);
+  flush();
+  await waitUntil(() => expect(button('Allow once')?.disabled).toBe(false));
+};
 
 describe('CommandApprovalDialog', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    onTestFinished(() => void vi.useRealTimers());
     commands.answerCommandApproval.mockReset();
     commands.answerCommandApproval.mockResolvedValue(null);
     commands.get.mockReset();
@@ -96,6 +99,11 @@ describe('CommandApprovalDialog', () => {
     expect(button('Allow once')?.disabled).toBe(true);
     expect(button('Always allow')?.disabled).toBe(true);
     expect(button('Deny')?.disabled).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(ARM_DELAY_MS - 200);
+    flush();
+
+    expect(button('Allow once')?.disabled).toBe(true);
 
     await waitArmed();
 
@@ -194,11 +202,16 @@ describe('CommandApprovalDialog', () => {
       }),
     ]);
 
-    const details = document.querySelector('details');
+    const details = document.querySelector('details')!;
     const text = document.body.textContent ?? '';
-    const outside = text.replace(details?.textContent ?? '', '');
+    const outside = text.replace(details.textContent ?? '', '');
 
     expect(outside).not.toContain('abc123');
+    // Folded, not lost: the user can read it, and the open text says why it asks each time.
+    expect(details.textContent).toContain('-Dapi.token=abc123');
+    expect(outside).toContain(
+      'A Java option the launcher does not know can run extra code.',
+    );
   });
 
   it('should_not_remount_or_disarm_when_a_request_is_appended_at_the_end', async () => {
@@ -218,18 +231,17 @@ describe('CommandApprovalDialog', () => {
     queryTest.expectNothingLeaked();
   });
 
-  it('should_not_remount_or_disarm_when_a_refetch_has_the_same_first_request', async () => {
+  it('should_not_remount_or_disarm_when_a_refetch_changes_the_first_request', async () => {
     const first = approval();
     const { client } = await mountAnswered([first]);
     await waitArmed();
     const allow = button('Allow once');
 
     void pluginsCache.invalidate.commandApprovals(client);
-    await calls.answer(1, [{ ...first }]);
+    // An equal answer would keep the old object, and nothing would be redrawn at all.
+    await calls.answer(1, [{ ...first, currentDir: 'C:/other' }]);
     await waitUntil(() =>
-      expect(
-        client.getQueryState(pluginKeys.commandApprovals())?.fetchStatus,
-      ).toBe('idle'),
+      expect(document.body.textContent).toContain('C:/other'),
     );
 
     expect(button('Allow once')).toBe(allow);

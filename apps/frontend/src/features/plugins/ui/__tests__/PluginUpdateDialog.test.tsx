@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
@@ -320,16 +320,28 @@ describe('PluginUpdateDialog', () => {
       isEmpty: false,
     });
     answer.release.capabilities = {
-      importers: [],
+      importers: [{ id: 'mrpack', name: 'Mrpack files' }],
       updaters: [],
-      contentProviders: [],
+      contentProviders: [{ id: 'mods', name: 'Mods catalogue' }],
     } as unknown as PluginUpdatePreview['release']['capabilities'];
+    // The capability cards measure themselves; jsdom has no ResizeObserver.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    onTestFinished(() => void vi.unstubAllGlobals());
     await mountReady(answer);
 
     expect(document.body.textContent).toContain(
       'Capabilities that work differently now',
     );
     expect(document.body.textContent).toContain('Mods (content provider)');
+    expect(document.body.textContent).toContain('Mrpack files(mrpack)');
+    expect(document.body.textContent).toContain('Mods catalogue(mods)');
   });
 
   it('should_show_nothing_and_ask_nothing_when_no_release_is_picked', () => {
