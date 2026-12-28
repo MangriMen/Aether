@@ -8,6 +8,7 @@ import type * as Dialogs from '@/shared/dialogs';
 import type * as UiKit from '@/shared/ui-kit';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { letMutationsRun } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
   grantHostAccess: vi.fn(),
@@ -150,4 +151,92 @@ describe('useEnsurePluginAccess', () => {
       expect(commands.grantLocalHostAccess).not.toHaveBeenCalled();
     },
   );
+
+  const PACK_URL = 'https://packs.example.com/pack.toml';
+  const FILE = 'C:\\packs\\sky\\pack.toml';
+
+  describe.each([
+    {
+      what: 'host of a URL',
+      command: 'grantHostAccess' as const,
+      value: PACK_URL,
+      needed: { type: 'needed', host: 'packs.example.com' },
+      question: 'Let packwiz connect to packs.example.com?',
+    },
+    {
+      what: 'folder of a chosen file',
+      command: 'grantFolderAccess' as const,
+      value: FILE,
+      needed: { type: 'needed', folder: 'C:\\packs\\sky' },
+      question: 'Let packwiz read a folder?',
+    },
+  ])('for the $what', ({ command, value, needed, question }) => {
+    const sent = () => commands[command].mock.calls;
+
+    it('should_give_it_only_after_the_user_allows', async () => {
+      commands[command].mockResolvedValue(needed);
+      let answer!: (allowed: boolean) => void;
+      askConfirmation.mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          answer = resolve;
+        }),
+      );
+      const result = mountEnsure()('packwiz', value);
+
+      await vi.waitFor(() => expect(askConfirmation).toHaveBeenCalledOnce());
+      await letMutationsRun();
+      expect(sent()).toEqual([['packwiz', value, true]]);
+      expect(askConfirmation.mock.calls[0]).toMatchObject([
+        { header: question },
+      ]);
+
+      answer(true);
+
+      await expect(result).resolves.toBe(true);
+      expect(sent()).toEqual([
+        ['packwiz', value, true],
+        ['packwiz', value, false],
+      ]);
+    });
+
+    it('should_give_nothing_when_the_user_refuses', async () => {
+      commands[command].mockResolvedValue(needed);
+      askConfirmation.mockResolvedValue(false);
+
+      await expect(mountEnsure()('packwiz', value)).resolves.toBe(false);
+      await letMutationsRun();
+
+      expect(sent()).toEqual([['packwiz', value, true]]);
+    });
+
+    it('should_ask_nothing_when_the_core_refuses_the_value', async () => {
+      commands[command].mockRejectedValue(new Error('refused'));
+
+      await expect(mountEnsure()('packwiz', value)).resolves.toBe(false);
+
+      expect(askConfirmation).not.toHaveBeenCalled();
+      expect(sent()).toEqual([['packwiz', value, true]]);
+    });
+
+    it('should_answer_no_when_the_grant_fails', async () => {
+      commands[command].mockImplementation(
+        (_id: string, _value: string, dryRun: boolean) =>
+          dryRun
+            ? Promise.resolve(needed)
+            : Promise.reject(new Error('plugin is busy')),
+      );
+      askConfirmation.mockResolvedValue(true);
+
+      await expect(mountEnsure()('packwiz', value)).resolves.toBe(false);
+    });
+  });
+
+  it('should_need_nothing_for_a_value_that_is_neither_a_URL_nor_a_path', async () => {
+    await expect(mountEnsure()('packwiz', 'sky-pack')).resolves.toBe(true);
+    await letMutationsRun();
+
+    for (const command of Object.values(commands)) {
+      expect(command).not.toHaveBeenCalled();
+    }
+  });
 });
