@@ -1,10 +1,12 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { ValidComponent } from '@solidjs/web';
+import type { JSX, ValidComponent } from '@solidjs/web';
 
 import * as TabsPrimitive from '@kobalte/core/tabs';
 import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
+
+import { TabsSelection } from './TabsSelection';
 
 type TabsProps<T extends ValidComponent = 'div'> =
   TabsPrimitive.TabsRootProps<T> & {
@@ -26,25 +28,31 @@ const Tabs = <T extends ValidComponent = 'div'>(
 type TabsListProps<T extends ValidComponent = 'div'> =
   TabsPrimitive.TabsListProps<T> & {
     class?: string | undefined;
+    children?: JSX.Element;
   };
 
 const TabsList = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TabsListProps<T>>,
 ) => {
-  const others = omit(props as TabsListProps, 'class');
+  const others = omit(props as TabsListProps, 'class', 'children');
   return (
     <TabsPrimitive.List
       class={cn(
         `
-          bg-card/card text-muted-foreground h-9 gap-0.5 rounded-md p-1
-          inline-flex items-center justify-center
+          h-10 gap-0.5 rounded-lg bg-accent/control p-1 text-muted-foreground
+          relative inline-flex items-center justify-center
           data-[orientation=vertical]:h-full
           data-[orientation=vertical]:flex-col
+          data-[orientation=vertical]:items-stretch
+          data-[orientation=vertical]:bg-transparent
         `,
         props.class,
       )}
       {...others}
-    />
+    >
+      <TabsSelection />
+      {(props as TabsListProps).children}
+    </TabsPrimitive.List>
   );
 };
 
@@ -63,13 +71,12 @@ const TabsTrigger = <T extends ValidComponent = 'button'>(
         `
           ring-offset-background
           focus-visible:ring-ring
-          enabled:hover:bg-primary/solid-hover
-          enabled:hover:text-primary-foreground
-          data-selected:bg-primary data-selected:text-primary-foreground
-          rounded-sm px-3 py-1.5 text-sm font-medium
-          data-selected:shadow-sm
-          inline-flex items-center justify-center whitespace-nowrap
-          transition-all
+          enabled:hover:text-foreground
+          data-selected:text-foreground
+          rounded-md px-3 py-1.5 text-sm font-medium
+          relative inline-flex items-center justify-center whitespace-nowrap
+          data-[orientation=horizontal]:h-8
+          transition-colors duration-color
           focus-visible:ring-2 focus-visible:outline-none
           disabled:pointer-events-none disabled:opacity-50
         `,
@@ -109,32 +116,6 @@ const TabsContent = <T extends ValidComponent = 'div'>(
   );
 };
 
-type TabsIndicatorProps<T extends ValidComponent = 'div'> =
-  TabsPrimitive.TabsIndicatorProps<T> & {
-    class?: string | undefined;
-  };
-
-const TabsIndicator = <T extends ValidComponent = 'div'>(
-  props: PolymorphicProps<T, TabsIndicatorProps<T>>,
-) => {
-  const others = omit(props as TabsIndicatorProps, 'class');
-  return (
-    <TabsPrimitive.Indicator
-      class={cn(
-        `
-          data-[orientation=horizontal]:h-0.5
-          data-[orientation=vertical]:w-0.5
-          absolute transition-all duration-250
-          data-[orientation=horizontal]:-bottom-px
-          data-[orientation=vertical]:-right-px
-        `,
-        props.class,
-      )}
-      {...others}
-    />
-  );
-};
-
 export type { TabsProps, TabsListProps, TabsTriggerProps, TabsContentProps };
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, TabsIndicator };
+export { Tabs, TabsList, TabsTrigger, TabsContent };

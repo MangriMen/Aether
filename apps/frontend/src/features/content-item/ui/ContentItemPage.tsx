@@ -120,7 +120,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
           value={activeTab()}
           onChange={handleTabChange}
         >
-          <TabsList class='p-0 self-start'>
+          <TabsList class='self-start'>
             <For each={CONTENT_ITEM_PAGE_TABS_DEFINITION}>
               {(tab) => (
                 <TabsTrigger value={tab.value}>

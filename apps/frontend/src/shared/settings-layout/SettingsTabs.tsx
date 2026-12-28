@@ -18,8 +18,7 @@ export const SettingsTabsList = <T extends ValidComponent = 'div'>(
     class={cn(
       `
         min-w-40 p-0
-        sm:static
-        justify-start bg-[unset]
+        justify-start
       `,
       props.class,
     )}
