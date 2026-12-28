@@ -4,6 +4,7 @@ import type * as Errors from '@/features/errors';
 import type * as Ipc from '@/platform/ipc';
 import type * as UiKit from '@/shared/ui-kit';
 
+import { formatBytes } from '@/shared/format';
 import { button } from '@/test/dom';
 import { newQueryClient, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
@@ -78,12 +79,12 @@ describe('ClearCacheEntry', () => {
   it('clears, then shows the new size and reads the content again', async () => {
     const view = render();
     view.client.setQueryData(CONTENT_QUERY, []);
-    await shows(view.container, '2 KB');
+    await shows(view.container, formatBytes(2048, 'en'));
     await enabled(view.clear);
 
     view.clear().click();
 
-    await shows(view.container, '0 B');
+    await shows(view.container, formatBytes(0, 'en'));
     expect(mocks.clearCache).toHaveBeenCalledTimes(1);
     expect(view.client.getQueryState(CONTENT_QUERY)?.isInvalidated).toBe(true);
     expect(mocks.showToast).not.toHaveBeenCalled();
