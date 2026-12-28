@@ -32,6 +32,32 @@ afterEach(() => {
 });
 
 describe('InstallContentDialogListItem', () => {
+  it('should_offer_no_install_once_the_build_turns_out_incompatible', async () => {
+    const [isLoading, setIsLoading] = createSignal(true);
+    const manager = {
+      installContent: vi.fn(),
+      isInstalling: () => false,
+      isInstalled: () => false,
+    } as unknown as ContentManager;
+
+    const { container } = queryTest.mount(() => (
+      <InstallContentDialogListItem
+        item={item}
+        instance={instance}
+        manager={manager}
+        checkCompatibilityData={
+          isLoading() ? undefined : { a: { isCompatible: false } as never }
+        }
+        isLoadingCheckCompatibilityData={isLoading()}
+      />
+    ));
+    expect(container.querySelector('button')).not.toBeNull();
+
+    setIsLoading(false);
+
+    await waitUntil(() => expect(container.querySelector('button')).toBeNull());
+  });
+
   it('should_follow_the_manager_when_the_install_starts_and_ends', async () => {
     const [isInstalling, setIsInstalling] = createSignal(false);
     const [isInstalled, setIsInstalled] = createSignal(false);

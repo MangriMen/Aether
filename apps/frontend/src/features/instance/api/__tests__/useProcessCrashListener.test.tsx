@@ -74,4 +74,28 @@ describe('useProcessCrashListener', () => {
       ),
     );
   });
+
+  it('should_show_no_crash_toast_after_a_normal_exit', async () => {
+    mount();
+    await waitUntil(() => expect(events.callback).toBeDefined());
+
+    const finish = (crashed: boolean, exitCode: number) => {
+      events.callback?.({
+        event: 'finished',
+        crashed,
+        exitCode,
+        instanceId: 'a',
+      });
+      flush();
+    };
+
+    finish(false, 0);
+    finish(true, 7);
+
+    // Toasts are shown in the order of the events: the later crash bounds the wait.
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain('(code 7)'),
+    );
+    expect(document.body.textContent).not.toContain('(code 0)');
+  });
 });

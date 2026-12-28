@@ -45,6 +45,8 @@ afterEach(() => {
   dispose?.();
   dispose = undefined;
   localStorage.clear();
+  document.documentElement.removeAttribute('data-theme');
+  document.documentElement.removeAttribute('style');
   log.logError.mockClear();
   system.colorMode = () => 'dark';
   vi.useRealTimers();
@@ -116,6 +118,36 @@ describe('createThemeContext', () => {
     vi.advanceTimersByTime(200);
     settle();
     expect(state.theme).toBe('dark');
+  });
+
+  it('should_write_the_chosen_theme_transparency_and_font_to_the_document', () => {
+    const root = document.documentElement;
+    const transparency = () => root.style.getPropertyValue('--transparency');
+    const font = () => root.style.getPropertyValue('--font-sans');
+    const [, actions] = createRoot((d) => {
+      dispose = d;
+      return createThemeContext();
+    });
+    settle();
+
+    actions.setTheme('aether-light');
+    actions.setTransparency(0.5);
+    actions.setUiFont('custom');
+    actions.setCustomFontFamily('Comic Neue');
+    settle();
+
+    expect(root.getAttribute('data-theme')).toBe('aether-light');
+    expect(font()).toMatch(/^'Comic Neue', /);
+    // An opaque window ignores the chosen transparency.
+    expect(transparency()).toBe('1');
+
+    actions.setIsActualTransparent(true);
+    settle();
+    expect(transparency()).toBe('0.5');
+
+    actions.setUiFont('system');
+    settle();
+    expect(font()).toBe('');
   });
 
   it('should_start_from_the_defaults_when_the_entry_cannot_be_read', () => {
