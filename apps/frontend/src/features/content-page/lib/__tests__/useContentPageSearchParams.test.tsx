@@ -61,6 +61,25 @@ describe('useContentPageSearchParams', () => {
     expect(window.history).toHaveLength(length);
   });
 
+  it.each([
+    ['add_a_step_to_go_back_from', '?plugin=a&capability=b', 1],
+    ['replace_the_entry_while_no_provider_is_chosen_yet', '', 0],
+  ])('should_%s', async (_, search, added) => {
+    mount();
+    navigate(`/content${search}`);
+    await vi.waitFor(() => expect(window.location.search).toBe(search));
+    const { length } = window.history;
+
+    setParams({
+      instanceId: undefined,
+      providerId: { pluginId: 'a', capabilityId: 'b' },
+      query: 'sodium',
+    });
+
+    await vi.waitFor(() => expect(window.location.search).toContain('sodium'));
+    expect(window.history).toHaveLength(length + added);
+  });
+
   it('should_keep_the_entry_and_its_state_when_written_under_a_dialog', async () => {
     mount();
 
