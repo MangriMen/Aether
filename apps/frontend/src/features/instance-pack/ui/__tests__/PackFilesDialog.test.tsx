@@ -1,16 +1,16 @@
 import { flush } from 'solid-js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
 import { RunningInstancesContext } from '@/features/instance';
-import { GlobalDialogRenderer } from '@/shared/dialogs';
+import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { setupQueryTest } from '@/test/queryTest';
 import {
   runningInstancesValue,
   type RunningGameState,
 } from '@/test/runningInstances';
-import { waitUntil } from '@/test/waitUntil';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 import type { PackCopy, PackFile } from '../../model/packFiles';
 
@@ -106,10 +106,16 @@ const click = (element: HTMLElement) => {
   flush();
 };
 
-/** A mutation calls its command a few microtasks after `mutate`. */
-const letMutationsRun = () => new Promise((resolve) => setTimeout(resolve));
-
 describe('PackFilesDialog', () => {
+  // The dialogs live in a module store: a failed test must not leave one open.
+  afterEach(() => {
+    const [, setStore] = useGlobalDialog();
+    setStore((store) => {
+      store.dialogs = {};
+    });
+    flush();
+  });
+
   beforeEach(() => {
     commands.listPackFiles.mockReset();
     commands.choosePackFiles.mockReset().mockResolvedValue(null);

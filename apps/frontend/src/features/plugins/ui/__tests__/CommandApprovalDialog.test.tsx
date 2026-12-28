@@ -61,13 +61,9 @@ const mountAnswered = async (list: PendingCommandApproval[]) => {
 
 // The arming delay is real time, close to the default timeout of `waitFor`.
 const waitArmed = () =>
-  vi.waitFor(
-    () => {
-      flush();
-      expect(button('Allow once')?.disabled).toBe(false);
-    },
-    { timeout: 3000 },
-  );
+  waitUntil(() => expect(button('Allow once')?.disabled).toBe(false), {
+    timeout: 3000,
+  });
 
 describe('CommandApprovalDialog', () => {
   beforeEach(() => {

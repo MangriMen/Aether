@@ -6,7 +6,7 @@ import type { Instance, InstanceInstallStage } from '@/features/instance';
 import type * as InstanceFeature from '@/features/instance';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
-import { waitUntil } from '@/test/waitUntil';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 import { InstallationTab } from '../InstallationTab';
 
@@ -224,7 +224,7 @@ describe('InstallationTab', () => {
       document.querySelector('[role="dialog"], [role="alertdialog"]');
     button(dialog()!, 'common.cancel')?.click();
     await waitUntil(() => expect(dialog()).toBeNull());
-    await new Promise((resolve) => setTimeout(resolve));
+    await letMutationsRun();
 
     expect(mutations.install).not.toHaveBeenCalled();
   });

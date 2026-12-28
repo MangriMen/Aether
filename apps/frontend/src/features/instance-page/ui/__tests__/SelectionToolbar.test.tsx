@@ -9,7 +9,7 @@ import type { AppTableFeatures } from '@/shared/ui-kit';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
-import { waitUntil } from '@/test/waitUntil';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({ remove: vi.fn() }));
 
@@ -133,7 +133,7 @@ describe('SelectionToolbar', () => {
     await waitUntil(() =>
       expect(document.querySelector('[role="dialog"]')).toBeNull(),
     );
-    await new Promise((resolve) => setTimeout(resolve));
+    await letMutationsRun();
 
     expect(mocks.remove).not.toHaveBeenCalled();
     expect(onClear).not.toHaveBeenCalled();

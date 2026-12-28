@@ -7,7 +7,7 @@ import type { ContentFile } from '@/features/content';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
-import { waitUntil } from '@/test/waitUntil';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
@@ -94,9 +94,6 @@ const clickRemoveIcon = () => {
   // The dialog opens and portals its content on flush.
   flush();
 };
-
-/** A mutation calls its function a few microtasks after `mutate`. */
-const letMutationsRun = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('ContentActions remove', () => {
   it('asks before removing and does not call the mutation yet', async () => {
