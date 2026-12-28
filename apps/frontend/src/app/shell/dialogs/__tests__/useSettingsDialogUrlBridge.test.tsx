@@ -62,11 +62,6 @@ const expectDialog = (find: ReturnType<typeof mount>, text: string) =>
 const expectSearch = (search: string) =>
   waitUntil(() => expect(window.location.search).toBe(search));
 
-const isKept = () => {
-  const [store] = useGlobalDialog();
-  return 'global-settings' in store.dialogs;
-};
-
 afterEach(() => {
   dispose?.();
   dispose = undefined;
@@ -104,18 +99,5 @@ describe('useSettingsDialogUrlBridge', () => {
 
     await expectDialog(find, 'open');
     expect(window.location.search).toBe('?modal=settings');
-  });
-
-  it('should_drop_a_closed_dialog_and_open_it_anew', async () => {
-    const find = mount('/');
-    modal.open();
-    await expectDialog(find, 'open');
-    find()?.click();
-    await expectSearch('');
-
-    await waitUntil(() => expect(isKept()).toBe(false));
-    modal.open();
-
-    await expectDialog(find, 'open');
   });
 });

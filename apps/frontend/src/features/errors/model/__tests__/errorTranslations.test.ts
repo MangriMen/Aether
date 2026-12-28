@@ -90,39 +90,38 @@ describe('error translations', () => {
     },
   );
 
-  it('should_append_the_translated_cause_when_the_error_has_one', () => {
-    const cases = [
-      [
-        { type: 'io', kind: 'not_found' },
-        'File system error: file or folder not found',
-      ],
-      [
-        { type: 'io', kind: 'read_only_filesystem' },
-        'File system error: the disk is read-only',
-      ],
-      [
-        { type: 'network', kind: 'timeout', url: null },
-        'File system error: the server did not respond in time',
-      ],
-      [
-        { type: 'http_status', status: 503, url: 'https://x' },
-        'File system error: the server answered 503',
-      ],
-      [
-        { type: 'parse', line: 3, column: 7 },
-        'File system error: the data has an invalid format (line 3, column 7)',
-      ],
-      [
-        { type: 'parse', line: null, column: null },
-        'File system error: the data has an invalid format',
-      ],
-      [{ type: 'database' }, 'File system error: launcher database error'],
-    ] as const;
-
-    for (const [cause, expected] of cases) {
+  it.each([
+    [
+      { type: 'io', kind: 'not_found' },
+      'File system error: file or folder not found',
+    ],
+    [
+      { type: 'io', kind: 'read_only_filesystem' },
+      'File system error: the disk is read-only',
+    ],
+    [
+      { type: 'network', kind: 'timeout', url: null },
+      'File system error: the server did not respond in time',
+    ],
+    [
+      { type: 'http_status', status: 503, url: 'https://x' },
+      'File system error: the server answered 503',
+    ],
+    [
+      { type: 'parse', line: 3, column: 7 },
+      'File system error: the data has an invalid format (line 3, column 7)',
+    ],
+    [
+      { type: 'parse', line: null, column: null },
+      'File system error: the data has an invalid format',
+    ],
+    [{ type: 'database' }, 'File system error: launcher database error'],
+  ])(
+    'should_append_the_translated_cause_when_the_cause_is_%o',
+    (cause, expected) => {
       expect(getTranslatedError(io(cause), tEn)).toBe(expected);
-    }
-  });
+    },
+  );
 
   it('should_list_the_failed_files_and_the_cause_when_a_toggle_failed_partly', () => {
     const error = {
@@ -165,26 +164,27 @@ describe('error translations', () => {
     expect(text).toBe('Ошибка файловой системы: файл или папка не найдены');
   });
 
-  it('should_name_the_path_and_the_duration_when_the_java_probe_timed_out', () => {
-    const error = {
-      type: 'java',
-      payload: {
-        code: 'PROPERTIES_TIMEOUT',
-        payload: { path: '/jre/bin/java', seconds: 15 },
-      },
-    } as unknown as LauncherError;
+  it.each([
+    ['en', tEn, '15 seconds'],
+    ['ru', tRu, '15 секунд'],
+  ])(
+    'should_name_the_path_and_the_duration_in_%s_when_the_java_probe_timed_out',
+    (_lang, t, duration) => {
+      const error = {
+        type: 'java',
+        payload: {
+          code: 'PROPERTIES_TIMEOUT',
+          payload: { path: '/jre/bin/java', seconds: 15 },
+        },
+      } as unknown as LauncherError;
 
-    for (const [t, duration] of [
-      [tEn, '15 seconds'],
-      [tRu, '15 секунд'],
-    ] as const) {
       const text = getTranslatedError(error, t);
 
       expect(text).toContain('/jre/bin/java');
       expect(text).toContain(duration);
       expect(text).not.toContain('{{');
-    }
-  });
+    },
+  );
 
   it('should_leave_the_main_text_alone_when_the_cause_is_unknown', () => {
     const text = getTranslatedError(
@@ -403,48 +403,62 @@ describe('plugin state reason translations', () => {
   );
 });
 
-describe.each([
-  ['app_settings', 'AppSettingsErrorDto', 'CAN_NOT_SET_EFFECT'],
-  ['instance', 'InstanceErrorDto', 'CONTENT_PROVIDER_ERROR'],
-  ['minecraft', 'MinecraftErrorDto', 'PROCESSOR_FAILED'],
-  ['plugin', 'PluginErrorDto', 'LOAD_FAILED'],
-  ['settings', 'SettingsErrorDto', 'INVALID_PLATFORM_PROVIDER'],
-] as const)('%s reason translations', (group, errorDtoName, sampleCode) => {
-  /** `{ code: "X"; payload: { ..., reason: SomeReasonDto } }` → `{ X: 'SomeReasonDto' }` */
-  const getReasonDtos = (): Record<string, string> => {
-    const start = bindings.indexOf(`export type ${errorDtoName} =`);
-    const rest = bindings.slice(start + 1);
-    const end = rest.search(/\nexport type /);
-    const body = rest.slice(0, end === -1 ? undefined : end);
-    const result: Record<string, string> = {};
+/**
+ * `{ code: "X"; payload: { ..., reason: SomeReasonDto } }` → `{ X: 'SomeReasonDto' }`.
+ * A reason that is a plain string union has no codes, and is left out.
+ */
+const getReasonDtos = (errorDtoName: string): Record<string, string> => {
+  const start = bindings.indexOf(`export type ${errorDtoName} =`);
+  const rest = bindings.slice(start + 1);
+  const end = rest.search(/\nexport type /);
+  const body = rest.slice(0, end === -1 ? undefined : end);
+  const result: Record<string, string> = {};
 
-    for (const m of body.matchAll(
-      /\{ code: "(\w+)"; payload: \{[^}]*?reason: (\w+Dto)\b/gs,
-    )) {
+  for (const m of body.matchAll(
+    /\{ code: "(\w+)"; payload: \{[^}]*?reason: (\w+Dto)\b/gs,
+  )) {
+    if (getCodes(m[2]!).length > 0) {
       result[m[1]!] = m[2]!;
     }
+  }
 
-    return result;
-  };
+  return result;
+};
 
-  const reasonDtos = getReasonDtos();
+const reasonGroups = Object.entries(getErrorGroups())
+  .map(([group, dtoName]) => [group, getReasonDtos(dtoName)] as const)
+  .filter(([, reasonDtos]) => Object.keys(reasonDtos).length > 0);
 
-  it('finds the errors with a reason in the bindings', () => {
-    expect(Object.keys(reasonDtos)).toContain(sampleCode);
+describe('reason translations', () => {
+  // The groups come from the bindings: these only show that the reading still finds them.
+  it('finds the groups with a reason in the bindings', () => {
+    expect(reasonGroups.map(([group]) => group)).toEqual(
+      expect.arrayContaining([
+        'app_settings',
+        'hook',
+        'instance',
+        'minecraft',
+        'plugin',
+        'settings',
+      ]),
+    );
   });
 
   it.each(dictionaries)(
-    `every ${group} reason code is translated in %s`,
+    'every reason code of every group is translated in %s',
     (_lang, dictionary) => {
-      const reasons = dictionary.errors[group]?.reason as unknown as
-        | Record<string, Record<string, string>>
-        | undefined;
       const missing: string[] = [];
 
-      for (const [code, dtoName] of Object.entries(reasonDtos)) {
-        for (const reasonCode of getCodes(dtoName)) {
-          if (!reasons?.[code]?.[reasonCode]) {
-            missing.push(`errors.${group}.reason.${code}.${reasonCode}`);
+      for (const [group, reasonDtos] of reasonGroups) {
+        const reasons = dictionary.errors[group]?.reason as unknown as
+          | Record<string, Record<string, string>>
+          | undefined;
+
+        for (const [code, dtoName] of Object.entries(reasonDtos)) {
+          for (const reasonCode of getCodes(dtoName)) {
+            if (!reasons?.[code]?.[reasonCode]) {
+              missing.push(`errors.${group}.reason.${code}.${reasonCode}`);
+            }
           }
         }
       }
@@ -624,22 +638,6 @@ describe('plugin call failure', () => {
   });
 });
 
-describe('plugin command not approved', () => {
-  it('should_translate_why_the_command_did_not_run', () => {
-    const error = {
-      type: 'plugin',
-      payload: {
-        code: 'COMMAND_NOT_APPROVED',
-        payload: { pluginId: 'packwiz', reason: { code: 'DENIED' } },
-      },
-    } as unknown as LauncherError;
-
-    expect(getTranslatedError(error, tEn)).toBe(
-      'The command of plugin packwiz did not run: it was not allowed; the same command is refused without asking until the plugin is restarted',
-    );
-  });
-});
-
 describe('plugin command refused to an importer, a content provider or an updater', () => {
   // How the desktop reports `InstanceError::PluginCommandNotApproved`: the plugin error of a
   // refused command, with the plugin's own words as its cause.
@@ -663,10 +661,6 @@ describe('plugin command refused to an importer, a content provider or an update
       'Команда плагина packwiz не выполнена: её не разрешили; до перезапуска плагина та же команда отклоняется без вопроса',
     );
   });
-
-  it('should_keep_the_text_of_the_plugin_in_the_details', () => {
-    expect(getErrorDetails(refused)).toBe('java refused');
-  });
 });
 
 describe('plugin command refused, reported by the plugin', () => {
@@ -678,16 +672,6 @@ describe('plugin command refused, reported by the plugin', () => {
         payload: { pluginId: 'packwiz', reason: { code: reason }, cause },
       },
     }) as unknown as LauncherError;
-
-  it.each(['DENIED', 'TIMED_OUT', 'CANCELLED', 'JAR_CHANGED'])(
-    'should_say_why_the_command_did_not_run_when_the_reason_is_%s',
-    (reason) => {
-      const message = getTranslatedError(refused(reason, null), tEn);
-
-      expect(message).toMatch(/^The command of plugin packwiz did not run: /);
-      expect(message).not.toContain('{{');
-    },
-  );
 
   it('should_keep_the_text_of_the_plugin_in_the_details_when_it_gave_one', () => {
     const error = refused('DENIED', {

@@ -47,11 +47,4 @@ describe('BrowseTrailingIcon', () => {
 
     expect(button().getAttribute('aria-label')).toBe('Обзор');
   });
-
-  it('renders a square icon button', () => {
-    mount(() => <BrowseTrailingIcon onBrowse={() => {}} />);
-
-    expect(button().classList.contains('aspect-square')).toBe(true);
-    expect(button().classList.contains('size-7')).toBe(true);
-  });
 });

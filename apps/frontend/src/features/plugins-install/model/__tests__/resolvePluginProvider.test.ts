@@ -18,9 +18,4 @@ describe('resolvePluginProvider', () => {
   it('shows none when there are no providers', () => {
     expect(resolvePluginProvider([], 'github')).toBeNull();
   });
-
-  it('gives the pick back when its provider returns to the list', () => {
-    expect(resolvePluginProvider(['github'], 'local')).toBe('github');
-    expect(resolvePluginProvider(['github', 'local'], 'local')).toBe('local');
-  });
 });

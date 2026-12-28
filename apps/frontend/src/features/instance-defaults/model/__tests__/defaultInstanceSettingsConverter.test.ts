@@ -13,31 +13,21 @@ const settings: DefaultInstanceSettings = {
 };
 
 describe('windowSettingsValuesToEditDefaultInstanceSettings', () => {
-  it('keeps fullscreen when only the resolution changes', () => {
+  it.each([
+    [
+      'keeps fullscreen when only the resolution changes',
+      { resolution: { width: 1920, height: 1080 } },
+      { window: { forceFullscreen: true, gameResolution: [1920, 1080] } },
+    ],
+    [
+      'saves fullscreen when it changes alone',
+      { forceFullscreen: false },
+      { window: { forceFullscreen: false, gameResolution: [1280, 720] } },
+    ],
+    ['returns an empty edit when nothing changed', {}, {}],
+  ])('%s', (_, values, expected) => {
     expect(
-      windowSettingsValuesToEditDefaultInstanceSettings(
-        { resolution: { width: 1920, height: 1080 } },
-        settings,
-      ),
-    ).toEqual({
-      window: { forceFullscreen: true, gameResolution: [1920, 1080] },
-    });
-  });
-
-  it('saves fullscreen when it changes alone', () => {
-    expect(
-      windowSettingsValuesToEditDefaultInstanceSettings(
-        { forceFullscreen: false },
-        settings,
-      ),
-    ).toEqual({
-      window: { forceFullscreen: false, gameResolution: [1280, 720] },
-    });
-  });
-
-  it('returns an empty edit when nothing changed', () => {
-    expect(
-      windowSettingsValuesToEditDefaultInstanceSettings({}, settings),
-    ).toEqual({});
+      windowSettingsValuesToEditDefaultInstanceSettings(values, settings),
+    ).toEqual(expected);
   });
 });

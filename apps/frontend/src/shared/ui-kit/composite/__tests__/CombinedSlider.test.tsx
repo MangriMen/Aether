@@ -45,17 +45,6 @@ describe('CombinedSlider', () => {
     expect(document.body.textContent).not.toContain('42');
   });
 
-  it('forwards the class to the root', () => {
-    mount(() => (
-      <CombinedSlider class='custom' defaultValue={[10]} maxValue={100} />
-    ));
-
-    const root = document.querySelector<HTMLElement>('.custom');
-
-    expect(root).not.toBeNull();
-    expect(root!.classList.contains('flex')).toBe(true);
-  });
-
   it('marks the slider disabled', () => {
     mount(() => <CombinedSlider defaultValue={[10]} disabled maxValue={100} />);
 

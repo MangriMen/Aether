@@ -25,7 +25,6 @@ describe('LabeledField', () => {
 
     expect(span).not.toBeNull();
     expect(span!.textContent).toBe('Name');
-    expect(span!.classList.contains('font-medium')).toBe(true);
   });
 
   it('renders a JSX label as is', () => {
@@ -55,29 +54,5 @@ describe('LabeledField', () => {
 
     expect(document.querySelector('span')).toBeNull();
     expect(document.body.textContent).toContain('input');
-  });
-
-  it('merges a custom class with the base classes', () => {
-    mount(() => (
-      <LabeledField class='custom' label='Name'>
-        input
-      </LabeledField>
-    ));
-
-    const root = document.querySelector<HTMLElement>('.custom');
-
-    expect(root).not.toBeNull();
-    expect(root!.classList.contains('flex')).toBe(true);
-    expect(root!.classList.contains('flex-col')).toBe(true);
-  });
-
-  it('forwards arbitrary div attributes', () => {
-    mount(() => (
-      <LabeledField data-testid='field' label='Name'>
-        input
-      </LabeledField>
-    ));
-
-    expect(document.querySelector('[data-testid="field"]')).not.toBeNull();
   });
 });

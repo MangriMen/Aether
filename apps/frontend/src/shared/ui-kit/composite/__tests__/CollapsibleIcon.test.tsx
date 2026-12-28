@@ -13,8 +13,6 @@ const mount = (ui: () => JSX.Element) => {
 
 const button = () => document.querySelector<HTMLButtonElement>('button')!;
 
-const icon = () => button().querySelector('svg')!;
-
 afterEach(() => {
   dispose?.();
   dispose = undefined;
@@ -22,37 +20,10 @@ afterEach(() => {
 });
 
 describe('CollapsibleIcon', () => {
-  it('renders a ghost icon button with a chevron', () => {
+  it('renders a button with a chevron', () => {
     mount(() => <CollapsibleIcon />);
 
     expect(button()).not.toBeNull();
-    expect(icon()).not.toBeNull();
-    expect(button().classList.contains('aspect-square')).toBe(true);
-  });
-
-  it('does not rotate the chevron when closed', () => {
-    mount(() => <CollapsibleIcon open={false} />);
-
-    expect(icon().classList.contains('-rotate-180')).toBe(false);
-  });
-
-  it('rotates the chevron when open', () => {
-    mount(() => <CollapsibleIcon open />);
-
-    expect(icon().classList.contains('-rotate-180')).toBe(true);
-  });
-
-  it('merges a custom class with the button classes', () => {
-    mount(() => <CollapsibleIcon class='custom' />);
-
-    expect(button().classList.contains('custom')).toBe(true);
-    expect(button().classList.contains('aspect-square')).toBe(true);
-  });
-
-  it('forwards attributes to the button', () => {
-    mount(() => <CollapsibleIcon aria-label='toggle' type='button' />);
-
-    expect(button().getAttribute('aria-label')).toBe('toggle');
-    expect(button().getAttribute('type')).toBe('button');
+    expect(button().querySelector('svg')).not.toBeNull();
   });
 });

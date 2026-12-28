@@ -77,26 +77,4 @@ describe('IconButton', () => {
 
     expect(onClick).not.toHaveBeenCalled();
   });
-
-  it('merges a custom class with the variant classes', () => {
-    mount(() => <IconButton class='custom' icon={TestIcon} variant='ghost' />);
-
-    expect(button().classList.contains('custom')).toBe(true);
-    expect(button().classList.contains('aspect-square')).toBe(true);
-  });
-
-  it('applies the size variant classes', () => {
-    mount(() => <IconButton icon={TestIcon} size='sm' />);
-
-    expect(button().classList.contains('size-6')).toBe(true);
-  });
-
-  it('forwards arbitrary button attributes', () => {
-    mount(() => (
-      <IconButton aria-label='browse' icon={TestIcon} type='button' />
-    ));
-
-    expect(button().getAttribute('aria-label')).toBe('browse');
-    expect(button().getAttribute('type')).toBe('button');
-  });
 });

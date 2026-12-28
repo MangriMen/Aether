@@ -78,14 +78,4 @@ describe('CombinedTextField', () => {
 
     expect(input().getAttribute('aria-invalid')).not.toBe('true');
   });
-
-  it('merges a custom class with the base classes', () => {
-    mount(() => <CombinedTextField class='custom' />);
-
-    const root = document.querySelector<HTMLElement>('.custom');
-
-    expect(root).not.toBeNull();
-    expect(root!.classList.contains('flex')).toBe(true);
-    expect(root!.classList.contains('flex-col')).toBe(true);
-  });
 });

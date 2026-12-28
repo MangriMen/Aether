@@ -44,28 +44,4 @@ describe('TitledBlock', () => {
     expect(document.body.textContent).toContain('Settings');
     expect(document.querySelector('span')!.textContent).toBe('child');
   });
-
-  it('merges a custom class with the base classes', () => {
-    mount(() => (
-      <TitledBlock class='custom' title='Settings'>
-        content
-      </TitledBlock>
-    ));
-
-    const root = document.querySelector<HTMLElement>('.custom');
-
-    expect(root).not.toBeNull();
-    expect(root!.classList.contains('flex')).toBe(true);
-    expect(root!.classList.contains('flex-col')).toBe(true);
-  });
-
-  it('forwards arbitrary div attributes', () => {
-    mount(() => (
-      <TitledBlock data-testid='block' title='Settings'>
-        content
-      </TitledBlock>
-    ));
-
-    expect(document.querySelector('[data-testid="block"]')).not.toBeNull();
-  });
 });

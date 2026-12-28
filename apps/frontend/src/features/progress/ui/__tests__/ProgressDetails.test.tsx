@@ -145,27 +145,35 @@ describe('ProgressDetails', () => {
     expect(container.textContent).not.toContain('boom');
   });
 
-  it('shows the raw text of an internal failure under a folded bar open', async () => {
-    const container = mount([
-      make('root', null),
-      make('a', 'root', { status: { type: 'failed', error: failure('boom') } }),
-    ]);
+  it.each([
+    [
+      'under a folded bar',
+      [
+        make('root', null),
+        make('a', 'root', {
+          status: { type: 'failed', error: failure('boom') },
+        }),
+      ],
+    ],
+    [
+      'of the bar itself',
+      [
+        make('root', null, {
+          status: { type: 'failed', error: failure('boom') },
+        }),
+      ],
+    ],
+  ])(
+    'shows the raw text of an internal failure %s open',
+    async (_, bars: ProgressEvent[]) => {
+      const container = mount(bars);
 
-    await expect.poll(() => container.textContent).toContain('boom');
-  });
-
-  it('shows the raw text of an internal failure of the bar itself open', async () => {
-    const container = mount([
-      make('root', null, {
-        status: { type: 'failed', error: failure('boom') },
-      }),
-    ]);
-
-    await expect
-      .poll(() => container.textContent)
-      .toContain('Unexpected error');
-    expect(container.textContent).toContain('boom');
-  });
+      await expect
+        .poll(() => container.textContent)
+        .toContain('Unexpected error');
+      expect(container.textContent).toContain('boom');
+    },
+  );
 
   it('keeps the raw text of a categorized failure of the bar itself folded', async () => {
     const container = mount([

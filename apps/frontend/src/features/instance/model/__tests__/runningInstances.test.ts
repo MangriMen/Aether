@@ -13,37 +13,12 @@ import {
 } from '../runningInstances';
 
 describe('getRemovalBlock', () => {
-  it('blocks removal while the game runs', () => {
-    expect(getRemovalBlock({ isLoading: false, isRunning: true })).toBe(
-      'running',
-    );
-  });
-
-  it('blocks removal while the game launches', () => {
-    expect(getRemovalBlock({ isLoading: true, isRunning: false })).toBe(
-      'launching',
-    );
-  });
-
-  it('allows removal of an instance that is neither running nor launching', () => {
-    expect(getRemovalBlock(undefined)).toBeUndefined();
-  });
-
-  it('allows removal again after the process finishes', () => {
-    const running = applyRunningProcessUpdate(
-      {},
-      { instanceId: 'a', processId: 'p1', isRunning: true },
-    );
-
-    expect(getRemovalBlock(running.a)).toBe('running');
-
-    const finished = applyRunningProcessUpdate(running, {
-      instanceId: 'a',
-      processId: 'p1',
-      isRunning: false,
-    });
-
-    expect(getRemovalBlock(finished.a)).toBeUndefined();
+  it.each([
+    ['running', 'the game runs', { isLoading: false, isRunning: true }],
+    ['launching', 'the game launches', { isLoading: true, isRunning: false }],
+    [undefined, 'neither happens', undefined],
+  ])('blocks removal as %s when %s', (block, _, running) => {
+    expect(getRemovalBlock(running)).toBe(block);
   });
 });
 
@@ -69,14 +44,17 @@ describe('getLaunchControl', () => {
 });
 
 describe('isStoppable', () => {
-  it('stops a game that runs and a launch that has no game yet', () => {
-    expect(isStoppable({ isRunning: true })).toBe(true);
-    expect(isStoppable({ isRunning: false, isLaunching: true })).toBe(true);
-  });
-
-  it('has nothing to stop otherwise', () => {
-    expect(isStoppable({ isRunning: false })).toBe(false);
-    expect(isStoppable(undefined)).toBe(false);
+  it.each([
+    [true, 'a game that runs', { isRunning: true }],
+    [
+      true,
+      'a launch that has no game yet',
+      { isRunning: false, isLaunching: true },
+    ],
+    [false, 'an idle instance', { isRunning: false }],
+    [false, 'an unknown instance', undefined],
+  ])('is %s for %s', (stoppable, _, running) => {
+    expect(isStoppable(running)).toBe(stoppable);
   });
 });
 

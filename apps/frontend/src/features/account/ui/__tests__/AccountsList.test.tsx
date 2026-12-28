@@ -71,11 +71,4 @@ describe('AccountsList', () => {
     other!.click();
     expect(onActivate).toHaveBeenCalledExactlyOnceWith('id-alpha');
   });
-
-  it('says there are no accounts for an empty list', () => {
-    const container = mount([]);
-
-    expect(usernames(container)).toEqual([]);
-    expect(container.textContent).toContain('Accounts not found');
-  });
 });

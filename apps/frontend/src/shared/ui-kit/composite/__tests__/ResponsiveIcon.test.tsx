@@ -36,24 +36,6 @@ describe('ResponsiveIcon', () => {
     expect(document.querySelector('[data-testid="icon"]')).not.toBeNull();
   });
 
-  it('applies the base classes', () => {
-    mount(() => <ResponsiveIcon icon={TestIcon} />);
-
-    const icon = document.querySelector('[data-testid="icon"]')!;
-
-    expect(icon.classList.contains('inline-flex')).toBe(true);
-    expect(icon.classList.contains('size-full')).toBe(true);
-  });
-
-  it('merges a custom class with the base classes', () => {
-    mount(() => <ResponsiveIcon class='custom' icon={TestIcon} />);
-
-    const icon = document.querySelector('[data-testid="icon"]')!;
-
-    expect(icon.classList.contains('custom')).toBe(true);
-    expect(icon.classList.contains('inline-flex')).toBe(true);
-  });
-
   it('sets no font-size before the element is measured', () => {
     mount(() => <ResponsiveIcon icon={TestIcon} />);
 

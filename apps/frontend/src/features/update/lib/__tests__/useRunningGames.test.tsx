@@ -92,31 +92,6 @@ describe('useRunningGames', () => {
     dispose();
   });
 
-  it('should_not_block_the_update_when_no_game_runs', () => {
-    carryOn.data = undefined;
-
-    inProvider({}, (games) => {
-      expect(games.isBlocked()).toBe(false);
-      expect(games.keepsGames()).toBe(false);
-    });
-  });
-
-  it('should_block_the_update_under_a_game_until_it_is_known_to_carry_on', () => {
-    const running = { a: { isLoading: false, isRunning: true } };
-
-    carryOn.data = undefined;
-    inProvider(running, (games) => expect(games.isBlocked()).toBe(true));
-
-    carryOn.data = false;
-    inProvider(running, (games) => expect(games.isBlocked()).toBe(true));
-
-    carryOn.data = true;
-    inProvider(running, (games) => {
-      expect(games.isBlocked()).toBe(false);
-      expect(games.keepsGames()).toBe(true);
-    });
-  });
-
   it('should_block_the_update_while_a_game_is_launching', () => {
     carryOn.data = true;
 

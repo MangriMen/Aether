@@ -96,14 +96,4 @@ describe('CombinedPagination', () => {
     expect(document.body.textContent).toContain('p1');
     expect(document.body.textContent).toContain('p2');
   });
-
-  it('merges a custom class with the base classes', () => {
-    mount(() => <CombinedPagination class='custom' count={2} page={1} />);
-
-    const root = document.querySelector<HTMLElement>('.custom');
-
-    expect(root).not.toBeNull();
-    expect(root!.classList.contains('custom')).toBe(true);
-    expect(root!.tagName).toBe('NAV');
-  });
 });

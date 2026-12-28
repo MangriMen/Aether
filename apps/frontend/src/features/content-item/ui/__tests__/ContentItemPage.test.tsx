@@ -167,6 +167,30 @@ describe('ContentVersionsTab', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it('should_show_every_game_version_and_platform_of_a_version', async () => {
+    const { container } = mount(() => (
+      <ContentVersionsTab item={item('First')} />
+    ));
+
+    await lists.answer(0, [
+      {
+        ...version('v1', 'Version one'),
+        gameVersions: ['1.20.1', '1.21'],
+        loaders: ['fabric', 'quilt'],
+      },
+    ]);
+    await waitForText(container, 'Version one');
+
+    // Each in an element of its own, not run together as one text.
+    const texts = [...container.querySelectorAll('td *')].map(
+      (element) => element.textContent,
+    );
+
+    expect(texts).toEqual(
+      expect.arrayContaining(['1.20.1', '1.21', 'fabric', 'quilt']),
+    );
+  });
+
   it('should_offer_a_retry_when_the_versions_failed_to_load', async () => {
     const { container } = mount(() => (
       <ContentVersionsTab item={item('First')} />

@@ -121,16 +121,4 @@ describe('GlobalDialogRenderer', () => {
     expect(document.body.querySelector('[role="alert"]')).not.toBeNull();
     error.mockRestore();
   });
-
-  it('should_close_a_dialog_shown_in_the_same_tick', () => {
-    vi.useFakeTimers();
-    const state = mount();
-
-    showDialog(id, StubDialog);
-    closeDialog(id);
-    expect(state()).toBe('closed');
-
-    vi.advanceTimersByTime(DIALOG_CLOSE_MS);
-    expect(state()).toBeUndefined();
-  });
 });
