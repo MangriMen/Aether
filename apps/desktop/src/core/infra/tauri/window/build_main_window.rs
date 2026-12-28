@@ -33,7 +33,12 @@ pub fn build_main_window<R: tauri::Runtime>(
     // Apply platform-specific transparency settings
     #[cfg(target_os = "windows")]
     {
-        builder = builder.transparent(transparent).shadow(true);
+        // The window's own GDI surface starts opaque, white or with a copy of the screen, and nothing
+        // erases it: seen through the webview, it would cover the desktop, Mica and Acrylic.
+        builder = builder
+            .transparent(transparent)
+            .no_redirection_bitmap(transparent)
+            .shadow(true);
     }
 
     #[cfg(target_os = "macos")]
