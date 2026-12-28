@@ -36,10 +36,10 @@ The Windows installer is not code-signed, so Windows SmartScreen will show a war
 
 | Installed version | How to update                                                           |
 | ----------------- | ----------------------------------------------------------------------- |
-| 0.8.x or older    | First install `0.11.0`, start it once, then update to latest.           |
-| 0.9 - 0.10.5      | Directly to `0.11.0` or to the latest version.                          |
+| 0.8.x or older    | First install `0.11.1`, start it once, then update to latest.           |
+| 0.9 - 0.10.5      | Directly to `0.11.1` or to the latest version.                          |
 
-If Aether shows "found data from version 0.8 or older", it could not import some of your old files. It moved them to the `legacy-backup` folder in its data folder, together with a `README.txt` that lists the files. To restore them by hand: close Aether, move the files back to the paths in the `README.txt`, install `0.11.0`, start it once, then update to the latest version.
+If Aether shows "found data from version 0.8 or older", it could not import some of your old files. It moved them to the `legacy-backup` folder in its data folder, together with a `README.txt` that lists the files. To restore them by hand: close Aether, move the files back to the paths in the `README.txt`, install `0.11.1`, start it once, then update to the latest version.
 
 ### Disclaimer
 
@@ -101,10 +101,10 @@ Aether Launcher - это удобный лаунчер для управлени
 
 | Установленная версия | Как обновиться                                                                  |
 | -------------------- | ------------------------------------------------------------------------------- |
-| 0.8.x и старше       | Сначала установите `0.11.0`, запустите один раз, затем обновитесь.              |
-| 0.9 - 0.10.5         | Сразу на `0.11.0` или на последнюю версию.                                      |
+| 0.8.x и старше       | Сначала установите `0.11.1`, запустите один раз, затем обновитесь.              |
+| 0.9 - 0.10.5         | Сразу на `0.11.1` или на последнюю версию.                                      |
 
-Если Aether показал «found data from version 0.8 or older», часть старых файлов не удалось импортировать. Они перенесены в папку `legacy-backup` в папке данных Aether вместе с `README.txt` со списком файлов. Чтобы вернуть вручную: закройте Aether, верните файлы по путям из `README.txt`, установите `0.11.0`, запустите один раз, затем обновитесь до последней версии.
+Если Aether показал «found data from version 0.8 or older», часть старых файлов не удалось импортировать. Они перенесены в папку `legacy-backup` в папке данных Aether вместе с `README.txt` со списком файлов. Чтобы вернуть вручную: закройте Aether, верните файлы по путям из `README.txt`, установите `0.11.1`, запустите один раз, затем обновитесь до последней версии.
 
 ### Отказ от ответственности
 
