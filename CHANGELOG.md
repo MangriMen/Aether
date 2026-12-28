@@ -7,10 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- **Window transparency on Windows:** A transparent window no longer shows a white or stale picture in place of the desktop, Mica or Acrylic behind it.
-
 ## [0.11.1] - 2026-12-28
 
 ### Fixed
