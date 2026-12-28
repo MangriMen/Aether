@@ -72,13 +72,13 @@ describe('EditAllowedPath adding a folder', () => {
 
   it('keeps the editor open, saying why, while a path is missing', () => {
     const view = render();
-    const before = view.container.textContent;
+    expect(view.container.textContent).not.toContain('Enter a path');
 
     type(view.host(), 'C:/data');
     view.submit();
 
     expect(view.onSave).not.toHaveBeenCalled();
-    expect(view.container.textContent).not.toBe(before);
+    expect(view.container.textContent).toContain('Enter a path');
     expect(view.plugin().getAttribute('aria-invalid')).toBe('true');
     expect(view.host().getAttribute('aria-invalid')).not.toBe('true');
   });

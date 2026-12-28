@@ -195,7 +195,7 @@ describe('JavaAndMemoryTab saving', () => {
 });
 
 describe('HooksTab saving', () => {
-  it('shows the commands of the instance, or the defaults read-only', () => {
+  it('shows the commands of the instance, editable, when overridden', () => {
     render(HooksTab, true);
     expect(byName(HOOK_FIELDS.wrapper).value).toBe('wrap');
     expect(byName(HOOK_FIELDS.wrapper).disabled).toBe(false);

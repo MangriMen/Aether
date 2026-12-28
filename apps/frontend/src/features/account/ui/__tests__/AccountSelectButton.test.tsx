@@ -60,8 +60,11 @@ beforeEach(() => {
 const row = (name: string) =>
   document.querySelector<HTMLElement>(`li[aria-label="${name}"]`);
 
-// The first button of a row activates the account.
-const activateButton = (name: string) => row(name)!.querySelector('button')!;
+// The button of a row that reads as the account is the one activating it.
+const activateButton = (name: string) =>
+  [...row(name)!.querySelectorAll('button')].find((element) =>
+    element.textContent.includes(name),
+  )!;
 
 const isCurrent = (name: string) =>
   activateButton(name).getAttribute('aria-current') === 'true';

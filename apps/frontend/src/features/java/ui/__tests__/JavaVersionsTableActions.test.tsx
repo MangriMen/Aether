@@ -7,7 +7,7 @@ import type * as Ipc from '@/platform/ipc';
 import { closeDialog, GlobalDialogRenderer } from '@/shared/dialogs';
 import { button, group } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
-import { waitUntil } from '@/test/waitUntil';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 import type { Java } from '../../model/java';
 
@@ -285,11 +285,12 @@ describe('JavaVersionsTable actions', () => {
 });
 
 describe('JavaVersionsTable test button', () => {
-  const testButton = () =>
-    group(document.body, 'Java 17')!.querySelector('button')!;
+  // The button is named by what it says: the action, then its state.
+  const testButton = (name = 'Test') =>
+    button(group(document.body, 'Java 17')!, name)!;
 
   const showsResult = (text: string) =>
-    waitUntil(() => expect(testButton().textContent.trim()).toBe(text));
+    waitUntil(() => expect(testButton(text)).toBeDefined());
 
   it.each([
     ['Valid', () => mocks.testJre.mockResolvedValue(java(17, 'x'))],
@@ -320,7 +321,10 @@ describe('JavaVersionsTable test button', () => {
     testButton().click();
 
     await showsResult('Testing');
-    expect(testButton().disabled).toBe(true);
+    expect(testButton('Testing').disabled).toBe(true);
+    testButton('Testing').click();
+    await letMutationsRun();
+
     expect(mocks.testJre).toHaveBeenCalledTimes(1);
   });
 });
