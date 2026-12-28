@@ -7,6 +7,7 @@ export * from './composite/CombinedSlider';
 export * from './composite/CombinedTextField';
 export * from './composite/CombinedTooltip';
 export * from './composite/DataTable';
+export * from './composite/EmptyState';
 export * from './composite/FieldLabel';
 export { FlexRender } from './composite/FlexRender';
 export * from './composite/Image';
