@@ -10,6 +10,7 @@ import {
   type Instance,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { Separator } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import {
@@ -94,14 +95,22 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
     <div ref={setContainer} class='min-h-0 flex-1'>
       <Show when={recent().length > 0}>
         <div class='gap-2 flex flex-col'>
-          <h2
-            class={cn(
-              'h-7 px-2 pt-2 text-sm font-medium text-muted-foreground truncate',
-              !props.isExpanded && 'invisible',
-            )}
-          >
-            {t('navigation.recent')}
-          </h2>
+          {/* One height for the heading and for the line in its place, so that
+              the rows do not move when the sidebar is expanded. */}
+          <div class='relative h-7'>
+            <h2
+              class={cn(
+                'h-7 px-2 pt-2 text-sm font-medium text-muted-foreground truncate',
+                !props.isExpanded && 'invisible',
+              )}
+            >
+              {t('navigation.recent')}
+            </h2>
+            {/* Halfway between the button above and the first row. */}
+            <Show when={!props.isExpanded}>
+              <Separator class='inset-x-0 top-4.25 absolute' />
+            </Show>
+          </div>
           <For each={recent()}>
             {(instance) => (
               <RecentInstanceRow

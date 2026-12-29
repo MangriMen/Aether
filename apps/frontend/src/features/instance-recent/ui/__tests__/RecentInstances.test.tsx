@@ -129,6 +129,11 @@ describe('RecentInstances', () => {
     expect(rows(container)[1]!.getAttribute('aria-current')).toBe('page');
   });
 
+  it('should_draw_a_line_in_place_of_the_heading_only_when_collapsed', async () => {
+    expect((await render('/', false)).querySelector('hr')).not.toBeNull();
+    expect((await render('/', true)).querySelector('hr')).toBeNull();
+  });
+
   it('should_show_how_far_an_install_is_when_something_counts_it', async () => {
     commands.list.mockResolvedValue([
       { ...instance('new', '03'), installStage: 'installing' },
