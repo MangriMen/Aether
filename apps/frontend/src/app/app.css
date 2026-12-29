@@ -431,8 +431,13 @@
     transition: none !important;
   }
 
+  /* A styled scrollbar always takes room, whatever the system does with its own. */
+  :root {
+    --scrollbar-size: 16px;
+  }
+
   ::-webkit-scrollbar {
-    width: 16px;
+    width: var(--scrollbar-size);
   }
 
   ::-webkit-scrollbar-thumb {
