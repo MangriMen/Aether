@@ -4,10 +4,12 @@ import { ARROW_NAV_ITEM_ATTRIBUTE } from '@/shared/ui-kit';
 
 const CARD_SELECTOR = `[${ARROW_NAV_ITEM_ATTRIBUTE}]`;
 
+const LAYER_ROLES = ['menu', 'dialog', 'alertdialog'];
+const LAYER = LAYER_ROLES.map((role) => `[role="${role}"]`).join();
 // By role too: a closed trigger of a menu is marked the same way.
-const CLOSING_LAYER = ['menu', 'dialog', 'alertdialog']
-  .map((role) => `[role="${role}"][data-closed]`)
-  .join();
+const CLOSING_LAYER = LAYER_ROLES.map(
+  (role) => `[role="${role}"][data-closed]`,
+).join();
 
 /** A card that leaves the list takes the focus with it: its neighbour gets it. */
 export const useCardFocus = (
@@ -44,7 +46,14 @@ export const useCardFocus = (
 
   // Focus that left a card still in sight was taken away by the user: it is not brought back.
   const handleFocusOut = (event: FocusEvent) => {
-    if (event.relatedTarget) {
+    const to = event.relatedTarget as Element | null;
+
+    if (to) {
+      // A menu or a dialog of a card is outside of the grid, and is still that card's.
+      if (!grid?.contains(to) && !to.closest(LAYER)) {
+        focusedCard = undefined;
+      }
+
       return;
     }
 

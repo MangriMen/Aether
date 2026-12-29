@@ -75,7 +75,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         instances={instances}
         brokenInstances={brokenInstances}
         shownIds={filtering.shownIds()}
-        // Not over a list that failed: its error says why there is nothing.
+        // Only when both lists have answered: a failed one shows its error instead.
         isNothingFound={
           filtering.hasBar() &&
           !!instances.data() &&

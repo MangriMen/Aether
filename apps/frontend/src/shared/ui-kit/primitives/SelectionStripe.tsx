@@ -100,10 +100,17 @@ export const SelectionStripe: Component<SelectionStripeProps> = (props) => {
         setStripe(place);
       });
 
-      observer.observe(container);
-      observer.observe(item);
+      // A frame later: to start while other sizes are being told makes the browser
+      // report a loop of them.
+      const frame = requestAnimationFrame(() => {
+        observer.observe(container);
+        observer.observe(item);
+      });
 
-      return () => observer.disconnect();
+      return () => {
+        cancelAnimationFrame(frame);
+        observer.disconnect();
+      };
     },
   );
 

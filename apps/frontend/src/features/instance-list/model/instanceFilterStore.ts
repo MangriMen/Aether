@@ -79,7 +79,10 @@ export const hasHiddenNewcomer = (
     before !== undefined &&
     targets.some(
       (target) =>
-        !before.has(target.id) && !matchesFilters(target, filters, query, now),
+        !before.has(target.id) &&
+        // A damaged one is not new: its list may answer later than the other one.
+        target.loader !== undefined &&
+        !matchesFilters(target, filters, query, now),
     )
   );
 };

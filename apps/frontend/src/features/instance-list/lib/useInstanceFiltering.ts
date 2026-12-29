@@ -96,9 +96,7 @@ export const useInstanceFiltering = (
 
   // A new instance that the search or the filters would hide clears them, so it is seen.
   createEffect(
-    // The damaged ones are waited for, not required: their list may have failed.
-    () =>
-      instances.data() && !brokenInstances.isLoading() ? targets() : undefined,
+    () => (instances.data() ? targets() : undefined),
     (current) => {
       // What hides is only looked at: a change of it is no newcomer.
       untrack(() => {
