@@ -86,6 +86,22 @@ describe('summarizeTasks', () => {
     ).toMatchObject({ type: 'running', atWork: [install] });
   });
 
+  it('should_count_two_installs_waiting_on_one_download_as_two_tasks', () => {
+    const first = game('first', 'a');
+    const second = game('second', 'b');
+    const [files, mirror] = shared('files', 'first');
+
+    expect(
+      summarize(
+        first,
+        second,
+        files!,
+        mirror!,
+        bar('other-mirror', { parentId: 'second', mirrorOf: 'files' }),
+      ),
+    ).toMatchObject({ atWork: [first, second] });
+  });
+
   it('should_count_a_failed_shared_download_as_one_error', () => {
     expect(
       summarize(
@@ -155,6 +171,22 @@ describe('getShownFraction', () => {
       shownFraction(
         game('install', 'a', { fraction: 0.05 }),
         ...shared('files', 'install', { fraction: 0.5 }),
+      ),
+    ).toBeCloseTo(0.37);
+  });
+
+  it('should_follow_the_retried_download_and_not_the_failed_one', () => {
+    const [, failed] = shared('first', 'install', {
+      status: 'failed',
+      fraction: null,
+    });
+    const [, retried] = shared('second', 'install', { fraction: 0.5 });
+
+    expect(
+      shownFraction(
+        game('install', 'a', { fraction: 0.05 }),
+        failed!,
+        retried!,
       ),
     ).toBeCloseTo(0.37);
   });

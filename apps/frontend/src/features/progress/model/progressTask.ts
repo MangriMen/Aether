@@ -5,7 +5,7 @@ import { isAtWork, type ProgressIndex } from './progressTree';
 
 /**
  * The part of an install of the game that the files of its version take, as the backend counts it
- * (`GAME_FILES_SPAN_WITH_PROCESSORS`); without processors the bar ends a little further on.
+ * (`GAME_FILES_SPAN_WITH_PROCESSORS`); without processors the bar then jumps further on.
  */
 const GAME_FILES_SHARE = 0.64;
 
@@ -28,9 +28,13 @@ export const getShownFraction = (
     return own;
   }
 
-  const files = index
+  // A retried download leaves the mirror of the failed one behind it.
+  const mirrors = index
     .childrenOf(payload.progressBarId)
-    .find((child) => child.event.type === 'minecraft_version_download');
+    .filter((child) => child.event.type === 'minecraft_version_download');
+  const files =
+    mirrors.find((mirror) => mirror.status.type === 'running') ??
+    mirrors.find((mirror) => mirror.status.type === 'done');
 
   return files ? clamp(own + GAME_FILES_SHARE * getOwnFraction(files)) : own;
 };

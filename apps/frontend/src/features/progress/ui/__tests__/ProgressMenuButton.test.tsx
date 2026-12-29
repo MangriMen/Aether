@@ -148,7 +148,17 @@ describe('ProgressMenuButton', () => {
     );
 
     setStore((draft) => {
+      draft.payloads['other'] = { ...runningBar('other'), fraction: 0.5 };
+    });
+    flush();
+
+    expect(button().getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Tasks: 2, 40%',
+    );
+
+    setStore((draft) => {
       draft.payloads['bar']!.status = { type: 'done' };
+      draft.payloads['other']!.status = { type: 'done' };
     });
     flush();
 
