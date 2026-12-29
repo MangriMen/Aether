@@ -6,28 +6,18 @@ import { omit } from 'solid-js';
 import { ContextMenu, ContextMenuContent } from '@/shared/ui-kit';
 
 import {
+  INSTANCE_MENU_KEYS,
   InstanceMenuItems,
-  type InstanceMenuItemsProps,
+  type InstanceMenuContentProps,
 } from './InstanceMenuItems';
 
 export type InstanceContextMenuProps = ContextMenuRootProps &
-  InstanceMenuItemsProps;
+  InstanceMenuContentProps;
 
 export const InstanceContextMenu: Component<InstanceContextMenuProps> = (
   props,
 ) => {
-  const others = omit(
-    props,
-    'launchControl',
-    'onPlay',
-    'onStop',
-    'onOpenFolder',
-    'onOpenSettings',
-    'onRemove',
-    'isLoading',
-    'isLaunching',
-    'children',
-  );
+  const others = omit(props, ...INSTANCE_MENU_KEYS, 'children');
 
   return (
     <ContextMenu {...others}>

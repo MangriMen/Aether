@@ -1,10 +1,11 @@
-import { createMemo, createSignal } from 'solid-js';
+import { createMemo } from 'solid-js';
 
 import type { Instance, useInstances } from '@/features/instance';
 
-import type { PlayStamp } from '../model/instanceOrder';
+import type { StampOf } from '../model/instanceOrder';
 
 import { pickHeroInstance } from '../model/heroInstance';
+import { useHeldIds } from './useHeldIds';
 
 /**
  * The instance of the block at the top. While its menu or the question of a removal is open it
@@ -12,12 +13,11 @@ import { pickHeroInstance } from '../model/heroInstance';
  */
 export const useHeroInstance = (
   instances: ReturnType<typeof useInstances>,
-  stampOf: (instance: Instance) => PlayStamp,
+  stampOf: StampOf,
 ) => {
-  const [menuId, setMenuId] = createSignal<string>();
-  const [dialogId, setDialogId] = createSignal<string>();
+  const { menuId, dialogId, holdMenu, holdDialog } = useHeldIds();
 
-  const hero = createMemo(() => {
+  const hero = createMemo((): Instance | undefined => {
     const list = instances.data() ?? [];
     const heldId = dialogId() ?? menuId();
 
@@ -26,11 +26,5 @@ export const useHeroInstance = (
     );
   });
 
-  return {
-    hero,
-    holdMenu: (id: string) => (isOpen: boolean) =>
-      setMenuId(isOpen ? id : undefined),
-    holdDialog: (id: string) => (isOpen: boolean) =>
-      setDialogId(isOpen ? id : undefined),
-  };
+  return { hero, holdMenu, holdDialog };
 };

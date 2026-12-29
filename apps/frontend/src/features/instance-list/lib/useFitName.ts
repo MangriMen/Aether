@@ -2,6 +2,9 @@ import { createEffect, createSignal, onSettled } from 'solid-js';
 
 import { fitNameSize, MEASURE_SIZE } from '../model/fitName';
 
+/** Until the box has been measured. */
+const UNMEASURED = { size: 24, isClipped: false };
+
 /**
  * The size of a name in its box. Counted from the widths of the words, so the page is not laid
  * out over and over.
@@ -9,13 +12,16 @@ import { fitNameSize, MEASURE_SIZE } from '../model/fitName';
 export const useFitName = (name: () => string) => {
   let box: HTMLElement | undefined;
   let text: HTMLElement | undefined;
+  let context: CanvasRenderingContext2D | null = null;
 
-  const [fit, setFit] = createSignal<{ size?: number; isClipped: boolean }>({
-    isClipped: false,
+  const [fit, setFit] = createSignal(UNMEASURED, {
+    // Most frames of a resize of the window leave the size as it was.
+    equals: (previous, next) =>
+      previous.size === next.size && previous.isClipped === next.isClipped,
   });
 
   const measure = (value: string) => {
-    const context = document.createElement('canvas').getContext('2d');
+    context ??= document.createElement('canvas').getContext('2d');
 
     if (!box || !text || !context || box.clientWidth === 0) {
       return;
@@ -28,8 +34,9 @@ export const useFitName = (name: () => string) => {
 
     context.font = `${style.fontWeight} ${MEASURE_SIZE}px ${style.fontFamily}`;
 
+    const ctx = context;
     const widthOf = (part: string) =>
-      context.measureText(part).width + spacing * part.length;
+      ctx.measureText(part).width + spacing * part.length;
 
     setFit(
       fitNameSize({
@@ -58,11 +65,15 @@ export const useFitName = (name: () => string) => {
 
   createEffect(name, (value) => {
     measure(value);
-    // The widths of another font until this one has come.
-    void document.fonts?.load(`${MEASURE_SIZE}px "Days One"`, value).then(
-      () => measure(value),
-      () => {},
-    );
+
+    if (text) {
+      const { fontFamily } = getComputedStyle(text);
+      // The widths are of another font until this one has come.
+      void document.fonts?.load(`${MEASURE_SIZE}px ${fontFamily}`, value).then(
+        () => measure(value),
+        () => {},
+      );
+    }
   });
 
   return {

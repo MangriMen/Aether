@@ -31,6 +31,8 @@ export const DEFAULT_ARRANGEMENT: Arrangement = {
 /** What of the play of an instance the order looks at. */
 export type PlayStamp = { recency: number; timePlayed: number };
 
+export type StampOf = (instance: Instance) => PlayStamp;
+
 export const takePlayStamp = (instance: Instance): PlayStamp => ({
   recency: getInstanceRecency(instance),
   timePlayed: instance.timePlayed,

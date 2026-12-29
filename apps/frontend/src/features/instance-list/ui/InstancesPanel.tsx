@@ -56,20 +56,15 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     );
 
   const block = useHeroBlock(instances, filtering, arrangement, stampOf);
-  let heroElement: HTMLElement | undefined;
 
   // A change of what is searched for is seen from its first result: the block above is left.
-  const search_ = (change: () => void) => {
+  const changeFound = (change: () => void) => {
     flip(change);
-
-    const height = heroElement?.offsetHeight ?? 0;
-
-    if (root && root.scrollTop > height) {
-      root.scrollTop = height;
-    }
+    block.scrollBackTo(root);
   };
 
-  const changeQuery = (query: string) => search_(() => setSearchQuery(query));
+  const changeQuery = (query: string) =>
+    changeFound(() => setSearchQuery(query));
 
   // The button that resets goes away with what it reset.
   const resetAndFocus = () => {
@@ -99,7 +94,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
       <Show when={block.hero()}>
         {(instance) => (
           <InstanceHero
-            ref={(element) => (heroElement = element)}
+            ref={block.setElement}
             instance={instance()}
             onMenuOpenChange={block.holdMenu(instance().id)}
             onDialogOpenChange={block.holdDialog(instance().id)}
@@ -117,7 +112,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             filters={filtering.filters()}
             query={searchQuery()}
             onFiltersChange={(filters) =>
-              search_(() => filtering.setFilters(filters))
+              changeFound(() => filtering.setFilters(filters))
             }
             onQueryChange={changeQuery}
             onReset={resetAndFocus}

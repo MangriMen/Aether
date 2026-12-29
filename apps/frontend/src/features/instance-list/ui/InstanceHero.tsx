@@ -1,23 +1,17 @@
 import type { Component } from 'solid-js';
 
-import { createEffect, Show } from 'solid-js';
+import { createEffect } from 'solid-js';
 
-import {
-  getInstanceState,
-  InstanceIcon,
-  useRunningInstancesContext,
-} from '@/features/instance';
-import { MOD_LOADER_NAMES } from '@/features/minecraft';
-import { formatPlayedHours, formatRelativeTime } from '@/shared/format';
+import { InstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { CombinedTooltip } from '@/shared/ui-kit';
 
-import { useFitName } from '../lib/useFitName';
 import {
   HERO_MENU_ATTRIBUTE,
   InstanceHeroActions,
   type InstanceHeroActionsProps,
 } from './InstanceHeroActions';
+import { InstanceHeroMeta } from './InstanceHeroMeta';
+import { InstanceHeroName } from './InstanceHeroName';
 
 export type InstanceHeroProps = InstanceHeroActionsProps & {
   ref?: (element: HTMLElement) => void;
@@ -25,47 +19,16 @@ export type InstanceHeroProps = InstanceHeroActionsProps & {
 
 /** The last instance, at the top of the page: its name in large type and what can be done. */
 export const InstanceHero: Component<InstanceHeroProps> = (props) => {
-  const [{ t, locale }] = useTranslation();
-  const [, { get }] = useRunningInstancesContext();
-
-  const { fit, setBox, setText } = useFitName(() => props.instance.name);
-
-  const activity = () => {
-    const state = getInstanceState(
-      props.instance.installStage,
-      get(props.instance.id),
-    );
-
-    const when = () => {
-      if (state === 'notInstalled') {
-        return t('instance.notInstalled');
-      }
-
-      if (state) {
-        return t(`home.hero.${state}`);
-      }
-
-      return props.instance.lastPlayed
-        ? formatRelativeTime(props.instance.lastPlayed, locale())
-        : t('instance.neverPlayed');
-    };
-
-    return [when(), formatPlayedHours(props.instance.timePlayed, locale())]
-      .filter(Boolean)
-      .join(' · ');
-  };
+  const [{ t }] = useTranslation();
 
   let section: HTMLElement | undefined;
-  let hadFocus = false;
 
-  // The buttons are built anew for another instance, and take the focus with them.
+  // With another instance in the block a press of the same button would do its thing to it.
   createEffect(
     () => props.instance.id,
     () => {
-      if (hadFocus && document.activeElement === document.body) {
-        section
-          ?.querySelector<HTMLElement>(`[${HERO_MENU_ATTRIBUTE}]`)
-          ?.focus();
+      if (section?.contains(document.activeElement)) {
+        section.querySelector<HTMLElement>(`[${HERO_MENU_ATTRIBUTE}]`)?.focus();
       }
     },
   );
@@ -77,15 +40,6 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
         props.ref?.(element);
       }}
       aria-label={t('home.hero.label')}
-      onFocusIn={() => (hadFocus = true)}
-      onFocusOut={(event: FocusEvent) => {
-        // Gone to another place of the page, and not with a removed button.
-        const to = event.relatedTarget as Element | null;
-
-        if (to && !section?.contains(to) && !to.closest('[role]')) {
-          hadFocus = false;
-        }
-      }}
       class={`
         gap-4 h-33 mb-3 flex shrink-0
         [@media(min-height:600px)]:h-39
@@ -93,38 +47,13 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
       `}
     >
       <div class='gap-1 min-w-0 flex flex-1 flex-col'>
-        <div
-          ref={setBox}
-          class='min-h-0 flex flex-1 flex-col justify-end overflow-hidden'
-        >
-          <h3
-            ref={setText}
-            class='instance-name line-clamp-2 pb-[0.1em] wrap-anywhere'
-            style={{ 'font-size': `${fit().size ?? 24}px` }}
-          >
-            <CombinedTooltip
-              label={props.instance.name}
-              disableTooltip={!fit().isClipped}
-              as='span'
-            >
-              {props.instance.name}
-            </CombinedTooltip>
-          </h3>
-        </div>
-        <p class='text-sm text-muted-foreground truncate'>
-          {MOD_LOADER_NAMES[props.instance.loader]} {props.instance.gameVersion}
-          {' · '}
-          {activity()}
-        </p>
-        <Show when={props.instance.id} keyed>
-          {(_id) => (
-            <InstanceHeroActions
-              instance={props.instance}
-              onMenuOpenChange={props.onMenuOpenChange}
-              onDialogOpenChange={props.onDialogOpenChange}
-            />
-          )}
-        </Show>
+        <InstanceHeroName name={props.instance.name} />
+        <InstanceHeroMeta instance={props.instance} />
+        <InstanceHeroActions
+          instance={props.instance}
+          onMenuOpenChange={props.onMenuOpenChange}
+          onDialogOpenChange={props.onDialogOpenChange}
+        />
       </div>
       <InstanceIcon
         class='rounded-lg h-full w-auto shrink-0'

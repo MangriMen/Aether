@@ -1,6 +1,6 @@
 import type { Instance } from '@/features/instance';
 
-import type { PlayStamp } from './instanceOrder';
+import type { StampOf } from './instanceOrder';
 
 /**
  * The instance at the top of the page: the last one played, or made if it never was. One that is
@@ -8,7 +8,7 @@ import type { PlayStamp } from './instanceOrder';
  */
 export const pickHeroInstance = (
   instances: readonly Instance[],
-  stampOf: (instance: Instance) => PlayStamp,
+  stampOf: StampOf,
 ): Instance | undefined => {
   const missing = (instance: Instance) =>
     Number(instance.installStage === 'not_installed');

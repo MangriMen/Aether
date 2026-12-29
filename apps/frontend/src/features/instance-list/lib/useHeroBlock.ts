@@ -2,7 +2,7 @@ import { createMemo } from 'solid-js';
 
 import type { useInstances } from '@/features/instance';
 
-import type { Arrangement } from '../model/instanceOrder';
+import type { Arrangement, StampOf } from '../model/instanceOrder';
 import type { useInstanceFiltering } from './useInstanceFiltering';
 
 import { hasFilters } from '../model/instanceFilter';
@@ -14,7 +14,7 @@ export const useHeroBlock = (
   instances: ReturnType<typeof useInstances>,
   filtering: ReturnType<typeof useInstanceFiltering>,
   arrangement: () => Arrangement,
-  stampOf: Parameters<typeof useHeroInstance>[1],
+  stampOf: StampOf,
 ) => {
   const { hero, holdMenu, holdDialog } = useHeroInstance(instances, stampOf);
 
@@ -23,6 +23,12 @@ export const useHeroBlock = (
 
   const isSearching = () =>
     searchQuery() !== '' || hasFilters(filtering.filters());
+
+  // Apart, so that a menu of another card does not count the list anew.
+  const isCardHeld = createMemo(() => {
+    const id = shown()?.id;
+    return !!id && filtering.isHeld(id);
+  });
 
   // In the usual list the instance of the block would only be there twice. It is hidden and not
   // removed, so it comes back with no wait once the list is another one.
@@ -34,12 +40,16 @@ export const useHeroBlock = (
       arrangement().order === 'recent' &&
       arrangement().grouping === 'none';
 
-    if (!id || !isUsual || filtering.isHeld(id)) {
+    if (!id || !isUsual || isCardHeld()) {
       return all;
     }
 
-    return new Set([...all].filter((other) => other !== id));
+    const rest = new Set(all);
+    rest.delete(id);
+    return rest;
   });
+
+  let element: HTMLElement | undefined;
 
   return {
     hero: shown,
@@ -47,5 +57,14 @@ export const useHeroBlock = (
     isSearching,
     holdMenu,
     holdDialog,
+    setElement: (block: HTMLElement) => (element = block),
+    /** Scrolls back to where the block has just gone out of sight. */
+    scrollBackTo: (scroller: HTMLElement | undefined) => {
+      const height = element?.offsetHeight ?? 0;
+
+      if (scroller && scroller.scrollTop > height) {
+        scroller.scrollTop = height;
+      }
+    },
   };
 };

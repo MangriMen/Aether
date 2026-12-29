@@ -1,7 +1,7 @@
 import type { ParentComponent } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
-import { createMemo, createSignal, Show, untrack } from 'solid-js';
+import { createMemo, Show, untrack } from 'solid-js';
 
 import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
@@ -12,9 +12,10 @@ import type { Instance } from '../model/instance';
 
 import { useRevealInstanceDir } from '../api/revealInExplorer';
 import { useInstanceActions } from '../lib/useInstanceActions';
+import { useLaunchControl } from '../lib/useLaunchControl';
+import { useRemovalQuestion } from '../lib/useRemovalQuestion';
 import { isInstalled } from '../model/installStage';
 import { INSTANCE_ROUTES } from '../model/instanceRoutes';
-import { getLaunchControl } from '../model/runningInstances';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 import { InstanceContextMenu } from './InstanceContextMenu';
 import { InstanceDropdownMenu } from './InstanceDropdownMenu';
@@ -39,51 +40,22 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
-  const [showRemoveModal, setShowRemoveModal] = createSignal(false);
-
-  const setRemoveModalOpen = (isOpen: boolean) => {
-    setShowRemoveModal(isOpen);
-    props.onRemoveDialogOpenChange?.(isOpen);
-  };
+  const removal = useRemovalQuestion(
+    () => props.isDropdown,
+    (isOpen) => props.onRemoveDialogOpenChange?.(isOpen),
+  );
 
   const closeRemoveModal = () => {
-    setRemoveModalOpen(false);
+    removal.setOpen(false);
   };
 
-  const { launch, stop, remove, notifyRemovalBlocked } = useInstanceActions();
-
-  // A dropdown gives the focus to its button as it goes, and would take it from a question
-  // that is already open. The question waits for it.
-  let isRemovalAsked = false;
+  const { remove, notifyRemovalBlocked } = useInstanceActions();
+  const { control, launch, stop } = useLaunchControl(() => props.instance);
 
   const openRemoveModal = () => {
-    if (notifyRemovalBlocked(props.instance)) {
-      return;
+    if (!notifyRemovalBlocked(props.instance)) {
+      removal.ask();
     }
-
-    if (props.isDropdown) {
-      isRemovalAsked = true;
-      // Told at once: the instance asked about is not to change in between.
-      props.onRemoveDialogOpenChange?.(true);
-    } else {
-      setRemoveModalOpen(true);
-    }
-  };
-
-  const openAskedRemoval = () => {
-    if (isRemovalAsked) {
-      isRemovalAsked = false;
-      // After the button has the focus: the dialog gives it back there.
-      setTimeout(() => setRemoveModalOpen(true));
-    }
-  };
-
-  const handleLaunch = () => {
-    launch(props.instance);
-  };
-
-  const handleStop = () => {
-    void stop(props.instance);
   };
 
   const handleRemove = () => {
@@ -117,15 +89,12 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     <>
       <Menu
         onOpenChange={props.onOpenChange}
-        onClosed={openAskedRemoval}
+        onClosed={removal.onMenuClosed}
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
-        launchControl={getLaunchControl(
-          props.instance.installStage,
-          runningInstance(),
-        )}
-        onPlay={handleLaunch}
-        onStop={handleStop}
+        launchControl={control()}
+        onPlay={launch}
+        onStop={stop}
         onOpenFolder={handleOpenFolder}
         onOpenSettings={handleOpenSettings}
         onRemove={openRemoveModal}
@@ -135,8 +104,8 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
       <CombinedDialog
         variant='destructive'
-        open={showRemoveModal()}
-        onOpenChange={setRemoveModalOpen}
+        open={removal.isOpen()}
+        onOpenChange={removal.setOpen}
         header={
           <CombinedTooltip
             label={props.instance.name}

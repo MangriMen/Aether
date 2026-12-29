@@ -6,33 +6,19 @@ import { omit } from 'solid-js';
 import { DropdownMenu, DropdownMenuContent } from '@/shared/ui-kit';
 
 import {
+  INSTANCE_MENU_KEYS,
   InstanceMenuItems,
-  type InstanceMenuItemsProps,
+  type InstanceMenuContentProps,
 } from './InstanceMenuItems';
 
 export type InstanceDropdownMenuProps = DropdownMenuRootProps &
-  InstanceMenuItemsProps & {
-    /** The menu has gone, and is about to give the focus back to its trigger. */
-    onClosed?: () => void;
-  };
+  InstanceMenuContentProps;
 
 /** The same menu under a button; the children are its trigger. */
 export const InstanceDropdownMenu: Component<InstanceDropdownMenuProps> = (
   props,
 ) => {
-  const others = omit(
-    props,
-    'launchControl',
-    'onPlay',
-    'onStop',
-    'onOpenFolder',
-    'onOpenSettings',
-    'onRemove',
-    'isLoading',
-    'isLaunching',
-    'children',
-    'onClosed',
-  );
+  const others = omit(props, ...INSTANCE_MENU_KEYS, 'children');
 
   return (
     <DropdownMenu placement='bottom-start' {...others}>

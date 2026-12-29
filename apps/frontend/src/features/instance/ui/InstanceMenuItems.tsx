@@ -20,6 +20,24 @@ export type InstanceMenuItemsProps = {
   isLaunching?: boolean;
 };
 
+export type InstanceMenuContentProps = InstanceMenuItemsProps & {
+  /** Of a dropdown: it has gone, and is about to give the focus back to its trigger. */
+  onClosed?: () => void;
+};
+
+/** What the two menus keep from their Kobalte roots. */
+export const INSTANCE_MENU_KEYS = [
+  'launchControl',
+  'onPlay',
+  'onStop',
+  'onOpenFolder',
+  'onOpenSettings',
+  'onRemove',
+  'isLoading',
+  'isLaunching',
+  'onClosed',
+] as const satisfies readonly (keyof InstanceMenuContentProps)[];
+
 /**
  * What a menu of an instance offers. The parts are those of the context menu; in Kobalte they are
  * the same in a dropdown.
