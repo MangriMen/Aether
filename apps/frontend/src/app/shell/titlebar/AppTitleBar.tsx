@@ -29,9 +29,13 @@ export const AppTitleBar: Component<AppTitleBarProps> = (props) => {
   return (
     <BaseTitleBar {...props}>
       {/* The padding puts the toggle over the middle of the collapsed sidebar. */}
-      <div class='min-w-39 gap-2 pl-6 flex items-center'>
+      {/* A drag region is the element itself only: each gap around the buttons needs its own. */}
+      <div
+        class='min-w-39 gap-2 pl-6 flex h-full items-center'
+        data-tauri-drag-region
+      >
         <SidebarToggle />
-        <BackForwardButtons />
+        <BackForwardButtons data-tauri-drag-region />
       </div>
       <div class='pointer-events-none flex grow justify-center'>
         {/* A boundary each: a failed one leaves the rest of the app in place. */}
