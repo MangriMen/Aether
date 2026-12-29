@@ -55,7 +55,7 @@ describe('InstanceActionButton', () => {
   it('should_launch_the_instance_and_nothing_around_it_when_play_is_clicked', () => {
     const { host, instance, onParentClick } = mount('installed');
 
-    button(host, 'Launch')!.click();
+    button(host, 'Play')!.click();
 
     expect(actions.launch).toHaveBeenCalledExactlyOnceWith(instance);
     expect(actions.stop).not.toHaveBeenCalled();
@@ -76,8 +76,8 @@ describe('InstanceActionButton', () => {
   });
 
   it.each([
-    ['installing', 'Launch'],
-    ['pack_installing', 'Launch'],
+    ['installing', 'Play'],
+    ['pack_installing', 'Play'],
     ['not_installed', NOT_INSTALLED],
   ] as const)('should_block_the_launch_when_the_stage_is_%s', (stage, name) => {
     const { host } = mount(stage);
@@ -92,7 +92,7 @@ describe('InstanceActionButton', () => {
   it.each(['installing', 'pack_installing'] as const)(
     'should_show_a_spinner_when_the_stage_is_%s',
     (stage) => {
-      expect(busy('Launch', mount(stage).host)).toBe(true);
+      expect(busy('Play', mount(stage).host)).toBe(true);
     },
   );
 
@@ -106,7 +106,7 @@ describe('InstanceActionButton', () => {
       running({ isLoading: true, isRunning: false }),
     );
 
-    expect(button(host, 'Launch')?.disabled).toBe(true);
-    expect(busy('Launch', host)).toBe(true);
+    expect(button(host, 'Play')?.disabled).toBe(true);
+    expect(busy('Play', host)).toBe(true);
   });
 });

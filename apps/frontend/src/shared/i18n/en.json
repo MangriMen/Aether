@@ -700,7 +700,7 @@
     "importError": "Failed to import instance",
     "installContent": "Install content",
     "lastPlayed": "Last played: {{date}}",
-    "launch": "Launch",
+    "launch": "Play",
     "launchError": "Failed to launch instance {{name}}",
     "launchNotInstalled": "Cannot launch: the instance is not installed",
     "notInstalledTitle": "The instance is not installed",
