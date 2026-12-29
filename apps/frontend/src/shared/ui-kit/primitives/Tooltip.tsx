@@ -1,11 +1,13 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { ValidComponent } from '@solidjs/web';
+import type { ValidComponent, JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import * as TooltipPrimitive from '@kobalte/core/tooltip';
 import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
+
+import { Glide } from './Glide';
 
 type TooltipTriggerProps<T extends ValidComponent = 'button'> =
   TooltipPrimitive.TooltipTriggerProps<T>;
@@ -19,12 +21,15 @@ const Tooltip: Component<TooltipPrimitive.TooltipRootProps> = (props) => {
 };
 
 type TooltipContentProps<T extends ValidComponent = 'div'> =
-  TooltipPrimitive.TooltipContentProps<T> & { class?: string | undefined };
+  TooltipPrimitive.TooltipContentProps<T> & {
+    class?: string | undefined;
+    children?: JSX.Element;
+  };
 
 const TooltipContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TooltipContentProps<T>>,
 ) => {
-  const others = omit(props as TooltipContentProps, 'class');
+  const others = omit(props as TooltipContentProps, 'class', 'children');
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
@@ -35,10 +40,15 @@ const TooltipContent = <T extends ValidComponent = 'div'>(
             origin-(--kb-popover-content-transform-origin) overflow-hidden
             border
           `,
+          // Kept until its animations end, it would trail behind the next one.
+          'data-closed:hidden',
           props.class,
         )}
         {...others}
-      />
+      >
+        {(props as TooltipContentProps).children}
+        <Glide group='tooltip' />
+      </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   );
 };
