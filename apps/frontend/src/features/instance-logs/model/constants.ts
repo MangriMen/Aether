@@ -41,7 +41,7 @@ export const LEVEL_CLASS: Record<LogLevel, string> = {
   debug: 'text-muted-foreground/60',
   info: 'text-muted-foreground',
   warn: 'text-warning-soft-foreground',
-  error: 'text-destructive',
+  error: 'text-destructive-soft-foreground',
 };
 
 /** A pressed level chip takes the colour its lines have in the log. */

@@ -82,7 +82,7 @@ export const PluginInfoHeader: Component<PluginInfoHeaderProps> = (props) => {
       <Show when={refusal()}>
         {(r) => (
           <>
-            <span class='text-sm text-destructive wrap-break-word'>
+            <span class='text-sm text-destructive-soft-foreground wrap-break-word'>
               {r().title}: {r().reason}
             </span>
             <Show when={r().details}>

@@ -58,7 +58,7 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
         </div>
       </div>
       <IconMdiAlertCircle
-        class='top-2 right-2 size-5 text-destructive absolute drop-shadow-md'
+        class='top-2 right-2 size-5 text-destructive-soft-foreground absolute drop-shadow-md'
         aria-hidden='true'
       />
     </CombinedTooltip>

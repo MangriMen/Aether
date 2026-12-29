@@ -153,7 +153,8 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
         <div class='gap-4 flex items-center justify-between'>
           <span
             class={cn('text-sm min-w-0 truncate', {
-              'text-destructive': props.payload.status.type === 'failed',
+              'text-destructive-soft-foreground':
+                props.payload.status.type === 'failed',
               'text-muted-foreground': props.payload.status.type !== 'failed',
             })}
           >

@@ -34,7 +34,10 @@ export const PluginStateBadge: Component<PluginStateBadgeProps> = (props) => {
         label={getTranslatedStateReason(props.plugin.stateReason, t)}
         as='span'
         tabindex={0}
-        class={cn('text-xs font-medium text-destructive', props.class)}
+        class={cn(
+          'text-xs font-medium text-destructive-soft-foreground',
+          props.class,
+        )}
         {...others}
       >
         {label()}
