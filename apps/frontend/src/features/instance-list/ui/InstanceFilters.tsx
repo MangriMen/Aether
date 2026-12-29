@@ -11,7 +11,11 @@ import {
   MOD_LOADERS,
 } from '@/features/minecraft';
 import { useTranslation } from '@/shared/i18n';
-import { CombinedTextField, IconButton } from '@/shared/ui-kit';
+import {
+  CombinedTextField,
+  CombinedTooltip,
+  IconButton,
+} from '@/shared/ui-kit';
 
 import { useFilterOptions } from '../lib/useFilterOptions';
 import {
@@ -128,11 +132,11 @@ export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
           onChange={(value) => change({ played: value as PlayedFilter | null })}
         />
         <Show when={hasFilters(props.filters)}>
-          <IconButton
+          <CombinedTooltip
+            label={t('home.filters.reset')}
+            as={IconButton}
             variant='ghost'
             icon={IconMdiClose}
-            title={t('home.filters.reset')}
-            aria-label={t('home.filters.reset')}
             onClick={() => props.onReset()}
           />
         </Show>

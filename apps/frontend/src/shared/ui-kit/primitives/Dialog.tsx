@@ -236,6 +236,8 @@ const DialogContent = <T extends ValidComponent = 'div'>(
         <Show when={props.showActions ?? true}>
           <div class='top-5.5 right-6 absolute flex'>
             {props.actions}
+            {/* No tooltip: the dialog may focus it, and the tooltip would open
+                by itself and take the first Escape. */}
             <DialogPrimitive.CloseButton
               as={IconButton}
               size='sm'
@@ -245,7 +247,6 @@ const DialogContent = <T extends ValidComponent = 'div'>(
                 opacity-70 transition-opacity
                 hover:opacity-100
               '
-              title={labels.close}
             >
               <IconMdiClose class='size-4' />
               <span class='sr-only'>{labels.close}</span>

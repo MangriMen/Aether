@@ -8,6 +8,7 @@ import type { ButtonProps } from '@/shared/ui-kit';
 
 import {
   Button,
+  CombinedTooltip,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -42,33 +43,45 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   return (
     // By the right edge, which stays put when the button folds into the icon.
     <Popover open={isOpen()} onOpenChange={setIsOpen} placement='bottom-end'>
+      {/* A function: both the trigger and the tooltip take `as`. */}
       <PopoverTrigger
-        as={Button}
-        class={cn(
-          'h-7 min-w-0 justify-start overflow-hidden px-2.5',
-          // Both widths are set: a width of `auto` cannot be moved to.
-          indicator.isCollapsed() ? 'w-14 gap-0 shrink-0' : 'w-50 gap-2 shrink',
-          indicator.finished() &&
-            'transition-[width,color,background-color,border-color] duration-move',
-          isOpen() && 'border-foreground/40',
-          indicator.isEmpty() && 'hidden',
-          props.class,
+        as={(triggerProps: object) => (
+          <CombinedTooltip
+            {...triggerProps}
+            label={
+              indicator.isCollapsed() ? indicator.label() : indicator.text()
+            }
+            // Over the open list it would only be in the way.
+            disableTooltip={isOpen()}
+            as={Button}
+            class={cn(
+              'h-7 min-w-0 justify-start overflow-hidden px-2.5',
+              // Both widths are set: a width of `auto` cannot be moved to.
+              indicator.isCollapsed()
+                ? 'w-14 gap-0 shrink-0'
+                : 'w-50 gap-2 shrink',
+              indicator.finished() &&
+                'transition-[width,color,background-color,border-color] duration-move',
+              isOpen() && 'border-foreground/40',
+              indicator.isEmpty() && 'hidden',
+              props.class,
+            )}
+            variant={indicator.isDoneLine() ? 'success' : 'secondary'}
+            aria-label={indicator.label()}
+            {...others}
+          >
+            <ProgressIndicator
+              text={indicator.text()}
+              percent={indicator.percent()}
+              count={indicator.count()}
+              hasError={indicator.hasError()}
+              // Kept while the line fades out, so that the name does not jump.
+              isDone={indicator.finished() === 'done'}
+              isCollapsed={indicator.isCollapsed()}
+            />
+          </CombinedTooltip>
         )}
-        variant={indicator.isDoneLine() ? 'success' : 'secondary'}
-        aria-label={indicator.label()}
-        title={indicator.isCollapsed() ? indicator.label() : indicator.text()}
-        {...others}
-      >
-        <ProgressIndicator
-          text={indicator.text()}
-          percent={indicator.percent()}
-          count={indicator.count()}
-          hasError={indicator.hasError()}
-          // Kept while the line fades out, so that the name does not jump.
-          isDone={indicator.finished() === 'done'}
-          isCollapsed={indicator.isCollapsed()}
-        />
-      </PopoverTrigger>
+      />
       {/* A child, not `as`: in Kobalte 2 the content is a plain `div` that ignores `as`. */}
       <PopoverContent
         // Without tasks the trigger is hidden, and the closing content would

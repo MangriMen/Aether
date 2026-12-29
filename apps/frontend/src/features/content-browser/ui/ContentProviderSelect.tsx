@@ -31,7 +31,8 @@ export const ContentProviderSelect: Component<ContentProviderSelectProps> = (
         }
       >
         <CombinedSelect<Option<ContentProviderEntry>, never>
-          title={t('content.provider')}
+          // Named, with no tooltip: the word stands beside it.
+          triggerLabel={t('content.provider')}
           optionValue='value'
           optionTextValue='name'
           options={props.options}

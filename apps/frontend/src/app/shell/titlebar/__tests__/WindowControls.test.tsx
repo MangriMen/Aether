@@ -41,7 +41,9 @@ describe('WindowControls', () => {
     dispose = render(() => <WindowControls />, container);
     flush();
 
-    container.querySelector<HTMLButtonElement>(`[title="${title}"]`)?.click();
+    container
+      .querySelector<HTMLButtonElement>(`[aria-label="${title}"]`)
+      ?.click();
 
     await vi.waitFor(() =>
       expect(log.logError).toHaveBeenCalledWith(expect.any(String), error),
