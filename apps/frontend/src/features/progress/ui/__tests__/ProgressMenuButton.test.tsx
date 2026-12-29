@@ -125,6 +125,33 @@ describe('ProgressMenuButton', () => {
     });
   });
 
+  it('should_hide_the_menu_at_once_when_the_last_task_is_cleared', async () => {
+    const [, setStore] = useProgressStore();
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ProgressMenuButton />
+        </I18nProvider>
+      ),
+      document.body,
+    );
+    setStore((draft) => {
+      draft.payloads = { bar: runningBar('bar') };
+    });
+    flush();
+    const menu = () => document.querySelector('[role=dialog]');
+    await vi.waitFor(() => expect(menu()).not.toBeNull());
+
+    // jsdom plays no exit animation, so the closed menu is caught by its class.
+    const content = menu()!;
+    setStore((draft) => {
+      draft.payloads = {};
+    });
+    flush();
+
+    expect(content.classList.contains('hidden')).toBe(true);
+  });
+
   it('should_fill_and_name_the_button_only_while_a_task_is_running', () => {
     const [, setStore] = useProgressStore();
     setStore((draft) => {

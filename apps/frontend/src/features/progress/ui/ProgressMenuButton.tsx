@@ -121,7 +121,9 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
       </PopoverTrigger>
       {/* A child, not `as`: in Kobalte 2 the content is a plain `div` that ignores `as`. */}
       <PopoverContent
-        class='w-80 px-1 py-3'
+        // Without tasks the trigger is hidden, and the closing content would
+        // jump to the corner of the window, having nothing to hang on.
+        class={cn('w-80 px-1 py-3', summary().type === 'none' && 'hidden')}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <ProgressPopover payloads={payloadValues} />
