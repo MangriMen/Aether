@@ -49,7 +49,7 @@ const itemInNextRow = (
 export const useArrowNavigation = (
   selector = `[${ARROW_NAV_ITEM_ATTRIBUTE}]`,
 ) => {
-  let containerRef: HTMLDivElement | undefined;
+  let containerRef: HTMLElement | undefined;
 
   const onKeyDown = (e: KeyboardEvent) => {
     // A modified arrow is a shortcut (Alt+Left goes back), not a move.
@@ -100,7 +100,7 @@ export const useArrowNavigation = (
 
   return {
     // Solid passes undefined to ref callbacks on unmount.
-    setRef: (el: HTMLDivElement | undefined) => {
+    setRef: (el: HTMLElement | undefined) => {
       containerRef = el;
     },
     onKeyDown,

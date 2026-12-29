@@ -1,3 +1,4 @@
+import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { createMemo, Show, omit } from 'solid-js';
@@ -15,9 +16,10 @@ import { useRunningInstancesContext } from '../model/runningInstancesContext';
 import { InstancePlayButton } from './InstancePlayButton';
 import { InstanceStopButton } from './InstanceStopButton';
 
-export type InstanceActionButtonProps = IconButtonProps & {
-  instance: Instance;
-};
+export type InstanceActionButtonProps = IconButtonProps &
+  Pick<ComponentProps<'button'>, 'onKeyDown'> & {
+    instance: Instance;
+  };
 
 export const InstanceActionButton: Component<InstanceActionButtonProps> = (
   props,

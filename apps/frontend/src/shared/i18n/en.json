@@ -1217,7 +1217,15 @@
     "goForward": "Go forward",
     "sidebar": "Sidebar",
     "expandSidebar": "Expand sidebar",
-    "collapseSidebar": "Collapse sidebar"
+    "collapseSidebar": "Collapse sidebar",
+    "recent": "Recent",
+    "openInstance": "Open {{name}}",
+    "instanceState": {
+      "installing": "installing",
+      "launching": "launching",
+      "running": "running",
+      "notInstalled": "not installed"
+    }
   },
   "java": {
     "installError": "Failed to install java",

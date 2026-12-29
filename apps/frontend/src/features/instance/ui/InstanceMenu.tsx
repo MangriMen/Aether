@@ -20,6 +20,9 @@ import { InstanceContextMenu } from './InstanceContextMenu';
 
 export type InstanceMenuProps = {
   instance: Instance;
+  onOpenChange?: (isOpen: boolean) => void;
+  /** Where the settings open; over the home page when absent. */
+  settingsHref?: string;
 };
 
 /**
@@ -66,9 +69,10 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
   };
 
   const handleOpenSettings = () => {
-    navigate(INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id), {
-      state: OPENED_IN_APP_STATE,
-    });
+    navigate(
+      props.settingsHref ?? INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id),
+      { state: OPENED_IN_APP_STATE },
+    );
   };
 
   const [, { get }] = useRunningInstancesContext();
@@ -77,6 +81,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
   return (
     <>
       <InstanceContextMenu
+        onOpenChange={props.onOpenChange}
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
         launchControl={getLaunchControl(

@@ -130,6 +130,12 @@ export const SidebarProvider: ParentComponent = (props) => {
         `#${SIDEBAR_ID}, ${TOGGLE_SELECTOR}, ${POPPER_SELECTOR}`,
       );
 
+      // A modal menu takes the pointer from the page, so a press on it too lands outside.
+      // It closes that layer alone.
+      if (document.body.style.pointerEvents === 'none') {
+        return;
+      }
+
       // The list reaches under the title bar: dragging the window by it keeps it open.
       const isDrag = event.target.matches('[data-tauri-drag-region]');
 

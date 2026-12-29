@@ -1,18 +1,20 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { omit } from 'solid-js';
+import { Errored, omit } from 'solid-js';
 
 import { AccountSelectButton } from '@/features/account';
+import { RecentInstances } from '@/features/instance-recent';
 import { useTranslation } from '@/shared/i18n';
-import { Separator } from '@/shared/ui-kit';
+import { logError } from '@/shared/log';
+import { Separator, useArrowNavigation } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { ContentButton } from './ContentButton';
 import { CreateInstanceButton } from './CreateInstanceButton';
 import { HomeButton } from './HomeButton';
 import { SettingsButton } from './SettingsButton';
-import { sidebarItemClass } from './sidebarItemClass';
+import { sidebarCurrentClass, sidebarItemClass } from './sidebarItemClass';
 import { SIDEBAR_ID, useSidebar } from './SidebarProvider';
 
 export type AppSidebarProps = ComponentProps<'div'>;
@@ -23,11 +25,16 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
   const [{ t }] = useTranslation();
   const sidebar = useSidebar();
 
+  const { setRef, onKeyDown } = useArrowNavigation();
+
   const isBeside = () => sidebar.isExpanded() && !sidebar.isOverlay();
 
   return (
     // Keeps its place in the row: over the page, the list is wider than what it holds here.
     <div
+      role='presentation'
+      ref={setRef}
+      onKeyDown={onKeyDown}
       class={cn(
         'duration-small relative shrink-0 transition-[width]',
         isBeside() ? 'w-60' : 'w-15',
@@ -63,8 +70,23 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
           <Separator />
           <CreateInstanceButton />
         </div>
+        {/* Its failure leaves the rest of the sidebar, and the window. */}
+        <Errored
+          fallback={(err) => {
+            logError(err());
+            return null;
+          }}
+        >
+          <RecentInstances
+            isExpanded={sidebar.isExpanded()}
+            onSelect={sidebar.dismiss}
+            rowClass={sidebarItemClass}
+            currentClass={sidebarCurrentClass}
+          />
+        </Errored>
         <div class='gap-2 flex flex-col'>
           <AccountSelectButton
+            data-arrow-nav-item=''
             class={sidebarItemClass}
             showName={sidebar.isExpanded()}
           />

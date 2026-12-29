@@ -7,7 +7,7 @@ import type { IconButtonProps } from '@/shared/ui-kit';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { sidebarItemClass } from './sidebarItemClass';
+import { sidebarCurrentClass, sidebarItemClass } from './sidebarItemClass';
 import { useSidebar } from './SidebarProvider';
 
 export type SidebarButtonProps = {
@@ -36,14 +36,9 @@ export const SidebarButton: Component<SidebarButtonProps> = (props) => {
         sidebarItemClass,
         // Its border takes a pixel of the padding, and the icons are in one column.
         props.variant === 'secondary' && 'px-[7px]',
-        props.isCurrent &&
-          `
-            bg-selected
-            before:-left-2 before:bg-indicator before:h-4 before:w-[3px]
-            before:absolute before:top-1/2 before:-translate-y-1/2
-            before:rounded-full
-          `,
+        props.isCurrent && sidebarCurrentClass,
       )}
+      data-arrow-nav-item=''
       variant={props.variant ?? 'ghost'}
       size='lg'
       aria-label={props.label}

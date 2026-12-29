@@ -36,6 +36,7 @@ export * from './primitives/Combobox';
 export * from './primitives/ContextMenu';
 export * from './primitives/Dialog';
 export * from './primitives/DropdownMenu';
+export * from './primitives/HoverCard';
 export * from './primitives/IconButton';
 export * from './primitives/Label';
 export * from './primitives/Pagination';
