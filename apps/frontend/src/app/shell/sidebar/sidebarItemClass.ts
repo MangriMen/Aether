@@ -7,7 +7,7 @@ export const sidebarItemClass =
 
 /** Marks the row whose page is shown. */
 export const sidebarCurrentClass = `
-  bg-selected
+  bg-accent/hover hover:bg-accent/control
   before:-left-2 before:bg-indicator before:h-4 before:w-[3px]
   before:absolute before:top-1/2 before:-translate-y-1/2
   before:rounded-full
