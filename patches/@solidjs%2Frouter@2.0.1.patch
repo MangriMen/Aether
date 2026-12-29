@@ -1,0 +1,34 @@
+diff --git a/dist/index.js b/dist/index.js
+index ab48ab6c40bf92d31140fca2e8b1f62a7dfaa469..8b13ace58aab8fa466cc8fdd3a4ada976ae120f2 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -198,7 +198,8 @@ function scoreRoute(route) {
+ }
+ function createMemoObject(fn) {
+   const map = new Map();
+-  const owner = getOwner();
++  // Made up front: the lazy memos below must not land on an ancestor of whoever reads first.
++  const owner = createRoot(() => getOwner());
+   return new Proxy({}, {
+     get(_, property) {
+       if (!map.has(property)) {
+diff --git a/dist/utils.js b/dist/utils.js
+index 9e65ecc158e568f9d06e3597193c30cc60c2de7a..79ae98bb86c53c47bed25d14f73887af10600cd5 100644
+--- a/dist/utils.js
++++ b/dist/utils.js
+@@ -1,4 +1,4 @@
+-import { createMemo, getOwner, runWithOwner } from "solid-js";
++import { createMemo, createRoot, getOwner, runWithOwner } from "solid-js";
+ import { isServer } from "@solidjs/web";
+ const hasSchemeRegex = /^(?:[a-z0-9]+:)?\/\//i;
+ const trimPathRegex = /^\/+|(\/)\/+$/g;
+@@ -202,7 +202,8 @@ export function scoreRoute(route) {
+ }
+ export function createMemoObject(fn) {
+     const map = new Map();
+-    const owner = getOwner();
++    // Made up front: the lazy memos below must not land on an ancestor of whoever reads first.
++    const owner = createRoot(() => getOwner());
+     return new Proxy({}, {
+         get(_, property) {
+             if (!map.has(property)) {
