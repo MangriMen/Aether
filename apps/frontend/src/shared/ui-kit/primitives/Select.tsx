@@ -347,7 +347,7 @@ const SelectItem = <T extends ValidComponent = 'li'>(
           in-aria-multiselectable:hidden
         '
       >
-        <span class='h-4 w-0.75 rounded-full bg-primary' />
+        <span class='h-4 w-0.75 rounded-full bg-indicator' />
       </SelectPrimitive.ItemIndicator>
       {/* Several have a box each, empty ones too: it says more can be ticked.
           Only drawn, as a control cannot sit inside an option. */}

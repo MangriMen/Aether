@@ -42,7 +42,7 @@ const LEAVE = 1 / 3;
 
 export const STRIPE_MOVE_MS = 300;
 
-const inPixels = (stripe: Stripe) => ({
+export const inPixels = (stripe: Stripe) => ({
   left: `${stripe.left}px`,
   top: `${stripe.top}px`,
   right: `${stripe.right}px`,

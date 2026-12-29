@@ -1,11 +1,12 @@
 import { flush } from 'solid-js';
 
-import { DISABLE_ANIMATIONS_ATTRIBUTE } from '@/features/appearance';
+import { areAnimationsDisabled } from '@/shared/utils';
 
 /** Marks the block of a card in the grid; a hidden one has `hidden` on it. */
 export const CARD_SLOT_ATTRIBUTE = 'data-card-slot';
 
 const EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
+/** `--transition-duration-move` of app.css. */
 const MOVE_DURATION = 420;
 const APPEAR_DURATION = 240;
 
@@ -20,10 +21,7 @@ export const useCardFlip = (getGrid: () => HTMLElement | undefined) => {
   return (change: () => void) => {
     const grid = getGrid();
 
-    if (
-      !grid ||
-      document.documentElement.hasAttribute(DISABLE_ANIMATIONS_ATTRIBUTE)
-    ) {
+    if (!grid || areAnimationsDisabled()) {
       change();
       return;
     }
@@ -38,9 +36,13 @@ export const useCardFlip = (getGrid: () => HTMLElement | undefined) => {
 
     const { bottom } = grid.getBoundingClientRect();
 
-    for (const slot of slots()) {
+    // All places are read before the first animation: one would have them counted anew.
+    const after = slots().map(
+      (slot) => [slot, slot.getBoundingClientRect()] as const,
+    );
+
+    for (const [slot, is] of after) {
       const was = before.get(slot);
-      const is = slot.getBoundingClientRect();
 
       // Out of sight before and after: nothing to see.
       if (is.top > bottom && (!was || was.top > bottom)) {

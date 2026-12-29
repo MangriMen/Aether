@@ -28,6 +28,9 @@ export type InstanceFilters = {
   played: PlayedFilter | null;
 };
 
+/** A list's "any" value. Not an empty string: the list takes one for nothing chosen. */
+export const ANY = 'any';
+
 export const NO_FILTERS: InstanceFilters = {
   loader: null,
   versions: [],

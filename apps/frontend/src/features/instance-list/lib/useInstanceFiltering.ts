@@ -66,20 +66,28 @@ export const useInstanceFiltering = (
     });
   };
 
-  const shownIds = createMemo(() => {
-    const now = Date.now();
+  const shownIds = createMemo(
+    () => {
+      const now = Date.now();
 
-    return new Set(
-      targets()
-        .filter(
-          (target) =>
-            target.id === menuId() ||
-            target.id === dialogId() ||
-            matchesFilters(target, appliedFilters(), appliedQuery(), now),
-        )
-        .map(({ id }) => id),
-    );
-  });
+      return new Set(
+        targets()
+          .filter(
+            (target) =>
+              target.id === menuId() ||
+              target.id === dialogId() ||
+              matchesFilters(target, appliedFilters(), appliedQuery(), now),
+          )
+          .map(({ id }) => id),
+      );
+    },
+    // A typed letter that leaves the same cards changes nothing.
+    {
+      equals: (previous, next) =>
+        previous.size === next.size &&
+        [...next].every((id) => previous.has(id)),
+    },
+  );
 
   const reset = () => {
     setFilters(NO_FILTERS);

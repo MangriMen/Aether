@@ -2,7 +2,9 @@ import { createEffect, createSignal, Show, type Component } from 'solid-js';
 
 import type { Stripe } from '../model/selectionStripe';
 
+import { areAnimationsDisabled } from '../../utils';
 import {
+  inPixels,
   placeStripe,
   STRIPE_MOVE_MS,
   stripeKeyframes,
@@ -40,11 +42,10 @@ export const SelectionStripe: Component<SelectionStripeProps> = (props) => {
   let span: HTMLSpanElement | undefined;
   let running: Animation | undefined;
 
-  // The app's "no animations" switch is CSS, which does not stop this one
   const move = (from: Stripe, to: Stripe, isVertical: boolean) => {
     running?.cancel();
 
-    if (span?.closest("[data-disable-animations='true']")) {
+    if (areAnimationsDisabled()) {
       return;
     }
 
@@ -113,12 +114,7 @@ export const SelectionStripe: Component<SelectionStripeProps> = (props) => {
           ref={(element) => (span = element)}
           aria-hidden='true'
           class='bg-indicator pointer-events-none absolute rounded-full'
-          style={{
-            left: `${place().left}px`,
-            top: `${place().top}px`,
-            right: `${place().right}px`,
-            bottom: `${place().bottom}px`,
-          }}
+          style={inPixels(place())}
         />
       )}
     </Show>

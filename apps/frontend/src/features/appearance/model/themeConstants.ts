@@ -4,7 +4,6 @@ import { UI_FONTS } from './uiFont';
 
 export const THEME_ATTRIBUTE = 'data-theme';
 export const TRANSPARENCY_PROPERTY = '--transparency';
-export const DISABLE_ANIMATIONS_ATTRIBUTE = 'data-disable-animations';
 export const FONT_SANS_PROPERTY = '--font-sans';
 export const KB_THEME_ATTRIBUTE = 'data-kb-theme';
 

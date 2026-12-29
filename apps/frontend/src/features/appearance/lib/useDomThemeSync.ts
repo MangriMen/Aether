@@ -1,9 +1,10 @@
 import { createEffect } from 'solid-js';
 
+import { DISABLE_ANIMATIONS_ATTRIBUTE } from '@/shared/utils';
+
 import type { ThemeContextValue } from '../model/themeContext';
 
 import {
-  DISABLE_ANIMATIONS_ATTRIBUTE,
   FONT_SANS_PROPERTY,
   THEME_ATTRIBUTE,
   TRANSPARENCY_PROPERTY,

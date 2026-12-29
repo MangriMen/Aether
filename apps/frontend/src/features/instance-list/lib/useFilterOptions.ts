@@ -1,6 +1,7 @@
 import { createMemo } from 'solid-js';
 
 import {
+  ANY,
   countByGroup,
   listVersions,
   type FilterGroup,
@@ -9,14 +10,11 @@ import {
 } from '../model/instanceFilter';
 
 /** What the lists of the filters offer, and how many each value would leave. */
-export const useFilterOptions = (
-  source: {
-    readonly targets: readonly FilterTarget[];
-    readonly filters: InstanceFilters;
-    readonly query: string;
-  },
-  anyValue: string,
-) => {
+export const useFilterOptions = (source: {
+  readonly targets: readonly FilterTarget[];
+  readonly filters: InstanceFilters;
+  readonly query: string;
+}) => {
   const counts = (group: FilterGroup) => {
     // Lazy: only an open list reads them, typing in the search does not.
     const counted = createMemo(
@@ -32,7 +30,7 @@ export const useFilterOptions = (
     );
 
     return (value: string) =>
-      value === anyValue ? counted().any : (counted().byValue[value] ?? 0);
+      value === ANY ? counted().any : (counted().byValue[value] ?? 0);
   };
 
   // The same array while the versions are the same: a new one rebuilds an open list.

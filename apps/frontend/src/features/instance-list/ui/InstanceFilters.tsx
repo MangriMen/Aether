@@ -14,6 +14,7 @@ import { CombinedTextField, IconButton } from '@/shared/ui-kit';
 
 import { useFilterOptions } from '../lib/useFilterOptions';
 import {
+  ANY,
   hasFilters,
   PLAYED_FILTERS,
   STATE_FILTERS,
@@ -23,9 +24,6 @@ import {
   type StateFilter,
 } from '../model/instanceFilter';
 import { OneFilterSelect, SeveralFilterSelect } from './InstanceFilterSelect';
-
-// Not an empty string: the list takes one for nothing chosen.
-const ANY = 'any';
 
 const LOADER_OPTIONS = [ANY, ...MOD_LOADERS];
 const PLAYED_OPTIONS = [ANY, ...PLAYED_FILTERS];
@@ -46,7 +44,7 @@ export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const { loaderCount, versionCount, stateCount, playedCount, versionOptions } =
-    useFilterOptions(props, ANY);
+    useFilterOptions(props);
 
   const change = (change: Partial<Filters>) => {
     props.onFiltersChange({ ...props.filters, ...change });
