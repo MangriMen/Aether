@@ -1,9 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import { DISABLE_ANIMATIONS_ATTRIBUTE } from '../../../utils';
-import { GLIDE_REACH_PX, GLIDE_WARM_MS, glideIn } from '../tooltipGlide';
+import {
+  GLIDE_REACH_PX,
+  GLIDE_WARM_MS,
+  glideIn,
+  type GlideGroup,
+} from '../glide';
 
-const tooltipAt = (x: number) => {
+const contentAt = (x: number) => {
   const element = document.createElement('div');
   element.getBoundingClientRect = () => new DOMRect(x, 0, 40, 20);
   const animate = vi.fn();
@@ -11,23 +24,26 @@ const tooltipAt = (x: number) => {
   return { element, animate };
 };
 
-const show = (x: number) => {
-  const tooltip = tooltipAt(x);
-  const hide = glideIn(tooltip.element);
+const show = (x: number, group: GlideGroup = 'tooltip') => {
+  const content = contentAt(x);
+  const hide = glideIn(content.element, group);
   vi.advanceTimersToNextFrame();
-  return { ...tooltip, hide };
+  return { ...content, hide };
 };
 
 describe('glideIn', () => {
-  beforeEach(() => {
+  // One clock for all the tests: what was shown last is remembered between them.
+  beforeAll(() => {
     vi.useFakeTimers();
+  });
+
+  afterAll(() => {
+    vi.useRealTimers();
   });
 
   afterEach(() => {
     // The one shown last must not be a neighbour of the next test's first one.
-    show(0).hide();
     vi.advanceTimersByTime(GLIDE_WARM_MS + 1);
-    vi.useRealTimers();
     document.documentElement.removeAttribute(DISABLE_ANIMATIONS_ATTRIBUTE);
   });
 
@@ -41,6 +57,12 @@ describe('glideIn', () => {
       expect.anything(),
     );
     expect(next.element.style.animation).toBe('none');
+  });
+
+  it('does not move from content of another kind', () => {
+    show(100).hide();
+
+    expect(show(150, 'card').animate).not.toHaveBeenCalled();
   });
 
   it('appears as usual out of reach of the one before', () => {

@@ -1,14 +1,17 @@
 import { areAnimationsDisabled } from '../../utils';
 
 const GLIDE_MS = 120;
-/** Between centres. Further than this the tooltip would fly across the screen. */
+/** Between centres. Further than this the content would fly across the screen. */
 export const GLIDE_REACH_PX = 160;
 /** As long as Kobalte opens the next tooltip without a delay. */
 export const GLIDE_WARM_MS = 300;
 
+/** Content of one kind moves only from content of the same kind. */
+export type GlideGroup = 'tooltip' | 'card';
+
 type Shown = { x: number; y: number; goneAt?: number };
 
-let previous: Shown | undefined;
+const lastShown: Partial<Record<GlideGroup, Shown>> = {};
 
 const centre = (element: HTMLElement): Shown => {
   const rect = element.getBoundingClientRect();
@@ -16,14 +19,15 @@ const centre = (element: HTMLElement): Shown => {
 };
 
 /**
- * Moves a tooltip that has just appeared from the place of the one before it,
+ * Moves content that has just appeared from the place of the one before it,
  * if that one was close and recent. Returns what to call when this one goes.
  */
-export const glideIn = (element: HTMLElement) => {
+export const glideIn = (element: HTMLElement, group: GlideGroup) => {
   let shown: Shown | undefined;
 
-  // A frame later: the tooltip has its place by then and is not painted yet.
+  // A frame later: the content has its place by then and is not painted yet.
   const frame = requestAnimationFrame(() => {
+    const previous = lastShown[group];
     const isWarm =
       previous &&
       (previous.goneAt === undefined ||
@@ -37,7 +41,7 @@ export const glideIn = (element: HTMLElement) => {
     }
 
     shown = centre(element);
-    previous = shown;
+    lastShown[group] = shown;
 
     if (!from) {
       return;
