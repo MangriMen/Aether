@@ -1,9 +1,13 @@
 import { useTabsContext } from '@kobalte/core/tabs';
 import { createEffect, createSignal, Show } from 'solid-js';
 
-import { cn } from '@/shared/utils';
+import type { Stripe, StripeMove } from '../model/selectionStripe';
 
-type Box = { x: number; y: number; width: number; height: number };
+import {
+  moveBetween,
+  placeStripe,
+  stripeTransition,
+} from '../model/selectionStripe';
 
 /**
  * The accent stripe of the selected tab, which moves from one tab to another. Not
@@ -12,24 +16,24 @@ type Box = { x: number; y: number; width: number; height: number };
  */
 export const TabsSelection = () => {
   const tabs = useTabsContext();
+  const isVertical = () => tabs.orientation() === 'vertical';
 
-  const [box, setBox] = createSignal<Box>();
-  const [canMove, setCanMove] = createSignal(false);
+  const [stripe, setStripe] = createSignal<Stripe & { move: StripeMove }>();
+  let last: { tab: HTMLElement; start: number } | undefined;
 
   createEffect(
     () => ({
       tab: tabs.selectedTab(),
       // A tab added or removed before the selected one moves it without resizing it
       tabs: tabs.listState().collection(),
+      isVertical: isVertical(),
     }),
-    ({ tab }) => {
+    ({ tab, isVertical }) => {
       const list = tab?.parentElement;
 
       if (!tab || !list) {
         return;
       }
-
-      let frame: number | undefined;
 
       // Called once when observation starts, after layout, and then on every change of size
       const observer = new ResizeObserver(() => {
@@ -38,52 +42,45 @@ export const TabsSelection = () => {
           return;
         }
 
-        setBox({
-          x: tab.offsetLeft,
-          y: tab.offsetTop,
-          width: tab.offsetWidth,
-          height: tab.offsetHeight,
-        });
-        frame = requestAnimationFrame(() => setCanMove(true));
+        const place = placeStripe(
+          {
+            x: tab.offsetLeft,
+            y: tab.offsetTop,
+            width: tab.offsetWidth,
+            height: tab.offsetHeight,
+          },
+          { width: list.clientWidth, height: list.clientHeight },
+          isVertical,
+        );
+        const start = isVertical ? place.top : place.left;
+        // Only a change of tab is seen as a move: a new size puts the stripe in place at once
+        const move = moveBetween(last, { tab, start });
+
+        last = { tab, start };
+        setStripe({ ...place, move });
       });
 
       observer.observe(list);
       observer.observe(tab);
 
-      return () => {
-        observer.disconnect();
-
-        if (frame !== undefined) {
-          cancelAnimationFrame(frame);
-        }
-      };
+      return () => observer.disconnect();
     },
   );
 
-  const isVertical = () => tabs.orientation() === 'vertical';
-
   return (
-    <Show when={box()}>
+    <Show when={stripe()}>
       {(place) => (
-        <div
+        <span
           aria-hidden='true'
-          class={cn('left-0 top-0 pointer-events-none absolute', {
-            'ease-custom-expo duration-move transition-[translate,width,height]':
-              canMove(),
-          })}
+          class='bg-indicator pointer-events-none absolute rounded-full'
           style={{
-            translate: `${place().x}px ${place().y}px`,
-            width: `${place().width}px`,
-            height: `${place().height}px`,
+            left: `${place().left}px`,
+            top: `${place().top}px`,
+            right: `${place().right}px`,
+            bottom: `${place().bottom}px`,
+            transition: stripeTransition(place().move, isVertical()),
           }}
-        >
-          <span
-            class={cn('rounded-full bg-indicator absolute', {
-              'left-0 h-4 w-[3px] top-1/2 -translate-y-1/2': isVertical(),
-              'bottom-0.5 h-[3px] w-4 left-1/2 -translate-x-1/2': !isVertical(),
-            })}
-          />
-        </div>
+        />
       )}
     </Show>
   );
