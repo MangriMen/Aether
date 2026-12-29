@@ -132,10 +132,9 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
 
       <Show when={props.isExpanded}>
         <InstanceActionButton
-          // Fits inside the row, the same as Stop.
-          size='default'
+          // As tall as the row and rounded as it is: the end of the row.
           class='
-            top-0.5 right-0.5 absolute opacity-0 disabled:opacity-0
+            top-0 right-0 absolute opacity-0 disabled:opacity-0
             group-focus-within:opacity-100 group-hover:opacity-100
             group-focus-within:disabled:opacity-50
             group-hover:disabled:opacity-50

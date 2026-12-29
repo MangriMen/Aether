@@ -22,6 +22,8 @@ export const InstanceStopButton: Component<InstanceStopButtonProps> = (
       label={t('instance.stop')}
       as={IconButton}
       variant='destructive'
+      // The same as Play, which it takes the place of.
+      size='lg'
       icon={IconMdiStop}
       {...props}
     />

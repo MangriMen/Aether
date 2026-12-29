@@ -18,7 +18,9 @@ import {
 
 const contentAt = (x: number) => {
   const element = document.createElement('div');
-  element.getBoundingClientRect = () => new DOMRect(x, 0, 40, 20);
+  const box = document.createElement('div');
+  box.append(element);
+  box.getBoundingClientRect = () => new DOMRect(x, 0, 40, 20);
   const animate = vi.fn();
   element.animate = animate;
   return { element, animate };
@@ -73,6 +75,23 @@ describe('glideIn', () => {
       [{ translate: '-75px 0px' }, { translate: '0 0' }],
       expect.anything(),
     );
+  });
+
+  it('moves again when closed content is opened as it is', async () => {
+    const first = show(100);
+    first.element.setAttribute('data-closed', '');
+    await Promise.resolve();
+    show(150).hide();
+
+    first.element.removeAttribute('data-closed');
+    await Promise.resolve();
+    vi.advanceTimersToNextFrame();
+
+    expect(first.animate).toHaveBeenCalledWith(
+      [{ translate: '50px 0px' }, { translate: '0 0' }],
+      expect.anything(),
+    );
+    first.hide();
   });
 
   it('does not move from content of another kind', () => {

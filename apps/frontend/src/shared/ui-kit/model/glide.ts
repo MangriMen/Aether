@@ -30,60 +30,59 @@ const onScreen = ({ x, y, move }: Shown): Point => {
   return { x: x + move.x * (1 - progress), y: y + move.y * (1 - progress) };
 };
 
+// Of the box around the content: the first appearance scales the content itself.
 const centre = (element: HTMLElement): Point => {
-  const rect = element.getBoundingClientRect();
+  const rect = element.parentElement!.getBoundingClientRect();
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+};
+
+const appear = (element: HTMLElement, group: GlideGroup): Shown => {
+  const previous = lastShown[group];
+  const from =
+    previous &&
+    (previous.goneAt === undefined ||
+      performance.now() - previous.goneAt <= GLIDE_WARM_MS)
+      ? previous
+      : undefined;
+  const shown: Shown = centre(element);
+  lastShown[group] = shown;
+
+  // Between the places, not what is seen: a lagging move must not look out of reach.
+  const isNear =
+    from && Math.hypot(from.x - shown.x, from.y - shown.y) <= GLIDE_REACH_PX;
+  // The fade of a first appearance is what blinks between neighbours.
+  element.style.animation = isNear ? 'none' : '';
+
+  if (isNear && !areAnimationsDisabled()) {
+    const seen = onScreen(from);
+    const x = seen.x - shown.x;
+    const y = seen.y - shown.y;
+    const animation = element.animate?.(
+      [{ translate: `${x}px ${y}px` }, { translate: '0 0' }],
+      { duration: GLIDE_MS, easing: 'ease-out' },
+    );
+    shown.move = { x, y, animation };
+  }
+
+  return shown;
 };
 
 /**
  * Moves content that has just appeared from the place of the one before it,
- * if that one was close and recent. Returns what to call when this one goes.
+ * if that one was close and recent. Returns what to call when this one is removed.
  */
 export const glideIn = (element: HTMLElement, group: GlideGroup) => {
   let shown: Shown | undefined;
+  let frame = 0;
 
-  // A frame later: the content has its place by then and is not painted yet.
-  const frame = requestAnimationFrame(() => {
-    const previous = lastShown[group];
-    const from =
-      previous &&
-      (previous.goneAt === undefined ||
-        performance.now() - previous.goneAt <= GLIDE_WARM_MS)
-        ? previous
-        : undefined;
+  const enter = () => {
+    // A frame later: the content has its place by then and is not painted yet.
+    frame = requestAnimationFrame(() => {
+      shown = appear(element, group);
+    });
+  };
 
-    // The fade of a first appearance is what blinks between neighbours. It goes
-    // before measuring, because it also shrinks the box.
-    if (from) {
-      element.style.animation = 'none';
-    }
-
-    shown = centre(element);
-    lastShown[group] = shown;
-
-    if (!from) {
-      return;
-    }
-
-    // Between the places, not what is seen: a lagging move must not look out of reach.
-    if (Math.hypot(from.x - shown.x, from.y - shown.y) > GLIDE_REACH_PX) {
-      element.style.animation = '';
-      return;
-    }
-
-    if (!areAnimationsDisabled()) {
-      const seen = onScreen(from);
-      const x = seen.x - shown.x;
-      const y = seen.y - shown.y;
-      const animation = element.animate?.(
-        [{ translate: `${x}px ${y}px` }, { translate: '0 0' }],
-        { duration: GLIDE_MS, easing: 'ease-out' },
-      );
-      shown.move = { x, y, animation };
-    }
-  });
-
-  return () => {
+  const leave = () => {
     cancelAnimationFrame(frame);
 
     if (shown) {
@@ -92,6 +91,23 @@ export const glideIn = (element: HTMLElement, group: GlideGroup) => {
         move: undefined,
         goneAt: performance.now(),
       });
+      shown = undefined;
     }
+  };
+
+  // Closed content may stay in the document and be opened again as it is.
+  const observer = new MutationObserver(() => {
+    leave();
+
+    if (!element.hasAttribute('data-closed')) {
+      enter();
+    }
+  });
+  observer.observe(element, { attributeFilter: ['data-closed'] });
+  enter();
+
+  return () => {
+    observer.disconnect();
+    leave();
   };
 };
