@@ -20,6 +20,11 @@ import { InstanceContextMenu } from './InstanceContextMenu';
 
 export type InstanceMenuProps = {
   instance: Instance;
+  onOpenChange?: (isOpen: boolean) => void;
+  /** The question before a removal outlives the menu. */
+  onRemoveDialogOpenChange?: (isOpen: boolean) => void;
+  /** Where the settings open; over the home page when absent. */
+  settingsHref?: string;
 };
 
 /**
@@ -33,15 +38,20 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const [showRemoveModal, setShowRemoveModal] = createSignal(false);
 
+  const setRemoveModalOpen = (isOpen: boolean) => {
+    setShowRemoveModal(isOpen);
+    props.onRemoveDialogOpenChange?.(isOpen);
+  };
+
   const closeRemoveModal = () => {
-    setShowRemoveModal(false);
+    setRemoveModalOpen(false);
   };
 
   const { launch, stop, remove, notifyRemovalBlocked } = useInstanceActions();
 
   const openRemoveModal = () => {
     if (!notifyRemovalBlocked(props.instance)) {
-      setShowRemoveModal(true);
+      setRemoveModalOpen(true);
     }
   };
 
@@ -66,9 +76,10 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
   };
 
   const handleOpenSettings = () => {
-    navigate(INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id), {
-      state: OPENED_IN_APP_STATE,
-    });
+    navigate(
+      props.settingsHref ?? INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id),
+      { state: OPENED_IN_APP_STATE },
+    );
   };
 
   const [, { get }] = useRunningInstancesContext();
@@ -77,6 +88,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
   return (
     <>
       <InstanceContextMenu
+        onOpenChange={props.onOpenChange}
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
         launchControl={getLaunchControl(
@@ -95,7 +107,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
       <CombinedDialog
         variant='destructive'
         open={showRemoveModal()}
-        onOpenChange={setShowRemoveModal}
+        onOpenChange={setRemoveModalOpen}
         header={
           <CombinedTooltip
             label={props.instance.name}

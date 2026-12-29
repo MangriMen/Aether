@@ -14,6 +14,9 @@ vi.mock('@/features/account', () => ({
     <button aria-label='Account' class={props.class} />
   ),
 }));
+vi.mock('@/features/instance-recent', () => ({
+  RecentInstances: () => null,
+}));
 vi.mock('@/features/update', () => ({
   UpdateBadge: () => null,
   useAvailableUpdate: () => ({ isUpdateAvailable: () => false }),
@@ -205,6 +208,19 @@ describe('Sidebar', () => {
 
     pointerDown(container.querySelector('[data-testid="page"]')!);
     expect(isExpanded(container)).toBe(false);
+  });
+
+  it('should_stay_open_on_a_press_that_a_modal_menu_takes', () => {
+    width = 768;
+    const container = render();
+    click(button(container, EXPAND)!);
+    // What a modal layer does, so that the press lands on the root of the page.
+    document.body.style.pointerEvents = 'none';
+
+    pointerDown(document.documentElement);
+
+    expect(isExpanded(container)).toBe(true);
+    document.body.style.pointerEvents = '';
   });
 
   it('should_close_over_the_page_on_leaving_it', async () => {

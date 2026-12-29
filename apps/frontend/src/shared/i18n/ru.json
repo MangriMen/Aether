@@ -1217,7 +1217,15 @@
     "goForward": "Вперёд",
     "sidebar": "Боковая панель",
     "expandSidebar": "Развернуть боковую панель",
-    "collapseSidebar": "Свернуть боковую панель"
+    "collapseSidebar": "Свернуть боковую панель",
+    "recent": "Недавние",
+    "openInstance": "Открыть {{name}}",
+    "instanceState": {
+      "installing": "устанавливается",
+      "launching": "запускается",
+      "running": "запущена",
+      "notInstalled": "не установлена"
+    }
   },
   "java": {
     "installError": "Не удалось установить Java",
