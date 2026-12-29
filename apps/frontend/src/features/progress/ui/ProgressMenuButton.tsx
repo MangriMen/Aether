@@ -4,25 +4,28 @@ import type { Component } from 'solid-js';
 
 import { createMemo, createSignal, omit } from 'solid-js';
 
-import type { IconButtonProps } from '@/shared/ui-kit';
+import type { ButtonProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import {
-  IconButton,
+  Button,
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
+import type { ProgressEvent } from '../model/progressEvent';
+
 import { useProgressMenuShowActions } from '../lib/useProgressMenuShowActions';
+import { getProgressTitle } from '../model/progressCard';
 import { useProgressIndex } from '../model/progressStore';
-import { hasRunningBars } from '../model/progressTree';
-import { ProgressBadge } from './ProgressBadge';
+import { summarizeTasks } from '../model/progressTask';
+import { ProgressIndicator } from './ProgressIndicator';
 import { ProgressPopover } from './ProgressPopover';
 
 export type ProgressMenuButtonProps<T extends ValidComponent = 'button'> =
-  PolymorphicProps<T, IconButtonProps<T>>;
+  PolymorphicProps<T, ButtonProps<T>>;
 
 export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   props,
@@ -32,6 +35,69 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   const [{ t }] = useTranslation();
   const index = useProgressIndex();
   const payloadValues = createMemo(() => index().roots);
+  const summary = createMemo(() => summarizeTasks(index()));
+
+  // The instance by its name where the title of the bar says what is being done with it.
+  const getName = (task: ProgressEvent) => {
+    const { event } = task;
+
+    switch (event.type) {
+      case 'minecraft_download':
+        return event.instanceName;
+      case 'pack_download':
+        return event.packName;
+      default:
+        return getProgressTitle(task, t) ?? '';
+    }
+  };
+
+  const text = createMemo(() => {
+    const current = summary();
+
+    switch (current.type) {
+      case 'running':
+        return current.task
+          ? getName(current.task)
+          : (t('progress.tasksCount', { count: current.count }) ?? '');
+      case 'failed':
+        return t('progress.errorsCount', { count: current.count }) ?? '';
+      case 'cancelled':
+        return t('events.cancelled') ?? '';
+      case 'done':
+        return t('progress.done') ?? '';
+      case 'none':
+        return '';
+    }
+  });
+
+  const percent = createMemo(() => {
+    const current = summary();
+
+    return current.type === 'running' && current.fraction !== null
+      ? Math.round(current.fraction * 100)
+      : null;
+  });
+
+  const hasError = () => {
+    const current = summary();
+
+    return (
+      current.type === 'failed' ||
+      (current.type === 'running' && current.hasError)
+    );
+  };
+
+  const label = () => {
+    const name = t('progress.ongoingTasks');
+
+    if (!text()) {
+      return name;
+    }
+
+    const value = percent() === null ? '' : `, ${percent()}%`;
+
+    return `${name}: ${text()}${value}`;
+  };
 
   const [isOpen, setIsOpen] = createSignal(false);
   useProgressMenuShowActions(
@@ -43,18 +109,23 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   return (
     <Popover open={isOpen()} onOpenChange={setIsOpen}>
       <PopoverTrigger
-        as={IconButton}
-        class={cn('p-0 px-1 aspect-square', props.class, {
-          'bg-success/10': isOpen(),
-          invisible: !payloadValues().length,
-        })}
-        variant='ghost'
-        aria-label={t('progress.ongoingTasks')}
+        as={Button}
+        class={cn(
+          'h-7 w-50 min-w-0 gap-2 px-2.5 shrink justify-start overflow-hidden',
+          isOpen() && 'border-foreground/40',
+          summary().type === 'none' && 'hidden',
+          props.class,
+        )}
+        variant='secondary'
+        aria-label={label()}
+        title={text()}
         {...others}
       >
-        <ProgressBadge
-          class='pointer-events-none'
-          isSpinning={hasRunningBars(index())}
+        <ProgressIndicator
+          text={text()}
+          percent={percent()}
+          hasError={hasError()}
+          isDone={summary().type === 'done'}
         />
       </PopoverTrigger>
       {/* A child, not `as`: in Kobalte 2 the content is a plain `div` that ignores `as`. */}

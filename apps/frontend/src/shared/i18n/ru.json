@@ -918,6 +918,9 @@
   "progress": {
     "seeDetails": "Показать детали",
     "ongoingTasks": "Текущие задачи",
+    "tasksCount": "Задач: {{count}}",
+    "errorsCount": "Ошибок: {{count}}",
+    "done": "Готово",
     "dialogTitle": "Подробности прогресса"
   },
   "settings": {

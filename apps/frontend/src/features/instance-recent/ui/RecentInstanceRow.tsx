@@ -36,6 +36,8 @@ const CLOSE_DELAY = 140;
 
 export type RecentInstanceRowProps = {
   instance: Instance;
+  /** How far its install is, 0 to 1; `null` when nothing counts it. */
+  installFraction: number | null;
   /** The names are written: there is no card, and the play button is in the row. */
   isExpanded: boolean;
   /** Its page is the one shown. */
@@ -62,10 +64,24 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
     getRecentInstanceState(props.instance.installStage, get(props.instance.id)),
   );
 
+  // Read for an install alone: the row then follows its bar.
+  const installPercent = createMemo(() => {
+    const fraction = state() === 'installing' ? props.installFraction : null;
+
+    return fraction === null ? null : Math.round(fraction * 100);
+  });
+
   const stateText = () => {
     const current = state();
 
-    return current && t(`navigation.instanceState.${current}`);
+    if (!current) {
+      return current;
+    }
+
+    const text = t(`navigation.instanceState.${current}`);
+    const percent = installPercent();
+
+    return percent === null ? text : `${text} ${percent}%`;
   };
 
   const label = () => {
@@ -302,7 +318,24 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
                     />
                   </Show>
                   <Show when={state() === 'installing'}>
-                    <span class='inset-x-0 -bottom-1 h-1 animate-pulse bg-warning absolute rounded-full' />
+                    <span
+                      class={cn(
+                        'inset-x-0 -bottom-1 h-1 absolute overflow-hidden rounded-full',
+                        installPercent() === null
+                          ? 'animate-pulse bg-warning'
+                          : 'bg-warning/30',
+                      )}
+                    >
+                      <Show when={installPercent() !== null}>
+                        <span
+                          data-install-fill=''
+                          class='inset-0 bg-warning duration-small absolute transition-transform'
+                          style={{
+                            transform: `translateX(${(installPercent() ?? 0) - 100}%)`,
+                          }}
+                        />
+                      </Show>
+                    </span>
                   </Show>
                 </span>
                 <span

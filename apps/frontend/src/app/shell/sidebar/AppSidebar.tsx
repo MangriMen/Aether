@@ -4,7 +4,11 @@ import type { Component } from 'solid-js';
 import { Errored, omit } from 'solid-js';
 
 import { AccountSelectButton } from '@/features/account';
-import { RecentInstances } from '@/features/instance-recent';
+import {
+  RecentInstances,
+  type RecentInstancesProps,
+} from '@/features/instance-recent';
+import { useInstallFraction } from '@/features/progress';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { Separator, useArrowNavigation } from '@/shared/ui-kit';
@@ -18,6 +22,15 @@ import { sidebarCurrentClass, sidebarItemClass } from './sidebarItemClass';
 import { SIDEBAR_ID, useSidebar } from './SidebarProvider';
 
 export type AppSidebarProps = ComponentProps<'div'>;
+
+/** Its own component: a failure of the progress stays inside the boundary of the list. */
+const RecentWithProgress: Component<
+  Omit<RecentInstancesProps, 'getInstallFraction'>
+> = (props) => {
+  const getInstallFraction = useInstallFraction();
+
+  return <RecentInstances {...props} getInstallFraction={getInstallFraction} />;
+};
 
 export const AppSidebar: Component<AppSidebarProps> = (props) => {
   const others = omit(props, 'class', 'children');
@@ -77,7 +90,7 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
             return null;
           }}
         >
-          <RecentInstances
+          <RecentWithProgress
             isExpanded={sidebar.isExpanded()}
             onSelect={sidebar.dismiss}
             rowClass={sidebarItemClass}

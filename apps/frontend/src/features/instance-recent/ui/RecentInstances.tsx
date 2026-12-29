@@ -29,6 +29,8 @@ export type RecentInstancesProps = {
   rowClass?: string;
   /** Marks the row whose page is shown. */
   currentClass?: string;
+  /** How far the install of an instance is, 0 to 1; `null` when nothing counts it. */
+  getInstallFraction?: (instanceId: string) => number | null;
 };
 
 export const RecentInstances: Component<RecentInstancesProps> = (props) => {
@@ -104,6 +106,9 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
             {(instance) => (
               <RecentInstanceRow
                 instance={instance}
+                installFraction={
+                  props.getInstallFraction?.(instance.id) ?? null
+                }
                 isExpanded={props.isExpanded}
                 isCurrent={currentId() === instance.id}
                 onSelect={props.onSelect}

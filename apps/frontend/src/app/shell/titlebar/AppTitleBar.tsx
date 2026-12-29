@@ -46,7 +46,7 @@ export const AppTitleBar: Component<AppTitleBarProps> = (props) => {
         </Errored>
       </div>
       <Errored fallback={logAndHide}>
-        <ProgressMenuButton class='self-end' />
+        <ProgressMenuButton />
       </Errored>
     </BaseTitleBar>
   );

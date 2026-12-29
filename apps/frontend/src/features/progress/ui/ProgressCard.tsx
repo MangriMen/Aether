@@ -22,9 +22,10 @@ import {
   getCancelLabel,
   getProgressMessage,
   getProgressTitle,
-  hasProgressPercent,
   isProgressError,
 } from '../model/progressCard';
+import { useProgressIndex } from '../model/progressStore';
+import { getShownFraction, hasShownPercent } from '../model/progressTask';
 
 export type ProgressCardProps = ComponentProps<'div'> & {
   payload: ProgressEvent;
@@ -37,7 +38,9 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
 
   const [{ t, locale }] = useTranslation();
 
-  const clampedValue = createMemo(() => props.payload.fraction ?? 1);
+  const index = useProgressIndex();
+
+  const value = createMemo(() => getShownFraction(index(), props.payload));
 
   const title = createMemo(() => getProgressTitle(props.payload, t));
 
@@ -47,9 +50,9 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
 
   const [isTitleOverflowed, titleRef, updateTitleOverflow] = useIsOverflow();
 
-  const percentStr = createMemo(() => `${Math.round(clampedValue() * 100)}%`);
+  const percentStr = createMemo(() => `${Math.round(value() * 100)}%`);
 
-  const showsPercent = createMemo(() => hasProgressPercent(props.payload));
+  const showsPercent = createMemo(() => hasShownPercent(props.payload));
 
   const bytesStr = createMemo(() =>
     formatProgressBytes(props.payload, {
@@ -143,7 +146,7 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
         <Progress
           class={cn({ '[&>div]:h-1': isSmall() })}
           variant={isError() ? 'error' : undefined}
-          value={clampedValue()}
+          value={value()}
           minValue={0}
           maxValue={1}
         />

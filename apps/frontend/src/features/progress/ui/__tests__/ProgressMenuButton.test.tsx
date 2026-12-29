@@ -11,7 +11,7 @@ import { ProgressMenuButton } from '../ProgressMenuButton';
 
 const runningBar = (id: string): ProgressEvent =>
   ({
-    event: { type: 'minecraft_download' },
+    event: { type: 'minecraft_download', instanceName: 'Vanilla' },
     progressBarId: id,
     message: '',
     fraction: 0,
@@ -125,10 +125,10 @@ describe('ProgressMenuButton', () => {
     });
   });
 
-  it('should_spin_the_badge_only_while_a_task_is_running', () => {
+  it('should_fill_and_name_the_button_only_while_a_task_is_running', () => {
     const [, setStore] = useProgressStore();
     setStore((draft) => {
-      draft.payloads = { bar: runningBar('bar') };
+      draft.payloads = { bar: { ...runningBar('bar'), fraction: 0.3 } };
     });
     dispose = render(
       () => (
@@ -139,16 +139,21 @@ describe('ProgressMenuButton', () => {
       document.body,
     );
     flush();
-    const isSpinning = () => !!document.querySelector('button [data-spinning]');
+    const button = () => document.querySelector('button')!;
+    const fill = () => button().querySelector('[data-progress-fill]');
 
-    expect(isSpinning()).toBe(true);
+    expect(fill()).not.toBeNull();
+    expect(button().getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Vanilla, 30%',
+    );
 
     setStore((draft) => {
       draft.payloads['bar']!.status = { type: 'done' };
     });
     flush();
 
-    expect(isSpinning()).toBe(false);
+    expect(fill()).toBeNull();
+    expect(button().getAttribute('aria-label')).toBe('Ongoing tasks: Done');
 
     setStore((draft) => {
       draft.payloads = {};
