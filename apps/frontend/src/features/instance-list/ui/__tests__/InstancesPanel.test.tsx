@@ -599,6 +599,13 @@ describe('InstancesPanel search and filters', () => {
         element.textContent.includes('By name'),
       )!;
     await waitUntil(() => expect(item()).toBeDefined());
+
+    // Named by its button, which keeps its id under the tooltip.
+    const menu = document.querySelector('[role="menu"]')!;
+    expect(document.getElementById(menu.getAttribute('aria-labelledby')!)).toBe(
+      trigger(container, 'Order and groups'),
+    );
+
     press(item(), 'Enter');
 
     expect(cards(container)).toEqual(['alpha', 'beta', 'delta', 'gamma']);

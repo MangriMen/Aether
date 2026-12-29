@@ -87,6 +87,8 @@ export const CombinedTooltip = <T extends ValidComponent = 'button'>(
             ? props.label
             : undefined
         }
+        // On the element too: a menu or a popover is named by the id of its trigger.
+        id={props.id || undefined}
         {...(rest as PolymorphicProps<T, TooltipTriggerProps<T>>)}
       >
         {resolved()}

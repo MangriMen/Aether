@@ -10,7 +10,6 @@ import { createEffect, Show, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-import { CombinedTooltip } from '../composite/CombinedTooltip';
 import { createResizableWidth } from '../lib/createResizableWidth';
 import { registerOpenDialog } from '../lib/openDialogs';
 import { IconButton } from './IconButton';
@@ -237,26 +236,21 @@ const DialogContent = <T extends ValidComponent = 'div'>(
         <Show when={props.showActions ?? true}>
           <div class='top-5.5 right-6 absolute flex'>
             {props.actions}
-            {/* A function: both the button and the tooltip take `as`. */}
+            {/* No tooltip: the dialog may focus it, and the tooltip would open
+                by itself and take the first Escape. */}
             <DialogPrimitive.CloseButton
-              as={(closeProps: object) => (
-                <CombinedTooltip
-                  {...closeProps}
-                  label={labels.close}
-                  as={IconButton}
-                  size='sm'
-                  variant='ghost'
-                  class='
-                    data-expanded:bg-accent data-expanded:text-muted-foreground
-                    opacity-70 transition-opacity
-                    hover:opacity-100
-                  '
-                >
-                  <IconMdiClose class='size-4' />
-                  <span class='sr-only'>{labels.close}</span>
-                </CombinedTooltip>
-              )}
-            />
+              as={IconButton}
+              size='sm'
+              variant='ghost'
+              class='
+                data-expanded:bg-accent data-expanded:text-muted-foreground
+                opacity-70 transition-opacity
+                hover:opacity-100
+              '
+            >
+              <IconMdiClose class='size-4' />
+              <span class='sr-only'>{labels.close}</span>
+            </DialogPrimitive.CloseButton>
           </div>
         </Show>
       </DialogPrimitive.Content>
