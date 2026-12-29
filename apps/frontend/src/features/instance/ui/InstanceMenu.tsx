@@ -91,6 +91,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
       <Menu
         onOpenChange={props.onOpenChange}
         onClosed={removal.onMenuClosed}
+        closeKey={props.instance.id}
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
         launchControl={control()}

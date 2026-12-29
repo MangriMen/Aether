@@ -16,7 +16,11 @@ export const useHeroBlock = (
   arrangement: () => Arrangement,
   stampOf: StampOf,
 ) => {
-  const { hero, holdMenu, holdDialog } = useHeroInstance(instances, stampOf);
+  const { hero, holdMenu, holdDialog } = useHeroInstance(
+    instances,
+    stampOf,
+    filtering.hasBar,
+  );
 
   // With few instances the page is another one.
   const shown = createMemo(() => (filtering.hasBar() ? hero() : undefined));

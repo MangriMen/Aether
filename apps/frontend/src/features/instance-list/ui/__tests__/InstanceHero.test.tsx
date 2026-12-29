@@ -198,6 +198,20 @@ describe('InstanceHero', () => {
     expect(commands.remove).not.toHaveBeenCalled();
   });
 
+  it('should_close_the_menu_when_the_instance_is_another', async () => {
+    const [instance, setInstance] = createSignal(INSTANCE);
+    // The block reads it within its JSX.
+    // eslint-disable-next-line solid/reactivity
+    mount(() => instance());
+    press(button('More actions')!, 'Enter');
+    await waitUntil(() => expect(menuItem('Remove')).toBeDefined());
+
+    setInstance({ ...INSTANCE, id: 'b', name: 'Caves' });
+    flush();
+
+    await waitUntil(() => expect(menuItem('Remove')).toBeUndefined());
+  });
+
   it('should_keep_the_focus_in_the_block_when_the_instance_is_another', () => {
     const [instance, setInstance] = createSignal(INSTANCE);
     // The block reads it within its JSX.

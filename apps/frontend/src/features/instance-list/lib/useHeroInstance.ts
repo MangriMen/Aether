@@ -14,6 +14,7 @@ import { useHeldIds } from './useHeldIds';
 export const useHeroInstance = (
   instances: ReturnType<typeof useInstances>,
   stampOf: StampOf,
+  isShown: () => boolean,
 ) => {
   const { menuId, dialogId, holdMenu, holdDialog } = useHeldIds();
 
@@ -26,13 +27,17 @@ export const useHeroInstance = (
     );
   });
 
-  // One that is gone is let go of: ids come from names, and a new one may get the same.
+  // One that is gone is let go of: ids come from names, and a new one may get the same. So is
+  // one whose block has left the page with its menu and dialog, which say nothing then.
   createEffect(
     () => {
       const ids = instances.data()?.map(({ id }) => id);
+      const isOnPage = isShown();
 
       return [menuId(), dialogId()].filter(
-        (id) => id !== undefined && ids !== undefined && !ids.includes(id),
+        (id) =>
+          id !== undefined &&
+          (!isOnPage || (ids !== undefined && !ids.includes(id))),
       ) as string[];
     },
     (gone) => {

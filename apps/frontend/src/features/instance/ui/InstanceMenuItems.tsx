@@ -23,6 +23,8 @@ export type InstanceMenuItemsProps = {
 export type InstanceMenuContentProps = InstanceMenuItemsProps & {
   /** Of a dropdown: it has gone, and is about to give the focus back to its trigger. */
   onClosed?: () => void;
+  /** Of a dropdown: it closes when this changes, as its items are then about something else. */
+  closeKey?: string;
 };
 
 /** What the two menus keep from their Kobalte roots. */
@@ -36,6 +38,7 @@ export const INSTANCE_MENU_KEYS = [
   'isLoading',
   'isLaunching',
   'onClosed',
+  'closeKey',
 ] as const satisfies readonly (keyof InstanceMenuContentProps)[];
 
 /**
