@@ -37,6 +37,9 @@ export const showUpdateAvailable = (
     const [{ t }] = useTranslation();
 
     const confirmation = useUpdateConfirmation(() => update, close);
+    // Spread by a name of its own: spread off `confirmation`, the whole object is wrapped in a memo
+    // that the dialog then reads outside a tracking scope. The getters stay reactive either way.
+    const { dialogProps } = confirmation;
 
     return {
       close,
@@ -70,7 +73,7 @@ export const showUpdateAvailable = (
             </Button>
           </div>
           <RunningGamesHint games={confirmation.blockingGames()} />
-          <UpdateAndRestartWarningDialog {...confirmation.dialogProps} />
+          <UpdateAndRestartWarningDialog {...dialogProps} />
         </div>
       ),
     };

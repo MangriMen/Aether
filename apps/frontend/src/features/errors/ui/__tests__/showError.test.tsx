@@ -1,3 +1,4 @@
+import { createRoot } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TFunction } from '@/shared/i18n';
@@ -65,7 +66,11 @@ describe('showError', () => {
 
     const render = toastAction() as () => HTMLElement;
 
-    expect(render().textContent).toBe('Allow hostcdn refused');
+    // A toast renders its action under an owner: the root stands in for it.
+    createRoot((dispose) => {
+      expect(render().textContent).toBe('Allow hostcdn refused');
+      dispose();
+    });
   });
 
   it('should use the action of the caller when it passes one', () => {
