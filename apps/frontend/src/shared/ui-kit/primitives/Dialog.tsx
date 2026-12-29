@@ -67,7 +67,7 @@ const dialogOverlayVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-background/80',
+        default: 'bg-background/80 dark:bg-[oklch(0_0_0/30%)]',
         destructive: 'bg-destructive/35',
         warning: 'bg-warning/35',
         unstyled: 'backdrop-blur-none',

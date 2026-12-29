@@ -44,9 +44,10 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
 
   return (
     <Dialog {...others}>
+      {/* As large as a page, so it takes the page tone rather than the popover one. */}
       <DialogContent
         class='
-        w-225 pb-0 pl-0 flex max-w-[calc(100%-80px)] flex-col
+        bg-background/hard w-225 pb-0 pl-0 flex max-w-[calc(100%-80px)] flex-col
       '
       >
         <Switch

@@ -49,11 +49,15 @@ export const SettingsDialog: Component<SettingsDialogProps> = (props) => {
   return (
     <Dialog {...props}>
       <DialogContent
-        class={cn('p-0 pt-6 @container/tabs-root flex flex-col', {
-          'modal-adaptive-bounds': !isFullScreen(),
-          'top-[calc(50%+20px)] size-full max-h-[calc(100%-60px)] max-w-[calc(100%-16px)]':
-            isFullScreen(),
-        })}
+        // As large as a page, so it takes the page tone rather than the popover one.
+        class={cn(
+          'bg-background/hard p-0 pt-6 @container/tabs-root flex flex-col',
+          {
+            'modal-adaptive-bounds': !isFullScreen(),
+            'top-[calc(50%+20px)] size-full max-h-[calc(100%-60px)] max-w-[calc(100%-16px)]':
+              isFullScreen(),
+          },
+        )}
         actions={
           <IconButton
             size='sm'
