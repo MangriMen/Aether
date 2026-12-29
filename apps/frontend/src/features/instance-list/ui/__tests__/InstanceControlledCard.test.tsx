@@ -4,11 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Instance } from '@/features/instance';
 
+import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
-const mocks = vi.hoisted(() => ({ remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  remove: vi.fn(),
+  reveal: vi.fn(),
+  navigate: vi.fn(),
+}));
 
-vi.mock('@solidjs/router', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('@solidjs/router', () => ({ useNavigate: () => mocks.navigate }));
 
 vi.mock('@/features/instance', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -16,7 +21,7 @@ vi.mock('@/features/instance', async (importOriginal) => ({
     remove: mocks.remove,
     notifyRemovalBlocked: () => false,
   }),
-  useRevealInstanceDir: () => ({ mutate: vi.fn() }),
+  useRevealInstanceDir: () => ({ mutate: mocks.reveal }),
   useRunningInstancesContext: () => [{}, { get: () => undefined }],
   InstanceActionButton: () => null,
   InstanceCard: (props: object) => <button {...props}>card</button>,
@@ -33,8 +38,11 @@ const buttonsByText = (text: string) =>
     b.textContent.includes(text),
   );
 
-/** Asks to remove the instance through the menu of its card. */
-const askToRemove = async (installStage: Instance['installStage']) => {
+/** Chooses an item in the menu of the card of the instance. */
+const chooseInMenu = async (
+  name: string,
+  installStage: Instance['installStage'] = 'installed',
+) => {
   const container = document.createElement('div');
   document.body.append(container);
 
@@ -57,21 +65,42 @@ const askToRemove = async (installStage: Instance['installStage']) => {
   await Promise.resolve();
 
   [...document.querySelectorAll<HTMLElement>('[role=menuitem]')]
-    .find((item) => item.textContent.includes('Remove'))
+    .find((item) => item.textContent.includes(name))
     ?.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
   await Promise.resolve();
   flush();
 };
 
+const askToRemove = (installStage: Instance['installStage']) =>
+  chooseInMenu('Remove', installStage);
+
 beforeEach(() => {
   // A removal that is still going on.
   mocks.remove.mockReset().mockReturnValue(new Promise(() => {}));
+  mocks.reveal.mockReset();
+  mocks.navigate.mockReset();
 });
 
 afterEach(() => {
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';
+});
+
+describe('InstanceControlledCard menu', () => {
+  it('opens the folder of the instance', async () => {
+    await chooseInMenu('Open folder');
+
+    expect(mocks.reveal.mock.calls).toEqual([['a']]);
+  });
+
+  it('opens the settings over the current page', async () => {
+    await chooseInMenu('Settings');
+
+    expect(mocks.navigate.mock.calls).toEqual([
+      ['/instance-settings/a', { state: OPENED_IN_APP_STATE }],
+    ]);
+  });
 });
 
 describe('InstanceControlledCard removal', () => {
