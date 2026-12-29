@@ -1,0 +1,71 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { DISABLE_ANIMATIONS_ATTRIBUTE } from '../../../utils';
+import { GLIDE_REACH_PX, GLIDE_WARM_MS, glideIn } from '../tooltipGlide';
+
+const tooltipAt = (x: number) => {
+  const element = document.createElement('div');
+  element.getBoundingClientRect = () => new DOMRect(x, 0, 40, 20);
+  const animate = vi.fn();
+  element.animate = animate;
+  return { element, animate };
+};
+
+const show = (x: number) => {
+  const tooltip = tooltipAt(x);
+  const hide = glideIn(tooltip.element);
+  vi.advanceTimersToNextFrame();
+  return { ...tooltip, hide };
+};
+
+describe('glideIn', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    // The one shown last must not be a neighbour of the next test's first one.
+    show(0).hide();
+    vi.advanceTimersByTime(GLIDE_WARM_MS + 1);
+    vi.useRealTimers();
+    document.documentElement.removeAttribute(DISABLE_ANIMATIONS_ATTRIBUTE);
+  });
+
+  it('moves from the place of a neighbour, without the fade', () => {
+    show(100).hide();
+
+    const next = show(150);
+
+    expect(next.animate).toHaveBeenCalledWith(
+      [{ translate: '-50px 0px' }, { translate: '0 0' }],
+      expect.anything(),
+    );
+    expect(next.element.style.animation).toBe('none');
+  });
+
+  it('appears as usual out of reach of the one before', () => {
+    show(100).hide();
+
+    const next = show(101 + GLIDE_REACH_PX);
+
+    expect(next.animate).not.toHaveBeenCalled();
+    expect(next.element.style.animation).toBe('');
+  });
+
+  it('appears as usual long after the one before', () => {
+    show(100).hide();
+    vi.advanceTimersByTime(GLIDE_WARM_MS + 1);
+
+    const next = show(150);
+
+    expect(next.animate).not.toHaveBeenCalled();
+    expect(next.element.style.animation).toBe('');
+  });
+
+  it('does not move with animations off', () => {
+    document.documentElement.setAttribute(DISABLE_ANIMATIONS_ATTRIBUTE, 'true');
+    show(100).hide();
+
+    expect(show(150).animate).not.toHaveBeenCalled();
+  });
+});

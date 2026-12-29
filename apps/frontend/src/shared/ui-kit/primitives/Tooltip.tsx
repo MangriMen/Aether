@@ -1,11 +1,13 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { ValidComponent } from '@solidjs/web';
+import type { ValidComponent, JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import * as TooltipPrimitive from '@kobalte/core/tooltip';
-import { omit } from 'solid-js';
+import { createEffect, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
+
+import { glideIn } from '../model/tooltipGlide';
 
 type TooltipTriggerProps<T extends ValidComponent = 'button'> =
   TooltipPrimitive.TooltipTriggerProps<T>;
@@ -19,12 +21,27 @@ const Tooltip: Component<TooltipPrimitive.TooltipRootProps> = (props) => {
 };
 
 type TooltipContentProps<T extends ValidComponent = 'div'> =
-  TooltipPrimitive.TooltipContentProps<T> & { class?: string | undefined };
+  TooltipPrimitive.TooltipContentProps<T> & {
+    class?: string | undefined;
+    children?: JSX.Element;
+  };
+
+// Lives as long as the content does, which the component around it does not.
+const TooltipGlide: Component = () => {
+  let marker: HTMLSpanElement | undefined;
+
+  createEffect(
+    () => undefined,
+    () => glideIn(marker!.parentElement!),
+  );
+
+  return <span ref={(element) => (marker = element)} hidden />;
+};
 
 const TooltipContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TooltipContentProps<T>>,
 ) => {
-  const others = omit(props as TooltipContentProps, 'class');
+  const others = omit(props as TooltipContentProps, 'class', 'children');
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
@@ -38,7 +55,10 @@ const TooltipContent = <T extends ValidComponent = 'div'>(
           props.class,
         )}
         {...others}
-      />
+      >
+        {(props as TooltipContentProps).children}
+        <TooltipGlide />
+      </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   );
 };
