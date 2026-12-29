@@ -17,7 +17,8 @@ import { BrokenInstanceDetailsDialog } from './BrokenInstanceDetailsDialog';
 
 export type BrokenInstanceCardProps = {
   instance: BrokenInstance;
-  /** Its dialogs live inside the card. */
+  /** Its menu and dialogs live inside the card. */
+  onMenuOpenChange?: (isOpen: boolean) => void;
   onDialogOpenChange?: (isOpen: boolean) => void;
 };
 
@@ -75,6 +76,7 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
     <>
       <div class='group p-0.5 relative' ref={(element) => (wrapper = element)}>
         <BrokenInstanceContextMenu
+          onOpenChange={props.onMenuOpenChange}
           onOpenFolder={handleOpenFolder}
           onRemove={askToRemove}
           disableOpenFolder={isNil(props.instance.dir)}

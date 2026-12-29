@@ -103,12 +103,21 @@ export const CombinedSelect = <
     return null;
   };
 
+  // The words of the name of the button, shown on it again, would be read twice.
+  const onceInName = <Content,>(content: Content) =>
+    props.triggerLabel && content === props.triggerLabel ? (
+      <span aria-hidden='true'>{props.triggerLabel}</span>
+    ) : (
+      content
+    );
+
   return (
     // Explicit type arguments: inferring them from the spread props runs too deep.
     <Select<Option, OptGroup, T>
       class={props.class}
       itemComponent={props.itemComponent ?? DefaultItem<Option>}
       {...others}
+      placeholder={onceInName(props.placeholder)}
     >
       <Show
         when={props.children}
@@ -133,16 +142,7 @@ export const CombinedSelect = <
                     </Show>
                   }
                 >
-                  {/* The same words as the name of the button would be read twice. */}
-                  <span
-                    aria-hidden={
-                      props.triggerText === props.triggerLabel
-                        ? 'true'
-                        : undefined
-                    }
-                  >
-                    {props.triggerText}
-                  </span>
+                  {onceInName(props.triggerText)}
                 </Show>
               )}
             </SelectValue>

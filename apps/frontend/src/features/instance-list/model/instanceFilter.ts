@@ -159,19 +159,15 @@ export const countByGroup = (
     byValue[value] = (byValue[value] ?? 0) + 1;
   };
 
-  for (const target of left) {
-    if (group === 'played') {
-      for (const played of PLAYED_FILTERS) {
-        if (wasPlayed(target, played, now)) {
-          add(played);
-        }
-      }
-    } else {
-      const value = GROUP_VALUE[group](target);
+  // A target has one value in a group, but may be within several periods of play.
+  const valuesOf = (target: FilterTarget) =>
+    group === 'played'
+      ? PLAYED_FILTERS.filter((played) => wasPlayed(target, played, now))
+      : [GROUP_VALUE[group](target)];
 
-      if (value) {
-        add(value);
-      }
+  for (const value of left.flatMap(valuesOf)) {
+    if (value) {
+      add(value);
     }
   }
 

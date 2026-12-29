@@ -18,7 +18,8 @@ export type InstanceControlledCardProps = Pick<
   InstanceCardProps,
   'instance'
 > & {
-  /** The question before a removal, which lives inside the card. */
+  /** The menu and the question before a removal live inside the card. */
+  onMenuOpenChange?: (isOpen: boolean) => void;
   onDialogOpenChange?: (isOpen: boolean) => void;
 };
 
@@ -38,6 +39,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
     <div class='group p-0.5 relative'>
       <InstanceMenu
         instance={props.instance}
+        onOpenChange={props.onMenuOpenChange}
         onRemoveDialogOpenChange={props.onDialogOpenChange}
       >
         <ContextMenuTrigger

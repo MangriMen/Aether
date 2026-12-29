@@ -7,7 +7,6 @@ import {
   createSignal,
   For,
   Match,
-  onSettled,
   Show,
   Switch,
   omit,
@@ -21,7 +20,9 @@ import {
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import {
+  ARROW_NAV_ITEM_ATTRIBUTE,
   Button,
+  EmptyState,
   LoadError,
   SkeletonList,
   useArrowNavigation,
@@ -49,7 +50,7 @@ import { InstanceFilters } from './InstanceFilters';
 /** With this many or fewer all are in sight, and there is nothing to search among. */
 const FEW_INSTANCES = 3;
 
-const CARD_SELECTOR = '[data-arrow-nav-item]';
+const CARD_SELECTOR = `[${ARROW_NAV_ITEM_ATTRIBUTE}]`;
 
 export type InstancesPanelProps = ComponentProps<'div'>;
 
@@ -85,38 +86,43 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   const appliedFilters = () => (hasBar() ? filters() : NO_FILTERS);
   const appliedQuery = () => (hasBar() ? searchQuery() : '');
 
-  // A card with a dialog of its own stays while the dialog is open: the dialog is inside it.
-  const [heldId, setHeldId] = createSignal<string>();
+  // A card stays while its menu or dialog is open: both are inside it. Apart, as the menu
+  // closes after it has opened the dialog.
+  const [menuId, setMenuId] = createSignal<string>();
+  const [dialogId, setDialogId] = createSignal<string>();
 
-  const holdCard = (id: string) => (isOpen: boolean) => {
-    setHeldId(isOpen ? id : undefined);
+  const hold = (setHeld: typeof setMenuId, id: string) => (isOpen: boolean) => {
+    setHeld((held) => {
+      if (isOpen) {
+        return id;
+      }
+
+      return held === id ? undefined : held;
+    });
   };
 
-  const isShown = (target: FilterTarget) =>
-    target.id === heldId() ||
-    matchesFilters(target, appliedFilters(), appliedQuery(), Date.now());
+  const shownIds = createMemo(() => {
+    const now = Date.now();
+
+    return new Set(
+      targets()
+        .filter(
+          (target) =>
+            target.id === menuId() ||
+            target.id === dialogId() ||
+            matchesFilters(target, appliedFilters(), appliedQuery(), now),
+        )
+        .map(({ id }) => id),
+    );
+  });
 
   const shownInstances = createMemo(() =>
-    instances
-      .data()
-      ?.filter((instance) =>
-        isShown(instanceTarget(instance, get(instance.id))),
-      ),
+    instances.data()?.filter(({ id }) => shownIds().has(id)),
   );
 
   const shownBroken = createMemo(() =>
-    brokenInstances
-      .data()
-      ?.filter((instance) => isShown(brokenTarget(instance))),
+    brokenInstances.data()?.filter(({ id }) => shownIds().has(id)),
   );
-
-  const shownCount = () =>
-    (shownInstances()?.length ?? 0) + (shownBroken()?.length ?? 0);
-
-  const isNarrowed = () =>
-    hasBar() &&
-    (appliedQuery().trim() !== '' || appliedFilters() !== NO_FILTERS) &&
-    shownCount() < targets().length;
 
   let search: HTMLInputElement | undefined;
 
@@ -163,7 +169,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   // A card that leaves the list takes the focus with it: its neighbour gets it.
   createEffect(
-    () => shownCount(),
+    () => shownIds(),
     () => {
       if (
         !focusedCard ||
@@ -182,10 +188,6 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     },
   );
 
-  onSettled(() => () => {
-    focusedCard = undefined;
-  });
-
   return (
     <div class={cn('gap-4 min-h-0 flex flex-col', props.class)} {...others}>
       <Show when={hasBar()}>
@@ -201,8 +203,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
       </Show>
       {/* Always there, so that a change of its text is read out. */}
       <span role='status' class='sr-only'>
-        {isNarrowed()
-          ? t('home.filters.found', { count: shownCount() })
+        {shownIds().size < targets().length
+          ? t('home.filters.found', { count: shownIds().size })
           : undefined}
       </span>
       <div
@@ -242,7 +244,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
               {(instance) => (
                 <InstanceControlledCard
                   instance={instance}
-                  onDialogOpenChange={holdCard(instance.id)}
+                  onMenuOpenChange={hold(setMenuId, instance.id)}
+                  onDialogOpenChange={hold(setDialogId, instance.id)}
                 />
               )}
             </For>
@@ -254,7 +257,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
           {(instance) => (
             <BrokenInstanceCard
               instance={instance}
-              onDialogOpenChange={holdCard(instance.id)}
+              onMenuOpenChange={hold(setMenuId, instance.id)}
+              onDialogOpenChange={hold(setDialogId, instance.id)}
             />
           )}
         </For>
@@ -266,13 +270,12 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             onRetry={brokenInstances.refetch}
           />
         </Show>
-        <Show when={hasBar() && shownCount() === 0}>
-          <div class='text-muted-foreground m-auto text-center'>
-            <p>{t('home.filters.nothing')}</p>
+        <Show when={hasBar() && shownIds().size === 0}>
+          <EmptyState title={t('home.filters.nothing')}>
             <Button variant='link' onClick={resetAndFocus}>
               {t('home.filters.resetAll')}
             </Button>
-          </div>
+          </EmptyState>
         </Show>
       </div>
     </div>

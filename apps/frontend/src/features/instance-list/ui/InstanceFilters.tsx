@@ -24,7 +24,7 @@ import {
   type PlayedFilter,
   type StateFilter,
 } from '../model/instanceFilter';
-import { InstanceFilterSelect } from './InstanceFilterSelect';
+import { OneFilterSelect, SeveralFilterSelect } from './InstanceFilterSelect';
 
 // Not an empty string: the list takes one for nothing chosen.
 const ANY = 'any';
@@ -47,21 +47,29 @@ export type InstanceFiltersProps = {
 export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
   const [{ t }] = useTranslation();
 
-  const counts = (group: FilterGroup) =>
-    createMemo(() =>
-      countByGroup(
-        props.targets,
-        props.filters,
-        props.query,
-        Date.now(),
-        group,
-      ),
+  /** How many each value of a group would leave. */
+  const counts = (group: FilterGroup) => {
+    // Lazy: only an open list reads them, typing in the search does not.
+    const counted = createMemo(
+      () =>
+        countByGroup(
+          props.targets,
+          props.filters,
+          props.query,
+          Date.now(),
+          group,
+        ),
+      { lazy: true },
     );
 
-  const loaders = counts('loader');
-  const versions = counts('versions');
-  const states = counts('states');
-  const played = counts('played');
+    return (value: string) =>
+      value === ANY ? counted().any : (counted().byValue[value] ?? 0);
+  };
+
+  const loaderCount = counts('loader');
+  const versionCount = counts('versions');
+  const stateCount = counts('states');
+  const playedCount = counts('played');
 
   // The same array while the versions are the same: a new one rebuilds an open list.
   const versionOptions = createMemo(
@@ -74,6 +82,9 @@ export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
   const change = (change: Partial<Filters>) => {
     props.onFiltersChange({ ...props.filters, ...change });
   };
+
+  const searchLabel = () =>
+    t('home.filters.search', { count: props.targets.length });
 
   return (
     <div
@@ -89,12 +100,8 @@ export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
           type: 'text',
           class: 'pl-10',
           ref: props.inputRef,
-          'aria-label': t('home.filters.search', {
-            count: props.targets.length,
-          }),
-          placeholder: t('home.filters.search', {
-            count: props.targets.length,
-          }),
+          'aria-label': searchLabel(),
+          placeholder: searchLabel(),
         }}
         leadingIcons={
           <div class='px-2.5 my-px flex h-full items-center'>
@@ -104,7 +111,7 @@ export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
       />
       {/* Goes to the next line as a whole: the reset is not left alone on it. */}
       <div class='gap-2 flex flex-wrap items-center'>
-        <InstanceFilterSelect
+        <OneFilterSelect
           title={t('home.filters.loader') ?? ''}
           anyValue={ANY}
           options={LOADER_OPTIONS}
@@ -113,37 +120,31 @@ export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
               ? MOD_LOADER_NAMES[value]
               : (t('home.filters.anyLoader') ?? value)
           }
-          count={(value) =>
-            value === ANY ? loaders().any : (loaders().byValue[value] ?? 0)
-          }
+          count={loaderCount}
           value={props.filters.loader}
           onChange={(value) =>
             change({ loader: isModLoader(value) ? value : null })
           }
         />
-        <InstanceFilterSelect
-          multiple
-          dimEmpty
+        <SeveralFilterSelect
           title={t('home.filters.version') ?? ''}
           options={versionOptions()}
           optionLabel={(value) => value}
-          count={(value) => versions().byValue[value] ?? 0}
+          count={versionCount}
           value={props.filters.versions}
           onChange={(value) => change({ versions: value })}
         />
-        <InstanceFilterSelect
-          multiple
-          dimEmpty
+        <SeveralFilterSelect
           title={t('home.filters.states.title') ?? ''}
           options={STATE_OPTIONS}
           optionLabel={(value) =>
             t(`home.filters.states.${value as StateFilter}`) ?? value
           }
-          count={(value) => states().byValue[value] ?? 0}
+          count={stateCount}
           value={props.filters.states}
           onChange={(value) => change({ states: value as StateFilter[] })}
         />
-        <InstanceFilterSelect
+        <OneFilterSelect
           title={t('home.filters.played.title') ?? ''}
           anyValue={ANY}
           options={PLAYED_OPTIONS}
@@ -152,9 +153,7 @@ export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
               ? (t('home.filters.anyTime') ?? value)
               : (t(`home.filters.played.${value as PlayedFilter}`) ?? value)
           }
-          count={(value) =>
-            value === ANY ? played().any : (played().byValue[value] ?? 0)
-          }
+          count={playedCount}
           value={props.filters.played}
           onChange={(value) => change({ played: value as PlayedFilter | null })}
         />

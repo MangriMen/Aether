@@ -1,7 +1,5 @@
 import type { Component } from 'solid-js';
 
-import { Show } from 'solid-js';
-
 import { CombinedSelect, SelectItem } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -11,25 +9,19 @@ type CommonProps = {
   options: string[];
   optionLabel: (value: string) => string;
   count: (value: string) => number;
-  /** Fades the values that would leave nothing. */
-  dimEmpty?: boolean;
 };
 
-type SeveralProps = CommonProps & {
-  multiple: true;
+export type SeveralFilterSelectProps = CommonProps & {
   value: string[];
   onChange: (value: string[]) => void;
 };
 
-type OneProps = CommonProps & {
-  multiple?: false;
+export type OneFilterSelectProps = CommonProps & {
   /** The value that stands for no filter, one of the options. */
   anyValue: string;
   value: string | null;
   onChange: (value: string | null) => void;
 };
-
-export type InstanceFilterSelectProps = SeveralProps | OneProps;
 
 const TRIGGER_CLASS = 'w-auto max-w-44';
 
@@ -39,7 +31,7 @@ const ACTIVE_CLASS =
 const createItem =
   (
     props: CommonProps,
-    isChosen: (value: string) => boolean,
+    isFaded: (value: string) => boolean,
   ): Component<{ item: { rawValue: string } }> =>
   (itemProps) => {
     const value = () => itemProps.item.rawValue;
@@ -49,10 +41,7 @@ const createItem =
         <span
           class={cn(
             'gap-4 flex items-center justify-between',
-            props.dimEmpty &&
-              props.count(value()) === 0 &&
-              !isChosen(value()) &&
-              'text-muted-foreground',
+            isFaded(value()) && 'text-muted-foreground',
           )}
         >
           <span>{props.optionLabel(value())}</span>
@@ -65,18 +54,15 @@ const createItem =
   };
 
 // The props of both are written out: a spread of a computed object closes an open list.
-const SeveralSelect: Component<SeveralProps> = (props) => {
-  const item = createItem(props, (value) => props.value.includes(value));
 
-  const buttonText = () => {
-    if (props.value.length > 1) {
-      return `${props.title}: ${props.value.length}`;
-    }
-
-    const only = props.value[0];
-
-    return only === undefined ? undefined : props.optionLabel(only);
-  };
+/** A filter of several values; one that would leave nothing is faded. */
+export const SeveralFilterSelect: Component<SeveralFilterSelectProps> = (
+  props,
+) => {
+  const item = createItem(
+    props,
+    (value) => props.count(value) === 0 && !props.value.includes(value),
+  );
 
   return (
     <CombinedSelect<string, never>
@@ -86,20 +72,16 @@ const SeveralSelect: Component<SeveralProps> = (props) => {
       itemComponent={item}
       value={props.value}
       onChange={(value) => props.onChange(value)}
-      // Hidden from the name of the button, which says the title already.
-      placeholder={<span aria-hidden='true'>{props.title}</span>}
+      placeholder={props.title}
       triggerLabel={props.title}
-      triggerText={buttonText()}
       triggerClass={cn(TRIGGER_CLASS, props.value.length > 0 && ACTIVE_CLASS)}
     />
   );
 };
 
-const OneSelect: Component<OneProps> = (props) => {
-  const item = createItem(
-    props,
-    (value) => (props.value ?? props.anyValue) === value,
-  );
+/** A filter of one value or none. */
+export const OneFilterSelect: Component<OneFilterSelectProps> = (props) => {
+  const item = createItem(props, () => false);
 
   return (
     <CombinedSelect<string, never>
@@ -119,12 +101,3 @@ const OneSelect: Component<OneProps> = (props) => {
     />
   );
 };
-
-/** One filter of the list of instances: each value with how many it would leave. */
-export const InstanceFilterSelect: Component<InstanceFilterSelectProps> = (
-  props,
-) => (
-  <Show when={props.multiple} fallback={<OneSelect {...(props as OneProps)} />}>
-    <SeveralSelect {...(props as SeveralProps)} />
-  </Show>
-);
