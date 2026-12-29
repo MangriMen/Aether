@@ -8,9 +8,14 @@ import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import { useCardFlip } from '../lib/useCardFlip';
-import { useInstanceFiltering } from '../lib/useInstanceFiltering';
+import { useInstanceArrangement } from '../lib/useInstanceArrangement';
+import {
+  FEW_INSTANCES,
+  useInstanceFiltering,
+} from '../lib/useInstanceFiltering';
 import { useTypeToSearch } from '../lib/useTypeToSearch';
 import { searchQuery, setSearchQuery } from '../model/instanceFilterStore';
+import { InstanceArrangementMenu } from './InstanceArrangementMenu';
 import { InstanceFilters } from './InstanceFilters';
 import { InstanceGrid } from './InstanceGrid';
 
@@ -30,6 +35,12 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   let grid: HTMLDivElement | undefined;
 
   const flip = useCardFlip(() => grid);
+
+  const { arrangement, setArrangement, items } = useInstanceArrangement(
+    instances,
+    brokenInstances,
+    () => filtering.targets().length > FEW_INSTANCES,
+  );
 
   const changeQuery = (query: string) => flip(() => setSearchQuery(query));
 
@@ -62,7 +73,12 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
           onQueryChange={changeQuery}
           onReset={resetAndFocus}
           inputRef={(element) => (search = element)}
-        />
+        >
+          <InstanceArrangementMenu
+            arrangement={arrangement()}
+            onChange={(next) => flip(() => setArrangement(next))}
+          />
+        </InstanceFilters>
       </Show>
       {/* Always there, so that a change of its text is read out. */}
       <span role='status' class='sr-only'>
@@ -74,6 +90,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         gridRef={(element) => (grid = element)}
         instances={instances}
         brokenInstances={brokenInstances}
+        items={items()}
         shownIds={filtering.shownIds()}
         // Only when both lists have answered: a failed one shows its error instead.
         isNothingFound={

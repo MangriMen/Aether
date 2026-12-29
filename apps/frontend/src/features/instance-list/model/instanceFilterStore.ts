@@ -13,13 +13,9 @@ import {
   type PlayedFilter,
   type StateFilter,
 } from './instanceFilter';
+import { isOneOf } from './isOneOf';
 
 export const FILTERS_STORAGE_KEY = 'aether:instance-list-filters';
-
-const isOneOf = <T extends string>(
-  values: readonly T[],
-  value: unknown,
-): value is T => values.includes(value as T);
 
 /** What is stored may be of an older launcher or edited by hand: unknown values are dropped. */
 export const parseFilters = (stored: string): InstanceFilters => {

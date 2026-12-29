@@ -21,7 +21,7 @@ import {
 } from '../model/instanceFilterStore';
 
 /** With this many or fewer all are in sight, and there is nothing to search among. */
-const FEW_INSTANCES = 3;
+export const FEW_INSTANCES = 3;
 
 /** Which of the instances the search and the filters leave on the page. */
 export const useInstanceFiltering = (

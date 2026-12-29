@@ -611,6 +611,22 @@
     "pluginDownload": "[Plugin] {{name}}"
   },
   "home": {
+    "arrange": {
+      "groups": {
+        "loader": "By loader",
+        "none": "No groups",
+        "title": "Groups",
+        "version": "By game version"
+      },
+      "order": {
+        "name": "By name",
+        "played": "By time played",
+        "recent": "Recent first",
+        "title": "Order",
+        "version": "By version"
+      },
+      "title": "Order and groups"
+    },
     "filters": {
       "anyLoader": "Any",
       "anyTime": "Any time",

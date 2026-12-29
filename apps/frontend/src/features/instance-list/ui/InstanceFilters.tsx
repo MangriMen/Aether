@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import IconMdiClose from '~icons/mdi/close';
@@ -37,6 +38,8 @@ export type InstanceFiltersProps = {
   onQueryChange: (query: string) => void;
   onReset: () => void;
   inputRef: (element: HTMLInputElement) => void;
+  /** What stands after the filters. */
+  children?: JSX.Element;
 };
 
 /** The search and the filters above the list of instances. */
@@ -133,6 +136,7 @@ export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
             onClick={() => props.onReset()}
           />
         </Show>
+        {props.children}
       </div>
     </div>
   );

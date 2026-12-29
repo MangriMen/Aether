@@ -611,6 +611,22 @@
     "pluginDownload": "[Плагин] {{name}}"
   },
   "home": {
+    "arrange": {
+      "groups": {
+        "loader": "По загрузчику",
+        "none": "Без групп",
+        "title": "Группы",
+        "version": "По версии игры"
+      },
+      "order": {
+        "name": "По названию",
+        "played": "По времени в игре",
+        "recent": "Сначала недавние",
+        "title": "Порядок",
+        "version": "По версии"
+      },
+      "title": "Порядок и группы"
+    },
     "filters": {
       "anyLoader": "Любой",
       "anyTime": "Когда угодно",

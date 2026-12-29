@@ -1,5 +1,5 @@
 import { render } from '@solidjs/web';
-import { createSignal, flush } from 'solid-js';
+import { createSignal, createStore, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Instance } from '@/features/instance';
@@ -50,6 +50,9 @@ vi.mock('../InstanceControlledCard', () => ({
   ),
 }));
 
+import type { Arrangement } from '../../model/instanceOrder';
+
+import { ARRANGEMENT_STORAGE_KEY } from '../../model/instanceArrangementStore';
 import {
   FILTERS_STORAGE_KEY,
   resetInstanceFilterSession,
@@ -57,21 +60,29 @@ import {
 } from '../../model/instanceFilterStore';
 import { InstancesPanel } from '../InstancesPanel';
 
-const instance = (id: string, loader = 'fabric', gameVersion = '1.21.4') =>
+const instance = (
+  id: string,
+  loader = 'fabric',
+  gameVersion = '1.21.4',
+  created = '2026-01-01',
+) =>
   ({
     id,
     name: id,
     loader,
     gameVersion,
     installStage: 'installed',
+    created,
     lastPlayed: null,
+    timePlayed: 0,
   }) as Instance;
 
+// The newer first, so the default order keeps them as listed.
 const FOUR = [
-  instance('alpha'),
-  instance('beta', 'forge'),
-  instance('gamma', 'fabric', '1.20.1'),
-  instance('delta', 'vanilla', '1.20.1'),
+  instance('alpha', 'fabric', '1.21.4', '2026-04-01'),
+  instance('beta', 'forge', '1.21.4', '2026-03-01'),
+  instance('gamma', 'fabric', '1.20.1', '2026-02-01'),
+  instance('delta', 'vanilla', '1.20.1', '2026-01-01'),
 ];
 
 let dispose: (() => void) | undefined;
@@ -149,6 +160,16 @@ const choose = async (element: Element, label: string) => {
 };
 
 const NO_INSTANCES = 'No instances available';
+
+/** What an earlier run would have left. */
+const store = (arrangement: Partial<Arrangement>) => {
+  localStorage.setItem(ARRANGEMENT_STORAGE_KEY, JSON.stringify(arrangement));
+};
+
+const headers = (container: HTMLElement) =>
+  [...container.querySelectorAll('h3')]
+    .filter((header) => !header.closest('[hidden]'))
+    .map((header) => header.textContent);
 
 describe('InstancesPanel', () => {
   it('says that there are no instances when both lists are empty', () => {
@@ -388,6 +409,125 @@ describe('InstancesPanel search and filters', () => {
 
     expect(cards(container)).toHaveLength(4);
     expect(document.activeElement).toBe(search(container));
+  });
+
+  // jsdom has no `moveBefore`, as some webviews: a moved node loses the focus by itself.
+  it('keeps the card and its focus when it moves to another group', () => {
+    store({ grouping: 'loader' });
+    // A store, as the query keeps the instances: a change is of a field, not of the object.
+    const [instances, setInstances] = createStore(
+      FOUR.map((item) => ({ ...item })),
+    );
+    mocks.instances = () => instances;
+
+    const container = mount();
+    const card = container.querySelector<HTMLElement>('[data-card="beta"]')!;
+    card.focus();
+    setInstances((draft) => {
+      draft[1]!.loader = 'vanilla';
+    });
+    flush();
+
+    expect(headers(container)).toEqual(['Vanilla2', 'Fabric2']);
+    expect(container.querySelector('[data-card="beta"]')).toBe(card);
+    expect(document.activeElement).toBe(card);
+
+    // The focus stays the same element between the two moves: it is kept again.
+    setInstances((draft) => {
+      draft[1]!.loader = 'forge';
+    });
+    flush();
+
+    expect(container.querySelector('[data-card="beta"]')).toBe(card);
+    expect(document.activeElement).toBe(card);
+  });
+
+  it('groups by the loader, with the damaged ones apart, and hides an empty group', () => {
+    store({ grouping: 'loader' });
+    mocks.instances = () => FOUR;
+    mocks.broken = () => [{ id: 'broken', reason: {} }];
+
+    const container = mount();
+
+    expect(headers(container)).toEqual([
+      'Vanilla1',
+      'Forge1',
+      'Fabric2',
+      'Damaged1',
+    ]);
+    expect(cards(container)).toEqual([
+      'delta',
+      'beta',
+      'alpha',
+      'gamma',
+      'broken',
+    ]);
+
+    setSearchQuery('alpha');
+    flush();
+
+    expect(headers(container)).toEqual(['Fabric1']);
+  });
+
+  it('does not group three instances, but keeps their order', () => {
+    store({ order: 'name', grouping: 'loader' });
+    mocks.instances = () => FOUR.slice(1);
+
+    const container = mount();
+
+    expect(headers(container)).toEqual([]);
+    expect(cards(container)).toEqual(['beta', 'delta', 'gamma']);
+  });
+
+  it('does not move a card that is played while the page is open', () => {
+    const [instances, setInstances] = createSignal(FOUR);
+    mocks.instances = instances;
+
+    const container = mount();
+    setInstances([
+      FOUR[0]!,
+      FOUR[1]!,
+      FOUR[2]!,
+      { ...FOUR[3]!, lastPlayed: '2026-05-01', timePlayed: 60 },
+    ]);
+    flush();
+
+    expect(cards(container)).toEqual(['alpha', 'beta', 'gamma', 'delta']);
+  });
+
+  it('moves a renamed card to its place by name', () => {
+    store({ order: 'name' });
+    const [instances, setInstances] = createSignal(FOUR);
+    mocks.instances = instances;
+
+    const container = mount();
+    setInstances([{ ...FOUR[0]!, name: 'zeta' }, ...FOUR.slice(1)]);
+    flush();
+
+    expect(cards(container)).toEqual(['beta', 'delta', 'gamma', 'alpha']);
+  });
+
+  it('chooses the order in the menu, and keeps it between mounts', async () => {
+    // jsdom has no scrolling; the menu calls it on its trigger.
+    Element.prototype.scrollIntoView = () => {};
+    mocks.instances = () => FOUR;
+
+    let container = mount();
+    press(trigger(container, 'Order and groups'), 'Enter');
+
+    const item = () =>
+      [...document.querySelectorAll('[role="menuitemradio"]')].find((element) =>
+        element.textContent.includes('By name'),
+      )!;
+    await waitUntil(() => expect(item()).toBeDefined());
+    press(item(), 'Enter');
+
+    expect(cards(container)).toEqual(['alpha', 'beta', 'delta', 'gamma']);
+
+    unmount();
+    container = mount();
+
+    expect(cards(container)).toEqual(['alpha', 'beta', 'delta', 'gamma']);
   });
 
   it('leaves typing outside of the page where it is', () => {

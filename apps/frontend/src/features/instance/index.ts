@@ -13,6 +13,8 @@ export * from './model/capabilities';
 export * from './model/dto';
 export * from './model/installStage';
 export * from './model/instance';
+export { INSTANCE_CARD_ICON_OVERLAY_CLASS } from './model/instanceCardClass';
+export * from './model/instanceRecency';
 export * from './model/instanceRoutes';
 export * from './model/instanceState';
 export { getLaunchControl } from './model/runningInstances';
