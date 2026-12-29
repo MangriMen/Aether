@@ -31,7 +31,7 @@ export const AllowedHost: Component<AllowedHostProps> = (props) => {
         <AllowedItemLeadingItems items={props.leadingItems} />
       </div>
       <Show when={isWide.data()}>
-        <span class='px-2 text-sm text-warning'>
+        <span class='px-2 text-sm text-warning-soft-foreground'>
           {t('plugin.allowedHostsWide')}
         </span>
       </Show>

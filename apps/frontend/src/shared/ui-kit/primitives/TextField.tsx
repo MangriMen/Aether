@@ -112,9 +112,9 @@ const labelVariants = cva(
   {
     variants: {
       variant: {
-        label: 'data-invalid:text-destructive',
+        label: 'data-invalid:text-destructive-soft-foreground',
         description: 'font-medium text-muted-foreground',
-        error: 'text-destructive',
+        error: 'text-destructive-soft-foreground',
       },
     },
     defaultVariants: {

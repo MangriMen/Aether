@@ -59,11 +59,13 @@ const PluginReplacementNotice: Component<ReplacementProps> = (props) => {
       </span>
 
       <Show when={props.sourceChange}>
-        {(warning) => <span class='text-sm text-warning'>{warning()}</span>}
+        {(warning) => (
+          <span class='text-sm text-warning-soft-foreground'>{warning()}</span>
+        )}
       </Show>
 
       <Show when={props.replaces.enabled}>
-        <span class='text-sm text-warning'>
+        <span class='text-sm text-warning-soft-foreground'>
           {t('plugins.replacement.enabled')}
         </span>
       </Show>
@@ -143,7 +145,7 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
         )}
       </Show>
       <Show when={props.preview.hasLeftoverCache}>
-        <p class='text-sm text-warning'>
+        <p class='text-sm text-warning-soft-foreground'>
           {t('plugins.replacement.leftoverCache')}
         </p>
       </Show>

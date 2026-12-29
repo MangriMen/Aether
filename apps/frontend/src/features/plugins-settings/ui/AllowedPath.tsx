@@ -53,7 +53,7 @@ export const AllowedPath: Component<AllowedPathProps> = (props) => {
           <CombinedTooltip
             as='span'
             label={label()}
-            class='text-warning my-auto shrink-0'
+            class='text-warning-soft-foreground my-auto shrink-0'
           >
             <IconMdiAlert role='img' aria-label={label()} />
           </CombinedTooltip>

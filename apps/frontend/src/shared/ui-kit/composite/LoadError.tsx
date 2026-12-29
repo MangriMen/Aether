@@ -59,7 +59,7 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
           )}
           {...others}
         >
-          <p class='text-sm text-destructive'>{message()}</p>
+          <p class='text-sm text-destructive-soft-foreground'>{message()}</p>
           {retry()}
         </div>
       }
@@ -75,7 +75,7 @@ export const LoadError: Component<LoadErrorProps> = (props) => {
         )}
         {...others}
       >
-        <IconMdiAlertCircleOutline class='size-5 text-destructive shrink-0' />
+        <IconMdiAlertCircleOutline class='size-5 text-destructive-soft-foreground shrink-0' />
         <p class='text-sm grow'>{message()}</p>
         {retry()}
       </div>

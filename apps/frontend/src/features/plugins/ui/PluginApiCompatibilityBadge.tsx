@@ -39,7 +39,7 @@ export const PluginApiCompatibilityBadge: Component<
       <CombinedTooltip
         label={t('plugin.incompatibleApiVersion')}
         as='div'
-        class={cn('text-warning flex', props.class)}
+        class={cn('text-warning-soft-foreground flex', props.class)}
         {...others}
       >
         <IconMdiAlertOutline />

@@ -21,7 +21,7 @@ export const InlineError: Component<InlineErrorProps> = (props) => {
 
   return (
     <>
-      <p role={props.role} class='text-sm text-destructive'>
+      <p role={props.role} class='text-sm text-destructive-soft-foreground'>
         {describeError(props.error, t, props.fallback)}
       </p>
       <Show when={getErrorDetails(props.error)}>

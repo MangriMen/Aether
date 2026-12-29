@@ -38,6 +38,9 @@
   --color-accent-foreground: oklch(var(--accent-foreground));
   --color-destructive: oklch(var(--destructive));
   --color-destructive-foreground: oklch(var(--destructive-foreground));
+  --color-destructive-soft-foreground: oklch(
+    var(--destructive-soft-foreground)
+  );
   --color-info: oklch(var(--info));
   --color-info-foreground: oklch(var(--info-foreground));
   --color-success: oklch(var(--success));
@@ -286,6 +289,7 @@
     --accent-foreground: 21.78% 0 0;
     --destructive: 55% 0.2 25;
     --destructive-foreground: 100% 0 0;
+    --destructive-soft-foreground: var(--destructive);
     --info: 65% 0.12 230;
     --info-foreground: 21.78% 0.05 230;
     --success: 48.66% 0.1253 144.76;
@@ -299,7 +303,7 @@
     --ring: 21.78% 0 0;
     --inset: 0% 0 0;
     --progress: 72.3% 0.219 149.579;
-    --link: 80.9% 0.105 251.813;
+    --link: 51% 0.14 251.813;
 
     --opacity-border-base: 0.09;
     --opacity-card-val: 3%;
@@ -327,7 +331,7 @@
     --foreground: 98% 0 240;
     --muted: 100% 0 0;
     --muted-foreground: 75% 0 240;
-    --popover: 22.5% 0 286.03;
+    --popover: 29% 0 286.03;
     --popover-foreground: 98% 0 286.03;
     --border: 100% 0 0;
     --input: 100% 0 0;
@@ -344,6 +348,7 @@
     --accent-foreground: 98% 0.01 240;
     --destructive: 45.8% 0.142 25;
     --destructive-foreground: 98% 0 25;
+    --destructive-soft-foreground: 79.1% 0.123 13.3;
     --info: 65% 0.12 230;
     --info-foreground: 98% 0.01 230;
     --success: 48.66% 0.1253 144.76;
@@ -380,9 +385,8 @@
   }
 
   [data-theme='aether-light'] {
-    --primary: 57.07% 0.039 229.9;
+    --primary: 52% 0.043 231;
     --primary-foreground: 95.4% 0.0039 236.49;
-    --indicator: 52% 0.043 231;
   }
 
   [data-theme='aether-dark'] {

@@ -60,11 +60,13 @@ export const PluginUpdateDiffView: Component<{ diff: PluginUpdateDiff }> = (
             role='alert'
             class='gap-1 rounded-md p-3 flex flex-col border border-warning'
           >
-            <span class='text-sm font-medium text-warning'>
+            <span class='text-sm font-medium text-warning-soft-foreground'>
               {t('plugins.updateDialog.addsRisk')}
             </span>
             <For each={warnings()}>
-              {(text) => <span class='text-sm text-warning'>{text}</span>}
+              {(text) => (
+                <span class='text-sm text-warning-soft-foreground'>{text}</span>
+              )}
             </For>
           </div>
         </Show>

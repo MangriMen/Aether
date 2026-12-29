@@ -38,7 +38,10 @@ const Detail: Component<{
 }> = (props) => (
   <div class='gap-0.5 flex flex-col'>
     <dt
-      class={['text-xs', props.warn ? 'text-warning' : 'text-muted-foreground']}
+      class={[
+        'text-xs',
+        props.warn ? 'text-warning-soft-foreground' : 'text-muted-foreground',
+      ]}
     >
       {props.label}
     </dt>

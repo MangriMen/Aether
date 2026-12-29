@@ -152,7 +152,7 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
         <Show when={!isOpen() && failure()}>
           {(failed) => (
             <div class='gap-1 pl-4.5 flex flex-col'>
-              <span class='text-sm text-destructive truncate'>
+              <span class='text-sm text-destructive-soft-foreground truncate'>
                 {failed().text}
               </span>
               <Show when={failed().details}>

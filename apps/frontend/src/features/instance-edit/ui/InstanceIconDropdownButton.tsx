@@ -79,8 +79,8 @@ export const InstanceIconDropdownButton: Component<
           <DropdownMenuItem
             as={Button}
             class='
-              text-destructive
-              enabled:hover:text-destructive
+              text-destructive-soft-foreground
+              enabled:hover:text-destructive-soft-foreground
               w-full justify-start
             '
             variant='ghost'

@@ -40,14 +40,14 @@ export const LIVE_SOURCE = 'live';
 export const LEVEL_CLASS: Record<LogLevel, string> = {
   debug: 'text-muted-foreground/60',
   info: 'text-muted-foreground',
-  warn: 'text-warning',
-  error: 'text-destructive',
+  warn: 'text-warning-soft-foreground',
+  error: 'text-destructive-soft-foreground',
 };
 
 /** A pressed level chip takes the colour its lines have in the log. */
 export const LEVEL_CHIP_CLASS: Record<LogLevel, string> = {
   debug: '',
   info: 'data-pressed:bg-info/20 data-pressed:text-info',
-  warn: 'data-pressed:bg-warning/25 data-pressed:text-warning',
+  warn: 'data-pressed:bg-warning/25 data-pressed:text-warning-soft-foreground',
   error: 'data-pressed:bg-destructive/40 data-pressed:text-foreground',
 };
