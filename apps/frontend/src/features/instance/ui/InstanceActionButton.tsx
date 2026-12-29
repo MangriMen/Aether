@@ -9,10 +9,7 @@ import { useTranslation } from '@/shared/i18n';
 
 import type { Instance } from '../model/instance';
 
-import { useInstanceActions } from '../lib/useInstanceActions';
-import { isInstallRunning } from '../model/installStage';
-import { getLaunchControl } from '../model/runningInstances';
-import { useRunningInstancesContext } from '../model/runningInstancesContext';
+import { useLaunchControl } from '../lib/useLaunchControl';
 import { InstancePlayButton } from './InstancePlayButton';
 import { InstanceStopButton } from './InstanceStopButton';
 
@@ -28,20 +25,12 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
 ) => {
   const others = omit(props, 'instance');
 
-  const [, { get }] = useRunningInstancesContext();
-  const runningInstance = createMemo(() => get(props.instance.id));
-
-  const { launch: launchInstance, stop: stopInstance } = useInstanceActions();
-
-  const control = createMemo(() =>
-    getLaunchControl(props.instance.installStage, runningInstance()),
-  );
-
-  const isPlayButtonLoading = createMemo(
-    () =>
-      isInstallRunning(props.instance.installStage) ||
-      runningInstance()?.isLoading,
-  );
+  const {
+    control,
+    isBusy,
+    launch: launchInstance,
+    stop: stopInstance,
+  } = useLaunchControl(() => props.instance);
 
   const [{ t }] = useTranslation();
 
@@ -54,12 +43,12 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
 
   const handleLaunch = (e: MouseEvent) => {
     e.stopPropagation();
-    launchInstance(props.instance);
+    launchInstance();
   };
 
   const handleStop = (e: MouseEvent) => {
     e.stopPropagation();
-    void stopInstance(props.instance);
+    stopInstance();
   };
 
   return (
@@ -69,7 +58,7 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
     >
       <InstancePlayButton
         label={playLabel()}
-        loading={isPlayButtonLoading()}
+        loading={isBusy()}
         disabled={control() === 'blocked'}
         onClick={handleLaunch}
         {...others}

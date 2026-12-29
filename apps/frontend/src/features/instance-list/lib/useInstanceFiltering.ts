@@ -117,6 +117,8 @@ export const useInstanceFiltering = (
     hasBar,
     shownIds,
     reset,
+    /** Whether the card has its menu or its dialog open: it is not to be hidden then. */
+    isHeld: (id: string) => id === menuId() || id === dialogId(),
     holdMenu: (id: string) => hold(setMenuId, id),
     holdDialog: (id: string) => hold(setDialogId, id),
   };

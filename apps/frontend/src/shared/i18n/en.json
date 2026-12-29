@@ -632,6 +632,14 @@
         "title": "View"
       }
     },
+    "hero": {
+      "installing": "Installing",
+      "label": "Last instance",
+      "launching": "Launching",
+      "more": "More actions",
+      "open": "Open",
+      "running": "Running"
+    },
     "filters": {
       "anyLoader": "Any",
       "anyTime": "Any time",

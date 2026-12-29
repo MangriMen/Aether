@@ -37,6 +37,8 @@ export type InstanceGridProps = {
   view: InstanceView;
   shownIds: ReadonlySet<string>;
   isNothingFound: boolean;
+  /** At least as high as what scrolls it. */
+  keepsHeight?: boolean;
   onReset: () => void;
   holdMenu: (id: string) => (isOpen: boolean) => void;
   holdDialog: (id: string) => (isOpen: boolean) => void;
@@ -72,6 +74,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
         // Isolated: the buttons of the cards are not to come over the sticky bar.
         'isolate grid flex-1 content-start',
         {
+          'min-h-full': props.keepsHeight,
           'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]': !isRows(),
           'gap-1 grid-cols-1': isRows(),
           [INSTANCE_LIST_CONTAINER_CLASS]: isRows(),

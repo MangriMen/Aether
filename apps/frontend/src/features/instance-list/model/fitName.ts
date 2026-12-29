@@ -1,0 +1,66 @@
+/** The size the widths are measured at. */
+export const MEASURE_SIZE = 100;
+
+export type FitNameInput = {
+  /** The widths of the words and of a space at `MEASURE_SIZE`. */
+  wordWidths: readonly number[];
+  spaceWidth: number;
+  /** The room there is. */
+  width: number;
+  height: number;
+  min: number;
+  max: number;
+  /** In sizes of the font. */
+  lineHeight: number;
+};
+
+const MAX_LINES = 2;
+/** The room under the last line for the tails of letters, in sizes of the font. */
+const TAIL_ROOM = 0.1;
+
+const countLines = (
+  wordWidths: readonly number[],
+  spaceWidth: number,
+  width: number,
+): number => {
+  let lines = 1;
+  let used = 0;
+
+  for (const word of wordWidths) {
+    if (word > width) {
+      return Infinity;
+    }
+
+    if (used === 0) {
+      used = word;
+    } else if (used + spaceWidth + word <= width) {
+      used += spaceWidth + word;
+    } else {
+      lines += 1;
+      used = word;
+    }
+  }
+
+  return lines;
+};
+
+/** The largest size at which a name stands in two lines; `isClipped` when even `min` is too big. */
+export const fitNameSize = (input: FitNameInput) => {
+  for (let size = input.max; size >= input.min; size -= 1) {
+    const scale = MEASURE_SIZE / size;
+    const lines = countLines(
+      input.wordWidths,
+      input.spaceWidth,
+      input.width * scale,
+    );
+
+    if (
+      lines <= MAX_LINES &&
+      (lines * input.lineHeight + TAIL_ROOM) * size <= input.height
+    ) {
+      return { size, isClipped: false };
+    }
+  }
+
+  return { size: input.min, isClipped: true };
+};
