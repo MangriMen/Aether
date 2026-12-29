@@ -16,6 +16,15 @@ const GRID_CLASS = `
   active:animate-bump-out
 `;
 
+/** For the list the rows lie in: their columns go by its width. */
+export const INSTANCE_LIST_CONTAINER_CLASS = '@container/instances';
+
+const ROW_CELL_CLASS = 'truncate text-sm text-muted-foreground select-none';
+
+/** The cells a narrow list loses, at the widths where their columns go. */
+export const INSTANCE_ROW_DATE_CLASS = `${ROW_CELL_CLASS} @max-[36rem]/instances:hidden`;
+export const INSTANCE_ROW_HOURS_CLASS = `${ROW_CELL_CLASS} @max-[44rem]/instances:hidden`;
+
 /**
  * The columns are fixed so that they line up from row to row: the picture, the name, the loader
  * with the version, when it was played and for how long. A narrow list loses the hours first,
@@ -40,8 +49,10 @@ export const getInstanceCardIconClass = (view: InstanceView = 'grid') =>
     : 'size-auto min-h-0 w-full min-w-0';
 
 /**
- * Lies over the picture of a card, for what stands in its corner: the padding of the card, its
- * border and the padding of the block around it.
+ * Where the button over a card goes: over the picture, for its corner (the inset is the padding
+ * of the card, its border and the padding of the block around it), or at the right edge of a row.
  */
-export const INSTANCE_CARD_ICON_OVERLAY_CLASS =
-  'pointer-events-none absolute inset-x-2.75 top-2.75 aspect-square';
+export const getInstanceCardOverlayClass = (view: InstanceView = 'grid') =>
+  view === 'rows'
+    ? 'pointer-events-none absolute inset-y-0 right-2 flex items-center'
+    : 'pointer-events-none absolute inset-x-2.75 top-2.75 aspect-square';

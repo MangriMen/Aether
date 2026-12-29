@@ -10,15 +10,14 @@ export const formatPlayedHours = (seconds: number, locale: string): string => {
     return '';
   }
 
-  const isShort = seconds < HOUR;
+  const [value, unit] =
+    seconds < HOUR
+      ? [Math.max(1, Math.floor(seconds / MINUTE)), 'minute']
+      : [Math.floor(seconds / HOUR), 'hour'];
 
   return new Intl.NumberFormat(locale, {
     style: 'unit',
-    unit: isShort ? 'minute' : 'hour',
+    unit,
     unitDisplay: 'short',
-  }).format(
-    isShort
-      ? Math.max(1, Math.floor(seconds / MINUTE))
-      : Math.floor(seconds / HOUR),
-  );
+  }).format(value);
 };

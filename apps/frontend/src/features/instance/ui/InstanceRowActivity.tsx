@@ -3,33 +3,30 @@ import type { Component } from 'solid-js';
 import { formatPlayedHours, formatRelativeTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 
-export type InstanceRowPlayProps = {
+import {
+  INSTANCE_ROW_DATE_CLASS,
+  INSTANCE_ROW_HOURS_CLASS,
+} from '../model/instanceCardClass';
+
+export type InstanceRowActivityProps = {
   lastPlayed: string | null | undefined;
   timePlayed: number;
 };
 
 /** The two columns of a row about the play: when it was, and how long in all. */
-export const InstanceRowPlay: Component<InstanceRowPlayProps> = (props) => {
+export const InstanceRowActivity: Component<InstanceRowActivityProps> = (
+  props,
+) => {
   const [{ t, locale }] = useTranslation();
 
   return (
     <>
-      <span
-        class='
-          truncate text-sm text-muted-foreground select-none
-          @max-[36rem]/instances:hidden
-        '
-      >
+      <span class={INSTANCE_ROW_DATE_CLASS}>
         {props.lastPlayed
           ? formatRelativeTime(props.lastPlayed, locale())
           : t('home.filters.played.never')}
       </span>
-      <span
-        class='
-          truncate text-sm text-muted-foreground select-none
-          @max-[44rem]/instances:hidden
-        '
-      >
+      <span class={INSTANCE_ROW_HOURS_CLASS}>
         {formatPlayedHours(props.timePlayed, locale())}
       </span>
     </>

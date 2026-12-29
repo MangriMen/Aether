@@ -14,7 +14,8 @@ export * from './model/dto';
 export * from './model/installStage';
 export * from './model/instance';
 export {
-  INSTANCE_CARD_ICON_OVERLAY_CLASS,
+  getInstanceCardOverlayClass,
+  INSTANCE_LIST_CONTAINER_CLASS,
   INSTANCE_VIEWS,
   type InstanceView,
 } from './model/instanceCardClass';

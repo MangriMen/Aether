@@ -2,14 +2,14 @@ import type { Component } from 'solid-js';
 
 import { For, Match, Show, Switch, untrack } from 'solid-js';
 
-import type {
-  BrokenInstance,
-  Instance,
-  useBrokenInstances,
-  useInstances,
-  InstanceView,
+import {
+  INSTANCE_LIST_CONTAINER_CLASS,
+  type BrokenInstance,
+  type Instance,
+  type InstanceView,
+  type useBrokenInstances,
+  type useInstances,
 } from '@/features/instance';
-
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -56,6 +56,8 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
     () => props.getFocusFallback(),
   );
 
+  const isRows = () => props.view === 'rows';
+
   // A cached or quick load would only flash the skeletons.
   const showSkeleton = createDelayedFlag(() => props.instances.isLoading());
 
@@ -72,9 +74,9 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
           overflow-y-auto scrollbar-gutter-stable
         `,
         {
-          'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]':
-            props.view === 'grid',
-          '@container/instances gap-1 grid-cols-1': props.view === 'rows',
+          'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]': !isRows(),
+          'gap-1 grid-cols-1': isRows(),
+          [INSTANCE_LIST_CONTAINER_CLASS]: isRows(),
         },
       )}
     >
@@ -83,7 +85,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
           <Show when={showSkeleton()}>
             <SkeletonList
               itemsCount={4}
-              height={props.view === 'rows' ? 48 : 132}
+              height={isRows() ? 48 : 132}
               radius={6}
             />
           </Show>
@@ -117,7 +119,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
             <InstanceGroupHeader
               header={item() as GroupHeader}
               shownIds={props.shownIds}
-              class={props.view === 'rows' ? 'pt-2' : undefined}
+              class={cn({ 'pt-2': isRows() })}
             />
           ) : (
             <InstanceCardSlot
