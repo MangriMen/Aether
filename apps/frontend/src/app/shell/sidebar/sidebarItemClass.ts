@@ -1,5 +1,6 @@
-/** A square with an icon, or a row with the icon and the name. */
-export const sidebarItemClass = (isExpanded: boolean) =>
-  isExpanded
-    ? 'relative aspect-auto w-full justify-start gap-3 px-2.5'
-    : 'relative';
+/**
+ * The same row in both views: the narrow sidebar leaves room for the icon only,
+ * so the icon does not move and the name is cut off by the edge.
+ */
+export const sidebarItemClass =
+  'relative aspect-auto w-full justify-start gap-3 px-2 [&>svg]:shrink-0';

@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 
-import { Show, type Component } from 'solid-js';
+import { type Component } from 'solid-js';
 
 import type { IconButtonProps } from '@/shared/ui-kit';
 
@@ -33,7 +33,9 @@ export const SidebarButton: Component<SidebarButtonProps> = (props) => {
       disableTooltip={sidebar.isExpanded()}
       as={IconButton}
       class={cn(
-        sidebarItemClass(sidebar.isExpanded()),
+        sidebarItemClass,
+        // Its border takes a pixel of the padding, and the icons are in one column.
+        props.variant === 'secondary' && 'px-[7px]',
         props.isCurrent &&
           `
             bg-selected
@@ -53,11 +55,16 @@ export const SidebarButton: Component<SidebarButtonProps> = (props) => {
       }}
     >
       {props.children}
-      <Show when={sidebar.isExpanded()}>
-        <span class='min-w-0 truncate text-sm'>
-          {props.text ?? props.label}
-        </span>
-      </Show>
+      {/* Visibility turns off only when its transition ends: the name is there
+          until the edge of the narrowing list has covered it. */}
+      <span
+        class={cn(
+          'min-w-0 duration-small overflow-hidden text-sm transition-[visibility]',
+          !sidebar.isExpanded() && 'invisible',
+        )}
+      >
+        {props.text ?? props.label}
+      </span>
     </CombinedTooltip>
   );
 };

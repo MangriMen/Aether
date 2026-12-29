@@ -25,13 +25,6 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
 
   const isBeside = () => sidebar.isExpanded() && !sidebar.isOverlay();
 
-  // At the start, not centered: the icons must not move while the width changes.
-  const groupClass = () =>
-    cn(
-      'gap-2 flex flex-col',
-      sidebar.isExpanded() ? 'items-stretch' : 'items-start',
-    );
-
   return (
     // Keeps its place in the row: over the page, the list is wider than what it holds here.
     <div
@@ -48,7 +41,7 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
         class={cn(
           // No clipping: the focus ring of the first button reaches over the top.
           'inset-y-0 left-0 pt-px pr-1 pb-4 pl-4 z-40 absolute flex flex-col justify-between',
-          'duration-small transition-[width]',
+          'duration-small transition-[width,padding]',
           sidebar.isExpanded() ? 'w-60 pr-3' : 'w-15',
         )}
       >
@@ -61,15 +54,15 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
             !sidebar.isOverlay() && 'invisible',
           )}
         />
-        <div class={groupClass()}>
+        <div class='gap-2 flex flex-col'>
           <HomeButton />
           <ContentButton />
           <Separator />
           <CreateInstanceButton />
         </div>
-        <div class={groupClass()}>
+        <div class='gap-2 flex flex-col'>
           <AccountSelectButton
-            class={sidebarItemClass(sidebar.isExpanded())}
+            class={sidebarItemClass}
             showName={sidebar.isExpanded()}
           />
           <SettingsButton />

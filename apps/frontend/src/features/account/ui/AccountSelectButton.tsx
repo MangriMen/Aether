@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 
 import IconMdiAccount from '~icons/mdi/account';
-import { Errored, Loading, Show, omit } from 'solid-js';
+import { Errored, Loading, omit } from 'solid-js';
 
 import type { CombinedTooltipProps, IconButtonProps } from '@/shared/ui-kit';
 
@@ -14,6 +14,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/shared/ui-kit';
+import { cn } from '@/shared/utils';
 
 import type { Account, AccountType } from '../model/account';
 
@@ -81,19 +82,25 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
             as={IconButton}
             variant='ghost'
             size='lg'
+            // With the name written, the button is called by it.
+            aria-label={props.showName ? undefined : label()}
             {...others}
             {...triggerProps}
           >
             <IconMdiAccount />
-            <Show when={props.showName}>
-              <span class='min-w-0 truncate text-sm'>
-                <Errored fallback={label()}>
-                  <Loading fallback={label()}>
-                    <ActiveAccountName fallback={label()} />
-                  </Loading>
-                </Errored>
-              </span>
-            </Show>
+            {/* Stays until its transition ends, as the sidebar narrows. */}
+            <span
+              class={cn(
+                'min-w-0 duration-small truncate text-sm transition-[visibility]',
+                !props.showName && 'invisible',
+              )}
+            >
+              <Errored fallback={label()}>
+                <Loading fallback={label()}>
+                  <ActiveAccountName fallback={label()} />
+                </Loading>
+              </Errored>
+            </span>
           </CombinedTooltip>
         )}
       />
