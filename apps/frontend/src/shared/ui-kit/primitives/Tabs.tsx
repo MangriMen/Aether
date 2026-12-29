@@ -39,13 +39,10 @@ const TabsList = <T extends ValidComponent = 'div'>(
     <TabsPrimitive.List
       class={cn(
         `
-          h-10 gap-0.5 rounded-lg bg-accent/control p-1 text-muted-foreground
-          relative inline-flex items-center justify-center
+          h-10 gap-1 relative inline-flex items-center justify-center
           data-[orientation=vertical]:h-full
           data-[orientation=vertical]:flex-col
           data-[orientation=vertical]:items-stretch
-          data-[orientation=vertical]:gap-1
-          data-[orientation=vertical]:bg-transparent
         `,
         props.class,
       )}
@@ -72,18 +69,16 @@ const TabsTrigger = <T extends ValidComponent = 'button'>(
         `
           ring-offset-background
           focus-visible:ring-ring
-          enabled:hover:text-foreground
-          data-selected:text-foreground
-          rounded-md px-3 py-1.5 text-sm font-medium
+          rounded-md px-3 py-1.5 text-sm font-normal text-foreground
           relative inline-flex items-center justify-center whitespace-nowrap
-          data-[orientation=horizontal]:h-8
+          enabled:active:text-muted-foreground
+          data-[orientation=horizontal]:h-9
+          data-[orientation=horizontal]:not-data-selected:enabled:hover:bg-accent/control
+          data-[orientation=horizontal]:not-data-selected:enabled:active:bg-accent/4
           data-[orientation=vertical]:py-2
-          data-[orientation=vertical]:font-normal
-          data-[orientation=vertical]:text-foreground
           data-[orientation=vertical]:enabled:hover:bg-accent/control
           data-[orientation=vertical]:data-selected:not-hover:bg-accent/hover
-          transition-colors duration-color
-          data-[orientation=vertical]:transition-none
+          data-[orientation=vertical]:not-data-selected:enabled:active:bg-accent/4
           focus-visible:ring-2 focus-visible:outline-none
           disabled:pointer-events-none disabled:opacity-50
         `,

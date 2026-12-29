@@ -39,10 +39,9 @@ const createItem =
     return (
       <SelectItem item={itemProps.item as never}>
         <span
-          class={cn(
-            'gap-4 flex items-center justify-between',
-            isFaded(value()) && 'text-muted-foreground',
-          )}
+          class={cn('gap-4 flex items-center justify-between', {
+            'text-muted-foreground': isFaded(value()),
+          })}
         >
           <span>{props.optionLabel(value())}</span>
           <span class='text-muted-foreground tabular-nums'>
