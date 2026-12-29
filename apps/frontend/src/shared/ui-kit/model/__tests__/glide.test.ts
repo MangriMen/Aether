@@ -59,6 +59,22 @@ describe('glideIn', () => {
     expect(next.element.style.animation).toBe('none');
   });
 
+  it('starts where the one before is seen when its move is not over', () => {
+    show(100).hide();
+    const halfway = contentAt(150);
+    halfway.animate.mockReturnValue({
+      effect: { getComputedTiming: () => ({ progress: 0.5 }) },
+    });
+    const hide = glideIn(halfway.element, 'tooltip');
+    vi.advanceTimersToNextFrame();
+    hide();
+
+    expect(show(200).animate).toHaveBeenCalledWith(
+      [{ translate: '-75px 0px' }, { translate: '0 0' }],
+      expect.anything(),
+    );
+  });
+
   it('does not move from content of another kind', () => {
     show(100).hide();
 

@@ -9,9 +9,26 @@ export const GLIDE_WARM_MS = 300;
 /** Content of one kind moves only from content of the same kind. */
 export type GlideGroup = 'tooltip' | 'card';
 
-type Shown = { x: number; y: number; goneAt?: number };
+type Point = { x: number; y: number };
+
+/** A place, and the move that may still be bringing the content to it. */
+type Shown = Point & {
+  goneAt?: number;
+  move?: Point & { animation: Animation | undefined };
+};
 
 const lastShown: Partial<Record<GlideGroup, Shown>> = {};
+
+// Where it is seen now: short of its place while the move to it is still running.
+const onScreen = ({ x, y, move }: Shown): Point => {
+  const progress = move?.animation?.effect?.getComputedTiming().progress;
+
+  if (!move || typeof progress !== 'number') {
+    return { x, y };
+  }
+
+  return { x: x + move.x * (1 - progress), y: y + move.y * (1 - progress) };
+};
 
 const centre = (element: HTMLElement): Shown => {
   const rect = element.getBoundingClientRect();
@@ -47,19 +64,21 @@ export const glideIn = (element: HTMLElement, group: GlideGroup) => {
       return;
     }
 
-    const x = from.x - shown.x;
-    const y = from.y - shown.y;
-
-    if (Math.hypot(x, y) > GLIDE_REACH_PX) {
+    // Between the places, not what is seen: a lagging move must not look out of reach.
+    if (Math.hypot(from.x - shown.x, from.y - shown.y) > GLIDE_REACH_PX) {
       element.style.animation = '';
       return;
     }
 
     if (!areAnimationsDisabled()) {
-      element.animate?.(
+      const seen = onScreen(from);
+      const x = seen.x - shown.x;
+      const y = seen.y - shown.y;
+      const animation = element.animate?.(
         [{ translate: `${x}px ${y}px` }, { translate: '0 0' }],
         { duration: GLIDE_MS, easing: 'ease-out' },
       );
+      shown.move = { x, y, animation };
     }
   });
 
