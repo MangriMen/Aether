@@ -6,6 +6,7 @@ import type { Instance } from '@/features/instance';
 
 import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { ContextMenuTrigger } from '@/shared/ui-kit';
 
 const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
@@ -15,19 +16,22 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@solidjs/router', () => ({ useNavigate: () => mocks.navigate }));
 
-vi.mock('@/features/instance', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
+vi.mock('../../lib/useInstanceActions', () => ({
   useInstanceActions: () => ({
     remove: mocks.remove,
     notifyRemovalBlocked: () => false,
   }),
-  useRevealInstanceDir: () => ({ mutate: mocks.reveal }),
-  useRunningInstancesContext: () => [{}, { get: () => undefined }],
-  InstanceActionButton: () => null,
-  InstanceCard: (props: object) => <button {...props}>card</button>,
 }));
 
-import { InstanceControlledCard } from '../InstanceControlledCard';
+vi.mock('../../api/revealInExplorer', () => ({
+  useRevealInstanceDir: () => ({ mutate: mocks.reveal }),
+}));
+
+vi.mock('../../model/runningInstancesContext', () => ({
+  useRunningInstancesContext: () => [{}, { get: () => undefined }],
+}));
+
+import { InstanceMenu } from '../InstanceMenu';
 
 const UNFINISHED = 'not fully installed';
 
@@ -38,7 +42,7 @@ const buttonsByText = (text: string) =>
     b.textContent.includes(text),
   );
 
-/** Chooses an item in the menu of the card of the instance. */
+/** Chooses an item in the menu of the instance. */
 const chooseInMenu = async (
   name: string,
   installStage: Instance['installStage'] = 'installed',
@@ -49,9 +53,11 @@ const chooseInMenu = async (
   dispose = render(
     () => (
       <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        <InstanceControlledCard
+        <InstanceMenu
           instance={{ id: 'a', name: 'A', installStage } as Instance}
-        />
+        >
+          <ContextMenuTrigger as='button'>card</ContextMenuTrigger>
+        </InstanceMenu>
       </I18nProvider>
     ),
     container,
@@ -87,7 +93,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('InstanceControlledCard menu', () => {
+describe('InstanceMenu', () => {
   it('opens the folder of the instance', async () => {
     await chooseInMenu('Open folder');
 
@@ -103,7 +109,7 @@ describe('InstanceControlledCard menu', () => {
   });
 });
 
-describe('InstanceControlledCard removal', () => {
+describe('InstanceMenu removal', () => {
   it('says that an instance is not fully installed yet', async () => {
     await askToRemove('installing');
 

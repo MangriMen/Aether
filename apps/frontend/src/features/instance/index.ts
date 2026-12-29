@@ -20,7 +20,7 @@ export * from './model/runningInstancesContext';
 export * from './ui/BrokenInstanceTile';
 export * from './ui/InstanceActionButton';
 export * from './ui/InstanceCard';
-export * from './ui/InstanceContextMenu';
 export * from './ui/InstanceHeaderInfo';
 export * from './ui/InstanceIcon';
+export * from './ui/InstanceMenu';
 export * from './ui/RunningInstancesProvider';
