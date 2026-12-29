@@ -22,7 +22,7 @@ export const ProgressIndicator: Component<ProgressIndicatorProps> = (props) => (
         aria-hidden='true'
         data-progress-fill=''
         class='
-          inset-0 bg-primary/30 duration-small pointer-events-none absolute
+          inset-0 bg-primary/20 duration-small pointer-events-none absolute
           transition-transform
         '
         style={{ transform: `translateX(${(props.percent ?? 0) - 100}%)` }}
@@ -30,10 +30,12 @@ export const ProgressIndicator: Component<ProgressIndicatorProps> = (props) => (
     </Show>
     <span class='gap-1.5 relative flex min-w-0 flex-1 items-center'>
       <Show when={props.hasError}>
-        <IconAlert class='text-destructive-soft-foreground shrink-0' />
+        {/* The backdrop fills the sign in the middle: the colour of the disc
+            alone is too faint on some themes. */}
+        <IconAlert class='bg-destructive-foreground text-destructive shrink-0 rounded-full' />
       </Show>
       <Show when={props.isDone}>
-        <IconCheck class='text-success shrink-0' />
+        <IconCheck class='bg-success-foreground text-success shrink-0 rounded-full' />
       </Show>
       <span class={cn('truncate', props.hasError && 'min-w-0')}>
         {props.text}
