@@ -80,8 +80,10 @@ const TabsTrigger = <T extends ValidComponent = 'button'>(
           data-[orientation=vertical]:py-2
           data-[orientation=vertical]:font-normal
           data-[orientation=vertical]:text-foreground
-          data-[orientation=vertical]:enabled:not-data-selected:hover:bg-accent/control
+          data-[orientation=vertical]:enabled:hover:bg-accent/control
+          data-[orientation=vertical]:data-selected:not-hover:bg-accent/hover
           transition-colors duration-color
+          data-[orientation=vertical]:transition-none
           focus-visible:ring-2 focus-visible:outline-none
           disabled:pointer-events-none disabled:opacity-50
         `,

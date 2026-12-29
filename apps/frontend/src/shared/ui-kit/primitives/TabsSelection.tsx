@@ -69,7 +69,8 @@ export const TabsSelection = () => {
           aria-hidden='true'
           class={cn(
             'left-0 top-0 rounded-md pointer-events-none absolute',
-            isVertical() ? 'bg-accent/hover' : 'bg-selected border',
+            // A vertical tab fills itself at once: only the stripe moves there
+            !isVertical() && 'bg-selected border',
             canMove() &&
               'ease-custom-expo duration-move transition-[translate,width,height]',
           )}
