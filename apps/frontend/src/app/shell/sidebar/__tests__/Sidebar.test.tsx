@@ -91,8 +91,7 @@ const render = (path = '/') => {
 };
 
 const isExpanded = (container: HTMLElement) =>
-  !!button(container, COLLAPSE) &&
-  button(container, COLLAPSE)!.getAttribute('aria-expanded') === 'true';
+  button(container, COLLAPSE)?.getAttribute('aria-expanded') === 'true';
 
 const press = (init: KeyboardEventInit, target: EventTarget = window) => {
   target.dispatchEvent(

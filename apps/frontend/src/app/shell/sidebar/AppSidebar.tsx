@@ -25,6 +25,12 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
 
   const isBeside = () => sidebar.isExpanded() && !sidebar.isOverlay();
 
+  const groupClass = () =>
+    cn(
+      'gap-2 flex flex-col',
+      sidebar.isExpanded() ? 'items-stretch' : 'items-center',
+    );
+
   return (
     // Keeps its place in the row: over the page, the list is wider than what it holds here.
     <div
@@ -44,29 +50,18 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
             flex-col justify-between overflow-x-hidden overflow-y-auto
             transition-[width]
           `,
-          sidebar.isExpanded() ? 'w-60' : 'w-15',
-          sidebar.isExpanded() && 'pr-3',
+          sidebar.isExpanded() ? 'w-60 pr-3' : 'w-15',
           sidebar.isOverlay() &&
             'bg-popover rounded-r-lg z-40 border shadow-lg',
         )}
       >
-        <div
-          class={cn(
-            'gap-2 flex flex-col',
-            sidebar.isExpanded() ? 'items-stretch' : 'items-center',
-          )}
-        >
+        <div class={groupClass()}>
           <HomeButton />
           <ContentButton />
           <Separator />
           <CreateInstanceButton />
         </div>
-        <div
-          class={cn(
-            'gap-2 flex flex-col',
-            sidebar.isExpanded() ? 'items-stretch' : 'items-center',
-          )}
-        >
+        <div class={groupClass()}>
           <AccountSelectButton
             class={sidebarItemClass(sidebar.isExpanded())}
             showName={sidebar.isExpanded()}

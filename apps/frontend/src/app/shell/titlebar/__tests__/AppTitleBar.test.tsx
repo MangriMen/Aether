@@ -8,9 +8,6 @@ vi.mock('@solidjs/router', () => ({
   useNavigate: () => vi.fn(),
   useLocation: () => ({ pathname: '/', search: '' }),
 }));
-vi.mock('@/features/appearance', () => ({
-  createMediaQuery: () => () => false,
-}));
 vi.mock('@/platform/window', () => ({
   minimizeWindow: vi.fn(),
   toggleMaximize: vi.fn(),

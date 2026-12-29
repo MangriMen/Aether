@@ -1,17 +1,15 @@
 import { makePersisted } from '@solid-primitives/storage';
 import { useLocation } from '@solidjs/router';
 import {
-  createContext,
   createEffect,
   createSignal,
   onSettled,
-  useContext,
   type Accessor,
   type ParentComponent,
 } from 'solid-js';
 
-import { createMediaQuery } from '@/features/appearance';
 import { hasOpenDialog } from '@/shared/ui-kit';
+import { createMediaQuery, createRequiredContext } from '@/shared/utils';
 
 export const SIDEBAR_EXPANDED_KEY = 'sidebar.expanded';
 
@@ -27,16 +25,18 @@ const NARROW_QUERY = '(max-width: 900px)';
 /** What opens out of the sidebar, a menu of its own: a press or Escape there is not one outside. */
 const POPPER_SELECTOR = '[data-popper-positioner]';
 
-export type SidebarState = {
+type SidebarState = {
   isExpanded: Accessor<boolean>;
   /** Expanded over the page, not beside it. */
   isOverlay: Accessor<boolean>;
   toggle: () => void;
 };
 
-const SidebarContext = createContext<SidebarState>();
+const [SidebarContext, useSidebarContext] = createRequiredContext<SidebarState>(
+  'useSidebar must be used within SidebarProvider',
+);
 
-export const useSidebar = () => useContext(SidebarContext);
+export const useSidebar = useSidebarContext;
 
 /** Holds what the title bar and the sidebar share. Call under the router. */
 export const SidebarProvider: ParentComponent = (props) => {

@@ -37,7 +37,7 @@ export const SidebarButton: Component<SidebarButtonProps> = (props) => {
         props.isCurrent &&
           `
             bg-selected
-            before:-left-2 before:bg-primary before:h-5 before:w-0.75
+            before:-left-2 before:bg-indicator before:h-4 before:w-[3px]
             before:absolute before:top-1/2 before:-translate-y-1/2
             before:rounded-full
           `,

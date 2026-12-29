@@ -1,4 +1,3 @@
-export * from './lib/createMediaQuery';
 export * from './lib/useMicaUpdateListener';
 export * from './lib/useTransparencyUpdateListener';
 export * from './model/resolveMicaEffect';

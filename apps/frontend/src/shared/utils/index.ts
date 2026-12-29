@@ -1,6 +1,7 @@
 export * from './cn';
 export * from './createDelayedFlag';
 export * from './createIsDisposed';
+export * from './createMediaQuery';
 export * from './createRequiredContext';
 export * from './createRootUnder';
 export * from './debounce';

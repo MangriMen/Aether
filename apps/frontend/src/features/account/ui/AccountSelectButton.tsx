@@ -49,6 +49,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
 ) => {
   const [{ t }] = useTranslation();
   const others = omit(props, 'showName');
+  const label = () => t('common.account');
 
   const handleCreate = (type: AccountType) => {
     // Only offline accounts have a creation dialog.
@@ -74,7 +75,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
       <PopoverTrigger
         as={(triggerProps: CombinedTooltipProps) => (
           <CombinedTooltip
-            label={t('common.account')}
+            label={label()}
             placement='right'
             disableTooltip={props.showName}
             as={IconButton}
@@ -86,9 +87,9 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
             <IconMdiAccount />
             <Show when={props.showName}>
               <span class='min-w-0 truncate text-sm'>
-                <Errored fallback={t('common.account')}>
-                  <Loading fallback={t('common.account')}>
-                    <ActiveAccountName fallback={t('common.account')} />
+                <Errored fallback={label()}>
+                  <Loading fallback={label()}>
+                    <ActiveAccountName fallback={label()} />
                   </Loading>
                 </Errored>
               </span>
