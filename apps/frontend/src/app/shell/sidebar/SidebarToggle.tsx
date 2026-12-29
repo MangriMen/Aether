@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
 
-import IconMdiDockLeft from '~icons/mdi/dock-left';
+import IconMdiMenu from '~icons/mdi/menu';
+import IconMdiMenuOpen from '~icons/mdi/menu-open';
 
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
@@ -25,7 +26,7 @@ export const SidebarToggle: Component = () => {
       data-sidebar-toggle
       size='sm'
       variant='ghost'
-      icon={IconMdiDockLeft}
+      icon={sidebar.isExpanded() ? IconMdiMenuOpen : IconMdiMenu}
       aria-label={label()}
       aria-controls={SIDEBAR_ID}
       aria-expanded={sidebar.isExpanded() ? 'true' : 'false'}

@@ -29,8 +29,6 @@ type SidebarState = {
   isExpanded: Accessor<boolean>;
   /** Expanded over the page, not beside it. */
   isOverlay: Accessor<boolean>;
-  /** The window is too narrow for the names to take a column of their own. */
-  isNarrow: Accessor<boolean>;
   toggle: () => void;
   /** For a choice made in the sidebar: it has nothing more to do over the page. */
   dismiss: () => void;
@@ -151,7 +149,6 @@ export const SidebarProvider: ParentComponent = (props) => {
       value={{
         isExpanded,
         isOverlay,
-        isNarrow,
         toggle,
         dismiss: () => setIsOverlayOpen(false),
       }}

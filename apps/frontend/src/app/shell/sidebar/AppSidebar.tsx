@@ -32,16 +32,11 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
       sidebar.isExpanded() ? 'items-stretch' : 'items-start',
     );
 
-  // Over the page it comes and goes at once: its backing would not outlast a slide.
-  const widthTransition = () =>
-    !sidebar.isNarrow() && 'duration-small transition-[width]';
-
   return (
     // Keeps its place in the row: over the page, the list is wider than what it holds here.
     <div
       class={cn(
-        'relative shrink-0',
-        widthTransition(),
+        'duration-small relative shrink-0 transition-[width]',
         isBeside() ? 'w-60' : 'w-15',
         props.class,
       )}
@@ -52,13 +47,20 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
         aria-label={t('navigation.sidebar')}
         class={cn(
           // No clipping: the focus ring of the first button reaches over the top.
-          'inset-y-0 left-0 pt-px pr-1 pb-4 pl-4 absolute flex flex-col justify-between',
-          widthTransition(),
+          'inset-y-0 left-0 pt-px pr-1 pb-4 pl-4 z-40 absolute flex flex-col justify-between',
+          'duration-small transition-[width]',
           sidebar.isExpanded() ? 'w-60 pr-3' : 'w-15',
-          sidebar.isOverlay() &&
-            'bg-popover rounded-r-lg z-40 border shadow-lg',
         )}
       >
+        {/* Visibility turns off only when its transition ends: the backing
+            stays under the names while the list narrows. */}
+        <div
+          aria-hidden='true'
+          class={cn(
+            'inset-0 bg-popover rounded-r-lg duration-small -z-10 absolute border shadow-lg transition-[visibility]',
+            !sidebar.isOverlay() && 'invisible',
+          )}
+        />
         <div class={groupClass()}>
           <HomeButton />
           <ContentButton />
