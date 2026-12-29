@@ -9,6 +9,8 @@ const EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
 /** `--transition-duration-move` of app.css. */
 const MOVE_DURATION = 420;
 const APPEAR_DURATION = 240;
+/** A card from far down the list is not to fly across the whole of it. */
+const MAX_SHIFT = 600;
 
 /** Makes a change of the list seen: cards that stay slide to their places, new ones fade in. */
 export const useCardFlip = (getGrid: () => HTMLElement | undefined) => {
@@ -61,7 +63,7 @@ export const useCardFlip = (getGrid: () => HTMLElement | undefined) => {
       }
 
       const x = was.left - is.left;
-      const y = was.top - is.top;
+      const y = Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, was.top - is.top));
 
       if (Math.abs(x) + Math.abs(y) > 1) {
         slot.animate?.([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], {

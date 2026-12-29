@@ -183,7 +183,7 @@ const byNumbers = (a: string, b: string) =>
   a.localeCompare(b, 'en', { numeric: true });
 
 /** Releases first, the newer above, each over its pre-releases; the rest below. */
-const compareVersions = (a: string, b: string): number => {
+export const compareVersions = (a: string, b: string): number => {
   const base = (version: string) => RELEASE.exec(version)?.[1];
   const [baseA, baseB] = [base(a), base(b)];
 

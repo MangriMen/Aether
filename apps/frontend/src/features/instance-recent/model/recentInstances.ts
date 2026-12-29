@@ -1,4 +1,4 @@
-import type { Instance } from '@/features/instance';
+import { getInstanceRecency, type Instance } from '@/features/instance';
 
 export const MAX_RECENT_INSTANCES = 7;
 
@@ -13,10 +13,6 @@ export type RecentSelection = {
   requiredIds: readonly (Dated['id'] | null | undefined)[];
 };
 
-/** A new instance is as recent as a played one, so that it is at hand right away. */
-const recency = (instance: Dated) =>
-  Date.parse(instance.lastPlayed ?? instance.created);
-
 /**
  * The most recently played instances that fit. Playing one does not move it: those already shown
  * stay where they are, and only the ones that come in take their place by recency.
@@ -26,7 +22,9 @@ export const selectRecentInstances = <T extends Dated>(
   { limit, previousIds, requiredIds }: RecentSelection,
 ): T[] => {
   const byId = new Map(instances.map((instance) => [instance.id, instance]));
-  const byRecency = [...instances].sort((a, b) => recency(b) - recency(a));
+  const byRecency = [...instances].sort(
+    (a, b) => getInstanceRecency(b) - getInstanceRecency(a),
+  );
 
   const required = new Set(
     requiredIds.filter(

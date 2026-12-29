@@ -11,6 +11,7 @@ import {
   InstanceMenu,
   useRunningInstancesContext,
   INSTANCE_ROUTES,
+  INSTANCE_CARD_ICON_OVERLAY_CLASS,
 } from '@/features/instance';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 
@@ -53,16 +54,19 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
         />
       </InstanceMenu>
 
-      <InstanceActionButton
-        class='
-          top-18 right-4 p-0 absolute z-50 opacity-0
-          transition-[bottom,opacity]
-          group-hover:bottom-1/4 group-hover:opacity-100
-          focus-within:bottom-1/4 focus-within:opacity-100
-          disabled:opacity-90
-        '
-        instance={props.instance}
-      />
+      {/* Lies over the picture, so the button keeps to its corner at any width of the card. */}
+      <div class={INSTANCE_CARD_ICON_OVERLAY_CLASS}>
+        <InstanceActionButton
+          class='
+            right-1 bottom-1 p-0 pointer-events-auto absolute z-50 opacity-0
+            transition-opacity
+            group-hover:opacity-100
+            focus-within:opacity-100
+            disabled:opacity-90
+          '
+          instance={props.instance}
+        />
+      </div>
     </div>
   );
 };

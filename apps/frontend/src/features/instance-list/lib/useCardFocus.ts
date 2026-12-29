@@ -11,9 +11,14 @@ const CLOSING_LAYER = LAYER_ROLES.map(
   (role) => `[role="${role}"][data-closed]`,
 ).join();
 
-/** A card that leaves the list takes the focus with it: its neighbour gets it. */
+/**
+ * A card that leaves the list takes the focus with it: its neighbour gets it. A card that only
+ * moves keeps it.
+ */
 export const useCardFocus = (
   shownIds: () => ReadonlySet<string>,
+  /** What changes when the cards change their places. */
+  order: () => unknown,
   getFallback: () => HTMLElement | undefined,
 ) => {
   let grid: HTMLDivElement | undefined;
@@ -100,6 +105,31 @@ export const useCardFocus = (
       const timer = setTimeout(restoreFocus);
 
       return () => clearTimeout(timer);
+    },
+  );
+
+  // A webview without `moveBefore` drops the focus of a node it moves.
+  createEffect(
+    // Read before the list is changed.
+    () => {
+      order();
+      return document.activeElement as HTMLElement | null;
+    },
+    (focused) => {
+      if (!focused || !grid?.contains(focused) || isGone(focused)) {
+        return;
+      }
+
+      if (document.activeElement === document.body) {
+        focused.focus();
+      }
+
+      if (focusedCard) {
+        const index = cards().findIndex(
+          (card) => card === focusedCard?.element,
+        );
+        focusedCard = { element: focusedCard.element, index };
+      }
     },
   );
 

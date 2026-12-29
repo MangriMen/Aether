@@ -12,7 +12,10 @@ import {
   getBrokenReasonText,
   type BrokenInstance,
 } from '../model/brokenInstance';
-import { INSTANCE_CARD_CLASS } from '../model/instanceCardClass';
+import {
+  INSTANCE_CARD_CLASS,
+  INSTANCE_CARD_ICON_CLASS,
+} from '../model/instanceCardClass';
 import { InstanceIcon } from './InstanceIcon';
 
 export type BrokenInstanceTileProps = {
@@ -48,9 +51,10 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
       }
       {...others}
     >
-      <div class='flex items-center justify-center'>
-        <InstanceIcon class='size-28 opacity-50 grayscale' alt='' />
-      </div>
+      <InstanceIcon
+        class={cn(INSTANCE_CARD_ICON_CLASS, 'opacity-50 grayscale')}
+        alt=''
+      />
       <div class='flex flex-col select-none'>
         <div class='truncate'>{props.instance.id}</div>
         <div class='text-sm text-muted-foreground'>

@@ -7,7 +7,10 @@ import { Match, merge, Switch, omit } from 'solid-js';
 import { cn } from '@/shared/utils';
 
 import { type Instance } from '../model/instance';
-import { INSTANCE_CARD_CLASS } from '../model/instanceCardClass';
+import {
+  INSTANCE_CARD_CLASS,
+  INSTANCE_CARD_ICON_CLASS,
+} from '../model/instanceCardClass';
 import { InstanceIcon } from './InstanceIcon';
 import { InstanceTitle } from './InstanceTitle';
 
@@ -27,12 +30,10 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
 
   return (
     <Polymorphic class={cn(props.class, INSTANCE_CARD_CLASS)} {...others}>
-      <div class='flex items-center justify-center'>
-        <InstanceIcon
-          class='size-28'
-          src={props.instance.iconPath ?? undefined}
-        />
-      </div>
+      <InstanceIcon
+        class={cn(INSTANCE_CARD_ICON_CLASS, '[&>img]:min-h-0')}
+        src={props.instance.iconPath ?? undefined}
+      />
       <InstanceTitle
         class='select-none'
         name={props.instance.name}
