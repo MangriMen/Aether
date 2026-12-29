@@ -1,11 +1,11 @@
 import { flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Instance } from '@/features/instance';
-
 import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 import { renderWithLanguage } from '@/test/renderWithLanguage';
+
+import type { Instance } from '../../model/instance';
 
 const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
