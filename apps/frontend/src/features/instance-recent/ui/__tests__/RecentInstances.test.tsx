@@ -42,10 +42,10 @@ const instance = (id: string, day: string) => ({
   lastPlayed: `2026-02-${day}T00:00:00Z`,
 });
 
-/** Room for the heading and this many rows: jsdom has no layout of its own. */
+/** Room for the gap above the list and this many rows: jsdom has no layout of its own. */
 const giveRoomFor = (rows: number) => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    DOMRect.fromRect({ width: 60, height: 36 + rows * 48 }),
+    DOMRect.fromRect({ width: 60, height: 8 + rows * 48 }),
   );
 };
 
@@ -127,11 +127,6 @@ describe('RecentInstances', () => {
 
     expect(names(container)).toEqual(['Open new', 'Open old']);
     expect(rows(container)[1]!.getAttribute('aria-current')).toBe('page');
-  });
-
-  it('should_draw_a_line_in_place_of_the_heading_only_when_collapsed', async () => {
-    expect((await render('/', false)).querySelector('hr')).not.toBeNull();
-    expect((await render('/', true)).querySelector('hr')).toBeNull();
   });
 
   it('should_show_how_far_an_install_is_when_something_counts_it', async () => {

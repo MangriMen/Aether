@@ -10,8 +10,6 @@ import {
   type Instance,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { Separator } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
 
 import {
   MAX_RECENT_INSTANCES,
@@ -19,8 +17,8 @@ import {
 } from '../model/recentInstances';
 import { RecentInstanceRow } from './RecentInstanceRow';
 
-/** The height of the heading, and of a row with the gap above it. */
-const HEADING_HEIGHT = 36;
+/** The gap above the first row, and the height of a row with the gap above it. */
+const TOP_GAP = 8;
 const ROW_HEIGHT = 48;
 
 export type RecentInstancesProps = {
@@ -44,7 +42,7 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
 
   // As many as the free height holds, so that nothing is cut off or scrolled.
   const limit = createMemo(() => {
-    const rows = Math.floor(((size.height ?? 0) - HEADING_HEIGHT) / ROW_HEIGHT);
+    const rows = Math.floor(((size.height ?? 0) - TOP_GAP) / ROW_HEIGHT);
 
     return Math.min(MAX_RECENT_INSTANCES, Math.max(0, rows));
   });
@@ -94,23 +92,9 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
     // Takes the free height whatever is in it: that height decides how many rows there are.
     <div ref={setContainer} class='min-h-0 flex-1'>
       <Show when={recent().length > 0}>
-        <div class='gap-2 flex flex-col'>
-          {/* One height for the heading and for the line in its place, so that
-              the rows do not move when the sidebar is expanded. */}
-          <div class='relative h-7'>
-            <h2
-              class={cn(
-                'h-7 px-2 pt-2 text-sm font-medium text-muted-foreground truncate',
-                !props.isExpanded && 'invisible',
-              )}
-            >
-              {t('navigation.recent')}
-            </h2>
-            {/* Halfway between the button above and the first row. */}
-            <Show when={!props.isExpanded}>
-              <Separator class='inset-x-0 top-4.25 absolute' />
-            </Show>
-          </div>
+        <div class='gap-2 pt-2 flex flex-col'>
+          {/* Not drawn: the rows follow the create button, and say enough. */}
+          <h2 class='sr-only'>{t('navigation.recent')}</h2>
           <For each={recent()}>
             {(instance) => (
               <RecentInstanceRow
