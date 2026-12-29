@@ -44,7 +44,7 @@ export const SkippedPluginDirsNotice: Component = () => {
             border-warning/50 text-sm
           `}
         >
-          <IconMdiAlertOutline class='mt-0.5 shrink-0 text-warning' />
+          <IconMdiAlertOutline class='mt-0.5 shrink-0 text-warning-soft-foreground' />
           <div class='gap-1 flex flex-col'>
             <span>{t('plugins.skippedDirs.title')}</span>
             <ul class='list-disc pl-4'>

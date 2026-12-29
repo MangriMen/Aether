@@ -40,7 +40,9 @@ export const PluginAllowedHostsSection: Component<
         </div>
       </Show>
       <Show when={props.wideHosts.length > 0}>
-        <span class='text-sm text-warning'>{t('plugin.allowedHostsWide')}</span>
+        <span class='text-sm text-warning-soft-foreground'>
+          {t('plugin.allowedHostsWide')}
+        </span>
       </Show>
     </div>
   );

@@ -63,7 +63,7 @@ const PluginImportBody: Component<{
 
       <div class='min-h-0 gap-4 flex flex-col overflow-y-auto'>
         <Show when={isStale()}>
-          <p role='alert' class='text-sm text-warning'>
+          <p role='alert' class='text-sm text-warning-soft-foreground'>
             {t('plugins.importDialog.changed')}
           </p>
         </Show>

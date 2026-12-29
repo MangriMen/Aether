@@ -27,7 +27,12 @@ export const PluginUpdateBadge: Component<PluginUpdateBadgeProps> = (props) => {
 
   return (
     <Show when={hasUpdate()}>
-      <span class={cn('text-xs font-medium text-warning', props.class)}>
+      <span
+        class={cn(
+          'text-xs font-medium text-warning-soft-foreground',
+          props.class,
+        )}
+      >
         {t('plugins.updateAvailable')}
       </span>
     </Show>

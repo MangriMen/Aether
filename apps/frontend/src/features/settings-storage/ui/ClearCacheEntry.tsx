@@ -55,7 +55,9 @@ export const ClearCacheEntry: Component<ClearCacheEntryProps> = (props) => {
             )}
           </QueryBoundary>
           <Show when={isBusy()}>
-            <span class='text-warning block'>{t('settings.storage.busy')}</span>
+            <span class='text-warning-soft-foreground block'>
+              {t('settings.storage.busy')}
+            </span>
           </Show>
         </>
       }

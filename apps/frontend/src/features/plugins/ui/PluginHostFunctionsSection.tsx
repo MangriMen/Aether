@@ -30,14 +30,14 @@ export const PluginHostFunctionsSection: Component<
       </span>
       <For each={props.risks}>
         {(risk) => (
-          <span class='text-sm text-warning'>
+          <span class='text-sm text-warning-soft-foreground'>
             {t(`plugin.hostRisk.${risk}`)}
           </span>
         )}
       </For>
       <Switch>
         <Match when={isNil(props.hostFunctions)}>
-          <span class='text-sm text-warning'>
+          <span class='text-sm text-warning-soft-foreground'>
             {t('plugin.hostFunctionsNotDeclared')}
           </span>
         </Match>
