@@ -6,6 +6,7 @@ import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
 import type { ProgressEvent } from '../../model/progressEvent';
 
+import { FINISHED_LINE_MS } from '../../lib/useFinishedCollapse';
 import { useProgressStore } from '../../model/progressStore';
 import { ProgressMenuButton } from '../ProgressMenuButton';
 
@@ -180,8 +181,30 @@ describe('ProgressMenuButton', () => {
     flush();
 
     expect(button().getAttribute('aria-label')).toBe(
-      'Ongoing tasks: Tasks: 2, 40%',
+      'Ongoing tasks: Vanilla, 30%, +1',
     );
+
+    setStore((draft) => {
+      draft.payloads = {};
+    });
+  });
+
+  it('should_name_the_finished_task_and_then_fold_into_the_icon', () => {
+    vi.useFakeTimers();
+    const [, setStore] = useProgressStore();
+    setStore((draft) => {
+      draft.payloads = { bar: runningBar('bar'), other: runningBar('other') };
+    });
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ProgressMenuButton />
+        </I18nProvider>
+      ),
+      document.body,
+    );
+    flush();
+    const button = () => document.querySelector('button')!;
 
     setStore((draft) => {
       draft.payloads['bar']!.status = { type: 'done' };
@@ -189,11 +212,29 @@ describe('ProgressMenuButton', () => {
     });
     flush();
 
-    expect(fill()).toBeNull();
-    expect(button().getAttribute('aria-label')).toBe('Ongoing tasks: Done');
+    expect(button().querySelector('[data-progress-fill]')).toBeNull();
+    expect(button().getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Vanilla, Done',
+    );
+
+    vi.advanceTimersByTime(FINISHED_LINE_MS);
+    flush();
+
+    expect(button().getAttribute('aria-label')).toBe('Ongoing tasks: Done, 2');
+    expect(button().textContent).toBe('2');
+
+    setStore((draft) => {
+      draft.payloads['third'] = runningBar('third');
+    });
+    flush();
+
+    expect(button().getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Vanilla, 0%',
+    );
 
     setStore((draft) => {
       draft.payloads = {};
     });
+    vi.useRealTimers();
   });
 });

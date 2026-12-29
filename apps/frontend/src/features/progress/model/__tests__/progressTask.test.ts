@@ -6,7 +6,7 @@ import { hasProgressPercent } from '../progressCard';
 import {
   getInstanceBars,
   getShownFraction,
-  getTasksFraction,
+  getTaskFraction,
   summarizeTasks,
 } from '../progressTask';
 import { buildProgressIndex } from '../progressTree';
@@ -130,7 +130,9 @@ describe('summarizeTasks', () => {
     ['done', 'done'],
     ['cancelled', 'cancelled'],
   ] as const)('should_be_%s_when_every_task_is', (status, type) => {
-    expect(summarize(game('install', 'a', { status }))).toEqual({ type });
+    const install = game('install', 'a', { status });
+
+    expect(summarize(install)).toEqual({ type, tasks: [install] });
   });
 
   it('should_be_none_when_there_are_no_bars', () => {
@@ -138,27 +140,18 @@ describe('summarizeTasks', () => {
   });
 });
 
-describe('getTasksFraction', () => {
-  const tasksFraction = (...bars: ProgressEvent[]) =>
-    getTasksFraction(buildProgressIndex(bars), bars);
+describe('getTaskFraction', () => {
+  const taskFraction = (task: ProgressEvent) =>
+    getTaskFraction(buildProgressIndex([task]), task);
 
-  it('should_average_the_tasks_that_count_their_progress', () => {
-    expect(
-      tasksFraction(
-        game('first', 'a', { fraction: 0.2 }),
-        game('second', 'b', { fraction: 0.6 }),
-        pack('third', '', { stage: 'preparing', fraction: 0 }),
-      ),
-    ).toBeCloseTo(0.4);
+  it('should_give_the_fraction_of_a_task_that_counts_its_progress', () => {
+    expect(taskFraction(game('first', 'a', { fraction: 0.7 }))).toBeCloseTo(
+      0.7,
+    );
   });
 
-  it('should_have_no_fraction_when_no_task_counts_its_progress', () => {
-    expect(
-      tasksFraction(
-        pack('first', '', { stage: 'preparing' }),
-        pack('second', '', { stage: 'by_plugin' }),
-      ),
-    ).toBeNull();
+  it('should_have_no_fraction_when_the_task_counts_no_progress', () => {
+    expect(taskFraction(pack('first', '', { stage: 'by_plugin' }))).toBeNull();
   });
 });
 

@@ -2,7 +2,8 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, createSignal, omit } from 'solid-js';
+import IconDownload from '~icons/mdi/download';
+import { createMemo, createSignal, omit, Show } from 'solid-js';
 
 import type { ButtonProps } from '@/shared/ui-kit';
 
@@ -15,15 +16,22 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
+import { useFinishedCollapse } from '../lib/useFinishedCollapse';
 import { useProgressMenuShowActions } from '../lib/useProgressMenuShowActions';
 import { getProgressName } from '../model/progressCard';
 import { useProgressIndex } from '../model/progressStore';
-import { getTasksFraction, summarizeTasks } from '../model/progressTask';
+import {
+  getTaskFraction,
+  summarizeTasks,
+  type TaskSummary,
+} from '../model/progressTask';
 import { ProgressIndicator } from './ProgressIndicator';
 import { ProgressPopover } from './ProgressPopover';
 
 export type ProgressMenuButtonProps<T extends ValidComponent = 'button'> =
   PolymorphicProps<T, ButtonProps<T>>;
+
+type Line = { type: TaskSummary['type']; text: string };
 
 export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   props,
@@ -35,39 +43,68 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   const payloadValues = createMemo(() => index().roots);
   const summary = createMemo(() => summarizeTasks(index()));
 
-  const text = createMemo(() => {
+  const line = createMemo<Line>((previous) => {
     const current = summary();
+    const { type } = current;
 
     switch (current.type) {
       case 'running': {
-        const [task, ...others] = current.atWork;
+        const [first] = current.atWork;
 
-        return task && !others.length
-          ? getProgressName(task, t)
-          : (t('progress.tasksCount', { count: current.atWork.length }) ?? '');
+        return { type, text: first ? getProgressName(first, t) : '' };
+      }
+
+      case 'done': {
+        // The task that was named while at work keeps the line when it ends.
+        if (previous?.type === 'running' || previous?.type === 'done') {
+          return { type, text: previous.text };
+        }
+
+        const last = current.tasks.at(-1);
+
+        return { type, text: last ? getProgressName(last, t) : '' };
       }
 
       case 'failed':
-        return t('progress.errorsCount', { count: current.count }) ?? '';
+        return {
+          type,
+          text: t('progress.errorsCount', { count: current.count }) ?? '',
+        };
       case 'cancelled':
-        return t('events.cancelled') ?? '';
-      case 'done':
-        return t('progress.done') ?? '';
+        return { type, text: t('events.cancelled') ?? '' };
       case 'none':
-        return '';
+        return { type, text: '' };
     }
   });
 
+  const finished = createMemo(() => {
+    const { type } = summary();
+
+    return type === 'done' || type === 'cancelled' ? type : null;
+  });
+  const isCollapsed = useFinishedCollapse(finished);
+
   const percent = createMemo(() => {
     const current = summary();
-
-    const fraction =
-      current.type === 'running'
-        ? getTasksFraction(index(), current.atWork)
-        : null;
+    const first = current.type === 'running' ? current.atWork[0] : undefined;
+    const fraction = first ? getTaskFraction(index(), first) : null;
 
     return fraction === null ? null : Math.round(fraction * 100);
   });
+
+  const more = () => {
+    const current = summary();
+
+    return current.type === 'running' ? current.atWork.length - 1 : 0;
+  };
+
+  const count = () => {
+    const current = summary();
+
+    return current.type === 'done' || current.type === 'cancelled'
+      ? current.tasks.length
+      : 0;
+  };
 
   const hasError = () => {
     const current = summary();
@@ -78,16 +115,29 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
     );
   };
 
-  const label = () => {
-    const name = t('progress.ongoingTasks');
+  const isDoneLine = () => finished() === 'done' && !isCollapsed();
 
-    if (!text()) {
-      return name;
+  const details = (): (string | null)[] => {
+    if (isCollapsed()) {
+      const end =
+        finished() === 'done' ? t('progress.done') : t('events.cancelled');
+
+      return [end ?? '', String(count())];
     }
 
-    const value = percent() === null ? '' : `, ${percent()}%`;
+    return [
+      line().text,
+      isDoneLine() ? (t('progress.done') ?? '') : null,
+      percent() === null ? null : `${percent()}%`,
+      more() > 0 ? `+${more()}` : null,
+    ];
+  };
 
-    return `${name}: ${text()}${value}`;
+  const label = () => {
+    const name = t('progress.ongoingTasks') ?? '';
+    const parts = details().filter(Boolean).join(', ');
+
+    return parts ? `${name}: ${parts}` : name;
   };
 
   const [isOpen, setIsOpen] = createSignal(false);
@@ -98,26 +148,41 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   );
 
   return (
-    <Popover open={isOpen()} onOpenChange={setIsOpen}>
+    // By the right edge, which stays put when the button folds into the icon.
+    <Popover open={isOpen()} onOpenChange={setIsOpen} placement='bottom-end'>
       <PopoverTrigger
         as={Button}
         class={cn(
-          'h-7 w-50 min-w-0 gap-2 px-2.5 shrink justify-start overflow-hidden',
+          'h-7 min-w-0 overflow-hidden',
+          isCollapsed()
+            ? 'gap-1.5 px-2 shrink-0'
+            : 'w-50 gap-2 px-2.5 shrink justify-start',
           isOpen() && 'border-foreground/40',
           summary().type === 'none' && 'hidden',
           props.class,
         )}
-        variant='secondary'
+        variant={isDoneLine() ? 'success' : 'secondary'}
         aria-label={label()}
-        title={text()}
+        title={isCollapsed() ? label() : line().text}
         {...others}
       >
-        <ProgressIndicator
-          text={text()}
-          percent={percent()}
-          hasError={hasError()}
-          isDone={summary().type === 'done'}
-        />
+        <Show
+          when={!isCollapsed()}
+          fallback={
+            <>
+              <IconDownload class='shrink-0' />
+              <span class='tabular-nums'>{count()}</span>
+            </>
+          }
+        >
+          <ProgressIndicator
+            text={line().text}
+            percent={percent()}
+            more={more()}
+            hasError={hasError()}
+            isDone={isDoneLine()}
+          />
+        </Show>
       </PopoverTrigger>
       {/* A child, not `as`: in Kobalte 2 the content is a plain `div` that ignores `as`. */}
       <PopoverContent

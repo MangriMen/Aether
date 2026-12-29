@@ -50,8 +50,8 @@ export type TaskSummary =
   | { type: 'none' }
   | { type: 'running'; atWork: ProgressEvent[]; hasError: boolean }
   | { type: 'failed'; count: number }
-  | { type: 'cancelled' }
-  | { type: 'done' };
+  | { type: 'cancelled'; tasks: ProgressEvent[] }
+  | { type: 'done'; tasks: ProgressEvent[] };
 
 export const summarizeTasks = (index: ProgressIndex): TaskSummary => {
   const tasks = getTasks(index);
@@ -73,26 +73,19 @@ export const summarizeTasks = (index: ProgressIndex): TaskSummary => {
   }
 
   return tasks.some((task) => task.status.type === 'done')
-    ? { type: 'done' }
-    : { type: 'cancelled' };
+    ? { type: 'done', tasks }
+    : { type: 'cancelled', tasks };
 };
 
 /**
- * The mean of the tasks that count their progress; `null` when none does. Apart from the
- * summary, which stands still while the bars move on.
+ * How far a task is; `null` when it counts no progress. Apart from the summary, which stands
+ * still while the bars move on.
  */
-export const getTasksFraction = (
+export const getTaskFraction = (
   index: ProgressIndex,
-  tasks: ProgressEvent[],
-): number | null => {
-  const fractions = tasks
-    .filter(hasProgressPercent)
-    .map((task) => getShownFraction(index, task));
-
-  return fractions.length
-    ? fractions.reduce((sum, value) => sum + value, 0) / fractions.length
-    : null;
-};
+  task: ProgressEvent,
+): number | null =>
+  hasProgressPercent(task) ? getShownFraction(index, task) : null;
 
 /** The instance a bar names; a new pack names none, its install of the game does. */
 const getInstanceId = ({ event }: ProgressEvent): string => {
