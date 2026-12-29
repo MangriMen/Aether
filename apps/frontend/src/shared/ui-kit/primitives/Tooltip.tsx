@@ -40,6 +40,8 @@ const TooltipContent = <T extends ValidComponent = 'div'>(
             origin-(--kb-popover-content-transform-origin) overflow-hidden
             border
           `,
+          // Kept until its animations end, it would trail behind the next one.
+          'data-closed:hidden',
           props.class,
         )}
         {...others}

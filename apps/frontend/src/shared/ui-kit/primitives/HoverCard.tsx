@@ -34,6 +34,8 @@ const HoverCardContent = <T extends ValidComponent = 'div'>(
             animate-in fade-in-0 zoom-in-95 z-50
             origin-(--kb-hovercard-content-transform-origin) border outline-none
           `,
+          // Kept until its animations end, it would trail behind the next one.
+          'data-closed:hidden',
           props.class,
         )}
         {...others}
