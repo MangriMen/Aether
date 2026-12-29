@@ -31,7 +31,7 @@ import { ProgressPopover } from './ProgressPopover';
 export type ProgressMenuButtonProps<T extends ValidComponent = 'button'> =
   PolymorphicProps<T, ButtonProps<T>>;
 
-type Line = { type: TaskSummary['type']; text: string };
+type Line = { type: TaskSummary['type']; text: string; taskId?: string };
 
 export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   props,
@@ -51,18 +51,28 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
       case 'running': {
         const [first] = current.atWork;
 
-        return { type, text: first ? getProgressName(first, t) : '' };
+        return {
+          type,
+          text: first ? getProgressName(first, t) : '',
+          taskId: first?.progressBarId,
+        };
       }
 
       case 'done': {
-        // The task that was named while at work keeps the line when it ends.
-        if (previous?.type === 'running' || previous?.type === 'done') {
-          return { type, text: previous.text };
-        }
+        // The task that was named while at work keeps the line when it ends,
+        // unless it was cancelled.
+        const done = current.tasks.filter(
+          (task) => task.status.type === 'done',
+        );
+        const named =
+          done.find((task) => task.progressBarId === previous?.taskId) ??
+          done.at(-1);
 
-        const last = current.tasks.at(-1);
-
-        return { type, text: last ? getProgressName(last, t) : '' };
+        return {
+          type,
+          text: named ? getProgressName(named, t) : '',
+          taskId: named?.progressBarId,
+        };
       }
 
       case 'failed':

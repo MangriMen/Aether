@@ -189,6 +189,43 @@ describe('ProgressMenuButton', () => {
     });
   });
 
+  it('should_not_name_a_cancelled_task_as_the_finished_one', () => {
+    const [, setStore] = useProgressStore();
+    const forge = {
+      ...runningBar('other'),
+      event: { type: 'minecraft_download', instanceName: 'Forge' },
+    } as ProgressEvent;
+    setStore((draft) => {
+      draft.payloads = { bar: runningBar('bar'), other: forge };
+    });
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ProgressMenuButton />
+        </I18nProvider>
+      ),
+      document.body,
+    );
+    flush();
+
+    setStore((draft) => {
+      draft.payloads['other']!.status = { type: 'done' };
+    });
+    flush();
+    setStore((draft) => {
+      draft.payloads['bar']!.status = { type: 'cancelled' };
+    });
+    flush();
+
+    expect(document.querySelector('button')?.getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Forge, Done',
+    );
+
+    setStore((draft) => {
+      draft.payloads = {};
+    });
+  });
+
   it('should_name_the_finished_task_and_then_fold_into_the_icon', () => {
     vi.useFakeTimers();
     const [, setStore] = useProgressStore();
