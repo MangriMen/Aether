@@ -1,4 +1,4 @@
-import { createMemo } from 'solid-js';
+import { createEffect, createMemo } from 'solid-js';
 
 import type { Instance, useInstances } from '@/features/instance';
 
@@ -25,6 +25,23 @@ export const useHeroInstance = (
       list.find(({ id }) => id === heldId) ?? pickHeroInstance(list, stampOf)
     );
   });
+
+  // One that is gone is let go of: ids come from names, and a new one may get the same.
+  createEffect(
+    () => {
+      const ids = instances.data()?.map(({ id }) => id);
+
+      return [menuId(), dialogId()].filter(
+        (id) => id !== undefined && ids !== undefined && !ids.includes(id),
+      ) as string[];
+    },
+    (gone) => {
+      for (const id of gone) {
+        holdMenu(id)(false);
+        holdDialog(id)(false);
+      }
+    },
+  );
 
   return { hero, holdMenu, holdDialog };
 };

@@ -15,8 +15,11 @@ export type FitNameInput = {
 };
 
 const MAX_LINES = 2;
-/** The room under the last line for the tails of letters, in sizes of the font. */
-const TAIL_ROOM = 0.1;
+/**
+ * The room above the first line for accents and under the last one for tails, in sizes of the
+ * font: the lines are tighter than the letters, and what sticks out is cut with the rest.
+ */
+const LETTER_ROOM = 0.25;
 
 const countLines = (
   wordWidths: readonly number[],
@@ -56,7 +59,7 @@ export const fitNameSize = (input: FitNameInput) => {
 
     if (
       lines <= MAX_LINES &&
-      (lines * input.lineHeight + TAIL_ROOM) * size <= input.height
+      (lines * input.lineHeight + LETTER_ROOM) * size <= input.height
     ) {
       return { size, isClipped: false };
     }

@@ -17,7 +17,7 @@ export const InstanceHeroName: Component<InstanceHeroNameProps> = (props) => {
     >
       <h3
         ref={setText}
-        class='instance-name line-clamp-2 pb-[0.1em] wrap-anywhere'
+        class='instance-name line-clamp-2 pt-[0.15em] pb-[0.1em] wrap-anywhere'
         style={{ 'font-size': `${fit().size}px` }}
       >
         <CombinedTooltip

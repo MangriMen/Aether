@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { omit, Show } from 'solid-js';
+import { flush, omit, Show } from 'solid-js';
 
 import { useBrokenInstances, useInstances } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -58,9 +58,13 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   const block = useHeroBlock(instances, filtering, arrangement, stampOf);
 
   // A change of what is searched for is seen from its first result: the block above is left.
+  // Scrolled within the change, so the cards move from where they were seen.
   const changeFound = (change: () => void) => {
-    flip(change);
-    block.scrollBackTo(root);
+    flip(() => {
+      change();
+      flush();
+      block.scrollBackTo(root);
+    });
   };
 
   const changeQuery = (query: string) =>

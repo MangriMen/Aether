@@ -24,9 +24,9 @@ describe('fitNameSize', () => {
     expect(fitNameSize({ ...room, wordWidths: [200, 200] }).size).toBe(88);
   });
 
-  it('keeps under the height, with room for the tails of the letters', () => {
-    expect(fitNameSize({ ...room, height: 42, wordWidths: [100] }).size).toBe(
-      38,
+  it('keeps under the height, with room for accents and tails', () => {
+    expect(fitNameSize({ ...room, height: 50, wordWidths: [100] }).size).toBe(
+      40,
     );
   });
 

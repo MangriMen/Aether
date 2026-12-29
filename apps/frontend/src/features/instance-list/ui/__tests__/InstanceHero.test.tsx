@@ -181,6 +181,23 @@ describe('InstanceHero', () => {
     expect(holds.dialog).toHaveBeenLastCalledWith(true);
   });
 
+  it('should_drop_the_question_when_the_instance_is_another', async () => {
+    const [instance, setInstance] = createSignal(INSTANCE);
+    // The block reads it within its JSX.
+    // eslint-disable-next-line solid/reactivity
+    mount(() => instance());
+    press(button('More actions')!, 'Enter');
+    await waitUntil(() => expect(menuItem('Remove')).toBeDefined());
+    press(menuItem('Remove')!, 'Enter');
+    await waitUntil(() => expect(dialog()).not.toBeNull());
+
+    setInstance({ ...INSTANCE, id: 'b', name: 'Caves' });
+    flush();
+
+    await waitUntil(() => expect(dialog()).toBeNull());
+    expect(commands.remove).not.toHaveBeenCalled();
+  });
+
   it('should_keep_the_focus_in_the_block_when_the_instance_is_another', () => {
     const [instance, setInstance] = createSignal(INSTANCE);
     // The block reads it within its JSX.

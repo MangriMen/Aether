@@ -74,7 +74,8 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
         // Isolated: the buttons of the cards are not to come over the sticky bar.
         'isolate grid flex-1 content-start',
         {
-          'min-h-full': props.keepsHeight,
+          // Still as tall as the cards: the cut is counted from the box of the grid.
+          'min-h-full shrink-0 basis-auto': props.keepsHeight,
           'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]': !isRows(),
           'gap-1 grid-cols-1': isRows(),
           [INSTANCE_LIST_CONTAINER_CLASS]: isRows(),

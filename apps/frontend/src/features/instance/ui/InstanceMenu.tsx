@@ -41,6 +41,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const removal = useRemovalQuestion(
+    () => props.instance.id,
     () => props.isDropdown,
     (isOpen) => props.onRemoveDialogOpenChange?.(isOpen),
   );

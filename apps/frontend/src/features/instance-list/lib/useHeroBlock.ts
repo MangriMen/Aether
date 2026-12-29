@@ -60,10 +60,14 @@ export const useHeroBlock = (
     setElement: (block: HTMLElement) => (element = block),
     /** Scrolls back to where the block has just gone out of sight. */
     scrollBackTo: (scroller: HTMLElement | undefined) => {
-      const height = element?.offsetHeight ?? 0;
+      // With the gap under it: a shorter way would leave its edge above the sticky bar.
+      const depth = element
+        ? element.offsetHeight +
+          (parseFloat(getComputedStyle(element).marginBottom) || 0)
+        : 0;
 
-      if (scroller && scroller.scrollTop > height) {
-        scroller.scrollTop = height;
+      if (scroller && scroller.scrollTop > depth) {
+        scroller.scrollTop = depth;
       }
     },
   };
