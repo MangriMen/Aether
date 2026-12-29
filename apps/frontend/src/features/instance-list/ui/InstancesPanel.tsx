@@ -75,7 +75,13 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         instances={instances}
         brokenInstances={brokenInstances}
         shownIds={filtering.shownIds()}
-        isNothingFound={filtering.hasBar() && filtering.shownIds().size === 0}
+        // Not over a list that failed: its error says why there is nothing.
+        isNothingFound={
+          filtering.hasBar() &&
+          !!instances.data() &&
+          !!brokenInstances.data() &&
+          filtering.shownIds().size === 0
+        }
         onReset={resetAndFocus}
         holdMenu={filtering.holdMenu}
         holdDialog={filtering.holdDialog}

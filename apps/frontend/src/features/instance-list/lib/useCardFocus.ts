@@ -42,6 +42,24 @@ export const useCardFocus = (
     focusedCard = element && index >= 0 ? { element, index } : undefined;
   };
 
+  // Focus that left a card still in sight was taken away by the user: it is not brought back.
+  const handleFocusOut = (event: FocusEvent) => {
+    if (event.relatedTarget) {
+      return;
+    }
+
+    // Later: a card that is being hidden is not marked so yet.
+    queueMicrotask(() => {
+      if (
+        focusedCard &&
+        !isGone(focusedCard.element) &&
+        document.activeElement === document.body
+      ) {
+        focusedCard = undefined;
+      }
+    });
+  };
+
   const restoreFocus = () => {
     const active = document.activeElement;
 
@@ -79,5 +97,6 @@ export const useCardFocus = (
   return {
     setGrid: (element: HTMLDivElement) => (grid = element),
     handleFocusIn,
+    handleFocusOut,
   };
 };

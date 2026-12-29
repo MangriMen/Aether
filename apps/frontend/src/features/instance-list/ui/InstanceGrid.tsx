@@ -37,7 +37,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const { setRef, onKeyDown } = useArrowNavigation();
-  const { setGrid, handleFocusIn } = useCardFocus(
+  const { setGrid, handleFocusIn, handleFocusOut } = useCardFocus(
     () => props.shownIds,
     () => props.getFocusFallback(),
   );
@@ -58,6 +58,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       ref={[setRef, setGrid, (element) => props.gridRef(element)]}
       onKeyDown={onKeyDown}
       onFocusIn={handleFocusIn}
+      onFocusOut={handleFocusOut}
       class='gap-4 min-h-0 flex flex-1 flex-wrap content-start overflow-y-auto'
     >
       <Switch>

@@ -73,7 +73,9 @@ export const SeveralFilterSelect: Component<SeveralFilterSelectProps> = (
       onChange={(value) => props.onChange(value)}
       placeholder={props.title}
       triggerLabel={props.title}
-      triggerClass={cn(TRIGGER_CLASS, props.value.length > 0 && ACTIVE_CLASS)}
+      triggerClass={cn(TRIGGER_CLASS, {
+        [ACTIVE_CLASS]: props.value.length > 0,
+      })}
     />
   );
 };
@@ -98,7 +100,9 @@ export const OneFilterSelect: Component<OneFilterSelectProps> = (props) => {
       triggerText={
         props.value === null ? props.title : props.optionLabel(props.value)
       }
-      triggerClass={cn(TRIGGER_CLASS, props.value !== null && ACTIVE_CLASS)}
+      triggerClass={cn(TRIGGER_CLASS, {
+        [ACTIVE_CLASS]: props.value !== null,
+      })}
     />
   );
 };
