@@ -11,7 +11,7 @@ import {
   type PlayStamp,
 } from '../model/instanceOrder';
 
-/** The order and the groups of the list of the page. */
+/** The order, the groups and the view of the list of the page. */
 export const useInstanceArrangement = (
   instances: ReturnType<typeof useInstances>,
   brokenInstances: ReturnType<typeof useBrokenInstances>,
@@ -25,22 +25,30 @@ export const useInstanceArrangement = (
   // Its own memo: what it is counted from changes far more often than the answer.
   const canGroup = createMemo(hasEnoughToGroup);
 
+  // Apart, so that a change of the view does not count the list anew.
+  const order = createMemo(() => arrangement().order);
+  const grouping = createMemo(() => arrangement().grouping);
+  const view = createMemo(() => arrangement().view);
+
   // Play is remembered as it was first seen: a game writes it while the page is open, and
   // a card is not to move from under the pointer. A new choice takes it anew.
   const stamps = createMemo(() => {
-    arrangement();
+    order();
+    grouping();
 
     return new Map<string, PlayStamp>();
   });
 
   const items = createMemo(() => {
-    const { order, grouping } = arrangement();
     const seen = stamps();
 
     return arrangeInstances({
       instances: instances.data() ?? [],
       broken: brokenInstances.data() ?? [],
-      arrangement: { order, grouping: canGroup() ? grouping : 'none' },
+      arrangement: {
+        order: order(),
+        grouping: canGroup() ? grouping() : 'none',
+      },
       stampOf: (instance) => {
         // The id comes from the name, so a new instance may get the one of a removed one.
         const key = `${instance.id}/${instance.created}`;
@@ -58,5 +66,5 @@ export const useInstanceArrangement = (
     });
   });
 
-  return { arrangement, setArrangement, items };
+  return { arrangement, setArrangement, view, items };
 };

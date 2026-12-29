@@ -4,6 +4,7 @@ import { createMemo } from 'solid-js';
 
 import { isModLoader, MOD_LOADER_NAMES } from '@/features/minecraft';
 import { useTranslation } from '@/shared/i18n';
+import { cn } from '@/shared/utils';
 
 import type { GroupHeader } from '../model/instanceOrder';
 
@@ -12,6 +13,7 @@ import { CARD_SLOT_ATTRIBUTE } from '../lib/useCardFlip';
 export type InstanceGroupHeaderProps = {
   header: GroupHeader;
   shownIds: ReadonlySet<string>;
+  class?: string;
 };
 
 /** The row above a group, with how many of it are shown; hidden with none. */
@@ -37,7 +39,7 @@ export const InstanceGroupHeader: Component<InstanceGroupHeaderProps> = (
   return (
     <div
       {...{ [CARD_SLOT_ATTRIBUTE]: '' }}
-      class='col-span-full'
+      class={cn('col-span-full', props.class)}
       hidden={count() === 0}
     >
       <h3 class='gap-1.5 px-0.5 text-sm font-semibold flex items-baseline'>

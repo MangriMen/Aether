@@ -2,13 +2,14 @@ import type { Component } from 'solid-js';
 
 import { For, Match, Show, Switch, untrack } from 'solid-js';
 
-import type {
-  BrokenInstance,
-  Instance,
-  useBrokenInstances,
-  useInstances,
+import {
+  INSTANCE_LIST_CONTAINER_CLASS,
+  type BrokenInstance,
+  type Instance,
+  type InstanceView,
+  type useBrokenInstances,
+  type useInstances,
 } from '@/features/instance';
-
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -17,7 +18,7 @@ import {
   SkeletonList,
   useArrowNavigation,
 } from '@/shared/ui-kit';
-import { createDelayedFlag } from '@/shared/utils';
+import { cn, createDelayedFlag } from '@/shared/utils';
 
 import { useCardFocus } from '../lib/useCardFocus';
 import {
@@ -33,6 +34,7 @@ export type InstanceGridProps = {
   instances: ReturnType<typeof useInstances>;
   brokenInstances: ReturnType<typeof useBrokenInstances>;
   items: readonly GridItem[];
+  view: InstanceView;
   shownIds: ReadonlySet<string>;
   isNothingFound: boolean;
   onReset: () => void;
@@ -54,6 +56,8 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
     () => props.getFocusFallback(),
   );
 
+  const isRows = () => props.view === 'rows';
+
   // A cached or quick load would only flash the skeletons.
   const showSkeleton = createDelayedFlag(() => props.instances.isLoading());
 
@@ -64,16 +68,26 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       onKeyDown={onKeyDown}
       onFocusIn={handleFocusIn}
       onFocusOut={handleFocusOut}
-      class='
-        min-h-0 gap-4 grid flex-1 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]
-        -mr-(--scrollbar-size) content-start overflow-y-auto
-        scrollbar-gutter-stable
-      '
+      class={cn(
+        `
+          min-h-0 grid flex-1 -mr-(--scrollbar-size) content-start
+          overflow-y-auto scrollbar-gutter-stable
+        `,
+        {
+          'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]': !isRows(),
+          'gap-1 grid-cols-1': isRows(),
+          [INSTANCE_LIST_CONTAINER_CLASS]: isRows(),
+        },
+      )}
     >
       <Switch>
         <Match when={props.instances.isLoading()}>
           <Show when={showSkeleton()}>
-            <SkeletonList itemsCount={4} height={132} radius={6} />
+            <SkeletonList
+              itemsCount={4}
+              height={isRows() ? 48 : 132}
+              radius={6}
+            />
           </Show>
         </Match>
         <Match when={props.instances.isFailed()}>
@@ -105,10 +119,12 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
             <InstanceGroupHeader
               header={item() as GroupHeader}
               shownIds={props.shownIds}
+              class={cn({ 'pt-2': isRows() })}
             />
           ) : (
             <InstanceCardSlot
               instance={item() as Instance | BrokenInstance}
+              view={props.view}
               hidden={!props.shownIds.has(first.id)}
               holdMenu={props.holdMenu}
               holdDialog={props.holdDialog}

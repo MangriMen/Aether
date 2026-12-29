@@ -1,9 +1,9 @@
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { flush } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import type { Instance } from '@/features/instance';
+import type { Instance, InstanceView } from '@/features/instance';
 
 import { Toaster } from '@/shared/ui-kit';
 import { deferred } from '@/test/deferred';
@@ -57,11 +57,14 @@ const INSTANCE = {
   installStage: 'installed',
 } as Instance;
 
-const mount = () => {
+const mount = (
+  getView: () => InstanceView = () => 'grid',
+  instance: Instance = INSTANCE,
+) => {
   const Card = () => (
     <QueryClientProvider client={new QueryClient()}>
       <RunningInstancesProvider>
-        <InstanceControlledCard instance={INSTANCE} />
+        <InstanceControlledCard instance={instance} view={getView()} />
         <Toaster />
       </RunningInstancesProvider>
     </QueryClientProvider>
@@ -148,6 +151,76 @@ beforeEach(() => {
         }
       });
   };
+});
+
+describe('the card as a row', () => {
+  const card = () =>
+    [...document.querySelectorAll('button')].find((button) =>
+      button.textContent.includes(INSTANCE.name),
+    )!;
+
+  it('should_keep_its_button_and_the_focus_through_a_change_of_view', () => {
+    const [view, setView] = createSignal<InstanceView>('grid');
+    // The card reads it within its JSX.
+    // eslint-disable-next-line solid/reactivity
+    mount(() => view());
+    const button = card();
+    button.focus();
+
+    expect(button.textContent).not.toContain('Never played');
+
+    setView('rows');
+    flush();
+
+    expect(card()).toBe(button);
+    expect(document.activeElement).toBe(button);
+    expect(button.textContent).toContain('Never played');
+    expect(button.hasAttribute('view')).toBe(false);
+  });
+
+  it('should_tell_when_and_how_long_it_was_played', () => {
+    mount(() => 'rows', {
+      ...INSTANCE,
+      lastPlayed: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
+      timePlayed: 400 * 3600,
+    });
+
+    expect(card().textContent).toContain('3 days ago');
+    expect(card().textContent).toContain('400 hr');
+  });
+
+  it.each<[InstanceView, Instance['installStage'], boolean]>([
+    ['grid', 'not_installed', false],
+    ['rows', 'not_installed', false],
+    ['rows', 'installing', true],
+  ])(
+    'should_keep_the_blocked_button_in_sight_in_%s_when_%s: %s',
+    (view, installStage, isInSight) => {
+      mount(() => view, { ...INSTANCE, installStage });
+
+      const launch = document.querySelector('button:disabled')!;
+
+      expect(launch.classList.contains('disabled:opacity-90')).toBe(isInSight);
+      expect(launch.classList.contains('disabled:opacity-0')).toBe(!isInSight);
+    },
+  );
+
+  it.each<InstanceView>(['grid', 'rows'])(
+    'should_say_that_it_is_not_installed_in_%s',
+    (view) => {
+      mount(() => view, { ...INSTANCE, installStage: 'not_installed' });
+
+      expect(card().textContent).toContain('Not installed');
+    },
+  );
+
+  it('should_launch_from_the_row', async () => {
+    mount(() => 'rows');
+
+    named('button', 'Launch')!.click();
+
+    await waitUntil(() => expect(commands.launch.mock.calls).toEqual([['a']]));
+  });
 });
 
 describe('launching from the card', () => {

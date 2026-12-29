@@ -42,9 +42,16 @@ vi.mock('../BrokenInstanceCard', () => ({
   ),
 }));
 vi.mock('../InstanceControlledCard', () => ({
-  InstanceControlledCard: (props: { instance: { id: string } }) => (
+  InstanceControlledCard: (props: {
+    instance: { id: string };
+    view: string;
+  }) => (
     <div>
-      <button data-arrow-nav-item='' data-card={props.instance.id} />
+      <button
+        data-arrow-nav-item=''
+        data-card={props.instance.id}
+        data-view={props.view}
+      />
       <button data-play={props.instance.id} />
     </div>
   ),
@@ -592,7 +599,7 @@ describe('InstancesPanel search and filters', () => {
     mocks.instances = () => FOUR;
 
     let container = mount();
-    press(trigger(container, 'Order and groups'), 'Enter');
+    press(trigger(container, 'Order, groups and view'), 'Enter');
 
     const item = () =>
       [...document.querySelectorAll('[role="menuitemradio"]')].find((element) =>
@@ -603,7 +610,7 @@ describe('InstancesPanel search and filters', () => {
     // Named by its button, which keeps its id under the tooltip.
     const menu = document.querySelector('[role="menu"]')!;
     expect(document.getElementById(menu.getAttribute('aria-labelledby')!)).toBe(
-      trigger(container, 'Order and groups'),
+      trigger(container, 'Order, groups and view'),
     );
 
     press(item(), 'Enter');
@@ -614,6 +621,46 @@ describe('InstancesPanel search and filters', () => {
     container = mount();
 
     expect(cards(container)).toEqual(['alpha', 'beta', 'delta', 'gamma']);
+  });
+
+  it('changes the view without counting the order anew', async () => {
+    Element.prototype.scrollIntoView = () => {};
+    const [instances, setInstances] = createSignal(FOUR);
+    mocks.instances = instances;
+
+    const container = mount();
+    const card = container.querySelector('[data-card="alpha"]');
+    // Played while the page is open: the card stays where it is until a new order.
+    setInstances([
+      ...FOUR.slice(0, 3),
+      { ...FOUR[3]!, lastPlayed: '2026-05-01' },
+    ]);
+    flush();
+
+    press(trigger(container, 'Order, groups and view'), 'Enter');
+    const item = () =>
+      [...document.querySelectorAll('[role="menuitemradio"]')].find((element) =>
+        element.textContent.includes('Rows'),
+      )!;
+    await waitUntil(() => expect(item()).toBeDefined());
+    press(item(), 'Enter');
+
+    expect(item().getAttribute('aria-checked')).toBe('true');
+    expect(cards(container)).toEqual(['alpha', 'beta', 'gamma', 'delta']);
+    expect(container.querySelector('[data-card="alpha"]')).toBe(card);
+  });
+
+  it('keeps the stored rows with too few instances for the menu', () => {
+    store({ view: 'rows' });
+    mocks.instances = () => FOUR.slice(0, 2);
+
+    const container = mount();
+
+    expect(
+      [...container.querySelectorAll<HTMLElement>('[data-card]')].map(
+        (element) => element.dataset.view,
+      ),
+    ).toEqual(['rows', 'rows']);
   });
 
   it('leaves typing outside of the page where it is', () => {
