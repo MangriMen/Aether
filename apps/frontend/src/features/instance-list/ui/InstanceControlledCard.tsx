@@ -38,10 +38,10 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   const runningInstanceData = createMemo(() => get(props.instance.id));
 
   const isRow = () => props.view === 'rows';
-  // In a list a column of buttons that cannot be pressed stands out. One that shows an
+  // Buttons that cannot be pressed would stand out all over the list. One that shows an
   // install or a launch going on stays in sight.
   const isHiddenTillHover = () =>
-    isRow() && props.instance.installStage === 'not_installed';
+    props.instance.installStage === 'not_installed';
 
   return (
     <div class={cn('group relative', { 'p-0.5': !isRow() })}>
@@ -74,6 +74,9 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
             `,
             {
               'disabled:opacity-90': !isHiddenTillHover(),
+              // By name: a disabled button has an opacity of its own, which would show it.
+              'disabled:opacity-0 group-hover:disabled:opacity-90':
+                isHiddenTillHover(),
               'right-1 bottom-1 absolute': !isRow(),
               'size-8': isRow(),
             },

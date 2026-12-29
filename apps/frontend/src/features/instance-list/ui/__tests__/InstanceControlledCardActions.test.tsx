@@ -190,7 +190,7 @@ describe('the card as a row', () => {
   });
 
   it.each<[InstanceView, Instance['installStage'], boolean]>([
-    ['grid', 'not_installed', true],
+    ['grid', 'not_installed', false],
     ['rows', 'not_installed', false],
     ['rows', 'installing', true],
   ])(
@@ -201,6 +201,16 @@ describe('the card as a row', () => {
       const launch = document.querySelector('button:disabled')!;
 
       expect(launch.classList.contains('disabled:opacity-90')).toBe(isInSight);
+      expect(launch.classList.contains('disabled:opacity-0')).toBe(!isInSight);
+    },
+  );
+
+  it.each<InstanceView>(['grid', 'rows'])(
+    'should_say_that_it_is_not_installed_in_%s',
+    (view) => {
+      mount(() => view, { ...INSTANCE, installStage: 'not_installed' });
+
+      expect(card().textContent).toContain('Not installed');
     },
   );
 

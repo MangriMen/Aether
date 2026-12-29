@@ -14,6 +14,7 @@ import {
   type InstanceView,
 } from '../model/instanceCardClass';
 import { InstanceIcon } from './InstanceIcon';
+import { InstanceNotInstalledBadge } from './InstanceNotInstalledBadge';
 import { InstanceRowActivity } from './InstanceRowActivity';
 import { InstanceTitle } from './InstanceTitle';
 
@@ -64,8 +65,16 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
         loader={MOD_LOADER_NAMES[props.instance.loader]}
         gameVersion={props.instance.gameVersion}
       />
-      <Show when={isRow()}>
+      <Show
+        when={isRow()}
+        fallback={
+          <Show when={props.instance.installStage === 'not_installed'}>
+            <InstanceNotInstalledBadge />
+          </Show>
+        }
+      >
         <InstanceRowActivity
+          installStage={props.instance.installStage}
           lastPlayed={props.instance.lastPlayed}
           timePlayed={props.instance.timePlayed}
         />
