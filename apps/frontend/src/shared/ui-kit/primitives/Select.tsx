@@ -328,7 +328,8 @@ const SelectItem = <T extends ValidComponent = 'li'>(
     <SelectPrimitive.Item
       class={cn(
         `
-          mt-0 rounded-sm py-1.5 pr-8 pl-2 text-sm
+          mt-0 rounded-sm py-1.5 pr-2 pl-3 text-sm
+          in-aria-multiselectable:pr-8
           hover:bg-secondary/hover hover:text-foreground
           focus:bg-secondary/control focus:text-foreground
           relative flex w-full cursor-default items-center outline-none
@@ -339,12 +340,26 @@ const SelectItem = <T extends ValidComponent = 'li'>(
       )}
       {...others}
     >
+      {/* One choice is marked as Windows marks it, several keep their checks. */}
       <SelectPrimitive.ItemIndicator
         class='
-        right-2 size-3.5 absolute flex items-center justify-center
-      '
+          absolute inset-y-0 left-0 flex items-center
+          in-aria-multiselectable:right-2
+          in-aria-multiselectable:left-auto
+        '
       >
-        <IconMdiCheck class='size-4' />
+        <span
+          class='
+            h-4 w-0.75 rounded-full bg-primary
+            in-aria-multiselectable:hidden
+          '
+        />
+        <IconMdiCheck
+          class='
+            size-4 hidden
+            in-aria-multiselectable:block
+          '
+        />
       </SelectPrimitive.ItemIndicator>
       {/* The whole row, so that a custom item can put something at its end. */}
       <SelectPrimitive.ItemLabel class='min-w-0 flex-1'>
