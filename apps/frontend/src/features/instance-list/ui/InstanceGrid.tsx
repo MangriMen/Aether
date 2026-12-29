@@ -7,6 +7,7 @@ import type {
   Instance,
   useBrokenInstances,
   useInstances,
+  InstanceView,
 } from '@/features/instance';
 
 import { useTranslation } from '@/shared/i18n';
@@ -17,7 +18,7 @@ import {
   SkeletonList,
   useArrowNavigation,
 } from '@/shared/ui-kit';
-import { createDelayedFlag } from '@/shared/utils';
+import { cn, createDelayedFlag } from '@/shared/utils';
 
 import { useCardFocus } from '../lib/useCardFocus';
 import {
@@ -33,6 +34,7 @@ export type InstanceGridProps = {
   instances: ReturnType<typeof useInstances>;
   brokenInstances: ReturnType<typeof useBrokenInstances>;
   items: readonly GridItem[];
+  view: InstanceView;
   shownIds: ReadonlySet<string>;
   isNothingFound: boolean;
   onReset: () => void;
@@ -64,16 +66,26 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       onKeyDown={onKeyDown}
       onFocusIn={handleFocusIn}
       onFocusOut={handleFocusOut}
-      class='
-        min-h-0 gap-4 grid flex-1 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]
-        -mr-(--scrollbar-size) content-start overflow-y-auto
-        scrollbar-gutter-stable
-      '
+      class={cn(
+        `
+          min-h-0 grid flex-1 -mr-(--scrollbar-size) content-start
+          overflow-y-auto scrollbar-gutter-stable
+        `,
+        {
+          'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]':
+            props.view === 'grid',
+          '@container/instances gap-1 grid-cols-1': props.view === 'rows',
+        },
+      )}
     >
       <Switch>
         <Match when={props.instances.isLoading()}>
           <Show when={showSkeleton()}>
-            <SkeletonList itemsCount={4} height={132} radius={6} />
+            <SkeletonList
+              itemsCount={4}
+              height={props.view === 'rows' ? 48 : 132}
+              radius={6}
+            />
           </Show>
         </Match>
         <Match when={props.instances.isFailed()}>
@@ -105,10 +117,12 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
             <InstanceGroupHeader
               header={item() as GroupHeader}
               shownIds={props.shownIds}
+              class={props.view === 'rows' ? 'pt-2' : undefined}
             />
           ) : (
             <InstanceCardSlot
               instance={item() as Instance | BrokenInstance}
+              view={props.view}
               hidden={!props.shownIds.has(first.id)}
               holdMenu={props.holdMenu}
               holdDialog={props.holdDialog}

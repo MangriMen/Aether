@@ -2,6 +2,7 @@ import {
   getInstanceRecency,
   type BrokenInstance,
   type Instance,
+  type InstanceView,
 } from '@/features/instance';
 import { MOD_LOADERS } from '@/features/minecraft';
 
@@ -15,11 +16,16 @@ export const GROUPINGS = ['none', 'loader', 'version'] as const;
 
 export type Grouping = (typeof GROUPINGS)[number];
 
-export type Arrangement = { order: Order; grouping: Grouping };
+export type Arrangement = {
+  order: Order;
+  grouping: Grouping;
+  view: InstanceView;
+};
 
 export const DEFAULT_ARRANGEMENT: Arrangement = {
   order: 'recent',
   grouping: 'none',
+  view: 'grid',
 };
 
 /** What of the play of an instance the order looks at. */
@@ -59,7 +65,7 @@ export const getItemKey = (item: GridItem): string => {
 export type ArrangeInput = {
   instances: readonly Instance[];
   broken: readonly BrokenInstance[];
-  arrangement: Arrangement;
+  arrangement: Pick<Arrangement, 'order' | 'grouping'>;
   stampOf: (instance: Instance) => PlayStamp;
   locale: string;
 };

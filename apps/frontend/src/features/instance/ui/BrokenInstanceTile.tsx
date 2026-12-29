@@ -13,13 +13,15 @@ import {
   type BrokenInstance,
 } from '../model/brokenInstance';
 import {
-  INSTANCE_CARD_CLASS,
-  INSTANCE_CARD_ICON_CLASS,
+  getInstanceCardClass,
+  getInstanceCardIconClass,
+  type InstanceView,
 } from '../model/instanceCardClass';
 import { InstanceIcon } from './InstanceIcon';
 
 export type BrokenInstanceTileProps = {
   instance: BrokenInstance;
+  view?: InstanceView;
   class?: string;
 };
 
@@ -33,14 +35,17 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
 ) => {
   const merged = merge({ as: 'button' }, props);
 
-  const others = omit(merged, 'instance', 'class');
+  const others = omit(merged, 'instance', 'view', 'class');
 
   const [{ t }] = useTranslation();
 
+  const isRow = () => props.view === 'rows';
+
   return (
     <CombinedTooltip
-      class={cn(props.class, INSTANCE_CARD_CLASS)}
-      placement='bottom'
+      class={cn(props.class, getInstanceCardClass(props.view))}
+      // Under the middle of a row would be far from the pointer.
+      placement={isRow() ? 'bottom-start' : 'bottom'}
       label={
         <div class='max-w-64 gap-0.5 flex flex-col'>
           <span class='font-medium break-all'>{props.instance.id}</span>
@@ -52,17 +57,20 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
       {...others}
     >
       <InstanceIcon
-        class={cn(INSTANCE_CARD_ICON_CLASS, 'opacity-50 grayscale')}
+        class={cn(getInstanceCardIconClass(props.view), 'opacity-50 grayscale')}
         alt=''
       />
-      <div class='flex flex-col select-none'>
+      <div class={cn('flex flex-col select-none', { contents: isRow() })}>
         <div class='truncate'>{props.instance.id}</div>
-        <div class='text-sm text-muted-foreground'>
+        <div class='text-sm text-muted-foreground truncate'>
           {t('instance.broken.label')}
         </div>
       </div>
       <IconMdiAlertCircle
-        class='top-2 right-2 size-5 text-destructive-soft-foreground absolute drop-shadow-md'
+        class={cn('text-destructive-soft-foreground absolute drop-shadow-md', {
+          'top-2 right-2 size-5': !isRow(),
+          'top-1 left-8 size-4': isRow(),
+        })}
         aria-hidden='true'
       />
     </CombinedTooltip>

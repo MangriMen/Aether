@@ -1,6 +1,8 @@
 import { makePersisted } from '@solid-primitives/storage';
 import { createSignal } from 'solid-js';
 
+import { INSTANCE_VIEWS } from '@/features/instance';
+
 import {
   DEFAULT_ARRANGEMENT,
   GROUPINGS,
@@ -21,17 +23,18 @@ export const parseArrangement = (stored: string): Arrangement => {
     return DEFAULT_ARRANGEMENT;
   }
 
-  const { order, grouping } = (data ?? {}) as Record<string, unknown>;
+  const { order, grouping, view } = (data ?? {}) as Record<string, unknown>;
 
   return {
     order: isOneOf(ORDERS, order) ? order : DEFAULT_ARRANGEMENT.order,
     grouping: isOneOf(GROUPINGS, grouping)
       ? grouping
       : DEFAULT_ARRANGEMENT.grouping,
+    view: isOneOf(INSTANCE_VIEWS, view) ? view : DEFAULT_ARRANGEMENT.view,
   };
 };
 
-/** The chosen order and groups, kept between the runs of the launcher. */
+/** The chosen order, groups and view, kept between the runs of the launcher. */
 export const createArrangementPreference = () =>
   makePersisted(createSignal<Arrangement>(DEFAULT_ARRANGEMENT), {
     name: ARRANGEMENT_STORAGE_KEY,

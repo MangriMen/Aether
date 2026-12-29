@@ -81,6 +81,9 @@ describe('parseArrangement', () => {
     expect(parseArrangement('{"order":"size","grouping":"loader"}')).toEqual({
       order: 'recent',
       grouping: 'loader',
+      view: 'grid',
     });
+    expect(parseArrangement('{"view":"table"}').view).toBe('grid');
+    expect(parseArrangement('{"view":"rows"}').view).toBe('rows');
   });
 });

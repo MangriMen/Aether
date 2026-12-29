@@ -36,7 +36,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   const flip = useCardFlip(() => grid);
 
-  const { arrangement, setArrangement, items } = useInstanceArrangement(
+  const { arrangement, setArrangement, view, items } = useInstanceArrangement(
     instances,
     brokenInstances,
     () => filtering.targets().length > FEW_INSTANCES,
@@ -91,6 +91,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         instances={instances}
         brokenInstances={brokenInstances}
         items={items()}
+        view={view()}
         shownIds={filtering.shownIds()}
         // Only when both lists have answered: a failed one shows its error instead.
         isNothingFound={

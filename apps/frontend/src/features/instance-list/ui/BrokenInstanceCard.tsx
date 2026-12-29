@@ -7,16 +7,18 @@ import {
   useRemoveBrokenInstance,
   useRevealInExplorer,
   type BrokenInstance,
+  type InstanceView,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedDialog, ContextMenuTrigger } from '@/shared/ui-kit';
-import { isNil } from '@/shared/utils';
+import { cn, isNil } from '@/shared/utils';
 
 import { BrokenInstanceContextMenu } from './BrokenInstanceContextMenu';
 import { BrokenInstanceDetailsDialog } from './BrokenInstanceDetailsDialog';
 
 export type BrokenInstanceCardProps = {
   instance: BrokenInstance;
+  view?: InstanceView;
   /** Its menu and dialogs live inside the card. */
   onMenuOpenChange?: (isOpen: boolean) => void;
   onDialogOpenChange?: (isOpen: boolean) => void;
@@ -74,7 +76,10 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
 
   return (
     <>
-      <div class='group p-0.5 relative' ref={(element) => (wrapper = element)}>
+      <div
+        class={cn('group relative', { 'p-0.5': props.view !== 'rows' })}
+        ref={(element) => (wrapper = element)}
+      >
         <BrokenInstanceContextMenu
           onOpenChange={props.onMenuOpenChange}
           onOpenFolder={handleOpenFolder}
@@ -88,6 +93,7 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
             aria-haspopup='dialog'
             onClick={() => setShowDetails(true)}
             instance={props.instance}
+            view={props.view}
           />
         </BrokenInstanceContextMenu>
       </div>

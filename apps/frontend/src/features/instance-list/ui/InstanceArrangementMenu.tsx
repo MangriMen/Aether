@@ -3,6 +3,7 @@ import type { Component } from 'solid-js';
 import IconMdiSort from '~icons/mdi/sort';
 import { For } from 'solid-js';
 
+import { INSTANCE_VIEWS, type InstanceView } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import {
   CombinedTooltip,
@@ -29,7 +30,7 @@ export type InstanceArrangementMenuProps = {
   onChange: (arrangement: Arrangement) => void;
 };
 
-/** The order and the groups of the list; it stays open, to choose both. */
+/** The order, the groups and the view of the list; it stays open, to choose several. */
 export const InstanceArrangementMenu: Component<
   InstanceArrangementMenuProps
 > = (props) => {
@@ -81,6 +82,22 @@ export const InstanceArrangementMenu: Component<
             {(grouping) => (
               <DropdownMenuRadioItem value={grouping}>
                 {t(`home.arrange.groups.${grouping}`)}
+              </DropdownMenuRadioItem>
+            )}
+          </For>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioGroup
+          value={props.arrangement.view}
+          onChange={(view) => change({ view: view as InstanceView })}
+        >
+          <DropdownMenuGroupLabel>
+            {t('home.arrange.view.title')}
+          </DropdownMenuGroupLabel>
+          <For each={INSTANCE_VIEWS}>
+            {(view) => (
+              <DropdownMenuRadioItem value={view}>
+                {t(`home.arrange.view.${view}`)}
               </DropdownMenuRadioItem>
             )}
           </For>

@@ -2,20 +2,24 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 
 import { Polymorphic } from '@kobalte/core/polymorphic';
-import { Match, merge, Switch, omit } from 'solid-js';
+import { Match, merge, Show, Switch, omit } from 'solid-js';
 
+import { isModLoader, MOD_LOADER_NAMES } from '@/features/minecraft';
 import { cn } from '@/shared/utils';
 
 import { type Instance } from '../model/instance';
 import {
-  INSTANCE_CARD_CLASS,
-  INSTANCE_CARD_ICON_CLASS,
+  getInstanceCardClass,
+  getInstanceCardIconClass,
+  type InstanceView,
 } from '../model/instanceCardClass';
 import { InstanceIcon } from './InstanceIcon';
+import { InstanceRowPlay } from './InstanceRowPlay';
 import { InstanceTitle } from './InstanceTitle';
 
 export type InstanceCardProps = {
   instance: Instance;
+  view?: InstanceView;
   isLoading?: boolean;
   isRunning?: boolean;
   class?: string;
@@ -26,31 +30,64 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
 ) => {
   const merged = merge({ as: 'button' }, props);
 
-  const others = omit(merged, 'instance', 'isLoading', 'isRunning', 'class');
+  const others = omit(
+    merged,
+    'instance',
+    'view',
+    'isLoading',
+    'isRunning',
+    'class',
+  );
+
+  const isRow = () => props.view === 'rows';
+
+  // In a row the play button has the right edge, so the mark moves to the picture.
+  const markClass = () =>
+    cn('size-2.5 absolute rounded-full', {
+      'top-2 right-2': !isRow(),
+      'top-1 left-9': isRow(),
+    });
+
+  // The stylesheet would capitalize "NeoForge" wrong.
+  const loaderName = () =>
+    isModLoader(props.instance.loader)
+      ? MOD_LOADER_NAMES[props.instance.loader]
+      : props.instance.loader;
 
   return (
-    <Polymorphic class={cn(props.class, INSTANCE_CARD_CLASS)} {...others}>
+    <Polymorphic
+      class={cn(props.class, getInstanceCardClass(props.view))}
+      {...others}
+    >
       <InstanceIcon
-        class={cn(INSTANCE_CARD_ICON_CLASS, '[&>img]:min-h-0')}
+        class={cn(getInstanceCardIconClass(props.view), '[&>img]:min-h-0')}
         src={props.instance.iconPath ?? undefined}
       />
       <InstanceTitle
-        class='select-none'
+        class={cn('select-none', { contents: isRow() })}
+        detailsClass={cn({ 'justify-start gap-2': isRow() })}
         name={props.instance.name}
-        loader={props.instance.loader}
+        loader={loaderName()}
         gameVersion={props.instance.gameVersion}
       />
+      <Show when={isRow()}>
+        <InstanceRowPlay
+          lastPlayed={props.instance.lastPlayed}
+          timePlayed={props.instance.timePlayed}
+        />
+      </Show>
       <Switch>
         <Match when={props.isLoading}>
           <div
-            class='
-              top-2 right-2 size-2.5 animate-pulse bg-warning fade-in-0 absolute
-              rounded-full
-            '
+            class={cn(markClass(), 'animate-pulse bg-warning fade-in-0')}
+            data-state-mark='loading'
           />
         </Match>
         <Match when={props.isRunning}>
-          <div class='top-2 right-2 size-2.5 bg-success absolute rounded-full' />
+          <div
+            class={cn(markClass(), 'bg-success')}
+            data-state-mark='running'
+          />
         </Match>
       </Switch>
     </Polymorphic>

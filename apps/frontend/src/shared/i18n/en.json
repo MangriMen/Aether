@@ -625,7 +625,12 @@
         "title": "Order",
         "version": "By version"
       },
-      "title": "Order and groups"
+      "title": "Order, groups and view",
+      "view": {
+        "grid": "Cards",
+        "rows": "Rows",
+        "title": "View"
+      }
     },
     "filters": {
       "anyLoader": "Any",
