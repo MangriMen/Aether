@@ -1,8 +1,7 @@
 import type { Component } from 'solid-js';
 
-import { createElementSize } from '@solid-primitives/resize-observer';
 import { useMatch } from '@solidjs/router';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 
 import {
   INSTANCE_ROUTE_PATTERNS,
@@ -38,16 +37,31 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
   const instances = useInstances();
 
   const [container, setContainer] = createSignal<HTMLElement>();
-  const size = createElementSize(container);
+  const [height, setHeight] = createSignal(0);
+
+  // Not `createElementSize`: a memo that is first to read its size never hears of a change.
+  createEffect(
+    () => container(),
+    (element) => {
+      if (!element) {
+        return;
+      }
+
+      const measure = () => setHeight(element.getBoundingClientRect().height);
+      const observer = new ResizeObserver(measure);
+
+      measure();
+      observer.observe(element);
+
+      return () => observer.disconnect();
+    },
+  );
 
   // As many as the free height holds, so that nothing is cut off or scrolled.
   const limit = createMemo(() =>
     Math.min(
       MAX_RECENT_INSTANCES,
-      Math.max(
-        0,
-        Math.floor(((size.height ?? 0) - HEADING_HEIGHT) / ROW_HEIGHT),
-      ),
+      Math.max(0, Math.floor((height() - HEADING_HEIGHT) / ROW_HEIGHT)),
     ),
   );
 
