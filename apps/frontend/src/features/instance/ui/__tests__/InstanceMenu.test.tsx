@@ -1,12 +1,11 @@
-import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Instance } from '@/features/instance';
 
 import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
-import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
+import { renderWithLanguage } from '@/test/renderWithLanguage';
 
 const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
@@ -35,8 +34,6 @@ import { InstanceMenu } from '../InstanceMenu';
 
 const UNFINISHED = 'not fully installed';
 
-let dispose: (() => void) | undefined;
-
 const buttonsByText = (text: string) =>
   [...document.querySelectorAll('button')].filter((b) =>
     b.textContent.includes(text),
@@ -47,21 +44,11 @@ const chooseInMenu = async (
   name: string,
   installStage: Instance['installStage'] = 'installed',
 ) => {
-  const container = document.createElement('div');
-  document.body.append(container);
-
-  dispose = render(
-    () => (
-      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        <InstanceMenu
-          instance={{ id: 'a', name: 'A', installStage } as Instance}
-        >
-          <ContextMenuTrigger as='button'>card</ContextMenuTrigger>
-        </InstanceMenu>
-      </I18nProvider>
-    ),
-    container,
-  );
+  renderWithLanguage(() => (
+    <InstanceMenu instance={{ id: 'a', name: 'A', installStage } as Instance}>
+      <ContextMenuTrigger as='button'>card</ContextMenuTrigger>
+    </InstanceMenu>
+  ));
 
   buttonsByText('card')
     .at(0)
@@ -85,12 +72,6 @@ beforeEach(() => {
   mocks.remove.mockReset().mockReturnValue(new Promise(() => {}));
   mocks.reveal.mockReset();
   mocks.navigate.mockReset();
-});
-
-afterEach(() => {
-  dispose?.();
-  dispose = undefined;
-  document.body.innerHTML = '';
 });
 
 describe('InstanceMenu', () => {
