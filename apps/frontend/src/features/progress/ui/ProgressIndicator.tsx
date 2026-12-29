@@ -2,16 +2,21 @@ import type { Component } from 'solid-js';
 
 import IconAlert from '~icons/mdi/alert-circle';
 import IconCheck from '~icons/mdi/check-circle';
+import IconDownload from '~icons/mdi/download';
 import { Show } from 'solid-js';
+
+import { cn } from '@/shared/utils';
 
 export type ProgressIndicatorProps = {
   text: string;
   /** Filled and written as a percent, 0 to 100; `null` when nothing counts it. */
   percent: number | null;
-  /** The tasks at work besides the named one. */
-  more: number;
+  /** The number at the right end; 0 hides it. */
+  count: number;
   hasError: boolean;
   isDone: boolean;
+  /** Only the number is left; the rest fades out while the button narrows. */
+  isCollapsed: boolean;
 };
 
 /** What the button of the tasks shows: the fill of its background is the progress. */
@@ -28,22 +33,36 @@ export const ProgressIndicator: Component<ProgressIndicatorProps> = (props) => (
         style={{ transform: `translateX(${(props.percent ?? 0) - 100}%)` }}
       />
     </Show>
-    <span class='gap-1.5 relative flex min-w-0 flex-1 items-center'>
-      <Show when={props.hasError}>
-        {/* The backdrop fills the sign in the middle: the colour of the disc
-            alone is too faint on some themes. */}
-        <IconAlert class='bg-destructive-foreground text-destructive shrink-0 rounded-full' />
+    <span
+      data-progress-line=''
+      class={cn(
+        `
+          gap-2 duration-small relative flex min-w-0 flex-1 items-center
+          overflow-hidden transition-opacity
+        `,
+        props.isCollapsed && 'opacity-0',
+      )}
+    >
+      <span class='gap-1.5 flex min-w-0 flex-1 items-center'>
+        <Show when={props.hasError}>
+          {/* The backdrop fills the sign in the middle: the colour of the disc
+              alone is too faint on some themes. */}
+          <IconAlert class='bg-destructive-foreground text-destructive shrink-0 rounded-full' />
+        </Show>
+        <Show when={props.isDone}>
+          <IconCheck class='shrink-0' />
+        </Show>
+        <span class='truncate'>{props.text}</span>
+      </span>
+      <Show when={props.percent !== null}>
+        <span class='shrink-0 tabular-nums'>{props.percent}%</span>
       </Show>
-      <Show when={props.isDone}>
-        <IconCheck class='shrink-0' />
-      </Show>
-      <span class='truncate'>{props.text}</span>
     </span>
-    <Show when={props.percent !== null}>
-      <span class='relative shrink-0 tabular-nums'>{props.percent}%</span>
-    </Show>
-    <Show when={props.more > 0}>
-      <span class='relative shrink-0 tabular-nums'>+{props.more}</span>
+    <Show when={props.count > 0}>
+      <span class='gap-1 relative flex shrink-0 items-center tabular-nums'>
+        <IconDownload class='shrink-0' />
+        {props.count}
+      </span>
     </Show>
   </>
 );

@@ -258,7 +258,10 @@ describe('ProgressMenuButton', () => {
     flush();
 
     expect(button().getAttribute('aria-label')).toBe('Ongoing tasks: Done, 2');
-    expect(button().textContent).toBe('2');
+    // The line stays in the button to fade out as it narrows.
+    const lineElement = button().querySelector('[data-progress-line]')!;
+    expect(lineElement.classList.contains('opacity-0')).toBe(true);
+    expect(button().textContent).toBe('Vanilla2');
 
     setStore((draft) => {
       draft.payloads['third'] = runningBar('third');

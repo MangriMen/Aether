@@ -2,8 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import IconDownload from '~icons/mdi/download';
-import { createMemo, createSignal, omit, Show } from 'solid-js';
+import { createMemo, createSignal, omit } from 'solid-js';
 
 import type { ButtonProps } from '@/shared/ui-kit';
 
@@ -108,12 +107,19 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
     return current.type === 'running' ? current.atWork.length - 1 : 0;
   };
 
+  // At work while something runs, everything in the list once it has ended.
   const count = () => {
     const current = summary();
 
-    return current.type === 'done' || current.type === 'cancelled'
-      ? current.tasks.length
-      : 0;
+    switch (current.type) {
+      case 'running':
+        return current.atWork.length;
+      case 'done':
+      case 'cancelled':
+        return current.tasks.length;
+      default:
+        return 0;
+    }
   };
 
   const hasError = () => {
@@ -163,10 +169,11 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
       <PopoverTrigger
         as={Button}
         class={cn(
-          'h-7 min-w-0 overflow-hidden',
-          isCollapsed()
-            ? 'gap-1.5 px-2 shrink-0'
-            : 'w-50 gap-2 px-2.5 shrink justify-start',
+          'h-7 min-w-0 justify-start overflow-hidden px-2.5',
+          // Both widths are set: a width of `auto` cannot be moved to.
+          isCollapsed() ? 'w-14 gap-0 shrink-0' : 'w-50 gap-2 shrink',
+          finished() &&
+            'transition-[width,color,background-color,border-color] duration-move',
           isOpen() && 'border-foreground/40',
           summary().type === 'none' && 'hidden',
           props.class,
@@ -176,23 +183,15 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
         title={isCollapsed() ? label() : line().text}
         {...others}
       >
-        <Show
-          when={!isCollapsed()}
-          fallback={
-            <>
-              <IconDownload class='shrink-0' />
-              <span class='tabular-nums'>{count()}</span>
-            </>
-          }
-        >
-          <ProgressIndicator
-            text={line().text}
-            percent={percent()}
-            more={more()}
-            hasError={hasError()}
-            isDone={isDoneLine()}
-          />
-        </Show>
+        <ProgressIndicator
+          text={line().text}
+          percent={percent()}
+          count={count()}
+          hasError={hasError()}
+          // Kept while the line fades out, so that the name does not jump.
+          isDone={finished() === 'done'}
+          isCollapsed={isCollapsed()}
+        />
       </PopoverTrigger>
       {/* A child, not `as`: in Kobalte 2 the content is a plain `div` that ignores `as`. */}
       <PopoverContent
