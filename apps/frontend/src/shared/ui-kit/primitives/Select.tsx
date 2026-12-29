@@ -328,8 +328,8 @@ const SelectItem = <T extends ValidComponent = 'li'>(
     <SelectPrimitive.Item
       class={cn(
         `
-          mt-0 rounded-sm py-1.5 pr-2 pl-3 text-sm
-          in-aria-multiselectable:pr-8
+          group mt-0 rounded-sm py-1.5 pr-2 pl-3 text-sm
+          in-aria-multiselectable:pl-8
           hover:bg-secondary/hover hover:text-foreground
           focus:bg-secondary/control focus:text-foreground
           relative flex w-full cursor-default items-center outline-none
@@ -340,27 +340,32 @@ const SelectItem = <T extends ValidComponent = 'li'>(
       )}
       {...others}
     >
-      {/* One choice is marked as Windows marks it, several keep their checks. */}
+      {/* One choice is marked as Windows marks it. */}
       <SelectPrimitive.ItemIndicator
         class='
           absolute inset-y-0 left-0 flex items-center
-          in-aria-multiselectable:right-2
-          in-aria-multiselectable:left-auto
+          in-aria-multiselectable:hidden
         '
       >
-        <span
-          class='
-            h-4 w-0.75 rounded-full bg-primary
-            in-aria-multiselectable:hidden
-          '
-        />
-        <IconMdiCheck
-          class='
-            size-4 hidden
-            in-aria-multiselectable:block
-          '
-        />
+        <span class='h-4 w-0.75 rounded-full bg-primary' />
       </SelectPrimitive.ItemIndicator>
+      {/* Several have a box each, empty ones too: it says more can be ticked.
+          Only drawn, as a control cannot sit inside an option. */}
+      <span
+        aria-hidden='true'
+        class='
+          left-2 size-4 rounded-sm border-border-dynamic/15 bg-secondary/control
+          group-data-selected:bg-primary
+          group-data-selected:text-primary-foreground
+          absolute hidden items-center justify-center border
+          group-data-selected:border-none group-data-selected:brightness-110
+          in-aria-multiselectable:flex
+        '
+      >
+        <SelectPrimitive.ItemIndicator>
+          <IconMdiCheck class='size-4' />
+        </SelectPrimitive.ItemIndicator>
+      </span>
       {/* The whole row, so that a custom item can put something at its end. */}
       <SelectPrimitive.ItemLabel class='min-w-0 flex-1'>
         {props.children}
