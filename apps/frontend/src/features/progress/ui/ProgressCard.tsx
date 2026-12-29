@@ -22,10 +22,11 @@ import {
   getCancelLabel,
   getProgressMessage,
   getProgressTitle,
+  hasProgressPercent,
   isProgressError,
 } from '../model/progressCard';
 import { useProgressIndex } from '../model/progressStore';
-import { getShownFraction, hasShownPercent } from '../model/progressTask';
+import { getShownFraction } from '../model/progressTask';
 
 export type ProgressCardProps = ComponentProps<'div'> & {
   payload: ProgressEvent;
@@ -52,7 +53,7 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
 
   const percentStr = createMemo(() => `${Math.round(value() * 100)}%`);
 
-  const showsPercent = createMemo(() => hasShownPercent(props.payload));
+  const showsPercent = createMemo(() => hasProgressPercent(props.payload));
 
   const bytesStr = createMemo(() =>
     formatProgressBytes(props.payload, {

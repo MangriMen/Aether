@@ -35,17 +35,6 @@ export const getShownFraction = (
   return files ? clamp(own + GAME_FILES_SHARE * getOwnFraction(files)) : own;
 };
 
-/** Whether the fraction of the bar says anything. */
-export const hasShownPercent = (payload: ProgressEvent): boolean =>
-  hasProgressPercent(payload) &&
-  // An update of the launcher of an unknown size has no fraction while it runs.
-  !(
-    payload.event.type === 'launcher_update' &&
-    payload.status.type === 'running' &&
-    payload.fraction === null &&
-    payload.bytesTotal === null
-  );
-
 /**
  * The bars the user thinks of as tasks. A shared download (Java, the files of a version) is a
  * part of the installs that wait on it, and a task only when none does.
@@ -55,15 +44,7 @@ const getTasks = (index: ProgressIndex) =>
 
 export type TaskSummary =
   | { type: 'none' }
-  | {
-      type: 'running';
-      count: number;
-      /** The one task at work, absent when there are several. */
-      task: ProgressEvent | null;
-      /** The mean of the tasks that count their progress; `null` when none does. */
-      fraction: number | null;
-      hasError: boolean;
-    }
+  | { type: 'running'; atWork: ProgressEvent[]; hasError: boolean }
   | { type: 'failed'; count: number }
   | { type: 'cancelled' }
   | { type: 'done' };
@@ -76,19 +57,7 @@ export const summarizeTasks = (index: ProgressIndex): TaskSummary => {
   );
 
   if (atWork.length > 0) {
-    const fractions = atWork
-      .filter(hasShownPercent)
-      .map((task) => getShownFraction(index, task));
-
-    return {
-      type: 'running',
-      count: atWork.length,
-      task: atWork.length === 1 ? (atWork[0] ?? null) : null,
-      fraction: fractions.length
-        ? fractions.reduce((sum, value) => sum + value, 0) / fractions.length
-        : null,
-      hasError: failed.length > 0,
-    };
+    return { type: 'running', atWork, hasError: failed.length > 0 };
   }
 
   if (failed.length > 0) {
@@ -102,6 +71,23 @@ export const summarizeTasks = (index: ProgressIndex): TaskSummary => {
   return tasks.some((task) => task.status.type === 'done')
     ? { type: 'done' }
     : { type: 'cancelled' };
+};
+
+/**
+ * The mean of the tasks that count their progress; `null` when none does. Apart from the
+ * summary, which stands still while the bars move on.
+ */
+export const getTasksFraction = (
+  index: ProgressIndex,
+  tasks: ProgressEvent[],
+): number | null => {
+  const fractions = tasks
+    .filter(hasProgressPercent)
+    .map((task) => getShownFraction(index, task));
+
+  return fractions.length
+    ? fractions.reduce((sum, value) => sum + value, 0) / fractions.length
+    : null;
 };
 
 /** The instance a bar names; a new pack names none, its install of the game does. */

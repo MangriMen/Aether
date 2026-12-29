@@ -4,8 +4,6 @@ import IconAlert from '~icons/mdi/alert-circle';
 import IconCheck from '~icons/mdi/check-circle';
 import { Show } from 'solid-js';
 
-import { cn } from '@/shared/utils';
-
 export type ProgressIndicatorProps = {
   text: string;
   /** Filled and written as a percent, 0 to 100; `null` when nothing counts it. */
@@ -37,9 +35,7 @@ export const ProgressIndicator: Component<ProgressIndicatorProps> = (props) => (
       <Show when={props.isDone}>
         <IconCheck class='bg-success-foreground text-success shrink-0 rounded-full' />
       </Show>
-      <span class={cn('truncate', props.hasError && 'min-w-0')}>
-        {props.text}
-      </span>
+      <span class='truncate'>{props.text}</span>
     </span>
     <Show when={props.percent !== null}>
       <span class='relative shrink-0 tabular-nums'>{props.percent}%</span>

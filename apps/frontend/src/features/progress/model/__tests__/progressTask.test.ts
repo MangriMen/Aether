@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { ProgressEvent } from '../progressEvent';
 
+import { hasProgressPercent } from '../progressCard';
 import {
   getInstanceBars,
   getShownFraction,
-  hasShownPercent,
+  getTasksFraction,
   summarizeTasks,
 } from '../progressTask';
 import { buildProgressIndex } from '../progressTree';
@@ -82,7 +83,7 @@ describe('summarizeTasks', () => {
           event: { type: 'java_download', version: 21 },
         }),
       ),
-    ).toMatchObject({ type: 'running', count: 1, task: install });
+    ).toMatchObject({ type: 'running', atWork: [install] });
   });
 
   it('should_count_a_failed_shared_download_as_one_error', () => {
@@ -95,31 +96,9 @@ describe('summarizeTasks', () => {
   });
 
   it('should_count_a_shared_download_nobody_waits_on_as_a_task', () => {
-    expect(summarize(bar('java'))).toMatchObject({ count: 1 });
-  });
+    const java = bar('java');
 
-  it('should_average_the_tasks_that_count_their_progress', () => {
-    expect(
-      summarize(
-        game('first', 'a', { fraction: 0.2 }),
-        game('second', 'b', { fraction: 0.6 }),
-        pack('third', '', { stage: 'preparing', fraction: 0 }),
-      ),
-    ).toMatchObject({
-      type: 'running',
-      count: 3,
-      task: null,
-      fraction: 0.4,
-    });
-  });
-
-  it('should_have_no_fraction_when_no_task_counts_its_progress', () => {
-    expect(
-      summarize(
-        pack('first', '', { stage: 'preparing' }),
-        pack('second', '', { stage: 'by_plugin' }),
-      ),
-    ).toMatchObject({ count: 2, fraction: null });
+    expect(summarize(java)).toMatchObject({ atWork: [java] });
   });
 
   it('should_keep_showing_the_work_when_another_task_has_failed', () => {
@@ -128,7 +107,7 @@ describe('summarizeTasks', () => {
         game('failed', 'a', { status: 'failed' }),
         game('running', 'b'),
       ),
-    ).toMatchObject({ type: 'running', count: 1, hasError: true });
+    ).toMatchObject({ type: 'running', hasError: true });
   });
 
   it.each([
@@ -140,6 +119,30 @@ describe('summarizeTasks', () => {
 
   it('should_be_none_when_there_are_no_bars', () => {
     expect(summarize()).toEqual({ type: 'none' });
+  });
+});
+
+describe('getTasksFraction', () => {
+  const tasksFraction = (...bars: ProgressEvent[]) =>
+    getTasksFraction(buildProgressIndex(bars), bars);
+
+  it('should_average_the_tasks_that_count_their_progress', () => {
+    expect(
+      tasksFraction(
+        game('first', 'a', { fraction: 0.2 }),
+        game('second', 'b', { fraction: 0.6 }),
+        pack('third', '', { stage: 'preparing', fraction: 0 }),
+      ),
+    ).toBeCloseTo(0.4);
+  });
+
+  it('should_have_no_fraction_when_no_task_counts_its_progress', () => {
+    expect(
+      tasksFraction(
+        pack('first', '', { stage: 'preparing' }),
+        pack('second', '', { stage: 'by_plugin' }),
+      ),
+    ).toBeNull();
   });
 });
 
@@ -183,8 +186,8 @@ describe('getShownFraction', () => {
       },
     });
 
-    expect(hasShownPercent(update)).toBe(false);
-    expect(hasShownPercent({ ...update, bytesTotal: 10 })).toBe(true);
+    expect(hasProgressPercent(update)).toBe(false);
+    expect(hasProgressPercent({ ...update, bytesTotal: 10 })).toBe(true);
   });
 });
 

@@ -15,12 +15,10 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import type { ProgressEvent } from '../model/progressEvent';
-
 import { useProgressMenuShowActions } from '../lib/useProgressMenuShowActions';
-import { getProgressTitle } from '../model/progressCard';
+import { getProgressName } from '../model/progressCard';
 import { useProgressIndex } from '../model/progressStore';
-import { summarizeTasks } from '../model/progressTask';
+import { getTasksFraction, summarizeTasks } from '../model/progressTask';
 import { ProgressIndicator } from './ProgressIndicator';
 import { ProgressPopover } from './ProgressPopover';
 
@@ -37,28 +35,18 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   const payloadValues = createMemo(() => index().roots);
   const summary = createMemo(() => summarizeTasks(index()));
 
-  // The instance by its name where the title of the bar says what is being done with it.
-  const getName = (task: ProgressEvent) => {
-    const { event } = task;
-
-    switch (event.type) {
-      case 'minecraft_download':
-        return event.instanceName;
-      case 'pack_download':
-        return event.packName;
-      default:
-        return getProgressTitle(task, t) ?? '';
-    }
-  };
-
   const text = createMemo(() => {
     const current = summary();
 
     switch (current.type) {
-      case 'running':
-        return current.task
-          ? getName(current.task)
-          : (t('progress.tasksCount', { count: current.count }) ?? '');
+      case 'running': {
+        const [task, ...others] = current.atWork;
+
+        return task && !others.length
+          ? getProgressName(task, t)
+          : (t('progress.tasksCount', { count: current.atWork.length }) ?? '');
+      }
+
       case 'failed':
         return t('progress.errorsCount', { count: current.count }) ?? '';
       case 'cancelled':
@@ -73,9 +61,12 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   const percent = createMemo(() => {
     const current = summary();
 
-    return current.type === 'running' && current.fraction !== null
-      ? Math.round(current.fraction * 100)
-      : null;
+    const fraction =
+      current.type === 'running'
+        ? getTasksFraction(index(), current.atWork)
+        : null;
+
+    return fraction === null ? null : Math.round(fraction * 100);
   });
 
   const hasError = () => {

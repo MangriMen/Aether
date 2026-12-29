@@ -1,11 +1,8 @@
 import { createMemo } from 'solid-js';
 
+import { hasProgressPercent } from '../model/progressCard';
 import { useProgressIndex } from '../model/progressStore';
-import {
-  getInstanceBars,
-  getShownFraction,
-  hasShownPercent,
-} from '../model/progressTask';
+import { getInstanceBars, getShownFraction } from '../model/progressTask';
 
 /**
  * How far the install of an instance is, 0 to 1; `null` when nothing counts it. Reading it
@@ -18,6 +15,8 @@ export const useInstallFraction = () => {
   return (instanceId: string): number | null => {
     const bar = bars().get(instanceId);
 
-    return bar && hasShownPercent(bar) ? getShownFraction(index(), bar) : null;
+    return bar && hasProgressPercent(bar)
+      ? getShownFraction(index(), bar)
+      : null;
   };
 };

@@ -318,15 +318,13 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
                     />
                   </Show>
                   <Show when={state() === 'installing'}>
-                    <span
-                      class={cn(
-                        'inset-x-0 -bottom-1 h-1 absolute overflow-hidden rounded-full',
-                        installPercent() === null
-                          ? 'animate-pulse bg-warning'
-                          : 'bg-warning/30',
-                      )}
+                    <Show
+                      when={installPercent() !== null}
+                      fallback={
+                        <span class='inset-x-0 -bottom-1 h-1 animate-pulse bg-warning absolute rounded-full' />
+                      }
                     >
-                      <Show when={installPercent() !== null}>
+                      <span class='inset-x-0 -bottom-1 h-1 bg-warning/30 absolute overflow-hidden rounded-full'>
                         <span
                           data-install-fill=''
                           class='inset-0 bg-warning duration-small absolute transition-transform'
@@ -334,8 +332,8 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
                             transform: `translateX(${(installPercent() ?? 0) - 100}%)`,
                           }}
                         />
-                      </Show>
-                    </span>
+                      </span>
+                    </Show>
                   </Show>
                 </span>
                 <span
