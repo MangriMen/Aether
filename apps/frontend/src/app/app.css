@@ -382,7 +382,6 @@
   [data-theme='aether-light'] {
     --primary: 52% 0.043 231;
     --primary-foreground: 95.4% 0.0039 236.49;
-    --indicator: 52% 0.043 231;
   }
 
   [data-theme='aether-dark'] {
