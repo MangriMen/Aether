@@ -25,17 +25,23 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
 
   const isBeside = () => sidebar.isExpanded() && !sidebar.isOverlay();
 
+  // At the start, not centered: the icons must not move while the width changes.
   const groupClass = () =>
     cn(
       'gap-2 flex flex-col',
-      sidebar.isExpanded() ? 'items-stretch' : 'items-center',
+      sidebar.isExpanded() ? 'items-stretch' : 'items-start',
     );
+
+  // Over the page it comes and goes at once: its backing would not outlast a slide.
+  const widthTransition = () =>
+    !sidebar.isNarrow() && 'duration-small transition-[width]';
 
   return (
     // Keeps its place in the row: over the page, the list is wider than what it holds here.
     <div
       class={cn(
-        'duration-small relative shrink-0 transition-[width]',
+        'relative shrink-0',
+        widthTransition(),
         isBeside() ? 'w-60' : 'w-15',
         props.class,
       )}
@@ -45,11 +51,9 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
         id={SIDEBAR_ID}
         aria-label={t('navigation.sidebar')}
         class={cn(
-          `
-            duration-small inset-y-0 left-0 pt-px pr-1 pb-4 pl-4 absolute flex
-            flex-col justify-between overflow-x-hidden overflow-y-auto
-            transition-[width]
-          `,
+          // No clipping: the focus ring of the first button reaches over the top.
+          'inset-y-0 left-0 pt-px pr-1 pb-4 pl-4 absolute flex flex-col justify-between',
+          widthTransition(),
           sidebar.isExpanded() ? 'w-60 pr-3' : 'w-15',
           sidebar.isOverlay() &&
             'bg-popover rounded-r-lg z-40 border shadow-lg',

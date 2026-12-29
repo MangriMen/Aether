@@ -84,7 +84,7 @@ const openMenu = async () => {
 };
 
 describe('AccountSelectButton', () => {
-  it('writes the name of the current account when asked to', async () => {
+  it('should_write_the_name_of_the_current_account_when_asked_to', async () => {
     const { container } = mount(() => <AccountSelectButton showName />);
 
     await waitUntil(() =>

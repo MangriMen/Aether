@@ -212,6 +212,16 @@ describe('Sidebar', () => {
     await waitUntil(() => expect(isExpanded(container)).toBe(false));
   });
 
+  it('should_close_over_the_page_on_choosing_the_page_already_shown', () => {
+    width = 768;
+    const container = render();
+    click(button(container, EXPAND)!);
+
+    click(button(container, 'Home')!);
+
+    expect(isExpanded(container)).toBe(false);
+  });
+
   it('should_mark_the_current_page_and_name_its_buttons_in_both_views', () => {
     const container = render('/content/sodium');
     const current = () =>

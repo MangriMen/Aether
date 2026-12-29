@@ -46,7 +46,11 @@ export const SidebarButton: Component<SidebarButtonProps> = (props) => {
       size='lg'
       aria-label={props.label}
       aria-current={props.isCurrent ? 'page' : undefined}
-      onClick={props.onClick}
+      // Also for the page already shown, which is no navigation.
+      onClick={() => {
+        sidebar.dismiss();
+        props.onClick();
+      }}
     >
       {props.children}
       <Show when={sidebar.isExpanded()}>
