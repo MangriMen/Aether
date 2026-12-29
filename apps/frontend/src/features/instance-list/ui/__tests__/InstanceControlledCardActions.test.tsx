@@ -189,6 +189,21 @@ describe('the card as a row', () => {
     expect(card().textContent).toContain('400 hr');
   });
 
+  it.each<[InstanceView, Instance['installStage'], boolean]>([
+    ['grid', 'not_installed', true],
+    ['rows', 'not_installed', false],
+    ['rows', 'installing', true],
+  ])(
+    'should_keep_the_blocked_button_in_sight_in_%s_when_%s: %s',
+    (view, installStage, isInSight) => {
+      mount(() => view, { ...INSTANCE, installStage });
+
+      const launch = document.querySelector('button:disabled')!;
+
+      expect(launch.classList.contains('disabled:opacity-90')).toBe(isInSight);
+    },
+  );
+
   it('should_launch_from_the_row', async () => {
     mount(() => 'rows');
 

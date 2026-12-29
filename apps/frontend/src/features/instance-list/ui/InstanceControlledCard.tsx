@@ -38,6 +38,10 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   const runningInstanceData = createMemo(() => get(props.instance.id));
 
   const isRow = () => props.view === 'rows';
+  // In a list a column of buttons that cannot be pressed stands out. One that shows an
+  // install or a launch going on stays in sight.
+  const isHiddenTillHover = () =>
+    isRow() && props.instance.installStage === 'not_installed';
 
   return (
     <div class={cn('group relative', { 'p-0.5': !isRow() })}>
@@ -67,9 +71,12 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
               p-0 pointer-events-auto z-50 opacity-0 transition-opacity
               group-hover:opacity-100
               focus-within:opacity-100
-              disabled:opacity-90
             `,
-            { 'right-1 bottom-1 absolute': !isRow(), 'size-8': isRow() },
+            {
+              'disabled:opacity-90': !isHiddenTillHover(),
+              'right-1 bottom-1 absolute': !isRow(),
+              'size-8': isRow(),
+            },
           )}
           instance={props.instance}
         />
