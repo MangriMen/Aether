@@ -40,6 +40,20 @@ export const getProgressTitle = (payload: ProgressEvent, t: TFunction) => {
     : t('events.waitingFor', { name: title ?? '' });
 };
 
+/** The instance by its name where the title of the bar says what is being done with it. */
+export const getProgressName = (payload: ProgressEvent, t: TFunction) => {
+  const { event } = payload;
+
+  switch (event.type) {
+    case 'minecraft_download':
+      return event.instanceName;
+    case 'pack_download':
+      return event.packName;
+    default:
+      return getProgressTitle(payload, t) ?? '';
+  }
+};
+
 export const getProgressMessage = (payload: ProgressEvent, t: TFunction) => {
   const { status, stage, event } = payload;
 
@@ -70,9 +84,26 @@ export const isProgressError = ({ status, event }: ProgressEvent) =>
   status.type === 'failed' ||
   (event.type === 'launcher_update' && event.phase === 'error');
 
-/** Neither a plugin, which reports no steps, nor a plan still being resolved has a count. */
-export const hasProgressPercent = ({ stage }: ProgressEvent) =>
-  stage !== 'by_plugin' && stage !== 'preparing';
+/**
+ * Whether the fraction of the bar says anything. Neither a plugin, which reports no steps, nor
+ * a plan still being resolved has a count, and an update of the launcher of an unknown size has
+ * no fraction while it runs.
+ */
+export const hasProgressPercent = ({
+  stage,
+  status,
+  event,
+  fraction,
+  bytesTotal,
+}: ProgressEvent) =>
+  stage !== 'by_plugin' &&
+  stage !== 'preparing' &&
+  !(
+    event.type === 'launcher_update' &&
+    status.type === 'running' &&
+    fraction === null &&
+    bytesTotal === null
+  );
 
 export const getCancelLabel = (
   cancel: ProgressEvent['cancel'],

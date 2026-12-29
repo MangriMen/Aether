@@ -15,6 +15,8 @@ export type ProgressIndex = {
   childrenOf: (id: BarId) => ProgressEvent[];
   /** How many running bars show `id`. */
   mirrorCount: (id: BarId) => number;
+  /** Whether any bar shows `id`, running or not: it is a shared download some install waited on. */
+  isMirrored: (id: BarId) => boolean;
   /**
    * How many other bars wait on the shared downloads shown under `id`: they go on when `id` is
    * called off.
@@ -32,6 +34,7 @@ export const buildProgressIndex = (
   const roots: ProgressEvent[] = [];
   const children = new Map<BarId, ProgressEvent[]>();
   const mirrors = new Map<BarId, number>();
+  const mirrored = new Set<BarId>();
 
   for (const p of payloads) {
     if (isNil(p.parentId)) {
@@ -44,6 +47,10 @@ export const buildProgressIndex = (
       } else {
         children.set(p.parentId, [p]);
       }
+    }
+
+    if (!isNil(p.mirrorOf)) {
+      mirrored.add(p.mirrorOf);
     }
 
     // A mirror that ended (its install was called off, or the download is over) waits on nothing.
@@ -78,6 +85,7 @@ export const buildProgressIndex = (
     roots,
     childrenOf,
     mirrorCount,
+    isMirrored: (id) => mirrored.has(id),
     // The bar itself is one of the mirrors of its download.
     othersWaitingOn: (id) =>
       descendantsOf(id).reduce(
@@ -120,7 +128,7 @@ export const splitChildren = (
 };
 
 /** Whether `root` or any bar below it is running. */
-const isAtWork = (index: ProgressIndex, root: ProgressEvent): boolean =>
+export const isAtWork = (index: ProgressIndex, root: ProgressEvent): boolean =>
   root.status.type === 'running' ||
   index
     .descendantsOf(root.progressBarId)

@@ -63,7 +63,11 @@ const render = async (url = '/', isExpanded = false) => {
         path: '*',
         component: () => (
           <RunningInstancesProvider>
-            <RecentInstances isExpanded={isExpanded} onSelect={onSelect} />
+            <RecentInstances
+              isExpanded={isExpanded}
+              onSelect={onSelect}
+              getInstallFraction={(id) => (id === 'new' ? 0.62 : null)}
+            />
           </RunningInstancesProvider>
         ),
       },
@@ -123,6 +127,22 @@ describe('RecentInstances', () => {
 
     expect(names(container)).toEqual(['Open new', 'Open old']);
     expect(rows(container)[1]!.getAttribute('aria-current')).toBe('page');
+  });
+
+  it('should_show_how_far_an_install_is_when_something_counts_it', async () => {
+    commands.list.mockResolvedValue([
+      { ...instance('new', '03'), installStage: 'installing' },
+      { ...instance('old', '01'), installStage: 'installing' },
+    ]);
+    const container = await render();
+
+    expect(names(container)).toEqual([
+      'Open new, installing 62%',
+      'Open old, installing',
+    ]);
+    expect(
+      rows(container).map((row) => !!row.querySelector('[data-install-fill]')),
+    ).toEqual([true, false]);
   });
 
   it('should_open_the_page_of_the_instance_and_tell_of_the_choice', async () => {

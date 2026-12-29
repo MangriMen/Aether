@@ -14,6 +14,10 @@ vi.mock('@/features/account', () => ({
     <button aria-label='Account' class={props.class} />
   ),
 }));
+vi.mock('@/features/progress', () => ({
+  useInstallFraction: () => () => null,
+}));
+
 vi.mock('@/features/instance-recent', () => ({
   RecentInstances: () => null,
 }));

@@ -6,12 +6,13 @@ import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 
 import type { ProgressEvent } from '../../model/progressEvent';
 
+import { FINISHED_LINE_MS } from '../../lib/useFinishedCollapse';
 import { useProgressStore } from '../../model/progressStore';
 import { ProgressMenuButton } from '../ProgressMenuButton';
 
 const runningBar = (id: string): ProgressEvent =>
   ({
-    event: { type: 'minecraft_download' },
+    event: { type: 'minecraft_download', instanceName: 'Vanilla' },
     progressBarId: id,
     message: '',
     fraction: 0,
@@ -125,10 +126,37 @@ describe('ProgressMenuButton', () => {
     });
   });
 
-  it('should_spin_the_badge_only_while_a_task_is_running', () => {
+  it('should_hide_the_menu_at_once_when_the_last_task_is_cleared', async () => {
     const [, setStore] = useProgressStore();
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ProgressMenuButton />
+        </I18nProvider>
+      ),
+      document.body,
+    );
     setStore((draft) => {
       draft.payloads = { bar: runningBar('bar') };
+    });
+    flush();
+    const menu = () => document.querySelector('[role=dialog]');
+    await vi.waitFor(() => expect(menu()).not.toBeNull());
+
+    // jsdom plays no exit animation, so the closed menu is caught by its class.
+    const content = menu()!;
+    setStore((draft) => {
+      draft.payloads = {};
+    });
+    flush();
+
+    expect(content.classList.contains('hidden')).toBe(true);
+  });
+
+  it('should_fill_and_name_the_button_only_while_a_task_is_running', () => {
+    const [, setStore] = useProgressStore();
+    setStore((draft) => {
+      draft.payloads = { bar: { ...runningBar('bar'), fraction: 0.3 } };
     });
     dispose = render(
       () => (
@@ -139,19 +167,114 @@ describe('ProgressMenuButton', () => {
       document.body,
     );
     flush();
-    const isSpinning = () => !!document.querySelector('button [data-spinning]');
+    const button = () => document.querySelector('button')!;
+    const fill = () => button().querySelector('[data-progress-fill]');
 
-    expect(isSpinning()).toBe(true);
+    expect(fill()).not.toBeNull();
+    expect(button().getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Vanilla, 30%',
+    );
 
     setStore((draft) => {
-      draft.payloads['bar']!.status = { type: 'done' };
+      draft.payloads['other'] = { ...runningBar('other'), fraction: 0.5 };
     });
     flush();
 
-    expect(isSpinning()).toBe(false);
+    expect(button().getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Vanilla, 30%, +1',
+    );
 
     setStore((draft) => {
       draft.payloads = {};
     });
+  });
+
+  it('should_not_name_a_cancelled_task_as_the_finished_one', () => {
+    const [, setStore] = useProgressStore();
+    const forge = {
+      ...runningBar('other'),
+      event: { type: 'minecraft_download', instanceName: 'Forge' },
+    } as ProgressEvent;
+    setStore((draft) => {
+      draft.payloads = { bar: runningBar('bar'), other: forge };
+    });
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ProgressMenuButton />
+        </I18nProvider>
+      ),
+      document.body,
+    );
+    flush();
+
+    setStore((draft) => {
+      draft.payloads['other']!.status = { type: 'done' };
+    });
+    flush();
+    setStore((draft) => {
+      draft.payloads['bar']!.status = { type: 'cancelled' };
+    });
+    flush();
+
+    expect(document.querySelector('button')?.getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Forge, Done',
+    );
+
+    setStore((draft) => {
+      draft.payloads = {};
+    });
+  });
+
+  it('should_name_the_finished_task_and_then_fold_into_the_icon', () => {
+    vi.useFakeTimers();
+    const [, setStore] = useProgressStore();
+    setStore((draft) => {
+      draft.payloads = { bar: runningBar('bar'), other: runningBar('other') };
+    });
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ProgressMenuButton />
+        </I18nProvider>
+      ),
+      document.body,
+    );
+    flush();
+    const button = () => document.querySelector('button')!;
+
+    setStore((draft) => {
+      draft.payloads['bar']!.status = { type: 'done' };
+      draft.payloads['other']!.status = { type: 'done' };
+    });
+    flush();
+
+    expect(button().querySelector('[data-progress-fill]')).toBeNull();
+    expect(button().getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Vanilla, Done',
+    );
+
+    vi.advanceTimersByTime(FINISHED_LINE_MS);
+    flush();
+
+    expect(button().getAttribute('aria-label')).toBe('Ongoing tasks: Done, 2');
+    // The line stays in the button to fade out as it narrows.
+    const lineElement = button().querySelector('[data-progress-line]')!;
+    expect(lineElement.classList.contains('opacity-0')).toBe(true);
+    expect(button().textContent).toBe('Vanilla2');
+
+    setStore((draft) => {
+      draft.payloads['third'] = runningBar('third');
+    });
+    flush();
+
+    expect(button().getAttribute('aria-label')).toBe(
+      'Ongoing tasks: Vanilla, 0%',
+    );
+
+    setStore((draft) => {
+      draft.payloads = {};
+    });
+    vi.useRealTimers();
   });
 });

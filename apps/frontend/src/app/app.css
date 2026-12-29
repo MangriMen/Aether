@@ -60,7 +60,6 @@
   --color-alpha: oklch(var(--alpha));
   --color-alpha-foreground: oklch(var(--alpha-foreground));
   --color-inset: oklch(var(--inset) / 20%);
-  --color-progress: oklch(var(--progress));
   --color-link: oklch(var(--link));
 
   --radius-xl: calc(var(--radius) + 4px);
@@ -302,7 +301,6 @@
     --error-foreground: 100% 0 0;
     --ring: 21.78% 0 0;
     --inset: 0% 0 0;
-    --progress: 72.3% 0.219 149.579;
     --link: 51% 0.14 251.813;
 
     --opacity-border-base: 0.09;
@@ -361,7 +359,6 @@
     --error-foreground: 98% 0.01 25;
     --ring: 85% 0.01 231;
     --inset: 0% 0 0;
-    --progress: 72.3% 0.219 149.579;
     --link: 80.9% 0.105 251.813;
 
     --opacity-border-base: 0.075;

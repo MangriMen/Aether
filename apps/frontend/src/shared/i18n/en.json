@@ -918,6 +918,8 @@
   "progress": {
     "seeDetails": "See details",
     "ongoingTasks": "Ongoing tasks",
+    "errorsCount": "Errors: {{count}}",
+    "done": "Done",
     "dialogTitle": "Progress details"
   },
   "settings": {
