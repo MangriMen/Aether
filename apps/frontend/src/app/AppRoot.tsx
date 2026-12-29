@@ -16,6 +16,7 @@ import {
   DialogUrlBridge,
   MainLayout,
   RootErrorBoundary,
+  SidebarProvider,
 } from '@/app/shell';
 import { ColorModeProvider, ThemeProvider } from '@/features/appearance';
 import { isCancelledError } from '@/features/errors';
@@ -51,18 +52,20 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                       <UpdateNotificationStyleProvider>
                         <DeveloperModeProvider>
                           <AppGlobals>
-                            <AppLayout titleBar={AppTitleBar}>
-                              {/* Last resort: the page and the sidebar have their own boundaries inside. The title bar stays outside, so the window can be moved and closed while the first data loads. */}
-                              <Loading>
-                                <MainLayout>{props.children}</MainLayout>
-                              </Loading>
-                              {/* Each dialog has its own boundary, inside the renderer. */}
-                              <GlobalDialogRenderer />
-                              <Loading>
-                                <CommandApprovalDialog />
-                              </Loading>
-                              <DialogUrlBridge />
-                            </AppLayout>
+                            <SidebarProvider>
+                              <AppLayout titleBar={AppTitleBar}>
+                                {/* Last resort: the page and the sidebar have their own boundaries inside. The title bar stays outside, so the window can be moved and closed while the first data loads. */}
+                                <Loading>
+                                  <MainLayout>{props.children}</MainLayout>
+                                </Loading>
+                                {/* Each dialog has its own boundary, inside the renderer. */}
+                                <GlobalDialogRenderer />
+                                <Loading>
+                                  <CommandApprovalDialog />
+                                </Loading>
+                                <DialogUrlBridge />
+                              </AppLayout>
+                            </SidebarProvider>
                             <Toaster />
                           </AppGlobals>
                         </DeveloperModeProvider>

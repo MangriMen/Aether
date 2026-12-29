@@ -84,6 +84,14 @@ const openMenu = async () => {
 };
 
 describe('AccountSelectButton', () => {
+  it('writes the name of the current account when asked to', async () => {
+    const { container } = mount(() => <AccountSelectButton showName />);
+
+    await waitUntil(() =>
+      expect(button(container, 'alex')).not.toBeUndefined(),
+    );
+  });
+
   it('makes the chosen account the current one', async () => {
     await openMenu();
     expect(isCurrent('alex')).toBe(true);

@@ -1214,7 +1214,10 @@
   },
   "navigation": {
     "goBack": "Go back",
-    "goForward": "Go forward"
+    "goForward": "Go forward",
+    "sidebar": "Sidebar",
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar"
   },
   "java": {
     "installError": "Failed to install java",

@@ -19,6 +19,8 @@ export const registerOpenDialog = (dialog: OpenDialog) => {
   };
 };
 
+export const hasOpenDialog = () => openDialogs.length > 0;
+
 /**
  * Asks the topmost dialog to close, unless the URL drives it. Returns whether there was one to ask:
  * it may still refuse, as it does for Escape.

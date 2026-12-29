@@ -8,6 +8,7 @@ import {
 } from '@/features/update';
 import { logError } from '@/shared/log';
 
+import { SidebarToggle } from '../sidebar/SidebarToggle';
 import { BackForwardButtons } from './BackForwardButtons';
 import { BaseTitleBar, type BaseTitleBarProps } from './BaseTitleBar';
 
@@ -27,10 +28,10 @@ export const AppTitleBar: Component<AppTitleBarProps> = (props) => {
 
   return (
     <BaseTitleBar {...props}>
-      <div class='min-w-39 pl-2'>
-        <div class='max-w-15 min-w-15 flex justify-center'>
-          <BackForwardButtons />
-        </div>
+      {/* The padding puts the toggle over the middle of the collapsed sidebar. */}
+      <div class='min-w-39 gap-2 pl-6 flex items-center'>
+        <SidebarToggle />
+        <BackForwardButtons />
       </div>
       <div class='pointer-events-none flex grow justify-center'>
         {/* A boundary each: a failed one leaves the rest of the app in place. */}
