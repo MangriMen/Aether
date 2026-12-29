@@ -13,7 +13,11 @@ const APPEAR_DURATION = 240;
 const MAX_SHIFT = 600;
 
 /** Makes a change of the list seen: cards that stay slide to their places, new ones fade in. */
-export const useCardFlip = (getGrid: () => HTMLElement | undefined) => {
+export const useCardFlip = (
+  getGrid: () => HTMLElement | undefined,
+  /** What scrolls the grid: what is under its edge is not seen. */
+  getViewport: () => HTMLElement | undefined,
+) => {
   const slots = () => [
     ...(getGrid()?.querySelectorAll<HTMLElement>(
       `[${CARD_SLOT_ATTRIBUTE}]:not([hidden])`,
@@ -36,7 +40,7 @@ export const useCardFlip = (getGrid: () => HTMLElement | undefined) => {
     // The places after the change are needed now.
     flush();
 
-    const { bottom } = grid.getBoundingClientRect();
+    const { bottom } = (getViewport() ?? grid).getBoundingClientRect();
 
     // All places are read before the first animation: one would have them counted anew.
     const after = slots().map(
