@@ -4,6 +4,7 @@ import type { Component } from 'solid-js';
 import { omit } from 'solid-js';
 
 import { AccountSelectButton } from '@/features/account';
+import { useTranslation } from '@/shared/i18n';
 import { Separator } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -11,30 +12,65 @@ import { ContentButton } from './ContentButton';
 import { CreateInstanceButton } from './CreateInstanceButton';
 import { HomeButton } from './HomeButton';
 import { SettingsButton } from './SettingsButton';
+import { sidebarItemClass } from './sidebarItemClass';
+import { SIDEBAR_ID, useSidebar } from './SidebarProvider';
 
 export type AppSidebarProps = ComponentProps<'div'>;
 
 export const AppSidebar: Component<AppSidebarProps> = (props) => {
   const others = omit(props, 'class', 'children');
 
+  const [{ t }] = useTranslation();
+  const sidebar = useSidebar();
+
+  const isBeside = () => sidebar.isExpanded() && !sidebar.isOverlay();
+
   return (
+    // Keeps its place in the row: over the page, the list is wider than what it holds here.
     <div
       class={cn(
-        'flex flex-col items-center justify-between pt-px pr-1 pb-4 pl-4',
+        'duration-small relative shrink-0 transition-[width]',
+        isBeside() ? 'w-60' : 'w-15',
         props.class,
       )}
       {...others}
     >
-      <div class='gap-2 flex flex-col items-center'>
-        <HomeButton />
-        <ContentButton />
-        <Separator />
-        <CreateInstanceButton />
-      </div>
-      <div class='gap-2 flex flex-col items-center'>
-        <AccountSelectButton />
-        <SettingsButton />
-      </div>
+      <nav
+        id={SIDEBAR_ID}
+        aria-label={t('navigation.sidebar')}
+        class={cn(
+          // No clipping: the focus ring of the first button reaches over the top.
+          'inset-y-0 left-0 pt-px pr-1 pb-4 pl-4 z-40 absolute flex flex-col justify-between',
+          'duration-small transition-[width,padding]',
+          sidebar.isExpanded() ? 'w-60 pr-3' : 'w-15',
+        )}
+      >
+        {/* Fixed, to reach the top of the window, under the title bar: the
+            layout above the list clips anything else. Visibility turns off
+            only when its transition ends, so it stays under the names while
+            the list narrows. */}
+        <div
+          aria-hidden='true'
+          class={cn(
+            'inset-y-0 left-0 bg-background rounded-r-xl duration-small shadow-lg -z-10 fixed border border-l-0 transition-[width,visibility]',
+            sidebar.isExpanded() ? 'w-60' : 'w-15',
+            !sidebar.isOverlay() && 'invisible',
+          )}
+        />
+        <div class='gap-2 flex flex-col'>
+          <HomeButton />
+          <ContentButton />
+          <Separator />
+          <CreateInstanceButton />
+        </div>
+        <div class='gap-2 flex flex-col'>
+          <AccountSelectButton
+            class={sidebarItemClass}
+            showName={sidebar.isExpanded()}
+          />
+          <SettingsButton />
+        </div>
+      </nav>
     </div>
   );
 };

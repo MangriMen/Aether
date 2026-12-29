@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { useNavigate } from '@solidjs/router';
+import { useMatch, useNavigate } from '@solidjs/router';
 import IconMdiPackage from '~icons/mdi/package-variant';
 
 import { CONTENT_ROUTES } from '@/features/content';
@@ -12,9 +12,13 @@ export const ContentButton: Component = () => {
   const navigate = useNavigate();
   const [{ t }] = useTranslation();
 
+  // The catalog and the pages inside it.
+  const match = useMatch(() => `${CONTENT_ROUTES.CONTENT}/*rest`);
+
   return (
     <SidebarButton
       label={t('content.title')}
+      isCurrent={!!match()}
       onClick={() => void navigate(CONTENT_ROUTES.CONTENT)}
     >
       <IconMdiPackage />

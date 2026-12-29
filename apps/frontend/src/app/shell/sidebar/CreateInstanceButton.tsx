@@ -16,7 +16,8 @@ export const CreateInstanceButton: Component = () => {
   return (
     <SidebarButton
       label={t('common.createInstance')}
-      variant='default'
+      // Grey: a screen has one main button, and it is not this one.
+      variant='secondary'
       // The tab of a dialog this one opens over must not stay in the URL.
       onClick={() => open({ tab: undefined })}
     >

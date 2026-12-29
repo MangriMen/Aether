@@ -34,7 +34,8 @@ export const MainLayout: Component<MainLayoutProps> = (props) => {
       <Loading>
         <AppSidebar />
       </Loading>
-      <div class='size-full overflow-hidden'>
+      {/* `isolate`: nothing in a page is drawn over the sidebar, whatever its `z-index`. */}
+      <div class='isolate size-full overflow-hidden'>
         {/* A render error in a page keeps the sidebar; leaving the route clears it. */}
         <Errored
           fallback={(err, reset) => {

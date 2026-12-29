@@ -1214,7 +1214,10 @@
   },
   "navigation": {
     "goBack": "Назад",
-    "goForward": "Вперёд"
+    "goForward": "Вперёд",
+    "sidebar": "Боковая панель",
+    "expandSidebar": "Развернуть боковую панель",
+    "collapseSidebar": "Свернуть боковую панель"
   },
   "java": {
     "installError": "Не удалось установить Java",

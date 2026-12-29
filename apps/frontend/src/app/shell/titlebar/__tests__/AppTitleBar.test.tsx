@@ -4,7 +4,10 @@ import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@solidjs/router', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('@solidjs/router', () => ({
+  useNavigate: () => vi.fn(),
+  useLocation: () => ({ pathname: '/', search: '' }),
+}));
 vi.mock('@/platform/window', () => ({
   minimizeWindow: vi.fn(),
   toggleMaximize: vi.fn(),
@@ -36,9 +39,16 @@ vi.mock('@/features/update', () => ({
 
 import { buttonNames } from '@/test/dom';
 
+import { SidebarProvider } from '../../sidebar/SidebarProvider';
 import { AppTitleBar } from '../AppTitleBar';
 
 let dispose: (() => void) | undefined;
+
+const TitleBar = () => (
+  <SidebarProvider>
+    <AppTitleBar />
+  </SidebarProvider>
+);
 
 afterEach(() => {
   dispose?.();
@@ -47,11 +57,12 @@ afterEach(() => {
   progressMenu.error = undefined;
 });
 
-/** Back, forward, update banner and the three window controls: all but the progress menu. */
+/** Sidebar toggle, back, forward, update banner and the three window controls: all but the progress menu. */
 const OWN_BUTTONS = [
   'common.close',
   'common.maximize',
   'common.minimize',
+  'navigation.expandSidebar',
   'navigation.goBack',
   'navigation.goForward',
   'update-banner',
@@ -62,7 +73,7 @@ describe('AppTitleBar', () => {
     progressMenu.error = new Error('no progress');
     const container = document.createElement('div');
     document.body.append(container);
-    dispose = render(() => <AppTitleBar />, container);
+    dispose = render(() => <TitleBar />, container);
     flush();
 
     expect(buttonNames(container).sort()).toEqual(OWN_BUTTONS);
@@ -72,7 +83,7 @@ describe('AppTitleBar', () => {
   it('should_keep_presses_on_any_of_its_elements_from_closing_a_dialog', () => {
     const container = document.createElement('div');
     document.body.append(container);
-    dispose = render(() => <AppTitleBar />, container);
+    dispose = render(() => <TitleBar />, container);
     flush();
 
     expect(buttonNames(container).sort()).toEqual(

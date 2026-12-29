@@ -22,6 +22,7 @@ export const SettingsButton: Component = () => {
           ? `${t('settings.title')} (${t('settings.updateAvailable')})`
           : t('settings.title')
       }
+      text={t('settings.title')}
       onClick={() => openSettings()}
     >
       <UpdateBadge class='top-1 right-2 absolute' />
