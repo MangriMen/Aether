@@ -24,6 +24,9 @@ import { cn } from '@/shared/utils';
 
 import { getRecentInstanceState } from '../model/recentInstances';
 
+const findPlayButton = (container: HTMLElement | undefined) =>
+  container?.querySelector<HTMLElement>('button[data-recent-play]');
+
 /** The wait before the card of the first instance; its neighbours' follow at once. */
 const OPEN_DELAY = 280;
 const CLOSE_DELAY = 140;
@@ -87,10 +90,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
 
   const trigger = () => row!.querySelector<HTMLElement>('button')!;
 
-  const playButton = () =>
-    (props.isExpanded ? row! : card)?.querySelector<HTMLElement>(
-      'button[data-recent-play]',
-    );
+  const playButton = () => findPlayButton(props.isExpanded ? row : card);
 
   const handleCardOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
@@ -183,9 +183,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
     if (isFocusWanted) {
       isFocusWanted = false;
       // Not in the document yet.
-      queueMicrotask(() =>
-        element.querySelector<HTMLElement>('button[data-recent-play]')?.focus(),
-      );
+      queueMicrotask(() => findPlayButton(element)?.focus());
     }
   };
 
@@ -266,14 +264,10 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
                           ? 'bg-success'
                           : 'animate-pulse bg-warning',
                       )}
-                      data-state={state()}
                     />
                   </Show>
                   <Show when={state() === 'installing'}>
-                    <span
-                      class='inset-x-0 -bottom-1 h-1 animate-pulse bg-warning absolute rounded-full'
-                      data-state={state()}
-                    />
+                    <span class='inset-x-0 -bottom-1 h-1 animate-pulse bg-warning absolute rounded-full' />
                   </Show>
                 </span>
                 <span

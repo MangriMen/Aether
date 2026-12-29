@@ -25,7 +25,6 @@ export type RecentInstancesProps = {
   /** Writes the names beside the icons. */
   isExpanded: boolean;
   onSelect: () => void;
-  class?: string;
   rowClass?: string;
   /** Marks the row whose page is shown. */
   currentClass?: string;
@@ -37,7 +36,8 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
   const instances = useInstances();
 
   const [container, setContainer] = createSignal<HTMLElement>();
-  const [height, setHeight] = createSignal(0);
+  // As many as the free height holds, so that nothing is cut off or scrolled.
+  const [limit, setLimit] = createSignal(0);
 
   // Not `createElementSize`: a memo that is first to read its size never hears of a change.
   createEffect(
@@ -47,7 +47,13 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
         return;
       }
 
-      const measure = () => setHeight(element.getBoundingClientRect().height);
+      const measure = () => {
+        const { height } = element.getBoundingClientRect();
+        const rows = Math.floor((height - HEADING_HEIGHT) / ROW_HEIGHT);
+
+        setLimit(Math.min(MAX_RECENT_INSTANCES, Math.max(0, rows)));
+      };
+
       const observer = new ResizeObserver(measure);
 
       measure();
@@ -55,14 +61,6 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
 
       return () => observer.disconnect();
     },
-  );
-
-  // As many as the free height holds, so that nothing is cut off or scrolled.
-  const limit = createMemo(() =>
-    Math.min(
-      MAX_RECENT_INSTANCES,
-      Math.max(0, Math.floor((height() - HEADING_HEIGHT) / ROW_HEIGHT)),
-    ),
   );
 
   // The instance page and what opens over it.
@@ -94,7 +92,7 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
 
   return (
     // Takes the free height whatever is in it: that height decides how many rows there are.
-    <div ref={setContainer} class={cn('min-h-0 flex-1', props.class)}>
+    <div ref={setContainer} class='min-h-0 flex-1'>
       <Show when={recent().length > 0}>
         <div class='gap-2 flex flex-col'>
           <h2
