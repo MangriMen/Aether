@@ -1,23 +1,26 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { omit, Show } from 'solid-js';
+import { flush, omit, Show } from 'solid-js';
 
 import { useBrokenInstances, useInstances } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import { useCardFlip } from '../lib/useCardFlip';
+import { useHeroBlock } from '../lib/useHeroBlock';
 import { useInstanceArrangement } from '../lib/useInstanceArrangement';
 import {
   FEW_INSTANCES,
   useInstanceFiltering,
 } from '../lib/useInstanceFiltering';
+import { useStickyClip } from '../lib/useStickyClip';
 import { useTypeToSearch } from '../lib/useTypeToSearch';
 import { searchQuery, setSearchQuery } from '../model/instanceFilterStore';
 import { InstanceArrangementMenu } from './InstanceArrangementMenu';
 import { InstanceFilters } from './InstanceFilters';
 import { InstanceGrid } from './InstanceGrid';
+import { InstanceHero } from './InstanceHero';
 
 export type InstancesPanelProps = ComponentProps<'div'>;
 
@@ -34,15 +37,38 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   let search: HTMLInputElement | undefined;
   let grid: HTMLDivElement | undefined;
 
-  const flip = useCardFlip(() => grid);
-
-  const { arrangement, setArrangement, view, items } = useInstanceArrangement(
-    instances,
-    brokenInstances,
-    () => filtering.targets().length > FEW_INSTANCES,
+  const flip = useCardFlip(
+    () => grid,
+    () => root,
+  );
+  let bar: HTMLDivElement | undefined;
+  useStickyClip(
+    () => root,
+    () => bar,
+    () => grid,
   );
 
-  const changeQuery = (query: string) => flip(() => setSearchQuery(query));
+  const { arrangement, setArrangement, view, items, stampOf } =
+    useInstanceArrangement(
+      instances,
+      brokenInstances,
+      () => filtering.targets().length > FEW_INSTANCES,
+    );
+
+  const block = useHeroBlock(instances, filtering, arrangement, stampOf);
+
+  // A change of what is searched for is seen from its first result: the block above is left.
+  // Scrolled within the change, so the cards move from where they were seen.
+  const changeFound = (change: () => void) => {
+    flip(() => {
+      change();
+      flush();
+      block.scrollBackTo(root);
+    });
+  };
+
+  const changeQuery = (query: string) =>
+    changeFound(() => setSearchQuery(query));
 
   // The button that resets goes away with what it reset.
   const resetAndFocus = () => {
@@ -59,27 +85,50 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   return (
     <div
       ref={(element: HTMLDivElement) => (root = element)}
-      class={cn('gap-4 min-h-0 flex flex-col', props.class)}
+      // The one that scrolls. The pixels at the top and the left are for the rings of the focus.
+      class={cn(
+        `
+          min-h-0 -mt-0.5 -ml-0.5 pt-0.5 pl-0.5 -mr-(--scrollbar-size) flex
+          flex-col overflow-y-auto scrollbar-gutter-stable
+        `,
+        props.class,
+      )}
       {...others}
     >
-      <Show when={filtering.hasBar()}>
-        <InstanceFilters
-          targets={filtering.targets()}
-          filters={filtering.filters()}
-          query={searchQuery()}
-          onFiltersChange={(filters) =>
-            flip(() => filtering.setFilters(filters))
-          }
-          onQueryChange={changeQuery}
-          onReset={resetAndFocus}
-          inputRef={(element) => (search = element)}
-        >
-          <InstanceArrangementMenu
-            arrangement={arrangement()}
-            onChange={(next) => flip(() => setArrangement(next))}
+      <Show when={block.hero()}>
+        {(instance) => (
+          <InstanceHero
+            ref={block.setElement}
+            instance={instance()}
+            onMenuOpenChange={block.holdMenu(instance().id)}
+            onDialogOpenChange={block.holdDialog(instance().id)}
           />
-        </InstanceFilters>
+        )}
       </Show>
+      {/* Always there, so that the cut under it is counted from the start. */}
+      <div
+        ref={(element: HTMLDivElement) => (bar = element)}
+        class={cn('top-0 sticky z-10', { 'pb-4': filtering.hasBar() })}
+      >
+        <Show when={filtering.hasBar()}>
+          <InstanceFilters
+            targets={filtering.targets()}
+            filters={filtering.filters()}
+            query={searchQuery()}
+            onFiltersChange={(filters) =>
+              changeFound(() => filtering.setFilters(filters))
+            }
+            onQueryChange={changeQuery}
+            onReset={resetAndFocus}
+            inputRef={(element) => (search = element)}
+          >
+            <InstanceArrangementMenu
+              arrangement={arrangement()}
+              onChange={(next) => flip(() => setArrangement(next))}
+            />
+          </InstanceFilters>
+        </Show>
+      </div>
       {/* Always there, so that a change of its text is read out. */}
       <span role='status' class='sr-only'>
         {filtering.shownIds().size < filtering.targets().length
@@ -92,7 +141,9 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         brokenInstances={brokenInstances}
         items={items()}
         view={view()}
-        shownIds={filtering.shownIds()}
+        shownIds={block.listedIds()}
+        // Room to stay scrolled where it is, however few are found.
+        keepsHeight={!!block.hero() && block.isSearching()}
         // Only when both lists have answered: a failed one shows its error instead.
         isNothingFound={
           filtering.hasBar() &&

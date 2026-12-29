@@ -1,0 +1,65 @@
+import type { Component } from 'solid-js';
+
+import { createEffect } from 'solid-js';
+
+import { InstanceIcon } from '@/features/instance';
+import { useTranslation } from '@/shared/i18n';
+
+import {
+  HERO_MENU_ATTRIBUTE,
+  InstanceHeroActions,
+  type InstanceHeroActionsProps,
+} from './InstanceHeroActions';
+import { InstanceHeroMeta } from './InstanceHeroMeta';
+import { InstanceHeroName } from './InstanceHeroName';
+
+export type InstanceHeroProps = InstanceHeroActionsProps & {
+  ref?: (element: HTMLElement) => void;
+};
+
+/** The last instance, at the top of the page: its name in large type and what can be done. */
+export const InstanceHero: Component<InstanceHeroProps> = (props) => {
+  const [{ t }] = useTranslation();
+
+  let section: HTMLElement | undefined;
+
+  // With another instance in the block a press of the same button would do its thing to it.
+  createEffect(
+    () => props.instance.id,
+    () => {
+      if (section?.contains(document.activeElement)) {
+        section.querySelector<HTMLElement>(`[${HERO_MENU_ATTRIBUTE}]`)?.focus();
+      }
+    },
+  );
+
+  return (
+    <section
+      ref={(element: HTMLElement) => {
+        section = element;
+        props.ref?.(element);
+      }}
+      aria-label={t('home.hero.label')}
+      class={`
+        gap-4 h-33 mb-3 flex shrink-0
+        [@media(min-height:600px)]:h-39
+        [@media(min-height:900px)]:h-59
+      `}
+    >
+      <div class='gap-1 min-w-0 flex flex-1 flex-col'>
+        <InstanceHeroName name={props.instance.name} />
+        <InstanceHeroMeta instance={props.instance} />
+        <InstanceHeroActions
+          instance={props.instance}
+          onMenuOpenChange={props.onMenuOpenChange}
+          onDialogOpenChange={props.onDialogOpenChange}
+        />
+      </div>
+      <InstanceIcon
+        class='rounded-lg h-full w-auto shrink-0'
+        src={props.instance.iconPath ?? undefined}
+        alt=''
+      />
+    </section>
+  );
+};

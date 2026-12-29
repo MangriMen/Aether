@@ -1,6 +1,10 @@
 import { createMemo, untrack } from 'solid-js';
 
-import type { useBrokenInstances, useInstances } from '@/features/instance';
+import type {
+  Instance,
+  useBrokenInstances,
+  useInstances,
+} from '@/features/instance';
 
 import { useTranslation } from '@/shared/i18n';
 
@@ -39,8 +43,24 @@ export const useInstanceArrangement = (
     return new Map<string, PlayStamp>();
   });
 
-  const items = createMemo(() => {
+  const stampOf = (instance: Instance) => {
     const seen = stamps();
+    // The id comes from the name, so a new instance may get the one of a removed one.
+    const key = `${instance.id}/${instance.created}`;
+    let stamp = seen.get(key);
+
+    if (!stamp) {
+      // Not to be followed: it is frozen.
+      stamp = untrack(() => takePlayStamp(instance));
+      seen.set(key, stamp);
+    }
+
+    return stamp;
+  };
+
+  const items = createMemo(() => {
+    // Read here too: with one instance nothing is compared.
+    stamps();
 
     return arrangeInstances({
       instances: instances.data() ?? [],
@@ -49,22 +69,10 @@ export const useInstanceArrangement = (
         order: order(),
         grouping: canGroup() ? grouping() : 'none',
       },
-      stampOf: (instance) => {
-        // The id comes from the name, so a new instance may get the one of a removed one.
-        const key = `${instance.id}/${instance.created}`;
-        let stamp = seen.get(key);
-
-        if (!stamp) {
-          // Not to be followed: it is frozen.
-          stamp = untrack(() => takePlayStamp(instance));
-          seen.set(key, stamp);
-        }
-
-        return stamp;
-      },
+      stampOf,
       locale: locale(),
     });
   });
 
-  return { arrangement, setArrangement, view, items };
+  return { arrangement, setArrangement, view, items, stampOf };
 };

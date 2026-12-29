@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, untrack } from 'solid-js';
+import { createEffect, createMemo, untrack } from 'solid-js';
 
 import {
   useRunningInstancesContext,
@@ -19,6 +19,7 @@ import {
   searchQuery,
   setSearchQuery,
 } from '../model/instanceFilterStore';
+import { useHeldIds } from './useHeldIds';
 
 /** With this many or fewer all are in sight, and there is nothing to search among. */
 export const FEW_INSTANCES = 3;
@@ -51,20 +52,8 @@ export const useInstanceFiltering = (
   const appliedFilters = () => (hasBar() ? filters() : NO_FILTERS);
   const appliedQuery = () => (hasBar() ? searchQuery() : '');
 
-  // A card stays while its menu or dialog is open: both are inside it. Apart, as the menu
-  // closes after it has opened the dialog.
-  const [menuId, setMenuId] = createSignal<string>();
-  const [dialogId, setDialogId] = createSignal<string>();
-
-  const hold = (setHeld: typeof setMenuId, id: string) => (isOpen: boolean) => {
-    setHeld((held) => {
-      if (isOpen) {
-        return id;
-      }
-
-      return held === id ? undefined : held;
-    });
-  };
+  // A card stays while its menu or dialog is open: both are inside it.
+  const { isHeld, holdMenu, holdDialog } = useHeldIds();
 
   const shownIds = createMemo(
     () => {
@@ -74,8 +63,7 @@ export const useInstanceFiltering = (
         targets()
           .filter(
             (target) =>
-              target.id === menuId() ||
-              target.id === dialogId() ||
+              isHeld(target.id) ||
               matchesFilters(target, appliedFilters(), appliedQuery(), now),
           )
           .map(({ id }) => id),
@@ -117,7 +105,9 @@ export const useInstanceFiltering = (
     hasBar,
     shownIds,
     reset,
-    holdMenu: (id: string) => hold(setMenuId, id),
-    holdDialog: (id: string) => hold(setDialogId, id),
+    /** Whether the card has its menu or its dialog open: it is not to be hidden then. */
+    isHeld,
+    holdMenu,
+    holdDialog,
   };
 };

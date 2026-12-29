@@ -1,7 +1,7 @@
 import type { ParentComponent } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createMemo, Show, untrack } from 'solid-js';
 
 import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
@@ -12,11 +12,13 @@ import type { Instance } from '../model/instance';
 
 import { useRevealInstanceDir } from '../api/revealInExplorer';
 import { useInstanceActions } from '../lib/useInstanceActions';
+import { useLaunchControl } from '../lib/useLaunchControl';
+import { useRemovalQuestion } from '../lib/useRemovalQuestion';
 import { isInstalled } from '../model/installStage';
 import { INSTANCE_ROUTES } from '../model/instanceRoutes';
-import { getLaunchControl } from '../model/runningInstances';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 import { InstanceContextMenu } from './InstanceContextMenu';
+import { InstanceDropdownMenu } from './InstanceDropdownMenu';
 
 export type InstanceMenuProps = {
   instance: Instance;
@@ -25,6 +27,8 @@ export type InstanceMenuProps = {
   onRemoveDialogOpenChange?: (isOpen: boolean) => void;
   /** Where the settings open; over the home page when absent. */
   settingsHref?: string;
+  /** Under a button, not on a right click: the children are a trigger of a dropdown. */
+  isDropdown?: boolean;
 };
 
 /**
@@ -36,31 +40,23 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
-  const [showRemoveModal, setShowRemoveModal] = createSignal(false);
-
-  const setRemoveModalOpen = (isOpen: boolean) => {
-    setShowRemoveModal(isOpen);
-    props.onRemoveDialogOpenChange?.(isOpen);
-  };
+  const removal = useRemovalQuestion(
+    () => props.instance.id,
+    () => props.isDropdown,
+    (isOpen) => props.onRemoveDialogOpenChange?.(isOpen),
+  );
 
   const closeRemoveModal = () => {
-    setRemoveModalOpen(false);
+    removal.setOpen(false);
   };
 
-  const { launch, stop, remove, notifyRemovalBlocked } = useInstanceActions();
+  const { remove, notifyRemovalBlocked } = useInstanceActions();
+  const { control, launch, stop } = useLaunchControl(() => props.instance);
 
   const openRemoveModal = () => {
     if (!notifyRemovalBlocked(props.instance)) {
-      setRemoveModalOpen(true);
+      removal.ask();
     }
-  };
-
-  const handleLaunch = () => {
-    launch(props.instance);
-  };
-
-  const handleStop = () => {
-    void stop(props.instance);
   };
 
   const handleRemove = () => {
@@ -85,29 +81,33 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
   const [, { get }] = useRunningInstancesContext();
   const runningInstance = createMemo(() => get(props.instance.id));
 
+  // Of the call site, and never changes.
+  const Menu = untrack(() =>
+    props.isDropdown ? InstanceDropdownMenu : InstanceContextMenu,
+  );
+
   return (
     <>
-      <InstanceContextMenu
+      <Menu
         onOpenChange={props.onOpenChange}
+        onClosed={removal.onMenuClosed}
+        closeKey={props.instance.id}
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
-        launchControl={getLaunchControl(
-          props.instance.installStage,
-          runningInstance(),
-        )}
-        onPlay={handleLaunch}
-        onStop={handleStop}
+        launchControl={control()}
+        onPlay={launch}
+        onStop={stop}
         onOpenFolder={handleOpenFolder}
         onOpenSettings={handleOpenSettings}
         onRemove={openRemoveModal}
       >
         {props.children}
-      </InstanceContextMenu>
+      </Menu>
 
       <CombinedDialog
         variant='destructive'
-        open={showRemoveModal()}
-        onOpenChange={setRemoveModalOpen}
+        open={removal.isOpen()}
+        onOpenChange={removal.setOpen}
         header={
           <CombinedTooltip
             label={props.instance.name}

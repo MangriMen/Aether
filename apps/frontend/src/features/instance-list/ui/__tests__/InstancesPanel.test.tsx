@@ -9,12 +9,15 @@ import { button } from '@/test/dom';
 import { runningInstancesValue } from '@/test/runningInstances';
 import { waitUntil } from '@/test/waitUntil';
 
+import type * as HeroInstanceModule from '../../lib/useHeroInstance';
+
 const mocks = vi.hoisted(() => ({
   instances: (() => []) as () => unknown[],
   broken: (() => []) as () => unknown[],
   instancesFailed: false,
   brokenFailed: false,
   brokenRetrying: false,
+  hasBlock: false,
   refetch: vi.fn(),
 }));
 
@@ -54,6 +57,25 @@ vi.mock('../InstanceControlledCard', () => ({
       />
       <button data-play={props.instance.id} />
     </div>
+  ),
+}));
+
+// The block takes an instance out of the usual list, so it is off but where it is looked at.
+vi.mock('../../lib/useHeroInstance', async (importOriginal) => {
+  const original = await importOriginal<typeof HeroInstanceModule>();
+
+  return {
+    useHeroInstance: (...args: Parameters<typeof original.useHeroInstance>) => {
+      const block = original.useHeroInstance(...args);
+
+      return mocks.hasBlock ? block : { ...block, hero: () => undefined };
+    },
+  };
+});
+
+vi.mock('../InstanceHero', () => ({
+  InstanceHero: (props: { instance: { id: string } }) => (
+    <div data-hero={props.instance.id} />
   ),
 }));
 
@@ -126,12 +148,16 @@ afterEach(() => {
   mocks.instancesFailed = false;
   mocks.brokenFailed = false;
   mocks.brokenRetrying = false;
+  mocks.hasBlock = false;
 });
 
 const cards = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLElement>('[data-card]')]
     .filter((card) => !card.closest('[hidden]'))
     .map((card) => card.dataset.card);
+
+const hero = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>('[data-hero]')?.dataset.hero;
 
 const search = (container: HTMLElement) =>
   container.querySelector<HTMLInputElement>('[role="search"] input');
@@ -661,6 +687,42 @@ describe('InstancesPanel search and filters', () => {
         (element) => element.dataset.view,
       ),
     ).toEqual(['rows', 'rows']);
+  });
+
+  it('takes the instance of the block out of the usual list only', () => {
+    mocks.hasBlock = true;
+    mocks.instances = () => FOUR;
+
+    const container = mount();
+
+    expect(hero(container)).toBe('alpha');
+    expect(cards(container)).toEqual(['beta', 'gamma', 'delta']);
+    // It is on the page, so nothing was found short.
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('');
+
+    setSearchQuery('a');
+    flush();
+
+    expect(hero(container)).toBe('alpha');
+    expect(cards(container)).toEqual(['alpha', 'beta', 'gamma', 'delta']);
+  });
+
+  it.each([{ order: 'name' }, { grouping: 'loader' }] as const)(
+    'keeps the instance of the block in the list arranged by %o',
+    (arrangement) => {
+      mocks.hasBlock = true;
+      store(arrangement);
+      mocks.instances = () => FOUR;
+
+      expect(cards(mount())).toContain('alpha');
+    },
+  );
+
+  it('has no block with three instances', () => {
+    mocks.hasBlock = true;
+    mocks.instances = () => FOUR.slice(0, 3);
+
+    expect(hero(mount())).toBeUndefined();
   });
 
   it('leaves typing outside of the page where it is', () => {
