@@ -45,12 +45,15 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
           sidebar.isExpanded() ? 'w-60 pr-3' : 'w-15',
         )}
       >
-        {/* Visibility turns off only when its transition ends: the backing
-            stays under the names while the list narrows. */}
+        {/* Fixed, to reach the top of the window, under the title bar: the
+            layout above the list clips anything else. Visibility turns off
+            only when its transition ends, so it stays under the names while
+            the list narrows. */}
         <div
           aria-hidden='true'
           class={cn(
-            'inset-0 bg-background rounded-r-lgduration-small -z-10 absolute border shadow-lg transition-[visibility]',
+            'inset-y-0 left-0 bg-background rounded-r-xl duration-small shadow-lg -z-10 fixed border border-l-0 transition-[width,visibility]',
+            sidebar.isExpanded() ? 'w-60' : 'w-15',
             !sidebar.isOverlay() && 'invisible',
           )}
         />

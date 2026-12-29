@@ -198,6 +198,11 @@ describe('Sidebar', () => {
     pointerDown(button(container, 'Home')!);
     expect(isExpanded(container)).toBe(true);
 
+    const titleBar = document.body.appendChild(document.createElement('div'));
+    titleBar.setAttribute('data-tauri-drag-region', '');
+    pointerDown(titleBar);
+    expect(isExpanded(container)).toBe(true);
+
     pointerDown(container.querySelector('[data-testid="page"]')!);
     expect(isExpanded(container)).toBe(false);
   });

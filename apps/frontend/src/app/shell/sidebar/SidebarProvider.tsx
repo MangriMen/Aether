@@ -130,7 +130,10 @@ export const SidebarProvider: ParentComponent = (props) => {
         `#${SIDEBAR_ID}, ${TOGGLE_SELECTOR}, ${POPPER_SELECTOR}`,
       );
 
-      if (!isInside) {
+      // The list reaches under the title bar: dragging the window by it keeps it open.
+      const isDrag = event.target.matches('[data-tauri-drag-region]');
+
+      if (!isInside && !isDrag) {
         setIsOverlayOpen(false);
       }
     };
