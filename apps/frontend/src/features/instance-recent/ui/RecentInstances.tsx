@@ -1,5 +1,6 @@
 import type { Component } from 'solid-js';
 
+import { createElementSize } from '@solid-primitives/resize-observer';
 import { useMatch } from '@solidjs/router';
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
 
@@ -36,47 +37,43 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
   const instances = useInstances();
 
   const [container, setContainer] = createSignal<HTMLElement>();
+  const size = createElementSize(container);
+
   // As many as the free height holds, so that nothing is cut off or scrolled.
-  const [limit, setLimit] = createSignal(0);
+  const limit = createMemo(() => {
+    const rows = Math.floor(((size.height ?? 0) - HEADING_HEIGHT) / ROW_HEIGHT);
 
-  // Not `createElementSize`: a memo that is first to read its size never hears of a change.
-  createEffect(
-    () => container(),
-    (element) => {
-      if (!element) {
-        return;
-      }
-
-      const measure = () => {
-        const { height } = element.getBoundingClientRect();
-        const rows = Math.floor((height - HEADING_HEIGHT) / ROW_HEIGHT);
-
-        setLimit(Math.min(MAX_RECENT_INSTANCES, Math.max(0, rows)));
-      };
-
-      const observer = new ResizeObserver(measure);
-
-      measure();
-      observer.observe(element);
-
-      return () => observer.disconnect();
-    },
-  );
+    return Math.min(MAX_RECENT_INSTANCES, Math.max(0, rows));
+  });
 
   // The instance page and what opens over it.
   const match = useMatch(() => `${INSTANCE_ROUTE_PATTERNS.INSTANCE}/*rest`);
   const currentId = createMemo(() => match()?.params['id']);
 
   const [menuId, setMenuId] = createSignal<string | null>(null);
+  const [dialogId, setDialogId] = createSignal<string | null>(null);
   const [cardId, setCardId] = createSignal<string | null>(null);
 
   const recent = createMemo((previous: Instance[] | undefined) =>
     selectRecentInstances(instances.data() ?? [], {
       limit: limit(),
       previousIds: previous?.map((instance) => instance.id) ?? [],
-      // A row with its menu open stays: the menu would go with it.
-      requiredIds: [menuId(), currentId()],
+      // A row with its menu or dialog open stays: they would go with it.
+      requiredIds: [menuId(), dialogId(), currentId()],
     }),
+  );
+
+  // A card that is no longer shown would otherwise come back by itself.
+  createEffect(
+    () =>
+      cardId() !== null &&
+      (props.isExpanded ||
+        !recent().some((instance) => instance.id === cardId())),
+    (isGone) => {
+      if (isGone) {
+        setCardId(null);
+      }
+    },
   );
 
   const toggle = (setId: typeof setMenuId, id: string) => (isOpen: boolean) => {
@@ -115,6 +112,7 @@ export const RecentInstances: Component<RecentInstancesProps> = (props) => {
                 onCardOpenChange={toggle(setCardId, instance.id)}
                 isMenuOpen={menuId() === instance.id}
                 onMenuOpenChange={toggle(setMenuId, instance.id)}
+                onDialogOpenChange={toggle(setDialogId, instance.id)}
                 class={props.rowClass}
                 currentClass={props.currentClass}
               />

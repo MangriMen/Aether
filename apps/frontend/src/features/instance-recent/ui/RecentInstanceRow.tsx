@@ -27,6 +27,9 @@ import { getRecentInstanceState } from '../model/recentInstances';
 const findPlayButton = (container: HTMLElement | undefined) =>
   container?.querySelector<HTMLElement>('button[data-recent-play]');
 
+const isShortcut = (event: KeyboardEvent) =>
+  event.altKey || event.ctrlKey || event.metaKey;
+
 /** The wait before the card of the first instance; its neighbours' follow at once. */
 const OPEN_DELAY = 280;
 const CLOSE_DELAY = 140;
@@ -45,6 +48,7 @@ export type RecentInstanceRowProps = {
   onCardOpenChange: (isOpen: boolean) => void;
   isMenuOpen: boolean;
   onMenuOpenChange: (isOpen: boolean) => void;
+  onDialogOpenChange: (isOpen: boolean) => void;
   class?: string;
   currentClass?: string;
 };
@@ -125,6 +129,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
 
   const handleBlur = () => {
     isFocused = false;
+    isHeldBack = false;
   };
 
   const handlePress = () => {
@@ -139,6 +144,11 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
+    // A modified arrow is a shortcut (Alt+Left goes back).
+    if (isShortcut(event)) {
+      return;
+    }
+
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
       return;
     }
@@ -169,11 +179,20 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
       return;
     }
 
+    if (isShortcut(event)) {
+      return;
+    }
+
     if (event.key === 'ArrowLeft' || event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      isHeldBack = event.key === 'Escape';
       trigger().focus();
+
+      // After the focus has moved: leaving the button clears it.
+      if (event.key === 'Escape') {
+        isHeldBack = true;
+        props.onCardOpenChange(false);
+      }
     }
   };
 
@@ -189,11 +208,26 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
 
   const handleCardFocusOut = (event: FocusEvent) => {
     const next = event.relatedTarget;
+    const left = event.target as HTMLElement;
 
-    if (
-      !(next instanceof Node) ||
-      !(card?.contains(next) || row?.contains(next))
-    ) {
+    if (next instanceof Node) {
+      if (!(card?.contains(next) || row?.contains(next))) {
+        props.onCardOpenChange(false);
+      }
+
+      return;
+    }
+
+    queueMicrotask(() => settleLostFocus(left));
+  };
+
+  // A launch blocks Play and then puts Stop in its place: nobody has left the card.
+  const settleLostFocus = (left: HTMLElement) => {
+    if (!left.isConnected) {
+      findPlayButton(card)?.focus();
+    } else if (left.matches(':disabled')) {
+      trigger().focus();
+    } else {
       props.onCardOpenChange(false);
     }
   };
@@ -208,6 +242,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
       <InstanceMenu
         instance={props.instance}
         onOpenChange={props.onMenuOpenChange}
+        onRemoveDialogOpenChange={props.onDialogOpenChange}
         // Over its own page the settings leave that page where it is.
         settingsHref={
           props.isCurrent

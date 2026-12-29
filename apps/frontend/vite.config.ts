@@ -47,6 +47,8 @@ const testConfig = {
   pool: 'vmThreads',
   setupFiles: ['./src/test/setup.ts'],
   alias: srcAliases,
+  // Loaded by Node they get their own copy of Solid, and their signals update nothing.
+  server: { deps: { inline: [/@solid-primitives/] } },
 } satisfies InlineConfig;
 
 const developmentConfig: UserConfig = {

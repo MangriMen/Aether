@@ -163,6 +163,49 @@ describe('RecentInstances', () => {
     await waitUntil(() => expect(path()).toBe('/instance-settings/middle'));
   });
 
+  it('should_keep_the_card_when_a_launch_blocks_the_focused_button', async () => {
+    const container = await render();
+
+    rows(container)[0]!.dispatchEvent(
+      new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+    );
+    flush();
+
+    const play = () =>
+      document.querySelector<HTMLButtonElement>(
+        '[data-popper-positioner] [data-recent-play]',
+      );
+    await waitUntil(() => expect(play()).not.toBeNull());
+
+    // What Chromium sends when the focused button gets disabled; jsdom does not.
+    play()!.disabled = true;
+    play()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await Promise.resolve();
+    flush();
+
+    expect(play()).not.toBeNull();
+    expect(document.activeElement).toBe(rows(container)[0]);
+  });
+
+  it('should_leave_modified_arrows_to_the_shortcuts', async () => {
+    const container = await render();
+
+    const press = (altKey: boolean) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        altKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      rows(container)[0]!.dispatchEvent(event);
+
+      return event.defaultPrevented;
+    };
+
+    expect(press(false)).toBe(true);
+    expect(press(true)).toBe(false);
+  });
+
   it('should_show_the_card_to_a_resting_pointer_and_not_after_a_press', async () => {
     const container = await render();
     const row = rows(container)[0]!;
