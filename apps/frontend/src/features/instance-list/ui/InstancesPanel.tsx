@@ -52,6 +52,11 @@ const FEW_INSTANCES = 3;
 
 const CARD_SELECTOR = `[${ARROW_NAV_ITEM_ATTRIBUTE}]`;
 
+// By role too: a closed trigger of a menu is marked the same way.
+const CLOSING_LAYER = ['menu', 'dialog', 'alertdialog']
+  .map((role) => `[role="${role}"][data-closed]`)
+  .join();
+
 export type InstancesPanelProps = ComponentProps<'div'>;
 
 export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
@@ -77,8 +82,11 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     ...(brokenInstances.data() ?? []).map(brokenTarget),
   ]);
 
-  const hasAnswered = () =>
-    !instances.isLoading() && !brokenInstances.isLoading();
+  // Once is enough: a retry of a failed list loads again, and the bar is not to blink.
+  const hasAnswered = createMemo<boolean>(
+    (had) =>
+      had === true || (!instances.isLoading() && !brokenInstances.isLoading()),
+  );
 
   // Without the bar nothing is filtered: there would be no way to see what hides an instance.
   const hasBar = () => hasAnswered() && targets().length > FEW_INSTANCES;
@@ -137,7 +145,13 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     search?.focus();
   };
 
-  useTypeToSearch(() => (hasBar() ? search : undefined), setSearchQuery);
+  let root: HTMLDivElement | undefined;
+
+  useTypeToSearch(
+    () => root,
+    () => (hasBar() ? search : undefined),
+    setSearchQuery,
+  );
 
   // A new instance that the search or the filters would hide clears them, so it is seen.
   createEffect(
@@ -158,38 +172,65 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   let grid: HTMLDivElement | undefined;
   let focusedCard: { element: Element; index: number } | undefined;
 
+  const cards = () => [
+    ...(grid?.querySelectorAll<HTMLElement>(CARD_SELECTOR) ?? []),
+  ];
+
+  // The card is the whole block: its play button has the focus of the card too.
   const handleFocusIn = (event: FocusEvent) => {
-    const element = event.target as Element;
-    const index = [...(grid?.querySelectorAll(CARD_SELECTOR) ?? [])].indexOf(
-      element,
+    const block = [...(grid?.children ?? [])].find((child) =>
+      child.contains(event.target as Node),
     );
 
-    focusedCard = index < 0 ? undefined : { element, index };
+    // A menu or a dialog of a card is outside of the grid, and is still that card's.
+    if (!block) {
+      return;
+    }
+
+    const element = block.querySelector(CARD_SELECTOR);
+    const index = cards().findIndex((card) => card === element);
+
+    focusedCard = element && index >= 0 ? { element, index } : undefined;
   };
 
   // A card that leaves the list takes the focus with it: its neighbour gets it.
+  const restoreFocus = () => {
+    const active = document.activeElement;
+
+    if (
+      !focusedCard ||
+      focusedCard.element.isConnected ||
+      // A menu or a dialog on its way out still has it, and has nowhere to give it back to.
+      (active !== document.body && !active?.closest(CLOSING_LAYER))
+    ) {
+      return;
+    }
+
+    const left = cards();
+    const next = left[Math.min(focusedCard.index, left.length - 1)];
+
+    focusedCard = undefined;
+    (next ?? search)?.focus();
+  };
+
   createEffect(
     () => shownIds(),
     () => {
-      if (
-        !focusedCard ||
-        focusedCard.element.isConnected ||
-        document.activeElement !== document.body
-      ) {
-        return;
-      }
+      restoreFocus();
 
-      const cards = [
-        ...(grid?.querySelectorAll<HTMLElement>(CARD_SELECTOR) ?? []),
-      ];
-      const next = cards[Math.min(focusedCard.index, cards.length - 1)];
+      // A closing layer gives the focus back a task later.
+      const timer = setTimeout(restoreFocus);
 
-      (next ?? search)?.focus();
+      return () => clearTimeout(timer);
     },
   );
 
   return (
-    <div class={cn('gap-4 min-h-0 flex flex-col', props.class)} {...others}>
+    <div
+      ref={(element: HTMLDivElement) => (root = element)}
+      class={cn('gap-4 min-h-0 flex flex-col', props.class)}
+      {...others}
+    >
       <Show when={hasBar()}>
         <InstanceFilters
           targets={targets()}

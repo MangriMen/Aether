@@ -86,6 +86,8 @@ export const OneFilterSelect: Component<OneFilterSelectProps> = (props) => {
   return (
     <CombinedSelect<string, never>
       disallowEmptySelection
+      // A letter on the closed button goes to the search, and must not change the filter.
+      disallowTypeAhead
       options={props.options}
       optionTextValue={(value) => props.optionLabel(value)}
       itemComponent={item}

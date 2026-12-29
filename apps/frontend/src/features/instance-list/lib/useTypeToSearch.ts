@@ -6,6 +6,7 @@ const OVERLAY = '[role="dialog"], [role="menu"], [role="listbox"]';
 
 /** Typing on the page goes to the search; Escape clears it. */
 export const useTypeToSearch = (
+  getPage: () => Element | undefined,
   getInput: () => HTMLInputElement | undefined,
   setQuery: (query: string) => void,
 ) => {
@@ -25,6 +26,11 @@ export const useTypeToSearch = (
       }
 
       const target = event.target as Element;
+
+      // The sidebar and the title bar are not the page: the sidebar may even cover it.
+      if (target !== document.body && !getPage()?.contains(target)) {
+        return;
+      }
 
       if (event.key === 'Escape') {
         if (target === input || !target.closest(TAKES_KEYS)) {

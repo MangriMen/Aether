@@ -43,7 +43,10 @@ vi.mock('../BrokenInstanceCard', () => ({
 }));
 vi.mock('../InstanceControlledCard', () => ({
   InstanceControlledCard: (props: { instance: { id: string } }) => (
-    <button data-arrow-nav-item='' data-card={props.instance.id} />
+    <div>
+      <button data-arrow-nav-item='' data-card={props.instance.id} />
+      <button data-play={props.instance.id} />
+    </div>
   ),
 }));
 
@@ -346,5 +349,42 @@ describe('InstancesPanel search and filters', () => {
     flush();
 
     expect((document.activeElement as HTMLElement).dataset.card).toBe('gamma');
+  });
+
+  it('moves the focus on when it was on a button of the card that leaves', () => {
+    const [instances, setInstances] = createSignal(FOUR);
+    mocks.instances = instances;
+
+    const container = mount();
+    container.querySelector<HTMLElement>('[data-play="beta"]')!.focus();
+    setInstances(FOUR.filter(({ id }) => id !== 'beta'));
+    flush();
+
+    expect((document.activeElement as HTMLElement).dataset.card).toBe('gamma');
+  });
+
+  it('does not change a filter by a letter typed on its button', () => {
+    mocks.instances = () => FOUR;
+
+    const container = mount();
+    const loader = trigger(container, 'Loader');
+    loader.focus();
+    press(loader, 'f');
+
+    expect(cards(container)).toHaveLength(4);
+    expect(document.activeElement).toBe(search(container));
+  });
+
+  it('leaves typing outside of the page where it is', () => {
+    mocks.instances = () => FOUR;
+
+    const container = mount();
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    press(outside, 'a');
+
+    expect(document.activeElement).toBe(outside);
+    expect(container.contains(document.activeElement)).toBe(false);
   });
 });
