@@ -42,10 +42,10 @@ const instance = (id: string, day: string) => ({
   lastPlayed: `2026-02-${day}T00:00:00Z`,
 });
 
-/** Room for the heading and this many rows: jsdom has no layout of its own. */
+/** Room for the gap above the list and this many rows: jsdom has no layout of its own. */
 const giveRoomFor = (rows: number) => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    DOMRect.fromRect({ width: 60, height: 36 + rows * 48 }),
+    DOMRect.fromRect({ width: 60, height: 8 + rows * 48 }),
   );
 };
 
