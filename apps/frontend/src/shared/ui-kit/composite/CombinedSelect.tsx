@@ -126,7 +126,7 @@ export const CombinedSelect = <
             class={cn('gap-1.5 whitespace-nowrap', props.triggerClass)}
             aria-label={props.triggerLabel}
           >
-            <SelectValue<Option>>
+            <SelectValue<Option> class='min-w-0 truncate'>
               {(state) => (
                 <Show
                   when={props.triggerText}

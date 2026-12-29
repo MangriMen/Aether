@@ -23,10 +23,10 @@ export type OneFilterSelectProps = CommonProps & {
   onChange: (value: string | null) => void;
 };
 
-const TRIGGER_CLASS = 'w-auto max-w-44';
+// Wide enough for the longest value; a longer translation of it is cut.
+const TRIGGER_CLASS = 'w-auto max-w-64';
 
-const ACTIVE_CLASS =
-  'bg-selected shadow-[inset_0_-2px_0_var(--color-indicator)]';
+const ACTIVE_CLASS = 'bg-selected';
 
 const createItem =
   (

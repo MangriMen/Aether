@@ -3,6 +3,7 @@ export * from './lib/useTransparencyUpdateListener';
 export * from './model/resolveMicaEffect';
 export * from './model/setFallbackAttributes';
 export * from './model/theme';
+export { DISABLE_ANIMATIONS_ATTRIBUTE } from './model/themeConstants';
 export * from './model/themeContext';
 export * from './model/uiFont';
 export * from './ui/ColorModeProvider';

@@ -17,9 +17,13 @@ export const useCardFocus = (
   let grid: HTMLDivElement | undefined;
   let focusedCard: { element: Element; index: number } | undefined;
 
-  const cards = () => [
-    ...(grid?.querySelectorAll<HTMLElement>(CARD_SELECTOR) ?? []),
-  ];
+  const isGone = (element: Element) =>
+    !element.isConnected || element.closest('[hidden]') !== null;
+
+  const cards = () =>
+    [...(grid?.querySelectorAll<HTMLElement>(CARD_SELECTOR) ?? [])].filter(
+      (card) => !isGone(card),
+    );
 
   // The card is the whole block: its play button has the focus of the card too.
   const handleFocusIn = (event: FocusEvent) => {
@@ -43,9 +47,12 @@ export const useCardFocus = (
 
     if (
       !focusedCard ||
-      focusedCard.element.isConnected ||
-      // A menu or a dialog on its way out still has it, and has nowhere to give it back to.
-      (active !== document.body && !active?.closest(CLOSING_LAYER))
+      !isGone(focusedCard.element) ||
+      // A hidden card may keep it for a moment. A menu or a dialog on its way out still has
+      // it, and has nowhere to give it back to.
+      (active !== document.body &&
+        !(active && isGone(active)) &&
+        !active?.closest(CLOSING_LAYER))
     ) {
       return;
     }

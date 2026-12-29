@@ -7,6 +7,7 @@ import { useBrokenInstances, useInstances } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
+import { useCardFlip } from '../lib/useCardFlip';
 import { useInstanceFiltering } from '../lib/useInstanceFiltering';
 import { useTypeToSearch } from '../lib/useTypeToSearch';
 import { searchQuery, setSearchQuery } from '../model/instanceFilterStore';
@@ -26,17 +27,22 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   let root: HTMLDivElement | undefined;
   let search: HTMLInputElement | undefined;
+  let grid: HTMLDivElement | undefined;
+
+  const flip = useCardFlip(() => grid);
+
+  const changeQuery = (query: string) => flip(() => setSearchQuery(query));
 
   // The button that resets goes away with what it reset.
   const resetAndFocus = () => {
-    filtering.reset();
+    flip(filtering.reset);
     search?.focus();
   };
 
   useTypeToSearch(
     () => root,
     () => (filtering.hasBar() ? search : undefined),
-    setSearchQuery,
+    changeQuery,
   );
 
   return (
@@ -50,8 +56,10 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
           targets={filtering.targets()}
           filters={filtering.filters()}
           query={searchQuery()}
-          onFiltersChange={filtering.setFilters}
-          onQueryChange={setSearchQuery}
+          onFiltersChange={(filters) =>
+            flip(() => filtering.setFilters(filters))
+          }
+          onQueryChange={changeQuery}
           onReset={resetAndFocus}
           inputRef={(element) => (search = element)}
         />
@@ -63,6 +71,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
           : undefined}
       </span>
       <InstanceGrid
+        gridRef={(element) => (grid = element)}
         instances={instances}
         brokenInstances={brokenInstances}
         shownIds={filtering.shownIds()}

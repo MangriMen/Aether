@@ -1,0 +1,72 @@
+import { flush } from 'solid-js';
+
+import { DISABLE_ANIMATIONS_ATTRIBUTE } from '@/features/appearance';
+
+/** Marks the block of a card in the grid; a hidden one has `hidden` on it. */
+export const CARD_SLOT_ATTRIBUTE = 'data-card-slot';
+
+const EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1)';
+const MOVE_DURATION = 420;
+const APPEAR_DURATION = 240;
+
+/** Makes a change of the list seen: cards that stay slide to their places, new ones fade in. */
+export const useCardFlip = (getGrid: () => HTMLElement | undefined) => {
+  const slots = () => [
+    ...(getGrid()?.querySelectorAll<HTMLElement>(
+      `[${CARD_SLOT_ATTRIBUTE}]:not([hidden])`,
+    ) ?? []),
+  ];
+
+  return (change: () => void) => {
+    const grid = getGrid();
+
+    if (
+      !grid ||
+      document.documentElement.hasAttribute(DISABLE_ANIMATIONS_ATTRIBUTE)
+    ) {
+      change();
+      return;
+    }
+
+    const before = new Map(
+      slots().map((slot) => [slot, slot.getBoundingClientRect()]),
+    );
+
+    change();
+    // The places after the change are needed now.
+    flush();
+
+    const { bottom } = grid.getBoundingClientRect();
+
+    for (const slot of slots()) {
+      const was = before.get(slot);
+      const is = slot.getBoundingClientRect();
+
+      // Out of sight before and after: nothing to see.
+      if (is.top > bottom && (!was || was.top > bottom)) {
+        continue;
+      }
+
+      if (!was) {
+        slot.animate?.(
+          [
+            { opacity: 0, scale: 0.94 },
+            { opacity: 1, scale: 1 },
+          ],
+          { duration: APPEAR_DURATION, easing: EASING },
+        );
+        continue;
+      }
+
+      const x = was.left - is.left;
+      const y = was.top - is.top;
+
+      if (Math.abs(x) + Math.abs(y) > 1) {
+        slot.animate?.([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], {
+          duration: MOVE_DURATION,
+          easing: EASING,
+        });
+      }
+    }
+  };
+};

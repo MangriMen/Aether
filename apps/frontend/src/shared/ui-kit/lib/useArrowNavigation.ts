@@ -59,9 +59,10 @@ export const useArrowNavigation = (
       return;
     }
 
+    // A hidden item cannot take the focus.
     const elements = Array.from(
       containerRef.querySelectorAll<HTMLElement>(selector),
-    );
+    ).filter((element) => !element.closest('[hidden]'));
 
     const current = elements.find(
       (element) => element === document.activeElement,

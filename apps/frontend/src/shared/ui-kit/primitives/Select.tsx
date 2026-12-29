@@ -66,7 +66,7 @@ const SelectTrigger = <T extends ValidComponent = 'button'>(
         stroke-linecap='round'
         stroke-linejoin='round'
         class='
-          size-4 opacity-50 transition-transform duration-200 ease-out
+          size-4 shrink-0 opacity-50 transition-transform duration-200 ease-out
           data-expanded:-rotate-180
         '
       >

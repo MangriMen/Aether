@@ -111,9 +111,9 @@ afterEach(() => {
 });
 
 const cards = (container: HTMLElement) =>
-  [...container.querySelectorAll<HTMLElement>('[data-card]')].map(
-    (card) => card.dataset.card,
-  );
+  [...container.querySelectorAll<HTMLElement>('[data-card]')]
+    .filter((card) => !card.closest('[hidden]'))
+    .map((card) => card.dataset.card);
 
 const search = (container: HTMLElement) =>
   container.querySelector<HTMLInputElement>('[role="search"] input');
@@ -361,6 +361,21 @@ describe('InstancesPanel search and filters', () => {
     flush();
 
     expect((document.activeElement as HTMLElement).dataset.card).toBe('gamma');
+  });
+
+  it('keeps the card it filters out, and does not build it again', () => {
+    mocks.instances = () => FOUR;
+
+    const container = mount();
+    const card = container.querySelector('[data-card="beta"]');
+
+    setSearchQuery('alpha');
+    flush();
+    expect(cards(container)).not.toContain('beta');
+
+    setSearchQuery('');
+    flush();
+    expect(container.querySelector('[data-card="beta"]')).toBe(card);
   });
 
   it('does not change a filter by a letter typed on its button', () => {
