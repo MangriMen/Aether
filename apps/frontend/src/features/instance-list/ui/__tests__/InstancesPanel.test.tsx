@@ -495,6 +495,85 @@ describe('InstancesPanel search and filters', () => {
     expect(cards(container)).toEqual(['alpha', 'beta', 'gamma', 'delta']);
   });
 
+  it('does not move a card whose play time grows, under the order by it', () => {
+    store({ order: 'played' });
+    const [instances, setInstances] = createSignal(FOUR);
+    mocks.instances = instances;
+
+    const container = mount();
+    setInstances([...FOUR.slice(0, 3), { ...FOUR[3]!, timePlayed: 60 }]);
+    flush();
+
+    expect(cards(container)).toEqual(['alpha', 'beta', 'delta', 'gamma']);
+  });
+
+  it('puts first a new instance that got the id of a removed one', () => {
+    const [instances, setInstances] = createSignal(FOUR);
+    mocks.instances = instances;
+
+    const container = mount();
+    setInstances(FOUR.slice(0, 3));
+    flush();
+    setInstances([
+      ...FOUR.slice(0, 3),
+      instance('delta', 'vanilla', '1.20.1', '2026-06-01'),
+    ]);
+    flush();
+
+    expect(cards(container)).toEqual(['delta', 'alpha', 'beta', 'gamma']);
+  });
+
+  it('shows the damaged ones under their header when the others fail to load', () => {
+    store({ grouping: 'loader' });
+    mocks.instancesFailed = true;
+    mocks.broken = () => ['a', 'b', 'c', 'd'].map((id) => ({ id, reason: {} }));
+
+    const container = mount();
+
+    expect(headers(container)).toEqual(['Damaged4']);
+    expect(cards(container)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('adds the damaged ones at the end when they answer after the others', () => {
+    store({ grouping: 'loader' });
+    const [broken, setBroken] = createSignal<unknown[]>([]);
+    mocks.instances = () => FOUR;
+    mocks.broken = broken;
+
+    const container = mount();
+    setBroken([{ id: 'broken', reason: {} }]);
+    flush();
+
+    expect(headers(container).at(-1)).toBe('Damaged1');
+    expect(cards(container).at(-1)).toBe('broken');
+  });
+
+  it('regroups a card whose version changes', () => {
+    store({ grouping: 'version' });
+    const [instances, setInstances] = createSignal(FOUR);
+    mocks.instances = instances;
+
+    const container = mount();
+    setInstances([...FOUR.slice(0, 3), { ...FOUR[3]!, gameVersion: '1.21.4' }]);
+    flush();
+
+    expect(headers(container)).toEqual(['1.21.43', '1.20.11']);
+  });
+
+  it('takes the arrows from one group to the next, past the header', () => {
+    store({ grouping: 'loader' });
+    mocks.instances = () => FOUR;
+
+    const container = mount();
+    const card = (id: string) =>
+      container.querySelector<HTMLElement>(`[data-card="${id}"]`)!;
+
+    card('delta').focus();
+    press(card('delta'), 'ArrowRight');
+
+    expect(document.activeElement).toBe(card('beta'));
+  });
+
   it('moves a renamed card to its place by name', () => {
     store({ order: 'name' });
     const [instances, setInstances] = createSignal(FOUR);

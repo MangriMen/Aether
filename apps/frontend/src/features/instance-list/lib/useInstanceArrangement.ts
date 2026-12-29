@@ -42,12 +42,14 @@ export const useInstanceArrangement = (
       broken: brokenInstances.data() ?? [],
       arrangement: { order, grouping: canGroup() ? grouping : 'none' },
       stampOf: (instance) => {
-        let stamp = seen.get(instance.id);
+        // The id comes from the name, so a new instance may get the one of a removed one.
+        const key = `${instance.id}/${instance.created}`;
+        let stamp = seen.get(key);
 
         if (!stamp) {
           // Not to be followed: it is frozen.
           stamp = untrack(() => takePlayStamp(instance));
-          seen.set(instance.id, stamp);
+          seen.set(key, stamp);
         }
 
         return stamp;
