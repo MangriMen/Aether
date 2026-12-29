@@ -30,7 +30,7 @@ const onScreen = ({ x, y, move }: Shown): Point => {
   return { x: x + move.x * (1 - progress), y: y + move.y * (1 - progress) };
 };
 
-const centre = (element: HTMLElement): Shown => {
+const centre = (element: HTMLElement): Point => {
   const rect = element.getBoundingClientRect();
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
 };
@@ -45,11 +45,12 @@ export const glideIn = (element: HTMLElement, group: GlideGroup) => {
   // A frame later: the content has its place by then and is not painted yet.
   const frame = requestAnimationFrame(() => {
     const previous = lastShown[group];
-    const isWarm =
+    const from =
       previous &&
       (previous.goneAt === undefined ||
-        performance.now() - previous.goneAt <= GLIDE_WARM_MS);
-    const from = isWarm ? previous : undefined;
+        performance.now() - previous.goneAt <= GLIDE_WARM_MS)
+        ? previous
+        : undefined;
 
     // The fade of a first appearance is what blinks between neighbours. It goes
     // before measuring, because it also shrinks the box.
@@ -86,7 +87,11 @@ export const glideIn = (element: HTMLElement, group: GlideGroup) => {
     cancelAnimationFrame(frame);
 
     if (shown) {
-      shown.goneAt = performance.now();
+      // Numbers only from here: the animation would keep the gone content in memory.
+      Object.assign(shown, onScreen(shown), {
+        move: undefined,
+        goneAt: performance.now(),
+      });
     }
   };
 };
