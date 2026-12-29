@@ -44,6 +44,7 @@ const TabsList = <T extends ValidComponent = 'div'>(
           data-[orientation=vertical]:h-full
           data-[orientation=vertical]:flex-col
           data-[orientation=vertical]:items-stretch
+          data-[orientation=vertical]:gap-1
           data-[orientation=vertical]:bg-transparent
         `,
         props.class,
@@ -76,6 +77,10 @@ const TabsTrigger = <T extends ValidComponent = 'button'>(
           rounded-md px-3 py-1.5 text-sm font-medium
           relative inline-flex items-center justify-center whitespace-nowrap
           data-[orientation=horizontal]:h-8
+          data-[orientation=vertical]:py-2
+          data-[orientation=vertical]:font-normal
+          data-[orientation=vertical]:text-foreground
+          data-[orientation=vertical]:enabled:not-data-selected:hover:bg-accent/control
           transition-colors duration-color
           focus-visible:ring-2 focus-visible:outline-none
           disabled:pointer-events-none disabled:opacity-50
