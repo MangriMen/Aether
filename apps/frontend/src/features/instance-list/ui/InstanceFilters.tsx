@@ -2,7 +2,7 @@ import type { Component } from 'solid-js';
 
 import IconMdiClose from '~icons/mdi/close';
 import IconMdiMagnify from '~icons/mdi/magnify';
-import { createMemo, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
 import {
   isModLoader,
@@ -12,13 +12,11 @@ import {
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTextField, IconButton } from '@/shared/ui-kit';
 
+import { useFilterOptions } from '../lib/useFilterOptions';
 import {
-  countByGroup,
   hasFilters,
-  listVersions,
   PLAYED_FILTERS,
   STATE_FILTERS,
-  type FilterGroup,
   type FilterTarget,
   type InstanceFilters as Filters,
   type PlayedFilter,
@@ -47,37 +45,8 @@ export type InstanceFiltersProps = {
 export const InstanceFilters: Component<InstanceFiltersProps> = (props) => {
   const [{ t }] = useTranslation();
 
-  /** How many each value of a group would leave. */
-  const counts = (group: FilterGroup) => {
-    // Lazy: only an open list reads them, typing in the search does not.
-    const counted = createMemo(
-      () =>
-        countByGroup(
-          props.targets,
-          props.filters,
-          props.query,
-          Date.now(),
-          group,
-        ),
-      { lazy: true },
-    );
-
-    return (value: string) =>
-      value === ANY ? counted().any : (counted().byValue[value] ?? 0);
-  };
-
-  const loaderCount = counts('loader');
-  const versionCount = counts('versions');
-  const stateCount = counts('states');
-  const playedCount = counts('played');
-
-  // The same array while the versions are the same: a new one rebuilds an open list.
-  const versionOptions = createMemo(
-    () => listVersions(props.targets, props.filters.versions),
-    {
-      equals: (previous, next) => previous.join('\n') === next.join('\n'),
-    },
-  );
+  const { loaderCount, versionCount, stateCount, playedCount, versionOptions } =
+    useFilterOptions(props, ANY);
 
   const change = (change: Partial<Filters>) => {
     props.onFiltersChange({ ...props.filters, ...change });

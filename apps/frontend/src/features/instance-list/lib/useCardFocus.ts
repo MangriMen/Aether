@@ -1,0 +1,76 @@
+import { createEffect } from 'solid-js';
+
+import { ARROW_NAV_ITEM_ATTRIBUTE } from '@/shared/ui-kit';
+
+const CARD_SELECTOR = `[${ARROW_NAV_ITEM_ATTRIBUTE}]`;
+
+// By role too: a closed trigger of a menu is marked the same way.
+const CLOSING_LAYER = ['menu', 'dialog', 'alertdialog']
+  .map((role) => `[role="${role}"][data-closed]`)
+  .join();
+
+/** A card that leaves the list takes the focus with it: its neighbour gets it. */
+export const useCardFocus = (
+  shownIds: () => ReadonlySet<string>,
+  getFallback: () => HTMLElement | undefined,
+) => {
+  let grid: HTMLDivElement | undefined;
+  let focusedCard: { element: Element; index: number } | undefined;
+
+  const cards = () => [
+    ...(grid?.querySelectorAll<HTMLElement>(CARD_SELECTOR) ?? []),
+  ];
+
+  // The card is the whole block: its play button has the focus of the card too.
+  const handleFocusIn = (event: FocusEvent) => {
+    const block = [...(grid?.children ?? [])].find((child) =>
+      child.contains(event.target as Node),
+    );
+
+    // A menu or a dialog of a card is outside of the grid, and is still that card's.
+    if (!block) {
+      return;
+    }
+
+    const element = block.querySelector(CARD_SELECTOR);
+    const index = cards().findIndex((card) => card === element);
+
+    focusedCard = element && index >= 0 ? { element, index } : undefined;
+  };
+
+  const restoreFocus = () => {
+    const active = document.activeElement;
+
+    if (
+      !focusedCard ||
+      focusedCard.element.isConnected ||
+      // A menu or a dialog on its way out still has it, and has nowhere to give it back to.
+      (active !== document.body && !active?.closest(CLOSING_LAYER))
+    ) {
+      return;
+    }
+
+    const left = cards();
+    const next = left[Math.min(focusedCard.index, left.length - 1)];
+
+    focusedCard = undefined;
+    (next ?? getFallback())?.focus();
+  };
+
+  createEffect(
+    () => shownIds(),
+    () => {
+      restoreFocus();
+
+      // A closing layer gives the focus back a task later.
+      const timer = setTimeout(restoreFocus);
+
+      return () => clearTimeout(timer);
+    },
+  );
+
+  return {
+    setGrid: (element: HTMLDivElement) => (grid = element),
+    handleFocusIn,
+  };
+};
