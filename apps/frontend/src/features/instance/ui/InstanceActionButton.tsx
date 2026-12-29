@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 
 import { createMemo, Show, omit } from 'solid-js';
 
-import type { IconButtonProps } from '@/shared/ui-kit';
+import type { CombinedTooltipProps, IconButtonProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 
@@ -17,7 +17,9 @@ import { InstancePlayButton } from './InstancePlayButton';
 import { InstanceStopButton } from './InstanceStopButton';
 
 export type InstanceActionButtonProps = IconButtonProps &
-  Pick<ComponentProps<'button'>, 'onKeyDown'> & {
+  Pick<ComponentProps<'button'>, 'onKeyDown'> &
+  // Where the tooltip goes: it goes to the button that is shown, Play or Stop.
+  Pick<CombinedTooltipProps, 'placement'> & {
     instance: Instance;
   };
 
