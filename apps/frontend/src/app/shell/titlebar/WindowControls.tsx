@@ -19,20 +19,22 @@ import {
 } from '@/platform/window';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { IconButton } from '@/shared/ui-kit';
+import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 export type WindowControlsProps = ComponentProps<'div'>;
 
 const iconClass = 'pointer-events-none fill-current text-sm';
 
-const TitleBarButton: Component<PolymorphicProps<'button', IconButtonProps>> = (
-  props,
-) => {
-  const others = omit(props, 'class');
+const TitleBarButton: Component<
+  PolymorphicProps<'button', IconButtonProps> & { label: string | undefined }
+> = (props) => {
+  const others = omit(props, 'class', 'label');
 
   return (
-    <IconButton
+    <CombinedTooltip
+      label={props.label}
+      as={IconButton}
       class={cn(
         `
           size-10
@@ -76,11 +78,11 @@ export const WindowControls: Component<WindowControlsProps> = (props) => {
       class={cn('text-muted-foreground flex h-full', props.class)}
       {...others}
     >
-      <TitleBarButton title={t('common.minimize')} onClick={handleMinimize}>
+      <TitleBarButton label={t('common.minimize')} onClick={handleMinimize}>
         <IconMdiMinimize class={iconClass} />
       </TitleBarButton>
       <TitleBarButton
-        title={t('common.maximize')}
+        label={t('common.maximize')}
         onClick={handleToggleMaximize}
       >
         <Show
@@ -92,7 +94,7 @@ export const WindowControls: Component<WindowControlsProps> = (props) => {
       </TitleBarButton>
       <TitleBarButton
         class='enabled:hover:bg-destructive/75'
-        title={t('common.close')}
+        label={t('common.close')}
         onClick={handleClose}
       >
         <IconMdiClose class={iconClass} />

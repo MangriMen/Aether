@@ -7,7 +7,7 @@ import {
 import { MOD_LOADER_NAMES } from '@/features/minecraft';
 import { formatRelativeTime, formatTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
-import { Button } from '@/shared/ui-kit';
+import { Button, CombinedTooltip } from '@/shared/ui-kit';
 
 export type PackVersionRowProps = {
   version: ContentVersion;
@@ -41,11 +41,13 @@ export const PackVersionRow: Component<PackVersionRowProps> = (props) => {
       class='gap-3 py-1.5 pr-1 flex items-center'
       aria-current={props.isInstalled ? 'true' : undefined}
     >
-      <ContentVersionTypeBadge
+      <CombinedTooltip
+        label={t(`contentVersion.channels.${props.version.versionType}`)}
+        as='span'
         class='shrink-0'
-        type={props.version.versionType}
-        title={t(`contentVersion.channels.${props.version.versionType}`)}
-      />
+      >
+        <ContentVersionTypeBadge type={props.version.versionType} />
+      </CombinedTooltip>
       <div class='min-w-0 text-sm flex grow flex-col'>
         <span class='font-medium wrap-anywhere'>
           {props.version.versionNumber}
@@ -59,12 +61,13 @@ export const PackVersionRow: Component<PackVersionRowProps> = (props) => {
         <span id={gameId} class='text-muted-foreground'>
           {game()}
         </span>
-        <span
-          class='text-xs text-muted-foreground'
-          title={formatTime(props.version.datePublished, locale())}
+        <CombinedTooltip
+          label={formatTime(props.version.datePublished, locale())}
+          as='span'
+          class='text-xs w-fit text-muted-foreground'
         >
           {formatRelativeTime(props.version.datePublished, locale())}
-        </span>
+        </CombinedTooltip>
       </div>
       <Button
         class='shrink-0'

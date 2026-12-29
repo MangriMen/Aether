@@ -5,6 +5,7 @@ import { For } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
+  CombinedTooltip,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroupLabel,
@@ -40,12 +41,17 @@ export const InstanceArrangementMenu: Component<
 
   return (
     <DropdownMenu placement='bottom-end'>
+      {/* A function: both the trigger and the tooltip take `as`. */}
       <DropdownMenuTrigger
-        as={IconButton}
-        variant='ghost'
-        icon={IconMdiSort}
-        title={t('home.arrange.title')}
-        aria-label={t('home.arrange.title')}
+        as={(triggerProps: object) => (
+          <CombinedTooltip
+            {...triggerProps}
+            label={t('home.arrange.title')}
+            as={IconButton}
+            variant='ghost'
+            icon={IconMdiSort}
+          />
+        )}
       />
       <DropdownMenuContent class='max-h-(--kb-popper-content-available-height) overflow-y-auto'>
         <DropdownMenuRadioGroup
