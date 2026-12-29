@@ -11,7 +11,11 @@ import {
 import { useInstallFraction } from '@/features/progress';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { Separator, useArrowNavigation } from '@/shared/ui-kit';
+import {
+  SelectionStripe,
+  Separator,
+  useArrowNavigation,
+} from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { ContentButton } from './ContentButton';
@@ -20,6 +24,7 @@ import { HomeButton } from './HomeButton';
 import { SettingsButton } from './SettingsButton';
 import { sidebarCurrentClass, sidebarItemClass } from './sidebarItemClass';
 import { SIDEBAR_ID, useSidebar } from './SidebarProvider';
+import { useCurrentRow } from './useCurrentRow';
 
 export type AppSidebarProps = ComponentProps<'div'>;
 
@@ -39,6 +44,7 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
   const sidebar = useSidebar();
 
   const { setRef, onKeyDown } = useArrowNavigation();
+  const current = useCurrentRow();
 
   const isBeside = () => sidebar.isExpanded() && !sidebar.isOverlay();
 
@@ -56,6 +62,7 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
       {...others}
     >
       <nav
+        ref={current.setList}
         id={SIDEBAR_ID}
         aria-label={t('navigation.sidebar')}
         class={cn(
@@ -105,6 +112,12 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
           />
           <SettingsButton />
         </div>
+        <SelectionStripe
+          item={current.row()}
+          container={current.list()}
+          revision={current.revision()}
+          isVertical
+        />
       </nav>
     </div>
   );

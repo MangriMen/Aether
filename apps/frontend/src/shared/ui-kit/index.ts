@@ -44,6 +44,7 @@ export * from './primitives/Popover';
 export * from './primitives/Progress';
 export * from './primitives/ProgressCircle';
 export * from './primitives/Select';
+export * from './primitives/SelectionStripe';
 export * from './primitives/Separator';
 export * from './primitives/Skeleton';
 export * from './primitives/Slider';
