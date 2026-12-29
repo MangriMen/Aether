@@ -2,14 +2,12 @@ import type { Component } from 'solid-js';
 
 import { Show } from 'solid-js';
 
-import { InstanceIcon } from '@/features/instance';
+import { InstanceIcon, type InstanceState } from '@/features/instance';
 import { cn } from '@/shared/utils';
-
-import type { RecentInstanceState } from '../model/recentInstances';
 
 export type RecentInstanceIconProps = {
   iconPath: string | null | undefined;
-  state: RecentInstanceState | undefined;
+  state: InstanceState | undefined;
   /** 0 to 100; `null` when nothing counts the install. */
   installPercent: number | null;
 };

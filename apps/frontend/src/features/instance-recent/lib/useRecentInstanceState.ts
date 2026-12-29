@@ -1,9 +1,11 @@
 import { createMemo } from 'solid-js';
 
-import { useRunningInstancesContext, type Instance } from '@/features/instance';
+import {
+  getInstanceState,
+  useRunningInstancesContext,
+  type Instance,
+} from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-
-import { getRecentInstanceState } from '../model/recentInstances';
 
 type StatefulRow = {
   instance: Instance;
@@ -16,7 +18,7 @@ export const useRecentInstanceState = (props: StatefulRow) => {
   const [, { get }] = useRunningInstancesContext();
 
   const state = createMemo(() =>
-    getRecentInstanceState(props.instance.installStage, get(props.instance.id)),
+    getInstanceState(props.instance.installStage, get(props.instance.id)),
   );
 
   // Read for an install alone: the row then follows its bar.

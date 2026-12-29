@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  getRecentInstanceState,
   selectRecentInstances,
   type RecentSelection,
 } from '../recentInstances';
@@ -77,21 +76,5 @@ describe('selectRecentInstances', () => {
 
   it('should_show_nothing_when_nothing_fits', () => {
     expect(select(INSTANCES, { limit: 0, requiredIds: ['old'] })).toEqual([]);
-  });
-});
-
-describe('getRecentInstanceState', () => {
-  it('should_name_an_install_over_the_launch_that_started_it', () => {
-    const launching = { isRunning: false, isLaunching: true };
-
-    expect(getRecentInstanceState('installing', launching)).toBe('installing');
-    expect(getRecentInstanceState('installed', launching)).toBe('launching');
-    expect(getRecentInstanceState('installed', { isRunning: true })).toBe(
-      'running',
-    );
-    expect(getRecentInstanceState('not_installed', undefined)).toBe(
-      'notInstalled',
-    );
-    expect(getRecentInstanceState('installed', undefined)).toBeUndefined();
   });
 });

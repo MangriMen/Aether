@@ -66,7 +66,7 @@ const SelectTrigger = <T extends ValidComponent = 'button'>(
         stroke-linecap='round'
         stroke-linejoin='round'
         class='
-          size-4 opacity-50 transition-transform duration-200 ease-out
+          size-4 shrink-0 opacity-50 transition-transform duration-200 ease-out
           data-expanded:-rotate-180
         '
       >
@@ -136,6 +136,9 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
             relative z-50 origin-(--kb-select-content-transform-origin)
             overflow-hidden border
           `,
+          // No taller than the room by the button; the list scrolls inside.
+          !props.virtualized &&
+            'flex max-h-(--kb-popper-content-available-height) flex-col',
           props.class,
           {
             'py-1': props.virtualized,
@@ -145,7 +148,9 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
       >
         <Show
           when={props.virtualized && !!props.options}
-          fallback={<SelectPrimitive.Listbox class='m-0 p-1 max-h-full' />}
+          fallback={
+            <SelectPrimitive.Listbox class='m-0 p-1 min-h-0 overflow-y-auto' />
+          }
         >
           <SelectListboxVirtualized
             class='px-1 max-h-full'
@@ -323,7 +328,8 @@ const SelectItem = <T extends ValidComponent = 'li'>(
     <SelectPrimitive.Item
       class={cn(
         `
-          mt-0 rounded-sm py-1.5 pr-8 pl-2 text-sm
+          group mt-0 rounded-sm py-1.5 pr-2 pl-3 text-sm
+          in-aria-multiselectable:pl-8
           hover:bg-secondary/hover hover:text-foreground
           focus:bg-secondary/control focus:text-foreground
           relative flex w-full cursor-default items-center outline-none
@@ -334,14 +340,36 @@ const SelectItem = <T extends ValidComponent = 'li'>(
       )}
       {...others}
     >
+      {/* One choice is marked as Windows marks it. */}
       <SelectPrimitive.ItemIndicator
         class='
-        right-2 size-3.5 absolute flex items-center justify-center
-      '
+          absolute inset-y-0 left-0 flex items-center
+          in-aria-multiselectable:hidden
+        '
       >
-        <IconMdiCheck class='size-4' />
+        <span class='h-4 w-0.75 rounded-full bg-indicator' />
       </SelectPrimitive.ItemIndicator>
-      <SelectPrimitive.ItemLabel>{props.children}</SelectPrimitive.ItemLabel>
+      {/* Several have a box each, empty ones too: it says more can be ticked.
+          Only drawn, as a control cannot sit inside an option. */}
+      <span
+        aria-hidden='true'
+        class='
+          left-2 size-4 rounded-sm border-border-dynamic/15 bg-secondary/control
+          group-data-selected:bg-primary
+          group-data-selected:text-primary-foreground
+          absolute hidden items-center justify-center border
+          group-data-selected:border-none group-data-selected:brightness-110
+          in-aria-multiselectable:flex
+        '
+      >
+        <SelectPrimitive.ItemIndicator>
+          <IconMdiCheck class='size-4' />
+        </SelectPrimitive.ItemIndicator>
+      </span>
+      {/* The whole row, so that a custom item can put something at its end. */}
+      <SelectPrimitive.ItemLabel class='min-w-0 flex-1'>
+        {props.children}
+      </SelectPrimitive.ItemLabel>
     </SelectPrimitive.Item>
   );
 };

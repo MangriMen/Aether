@@ -186,6 +186,22 @@ describe('CombinedSelect with several values', () => {
 });
 
 describe('CombinedSelect props', () => {
+  it('names the button and shows the given text in place of the value', () => {
+    mount(() => (
+      <CombinedSelect<string, never>
+        options={['a']}
+        value='a'
+        triggerLabel='Letter'
+        triggerText='Any letter'
+        triggerClass='w-auto'
+      />
+    ));
+
+    expect(trigger().getAttribute('aria-label')).toBe('Letter');
+    expect(triggerText()).toBe('Any letter');
+    expect(trigger().classList.contains('w-auto')).toBe(true);
+  });
+
   it('renders custom children in place of the default trigger', () => {
     mount(() => (
       <CombinedSelect<string, never> options={['a']} value='a'>

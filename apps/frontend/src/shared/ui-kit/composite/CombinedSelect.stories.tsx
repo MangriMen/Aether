@@ -76,6 +76,32 @@ export const Multiple: Story = {
   ),
 };
 
+export const NamedTrigger: Story = {
+  render: (args) => (
+    <CombinedSelect<Named, never>
+      {...args}
+      options={NAMED}
+      optionValue='id'
+      optionTextValue='name'
+      triggerLabel='Letter'
+      triggerText='Any letter'
+      triggerClass='w-auto'
+      defaultValue={NAMED[0]}
+    />
+  ),
+};
+
+export const LongList: Story = {
+  render: (args) => (
+    <CombinedSelect<number, never>
+      {...args}
+      class='w-40'
+      options={Array.from({ length: 60 }, (_, index) => index + 1)}
+      defaultValue={1}
+    />
+  ),
+};
+
 export const WithClass: Story = {
   render: (args) => (
     <CombinedSelect<Named, never>

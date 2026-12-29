@@ -5,7 +5,7 @@ import type { Component } from 'solid-js';
 
 import { Show, omit } from 'solid-js';
 
-import { isNil, type PartialBy } from '@/shared/utils';
+import { cn, isNil, type PartialBy } from '@/shared/utils';
 
 import type { CollectionNode } from '../model/collection';
 import type { SelectRootProps } from '../primitives/Select';
@@ -32,6 +32,12 @@ export type CombinedSelectProps<
   PolymorphicProps<T, SelectRootProps<Option, OptGroup, T>>
 > & {
   selectValueComponent?: JSX.Element | Component<SelectValueOptions<Option>>;
+  /** The class of the button; `class` goes to the block around it. */
+  triggerClass?: string;
+  /** Names the button and the list; the chosen value is read after it. */
+  triggerLabel?: string;
+  /** Shown on the button in place of the chosen value. */
+  triggerText?: string;
 };
 
 type SelectValueState<Option> = Parameters<
@@ -49,7 +55,15 @@ export const CombinedSelect = <
 >(
   props: CombinedSelectProps<Option, OptGroup, T>,
 ) => {
-  const others = omit(props, 'itemComponent', 'class', 'children');
+  const others = omit(
+    props,
+    'itemComponent',
+    'class',
+    'children',
+    'triggerClass',
+    'triggerLabel',
+    'triggerText',
+  );
 
   const getSelectedValue = (state: SelectValueState<Option>): string | null => {
     const selected = state.selectedOption();
@@ -89,27 +103,46 @@ export const CombinedSelect = <
     return null;
   };
 
+  // The words of the name of the button, shown on it again, would be read twice.
+  const onceInName = <Content,>(content: Content) =>
+    props.triggerLabel && content === props.triggerLabel ? (
+      <span aria-hidden='true'>{props.triggerLabel}</span>
+    ) : (
+      content
+    );
+
   return (
     // Explicit type arguments: inferring them from the spread props runs too deep.
     <Select<Option, OptGroup, T>
       class={props.class}
       itemComponent={props.itemComponent ?? DefaultItem<Option>}
       {...others}
+      placeholder={onceInName(props.placeholder)}
     >
       <Show
         when={props.children}
         fallback={
-          <SelectTrigger class='gap-1.5 whitespace-nowrap'>
-            <SelectValue<Option>>
+          <SelectTrigger
+            class={cn('gap-1.5 whitespace-nowrap', props.triggerClass)}
+            aria-label={props.triggerLabel}
+          >
+            <SelectValue<Option> class='min-w-0 truncate'>
               {(state) => (
                 <Show
-                  when={state.selectedOptions().length > 1}
-                  fallback={getSelectedValue(state)}
+                  when={props.triggerText}
+                  fallback={
+                    <Show
+                      when={state.selectedOptions().length > 1}
+                      fallback={getSelectedValue(state)}
+                    >
+                      {/* Several do not fit in the button: what they are, and how many */}
+                      {[props.placeholder, state.selectedOptions().length]
+                        .filter(Boolean)
+                        .join(': ')}
+                    </Show>
+                  }
                 >
-                  {/* Several do not fit in the button: what they are, and how many */}
-                  {[props.placeholder, state.selectedOptions().length]
-                    .filter(Boolean)
-                    .join(': ')}
+                  {onceInName(props.triggerText)}
                 </Show>
               )}
             </SelectValue>

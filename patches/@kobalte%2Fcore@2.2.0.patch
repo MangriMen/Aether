@@ -1,0 +1,28 @@
+diff --git a/dist/tabs/b41da668.js b/dist/tabs/b41da668.js
+index 1e67f62b7b08ae5da60d061d8276541f0f3a4e4b..599a87524bd077234bdaf87db45d9142dc894162 100644
+--- a/dist/tabs/b41da668.js
++++ b/dist/tabs/b41da668.js
+@@ -386,7 +386,8 @@ function TabsTrigger(props) {
+ 	const selectableItem = createSelectableItem({
+ 		key: () => mergedProps.value,
+ 		selectionManager: () => context.listState().selectionManager(),
+-		disabled: isDisabled
++		disabled: isDisabled,
++		shouldSelectOnPressUp: true
+ 	}, ref);
+ 	const onClick = (e) => {
+ 		if (isWebKit) e.currentTarget.focus({ preventScroll: true });
+diff --git a/dist/tabs/c38d3553.jsx b/dist/tabs/c38d3553.jsx
+index f0bbc38776e896e6b89a196e06370c65172b1a08..438ae6f085a6dd1fc640d3239262520ae0594091 100644
+--- a/dist/tabs/c38d3553.jsx
++++ b/dist/tabs/c38d3553.jsx
+@@ -322,7 +322,8 @@ function TabsTrigger(props) {
+ 	const selectableItem = createSelectableItem({
+ 		key: () => mergedProps.value,
+ 		selectionManager: () => context.listState().selectionManager(),
+-		disabled: isDisabled
++		disabled: isDisabled,
++		shouldSelectOnPressUp: true
+ 	}, ref);
+ 	const onClick = (e) => {
+ 		if (isWebKit) e.currentTarget.focus({ preventScroll: true });

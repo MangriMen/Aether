@@ -1,0 +1,111 @@
+import { createEffect } from 'solid-js';
+
+import { ARROW_NAV_ITEM_ATTRIBUTE } from '@/shared/ui-kit';
+
+const CARD_SELECTOR = `[${ARROW_NAV_ITEM_ATTRIBUTE}]`;
+
+const LAYER_ROLES = ['menu', 'dialog', 'alertdialog'];
+const LAYER = LAYER_ROLES.map((role) => `[role="${role}"]`).join();
+// By role too: a closed trigger of a menu is marked the same way.
+const CLOSING_LAYER = LAYER_ROLES.map(
+  (role) => `[role="${role}"][data-closed]`,
+).join();
+
+/** A card that leaves the list takes the focus with it: its neighbour gets it. */
+export const useCardFocus = (
+  shownIds: () => ReadonlySet<string>,
+  getFallback: () => HTMLElement | undefined,
+) => {
+  let grid: HTMLDivElement | undefined;
+  let focusedCard: { element: Element; index: number } | undefined;
+
+  const isGone = (element: Element) =>
+    !element.isConnected || element.closest('[hidden]') !== null;
+
+  const cards = () =>
+    [...(grid?.querySelectorAll<HTMLElement>(CARD_SELECTOR) ?? [])].filter(
+      (card) => !isGone(card),
+    );
+
+  // The card is the whole block: its play button has the focus of the card too.
+  const handleFocusIn = (event: FocusEvent) => {
+    const block = [...(grid?.children ?? [])].find((child) =>
+      child.contains(event.target as Node),
+    );
+
+    // A menu or a dialog of a card is outside of the grid, and is still that card's.
+    if (!block) {
+      return;
+    }
+
+    const element = block.querySelector(CARD_SELECTOR);
+    const index = cards().findIndex((card) => card === element);
+
+    focusedCard = element && index >= 0 ? { element, index } : undefined;
+  };
+
+  // Focus that left a card still in sight was taken away by the user: it is not brought back.
+  const handleFocusOut = (event: FocusEvent) => {
+    const to = event.relatedTarget as Element | null;
+
+    if (to) {
+      // A menu or a dialog of a card is outside of the grid, and is still that card's.
+      if (!grid?.contains(to) && !to.closest(LAYER)) {
+        focusedCard = undefined;
+      }
+
+      return;
+    }
+
+    // Later: a card that is being hidden is not marked so yet.
+    queueMicrotask(() => {
+      if (
+        focusedCard &&
+        !isGone(focusedCard.element) &&
+        document.activeElement === document.body
+      ) {
+        focusedCard = undefined;
+      }
+    });
+  };
+
+  const restoreFocus = () => {
+    const active = document.activeElement;
+
+    if (
+      !focusedCard ||
+      !isGone(focusedCard.element) ||
+      // A hidden card may keep it for a moment. A menu or a dialog on its way out still has
+      // it, and has nowhere to give it back to.
+      (active !== document.body &&
+        !(active && isGone(active)) &&
+        !active?.closest(CLOSING_LAYER))
+    ) {
+      return;
+    }
+
+    const left = cards();
+    const next = left[Math.min(focusedCard.index, left.length - 1)];
+
+    focusedCard = undefined;
+    (next ?? getFallback())?.focus();
+  };
+
+  createEffect(
+    () => shownIds(),
+    () => {
+      restoreFocus();
+
+      // A closing layer gives the focus back a task later.
+      const timer = setTimeout(restoreFocus);
+
+      return () => clearTimeout(timer);
+    },
+  );
+
+  return {
+    setGrid: (element: HTMLDivElement) => (grid = element),
+    handleFocusIn,
+    handleFocusOut,
+  };
+};

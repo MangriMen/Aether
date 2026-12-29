@@ -1,9 +1,4 @@
-import {
-  isInstalled,
-  isInstallRunning,
-  type Instance,
-  type InstanceInstallStage,
-} from '@/features/instance';
+import type { Instance } from '@/features/instance';
 
 export const MAX_RECENT_INSTANCES = 7;
 
@@ -60,31 +55,4 @@ export const selectRecentInstances = <T extends Dated>(
     });
 
   return ids.map((id) => byId.get(id)!);
-};
-
-export type RecentInstanceState =
-  | 'installing'
-  | 'launching'
-  | 'running'
-  | 'notInstalled';
-
-/** What the sidebar marks an instance with; nothing for one that is ready and idle. */
-export const getRecentInstanceState = (
-  installStage: InstanceInstallStage,
-  running: { isRunning: boolean; isLaunching?: boolean } | undefined,
-): RecentInstanceState | undefined => {
-  // A launch may start an install: that is what goes on then.
-  if (isInstallRunning(installStage)) {
-    return 'installing';
-  }
-
-  if (running?.isRunning) {
-    return 'running';
-  }
-
-  if (running?.isLaunching) {
-    return 'launching';
-  }
-
-  return isInstalled(installStage) ? undefined : 'notInstalled';
 };
