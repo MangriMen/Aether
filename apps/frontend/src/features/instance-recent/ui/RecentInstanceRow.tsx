@@ -303,7 +303,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
               <span class='text-sm text-muted-foreground capitalize'>
                 {props.instance.loader} {props.instance.gameVersion}
               </span>
-              <span class='text-sm text-muted-foreground'>
+              <span class='text-sm text-muted-foreground first-letter:uppercase'>
                 {stateText() ?? playedText()}
               </span>
             </div>
@@ -319,8 +319,10 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
       <Show when={props.isExpanded}>
         <InstanceActionButton
           class='
-            top-0.5 right-0.5 absolute opacity-0
+            top-0.5 right-0.5 absolute opacity-0 disabled:opacity-0
             group-focus-within:opacity-100 group-hover:opacity-100
+            group-focus-within:disabled:opacity-50
+            group-hover:disabled:opacity-50
           '
           instance={props.instance}
           data-recent-play=''
