@@ -50,7 +50,7 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
         <div
           aria-hidden='true'
           class={cn(
-            'inset-0 bg-popover rounded-r-lg duration-small -z-10 absolute border shadow-lg transition-[visibility]',
+            'inset-0 bg-background rounded-r-lgduration-small -z-10 absolute border shadow-lg transition-[visibility]',
             !sidebar.isOverlay() && 'invisible',
           )}
         />
