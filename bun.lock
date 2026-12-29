@@ -19,12 +19,12 @@
     },
     "apps/frontend": {
       "name": "@aether/frontend",
-      "version": "0.11.0",
+      "version": "0.11.1",
       "dependencies": {
         "@fontsource-variable/inter": "^5.3.2",
         "@fontsource/days-one": "^5.3.1",
         "@formisch/solid": "^1.3.0",
-        "@kobalte/core": "^2.1.2",
+        "@kobalte/core": "^2.2.0",
         "@solid-primitives/i18n": "^3.0.1",
         "@solid-primitives/resize-observer": "^4.1.2",
         "@solid-primitives/scheduled": "^2.1.0",
@@ -241,9 +241,9 @@
 
     "@keyv/serialize": ["@keyv/serialize@1.1.1", "", {}, "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="],
 
-    "@kobalte/core": ["@kobalte/core@2.1.2", "", { "dependencies": { "@floating-ui/dom": "^1.8.0", "@internationalized/number": "^3.6.10", "@kobalte/utils": "2.0.1", "@solid-primitives/a11y": "1.0.1", "@solid-primitives/controlled-signal": "1.0.0", "@solid-primitives/event-listener": "3.0.1", "@solid-primitives/focus": "1.1.6", "@solid-primitives/form": "1.0.2", "@solid-primitives/i18n": "3.0.1", "@solid-primitives/interaction": "1.2.3", "@solid-primitives/keyboard": "2.1.1", "@solid-primitives/platform": "1.0.0", "@solid-primitives/presence": "1.1.2", "@solid-primitives/props": "4.0.0", "@solid-primitives/refs": "3.0.1", "@solid-primitives/resize-observer": "4.1.2", "@solid-primitives/scroll": "3.1.2", "@solid-primitives/upload": "1.0.1", "@solid-primitives/utils": "7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-d8fBiXm2I+3mgvn2Qu0VxkSCaa/kRQnp2ZPgSAGBIU4GM7xllLtxA3gxs//xOH+0WOa9eiVzEOdjUrJWnp1Xrg=="],
+    "@kobalte/core": ["@kobalte/core@2.2.0", "", { "dependencies": { "@floating-ui/dom": "^1.8.0", "@internationalized/number": "^3.6.10", "@kobalte/utils": "2.0.2", "@solid-primitives/a11y": "1.0.1", "@solid-primitives/controlled-signal": "1.0.0", "@solid-primitives/event-listener": "3.0.2", "@solid-primitives/focus": "1.1.6", "@solid-primitives/form": "1.0.2", "@solid-primitives/i18n": "3.0.2", "@solid-primitives/interaction": "1.2.3", "@solid-primitives/platform": "1.0.0", "@solid-primitives/presence": "1.1.2", "@solid-primitives/props": "4.0.0", "@solid-primitives/resize-observer": "4.1.2", "@solid-primitives/scroll": "3.1.3", "@solid-primitives/utils": "7.1.3" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-AEQO5ic5ZyYel4pirPru/pAO6osDSLuwjiJhWAThlSdvIX/l8Pz3WyO2vr3eGoRgXJ5DtqoE1hzgFmKde46AWw=="],
 
-    "@kobalte/utils": ["@kobalte/utils@2.0.1", "", { "dependencies": { "@solid-primitives/event-listener": "3.0.1", "@solid-primitives/keyed": "3.0.2", "@solid-primitives/map": "1.0.0", "@solid-primitives/media": "4.0.1", "@solid-primitives/props": "4.0.0", "@solid-primitives/refs": "3.0.1", "@solid-primitives/utils": "7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-vHBhRoTX4EazLRBx6uqev5osII6BXaQ1sjIdf0Hucd0Mq643W3nuWOrYv+NwjxDHkPUYBZwAtMCWOqOFLqY6Ew=="],
+    "@kobalte/utils": ["@kobalte/utils@2.0.2", "", { "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-DQfm0Kn8/aT7PH/XqqU/56SOoURDVOPdtNZ7O1+1CgsemBHLF1fkU9K79dHApW/QAmvNsFvVtSnQeJ4G/AsO/A=="],
 
     "@mdx-js/react": ["@mdx-js/react@3.1.1", "", { "dependencies": { "@types/mdx": "^2.0.0" }, "peerDependencies": { "@types/react": ">=16", "react": ">=16" } }, "sha512-f++rKLQgUVYDAtECQ6fn/is15GkEH9+nZPM3MS0RcxVqoTfawHvDlSCH7JbMhAM6uJ32v3eXLvLmLvjGu7PTQw=="],
 
@@ -463,9 +463,7 @@
 
     "@solid-primitives/controlled-signal": ["@solid-primitives/controlled-signal@1.0.0", "", { "dependencies": { "@solid-primitives/utils": "^7.0.0" }, "peerDependencies": { "solid-js": "^2.0.0" } }, "sha512-hlXacLsseUMY45sNheOR7qfFSWMhykiIqPY6m9f3CqKikLC1sHxrQ5aWQksdzTIZZcxdfN9x8GTIyHa3mkUilw=="],
 
-    "@solid-primitives/drag-drop": ["@solid-primitives/drag-drop@0.1.1", "", { "dependencies": { "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-1z/s8g+2RW0sNjtIdFZ+9abWG1llhNSvj4V5lxJ213qzgDbjCUFaTg1sV/mZbXir6AY3A5CKVLQIwIzey94vNQ=="],
-
-    "@solid-primitives/event-listener": ["@solid-primitives/event-listener@3.0.1", "", { "dependencies": { "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-tB9j8gOAYnTL0ngqzzwWN/mYkOQss7usybvK3eWLQ7xSkl9DSMn3gqLeTx9mKDSiwwUbuYnqzvmatnm60bimpQ=="],
+    "@solid-primitives/event-listener": ["@solid-primitives/event-listener@3.0.2", "", { "dependencies": { "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-k+dMoLRL99PghIBhJNe5UJwuhxKeq85Q0R7FnuFRX6BbEgMoiQu1YR6ekYdEGwPshh5TT05OkZPoyccmdS0Tsg=="],
 
     "@solid-primitives/focus": ["@solid-primitives/focus@1.1.6", "", { "dependencies": { "@solid-primitives/event-listener": "^3.0.1", "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-JHHcaRyJPSPC1u5upCkbw36t2NGijQmNwH5IlcMnoqXWpx5jkj3I/uHBMn1gyVrxfl+2t3O5cM6I3Pi2X6HzVw=="],
 
@@ -475,21 +473,11 @@
 
     "@solid-primitives/interaction": ["@solid-primitives/interaction@1.2.3", "", { "dependencies": { "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-qUZ7IfQKf3B8MFUfLcTNjvXqAbxxFzm3T9M/jkp/w+wolnUEnK+3lCxkWvIE3cUh4ixOKvZn7yJcYxibOb7lHw=="],
 
-    "@solid-primitives/keyboard": ["@solid-primitives/keyboard@2.1.1", "", { "dependencies": { "@solid-primitives/event-listener": "^3.0.1", "@solid-primitives/rootless": "^2.0.1", "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-dhCUt7f3i5iTvUzuqKu6jr9cbcQCMlKsCbsDRrBfa2n1ZvL7+qTHp7w18gWYsQiv5/2PfC0O+Oy1AKt6AYkKPA=="],
-
-    "@solid-primitives/keyed": ["@solid-primitives/keyed@3.0.2", "", { "dependencies": { "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-XmL59iEdT3S4ErBMsMNriWtUY2cCiVSdENI7SfEFHSDyMdXXkuBx2bjJpFvzpIVS7M4vLtfS8nq6dRWwju3ELQ=="],
-
-    "@solid-primitives/map": ["@solid-primitives/map@1.0.0", "", { "dependencies": { "@solid-primitives/trigger": "^3.0.0" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-nojeHl70ajJqYw97ut7pydnvnnbDGSWiHk0I4IXKmGl5LzCuCMA5ebtQ7YMAzooFZT/PXCYwOqnCtmgsa69Ylg=="],
-
-    "@solid-primitives/media": ["@solid-primitives/media@4.0.1", "", { "dependencies": { "@solid-primitives/event-listener": "^3.0.1", "@solid-primitives/rootless": "^2.0.1", "@solid-primitives/static-store": "^1.0.1", "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-Lv2F9id8FJ9U5GBdqV76vVkju5WOf3Ked+IMBJqMn+Ho6ZYxtBNeYych8/B3TS+NL//zES6p6k7gdCxOgCpEtg=="],
-
     "@solid-primitives/platform": ["@solid-primitives/platform@1.0.0", "", { "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-w7+f/pdMIQeKRRdnaUilnyNvlpleB3gzSY8F0au2m9zr/odwQPKMAzK05paHuFmtUFwoJkK9SX/DZHMORm43+Q=="],
 
     "@solid-primitives/presence": ["@solid-primitives/presence@1.1.2", "", { "dependencies": { "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "solid-js": "^2.0.0" } }, "sha512-/luNIle9RCXBmkMf0F00Emc0A6zsUVJdOzr2mwtVgCX+BPqIMxO+J7A1GbzCkTqS86P+OrshQjBeq7WcY1Xb7w=="],
 
     "@solid-primitives/props": ["@solid-primitives/props@4.0.0", "", { "dependencies": { "@solid-primitives/utils": "^7.0.0" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-lBI/QZLCSka21UcBbmTiT1f4Tw7rHPoLO8tabUBuVSikA2v5Cd+frAVcDu/jwhCIDMSDSo4g3PBHJ/ObMuVayA=="],
-
-    "@solid-primitives/refs": ["@solid-primitives/refs@3.0.1", "", { "dependencies": { "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-QiwpxmECfUb3IA673Xxoy2ASfbRIkYwDT1AnMCeGZ5IcwLqiXkV8tWYYXU98qjSjAtQROv7QV5rSeBr/axr9qw=="],
 
     "@solid-primitives/resize-observer": ["@solid-primitives/resize-observer@4.1.2", "", { "dependencies": { "@solid-primitives/event-listener": "^3.0.0", "@solid-primitives/rootless": "^2.0.0", "@solid-primitives/static-store": "^1.0.1", "@solid-primitives/utils": "^7.1.0" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-tlj9ILaWf6zZQ2NoJb/10HjMGnt33LGUKDFsaQf86Sc6qSjKWMh8b1IpBIlZhLKh2SUGHKrPmvIdFzkbXFhLJA=="],
 
@@ -497,17 +485,13 @@
 
     "@solid-primitives/scheduled": ["@solid-primitives/scheduled@2.1.0", "", { "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-+bUxyl/HCG7yXOeOhtIdVZxcDW7BGsVKgW46VyfwYQnZBtBbg/y7bDRlem831XF7hvg8UNefpm4nfkQVDsp/Xg=="],
 
-    "@solid-primitives/scroll": ["@solid-primitives/scroll@3.1.2", "", { "dependencies": { "@solid-primitives/event-listener": "^3.0.0", "@solid-primitives/rootless": "^2.0.0", "@solid-primitives/static-store": "^1.0.1", "@solid-primitives/utils": "^7.1.0" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-5+X9LGabXoSoguiFbE7wgCVJsxUg81SKu5i/yyQyi/F/M+BM/WVJS8brDs2JxANepcRpLEZfxiV6vns0kZHTNw=="],
+    "@solid-primitives/scroll": ["@solid-primitives/scroll@3.1.3", "", { "dependencies": { "@solid-primitives/event-listener": "^3.0.2", "@solid-primitives/rootless": "^2.0.1", "@solid-primitives/static-store": "^1.0.1", "@solid-primitives/utils": "^7.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-wzxNOLiRvJo9gEuHBsvqfULloaJZSByG2yuHPyOmCcbPc6XoHMVc8L7SqADbjKYJ4P9a6AUDdbPtjprRtzr9hA=="],
 
     "@solid-primitives/static-store": ["@solid-primitives/static-store@1.0.1", "", { "dependencies": { "@solid-primitives/utils": "^7.1.0" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-LekDI48QrAL75TnuVJoFcKFFPMo1/CHihE8nbPdwOm2zzStKyfVFZdb7p+t/x/pwpfeqz6f6nuIq2Vob0dzdfg=="],
 
     "@solid-primitives/storage": ["@solid-primitives/storage@5.0.2", "", { "dependencies": { "@solid-primitives/utils": "^7.0.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "@tauri-apps/plugin-store": "*", "solid-js": "^2.0.0" }, "optionalPeers": ["@tauri-apps/plugin-store"] }, "sha512-0HIfvCWuKTCb+qhzepRvXKXNCfXA8QmZdhivBnTV88dZw2sooNnJA2of8yFVtNTZY7ThEOMVccsje7q/9yZgJw=="],
 
-    "@solid-primitives/trigger": ["@solid-primitives/trigger@3.0.0", "", { "dependencies": { "@solid-primitives/utils": "^7.0.0" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-X4XfV2gypj7cg6W+Cvt8zoMh7osQiJHqgla5/vOv6BdZZK6zXyrJBjei8qbOrbObw6HoXJQ713gIKJxxQWDUAQ=="],
-
-    "@solid-primitives/upload": ["@solid-primitives/upload@1.0.1", "", { "dependencies": { "@solid-primitives/drag-drop": "0.1.1" }, "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-3jizyoDbSJ0oCuC9g1r/6HSmixvwahIb/ckGlcHiy/TZ+gBL5scr5U0Bvd8uk7oSYucradm6f7e4rhnZgE9LNQ=="],
-
-    "@solid-primitives/utils": ["@solid-primitives/utils@7.1.1", "", { "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-cgLCc6VG+FR7C+wKeVv3/+z5iGDysFvXlxOr2N44L9hlh/S10C9FfPDEk4vAHnb/cHkM1Av6iZcd0jh5a367fw=="],
+    "@solid-primitives/utils": ["@solid-primitives/utils@7.1.3", "", { "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-Dr2Q4HoEy38kKZAqwjDnBIx5roq7koh9nBHeh8rPBTdYFhNlmkpF0uSBoPFFG8jg9TMCKQyHQaFKlk0TGYEDzA=="],
 
     "@solidjs/compiler": ["@solidjs/compiler@2.0.5", "", { "optionalDependencies": { "@solidjs/compiler-darwin-arm64": "2.0.5", "@solidjs/compiler-darwin-x64": "2.0.5", "@solidjs/compiler-linux-arm64-gnu": "2.0.5", "@solidjs/compiler-linux-x64-gnu": "2.0.5", "@solidjs/compiler-wasm32-wasi": "2.0.5", "@solidjs/compiler-win32-x64-msvc": "2.0.5" } }, "sha512-3fyppdY+E54FPUpAV/b+q/PN/EVrGjoUtfkpd09lAwPQsAiw+oxRwd/fgwAocVq6YH3Mc6YXskXCN7Q1tgu2Pg=="],
 
@@ -1324,6 +1308,8 @@
     "@keyv/bigmap/hashery": ["hashery@1.5.1", "", { "dependencies": { "hookified": "^1.15.0" } }, "sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ=="],
 
     "@keyv/bigmap/hookified": ["hookified@1.15.1", "", {}, "sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg=="],
+
+    "@kobalte/core/@solid-primitives/i18n": ["@solid-primitives/i18n@3.0.2", "", { "peerDependencies": { "@solidjs/web": "^2.0.0", "solid-js": "^2.0.0" } }, "sha512-RFqam/Vuif2gmmQssf6Ykl/+ZicsOcH4b+KEKGuHuaaAVgUAK1ttQGRmNnucrWM5t0I/E3NNKiVLJ6QbtKMoLQ=="],
 
     "@oxc-resolver/binding-wasm32-wasi/@emnapi/core": ["@emnapi/core@2.0.0-beta.3", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg=="],
 
