@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { placeStripe, stripeTransition } from '../selectionStripe';
+import { placeStripe, stripeKeyframes } from '../selectionStripe';
 
 const LIST = { width: 200, height: 100 };
 const TAB = { x: 40, y: 20, width: 60, height: 36 };
@@ -25,14 +25,22 @@ describe('placeStripe', () => {
   });
 });
 
-describe('stripeTransition', () => {
-  it('moves the front edge first', () => {
-    expect(stripeTransition('forward', true)).toMatch(/^bottom .*, top /);
-    expect(stripeTransition('back', true)).toMatch(/^top .*, bottom /);
-    expect(stripeTransition('forward', false)).toMatch(/^right .*, left /);
+describe('stripeKeyframes', () => {
+  const upper = { left: 0, top: 10, right: 197, bottom: 74 };
+  const lower = { left: 0, top: 90, right: 197, bottom: -6 };
+
+  it('reaches towards the new tab and arrives from the old one', () => {
+    const [, leaving, arriving] = stripeKeyframes(upper, lower, true);
+
+    expect(leaving).toMatchObject({ top: '10px', bottom: '64px' });
+    expect(arriving).toMatchObject({ top: '80px', bottom: '-6px' });
+    expect(arriving?.offset).toBe(leaving?.offset);
   });
 
-  it('does not move without a change of tab', () => {
-    expect(stripeTransition('none', false)).toBe('none');
+  it('does the same the other way', () => {
+    const [, leaving, arriving] = stripeKeyframes(lower, upper, true);
+
+    expect(leaving).toMatchObject({ top: '80px', bottom: '-6px' });
+    expect(arriving).toMatchObject({ top: '10px', bottom: '64px' });
   });
 });

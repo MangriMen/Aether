@@ -1,11 +1,11 @@
 import { createEffect, createSignal, Show, type Component } from 'solid-js';
 
-import type { Stripe, StripeMove } from '../model/selectionStripe';
+import type { Stripe } from '../model/selectionStripe';
 
 import {
-  moveBetween,
   placeStripe,
-  stripeTransition,
+  STRIPE_MOVE_MS,
+  stripeKeyframes,
 } from '../model/selectionStripe';
 
 export type SelectionStripeProps = {
@@ -35,8 +35,23 @@ const boxInside = (item: HTMLElement, container: HTMLElement) => {
 
 /** The accent stripe of the chosen item, which moves from one item to another. */
 export const SelectionStripe: Component<SelectionStripeProps> = (props) => {
-  const [stripe, setStripe] = createSignal<Stripe & { move: StripeMove }>();
-  let last: { item: HTMLElement; start: number; place: string } | undefined;
+  const [stripe, setStripe] = createSignal<Stripe>();
+  let last: { item: HTMLElement; place: Stripe } | undefined;
+  let span: HTMLSpanElement | undefined;
+  let running: Animation | undefined;
+
+  // The app's "no animations" switch is CSS, which does not stop this one
+  const move = (from: Stripe, to: Stripe, isVertical: boolean) => {
+    running?.cancel();
+
+    if (span?.closest("[data-disable-animations='true']")) {
+      return;
+    }
+
+    running = span?.animate?.(stripeKeyframes(from, to, isVertical), {
+      duration: STRIPE_MOVE_MS,
+    });
+  };
 
   createEffect(
     () => ({
@@ -64,24 +79,24 @@ export const SelectionStripe: Component<SelectionStripeProps> = (props) => {
           { width: container.clientWidth, height: container.clientHeight },
           isVertical,
         );
-        const written = Object.values(place).join();
 
-        // Setting the same place again would cut a move short
-        if (last?.item === item && last.place === written) {
+        // The same place again must not cut a move short
+        if (
+          last?.item === item &&
+          Object.values(last.place).join() === Object.values(place).join()
+        ) {
           return;
         }
 
-        const start = isVertical ? place.top : place.left;
-        const move = moveBetween(
-          last && { tab: last.item, start: last.start },
-          {
-            tab: item,
-            start,
-          },
-        );
+        // Only a change of item is a move: a new size puts the stripe in place
+        if (last && last.item !== item) {
+          move(last.place, place, isVertical);
+        } else {
+          running?.cancel();
+        }
 
-        last = { item, start, place: written };
-        setStripe({ ...place, move });
+        last = { item, place };
+        setStripe(place);
       });
 
       observer.observe(container);
@@ -95,6 +110,7 @@ export const SelectionStripe: Component<SelectionStripeProps> = (props) => {
     <Show when={stripe()}>
       {(place) => (
         <span
+          ref={(element) => (span = element)}
           aria-hidden='true'
           class='bg-indicator pointer-events-none absolute rounded-full'
           style={{
@@ -102,7 +118,6 @@ export const SelectionStripe: Component<SelectionStripeProps> = (props) => {
             top: `${place().top}px`,
             right: `${place().right}px`,
             bottom: `${place().bottom}px`,
-            transition: stripeTransition(place().move, props.isVertical),
           }}
         />
       )}

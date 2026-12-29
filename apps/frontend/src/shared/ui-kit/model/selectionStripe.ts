@@ -3,10 +3,7 @@ export type TabBox = { x: number; y: number; width: number; height: number };
 
 export type ListSize = { width: number; height: number };
 
-/** The way the stripe goes: its front edge moves at once, the other one follows. */
-export type StripeMove = 'none' | 'forward' | 'back';
-
-/** All four edges are set, so that each can move in its own time. */
+/** All four edges are set, so that each can move on its own. */
 export type Stripe = {
   left: number;
   top: number;
@@ -39,31 +36,45 @@ export const placeStripe = (
   };
 };
 
-type Chosen = { tab: object; start: number };
+const STRETCH = 10;
+/** The part of the move spent on leaving the old tab. */
+const LEAVE = 1 / 3;
 
-/** Only a change of tab is seen as a move: a new size puts the stripe in place at once. */
-export const moveBetween = (
-  from: Chosen | undefined,
-  to: Chosen,
-): StripeMove => {
-  if (!from || from.tab === to.tab) {
-    return 'none';
-  }
+export const STRIPE_MOVE_MS = 300;
 
-  return to.start > from.start ? 'forward' : 'back';
-};
+const inPixels = (stripe: Stripe) => ({
+  left: `${stripe.left}px`,
+  top: `${stripe.top}px`,
+  right: `${stripe.right}px`,
+  bottom: `${stripe.bottom}px`,
+});
 
-const MOVE = '200ms cubic-bezier(0.4, 0, 0.2, 1)';
-const FOLLOW_DELAY = '120ms';
+/**
+ * As in Windows 11: the old stripe reaches a little towards the new tab, then the
+ * new one appears there, longer on the side it came from, and draws in.
+ */
+export const stripeKeyframes = (
+  from: Stripe,
+  to: Stripe,
+  isVertical: boolean,
+) => {
+  const [start, end] = isVertical
+    ? (['top', 'bottom'] as const)
+    : (['left', 'right'] as const);
+  const [ahead, behind] = to[start] > from[start] ? [end, start] : [start, end];
+  // An edge is a distance from its side of the list, so a smaller one is longer
+  const leaving = { ...from, [ahead]: from[ahead] - STRETCH };
+  const arriving = { ...to, [behind]: to[behind] - STRETCH };
 
-/** Stretches the stripe to the new tab, then draws its tail in. */
-export const stripeTransition = (move: StripeMove, isVertical: boolean) => {
-  if (move === 'none') {
-    return 'none';
-  }
-
-  const [start, end] = isVertical ? ['top', 'bottom'] : ['left', 'right'];
-  const [front, tail] = move === 'forward' ? [end, start] : [start, end];
-
-  return `${front} ${MOVE}, ${tail} ${MOVE} ${FOLLOW_DELAY}`;
+  return [
+    { ...inPixels(from), offset: 0, easing: 'ease-out' },
+    { ...inPixels(leaving), offset: LEAVE },
+    // The same moment: a jump, not a slide across what lies between
+    {
+      ...inPixels(arriving),
+      offset: LEAVE,
+      easing: 'cubic-bezier(0, 0, 0.2, 1)',
+    },
+    { ...inPixels(to), offset: 1 },
+  ];
 };
