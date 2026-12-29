@@ -66,7 +66,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       onFocusOut={handleFocusOut}
       class='
         min-h-0 gap-4 grid flex-1 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]
-        content-start overflow-y-auto
+        content-start overflow-y-auto scrollbar-gutter-stable
       '
     >
       <Switch>
