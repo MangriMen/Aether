@@ -611,6 +611,33 @@
     "pluginDownload": "[Plugin] {{name}}"
   },
   "home": {
+    "filters": {
+      "anyLoader": "Any",
+      "anyTime": "Any time",
+      "found": "Found: {{count}}",
+      "label": "Search and filters",
+      "loader": "Loader",
+      "nothing": "Nothing found.",
+      "played": {
+        "month": "This month",
+        "never": "Never played",
+        "old": "Half a year ago or more",
+        "title": "Last played",
+        "week": "This week"
+      },
+      "reset": "Reset filters",
+      "resetAll": "Reset search and filters",
+      "search": "Search {{count}} instances",
+      "states": {
+        "broken": "Damaged",
+        "installing": "Installing",
+        "notInstalled": "Not installed",
+        "ready": "Ready to play",
+        "running": "Running",
+        "title": "State"
+      },
+      "version": "Version"
+    },
     "instances": "Instances",
     "noInstances": "No instances available\nIt seems you don`t have any instances at the moment",
     "title": "Home"

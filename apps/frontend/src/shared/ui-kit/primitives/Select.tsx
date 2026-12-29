@@ -136,6 +136,9 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
             relative z-50 origin-(--kb-select-content-transform-origin)
             overflow-hidden border
           `,
+          // No taller than the room by the button; the list scrolls inside.
+          !props.virtualized &&
+            'flex max-h-(--kb-popper-content-available-height) flex-col',
           props.class,
           {
             'py-1': props.virtualized,
@@ -145,7 +148,9 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
       >
         <Show
           when={props.virtualized && !!props.options}
-          fallback={<SelectPrimitive.Listbox class='m-0 p-1 max-h-full' />}
+          fallback={
+            <SelectPrimitive.Listbox class='m-0 p-1 min-h-0 overflow-y-auto' />
+          }
         >
           <SelectListboxVirtualized
             class='px-1 max-h-full'
@@ -341,7 +346,10 @@ const SelectItem = <T extends ValidComponent = 'li'>(
       >
         <IconMdiCheck class='size-4' />
       </SelectPrimitive.ItemIndicator>
-      <SelectPrimitive.ItemLabel>{props.children}</SelectPrimitive.ItemLabel>
+      {/* The whole row, so that a custom item can put something at its end. */}
+      <SelectPrimitive.ItemLabel class='min-w-0 flex-1'>
+        {props.children}
+      </SelectPrimitive.ItemLabel>
     </SelectPrimitive.Item>
   );
 };

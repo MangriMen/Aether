@@ -14,6 +14,7 @@ export * from './model/dto';
 export * from './model/installStage';
 export * from './model/instance';
 export * from './model/instanceRoutes';
+export * from './model/instanceState';
 export { getLaunchControl } from './model/runningInstances';
 export * from './model/runningInstancesContext';
 export * from './ui/BrokenInstanceTile';

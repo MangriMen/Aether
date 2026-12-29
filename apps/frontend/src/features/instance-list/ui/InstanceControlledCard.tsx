@@ -14,7 +14,13 @@ import {
 } from '@/features/instance';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 
-export type InstanceControlledCardProps = Pick<InstanceCardProps, 'instance'>;
+export type InstanceControlledCardProps = Pick<
+  InstanceCardProps,
+  'instance'
+> & {
+  /** The question before a removal, which lives inside the card. */
+  onDialogOpenChange?: (isOpen: boolean) => void;
+};
 
 export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   props,
@@ -30,7 +36,10 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
 
   return (
     <div class='group p-0.5 relative'>
-      <InstanceMenu instance={props.instance}>
+      <InstanceMenu
+        instance={props.instance}
+        onRemoveDialogOpenChange={props.onDialogOpenChange}
+      >
         <ContextMenuTrigger
           as={InstanceCard}
           data-context-menu-safe='true'
@@ -38,7 +47,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
           onClick={goToInstancePage}
           isLoading={runningInstanceData()?.isLoading}
           isRunning={runningInstanceData()?.isRunning}
-          {...props}
+          instance={props.instance}
         />
       </InstanceMenu>
 

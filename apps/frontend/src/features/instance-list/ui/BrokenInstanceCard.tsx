@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createSignal } from 'solid-js';
+import { createEffect, createSignal } from 'solid-js';
 
 import {
   BrokenInstanceTile,
@@ -17,6 +17,8 @@ import { BrokenInstanceDetailsDialog } from './BrokenInstanceDetailsDialog';
 
 export type BrokenInstanceCardProps = {
   instance: BrokenInstance;
+  /** Its dialogs live inside the card. */
+  onDialogOpenChange?: (isOpen: boolean) => void;
 };
 
 /**
@@ -31,6 +33,12 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
 
   const [showDetails, setShowDetails] = createSignal(false);
   const [showRemoveModal, setShowRemoveModal] = createSignal(false);
+
+  createEffect(
+    () => showDetails() || showRemoveModal(),
+    (isOpen) => props.onDialogOpenChange?.(isOpen),
+    { defer: true },
+  );
 
   let wrapper: HTMLDivElement | undefined;
 
