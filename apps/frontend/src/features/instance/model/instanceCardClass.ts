@@ -31,10 +31,10 @@ export const INSTANCE_ROW_HOURS_CLASS = `${ROW_CELL_CLASS} @max-[44rem]/instance
  * then the date. The room on the right is for the play button.
  */
 const ROW_CLASS = `
-  grid h-12 grid-cols-[2.25rem_minmax(0,1fr)_10rem_9rem_5rem] items-center
+  grid h-12 grid-cols-[2.25rem_minmax(0,1fr)_10rem_10rem_5rem] items-center
   gap-3 py-0 pr-12 pl-1.5
   focus-visible:ring-inset
-  @max-[44rem]/instances:grid-cols-[2.25rem_minmax(0,1fr)_10rem_9rem]
+  @max-[44rem]/instances:grid-cols-[2.25rem_minmax(0,1fr)_10rem_10rem]
   @max-[36rem]/instances:grid-cols-[2.25rem_minmax(0,1fr)_10rem]
 `;
 

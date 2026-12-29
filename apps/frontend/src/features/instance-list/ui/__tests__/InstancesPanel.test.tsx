@@ -42,9 +42,16 @@ vi.mock('../BrokenInstanceCard', () => ({
   ),
 }));
 vi.mock('../InstanceControlledCard', () => ({
-  InstanceControlledCard: (props: { instance: { id: string } }) => (
+  InstanceControlledCard: (props: {
+    instance: { id: string };
+    view: string;
+  }) => (
     <div>
-      <button data-arrow-nav-item='' data-card={props.instance.id} />
+      <button
+        data-arrow-nav-item=''
+        data-card={props.instance.id}
+        data-view={props.view}
+      />
       <button data-play={props.instance.id} />
     </div>
   ),
@@ -641,6 +648,19 @@ describe('InstancesPanel search and filters', () => {
     expect(item().getAttribute('aria-checked')).toBe('true');
     expect(cards(container)).toEqual(['alpha', 'beta', 'gamma', 'delta']);
     expect(container.querySelector('[data-card="alpha"]')).toBe(card);
+  });
+
+  it('keeps the stored rows with too few instances for the menu', () => {
+    store({ view: 'rows' });
+    mocks.instances = () => FOUR.slice(0, 2);
+
+    const container = mount();
+
+    expect(
+      [...container.querySelectorAll<HTMLElement>('[data-card]')].map(
+        (element) => element.dataset.view,
+      ),
+    ).toEqual(['rows', 'rows']);
   });
 
   it('leaves typing outside of the page where it is', () => {

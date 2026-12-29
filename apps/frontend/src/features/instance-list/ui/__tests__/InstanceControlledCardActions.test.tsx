@@ -57,11 +57,14 @@ const INSTANCE = {
   installStage: 'installed',
 } as Instance;
 
-const mount = (getView: () => InstanceView = () => 'grid') => {
+const mount = (
+  getView: () => InstanceView = () => 'grid',
+  instance: Instance = INSTANCE,
+) => {
   const Card = () => (
     <QueryClientProvider client={new QueryClient()}>
       <RunningInstancesProvider>
-        <InstanceControlledCard instance={INSTANCE} view={getView()} />
+        <InstanceControlledCard instance={instance} view={getView()} />
         <Toaster />
       </RunningInstancesProvider>
     </QueryClientProvider>
@@ -173,6 +176,17 @@ describe('the card as a row', () => {
     expect(document.activeElement).toBe(button);
     expect(button.textContent).toContain('Never played');
     expect(button.hasAttribute('view')).toBe(false);
+  });
+
+  it('should_tell_when_and_how_long_it_was_played', () => {
+    mount(() => 'rows', {
+      ...INSTANCE,
+      lastPlayed: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
+      timePlayed: 400 * 3600,
+    });
+
+    expect(card().textContent).toContain('3 days ago');
+    expect(card().textContent).toContain('400 hr');
   });
 
   it('should_launch_from_the_row', async () => {
