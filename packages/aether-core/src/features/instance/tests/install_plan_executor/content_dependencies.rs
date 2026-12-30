@@ -1077,6 +1077,37 @@ async fn should_tell_a_dependency_is_disabled_when_the_pack_ships_it_disabled(
     );
 }
 
+/// Not found and disabled are two different things to the user. A disabled one is told by the path
+/// it is enabled by.
+#[rstest]
+#[case::disabled("mods/fabric-api.jar.disabled", &[(FABRIC_API, "mods/fabric-api.jar")])]
+#[case::enabled("mods/fabric-api.jar", &[])]
+#[tokio::test]
+async fn should_tell_what_the_mod_needs_is_disabled_when_it_is_installed(
+    #[case] library_at: &str,
+    #[case] disabled: &[(&str, &str)],
+) {
+    let (fixture, catalog, installer) = modrinth().await;
+    fixture.put(library_at, "installed");
+    let origin = modrinth_origin(FABRIC_API);
+    record_mod(&fixture, "mods/fabric-api.jar", FABRIC_API, "f1", origin).await;
+    let named = vec![needs(FABRIC_API), needs("gone")];
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", named));
+
+    let outcome = installer.install(SODIUM).await.unwrap();
+
+    let told: Vec<_> = outcome
+        .disabled_dependencies
+        .iter()
+        .map(|library| {
+            let path = library.content_path.as_ref().unwrap();
+            (id_of(library), path.as_str())
+        })
+        .collect();
+    assert_eq!(told, disabled);
+    assert_eq!(missing_ids(&outcome), ["gone"]);
+}
+
 /// A plugin with ids of its own that hands out files of Modrinth.
 #[tokio::test]
 async fn should_leave_a_pack_file_alone_when_a_plugin_answers_with_the_same_project_under_another_id()

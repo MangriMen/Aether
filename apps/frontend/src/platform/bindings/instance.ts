@@ -316,7 +316,12 @@ export type ContentInstallEventKindDto = {
 	type: "started",
 } & ContentInstallDto | { type: "finished"; installId: string; providerId: ProviderIdDto; contentId: string; instanceId?: string | null; 
 /**  What the content needs and was installed without; empty when the install failed. */
-missingDependencies: MissingDependencyDto[] };
+missingDependencies: MissingDependencyDto[]; 
+/**
+ *  What the content needs and is there, but disabled, each with the path it is enabled by;
+ *  empty when the install failed.
+ */
+disabledDependencies: ContentDependencyDto[] };
 
 export type ContentInstallParamsDto = { type: "atomic"; data: AtomicInstallParamsDto } | { type: "modpack"; data: ModpackInstallParamsDto };
 

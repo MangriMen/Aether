@@ -9,10 +9,10 @@ use super::{
 use crate::features::instance::app::ports::{InstallContentUseCasePort, InstallPlanExecutorPort};
 use crate::{
     features::instance::{
-        ContentDependency, ContentDependencyStatus, ContentId, ContentInstallOutcome,
-        ContentInstallParams, ContentProvider, InstallPlan, InstallTarget, InstanceError,
-        InstanceId, InstanceInstallStage, InstanceLocks, InstanceStorage, PackStorage, PendingPack,
-        PlanOrigin, ResolveTarget, app::extensions::InstanceStorageExt,
+        ContentDependencyStatus, ContentId, ContentInstallOutcome, ContentInstallParams,
+        ContentProvider, InstallPlan, InstallTarget, InstanceError, InstanceId,
+        InstanceInstallStage, InstanceLocks, InstanceStorage, PackStorage, PendingPack, PlanOrigin,
+        ResolveTarget, app::extensions::InstanceStorageExt,
     },
     shared::capability::CapabilityRegistry,
 };
@@ -129,7 +129,10 @@ impl InstallContentUseCase {
             _ => None,
         };
 
-        let mut missing_dependencies = Vec::new();
+        let mut outcome = ContentInstallOutcome {
+            installed_as,
+            ..ContentInstallOutcome::default()
+        };
         if !options.skip_dependencies {
             let mut resolved = progress
                 .unless_cancelled(self.dependencies.of_plan(
@@ -144,11 +147,20 @@ impl InstallContentUseCase {
             // the mod asked for without what it needs.
             resolved.files.append(&mut plan.files);
             plan.files = resolved.files;
-            missing_dependencies = resolved
-                .dependencies
-                .into_iter()
-                .filter(is_missing)
-                .collect();
+            for dependency in resolved.dependencies {
+                match dependency.status {
+                    ContentDependencyStatus::Missing => {
+                        outcome.missing_dependencies.push(dependency);
+                    }
+                    ContentDependencyStatus::Disabled => {
+                        outcome.disabled_dependencies.push(dependency);
+                    }
+                    ContentDependencyStatus::Install
+                    | ContentDependencyStatus::Installed
+                    | ContentDependencyStatus::OtherVersion
+                    | ContentDependencyStatus::Incompatible => {}
+                }
+            }
         }
 
         let instance_id = self
@@ -157,10 +169,7 @@ impl InstallContentUseCase {
             .await?;
 
         self.finish_pack_install(&instance_id, &origin).await?;
-        Ok(ContentInstallOutcome {
-            installed_as,
-            missing_dependencies,
-        })
+        Ok(outcome)
     }
 
     /// A pack's instance stays `PackInstalling` until a plan of that very pack has run through:
@@ -186,10 +195,6 @@ impl InstallContentUseCase {
 
         Ok(())
     }
-}
-
-fn is_missing(dependency: &ContentDependency) -> bool {
-    dependency.status == ContentDependencyStatus::Missing
 }
 
 #[async_trait]

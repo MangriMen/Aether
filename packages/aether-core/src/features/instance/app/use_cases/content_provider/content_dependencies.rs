@@ -451,11 +451,6 @@ impl DependencySearch<'_> {
             (Some(named), Some(installed)) if named != installed
         );
         let status = if standing.disabled {
-            // The outcome of an install does not tell it.
-            tracing::warn!(
-                "\"{}\" is needed by what is being installed, and is disabled",
-                standing.content_path
-            );
             ContentDependencyStatus::Disabled
         } else if other_version {
             ContentDependencyStatus::OtherVersion

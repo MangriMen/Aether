@@ -21,9 +21,11 @@ type FinishedInstall = Extract<
   { type: 'finished' }
 >;
 
+type Named = Pick<MissingDependencyDto, 'contentId' | 'fileName'>;
+
 /**
- * Says what an install went without. The end of an install tells it, whichever page started it,
- * even one from before a reload.
+ * Says what an install went without: what was not found, and what is there but disabled. The end
+ * of an install tells it, whichever page started it, even one from before a reload.
  */
 export const useReportMissingDependencies = () => {
   const queryClient = useQueryClient();
@@ -32,7 +34,7 @@ export const useReportMissingDependencies = () => {
 
   const nameOf = async (
     providerId: ProviderIdDto,
-    { contentId, fileName }: Partial<MissingDependencyDto>,
+    { contentId, fileName }: Partial<Named>,
   ) => {
     let name: string | undefined;
 
@@ -55,31 +57,63 @@ export const useReportMissingDependencies = () => {
     );
   };
 
+  const namesOf = async (providerId: ProviderIdDto, dependencies: Named[]) => {
+    const names = await Promise.all(
+      dependencies
+        .slice(0, NAMED_AT_ONCE)
+        .map((dependency) => nameOf(providerId, dependency)),
+    );
+    const more = dependencies.length - names.length;
+
+    return [
+      ...names,
+      ...(more > 0 ? [t('content.dependencies.more', { count: more })] : []),
+    ].join(', ');
+  };
+
   return async ({
     providerId,
     contentId,
     instanceId,
     missingDependencies,
+    disabledDependencies,
   }: FinishedInstall) => {
-    if (!instanceId || !missingDependencies?.length) {
+    if (
+      !instanceId ||
+      (missingDependencies.length === 0 && disabledDependencies.length === 0)
+    ) {
       return;
     }
 
-    const named = missingDependencies.slice(0, NAMED_AT_ONCE);
-    const [content, instance, ...missing] = await Promise.all([
+    const [name, instance, missing, disabled] = await Promise.all([
       nameOf(providerId, { contentId }),
       instanceName(instanceId),
-      ...named.map((dependency) => nameOf(providerId, dependency)),
+      namesOf(providerId, missingDependencies),
+      namesOf(providerId, disabledDependencies),
     ]);
-    const more = missingDependencies.length - named.length;
-    const names = [
-      ...missing,
-      ...(more > 0 ? [t('content.dependencies.more', { count: more })] : []),
-    ].join(', ');
+
+    const describe = () => {
+      if (!missing) {
+        return t('content.dependencies.disabledText', {
+          instance,
+          names: disabled,
+        });
+      }
+
+      return disabled
+        ? t('content.dependencies.missingAndDisabledText', {
+            instance,
+            missing,
+            disabled,
+          })
+        : t('content.dependencies.missingText', { instance, names: missing });
+    };
 
     showToast({
-      title: t('content.dependencies.missingTitle', { name: content }),
-      description: t('content.dependencies.missingText', { instance, names }),
+      title: missing
+        ? t('content.dependencies.missingTitle', { name })
+        : t('content.dependencies.disabledTitle', { name }),
+      description: describe(),
       variant: 'warning',
     });
   };
