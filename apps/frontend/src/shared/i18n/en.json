@@ -1455,7 +1455,7 @@
     "folderAccessConfirmTitle": "Let {{name}} read a folder?",
     "folderAccessConfirmDescription": "{{name}} will be able to read the files in {{folder}}, but not change them. The plugin restarts to see the folder. You can take the access back in the plugin settings.",
     "hostAccessConfirmTitle": "Let {{name}} connect to {{host}}?",
-    "hostAccessConfirmDescription": "{{name}} will be able to download from {{host}}. You can take the access back in the plugin settings.",
+    "hostAccessConfirmDescription": "{{name}} will be able to send data to {{host}} and download from it. You can take the access back in the plugin settings.",
     "accessConfirmAllow": "Allow",
     "accessConfirmDeny": "Don't allow",
     "hostAccessGranted": "The plugin can now connect to this host",
