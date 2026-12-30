@@ -82,8 +82,10 @@ export const createContentTable = (props: CreateContentTableProps) => {
   const columns = createMemo(() => {
     const actionsColumn = contentTableColumnHelper.display({
       id: 'actions',
-      size: 116,
-      maxSize: 116,
+      // The switch and two buttons with the padding of the cell; narrower, they cover the type.
+      size: 164,
+      minSize: 164,
+      maxSize: 164,
       header: () => (
         <div class='flex justify-end'>
           <props.headerActions refetch={props.refetch} />

@@ -1,23 +1,17 @@
 import type { Component } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
-import IconMdiDotsHorizontal from '~icons/mdi/dots-horizontal';
 import { Show } from 'solid-js';
 
 import {
   INSTANCE_ROUTES,
   InstanceLaunchTextButton,
-  InstanceMenu,
+  InstanceMoreButton,
   useRunningInstancesContext,
   type Instance,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import {
-  Button,
-  CombinedTooltip,
-  DropdownMenuTrigger,
-  IconButton,
-} from '@/shared/ui-kit';
+import { Button } from '@/shared/ui-kit';
 
 /** Marks the button of the menu: the focus comes back to it. */
 export const HERO_MENU_ATTRIBUTE = 'data-hero-menu';
@@ -52,27 +46,17 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
       >
         {t('home.hero.open')}
       </Button>
-      <InstanceMenu
-        isDropdown
+      <InstanceMoreButton
         instance={props.instance}
+        label={t('home.hero.more')}
+        buttonProps={{
+          variant: 'ghost',
+          class: 'size-8',
+          [HERO_MENU_ATTRIBUTE]: '',
+        }}
         onOpenChange={props.onMenuOpenChange}
         onRemoveDialogOpenChange={props.onDialogOpenChange}
-      >
-        {/* A function: both the trigger and the tooltip take `as`. */}
-        <DropdownMenuTrigger
-          as={(triggerProps: object) => (
-            <CombinedTooltip
-              {...triggerProps}
-              {...{ [HERO_MENU_ATTRIBUTE]: '' }}
-              label={t('home.hero.more')}
-              as={IconButton}
-              variant='ghost'
-              icon={IconMdiDotsHorizontal}
-              class='size-8'
-            />
-          )}
-        />
-      </InstanceMenu>
+      />
     </div>
   );
 };
