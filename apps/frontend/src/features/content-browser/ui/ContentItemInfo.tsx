@@ -10,6 +10,7 @@ import { ContentCardTitle } from './ContentCardTitle';
 export type ContentItemInfoProps = {
   item: ContentItem;
   href: string;
+  misfit?: string;
 };
 
 export const ContentItemInfo: Component<ContentItemInfoProps> = (props) => (
@@ -27,7 +28,7 @@ export const ContentItemInfo: Component<ContentItemInfoProps> = (props) => (
       <p class='text-sm text-muted-foreground mt-0.5 line-clamp-2 wrap-anywhere'>
         {props.item.description}
       </p>
-      <ContentCardTags item={props.item} />
+      <ContentCardTags item={props.item} misfit={props.misfit} />
     </div>
   </>
 );

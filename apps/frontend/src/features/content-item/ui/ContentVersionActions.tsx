@@ -1,12 +1,13 @@
 import type { ComponentProps } from '@solidjs/web';
 
+import IconMdiAlert from '~icons/mdi/alert';
 import IconMdiOpenInNew from '~icons/mdi/open-in-new';
 import { Show, type Component, omit } from 'solid-js';
 
 import type { ContentItem, ContentVersion } from '@/features/content';
 
 import { useTranslation } from '@/shared/i18n';
-import { IconButton } from '@/shared/ui-kit';
+import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { useContentVersionInstall } from '../lib/useContentVersionInstall';
@@ -30,6 +31,7 @@ export const ContentVersionActions: Component<ContentVersionActionsProps> = (
     installLabel,
     isCurrentVersionInstalled,
     isInstalling,
+    misfit,
   } = useContentVersionInstall(
     () => props.version,
     () => props.item,
@@ -37,18 +39,37 @@ export const ContentVersionActions: Component<ContentVersionActionsProps> = (
 
   return (
     <div class={cn('gap-1 flex', props.class)} {...others}>
-      <IconButton
-        class='
-          enabled:group-hover:bg-primary
-          enabled:group-hover:hover:bg-primary/solid-hover
-          focus-visible:bg-primary bg-transparent
-        '
-        icon={icon()}
-        aria-label={installLabel()}
-        onClick={install}
-        loading={isInstalling()}
-        disabled={isCurrentVersionInstalled() || !props.item}
-      />
+      <CombinedTooltip
+        as='div'
+        class='size-min'
+        label={misfit() ?? ''}
+        disableTooltip={!misfit()}
+      >
+        <IconButton
+          class={cn('bg-transparent', {
+            [`
+              enabled:group-hover:bg-primary
+              enabled:group-hover:hover:bg-primary/solid-hover
+              focus-visible:bg-primary
+            `]: !misfit(),
+            [`
+              text-warning-soft-foreground
+              enabled:group-hover:bg-warning-soft
+              enabled:group-hover:hover:bg-warning-soft/solid-hover
+              focus-visible:bg-warning-soft
+              [&_svg]:fill-warning-soft-foreground
+              enabled:active:bg-warning-soft/solid-active
+            `]: Boolean(misfit()),
+          })}
+          icon={misfit() ? IconMdiAlert : icon()}
+          aria-label={
+            misfit() ? `${installLabel()}. ${misfit()}` : installLabel()
+          }
+          onClick={install}
+          loading={isInstalling()}
+          disabled={isCurrentVersionInstalled() || !props.item}
+        />
+      </CombinedTooltip>
       <Show when={props.version.webUrl}>
         {(href) => (
           <IconButton

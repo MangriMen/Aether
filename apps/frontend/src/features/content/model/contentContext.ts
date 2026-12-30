@@ -23,6 +23,8 @@ export type ContentContextActions = {
     item: Pick<ContentItem, 'id' | 'contentType' | 'name'>,
     instanceId?: Instance['id'],
     contentVersion?: string,
+    /** Of the item; that of the page without it. */
+    providerId?: ProviderId,
   ) => void;
   isInstalled: (
     contentId: string | undefined,

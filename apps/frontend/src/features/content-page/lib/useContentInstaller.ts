@@ -29,14 +29,15 @@ export const useContentInstaller = (
   const [{ t }] = useTranslation();
 
   return {
-    installContent: (item, instanceId, contentVersion) => {
+    installContent: (item, instanceId, contentVersion, itemProviderId) => {
       const targetId = instanceId ?? page.instanceId;
+      const providerId = itemProviderId ?? page.providerId;
       const instance = instances()?.find(({ id }) => id === targetId);
 
       const payload = getInstallPayload({
         item,
         contentVersion,
-        providerId: page.providerId,
+        providerId,
         instanceId: targetId,
         instance,
         filters: page.filters,
@@ -52,7 +53,7 @@ export const useContentInstaller = (
         contentId: item.id,
         contentType: item.contentType,
         instanceId: targetId,
-        providerId: page.providerId,
+        providerId,
       });
       showToast({
         title: instance
@@ -62,9 +63,7 @@ export const useContentInstaller = (
             })
           : t('content.failedToInstall', { name: item.name }),
         // With a provider, what is missing is the game version of the instance.
-        description: page.providerId
-          ? t('content.instanceUnavailable')
-          : undefined,
+        description: providerId ? t('content.instanceUnavailable') : undefined,
         variant: 'destructive',
       });
     },

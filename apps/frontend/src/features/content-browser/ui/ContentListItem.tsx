@@ -24,7 +24,7 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
 
   const hrefParams = useContentHrefParams();
 
-  const { isInstalled, isInstalling, isPrefetching, requestInstall } =
+  const { isInstalled, isInstalling, isPrefetching, misfit, requestInstall } =
     useContentItemActions(() => props.item);
 
   const contentPageHref = createMemo(() =>
@@ -45,7 +45,11 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
       )}
       {...others}
     >
-      <ContentItemInfo item={props.item} href={contentPageHref()} />
+      <ContentItemInfo
+        item={props.item}
+        href={contentPageHref()}
+        misfit={misfit()}
+      />
       <div class='flex flex-col items-end justify-between'>
         <ContentCardStats item={props.item} />
         {/* Above the link stretched over the card; the button takes no class of its own. */}
@@ -54,6 +58,7 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
             isInstalling={isInstalling()}
             isInstalled={isInstalled()}
             isLoading={isPrefetching()}
+            misfit={misfit()}
             onClick={handleInstall}
           />
         </div>

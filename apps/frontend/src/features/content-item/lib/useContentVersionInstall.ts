@@ -7,7 +7,9 @@ import type { ContentItem, ContentVersion } from '@/features/content';
 
 import {
   ContentType,
+  useCheckedInstall,
   useContentContext,
+  useContentMisfit,
   useInstallContentDialog,
 } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
@@ -19,13 +21,36 @@ import { useTranslation } from '@/shared/i18n';
  * same thing in the same state.
  */
 export const useContentVersionInstall = (
-  version: Accessor<Pick<ContentVersion, 'id' | 'contentId'> | undefined>,
+  version: Accessor<
+    | Pick<
+        ContentVersion,
+        'id' | 'contentId' | 'gameVersions' | 'loaders' | 'files'
+      >
+    | undefined
+  >,
   item: Accessor<ContentItem | undefined>,
 ) => {
   const [{ t }] = useTranslation();
   const [context, actions] = useContentContext();
 
   const { open: openInstallDialog, isPrefetching } = useInstallContentDialog();
+  const { installChecked, isChecking } = useCheckedInstall();
+
+  const misfit = useContentMisfit(() => {
+    const current = version();
+    const currentItem = item();
+
+    return (
+      current &&
+      currentItem && {
+        contentType: currentItem.contentType,
+        gameVersions: current.gameVersions,
+        loaders: current.loaders,
+        files: current.files,
+        isVersion: true,
+      }
+    );
+  });
 
   const install = () => {
     const current = version();
@@ -45,14 +70,16 @@ export const useContentVersionInstall = (
       return;
     }
 
-    actions.installContent(
-      {
-        id: current.contentId,
-        contentType: currentItem.contentType,
-        name: currentItem.name,
-      },
-      undefined,
-      current.id,
+    void installChecked(currentItem, current, () =>
+      actions.installContent(
+        {
+          id: current.contentId,
+          contentType: currentItem.contentType,
+          name: currentItem.name,
+        },
+        undefined,
+        current.id,
+      ),
     );
   };
 
@@ -93,6 +120,8 @@ export const useContentVersionInstall = (
     icon,
     installLabel,
     isCurrentVersionInstalled,
-    isInstalling: () => isPrefetching() || isInstalling(),
+    isInstalling: () => isPrefetching() || isChecking() || isInstalling(),
+    misfit: () =>
+      isCurrentVersionInstalled() || isInstalling() ? undefined : misfit(),
   };
 };
