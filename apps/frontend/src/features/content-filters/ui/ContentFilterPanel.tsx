@@ -1,5 +1,5 @@
 import IconMdiClose from '~icons/mdi/close';
-import { createMemo, For, Show, type Component } from 'solid-js';
+import { For, Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -40,12 +40,6 @@ export const ContentFilterPanel: Component<ContentFilterPanelProps> = (
   props,
 ) => {
   const [{ t }] = useTranslation();
-
-  // A group is drawn anew only for another key, so it stays open and keeps the focus.
-  const keys = createMemo(() => props.groups.map(({ key }) => key));
-  const byKey = createMemo(
-    () => new Map(props.groups.map((group) => [group.key, group])),
-  );
 
   return (
     <aside
@@ -99,16 +93,13 @@ export const ContentFilterPanel: Component<ContentFilterPanelProps> = (
             </div>
           }
         >
-          <For each={keys()}>
-            {(key) => (
-              <Show when={byKey().get(key)}>
-                {(group) => (
-                  <ContentFilterGroup
-                    group={group()}
-                    onToggle={(value) => props.onToggle(group(), value)}
-                  />
-                )}
-              </Show>
+          {/* Drawn anew only for another key: a group stays open and keeps the focus. */}
+          <For each={props.groups} keyed={(group) => group.key}>
+            {(group) => (
+              <ContentFilterGroup
+                group={group()}
+                onToggle={(value) => props.onToggle(group(), value)}
+              />
             )}
           </For>
           <Show when={props.isFailed || props.isPartial}>

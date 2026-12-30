@@ -21,6 +21,13 @@ export interface FilterGroup {
   onRetry?: () => void;
 }
 
+/** The options of a group that are picked. */
+export const selectedOptions = ({
+  options,
+  selected,
+}: Pick<FilterGroup, 'options' | 'selected'>): FilterOption[] =>
+  options.filter(({ value }) => selected.includes(value));
+
 /** The groups of categories the dictionary names, by the id a source gives them. */
 const CATEGORY_GROUP_KEYS = {
   categories: 'categories',

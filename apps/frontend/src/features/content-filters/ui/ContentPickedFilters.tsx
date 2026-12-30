@@ -4,7 +4,7 @@ import { createMemo, For, Show, type Component } from 'solid-js';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
 
-import type { FilterGroup } from '../model/filterGroups';
+import { selectedOptions, type FilterGroup } from '../model/filterGroups';
 
 export type ContentPickedFiltersProps = {
   groups: FilterGroup[];
@@ -21,9 +21,7 @@ export const ContentPickedFilters: Component<ContentPickedFiltersProps> = (
     props.groups
       .filter((group) => !group.isLocked)
       .flatMap((group) =>
-        group.options
-          .filter(({ value }) => group.selected.includes(value))
-          .map((option) => ({ group, ...option })),
+        selectedOptions(group).map((option) => ({ group, ...option })),
       ),
   );
 

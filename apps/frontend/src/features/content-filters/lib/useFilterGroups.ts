@@ -49,21 +49,24 @@ export const useFilterGroups = (
 
   const group = (
     ref: FilterGroupRef,
-    key: string,
     title: string | undefined,
     options: FilterGroup['options'],
     extra?: Partial<FilterGroup>,
-  ): FilterGroup => ({
-    key,
-    ref,
-    title: title ?? key,
-    options,
-    selected: selectedValues(filters(), ref),
-    isLocked: isGroupLocked(ref, lock()),
-    isSingle: false,
-    isClosedAtFirst: false,
-    ...extra,
-  });
+  ): FilterGroup => {
+    const key = ref.kind === 'categories' ? `category:${ref.group}` : ref.kind;
+
+    return {
+      key,
+      ref,
+      title: title ?? key,
+      options,
+      selected: selectedValues(filters(), ref),
+      isLocked: isGroupLocked(ref, lock()),
+      isSingle: false,
+      isClosedAtFirst: false,
+      ...extra,
+    };
+  };
 
   const gameVersions = () => {
     const listed = releases();
@@ -74,7 +77,6 @@ export const useFilterGroups = (
 
     return group(
       { kind: 'gameVersions' },
-      'gameVersions',
       t('content.filters.groups.gameVersions'),
       [...others, ...listed].map((version) => option(version)),
       { onRetry: manifest.isFailed() ? manifest.refetch : undefined },
@@ -84,7 +86,6 @@ export const useFilterGroups = (
   const loaders = (isSingle: boolean) =>
     group(
       { kind: 'loaders' },
-      'loaders',
       t('content.filters.groups.loaders'),
       // Vanilla is the search without a loader; an instance may still give it.
       (lock()?.loader
@@ -103,7 +104,6 @@ export const useFilterGroups = (
 
     return group(
       { kind: 'categories', group: id },
-      `category:${id}`,
       cleanSourceText(name ?? '') ||
         (key
           ? t(`content.filters.groups.${key}`)
@@ -142,7 +142,6 @@ export const useFilterGroups = (
       groups.push(
         group(
           { kind: 'environments' },
-          'environments',
           t('content.filters.groups.environments'),
           CONTENT_ENVIRONMENTS.map((side) =>
             option(side, t(`content.filters.environment.${side}`)),
@@ -156,7 +155,6 @@ export const useFilterGroups = (
       groups.push(
         group(
           { kind: 'openSource' },
-          'openSource',
           t('content.filters.groups.license'),
           [option(OPEN_SOURCE_VALUE, t('content.filters.openSource'))],
           { isClosedAtFirst: true },

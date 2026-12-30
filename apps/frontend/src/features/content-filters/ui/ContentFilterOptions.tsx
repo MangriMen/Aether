@@ -26,11 +26,6 @@ export const ContentFilterOptions: Component<ContentFilterOptionsProps> = (
   const shown = createMemo(() =>
     shownOptions(props.group, isExpanded(), search()),
   );
-  // By value: an option of an unchanged value keeps its checkbox, and the focus on it.
-  const values = createMemo(() => shown().map(({ value }) => value));
-  const labels = createMemo(
-    () => new Map(shown().map(({ value, label }) => [value, label])),
-  );
   const hiddenCount = () => props.group.options.length - shown().length;
 
   return (
@@ -49,15 +44,16 @@ export const ContentFilterOptions: Component<ContentFilterOptionsProps> = (
           }}
         />
       </Show>
-      <For each={values()}>
-        {(value) => (
+      {/* By value: an unchanged one keeps its checkbox, and the focus on it. */}
+      <For each={shown()} keyed={(option) => option.value}>
+        {(option) => (
           <Checkbox
             class='min-h-7 py-1 w-full items-start'
-            checked={props.group.selected.includes(value)}
-            onChange={() => props.onToggle(value)}
+            checked={props.group.selected.includes(option().value)}
+            onChange={() => props.onToggle(option().value)}
             label={
               <span class='text-sm/4 min-w-0 block wrap-anywhere' dir='auto'>
-                {labels().get(value)}
+                {option().label}
               </span>
             }
           />

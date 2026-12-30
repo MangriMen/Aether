@@ -3,13 +3,7 @@ import { type Component } from 'solid-js';
 import type { ContentSearchSort } from '@/features/content';
 
 import { useTranslation } from '@/shared/i18n';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui-kit';
+import { CombinedSelect } from '@/shared/ui-kit';
 
 export type ContentSortSelectProps = {
   options: ContentSearchSort[];
@@ -24,7 +18,7 @@ export const ContentSortSelect: Component<ContentSortSelectProps> = (props) => {
     t(`content.filters.sort.${sort}`) ?? sort;
 
   return (
-    <Select<ContentSearchSort>
+    <CombinedSelect<ContentSearchSort, never>
       multiple={false}
       disallowEmptySelection
       options={props.options}
@@ -35,19 +29,7 @@ export const ContentSortSelect: Component<ContentSortSelectProps> = (props) => {
           props.onChange(sort);
         }
       }}
-      itemComponent={(item) => (
-        <SelectItem item={item.item}>{label(item.item.rawValue)}</SelectItem>
-      )}
-    >
-      <SelectTrigger
-        class='gap-1.5 whitespace-nowrap'
-        aria-label={t('content.filters.sort.label')}
-      >
-        <SelectValue<ContentSearchSort>>
-          {(state) => label(state.selectedOption())}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent />
-    </Select>
+      triggerLabel={t('content.filters.sort.label')}
+    />
   );
 };

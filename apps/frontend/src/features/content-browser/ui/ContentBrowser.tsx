@@ -9,14 +9,10 @@ import {
   omit,
 } from 'solid-js';
 
-import type { ContentSearchParams, ContentType } from '@/features/content';
+import type { ContentType } from '@/features/content';
 import type { Option } from '@/shared/ui-kit';
 
-import {
-  CONTENT_TYPES,
-  contentSearchParamsToContentSearchParamsDto,
-  useSearchContent,
-} from '@/features/content';
+import { CONTENT_TYPES } from '@/features/content';
 import {
   ContentFilterPanel,
   ContentFiltersButton,
@@ -25,7 +21,6 @@ import {
   countPicked,
   resetFilters,
   toggleFilter,
-  toSearchFilters,
   useFilterGroups,
   useFilterPanel,
   type FilterGroup,
@@ -34,7 +29,7 @@ import { formatNumber } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
-import { useCatalogFilters } from '../lib/useCatalogFilters';
+import { useCatalogSearch } from '../lib/useCatalogSearch';
 import { useContentBrowserFilters } from '../lib/useContentBrowserFilters';
 import {
   type ContentProviderEntry,
@@ -88,62 +83,14 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
       : undefined;
   });
 
-  const { capabilities, applied } = useCatalogFilters({
+  const { capabilities, applied, content, pageCount } = useCatalogSearch({
+    source,
     filters: state.filters,
     lock: state.lock,
-    source,
+    pageSize: state.pageSize,
+    query: state.query,
     update: actions.update,
   });
-
-  const contentSearchParams = createMemo(
-    (): ContentSearchParams | undefined => {
-      const current = source();
-
-      if (!current) {
-        return;
-      }
-
-      const filters = applied();
-
-      return {
-        ...current,
-        page: filters.page ?? 1,
-        pageSize: state.pageSize(),
-        query: state.query(),
-        ...toSearchFilters(filters),
-      };
-    },
-  );
-
-  const content = useSearchContent(() => {
-    const params = contentSearchParams();
-
-    if (!params) {
-      return params;
-    }
-
-    return contentSearchParamsToContentSearchParamsDto(params);
-  });
-
-  // The last known count: without it the pagination would turn into a skeleton on every page.
-  // It is of one search: a new one that failed has no pages.
-  const pages = createMemo<{ search: string; count: number | undefined }>(
-    (previous) => {
-      const search = JSON.stringify({ ...contentSearchParams(), page: 0 });
-      const count = content.data()?.pageCount;
-
-      if (count !== undefined) {
-        return { search, count };
-      }
-
-      if (content.isFailed() && previous?.search !== search) {
-        return { search, count: undefined };
-      }
-
-      return previous ?? { search, count: undefined };
-    },
-  );
-  const pageCount = () => pages().count;
 
   const found = createMemo(() => {
     const total = content.data()?.totalCount;

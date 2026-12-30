@@ -2,17 +2,12 @@ import { createElementSize } from '@solid-primitives/resize-observer';
 import { makePersisted } from '@solid-primitives/storage';
 import { createEffect, createSignal, type Accessor } from 'solid-js';
 
-import { hasOpenDialog } from '@/shared/ui-kit';
+import { hasOpenDialog, isInPopper } from '@/shared/ui-kit';
 
 /** From this width of the catalog the panel stands beside the list, else over it. */
 const DOCK_WIDTH = 900;
 
 const OPEN_STORAGE_KEY = 'catalog-filters-open';
-
-// A list opened from the panel or the page takes its own clicks and Escape.
-const isInPopup = (target: EventTarget | null) =>
-  target instanceof Element &&
-  Boolean(target.closest('[data-popper-positioner]'));
 
 export const useFilterPanel = (root: Accessor<HTMLElement | undefined>) => {
   const size = createElementSize(root);
@@ -80,7 +75,7 @@ export const useFilterPanel = (root: Accessor<HTMLElement | undefined>) => {
           event.key === 'Escape' &&
           !event.defaultPrevented &&
           !hasOpenDialog() &&
-          !isInPopup(event.target)
+          !isInPopper(event.target)
         ) {
           // One Escape closes one thing: the sidebar over the page skips a taken one.
           event.preventDefault();
@@ -95,7 +90,7 @@ export const useFilterPanel = (root: Accessor<HTMLElement | undefined>) => {
           !panel?.contains(target) &&
           !button?.contains(target) &&
           !hasOpenDialog() &&
-          !isInPopup(target)
+          !isInPopper(target)
         ) {
           closeByPress();
         }

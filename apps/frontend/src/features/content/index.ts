@@ -17,6 +17,7 @@ export {
   CONTENT_ENVIRONMENTS,
   isContentEnvironment,
   isContentSearchSort,
+  nonEmpty,
   sortCategories,
   sortFilterValues,
 } from './model/contentFilterValues';

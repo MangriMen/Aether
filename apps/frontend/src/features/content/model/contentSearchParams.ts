@@ -16,12 +16,10 @@ import {
   isContentEnvironment,
   isContentSearchSort,
   sortFilterValues,
+  nonEmpty,
 } from './contentFilterValues';
 import { CONTENT_ROUTES } from './contentRoutes';
 import { isContentType } from './contentType';
-
-const nonEmpty = <T>(list: T[]): T[] | undefined =>
-  list.length > 0 ? list : undefined;
 
 /** The page sizes the page offers; the backend refuses any other. */
 export const CONTENT_PAGE_SIZES = [5, 10, 20, 30, 40, 50];
@@ -80,7 +78,10 @@ export const decodeContentSearchParams = (
     providerId: provider,
     contentType,
     gameVersions: parseSearchParamToStringArray(gameVersions),
-    loaders: parseSearchParamToStringArray(loaders)?.filter(isModLoader),
+    // Vanilla is the search without a loader, not one to pick.
+    loaders: parseSearchParamToStringArray(loaders)
+      ?.filter(isModLoader)
+      .filter((loader) => loader !== 'vanilla'),
     categories: nonEmpty(
       decodeCategories(parseSearchParamToStringArray(categories) ?? []),
     ),

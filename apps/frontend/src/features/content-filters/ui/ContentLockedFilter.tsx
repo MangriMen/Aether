@@ -4,7 +4,7 @@ import { type Component } from 'solid-js';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
 
-import type { FilterGroup } from '../model/filterGroups';
+import { selectedOptions, type FilterGroup } from '../model/filterGroups';
 
 export type ContentLockedFilterProps = {
   group: FilterGroup;
@@ -17,8 +17,7 @@ export const ContentLockedFilter: Component<ContentLockedFilterProps> = (
   const [{ t }] = useTranslation();
 
   const value = () =>
-    props.group.options
-      .filter((option) => props.group.selected.includes(option.value))
+    selectedOptions(props.group)
       .map(({ label }) => label)
       .join(', ') || props.group.selected.join(', ');
 

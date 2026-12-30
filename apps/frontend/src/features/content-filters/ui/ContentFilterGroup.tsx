@@ -5,8 +5,7 @@ import { useTranslation } from '@/shared/i18n';
 import { LoadError } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import type { FilterGroup } from '../model/filterGroups';
-
+import { selectedOptions, type FilterGroup } from '../model/filterGroups';
 import { ContentFilterOptions } from './ContentFilterOptions';
 import { ContentLockedFilter } from './ContentLockedFilter';
 
@@ -25,8 +24,7 @@ export const ContentFilterGroup: Component<ContentFilterGroupProps> = (
   const bodyId = createUniqueId();
 
   const summary = () =>
-    props.group.options
-      .filter(({ value }) => props.group.selected.includes(value))
+    selectedOptions(props.group)
       .map(({ label }) => label)
       .join(', ');
 

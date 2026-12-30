@@ -8,6 +8,7 @@ import type {
 
 import {
   isContentEnvironment,
+  nonEmpty,
   sortCategories,
   sortFilterValues,
 } from '@/features/content';
@@ -22,9 +23,6 @@ export type FilterGroupRef =
 
 /** The one value of a group that is just a switch. */
 export const OPEN_SOURCE_VALUE = 'true';
-
-const nonEmpty = <T>(list: T[]): T[] | undefined =>
-  list.length > 0 ? list : undefined;
 
 /** Whether the group shows what the instance gives, which cannot be changed. */
 export const isGroupLocked = (

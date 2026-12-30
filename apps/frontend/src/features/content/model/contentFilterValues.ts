@@ -7,6 +7,10 @@ import type {
 // What is picked keeps one order, however it was picked or written in the address: the same
 // picks in another order would be another search and another entry of the cache.
 
+/** Nothing picked is no field at all. */
+export const nonEmpty = <T>(list: T[]): T[] | undefined =>
+  list.length > 0 ? list : undefined;
+
 /** Without repeats, in one order. */
 export const sortFilterValues = <T extends string>(values: readonly T[]): T[] =>
   [...new Set(values)].sort();
