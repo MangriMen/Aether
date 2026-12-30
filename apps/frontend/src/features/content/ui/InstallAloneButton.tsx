@@ -1,4 +1,10 @@
-import { createSignal, onSettled, Show, type Component } from 'solid-js';
+import {
+  createSignal,
+  onFlush,
+  onSettled,
+  Show,
+  type Component,
+} from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
@@ -10,7 +16,7 @@ export type InstallAlone = {
 };
 
 /** The way round a needed mod that will not install: the content without any of them. */
-export const InstallAloneButton: Component<InstallAlone> = (props) => {
+const InstallAloneButton: Component<InstallAlone> = (props) => {
   const [{ t }] = useTranslation();
   const [isOffered, setIsOffered] = createSignal(false);
 
@@ -26,3 +32,18 @@ export const InstallAloneButton: Component<InstallAlone> = (props) => {
     </Show>
   );
 };
+
+/** The same in a toast, which it closes. */
+export const ToastInstallAloneButton: Component<{
+  installAlone: InstallAlone;
+  onClose: () => void;
+}> = (props) => (
+  <InstallAloneButton
+    offered={props.installAlone.offered}
+    onClick={() => {
+      props.onClose();
+      // A mutation holds the writes queued before it, the closing among them.
+      onFlush(() => props.installAlone.onClick());
+    }}
+  />
+);

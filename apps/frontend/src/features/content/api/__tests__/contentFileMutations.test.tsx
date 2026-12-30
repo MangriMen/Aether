@@ -44,7 +44,7 @@ import {
   useEnableContents,
   useImportContents,
   useRemoveContents,
-} from '../contentMutations';
+} from '../contentFileMutations';
 
 const { mount } = setupQueryTest();
 

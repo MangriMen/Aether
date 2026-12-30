@@ -5,7 +5,10 @@ import { type TFunction } from '@/shared/i18n';
 import { Button, closeToast } from '@/shared/ui-kit';
 
 import { ChooseProviderButton } from './ChooseProviderButton';
-import { InstallAloneButton, type InstallAlone } from './InstallAloneButton';
+import {
+  ToastInstallAloneButton,
+  type InstallAlone,
+} from './InstallAloneButton';
 
 /** The instance is there and the content is not: says so, and offers to try again. */
 export const showContentNotInstalled = ({
@@ -44,12 +47,9 @@ export const showContentNotInstalled = ({
         </Button>
         <Show when={installAlone}>
           {(alone) => (
-            <InstallAloneButton
-              offered={alone().offered}
-              onClick={() => {
-                closeToast(toast);
-                onFlush(() => installAlone?.onClick());
-              }}
+            <ToastInstallAloneButton
+              installAlone={alone()}
+              onClose={() => closeToast(toast)}
             />
           )}
         </Show>
