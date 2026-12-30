@@ -214,7 +214,10 @@ mod absent_value_tests {
 #[cfg(test)]
 mod forward_compatibility_tests {
     use super::*;
-    use crate::v0::{CommandRefusalDto, ContentTypeDto, InstanceInstallStageDto, ModLoaderDto};
+    use crate::v0::{
+        CommandRefusalDto, ContentSideSupportDto, ContentTypeDto, InstanceInstallStageDto,
+        ModLoaderDto,
+    };
 
     /// A name a newer launcher has and this version does not: the value is read as `Unknown`, not
     /// refused, so the rest of the call can still be read.
@@ -233,6 +236,10 @@ mod forward_compatibility_tests {
         assert_eq!(
             read_unknown::<InstanceInstallStageDto>(),
             InstanceInstallStageDto::Unknown
+        );
+        assert_eq!(
+            read_unknown::<ContentSideSupportDto>(),
+            ContentSideSupportDto::Unknown
         );
     }
 

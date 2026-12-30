@@ -546,7 +546,7 @@
           "default": null
         },
         "loaders": {
-          "description": "The mod loaders any version of the content runs on. Absent when unknown.",
+          "description": "The mod loaders any version of the content runs on. Absent when unknown. An entry the host\ndoes not know is dropped.",
           "type": "array",
           "default": [],
           "items": {

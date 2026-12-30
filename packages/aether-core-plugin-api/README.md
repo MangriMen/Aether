@@ -176,7 +176,8 @@ field that is not optional always has a value: an empty string there is that emp
 Only four plain enums the launcher sends have a fallback: `ModLoaderDto`, `ContentTypeDto`,
 `CommandRefusalDto` and `InstanceInstallStageDto`. A value a plugin built for an older API does
 not know reads as `unknown` there, so the call still decodes; a plugin must not write the
-`unknown` of these four, the launcher refuses it. (`unknown` of `ContentVersionStatusDto`, the
+`unknown` of these four, the launcher refuses it, except in the `loaders` of a content item, where
+it drops the entry. (`unknown` of `ContentVersionStatusDto`, the
 `status` of a content version, is not a fallback but an ordinary value a provider may write and
 the launcher accepts; that enum has no fallback.) `ContentSideSupportDto`, the `clientSide` and
 `serverSide` of a content item, has a fallback for the other direction too: the launcher reads a

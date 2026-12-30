@@ -70,7 +70,8 @@ pub struct ContentItemDto {
     /// Without the mod loaders, which go in `loaders`.
     #[serde(default)]
     pub categories: Vec<String>,
-    /// The mod loaders any version of the content runs on. Absent when unknown.
+    /// The mod loaders any version of the content runs on. Absent when unknown. An entry the host
+    /// does not know is dropped.
     #[serde(default)]
     pub loaders: Vec<ModLoaderDto>,
     /// The game versions any version of the content runs on. Absent when unknown.
