@@ -48,7 +48,14 @@ export const RepairCard: Component<RepairCardProps> = (props) => {
 
   return (
     <SettingsGroup>
-      <SettingsEntry title={t('instance.instanceSettings.currentlyInstalled')}>
+      <SettingsEntry
+        title={
+          // Not `isInstalled`: a repair of an installed instance is an install too.
+          props.instance.installStage === 'not_installed'
+            ? t('instance.instanceSettings.notInstalledYet')
+            : t('instance.instanceSettings.currentlyInstalled')
+        }
+      >
         <div class='gap-3 text-sm flex w-full items-center'>
           <Image class='size-12 p-1' />
           <div class='min-w-0 flex flex-col'>

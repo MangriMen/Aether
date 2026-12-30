@@ -34,6 +34,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 vi.mock('@tauri-apps/api/window', () => ({
   currentMonitor: () => Promise.resolve(null),
 }));
+vi.mock('@tauri-apps/plugin-os', () => ({ platform: () => 'windows' }));
 
 // It has a test of its own, and needs the running instances.
 vi.mock('../RemoveInstanceGroup', () => ({ RemoveInstanceGroup: () => null }));

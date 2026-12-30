@@ -22,6 +22,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 vi.mock('@tauri-apps/api/window', () => ({
   currentMonitor: () => Promise.resolve(null),
 }));
+vi.mock('@tauri-apps/plugin-os', () => ({ platform: () => 'windows' }));
 
 import { HooksTab } from '../HooksTab';
 import { JavaAndMemoryTab } from '../JavaAndMemoryTab';

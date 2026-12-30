@@ -276,7 +276,7 @@ describe('field names', () => {
     } as unknown as LauncherError;
 
     expect(getTranslatedError(error, tEn)).toBe(
-      'Content provider error: the provider answered with an invalid page size 0',
+      'Content source error: the source answered with an invalid page size 0',
     );
   });
 
@@ -779,7 +779,7 @@ describe('plugin provider failure', () => {
     } as unknown as LauncherError;
 
     expect(getTranslatedError(error, tEn)).toBe(
-      'Failed to fetch plugin info from provider github: the request failed: the server answered 403',
+      'Failed to fetch plugin info from source github: the request failed: the server answered 403',
     );
   });
 });
@@ -857,7 +857,7 @@ describe('settings errors', () => {
     } as unknown as LauncherError;
 
     expect(getTranslatedError(error, tEn)).toBe(
-      'Invalid content provider choice for platform "modrinth": "nope" is not a provider id: write it as plugin#capability',
+      'Invalid content source choice for platform "modrinth": "nope" is not a source id: write it as plugin#capability',
     );
   });
 });

@@ -5,6 +5,7 @@ import {
   Field,
   type FormStore,
 } from '@formisch/solid/v2';
+import { platform } from '@tauri-apps/plugin-os';
 import { type Accessor, type Component } from 'solid-js';
 
 import { translateFormError, useTranslation } from '@/shared/i18n';
@@ -15,6 +16,7 @@ import {
   type JavaAndMemorySettingsSchemaInput,
   type JavaAndMemorySettingsSchemaOutput,
 } from '../model/javaAndMemorySettingsSchema';
+import { getExampleKeys } from '../model/platformExamples';
 import { OverridableTextField } from './OverridableTextField';
 
 type Props = {
@@ -29,6 +31,8 @@ type Props = {
 export const EnvVarsFieldSection: Component<Props> = (props) => {
   const [{ t }] = useTranslation();
 
+  const { variables } = getExampleKeys(platform());
+
   return (
     <Field of={props.form} path={['overrideEnvVars']}>
       {(overrideEnvVars) => (
@@ -37,7 +41,7 @@ export const EnvVarsFieldSection: Component<Props> = (props) => {
             <OverridableTextField
               label={t('instanceSettings.environmentVariables')}
               overrideLabel={t('instanceSettings.customEnvironmentVariables')}
-              placeholder={t('instanceSettings.enterVariables')}
+              placeholder={t(variables)}
               overridable={
                 props.overridable && overrideEnvVars.input !== undefined
               }

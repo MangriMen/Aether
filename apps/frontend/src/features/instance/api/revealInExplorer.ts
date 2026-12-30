@@ -17,6 +17,7 @@ export const useRevealInExplorer = () => {
         title: t('common.revealInExplorerError'),
         err,
         t,
+        persistent: false,
       });
     },
   }));
@@ -43,6 +44,7 @@ export const useRevealInstanceDir = () => {
           title: t('common.revealInExplorerError'),
           err,
           t,
+          persistent: false,
         });
 
         throw err;

@@ -79,5 +79,7 @@ export const showError = ({
     action: callerAction ?? content,
     variant,
     ...params,
+    // Something to press must not leave before it is pressed, whatever the caller says.
+    persistent: callerAction || buttons || fix ? true : params.persistent,
   });
 };

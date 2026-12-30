@@ -126,7 +126,7 @@ describe('ContentBrowser', () => {
   it('should_wait_for_nothing_when_there_is_no_provider_to_search', () => {
     const { container } = mount({ providers: [] });
 
-    expect(container.textContent).toContain('No content providers');
+    expect(container.textContent).toContain('No content sources');
     expect(searches.count).toBe(0);
     queryTest.expectNothingLeaked();
   });

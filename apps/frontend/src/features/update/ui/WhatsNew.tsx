@@ -31,6 +31,7 @@ export const WhatsNew: Component<WhatsNewProps> = (props) => {
       showToast({
         title: t('update.failedToCopyChangelogToClipboard'),
         variant: 'destructive',
+        persistent: false,
       });
     }
   };

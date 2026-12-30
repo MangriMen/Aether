@@ -94,7 +94,11 @@ export const InstanceLogsTab: Component<InstanceLogsTabProps> = (props) => {
     if (await copyText(text)) {
       showToast({ title: t('logs.copied'), variant: 'success' });
     } else {
-      showToast({ title: t('logs.copyFailed'), variant: 'destructive' });
+      showToast({
+        title: t('logs.copyFailed'),
+        variant: 'destructive',
+        persistent: false,
+      });
     }
   };
 
