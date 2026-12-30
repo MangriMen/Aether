@@ -14,7 +14,17 @@ export const CommandApprovalDetails: Component<{
 
   return (
     // `shrink-0`: in the scrolling column it must be scrolled, not squeezed.
-    <details class='text-sm shrink-0'>
+    // `tabindex`: the dialog's focus trap counts `details` itself as a stop and would put it
+    // first, where focusing it does nothing and Tab never wraps. Focusable, it keeps its place.
+    <details
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabindex={0}
+      class='
+        rounded-sm text-sm shrink-0
+        focus-visible:ring-ring focus-visible:ring-2
+        focus-visible:outline-none focus-visible:ring-inset
+      '
+    >
       <summary
         class='
           rounded-sm cursor-pointer text-muted-foreground

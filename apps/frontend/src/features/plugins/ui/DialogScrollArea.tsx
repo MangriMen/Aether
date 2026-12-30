@@ -3,6 +3,17 @@ import type { ParentComponent } from 'solid-js';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
+// The region is the focus trap's first stop, and the trap listens for Shift+Tab on it. Coming
+// from inside, that key would jump to the last button instead of the previous control. A native
+// listener: a delegated one would run after the trap's.
+const keepTabFromTrap = (element: HTMLElement) => {
+  element.addEventListener('keydown', (event) => {
+    if (event.key === 'Tab') {
+      event.stopPropagation();
+    }
+  });
+};
+
 /**
  * The part of a plugin's question that scrolls, between a title and buttons that stay. It takes
  * focus, or the keyboard could not scroll it while the focus trap is on.
@@ -28,7 +39,9 @@ export const DialogScrollArea: ParentComponent<{ class?: string }> = (
         props.class,
       )}
     >
-      {props.children}
+      <div ref={keepTabFromTrap} class='contents'>
+        {props.children}
+      </div>
     </div>
   );
 };
