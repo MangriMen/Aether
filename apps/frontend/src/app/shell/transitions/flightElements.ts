@@ -17,11 +17,26 @@ const isCoveredAt = (element: Element, y: number): boolean =>
       y < cover.getBoundingClientRect().bottom,
   );
 
-/** Whether the middle of the element is on the screen, not scrolled or filtered away. */
+/** Faded out, as a button of a card is until the pointer is on it. Visibility is inherited. */
+const isHidden = (element: Element): boolean => {
+  if (getComputedStyle(element).visibility === 'hidden') {
+    return true;
+  }
+
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    if (getComputedStyle(node).opacity === '0') {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+/** Whether the middle of the element is on the screen, not scrolled, filtered or faded away. */
 const isSeen = (element: Element): boolean => {
   const rect = element.getBoundingClientRect();
 
-  if (!rect.width || !rect.height) {
+  if (!rect.width || !rect.height || isHidden(element)) {
     return false;
   }
 

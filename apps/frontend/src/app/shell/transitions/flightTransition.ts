@@ -4,6 +4,7 @@ import { logError } from '@/shared/log';
 
 import { carryIsland, findPlaceOnPage } from './flightElements';
 import { pairFlights, type FlightPlace } from './flightPairs';
+import { passPress } from './passPress';
 
 // A window that is not being drawn never asks for the update: the navigation does not wait.
 const UPDATE_WAIT_MS = 100;
@@ -34,12 +35,16 @@ export const createFlightTransition = () => {
     named.push(element);
   };
 
+  let stopPassingPress: (() => void) | undefined;
+
   const unname = () => {
     for (const element of named) {
       element.style.viewTransitionName = '';
     }
 
     named = [];
+    stopPassingPress?.();
+    stopPassingPress = undefined;
   };
 
   /**
@@ -97,6 +102,12 @@ export const createFlightTransition = () => {
       for (const flight of flights) {
         name(flight.to, flight.name);
         carryIsland(flight);
+
+        if (flight.name === 'flight-action') {
+          stopPassingPress = passPress(flight.to, () =>
+            transition.skipTransition(),
+          );
+        }
       }
     };
 

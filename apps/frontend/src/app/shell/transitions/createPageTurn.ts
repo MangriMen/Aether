@@ -75,7 +75,7 @@ export const createPageTurn = (options: PageTurnOptions) => {
         ? findSource(instanceId, press)
         : {};
 
-    if (instanceId && (source.picture || source.island)) {
+    if (instanceId && (source.picture || source.island || source.action)) {
       flight.start({
         instanceId,
         from: source,
