@@ -123,6 +123,26 @@ describe('showToast', () => {
     await expect.poll(shown).toEqual(['one', 'two', 'three', 'four']);
   });
 
+  it('should_fold_the_toasts_back_and_keep_the_focus_on_the_button', async () => {
+    mount();
+
+    for (const description of ['one', 'two', 'three']) {
+      showToast({ description, variant: 'warning' });
+    }
+
+    await expect.poll(() => button('1 more')).toBeDefined();
+    button('1 more')!.click();
+    await expect.poll(() => button('Collapse')).toBeDefined();
+
+    const collapse = button('Collapse')!;
+    collapse.focus();
+    collapse.click();
+
+    await expect.poll(shown).toEqual(['two', 'three']);
+    expect(document.activeElement).toBe(collapse);
+    expect(collapse.textContent).toBe('1 more');
+  });
+
   it('should_drop_an_ordinary_toast_in_time_and_keep_an_error', () => {
     vi.useFakeTimers();
     mount();
@@ -150,6 +170,55 @@ describe('showToast', () => {
 
     await expect.poll(shown).toEqual(['newer']);
     expect(button('1 more')).toBeDefined();
+  });
+
+  it('should_keep_a_toast_under_the_pointer_when_new_ones_arrive', async () => {
+    mount();
+    showToast({ description: 'first', variant: 'error' });
+    showToast({ description: 'second', variant: 'error' });
+    await expect.poll(shown).toEqual(['first', 'second']);
+
+    toast()!.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }));
+    flush();
+    showToast({ description: 'third', variant: 'error' });
+    showToast({ description: 'copied', variant: 'success' });
+
+    // The error goes above the held ones, the ordinary toast waits under "1 more".
+    await expect.poll(shown).toEqual(['first', 'second', 'third']);
+    await expect.poll(() => button('1 more')).toBeDefined();
+    // Counted from the bottom: what came meanwhile is above the held ones.
+    const places = [
+      ...document.querySelectorAll<HTMLElement>('[role="status"]'),
+    ].map((el) => Number(el.style.order));
+    expect(places.map((place) => place > 0)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+
+    toast()!.parentElement!.parentElement!.dispatchEvent(
+      new MouseEvent('pointerleave'),
+    );
+
+    await expect.poll(shown).toEqual(['third', 'copied']);
+  });
+
+  it('should_keep_a_focused_toast_when_the_window_is_low', async () => {
+    stubWindowHeight(true);
+    mount();
+    showToast({ description: 'older', variant: 'error' });
+    await expect.poll(shown).toEqual(['older']);
+
+    toast()!.focus();
+    showToast({ description: 'copied', variant: 'success' });
+
+    await expect.poll(() => button('1 more')).toBeDefined();
+    expect(shown()).toEqual(['older']);
+
+    toast()!.blur();
+
+    await expect.poll(shown).toEqual(['copied']);
   });
 
   it('should_close_only_the_toast_on_escape_when_a_dialog_is_under_it', async () => {

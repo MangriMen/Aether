@@ -9,6 +9,7 @@ import { Match, Switch, omit } from 'solid-js';
 import { cn } from '@/shared/utils';
 
 import { createToastFocus } from '../lib/createToastFocus';
+import { createToastHold } from '../lib/createToastHold';
 import { createToastList } from '../lib/createToastList';
 import { createToastStack } from '../lib/createToastStack';
 import { IconButton } from './IconButton';
@@ -39,10 +40,12 @@ const Toaster = <T extends ValidComponent = 'div'>(
   const labels = useUiKitLabels();
   const focus = createToastFocus(stack);
   const toasts = createToastList(stack, focus.leave);
+  const hold = createToastHold(stack);
 
   const setList = (el: HTMLElement) => {
     toasts.setList(el);
     focus.setList(el);
+    hold.setList(el);
   };
 
   return (
@@ -63,13 +66,14 @@ const Toaster = <T extends ValidComponent = 'div'>(
           onFocusOut={focus.onFocusOut}
           onPointerDown={focus.onPointerDown}
           onPointerUp={focus.onPointerUp}
-          expanded={stack.overflows() && stack.foldedIds().length === 0}
+          expanded={stack.expanded()}
           scrollRef={toasts.setScroll}
           controls={
             stack.overflows() && (
               <ToastOverflowControls
+                isExpanded={stack.expanded()}
                 foldedCount={stack.foldedIds().length}
-                onExpand={toasts.expand}
+                onToggle={toasts.toggle}
                 onCloseAll={toasts.closeAll}
               />
             )
@@ -80,6 +84,7 @@ const Toaster = <T extends ValidComponent = 'div'>(
               max-h-[calc(100vh-var(--spacing-titlebar))] w-[min(--spacing(103),100%)]
               pointer-events-none fixed z-100 flex flex-col outline-none
             `,
+            { 'pointer-events-auto': hold.isPointed() },
             props.class,
           )}
           {...others}
@@ -116,6 +121,7 @@ const Toast = <T extends ValidComponent = 'div'>(
     <ToastPrimitive.Root
       data-toast-id={(props as ToastRootProps).toastId}
       hidden={stack.foldedIds().includes((props as ToastRootProps).toastId)}
+      style={{ order: stack.orderOf((props as ToastRootProps).toastId) }}
       persistent={
         (props as ToastRootProps).persistent ?? needsAttention(variant())
       }
@@ -130,7 +136,7 @@ const Toast = <T extends ValidComponent = 'div'>(
           focus-visible:ring-ring
           data-closed:animate-out data-closed:fade-out-80
           data-closed:slide-out-to-right-full
-          data-opened:animate-in data-opened:slide-in-from-bottom-full
+          data-opened:animate-in
           data-[swipe=cancel]:translate-x-0
           data-[swipe=end]:animate-out
           pointer-events-auto relative grid w-full shrink-0
@@ -142,6 +148,13 @@ const Toast = <T extends ValidComponent = 'div'>(
           data-[swipe=move]:translate-x-(--kb-toast-swipe-move-x)
           data-[swipe=move]:transition-none
         `,
+        // One added above held toasts must not slide in across them, under the pointer.
+        {
+          'data-opened:fade-in-0':
+            stack.orderOf((props as ToastRootProps).toastId) > 0,
+          'data-opened:slide-in-from-bottom-full':
+            stack.orderOf((props as ToastRootProps).toastId) <= 0,
+        },
         (props as ToastRootProps).class,
       )}
       {...others}
@@ -149,6 +162,7 @@ const Toast = <T extends ValidComponent = 'div'>(
       <ToastStackEntry
         stack={stack}
         toastId={(props as ToastRootProps).toastId}
+        urgent={needsAttention(variant())}
         onDismiss={(props as ToastRootProps).onDismiss}
       />
       <ToastIcon variant={variant()} />
