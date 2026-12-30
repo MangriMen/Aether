@@ -44,6 +44,13 @@ describe('migrateThemeContext', () => {
     );
   });
 
+  it('gives the full island motion by default and keeps an earlier choice', () => {
+    expect(migrateThemeContext({}).islandMotion).toBe('full');
+    expect(migrateThemeContext({ islandMotion: 'swap' }).islandMotion).toBe(
+      'swap',
+    );
+  });
+
   it('keeps a known interface font and drops an unknown one', () => {
     expect(
       migrateThemeContext({ uiFont: 'inter', customFontFamily: 'Fira Sans' }),

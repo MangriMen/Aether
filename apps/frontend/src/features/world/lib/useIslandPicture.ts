@@ -53,6 +53,7 @@ export const useIslandPicture = (
   });
 
   return {
+    canvas,
     setBox: picture.setBox,
     setCanvas: (element: HTMLCanvasElement) => {
       setCanvas(element);

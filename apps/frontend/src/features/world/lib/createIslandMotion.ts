@@ -1,22 +1,19 @@
-import type { IslandScene } from '../model/islandScene';
 import type { createPictureRenderer, PaintNote } from './createPictureRenderer';
 
 import { createFrameLoop, type FrameTime } from '../model/frameLoop';
+import { isBlockSeenAt } from '../model/islandHit';
 import {
-  getIslandKey,
-  getIslandOutput,
-  getIslandView,
-  type IslandRequest,
-} from '../model/islandPicture';
+  paintMotionFrame,
+  type MotionFrames,
+} from '../model/islandMotionFrame';
+import { createSceneCache, redirectSwap } from '../model/islandMoving';
+import { getIslandOutput, type IslandRequest } from '../model/islandPicture';
 import {
-  createIslandBuffers,
   deleteIslandBuffers,
-  paintIsland,
-  type IslandBuffers,
   type IslandResources,
 } from '../model/islandProgram';
-import { composeIsland } from '../model/islandScene';
-import { findFreeLook, mixIslands, SWAP_MS } from '../model/islandSwap';
+import { SWAP_MS } from '../model/islandSwap';
+import { isTurnSettled, STANDING, stepTurn } from '../model/islandTurn';
 import { createMotionPace } from '../model/motionPace';
 import { replacePicture } from './createPictureRenderer';
 
@@ -27,43 +24,51 @@ type Pictures = ReturnType<
   typeof createPictureRenderer<IslandRequest, IslandResources>
 >;
 
-// A motion that drags is cut short, however far it has come.
+// A swap that drags is cut short, however far it has come.
 const MAX_AGE_MS = 1200;
+// What the first frame of a turn moves by: no time has passed yet.
+const FIRST_STEP_MS = 16;
 
-interface Motion {
+type OnError = (err: unknown) => void;
+
+interface Motion extends MotionFrames {
   target: HTMLCanvasElement;
-  /** What the island moves to; replaced while it moves. */
-  request: IslandRequest;
-  onError: (err: unknown) => void;
-  /** What was on the canvas; the island is put together from it at the first frame. */
-  previous: IslandRequest;
-  /** The island it moves from, or the frame it was at when redirected. */
-  from?: IslandScene;
-  /** The number the colors of the coming island have in the frames. */
-  look: number;
-  to?: { key: string; scene: IslandScene };
-  frame?: IslandScene;
-  frames: number;
-  intervals: number[];
-  buffers?: IslandBuffers;
-  loop: ReturnType<typeof createFrameLoop>;
+  onError: OnError;
+  /**
+   * Set while the pointer holds the island: it stays where it is turned. Called when the
+   * motion is over all the same.
+   */
+  onHalt?: (() => void) | undefined;
+  /** Whether the pace has counted a part of this motion already. */
+  isSampled: boolean;
+  /** None while nothing changes, as when a turned island is held still. */
+  loop?: ReturnType<typeof createFrameLoop> | undefined;
 }
 
 /**
  * Puts islands on canvases. When a canvas that shows the island of one world is asked for
- * that of another, the island swaps in a short motion; otherwise the picture just changes.
+ * that of another, the island swaps in a short motion; the pointer can turn it; otherwise
+ * the picture just changes.
  */
 export const createIslandMotion = (pictures: Pictures) => {
   const pace = createMotionPace();
-  // What each canvas shows, told apart by the world.
+  const compose = createSceneCache();
+  // What each canvas was asked for last, and what it shows, told apart by the world.
+  const asked = new WeakMap<
+    HTMLCanvasElement,
+    { request: IslandRequest; onError: OnError }
+  >();
   const shown = new WeakMap<HTMLCanvasElement, IslandRequest>();
   // One island moves at a time.
   let motion: Motion | undefined;
 
+  const getMotion = (target: HTMLCanvasElement): Motion | undefined =>
+    motion?.target === target ? motion : undefined;
+
   const showStill = (
     target: HTMLCanvasElement,
     request: IslandRequest,
-    onError: (err: unknown) => void,
+    onError: OnError,
   ) => {
     pictures.paint(target, request, onError, {
       onShown: () => shown.set(target, request),
@@ -76,15 +81,16 @@ export const createIslandMotion = (pictures: Pictures) => {
     motion = undefined;
 
     if (stopped) {
-      stopped.loop.stop();
+      stopped.loop?.stop();
       pictures.draw((gl, canvas) => {
         if (stopped.buffers) {
-          deleteIslandBuffers(gl, stopped.buffers);
+          deleteIslandBuffers(gl, stopped.buffers.held);
         }
 
         canvas.width = 1;
         canvas.height = 1;
       });
+      stopped.onHalt?.();
     }
 
     return stopped;
@@ -98,25 +104,28 @@ export const createIslandMotion = (pictures: Pictures) => {
       return;
     }
 
-    pace.addMotion(finished.intervals);
+    if (!finished.isSampled) {
+      pace.addMotion(finished.intervals);
+    }
+
     // The last frame is all but that picture: a swap asked for meanwhile starts from it.
     shown.set(finished.target, finished.request);
     showStill(finished.target, finished.request, finished.onError);
   };
 
-  const getScene = (moving: Motion): IslandScene => {
-    const key = getIslandKey(moving.request);
-
-    if (moving.to?.key !== key) {
-      moving.to = { key, scene: composeIsland(moving.request) };
-    }
-
-    return moving.to.scene;
-  };
-
-  /** Draws one frame; `false` when there is nothing left to move. */
+  /** Draws one frame; `false` when nothing is left to move for now. */
   const drawFrame = ({ elapsed, interval, age }: FrameTime): boolean => {
     const moving = motion;
+
+    if (moving && interval !== undefined) {
+      moving.intervals.push(interval);
+
+      if (pace.addFrames(moving.intervals)) {
+        moving.intervals = [];
+        moving.isSampled = true;
+      }
+    }
+
     const quality = pace.getQuality();
 
     if (!moving || !quality) {
@@ -125,81 +134,83 @@ export const createIslandMotion = (pictures: Pictures) => {
       return false;
     }
 
-    if (interval !== undefined) {
-      moving.intervals.push(interval);
-    }
+    moving.turn = stepTurn(moving.turn, interval ?? FIRST_STEP_MS);
 
     try {
-      const goesOn = pictures.draw((gl, canvas, resources) => {
+      const isDrawn = pictures.draw((gl, canvas, resources) => {
         if (resources.isSoftware) {
           pace.giveUp();
 
           return false;
         }
 
-        const view = getIslandView(moving.request, quality.scale);
-
-        if (
-          moving.buffers?.width !== view.width ||
-          moving.buffers.height !== view.height
-        ) {
-          if (moving.buffers) {
-            deleteIslandBuffers(gl, moving.buffers);
-          }
-
-          moving.buffers = createIslandBuffers(gl, view, quality);
-        }
-
-        moving.from ??= composeIsland(moving.previous);
-        moving.frame = mixIslands(
-          moving.from,
-          getScene(moving),
-          moving.look,
-          elapsed,
-        );
-        paintIsland(
+        paintMotionFrame(
           gl,
           canvas,
           resources,
-          moving.buffers,
-          moving.frame,
-          view,
-          moving.frames % quality.floorEvery === 0,
+          moving,
+          compose,
+          quality,
+          elapsed,
         );
-        moving.frames += 1;
 
         const output = getIslandOutput(moving.request);
         replacePicture(moving.target, canvas, output.width, output.height);
 
-        return elapsed < SWAP_MS && age < MAX_AGE_MS;
+        return true;
       });
 
-      if (goesOn === undefined) {
+      if (isDrawn === undefined) {
         // The context is gone: nothing to end with, and the motion is not taken up again.
         stop();
 
         return false;
       }
 
-      if (!goesOn) {
+      if (!isDrawn) {
         finish();
-      }
 
-      return goesOn;
+        return false;
+      }
     } catch (err: unknown) {
       stop();
       moving.onError(err);
 
       return false;
     }
+
+    if (moving.swap && (elapsed >= SWAP_MS || age >= MAX_AGE_MS)) {
+      moving.swap = undefined;
+
+      // Cut short, the frame drawn is still a mix: the next one shows the island that came.
+      if (elapsed < SWAP_MS) {
+        return true;
+      }
+    }
+
+    if (moving.swap || !isTurnSettled(moving.turn)) {
+      return true;
+    }
+
+    if (moving.onHalt) {
+      moving.loop = undefined;
+    } else {
+      finish();
+    }
+
+    return false;
+  };
+
+  const wake = (moving: Motion): void => {
+    moving.loop ??= createFrameLoop(drawFrame);
   };
 
   const start = (
     target: HTMLCanvasElement,
-    previous: IslandRequest,
     request: IslandRequest,
-    onError: (err: unknown) => void,
-  ) => {
+    onError: OnError,
+    swap?: Motion['swap'],
+  ): Motion => {
     finish();
     // A still picture that waits for its frame would come over the motion.
     pictures.cancel(target);
@@ -207,68 +218,70 @@ export const createIslandMotion = (pictures: Pictures) => {
       target,
       request,
       onError,
-      previous,
-      look: 1,
+      swap,
+      turn: STANDING,
       frames: 0,
       intervals: [],
-      loop: createFrameLoop(drawFrame),
+      isSampled: false,
     };
+
+    return motion;
   };
 
-  /** Another world is asked for while the island moves: it moves on from where it is. */
-  const redirect = (moving: Motion, request: IslandRequest): void => {
-    const { frame } = moving;
+  /** Ends a motion with nothing left to swap, turn back or hold; else draws on. */
+  const goOn = (moving: Motion): void => {
+    const isStanding =
+      isTurnSettled(moving.turn) && moving.turn.angle === 0 && !moving.onHalt;
 
-    // Nothing drawn yet: the island that goes stays the same.
-    if (!frame) {
-      moving.request = request;
-
-      // Back to the island that is still on the canvas: there is nothing to swap.
-      if (request.seed === moving.previous.seed) {
-        finish();
-      }
-
-      return;
-    }
-
-    const look = findFreeLook(frame);
-    moving.request = request;
-
-    if (look === undefined) {
+    if (isStanding && !moving.swap) {
       finish();
+    } else {
+      wake(moving);
+    }
+  };
+
+  /** Something else is asked of the canvas whose island moves. */
+  const update = (moving: Motion, request: IslandRequest): void => {
+    if (request.seed === moving.request.seed) {
+      moving.request = request;
+      wake(moving);
 
       return;
     }
 
-    moving.from = frame;
-    moving.look = look;
-    moving.to = undefined;
-    moving.loop.restart();
+    redirectSwap(moving, request);
+
+    if (moving.swap) {
+      moving.loop?.restart();
+
+      // A swap in the middle of a turn begins with the work of putting an island together.
+      if (moving.onHalt || moving.turn.angle !== 0) {
+        moving.intervals = [];
+      }
+    }
+
+    goOn(moving);
   };
 
   const paint = (
     target: HTMLCanvasElement,
     { isMoving, ...request }: IslandPaintRequest,
-    onError: (err: unknown) => void,
+    onError: OnError,
     { isAfresh }: PaintNote = {},
   ): void => {
+    asked.set(target, { request, onError });
     const canMove = isMoving && !document.hidden && pace.getQuality();
+    const moving = getMotion(target);
 
-    if (motion?.target === target) {
-      const { width, height, seed } = motion.request;
+    if (moving) {
+      const { width, height } = moving.request;
 
       if (canMove && width === request.width && height === request.height) {
-        if (seed === request.seed) {
-          motion.request = request;
-        } else {
-          redirect(motion, request);
-        }
-
-        return;
+        update(moving, request);
+      } else {
+        moving.request = request;
+        finish();
       }
-
-      motion.request = request;
-      finish();
 
       return;
     }
@@ -276,10 +289,27 @@ export const createIslandMotion = (pictures: Pictures) => {
     const previous = isAfresh ? undefined : shown.get(target);
 
     if (canMove && previous && previous.seed !== request.seed) {
-      start(target, previous, request, onError);
+      wake(start(target, request, onError, { previous, look: 1 }));
     } else {
       showStill(target, request, onError);
     }
+  };
+
+  /** Whether the island can be turned at all, by what draws it. */
+  const canTurn = (): boolean => {
+    if (document.hidden || !pace.getQuality()) {
+      return false;
+    }
+
+    const isSoftware = pictures.draw((_gl, _canvas, resources) => {
+      return resources.isSoftware;
+    });
+
+    if (isSoftware) {
+      pace.giveUp();
+    }
+
+    return isSoftware === false;
   };
 
   // Frames are not drawn to a page nobody sees, nor buffers held for it.
@@ -291,16 +321,89 @@ export const createIslandMotion = (pictures: Pictures) => {
 
   return {
     paint,
+    canTurn,
+    /** Whether a block of the island is seen at this point of the canvas, in CSS pixels. */
+    isOn: (target: HTMLCanvasElement, x: number, y: number): boolean => {
+      const request = asked.get(target)?.request;
+
+      if (!request) {
+        return false;
+      }
+
+      const moving = getMotion(target);
+
+      return isBlockSeenAt(
+        moving?.frame ?? compose(request),
+        request,
+        moving?.turn.angle ?? 0,
+        x,
+        y,
+      );
+    },
+    /** Holds the island at this angle; `false` when it cannot be turned. */
+    turn: (
+      target: HTMLCanvasElement,
+      angle: number,
+      onHalt: () => void,
+    ): boolean => {
+      if (!canTurn()) {
+        return false;
+      }
+
+      let moving = getMotion(target);
+
+      if (!moving) {
+        const latest = asked.get(target);
+
+        if (!latest || !shown.has(target)) {
+          return false;
+        }
+
+        moving = start(target, latest.request, latest.onError);
+      }
+
+      moving.turn = { ...moving.turn, target: angle };
+      moving.onHalt = onHalt;
+
+      if (!isTurnSettled(moving.turn)) {
+        wake(moving);
+      }
+
+      return true;
+    },
+    /** Lets go of the island: it returns to the way it stands. */
+    release: (target: HTMLCanvasElement): void => {
+      const moving = getMotion(target);
+
+      if (moving?.onHalt) {
+        moving.onHalt = undefined;
+        moving.turn = { ...moving.turn, target: 0 };
+        goOn(moving);
+      }
+    },
+    /** Puts a turned island back at once, when it may not be turned any more. */
+    resetTurn: (target: HTMLCanvasElement): void => {
+      const moving = getMotion(target);
+
+      if (moving) {
+        moving.onHalt = undefined;
+        moving.turn = STANDING;
+        goOn(moving);
+      }
+    },
     cancel: (target: HTMLCanvasElement): void => {
       pictures.cancel(target);
+      const moving = getMotion(target);
 
-      if (motion?.target === target) {
+      if (moving) {
+        // The canvas is leaving, and whatever held its island with it.
+        moving.onHalt = undefined;
         stop();
       }
     },
     /** Ends the motion on this canvas, when it may not move any more. */
     hold: (target: HTMLCanvasElement): void => {
-      if (motion?.target === target) {
+      if (getMotion(target)) {
         finish();
       }
     },
