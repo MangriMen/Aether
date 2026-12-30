@@ -11,14 +11,28 @@ import { cn } from '@/shared/utils';
 
 import type { TabContentProps } from '../model/tabs';
 
+import { ModpackCatalogLink } from './ModpackCatalogLink';
+
 export type ImportInstanceProps = TabContentProps & ComponentProps<'div'>;
 
 export const ImportInstance: Component<ImportInstanceProps> = (props) => {
-  const others = omit(props, 'class');
+  const others = omit(
+    props,
+    'class',
+    'onOpenChange',
+    'onOpenPlugins',
+    'onOpenModpacks',
+  );
 
   const importers = useImporters();
 
   const [{ t }] = useTranslation();
+
+  const catalogLink = () => (
+    <Show when={props.onOpenModpacks}>
+      {(open) => <ModpackCatalogLink onClick={open()} />}
+    </Show>
+  );
 
   return (
     <div class={cn('flex flex-col', props.class)} {...others}>
@@ -35,21 +49,24 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
           <Show
             when={list().length > 0}
             fallback={
-              <div class='gap-3 flex grow flex-col items-center justify-center'>
-                <span
-                  class='
-                    text-lg text-muted-foreground text-center
-                    whitespace-pre-line
-                  '
-                >
-                  {t('createInstance.noImportConfigs')}
-                </span>
-                <Button
-                  variant='secondary'
-                  onClick={() => props.onOpenPlugins?.()}
-                >
-                  {t('createInstance.openPlugins')}
-                </Button>
+              <div class='gap-4 flex grow flex-col'>
+                <div class='gap-3 flex grow flex-col items-center justify-center'>
+                  <span
+                    class='
+                      text-lg text-muted-foreground text-center
+                      whitespace-pre-line
+                    '
+                  >
+                    {t('createInstance.noImportConfigs')}
+                  </span>
+                  <Button
+                    variant='secondary'
+                    onClick={() => props.onOpenPlugins?.()}
+                  >
+                    {t('createInstance.openPlugins')}
+                  </Button>
+                </div>
+                <DialogFooter>{catalogLink()}</DialogFooter>
               </div>
             }
           >
@@ -57,6 +74,7 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
               importers={list()}
               footerButtons={(isSubmitting) => (
                 <DialogFooter>
+                  {catalogLink()}
                   <Button type='submit' loading={isSubmitting()}>
                     {t('createInstance.import')}
                   </Button>

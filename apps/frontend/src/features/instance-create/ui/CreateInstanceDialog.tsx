@@ -70,6 +70,7 @@ export const CreateInstanceDialog: Component<CreateInstanceDialogProps> = (
                     component={TAB_CONTENTS[tabValue]}
                     onOpenChange={props.onOpenChange}
                     onOpenPlugins={props.onOpenPlugins}
+                    onOpenModpacks={props.onOpenModpacks}
                   />
                 </TabsContent>
               )}

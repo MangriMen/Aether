@@ -752,6 +752,7 @@
     "loaderVersionLatest": "Последняя",
     "loaderVersionNotNeeded": "Не нужна",
     "loaderVersionStable": "Стабильная",
+    "modpacksInCatalog": "Готовые в каталоге",
     "noImportConfigs": "Нет конфигураций для импорта.\nВы можете добавить их с помощью плагинов в настройках лаунчера.",
     "noMods": "Без модов",
     "openPlugins": "Открыть плагины",

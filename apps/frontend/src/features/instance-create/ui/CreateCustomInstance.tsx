@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { onFlush } from 'solid-js';
+import { onFlush, Show } from 'solid-js';
 
 import type { NewInstance } from '@/features/instance';
 
@@ -12,6 +12,7 @@ import type { TabContentProps } from '../model/tabs';
 
 import { createLoaderChoices } from '../lib/createLoaderChoices';
 import { CreateInstanceForm } from './CreateInstanceForm';
+import { ModpackCatalogLink } from './ModpackCatalogLink';
 
 export const CreateCustomInstance: Component<TabContentProps> = (props) => {
   const [{ t }] = useTranslation();
@@ -38,6 +39,9 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
       onSubmit={handleSubmit}
       footer={(canSubmit) => (
         <DialogFooter>
+          <Show when={props.onOpenModpacks}>
+            {(open) => <ModpackCatalogLink onClick={open()} />}
+          </Show>
           <Button type='submit' disabled={!canSubmit()}>
             {t('common.create')}
           </Button>

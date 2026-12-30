@@ -752,6 +752,7 @@
     "loaderVersionLatest": "Latest",
     "loaderVersionNotNeeded": "Not needed",
     "loaderVersionStable": "Stable",
+    "modpacksInCatalog": "Ready-made in the catalog",
     "noImportConfigs": "No import configs available.\nYou can add it with plugins in the launcher settings.",
     "noMods": "No mods",
     "openPlugins": "Open plugins",

@@ -19,6 +19,7 @@ vi.mock('@/features/instance-create', async (importActual) => ({
   ) => {
     Object.assign(exits, {
       onOpenPlugins: () => props.onOpenPlugins?.(),
+      onOpenModpacks: () => props.onOpenModpacks?.(),
     });
 
     return (
@@ -135,6 +136,20 @@ describe('useCreateInstanceDialogUrlBridge', () => {
     exits.onOpenPlugins?.();
 
     await expectSearch('?q=1&modal=settings&tab=plugins');
+    await expectDialog(find, '');
+    expect(window.history).toHaveLength(length);
+  });
+
+  it('should_leave_the_dialog_for_the_modpacks_of_the_catalog', async () => {
+    const find = mount('/');
+    modal.open();
+    await expectDialog(find, 'open');
+    const { length } = window.history;
+
+    exits.onOpenModpacks?.();
+
+    await expectSearch('?contentType=modpack');
+    expect(window.location.pathname).toBe('/content');
     await expectDialog(find, '');
     expect(window.history).toHaveLength(length);
   });

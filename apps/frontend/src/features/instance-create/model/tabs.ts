@@ -12,6 +12,7 @@ export type TabKey = (typeof TABS)[keyof typeof TABS];
 /** The ways out of the dialog to another page; its opener knows where they lead. */
 export type CreateInstanceExits = {
   onOpenPlugins?: () => void;
+  onOpenModpacks?: () => void;
 };
 
 export type TabContentProps = { class?: string } & CreateInstanceExits &
