@@ -8,10 +8,11 @@ export interface GpuSample {
 export type GpuVerdict = 'more' | 'moves' | 'stands';
 
 // A whole island drawn slower than this is drawn without a GPU. So high that a real one that
-// slow could not move it anyway. Measured: 2–5 ms on an RTX 4070 Ti; without a GPU 52–78 ms
-// in llvmpipe on 16 threads and 750 ms in SwiftShader. WARP takes 21–42 ms: it is told by
-// its name.
-const FRAME_LIMIT_MS = 30;
+// slow could not move it anyway. Measured: 2–5 ms on an RTX 4070 Ti; on a laptop's HD 620 on
+// battery the first fast frame 17–30 ms, after counted frames as slow as 59; without a GPU
+// 52–78 ms in llvmpipe on 16 threads and 750 ms in SwiftShader. About halfway between the
+// two sides. WARP takes 21–42 ms: it is told by its name.
+const FRAME_LIMIT_MS = 40;
 // An empty frame this slow: the machine is busy with something else, the probe says nothing.
 const CONTROL_LIMIT_MS = 5;
 // The first frame meets the allocation of the buffers.
