@@ -505,7 +505,14 @@
     "imported": "{{contentType}} imported successfully",
     "installed": "Installed: {{name}}",
     "inInstance": "Instance “{{instance}}”.",
-    "installTitle": "Install {{name}}",
+    "target": {
+      "title": "Where to install “{{name}}”?",
+      "version": "Version {{number}}",
+      "fitting": "Fit: {{number}}",
+      "unfitting": "Do not fit: {{number}}",
+      "otherVersion": "another version is installed",
+      "noInstances": "You have no instances yet"
+    },
     "modpack": "Modpack",
     "modpacks": "Modpacks",
     "mod": "Mod",
@@ -885,9 +892,7 @@
     "stopToDelete": "Stop the game to delete",
     "removeWhileLaunching": "The game is launching. Stop the launch, or try again once it has started.",
     "instanceNotFound": "Instance not found",
-    "notCompatibleWithContent": "This instance is not compatible with this content",
     "searchInstance": "Search instance",
-    "unableToGetCompatibilityStatistics": "Unable to get compatibility statistics",
     "changeIcon": "Change icon",
     "broken": {
       "title": "Damaged instance",
