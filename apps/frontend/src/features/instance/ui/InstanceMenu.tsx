@@ -11,6 +11,7 @@ import { CombinedDialog, CombinedTooltip } from '@/shared/ui-kit';
 import type { Instance } from '../model/instance';
 
 import { useRevealInstanceDir } from '../api/revealInExplorer';
+import { useAfterMenuClosed } from '../lib/useAfterMenuClosed';
 import { useInstanceActions } from '../lib/useInstanceActions';
 import { useLaunchControl } from '../lib/useLaunchControl';
 import { useRemovalQuestion } from '../lib/useRemovalQuestion';
@@ -78,13 +79,11 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     );
   };
 
-  // A dropdown gives the focus to its button as it goes, and would take it out of a dialog that
-  // is already open: under one the settings wait for it.
-  let isSettingsAsked = false;
+  const settings = useAfterMenuClosed();
 
   const handleOpenSettings = () => {
     if (props.isDropdown) {
-      isSettingsAsked = true;
+      settings.defer(openSettings);
     } else {
       openSettings();
     }
@@ -92,12 +91,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const handleMenuClosed = () => {
     removal.onMenuClosed();
-
-    if (isSettingsAsked) {
-      isSettingsAsked = false;
-      // After the button has the focus: the dialog gives it back there.
-      setTimeout(openSettings);
-    }
+    settings.onMenuClosed();
   };
 
   const [, { get }] = useRunningInstancesContext();
