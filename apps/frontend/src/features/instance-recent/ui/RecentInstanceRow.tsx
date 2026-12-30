@@ -103,7 +103,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
                 onKeyDown={card.handleKeyDown}
               >
                 <RecentInstanceIcon
-                  iconPath={props.instance.iconPath}
+                  instance={props.instance}
                   state={state()}
                   installPercent={installPercent()}
                 />
