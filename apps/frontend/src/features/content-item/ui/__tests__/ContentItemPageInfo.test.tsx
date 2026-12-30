@@ -18,6 +18,7 @@ vi.mock('@/features/content', async (importOriginal) => ({
     isInstalled: () => actions.isInstalled(),
     isInstalling: () => actions.isInstalling(),
     isPrefetching: () => actions.isPrefetching(),
+    misfit: () => undefined,
     requestInstall: vi.fn(),
   }),
 }));
