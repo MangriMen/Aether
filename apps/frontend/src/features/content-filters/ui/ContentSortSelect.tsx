@@ -3,7 +3,7 @@ import { type Component } from 'solid-js';
 import type { ContentSearchSort } from '@/features/content';
 
 import { useTranslation } from '@/shared/i18n';
-import { CombinedSelect } from '@/shared/ui-kit';
+import { CombinedSelect, SelectItem } from '@/shared/ui-kit';
 
 export type ContentSortSelectProps = {
   options: ContentSearchSort[];
@@ -30,6 +30,10 @@ export const ContentSortSelect: Component<ContentSortSelectProps> = (props) => {
         }
       }}
       triggerLabel={t('content.filters.sort.label')}
+      // For options that are plain strings the text of an item is the string itself.
+      itemComponent={(item) => (
+        <SelectItem item={item.item}>{label(item.item.rawValue)}</SelectItem>
+      )}
     />
   );
 };
