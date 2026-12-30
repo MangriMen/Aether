@@ -59,6 +59,11 @@ export const commands = {
 	previewContentInstall: (payload: ContentInstallParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentInstallPreviewDto>("plugin:instance|preview_content_install", { payload }, options),
 	enableContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|enable_contents", { id, contentPaths, requestId }, options),
 	disableContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|disable_contents", { id, contentPaths, requestId }, options),
+	/**
+	 * Which contents of the instance need the files at `content_paths`, to tell before they are
+	 * removed. Asks the sources, so it may take a while.
+	 */
+	findContentDependents: (id: string, contentPaths: string[], options?: InvokeOptions) => __TAURI_INVOKE<ContentDependentsDto>("plugin:instance|find_content_dependents", { id, contentPaths }, options),
 	removeContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_contents", { id, contentPaths, requestId }, options),
 	listContentProviders: (options?: InvokeOptions) => __TAURI_INVOKE<CapabilityEntryDto<ContentProviderCapabilityMetadataDto>[]>("plugin:instance|list_content_providers", undefined, options),
 	searchContent: (payload: ContentSearchParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentSearchResultDto>("plugin:instance|search_content", { payload }, options),
@@ -243,6 +248,14 @@ export type ContentDependencyStatusDto =
 "missing" | 
 /**  Installed, and does not work with the content. */
 "incompatible";
+
+/**  Which contents of an instance need the files asked about. */
+export type ContentDependentsDto = {
+	/**  The files that stay and need one of those asked about. */
+	contentPaths: string[],
+	/**  Whether every file could be checked: without it an empty list says nothing. */
+	isComplete: boolean,
+};
 
 export type ContentEnvironmentDto = "client" | "server";
 

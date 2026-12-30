@@ -26,10 +26,12 @@ use crate::{
     },
 };
 
+mod dependents;
 mod identified_files;
 mod installed_contents;
 mod requests;
 
+pub use dependents::FindContentDependentsUseCase;
 use installed_contents::{AtPath, InstalledContents, Standing};
 use requests::{DependencyRequests, Wanted};
 

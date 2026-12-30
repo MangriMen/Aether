@@ -9,7 +9,8 @@ use crate::shared::request_client::{Method, Request, RequestClient, RequestClien
 use super::models::{
     CategoryResponse, FileVersionResponse, Lenient, OrganizationResponse, ProjectMetadataResponse,
     ProjectResponse, ProjectSearchParams, ProjectSearchResponse, ProjectVersionResponse,
-    ProjectVersionsRequest, TeamMemberResponse, VersionFilesRequest, VersionMetadataResponse,
+    ProjectVersionsRequest, TeamMemberResponse, VersionDependenciesResponse, VersionFilesRequest,
+    VersionMetadataResponse,
 };
 
 pub(crate) struct ModrinthApiClient<RC> {
@@ -136,6 +137,16 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
     ) -> Result<Vec<VersionMetadataResponse>, ContentProviderRejection> {
         let request = self.prepare_request("versions", Some(ids_query(ids)?));
         let entries: Vec<Lenient<VersionMetadataResponse>> = self.fetch(request).await?;
+        Ok(entries.into_iter().filter_map(Lenient::parsed).collect())
+    }
+
+    /// What the versions of `ids` depend on, as [`Self::get_versions_metadata`] otherwise.
+    pub(crate) async fn get_versions_dependencies(
+        &self,
+        ids: &[String],
+    ) -> Result<Vec<VersionDependenciesResponse>, ContentProviderRejection> {
+        let request = self.prepare_request("versions", Some(ids_query(ids)?));
+        let entries: Vec<Lenient<VersionDependenciesResponse>> = self.fetch(request).await?;
         Ok(entries.into_iter().filter_map(Lenient::parsed).collect())
     }
 

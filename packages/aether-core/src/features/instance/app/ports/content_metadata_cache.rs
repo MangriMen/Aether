@@ -6,7 +6,8 @@ use std::{
 use async_trait::async_trait;
 
 use crate::features::instance::domain::{
-    ContentAuthor, ContentId, ContentMetadata, ContentVersionId, ContentVersionMetadata, ProviderId,
+    ContentAuthor, ContentId, ContentMetadata, ContentVersionId, ContentVersionMetadata,
+    ProviderId, VersionRequirements,
 };
 
 /// How long [`ContentMetadata`] is taken as current. Past it, the cached item is still shown —
@@ -67,6 +68,17 @@ impl CachedContentAuthor {
     /// of the provider again. A stale author is still good to show until then.
     pub fn is_stale(&self, now: SystemTime) -> bool {
         self.is_older_than(CONTENT_AUTHOR_TTL, now)
+    }
+}
+
+/// [`VersionRequirements`] as cached, with when it was fetched.
+pub type CachedVersionRequirements = CachedMetadata<VersionRequirements>;
+
+impl CachedVersionRequirements {
+    /// Whether the item should be asked of the provider again: authors do edit the dependencies of
+    /// a published version. A stale item is still good when the provider does not answer.
+    pub fn is_stale(&self, now: SystemTime) -> bool {
+        self.is_older_than(CONTENT_METADATA_TTL, now)
     }
 }
 
@@ -139,6 +151,27 @@ pub trait ContentMetadataCache: Send + Sync {
         provider_id: &ProviderId,
         items: &[ContentVersionMetadata],
     ) -> bool;
+
+    /// The cached requirements of `version_ids` found for `provider_id`, fresh and stale alike,
+    /// keyed by version id. A cache that keeps none finds none.
+    async fn get_requirements(
+        &self,
+        provider_id: &ProviderId,
+        version_ids: &[ContentVersionId],
+    ) -> HashMap<ContentVersionId, CachedVersionRequirements> {
+        let _ = (provider_id, version_ids);
+        HashMap::new()
+    }
+
+    /// Cache `items` of `provider_id` as fetched just now. Whether they were written.
+    async fn put_requirements(
+        &self,
+        provider_id: &ProviderId,
+        items: &[VersionRequirements],
+    ) -> bool {
+        let _ = (provider_id, items);
+        false
+    }
 
     /// The cached authors of `author_refs` found for `provider_id`, fresh and stale alike,
     /// keyed by ref. A ref with nothing cached is absent.

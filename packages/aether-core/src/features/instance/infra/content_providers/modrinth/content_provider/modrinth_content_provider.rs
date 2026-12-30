@@ -18,7 +18,7 @@ use crate::{
             ContentVersionId, ContentVersionMetadata, InstallFileEntry, InstallPlan, Instance,
             InstanceError, InstanceId, InvalidContentId, PackInfo, PackMetadata, PackSource,
             PlatformId, PluginId, ProviderId, ReleaseChannel, ResolveInstallPlanParams,
-            ResolveTarget, ResolvedFile,
+            ResolveTarget, ResolvedFile, VersionRequirements,
             app::{
                 ContentCompatibilityCheckParams, ContentCompatibilityResult, DownloadEvent,
                 DownloadReport, PublishedFile,
@@ -838,6 +838,21 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
         let version_ids = unique(version_ids.iter().map(ToString::to_string));
         let versions =
             fetch_batched(&version_ids, |batch| self.api.get_versions_metadata(batch)).await?;
+        Ok(versions
+            .into_iter()
+            .filter_map(|version| map_or_skip("version", &version.id.clone(), version))
+            .collect())
+    }
+
+    async fn get_version_requirements(
+        &self,
+        version_ids: &[ContentVersionId],
+    ) -> Result<Vec<VersionRequirements>, InstanceError> {
+        let version_ids = unique(version_ids.iter().map(ToString::to_string));
+        let versions = fetch_batched(&version_ids, |batch| {
+            self.api.get_versions_dependencies(batch)
+        })
+        .await?;
         Ok(versions
             .into_iter()
             .filter_map(|version| map_or_skip("version", &version.id.clone(), version))

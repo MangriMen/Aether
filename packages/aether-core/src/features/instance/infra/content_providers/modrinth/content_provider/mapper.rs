@@ -6,14 +6,15 @@ use crate::features::{
         ContentVersionDependency, ContentVersionDependencyType, ContentVersionFile,
         ContentVersionId, ContentVersionMetadata, ContentVersionStatus, ContentVersionType,
         PageIndex, PageSize, PlatformId, ProviderId, RequestedContentVersionStatus,
+        VersionRequirements,
         app::PublishedFile,
         infra::ModrinthContentProvider,
         infra::content_providers::modrinth::api_client::{
             FileVersionResponse, Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse,
             ModrinthDependencyType, ModrinthRequestedStatus, ModrinthVersionStatus,
             ModrinthVersionType, ProjectMetadataResponse, ProjectResponse, ProjectSearchParams,
-            ProjectSearchResponse, ProjectVersionResponse, SearchIndex, VersionFileKindResponse,
-            VersionMetadataResponse,
+            ProjectSearchResponse, ProjectVersionResponse, SearchIndex,
+            VersionDependenciesResponse, VersionFileKindResponse, VersionMetadataResponse,
         },
     },
     minecraft::{GameVersion, ModLoader},
@@ -492,6 +493,28 @@ impl TryFrom<VersionMetadataResponse> for ContentVersionMetadata {
             version_id: ContentVersionId::try_from(value.id)?,
             version_number: value.version_number,
             name: value.name.filter(|name| !name.is_empty()),
+        })
+    }
+}
+
+impl TryFrom<VersionDependenciesResponse> for VersionRequirements {
+    type Error = ContentProviderRejection;
+
+    fn try_from(value: VersionDependenciesResponse) -> Result<Self, Self::Error> {
+        let dependencies: Vec<_> = value
+            .dependencies
+            .into_iter()
+            .map(ContentVersionDependency::try_from)
+            .collect::<Result<_, _>>()?;
+        Ok(Self {
+            version_id: ContentVersionId::try_from(value.id)?,
+            content_id: ContentId::try_from(value.project_id)?,
+            required: dependencies
+                .into_iter()
+                .filter(|dependency| {
+                    dependency.dependency_type == ContentVersionDependencyType::Required
+                })
+                .collect(),
         })
     }
 }

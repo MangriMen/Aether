@@ -10,7 +10,7 @@ use crate::features::instance::domain::{
     ContentProviderCapabilityMetadata, ContentSearchCapabilities, ContentSearchParams,
     ContentSearchResult, ContentType, ContentVersion, ContentVersionId, ContentVersionMetadata,
     InstallPlan, Instance, InstanceError, InstanceId, PackMetadata, PackSource, ProviderId,
-    ResolveInstallPlanParams, ResolvedFile,
+    ResolveInstallPlanParams, ResolvedFile, VersionRequirements,
 };
 use crate::features::minecraft::{GameVersion, ModLoader};
 use crate::shared::hash::FileHash;
@@ -76,6 +76,17 @@ pub trait ContentProvider: Send + Sync {
     ) -> Result<ContentVersion, InstanceError> {
         let _ = version_id;
         Err(self.unsupported("get_version"))
+    }
+
+    /// What each of `version_ids` requires, asked in one go for a whole instance. An id the
+    /// provider does not know is left out, not an error. A provider without this method is asked
+    /// for its versions one by one ([`Self::get_version`]).
+    async fn get_version_requirements(
+        &self,
+        version_ids: &[ContentVersionId],
+    ) -> Result<Vec<VersionRequirements>, InstanceError> {
+        let _ = version_ids;
+        Err(self.unsupported("get_version_requirements"))
     }
 
     /// Which file a [`ContentSource::ProviderRef`] of this provider's platform stands for.

@@ -228,7 +228,7 @@ fn found<T>(
 
 /// Whether a dependency that could not be looked up ends the install: when trying again may help,
 /// or the user has something to change. Anything else would keep the mod from ever installing.
-fn stops_install(err: &InstanceError) -> bool {
+pub(super) fn stops_install(err: &InstanceError) -> bool {
     match err {
         InstanceError::PluginNotRunning { .. }
         | InstanceError::PluginHostNotAllowed { .. }
