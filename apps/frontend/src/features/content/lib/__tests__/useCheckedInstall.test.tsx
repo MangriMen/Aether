@@ -8,7 +8,7 @@ import { setupQueryTest } from '@/test/queryTest';
 import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 import type { ContentContextType } from '../../model/contentContext';
-import type { ContentItem } from '../../model/contentItem';
+import type { ContentFilters, ContentItem } from '../../model/contentItem';
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
@@ -106,10 +106,10 @@ const Item = () => {
   );
 };
 
-const mount = (providerId: typeof provider) => {
+const mount = (providerId: typeof provider, filters?: ContentFilters) => {
   const installContent = vi.fn();
   const context: ContentContextType = [
-    { instanceId: 'i1', providerId },
+    { instanceId: 'i1', providerId, filters },
     {
       installContent,
       isInstalled: () => false,
@@ -156,6 +156,34 @@ describe('installing content that does not fit', () => {
       { id: 'c1', contentType: 'mod', name: 'Create' },
       'i1',
       'new',
+      provider,
+    );
+  });
+
+  it('should_judge_by_the_instance_and_offer_by_the_filters_when_the_locks_are_off', async () => {
+    const { installContent, trigger } = mount(provider, {
+      unlockedGameVersion: true,
+      unlockedLoader: true,
+      gameVersions: ['1.20.1'],
+      loaders: ['forge'],
+    });
+
+    // What is filtered by is not what the content is judged against.
+    await waitUntil(() =>
+      expect(trigger().getAttribute('aria-label')).toBe('Install. Needs Forge'),
+    );
+    trigger().click();
+
+    await waitUntil(() =>
+      expect(button(dialog()!, 'Install anyway')?.disabled).toBe(false),
+    );
+    button(dialog()!, 'Install anyway')!.click();
+
+    // The newest passing the filters, though a newer one is for the instance's version.
+    expect(installContent).toHaveBeenCalledExactlyOnceWith(
+      { id: 'c1', contentType: 'mod', name: 'Create' },
+      'i1',
+      'old',
       provider,
     );
   });

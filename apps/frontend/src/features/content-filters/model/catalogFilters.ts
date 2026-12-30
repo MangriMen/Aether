@@ -1,5 +1,6 @@
 import type {
   ContentCategoryPick,
+  ContentFilterLock,
   ContentFilters,
   ContentFiltersLock,
   ContentSearchCapabilities,
@@ -24,13 +25,41 @@ export type FilterGroupRef =
 /** The one value of a group that is just a switch. */
 export const OPEN_SOURCE_VALUE = 'true';
 
-/** Whether the group shows what the instance gives, which cannot be changed. */
-export const isGroupLocked = (
+/** What the instance gives for the group, locked or not. */
+export const groupLock = (
   { kind }: FilterGroupRef,
   lock: ContentFiltersLock | undefined,
-): boolean =>
-  (kind === 'gameVersions' && Boolean(lock?.gameVersion)) ||
-  (kind === 'loaders' && Boolean(lock?.loader));
+): ContentFilterLock | undefined => {
+  if (kind === 'gameVersions') {
+    return lock?.gameVersion;
+  }
+
+  return kind === 'loaders' ? lock?.loader : undefined;
+};
+
+/** Whether the group is held at what the instance gives. */
+export const isGroupLocked = (
+  ref: FilterGroupRef,
+  lock: ContentFiltersLock | undefined,
+): boolean => Boolean(groupLock(ref, lock)?.isLocked);
+
+const GAME_VERSIONS = { kind: 'gameVersions' } as const;
+const LOADERS = { kind: 'loaders' } as const;
+
+/**
+ * Takes the lock off a group, with nothing picked in it, or puts it back. Only the groups an
+ * instance gives have one.
+ */
+export const setGroupLock = (
+  { kind }: FilterGroupRef,
+  isLocked: boolean,
+): Partial<ContentFilters> => {
+  const unlocked = isLocked ? undefined : true;
+
+  return kind === 'loaders'
+    ? { loaders: undefined, unlockedLoader: unlocked }
+    : { gameVersions: undefined, unlockedGameVersion: unlocked };
+};
 
 export const selectedValues = (
   filters: ContentFilters,
@@ -116,11 +145,11 @@ export const applyCapabilities = (
 
   const next: ContentFilters = { ...filters };
 
-  if (!capabilities.gameVersions && !lock?.gameVersion) {
+  if (!capabilities.gameVersions && !isGroupLocked(GAME_VERSIONS, lock)) {
     next.gameVersions = undefined;
   }
 
-  if (!lock?.loader) {
+  if (!isGroupLocked(LOADERS, lock)) {
     if (capabilities.loaders === 'none') {
       next.loaders = undefined;
     } else if (capabilities.loaders === 'one' && filters.loaders) {
@@ -159,8 +188,10 @@ export const countPicked = (
   filters: ContentFilters,
   lock: ContentFiltersLock | undefined,
 ): number =>
-  (lock?.gameVersion ? 0 : (filters.gameVersions?.length ?? 0)) +
-  (lock?.loader ? 0 : (filters.loaders?.length ?? 0)) +
+  (isGroupLocked(GAME_VERSIONS, lock)
+    ? 0
+    : (filters.gameVersions?.length ?? 0)) +
+  (isGroupLocked(LOADERS, lock) ? 0 : (filters.loaders?.length ?? 0)) +
   (filters.categories?.length ?? 0) +
   (filters.environments?.length ?? 0) +
   (filters.openSource ? 1 : 0);
@@ -169,8 +200,8 @@ export const countPicked = (
 export const resetFilters = (
   lock: ContentFiltersLock | undefined,
 ): Partial<ContentFilters> => ({
-  ...(!lock?.gameVersion && { gameVersions: undefined }),
-  ...(!lock?.loader && { loaders: undefined }),
+  ...(!isGroupLocked(GAME_VERSIONS, lock) && { gameVersions: undefined }),
+  ...(!isGroupLocked(LOADERS, lock) && { loaders: undefined }),
   categories: undefined,
   environments: undefined,
   openSource: undefined,

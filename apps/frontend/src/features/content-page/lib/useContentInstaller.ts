@@ -20,7 +20,10 @@ import { showToast } from '@/shared/ui-kit';
 /** Installing from a page of content, and what is being installed now. */
 export const useContentInstaller = (
   /** Read at the time of an install: the page changes under the hook. */
-  page: Pick<ContentContextValue, 'instanceId' | 'providerId' | 'filters'>,
+  page: Pick<
+    ContentContextValue,
+    'instanceId' | 'providerId' | 'filters' | 'filtersLock'
+  >,
   instances: Accessor<Instance[] | undefined>,
 ): Pick<ContentContextActions, 'installContent' | 'isInstalling'> => {
   const { mutate } = useInstallContent();
@@ -33,6 +36,15 @@ export const useContentInstaller = (
       const targetId = instanceId ?? page.instanceId;
       const providerId = itemProviderId ?? page.providerId;
       const instance = instances()?.find(({ id }) => id === targetId);
+      // Should the page's instance not be listed, the filters stand in for it. An unlocked
+      // one holds another version or loader, so what the instance gives is taken instead.
+      const lock = targetId === page.instanceId ? page.filtersLock : undefined;
+      const filters = lock
+        ? {
+            gameVersions: lock.gameVersion && [lock.gameVersion.value],
+            loaders: lock.loader && [lock.loader.value],
+          }
+        : page.filters;
 
       const payload = getInstallPayload({
         item,
@@ -40,7 +52,7 @@ export const useContentInstaller = (
         providerId,
         instanceId: targetId,
         instance,
-        filters: page.filters,
+        filters,
       });
 
       if (payload) {

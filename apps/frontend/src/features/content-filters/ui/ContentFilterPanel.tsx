@@ -31,6 +31,7 @@ export type ContentFilterPanelProps = {
   isPartial: boolean;
   isRetrying: boolean;
   onToggle: (group: FilterGroup, value: string) => void;
+  onLockChange: (group: FilterGroup, isLocked: boolean) => void;
   onReset: () => void;
   onRetry: () => void;
   onClose: () => void;
@@ -99,6 +100,9 @@ export const ContentFilterPanel: Component<ContentFilterPanelProps> = (
               <ContentFilterGroup
                 group={group()}
                 onToggle={(value) => props.onToggle(group(), value)}
+                onLockChange={(isLocked) =>
+                  props.onLockChange(group(), isLocked)
+                }
               />
             )}
           </For>

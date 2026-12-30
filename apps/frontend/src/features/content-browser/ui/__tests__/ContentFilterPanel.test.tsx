@@ -258,7 +258,10 @@ describe('ContentBrowser filters', () => {
   it('should_keep_a_locked_version_and_loader_under_the_mouse_and_the_keyboard', async () => {
     const { container, writes } = mount(
       { gameVersions: ['1.20.1'], loaders: ['fabric'] },
-      { gameVersion: true, loader: true },
+      {
+        gameVersion: { value: '1.20.1', isLocked: true },
+        loader: { value: 'fabric', isLocked: true },
+      },
     );
 
     await waitForText(container, 'Loader');

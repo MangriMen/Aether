@@ -39,9 +39,11 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
     const instanceData = instance.data();
     const paramsData = params();
 
+    const fromAddress = getFiltersFromSearchParams(paramsData);
+
     const { filters, filtersLock } = mergeContentFilters(
-      getFiltersFromInstance(instanceData),
-      getFiltersFromSearchParams(paramsData),
+      getFiltersFromInstance(instanceData, fromAddress.filters),
+      fromAddress,
     );
 
     return {
@@ -59,8 +61,10 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
     setParams(
       {
         ...filters,
-        // The instance gives these two: a copy in the URL would override it once it changes.
-        ...(instanceId && { gameVersions: undefined, loaders: undefined }),
+        // A locked filter is given by the instance: a copy in the URL would outlive its change.
+        ...(instanceId &&
+          !filters.unlockedGameVersion && { gameVersions: undefined }),
+        ...(instanceId && !filters.unlockedLoader && { loaders: undefined }),
         instanceId,
       },
       options,
