@@ -42,7 +42,7 @@ export const SettingsTabsContent = <T extends ValidComponent = 'div'>(
     class={cn(
       `
         pl-6 ease-custom-expo animate-in fade-in slide-in-from-bottom-12 flex-1
-        overflow-y-auto duration-200
+        duration-small overflow-y-auto
         data-[orientation=vertical]:mx-auto
       `,
       props.class,

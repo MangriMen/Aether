@@ -43,6 +43,7 @@ export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
         }
       >
         <DataTable
+          class='rounded-lg bg-surface'
           table={table}
           isLoading={javaVersions.data() === undefined}
         />

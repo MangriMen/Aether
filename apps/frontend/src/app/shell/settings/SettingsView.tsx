@@ -56,21 +56,22 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
   });
 
   return (
-    <div class={cn('flex flex-col overflow-hidden', props.class)}>
+    <div class={cn('min-h-0 flex flex-col overflow-hidden', props.class)}>
       <Tabs
-        class='flex grow overflow-hidden'
+        class='min-h-0 flex grow overflow-hidden'
         value={currentTab()}
         onChange={handleChangeTab}
         orientation='vertical'
       >
-        <div class='w-56 pb-6 flex flex-col'>
-          <SettingsTabsList class='w-full'>
+        <div class='w-52 pb-4 min-h-0 flex shrink-0 flex-col'>
+          {/* Scrolls by itself: the tabs stay in reach in a low window. */}
+          <SettingsTabsList class='min-h-0 gap-0.5 w-full overflow-y-auto data-[orientation=vertical]:h-auto'>
             <For each={tabs()}>
               {(tab) => (
                 <SettingsTabsTrigger
                   value={tab.value}
                   as={Button}
-                  class='h-auto'
+                  class='h-auto shrink-0'
                   variant={null}
                   leadingIcon={tab.icon}
                   children={
@@ -86,7 +87,7 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
             </For>
           </SettingsTabsList>
 
-          <VersionInfo class='pl-6 text-sm mt-auto self-start' />
+          <VersionInfo class='pt-2 pl-3 text-sm mt-auto shrink-0 self-start' />
         </div>
 
         <For each={tabs()}>
@@ -94,6 +95,7 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
             <SettingsTabsContent
               value={tabContent.value}
               as={tabContent.component}
+              class='pl-4 md:pl-4 min-w-0'
             />
           )}
         </For>

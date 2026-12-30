@@ -7,7 +7,7 @@ import type { SettingsEntryProps } from '@/shared/settings-layout';
 import { showError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { SettingsEntry } from '@/shared/settings-layout';
+import { SettingsEntry, SettingsGroup } from '@/shared/settings-layout';
 import { Button } from '@/shared/ui-kit';
 
 import { useAvailableUpdate } from '../lib/useAvailableUpdate';
@@ -42,30 +42,38 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
 
   return (
     <div>
-      <SettingsEntry
-        title={t('settings.tab.update')}
-        description={
-          <UpdateDescription
-            isUpdateAvailable={isUpdateAvailable()}
-            isChecking={!update.isFetched}
-            isFailed={update.isError}
-            update={updateData()}
-          />
-        }
-        {...props}
-      >
-        <UpdateButton
-          isUpdateAvailable={isUpdateAvailable()}
-          isFetching={isFetching()}
-          isUpdating={confirmation.isUpdating()}
-          isBlocked={confirmation.isBlocked()}
-          onCheckUpdates={handleCheckUpdates}
-          onSubmitUpdate={confirmation.ask}
-        />
-      </SettingsEntry>
-      <Show when={isUpdateAvailable()}>
-        <RunningGamesHint games={confirmation.blockingGames()} />
-      </Show>
+      <SettingsGroup>
+        {/* One child: the hint belongs to the row, with no line between them. */}
+        <div>
+          <SettingsEntry
+            title={t('settings.tab.update')}
+            description={
+              <UpdateDescription
+                isUpdateAvailable={isUpdateAvailable()}
+                isChecking={!update.isFetched}
+                isFailed={update.isError}
+                update={updateData()}
+              />
+            }
+            {...props}
+          >
+            <UpdateButton
+              isUpdateAvailable={isUpdateAvailable()}
+              isFetching={isFetching()}
+              isUpdating={confirmation.isUpdating()}
+              isBlocked={confirmation.isBlocked()}
+              onCheckUpdates={handleCheckUpdates}
+              onSubmitUpdate={confirmation.ask}
+            />
+          </SettingsEntry>
+          <Show when={isUpdateAvailable()}>
+            <RunningGamesHint
+              class='px-4 pb-3'
+              games={confirmation.blockingGames()}
+            />
+          </Show>
+        </div>
+      </SettingsGroup>
       <UpdateAndRestartWarningDialog {...confirmation.dialogProps} />
       <Show when={updateData()?.body}>
         {(body) => <WhatsNew changelogBody={body()} />}
