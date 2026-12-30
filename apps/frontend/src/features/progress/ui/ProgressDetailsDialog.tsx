@@ -43,8 +43,8 @@ export const ProgressDetailsDialog = (props: ProgressDetailsDialogProps) => {
         >
           <ProgressDetails index={index} />
         </DialogScrollArea>
-        <DialogFooter class='shrink-0 flex-row items-center justify-between'>
-          <ClearFinishedButton class='mr-auto' />
+        <DialogFooter class='shrink-0 flex-row items-center'>
+          <ClearFinishedButton />
           <Button
             class='ml-auto'
             variant='secondary'

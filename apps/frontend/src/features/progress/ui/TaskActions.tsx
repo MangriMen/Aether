@@ -9,6 +9,7 @@ import { Button, CombinedTooltip, IconButton } from '@/shared/ui-kit';
 import type { ProgressEvent } from '../model/progressEvent';
 
 import { cancelProgress } from '../api/cancelProgress';
+import { focusDialog } from '../lib/focusDialog';
 import { getCancelLabel } from '../model/progressCard';
 import { findTaskRetry } from '../model/taskRetry';
 
@@ -24,12 +25,6 @@ export const TaskActions: Component<{ payload: ProgressEvent }> = (props) => {
   );
   const cancelLabel = createMemo(() => getCancelLabel(cancelState(), t));
 
-  const runAgain = (button: HTMLElement, run: () => void) => {
-    // The button goes once the install runs: the focus stays in the list or the window.
-    button.closest<HTMLElement>('[role="dialog"]')?.focus();
-    run();
-  };
-
   return (
     <>
       <Show when={retry()}>
@@ -38,9 +33,10 @@ export const TaskActions: Component<{ payload: ProgressEvent }> = (props) => {
             class='h-8 shrink-0'
             variant='secondary'
             size='sm'
-            onClick={(e: MouseEvent & { currentTarget: HTMLElement }) =>
-              runAgain(e.currentTarget, run())
-            }
+            onClick={(e: MouseEvent & { currentTarget: HTMLElement }) => {
+              focusDialog(e.currentTarget);
+              run()();
+            }}
           >
             {t('progress.retry')}
           </Button>

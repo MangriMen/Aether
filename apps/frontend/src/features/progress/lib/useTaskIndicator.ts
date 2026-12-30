@@ -1,4 +1,4 @@
-import { createMemo, createSignal, type Accessor } from 'solid-js';
+import { createMemo, type Accessor } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 
@@ -13,6 +13,7 @@ import {
   hasTaskError,
 } from '../model/taskIndicator';
 import { useFinishedCollapse } from './useFinishedCollapse';
+import { useSteadyLabel } from './useSteadyLabel';
 
 /** What the button of the tasks says and how it looks. */
 export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
@@ -81,31 +82,24 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
     return parts ? `${name}: ${parts}` : name;
   };
 
-  // A screen reader reads the new name of a focused button: under focus the percent stands
-  // still until anything else about the tasks changes.
-  const [isFocused, setIsFocused] = createSignal(false);
-  const spoken = createMemo<{ key: string; label: string }>((previous) => {
-    const key = [
+  // All that the label says but the percent.
+  const steady = useSteadyLabel(label, () =>
+    [
       text(),
       count(),
       finished(),
       isCollapsed(),
       hasTaskError(summary()),
       percent() === null,
-    ].join('\n');
-
-    return isFocused() && previous?.key === key
-      ? previous
-      : { key, label: label() };
-  });
+    ].join('\n'),
+  );
 
   return {
     text,
     percent,
     count,
     label,
-    spokenLabel: () => spoken().label,
-    setIsFocused,
+    ...steady,
     finished,
     isCollapsed,
     isDoneLine,

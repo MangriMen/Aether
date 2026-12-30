@@ -7,6 +7,8 @@ import type { ProgressBar } from './progressBar';
 import type { ProgressEvent } from './progressEvent';
 import type { useProgressStore } from './progressStore';
 
+import { getRetryTarget, isSameTarget } from './taskRetry';
+
 type SetProgressStore = ReturnType<typeof useProgressStore>[1];
 
 /** A bar of the snapshot as the event that would have shown it. */
@@ -32,19 +34,19 @@ export const toProgressEvent = (bar: ProgressBar): ProgressEvent => ({
  */
 const dropFailedRuns = (
   payloads: Record<string, ProgressEvent>,
-  { event }: ProgressEvent,
+  run: ProgressEvent,
 ) => {
-  if (event.type !== 'pack_download' || !event.instancePath || !event.packId) {
+  const target = getRetryTarget(run);
+
+  if (!target) {
     return;
   }
 
   for (const [id, bar] of Object.entries(payloads)) {
-    if (
-      bar.status.type === 'failed' &&
-      bar.event.type === 'pack_download' &&
-      bar.event.instancePath === event.instancePath &&
-      bar.event.packId === event.packId
-    ) {
+    const failed =
+      bar.status.type === 'failed' ? getRetryTarget(bar) : undefined;
+
+    if (failed && isSameTarget(failed, target)) {
       delete payloads[id];
     }
   }

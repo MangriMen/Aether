@@ -5,6 +5,7 @@ import { createMemo, Show } from 'solid-js';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
 
+import { focusDialog } from '../lib/focusDialog';
 import {
   clearFinishedProgress,
   useProgressIndex,
@@ -25,8 +26,7 @@ export const ClearFinishedButton: Component<{ class?: string }> = (props) => {
         variant='ghost'
         size='sm'
         onClick={(e: MouseEvent & { currentTarget: HTMLElement }) => {
-          // The button goes with the last finished task.
-          e.currentTarget.closest<HTMLElement>('[role="dialog"]')?.focus();
+          focusDialog(e.currentTarget);
           clearFinishedProgress();
         }}
       >
