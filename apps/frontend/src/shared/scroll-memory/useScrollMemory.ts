@@ -102,6 +102,11 @@ export const useScrollMemory = ({
       return;
     }
 
+    // A Back that only closed a dialog is undone: the page is not going anywhere.
+    if (event.defaultPrevented) {
+      return;
+    }
+
     // Back and Forward are numbers here, and the history has moved on already. Between the entries
     // of one page the page stays, and what is in it changes right after this: the place of the
     // entry come to waits for that. A popstate listener of our own would be too late.

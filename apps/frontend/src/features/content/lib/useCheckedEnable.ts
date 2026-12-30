@@ -15,7 +15,7 @@ export const useCheckedEnable = () => {
   const enableContents = useEnableContents();
   const [isPending, setIsPending] = createSignal(false);
 
-  /** Tells how many of the files are not there; `undefined` when it failed, which is told. */
+  /** Tells how many of the files are not there; `undefined` when that is not known, which is told. */
   const enable = async (
     instanceId: string,
     paths: string[],
@@ -34,7 +34,8 @@ export const useCheckedEnable = () => {
 
       return paths.filter((path) => content[path]?.disabled !== false).length;
     } catch (err) {
-      showError({ title: t('content.failedToEnable'), err, t });
+      // The files were enabled: it is the reading that failed.
+      showError({ title: t('content.failedToCheckEnabled'), err, t });
 
       return undefined;
     } finally {

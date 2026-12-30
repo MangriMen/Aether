@@ -551,6 +551,7 @@
     "failedToRemove": "Не удалось удалить контент",
     "failedToDisable": "Не удалось отключить контент",
     "failedToEnable": "Не удалось включить контент",
+    "failedToCheckEnabled": "Не удалось проверить, включились ли файлы",
     "noResultsFound": "Результаты не найдены",
     "resetSearch": "Сбросить поиск и фильтры",
     "noMatchingInstances": "Инстансы не найдены",

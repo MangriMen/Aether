@@ -71,6 +71,22 @@ describe('ToastEnableButton', () => {
     );
   });
 
+  it('should not call enabling failed when only the check of it failed', async () => {
+    ipc.enableContents.mockResolvedValue(null);
+    ipc.listContent.mockRejectedValue('unreadable');
+    const button = mount();
+
+    button.click();
+
+    await waitUntil(() =>
+      expect(showError).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          title: 'Could not check that the files are enabled',
+        }),
+      ),
+    );
+  });
+
   it('should stay pressable when enabling fails, and tell the error', async () => {
     ipc.enableContents.mockRejectedValue('held');
     const button = mount();
