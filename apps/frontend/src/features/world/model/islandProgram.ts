@@ -155,7 +155,32 @@ const setupFloor = (gl: WebGL2RenderingContext) => {
   return { frame };
 };
 
-/** The multisampled buffers of the picture, left bound. */
+/** Resolves the samples of the picture onto the canvas. */
+const copyToCanvas = (
+  gl: WebGL2RenderingContext,
+  frame: WebGLFramebuffer,
+  { width, height }: IslandView,
+): void => {
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, frame);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  // WebKitGTK does not count a blit as drawing: without a clear the canvas stays empty.
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.blitFramebuffer(
+    0,
+    0,
+    width,
+    height,
+    0,
+    0,
+    width,
+    height,
+    gl.COLOR_BUFFER_BIT,
+    gl.NEAREST,
+  );
+};
+
+/** The multisampled buffers of the picture. */
 const createTarget = (
   gl: WebGL2RenderingContext,
   { width, height }: IslandView,
@@ -185,8 +210,6 @@ const createTarget = (
       buffer,
     );
   }
-
-  assertComplete(gl);
 
   return { frame, color, depth };
 };
@@ -406,33 +429,22 @@ export const drawIsland = (
   gl.disable(gl.BLEND);
 
   const shadows = createShadows(gl);
-  drawShadows(gl, resources, shadows, faces);
-  drawFloorShadow(gl, resources, faces);
   const target = createTarget(gl, view);
-  drawView(gl, resources, scene, faces, view);
 
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, target.frame);
-  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-  // WebKitGTK does not count a blit as drawing: without a clear the canvas stays empty.
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.blitFramebuffer(
-    0,
-    0,
-    width,
-    height,
-    0,
-    0,
-    width,
-    height,
-    gl.COLOR_BUFFER_BIT,
-    gl.NEAREST,
-  );
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-
-  gl.deleteTexture(shadows.maps);
-  gl.deleteFramebuffer(shadows.frame);
-  gl.deleteFramebuffer(target.frame);
-  gl.deleteRenderbuffer(target.color);
-  gl.deleteRenderbuffer(target.depth);
+  // A failed draw must not keep the buffers: the next island would have even less memory.
+  try {
+    drawShadows(gl, resources, shadows, faces);
+    drawFloorShadow(gl, resources, faces);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);
+    assertComplete(gl);
+    drawView(gl, resources, scene, faces, view);
+    copyToCanvas(gl, target.frame, view);
+  } finally {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteTexture(shadows.maps);
+    gl.deleteFramebuffer(shadows.frame);
+    gl.deleteFramebuffer(target.frame);
+    gl.deleteRenderbuffer(target.color);
+    gl.deleteRenderbuffer(target.depth);
+  }
 };
