@@ -1241,6 +1241,12 @@
     "checkForUpdates": "Check for updates",
     "checkForUpdatesDescription": "An updated version of the application is now available!\nIt will restart automatically after installation.",
     "checkForUpdatesDescriptionNoUpdates": "No updates available",
+    "appearanceGroup": {
+      "look": "Look",
+      "window": "Window",
+      "motion": "Motion",
+      "gameLaunch": "Game launch"
+    },
     "checkForUpdatesDescriptionChecking": "Checking for updates…",
     "checkForUpdatesDescriptionFailed": "Could not check for updates. Press the button to try again.",
     "close": "Close",

@@ -1241,6 +1241,12 @@
     "checkForUpdates": "Проверить наличие обновлений",
     "checkForUpdatesDescription": "Доступна новая версия приложения!\nПриложение будет перезапущенно автоматически после установки.",
     "checkForUpdatesDescriptionNoUpdates": "Нет доступных обновлений",
+    "appearanceGroup": {
+      "look": "Вид",
+      "window": "Окно",
+      "motion": "Движение",
+      "gameLaunch": "Запуск игры"
+    },
     "checkForUpdatesDescriptionChecking": "Проверка обновлений…",
     "checkForUpdatesDescriptionFailed": "Не удалось проверить обновления. Нажмите кнопку, чтобы повторить.",
     "close": "Закрыть",
