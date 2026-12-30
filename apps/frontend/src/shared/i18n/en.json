@@ -1316,6 +1316,7 @@
     "islandMotionNoGpu": "No graphics card found: the processor draws the animation, which loads it",
     "islandMotionNoGpuDefault": "No graphics card found, so the animation is off by default. You can turn it on, but it will load the processor",
     "islandMotionOff": "Off",
+    "islandMotionStopped": "The island is stopped: this computer draws it too slowly. Pick another option to try again",
     "islandMotionSwap": "Only on instance change",
     "uiFont": "Interface font",
     "uiFontDescription": "Choose System or Inter, or type the name of a font installed in your OS and press Enter. If there is no such font, the system one is used",

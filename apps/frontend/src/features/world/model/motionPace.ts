@@ -19,6 +19,9 @@ const STEPS: readonly MotionQuality[] = [
 const SLOW_MS = 36;
 // So slow that the steps between would only be more bad motions.
 const HOPELESS_MS = 120;
+// The only stop of a patient pace: a choice is kept while it is bearable. An island takes 9–22 ms
+// a frame in WARP, about 80 ms in llvmpipe and 390 ms in SwiftShader.
+const STALLED_MS = 250;
 // The first frames of a motion meet the work of the change that started it.
 const SKIPPED_INTERVALS = 2;
 const RECENT_MOTIONS = 3;
@@ -33,17 +36,23 @@ const getMedian = (values: readonly number[]): number => {
   return sorted[Math.floor(sorted.length / 2)] as number;
 };
 
+export interface MotionPaceOptions {
+  /** Asked at each motion: whether to stop only what stalls, not what is merely slow. */
+  isPatient?: () => boolean;
+  onGiveUp?: () => void;
+}
+
 /**
  * Watches the time between the frames of motions and goes down a step when the GPU does not
- * keep up. It never goes back up, so the quality does not flicker between two steps.
+ * keep up. It goes back up only when restarted, so the quality does not flicker between two
+ * steps.
  */
-export const createMotionPace = () => {
+export const createMotionPace = ({
+  isPatient = () => false,
+  onGiveUp,
+}: MotionPaceOptions = {}) => {
   let step = 0;
   let recent: number[] = [];
-
-  const giveUp = (): void => {
-    step = STEPS.length;
-  };
 
   /** Takes in the times between the drawn frames of one motion, in milliseconds. */
   const addMotion = (intervals: readonly number[]): void => {
@@ -64,20 +73,30 @@ export const createMotionPace = () => {
       return;
     }
 
-    if (
-      recent.filter((median) => median > HOPELESS_MS).length >= SLOW_MOTIONS
-    ) {
-      giveUp();
+    const patient = isPatient();
+    const limit = patient ? STALLED_MS : HOPELESS_MS;
+
+    if (recent.filter((median) => median > limit).length >= SLOW_MOTIONS) {
+      step = STEPS.length;
     } else {
-      step += 1;
+      // A patient pace stays on the cheapest step while it is merely slow.
+      step = Math.min(step + 1, patient ? STEPS.length - 1 : STEPS.length);
     }
 
     recent = [];
+
+    if (step === STEPS.length) {
+      onGiveUp?.();
+    }
   };
 
   return {
     /** `undefined`: the island is not to move. */
     getQuality: (): MotionQuality | undefined => STEPS[step],
+    restart: (): void => {
+      step = 0;
+      recent = [];
+    },
     addMotion,
     /**
      * For a motion that goes on: counts its frames once there are enough of them, and says

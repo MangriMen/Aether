@@ -21,6 +21,7 @@ import {
   toStillRequest,
 } from '../model/islandMotionInstall';
 import { createSceneCache, redirectSwap } from '../model/islandMoving';
+import { islandPace as pace } from '../model/islandPace';
 import { getIslandOutput, type IslandRequest } from '../model/islandPicture';
 import {
   deleteIslandBuffers,
@@ -28,7 +29,6 @@ import {
 } from '../model/islandProgram';
 import { SWAP_MS } from '../model/islandSwap';
 import { isTurnSettled, STANDING, stepTurn } from '../model/islandTurn';
-import { createMotionPace } from '../model/motionPace';
 import { replacePicture } from './createPictureRenderer';
 
 /** A request for a picture, and whether the island may move to it. */
@@ -77,7 +77,6 @@ interface Motion extends MotionFrames {
  * builds it; otherwise the picture just changes.
  */
 export const createIslandMotion = (pictures: Pictures) => {
-  const pace = createMotionPace();
   const compose = createSceneCache();
   // What each canvas was asked for last, and what it shows, told apart by the world.
   const asked = new WeakMap<

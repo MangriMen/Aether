@@ -17,6 +17,7 @@ import { cn } from '@/shared/utils';
 
 import { useTaskIndicator } from '../lib/useTaskIndicator';
 import { useTasksPopover } from '../lib/useTasksPopover';
+import { useTextOverflow } from '../lib/useTextOverflow';
 import { useProgressIndex } from '../model/progressStore';
 import { ProgressIndicator } from './ProgressIndicator';
 import { ProgressPopover } from './ProgressPopover';
@@ -32,6 +33,15 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   const index = useProgressIndex();
   const indicator = useTaskIndicator(index);
   const popover = useTasksPopover(index);
+  const [isTextCut, textRef] = useTextOverflow(indicator.text);
+
+  const variant = () => {
+    if (indicator.isFailed()) {
+      return 'destructive';
+    }
+
+    return indicator.isDoneLine() ? 'success' : 'secondary';
+  };
 
   return (
     // By the right edge, which stays put when the button folds into the icon.
@@ -48,8 +58,11 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
             label={
               indicator.isCollapsed() ? indicator.label() : indicator.text()
             }
-            // Over the open list it would only be in the way.
-            disableTooltip={popover.isOpen()}
+            // Over the open list it would only be in the way, and under a name shown whole
+            // it would only say it again.
+            disableTooltip={
+              popover.isOpen() || (!indicator.isCollapsed() && !isTextCut())
+            }
             as={Button}
             class={cn(
               'h-7 min-w-0 justify-start overflow-hidden px-2.5',
@@ -64,7 +77,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
               },
               props.class,
             )}
-            variant={indicator.isDoneLine() ? 'success' : 'secondary'}
+            variant={variant()}
             aria-label={indicator.spokenLabel()}
             onFocusIn={() => indicator.setIsFocused(true)}
             onFocusOut={() => indicator.setIsFocused(false)}
@@ -73,9 +86,11 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
           >
             <ProgressIndicator
               text={indicator.text()}
+              textRef={textRef}
               percent={indicator.percent()}
               count={indicator.count()}
               hasError={indicator.hasError()}
+              isFailed={indicator.isFailed()}
               // Kept while the line fades out, so that the name does not jump.
               isDone={indicator.finished() === 'done'}
               isCollapsed={indicator.isCollapsed()}

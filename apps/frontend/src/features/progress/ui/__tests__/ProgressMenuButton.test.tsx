@@ -1,8 +1,9 @@
 import { render } from '@solidjs/web';
 import { flush } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { renderWithLanguage } from '@/test/renderWithLanguage';
 
 import type { ProgressEvent } from '../../model/progressEvent';
 
@@ -276,5 +277,229 @@ describe('ProgressMenuButton', () => {
       draft.payloads = {};
     });
     vi.useRealTimers();
+  });
+});
+
+const failedStatus = {
+  type: 'failed',
+  error: { type: 'application', payload: { code: 'INTERNAL' } },
+} as unknown as ProgressEvent['status'];
+
+const namedBar = (id: string, instanceName: string): ProgressEvent =>
+  ({
+    ...runningBar(id),
+    event: { type: 'minecraft_download', instanceName },
+  }) as ProgressEvent;
+
+describe('ProgressMenuButton with errors', () => {
+  const [, setStore] = useProgressStore();
+  const button = () => document.querySelector('button')!;
+  const label = () => button().getAttribute('aria-label');
+  const sign = () => button().querySelector('[data-error-sign]');
+  const isRed = () => button().classList.contains('bg-destructive');
+  const isFolded = () => button().classList.contains('w-14');
+
+  const update = (change: Parameters<typeof setStore>[0]) => {
+    setStore(change);
+    flush();
+  };
+
+  const add = (id: string, name: string) =>
+    update((draft) => {
+      draft.payloads[id] = namedBar(id, name);
+    });
+
+  const fail = (...ids: string[]) =>
+    update((draft) => {
+      for (const id of ids) {
+        draft.payloads[id]!.status = failedStatus;
+      }
+    });
+
+  const fold = () => {
+    vi.advanceTimersByTime(FINISHED_LINE_MS);
+    flush();
+  };
+
+  const mount = () => renderWithLanguage(() => <ProgressMenuButton />);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    update((draft) => {
+      draft.payloads = {};
+    });
+    vi.useRealTimers();
+  });
+
+  it('should_name_a_single_failed_task_on_red_and_then_fold_staying_red', () => {
+    mount();
+    add('bar', 'Vanilla');
+    fail('bar');
+
+    expect(isRed()).toBe(true);
+    expect(isFolded()).toBe(false);
+    expect(button().textContent).toBe('Vanilla1');
+    expect(label()).toBe('Ongoing tasks: Vanilla, Errors: 1');
+    // One color with the text, as the check of a success.
+    expect(sign()!.getAttribute('class')).not.toContain('text-destructive');
+    expect(sign()!.getAttribute('class')).not.toContain('bg-');
+
+    fold();
+
+    expect(isFolded()).toBe(true);
+    expect(isRed()).toBe(true);
+    expect(label()).toBe('Ongoing tasks: Errors: 1');
+
+    vi.advanceTimersByTime(FINISHED_LINE_MS * 10);
+    flush();
+    expect(isRed()).toBe(true);
+    expect(button().classList.contains('hidden')).toBe(false);
+  });
+
+  it('should_count_several_errors_and_say_it_only_once', () => {
+    mount();
+    add('first', 'Vanilla');
+    add('second', 'Forge');
+    fail('first', 'second');
+
+    expect(button().textContent).toBe('Errors: 22');
+    expect(label()).toBe('Ongoing tasks: Errors: 2');
+
+    fold();
+    expect(label()).toBe('Ongoing tasks: Errors: 2');
+  });
+
+  it('should_count_only_the_failed_when_others_have_succeeded', () => {
+    mount();
+    add('first', 'Vanilla');
+    add('second', 'Forge');
+    update((draft) => {
+      draft.payloads['first']!.status = { type: 'done' };
+    });
+    fail('second');
+
+    expect(isRed()).toBe(true);
+    expect(button().textContent).toBe('Forge1');
+  });
+
+  it('should_keep_the_line_of_the_work_and_tell_of_the_error_beside_it', () => {
+    mount();
+    add('bad', 'Forge');
+    add('good', 'Vanilla');
+    fail('bad');
+
+    expect(isRed()).toBe(false);
+    expect(button().querySelector('[data-progress-fill]')).not.toBeNull();
+    expect(sign()!.getAttribute('class')).toContain(
+      'text-destructive-soft-foreground',
+    );
+    expect(label()).toBe('Ongoing tasks: Vanilla, 0%, Errors: 1');
+  });
+
+  it('should_show_the_line_again_for_a_new_error', () => {
+    mount();
+    add('first', 'Vanilla');
+    fail('first');
+    fold();
+
+    // Both changes in one go: the end stays a failure all along.
+    update((draft) => {
+      draft.payloads['second'] = {
+        ...namedBar('second', 'Forge'),
+        status: failedStatus,
+      };
+    });
+
+    expect(isFolded()).toBe(false);
+    expect(button().textContent).toBe('Errors: 22');
+
+    fold();
+    expect(isFolded()).toBe(true);
+  });
+
+  it('should_stay_folded_when_one_of_the_errors_is_cleared', () => {
+    mount();
+    add('first', 'Vanilla');
+    add('second', 'Forge');
+    fail('first', 'second');
+    fold();
+
+    update((draft) => {
+      delete draft.payloads['second'];
+    });
+
+    expect(isFolded()).toBe(true);
+    expect(label()).toBe('Ongoing tasks: Errors: 1');
+  });
+
+  it('should_drop_the_red_when_a_retry_runs_and_hide_when_cleared', () => {
+    mount();
+    add('bar', 'Vanilla');
+    fail('bar');
+    fold();
+
+    add('retry', 'Vanilla');
+    update((draft) => {
+      delete draft.payloads['bar'];
+    });
+
+    expect(isRed()).toBe(false);
+    expect(isFolded()).toBe(false);
+
+    fail('retry');
+    expect(isFolded()).toBe(false);
+    expect(isRed()).toBe(true);
+
+    update((draft) => {
+      draft.payloads = {};
+    });
+    expect(button().classList.contains('hidden')).toBe(true);
+  });
+
+  const hoverTooltips = async () => {
+    button().dispatchEvent(
+      new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    flush();
+
+    return [...document.querySelectorAll('[role=tooltip]')].map(
+      (tooltip) => tooltip.textContent,
+    );
+  };
+
+  /** A failure with the list closed: it opened by itself, and over it there is no tooltip. */
+  const showFailure = () => {
+    mount();
+    add('bar', 'Vanilla');
+    fail('bar');
+    button().click();
+    flush();
+  };
+
+  it.each([
+    [false, []],
+    [true, ['Vanilla']],
+  ])(
+    'should_hold_a_tooltip_only_for_a_cut_name (cut: %s)',
+    async (isCut, tooltips) => {
+      const width = vi
+        .spyOn(Element.prototype, 'scrollWidth', 'get')
+        .mockReturnValue(isCut ? 300 : 0);
+      showFailure();
+
+      expect(await hoverTooltips()).toEqual(tooltips);
+      width.mockRestore();
+    },
+  );
+
+  it('should_tell_of_the_error_in_the_tooltip_of_the_folded_button', async () => {
+    showFailure();
+    fold();
+
+    expect(await hoverTooltips()).toEqual(['Ongoing tasks: Errors: 1']);
   });
 });
