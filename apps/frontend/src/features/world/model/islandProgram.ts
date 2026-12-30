@@ -501,7 +501,8 @@ export const paintIsland = (
     resources.lit = { scene, shadows, faces };
   }
 
-  if (isFloorDrawn && resources.floored !== scene) {
+  // With none drawn yet, or only that of the GPU probe, it cannot be left as it was.
+  if ((isFloorDrawn || !resources.floored) && resources.floored !== scene) {
     drawFloorShadow(gl, resources, faces);
     resources.floored = scene;
   }
