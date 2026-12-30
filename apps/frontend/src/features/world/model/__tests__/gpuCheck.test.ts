@@ -26,6 +26,15 @@ describe('createGpuCheck', () => {
     ]);
   });
 
+  it('should_let_the_slowest_frames_of_a_weak_gpu_move_the_island', () => {
+    // An HD 620 on battery: its slowest counted frame, then the slowest that decided.
+    expect(verdicts([59, 59, 59, 59, 59, 30]).at(-1)).toBe('moves');
+  });
+
+  it('should_stand_the_island_at_the_frames_of_llvmpipe', () => {
+    expect(verdicts([78, 52, 52, 52, 52, 52]).at(-1)).toBe('stands');
+  });
+
   it('should_not_ask_for_more_of_frames_too_slow_to_doubt', () => {
     expect(verdicts([750, 750, 750, 750]).at(-1)).toBe('stands');
   });
