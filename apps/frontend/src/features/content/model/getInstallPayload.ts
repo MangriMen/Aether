@@ -20,6 +20,14 @@ export type InstallRequest = {
   filters: ContentFilters | undefined;
 };
 
+/** The same install, of the content alone; a modpack has nothing to leave out. */
+export const withoutDependencies = (
+  payload: InstallContentParams,
+): InstallContentParams =>
+  payload.type === 'atomic'
+    ? { type: 'atomic', data: { ...payload.data, skipDependencies: true } }
+    : payload;
+
 /** What to ask the backend to install, unless something needed for it is missing. */
 export const getInstallPayload = ({
   item,

@@ -151,7 +151,10 @@ describe('InstallContentDialog', () => {
 
     button(row('Unanswered'), 'Install')!.click();
 
-    expect(manager.installContent).toHaveBeenCalledExactlyOnceWith(item, 'c');
+    // What comes along is asked first.
+    await waitUntil(() =>
+      expect(manager.installContent).toHaveBeenCalledExactlyOnceWith(item, 'c'),
+    );
   });
 
   it('should_ask_before_installing_into_an_unfit_instance', async () => {

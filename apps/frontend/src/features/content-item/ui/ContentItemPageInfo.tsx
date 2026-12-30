@@ -3,7 +3,11 @@ import type { Component } from 'solid-js';
 
 import { createMemo, Show, omit } from 'solid-js';
 
-import { type ContentItem, useContentItemActions } from '@/features/content';
+import {
+  ContentDependencyPreview,
+  type ContentItem,
+  useContentItemActions,
+} from '@/features/content';
 import { Image, Skeleton } from '@/shared/ui-kit';
 import { cn, createDelayedFlag } from '@/shared/utils';
 
@@ -55,6 +59,17 @@ export const ContentItemPageInfo: Component<
               {props.item?.description}
             </Show>
           </span>
+          <Show when={!props.hideActions}>
+            <ContentDependencyPreview
+              class='mt-2'
+              item={props.item}
+              isHidden={
+                actions.isInstalled() ||
+                actions.isInstalling() ||
+                Boolean(actions.misfit())
+              }
+            />
+          </Show>
         </div>
         <Show when={!props.hideActions}>
           <ContentItemPageActions

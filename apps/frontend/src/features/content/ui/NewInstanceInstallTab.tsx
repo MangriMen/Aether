@@ -9,6 +9,7 @@ import type { ContentItem, ProviderId } from '../model/contentItem';
 import { useCreateAndInstallContent } from '../api/contentMutations';
 import { createContentLoaderChoices } from '../lib/createContentLoaderChoices';
 import { type AskedVersion } from '../model/contentFit';
+import { KnownDependencies } from './KnownDependencies';
 import { NewInstanceInstallFooter } from './NewInstanceInstallFooter';
 
 export type NewInstanceInstallTabProps = {
@@ -61,6 +62,13 @@ export const NewInstanceInstallTab: Component<NewInstanceInstallTabProps> = (
           name={props.item.name}
           versionNumber={props.version?.versionNumber}
           canSubmit={canSubmit() && props.providerId !== undefined}
+          needs={
+            <KnownDependencies
+              item={props.item}
+              version={props.version}
+              providerId={props.providerId}
+            />
+          }
         />
       )}
     />

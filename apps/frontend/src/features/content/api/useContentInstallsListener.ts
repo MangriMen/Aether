@@ -11,6 +11,7 @@ import {
 import { logError } from '@/shared/log';
 
 import { useContentInstallStore } from '../model/contentInstallStore';
+import { useReportMissingDependencies } from './useReportMissingDependencies';
 
 /**
  * The content installs the backend runs: the ones in progress on mount (the page may have been
@@ -19,6 +20,7 @@ import { useContentInstallStore } from '../model/contentInstallStore';
 export const useContentInstallsListener = () => {
   const queryClient = useQueryClient();
   const [, setStore] = useContentInstallStore();
+  const reportMissing = useReportMissingDependencies();
 
   const add = (install: ContentInstallDto) => {
     setStore((store) => {
@@ -49,6 +51,7 @@ export const useContentInstallsListener = () => {
         add({ installId, providerId, contentId, instanceId });
       } else {
         void finish(payload.installId, payload.instanceId);
+        void reportMissing(payload);
       }
 
       return payload.installId;

@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
@@ -8,6 +9,8 @@ export type NewInstanceInstallFooterProps = {
   name: string;
   versionNumber?: string;
   canSubmit: boolean;
+  /** What the content is known to need, told in the same sentence. */
+  needs?: JSX.Element;
 };
 
 /**
@@ -28,6 +31,7 @@ export const NewInstanceInstallFooter: Component<
               number: props.versionNumber,
             })
           : t('content.target.installNext', { name: props.name })}
+        . {props.needs}
       </p>
       <Button type='submit' class='shrink-0' disabled={!props.canSubmit}>
         {t('content.target.createAndInstall')}

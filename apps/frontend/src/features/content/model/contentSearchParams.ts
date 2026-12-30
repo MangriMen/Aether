@@ -131,7 +131,7 @@ export const encodeContentSearchParams = (
   };
 };
 
-type ContentHrefParams = {
+export type ContentHrefParams = {
   instanceId: string | undefined;
   providerId: { pluginId: string; capabilityId: string } | undefined;
   /** The section browsed: the content's page installs a datapack from it. */
