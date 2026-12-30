@@ -83,6 +83,8 @@ pub struct ProviderHandlersV1 {
     pub get_authors: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub get_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub get_search_capabilities: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -284,6 +286,7 @@ impl TryFrom<PluginCapabilitiesV1> for PluginCapabilities {
                             get_versions_metadata: cp.handlers.get_versions_metadata,
                             get_authors: cp.handlers.get_authors,
                             get_version: cp.handlers.get_version,
+                            get_search_capabilities: cp.handlers.get_search_capabilities,
                         },
                     })
                 })
@@ -398,6 +401,7 @@ impl From<PluginCapabilities> for PluginCapabilitiesV1 {
                             get_versions_metadata: cp.handlers.get_versions_metadata,
                             get_authors: cp.handlers.get_authors,
                             get_version: cp.handlers.get_version,
+                            get_search_capabilities: cp.handlers.get_search_capabilities,
                         },
                     })
                     .collect(),

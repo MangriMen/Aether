@@ -72,6 +72,8 @@ pub struct ProviderHandlers {
     pub get_versions_metadata: Option<String>,
     pub get_authors: Option<String>,
     pub get_version: Option<String>,
+    /// Without it the provider supports what any does (`ContentSearchCapabilities::basic`).
+    pub get_search_capabilities: Option<String>,
 }
 
 impl Deref for PluginImporterCapability {
@@ -167,6 +169,7 @@ mod tests {
                 get_versions_metadata: None,
                 get_authors: None,
                 get_version: None,
+                get_search_capabilities: None,
             },
         }
     }

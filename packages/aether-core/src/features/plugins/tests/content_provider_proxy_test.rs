@@ -11,17 +11,19 @@ use std::sync::{Arc, Mutex};
 
 use aether_core_plugin_api::v0::wire;
 use aether_core_plugin_api::v0::{
-    CheckCompatibilityResultDto, ContentAuthorDto, ContentCompatibilityResultDto, ContentItemDto,
-    ContentMetadataDto, ContentSourceDto, ContentTypeDto, ContentVersionDto, ContentVersionFileDto,
+    CheckCompatibilityResultDto, ContentAuthorDto, ContentCategoryDto, ContentCategoryGroupDto,
+    ContentCompatibilityResultDto, ContentItemDto, ContentMetadataDto, ContentSearchSortDto,
+    ContentSourceDto, ContentTypeDto, ContentVersionDto, ContentVersionFileDto,
     ContentVersionMetadataDto, ContentVersionStatusDto, ContentVersionTypeDto, FileHashDto,
     FileSideDto, GetAuthorsParamsDto, GetAuthorsResultDto, GetContentParamsDto,
-    GetContentsMetadataParamsDto, GetContentsMetadataResultDto, GetVersionParamsDto,
-    GetVersionsMetadataParamsDto, GetVersionsMetadataResultDto, InstallFileEntryDto,
-    InstallPlanDto, InstallTargetDto, InstanceGameDto, ListVersionsParamsDto,
+    GetContentsMetadataParamsDto, GetContentsMetadataResultDto, GetSearchCapabilitiesParamsDto,
+    GetVersionParamsDto, GetVersionsMetadataParamsDto, GetVersionsMetadataResultDto,
+    InstallFileEntryDto, InstallPlanDto, InstallTargetDto, InstanceGameDto, ListVersionsParamsDto,
     ListVersionsResultDto, ModLoaderDto, NewInstanceDto, OverrideLocationDto, OverrideSourceDto,
     PackMetadataDto, PackSourceDto, ResolveFileParamsDto, ResolveInstallPlanParamsDto,
-    ResolveTargetDto, ResolvedFileDto,
+    ResolveTargetDto, ResolvedFileDto, SearchCapabilitiesDto,
 };
+use rstest::rstest;
 use serde::{Serialize, de::DeserializeOwned};
 
 use crate::features::instance::{CapabilityId, PluginId};
@@ -29,11 +31,12 @@ use crate::{
     features::{
         events::PluginEvent,
         instance::{
-            AnchoredPath, ContentCompatibilityCheckParams, ContentItem, ContentLinks,
-            ContentProvider, ContentProviderRejection, ContentSource, ContentType, FileSide,
-            Importer, InstallTarget, InstanceError, InstanceGame, InstanceId, NewInstance,
-            OverrideLocation, OverrideSource, PackSource, ProviderId, ResolveInstallPlanParams,
-            ResolveTarget, Updater,
+            AnchoredPath, ContentCategory, ContentCategoryGroup, ContentCompatibilityCheckParams,
+            ContentItem, ContentLinks, ContentLoaderFilter, ContentProvider,
+            ContentProviderRejection, ContentSearchCapabilities, ContentSearchSort, ContentSource,
+            ContentType, FileSide, Importer, InstallTarget, InstanceError, InstanceGame,
+            InstanceId, NewInstance, OverrideLocation, OverrideSource, PackSource, ProviderId,
+            ResolveInstallPlanParams, ResolveTarget, Updater,
         },
         minecraft::ModLoader,
         plugins::{
@@ -50,6 +53,10 @@ use crate::{
     shared::{
         capability::{CapabilityRegistry, infra::MemoryCapabilityRegistry},
         hash::{FileHash, HashAlgorithm},
+        limits::{
+            MAX_PLUGIN_CATEGORIES, MAX_PLUGIN_CATEGORY_GROUPS, MAX_PLUGIN_CATEGORY_ID_LEN,
+            MAX_PLUGIN_CATEGORY_NAME_CHARS,
+        },
     },
 };
 
@@ -76,7 +83,8 @@ const RESOLVE_ONLY_CAPABILITIES: &str = r#"{
             "getContentsMetadata": "cf_get_contents_metadata",
             "getVersionsMetadata": "cf_get_versions_metadata",
             "getAuthors": "cf_get_authors",
-            "getVersion": "cf_get_version"
+            "getVersion": "cf_get_version",
+            "getSearchCapabilities": "cf_get_search_capabilities"
         }
     }]
 }"#;
@@ -1191,6 +1199,246 @@ async fn should_report_metadata_as_unsupported_when_the_provider_has_no_handler_
         "get_authors",
     );
     assert!(fixture.called().is_empty());
+}
+
+fn category(id: &str, name: Option<&str>) -> ContentCategoryDto {
+    ContentCategoryDto {
+        id: id.to_owned(),
+        name: name.map(str::to_owned),
+    }
+}
+
+fn category_group(id: &str, categories: Vec<ContentCategoryDto>) -> ContentCategoryGroupDto {
+    ContentCategoryGroupDto {
+        id: id.to_owned(),
+        name: None,
+        categories,
+    }
+}
+
+async fn capabilities_answered(answer: SearchCapabilitiesDto) -> ContentSearchCapabilities {
+    let fixture = Fixture::new(
+        RESOLVE_ONLY_CAPABILITIES,
+        vec![("cf_get_search_capabilities", encode(answer))],
+    );
+    fixture.proxy.search_capabilities(ContentType::Mod).await
+}
+
+/// A plugin built before the function existed still searches as it did.
+#[tokio::test]
+async fn should_offer_the_basic_filters_when_the_provider_does_not_tell_its_own() {
+    let fixture = Fixture::new(
+        r#"{
+            "contentProviders": [{
+                "id": "curseforge",
+                "name": "CurseForge",
+                "handlers": { "search": "cf_search", "getContent": "cf_get_content" }
+            }]
+        }"#,
+        vec![],
+    );
+
+    let mods = fixture.proxy.search_capabilities(ContentType::Mod).await;
+    let shaders = fixture
+        .proxy
+        .search_capabilities(ContentType::ShaderPack)
+        .await;
+
+    let basic = ContentSearchCapabilities {
+        game_versions: true,
+        loaders: ContentLoaderFilter::One,
+        category_groups: vec![],
+        categories_unavailable: false,
+        environments: false,
+        open_source: false,
+        sorts: vec![ContentSearchSort::Relevance],
+        total_count: false,
+    };
+    assert_eq!(mods, basic);
+    assert_eq!(
+        shaders,
+        ContentSearchCapabilities {
+            loaders: ContentLoaderFilter::None,
+            ..basic
+        }
+    );
+    assert!(fixture.called().is_empty());
+}
+
+#[tokio::test]
+async fn should_offer_what_the_provider_tells_when_it_has_the_function() {
+    let fixture = Fixture::new(
+        RESOLVE_ONLY_CAPABILITIES,
+        vec![(
+            "cf_get_search_capabilities",
+            encode(SearchCapabilitiesDto {
+                game_versions: true,
+                loader: true,
+                loaders: true,
+                category_groups: vec![ContentCategoryGroupDto {
+                    id: "resolutions".into(),
+                    name: Some(" Resolutions ".into()),
+                    categories: vec![category("16x", None), category("393", Some("32x"))],
+                }],
+                categories_unavailable: true,
+                environments: true,
+                open_source: true,
+                sorts: vec![
+                    ContentSearchSortDto::Downloads,
+                    ContentSearchSortDto::Unknown,
+                    ContentSearchSortDto::Relevance,
+                    ContentSearchSortDto::Downloads,
+                ],
+                total_count: true,
+            }),
+        )],
+    );
+
+    let capabilities = fixture
+        .proxy
+        .search_capabilities(ContentType::ResourcePack)
+        .await;
+
+    assert_eq!(
+        capabilities,
+        ContentSearchCapabilities {
+            game_versions: true,
+            loaders: ContentLoaderFilter::Several,
+            category_groups: vec![ContentCategoryGroup {
+                id: "resolutions".into(),
+                name: Some("Resolutions".into()),
+                categories: vec![
+                    ContentCategory {
+                        id: "16x".into(),
+                        name: None,
+                    },
+                    ContentCategory {
+                        id: "393".into(),
+                        name: Some("32x".into()),
+                    },
+                ],
+            }],
+            categories_unavailable: true,
+            environments: true,
+            open_source: true,
+            sorts: vec![ContentSearchSort::Relevance, ContentSearchSort::Downloads],
+            total_count: true,
+        }
+    );
+    let asked: GetSearchCapabilitiesParamsDto = fixture.arguments_of_last_call();
+    assert_eq!(asked.content_type, ContentTypeDto::ResourcePack);
+}
+
+#[rstest]
+#[case::neither(false, false, ContentLoaderFilter::None)]
+#[case::only_one(true, false, ContentLoaderFilter::One)]
+#[case::only_several(false, true, ContentLoaderFilter::Several)]
+#[tokio::test]
+async fn should_offer_as_many_loaders_as_the_search_reads(
+    #[case] loader: bool,
+    #[case] loaders: bool,
+    #[case] expected: ContentLoaderFilter,
+) {
+    let capabilities = capabilities_answered(SearchCapabilitiesDto {
+        loader,
+        loaders,
+        ..Default::default()
+    })
+    .await;
+
+    assert_eq!(capabilities.loaders, expected);
+}
+
+#[tokio::test]
+async fn should_drop_the_categories_that_cannot_be_offered_when_the_provider_lists_them() {
+    let too_long = "x".repeat(MAX_PLUGIN_CATEGORY_ID_LEN + 1);
+    let long_name = "я".repeat(MAX_PLUGIN_CATEGORY_NAME_CHARS + 1);
+
+    let capabilities = capabilities_answered(SearchCapabilitiesDto {
+        category_groups: vec![
+            category_group(
+                "kept",
+                vec![
+                    category("magic", Some(&long_name)),
+                    category("magic", Some("again")),
+                    category(" ", None),
+                    category(&too_long, None),
+                    category("tech", Some(" ")),
+                ],
+            ),
+            category_group("kept", vec![category("a repeated group", None)]),
+            category_group("", vec![category("a group without an id", None)]),
+            category_group("empty", vec![]),
+            category_group("emptied", vec![category("", None)]),
+        ],
+        ..Default::default()
+    })
+    .await;
+
+    assert_eq!(
+        capabilities.category_groups,
+        [ContentCategoryGroup {
+            id: "kept".into(),
+            name: None,
+            categories: vec![
+                ContentCategory {
+                    id: "magic".into(),
+                    name: Some("я".repeat(MAX_PLUGIN_CATEGORY_NAME_CHARS)),
+                },
+                ContentCategory {
+                    id: "tech".into(),
+                    name: None,
+                },
+            ],
+        }]
+    );
+}
+
+#[rstest]
+#[case::too_many_groups(MAX_PLUGIN_CATEGORY_GROUPS + 1, 1, MAX_PLUGIN_CATEGORY_GROUPS)]
+#[case::too_many_categories(3, MAX_PLUGIN_CATEGORIES / 2 + 1, MAX_PLUGIN_CATEGORIES)]
+#[tokio::test]
+async fn should_cut_the_categories_when_there_are_more_than_the_limits(
+    #[case] groups: usize,
+    #[case] categories_in_each: usize,
+    #[case] expected_categories: usize,
+) {
+    let categories: Vec<_> = (0..categories_in_each)
+        .map(|index| category(&index.to_string(), None))
+        .collect();
+
+    let capabilities = capabilities_answered(SearchCapabilitiesDto {
+        category_groups: (0..groups)
+            .map(|index| category_group(&index.to_string(), categories.clone()))
+            .collect(),
+        ..Default::default()
+    })
+    .await;
+
+    let kept = capabilities.category_groups.iter();
+    assert_eq!(
+        kept.map(|group| group.categories.len()).sum::<usize>(),
+        expected_categories
+    );
+}
+
+#[tokio::test]
+async fn should_offer_the_basic_filters_and_tell_when_the_answer_cannot_be_read() {
+    let fixture = Fixture::new(
+        RESOLVE_ONLY_CAPABILITIES,
+        vec![("cf_get_search_capabilities", encode("not a map"))],
+    );
+
+    let capabilities = fixture.proxy.search_capabilities(ContentType::Mod).await;
+
+    assert_eq!(
+        capabilities,
+        ContentSearchCapabilities {
+            categories_unavailable: true,
+            ..ContentSearchCapabilities::basic(ContentType::Mod)
+        }
+    );
+    assert_eq!(fixture.called(), ["cf_get_search_capabilities"]);
 }
 
 #[tokio::test]

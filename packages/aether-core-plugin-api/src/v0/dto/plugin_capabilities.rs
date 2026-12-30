@@ -111,4 +111,8 @@ pub struct ProviderHandlersDto {
     /// `GetVersionParamsDto`, returns a `ContentVersionDto` with its changelog. Without it the provider
     /// has no page for a version.
     pub get_version: Option<String>,
+    /// Optional function telling what `search` can filter by, the categories included. Takes
+    /// `GetSearchCapabilitiesParamsDto`, returns `SearchCapabilitiesDto`. Without it the search is
+    /// taken to read `query`, `gameVersions` and `loader`.
+    pub get_search_capabilities: Option<String>,
 }

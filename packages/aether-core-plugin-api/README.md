@@ -177,8 +177,8 @@ Only six plain enums the launcher sends have a fallback: `ModLoaderDto`, `Conten
 `CommandRefusalDto`, `InstanceInstallStageDto`, `ContentEnvironmentDto` and
 `ContentSearchSortDto`. A value a plugin built for an older API does
 not know reads as `unknown` there, so the call still decodes; a plugin must not write the
-`unknown` of these six, the launcher refuses it, except in the `loaders` of a content item, where
-it drops the entry. (`unknown` of `ContentVersionStatusDto`, the
+`unknown` of these six, the launcher refuses it, except in the `loaders` of a content item and the
+`sorts` of the search capabilities, where it drops the entry. (`unknown` of `ContentVersionStatusDto`, the
 `status` of a content version, is not a fallback but an ordinary value a provider may write and
 the launcher accepts; that enum has no fallback.) `ContentSideSupportDto`, the `clientSide` and
 `serverSide` of a content item, has a fallback for the other direction too: the launcher reads a
@@ -223,6 +223,7 @@ the `handler` values of the capabilities; the properties are those of `schemas/p
 | an importer | `importInstance` (`{importerId, source}`; `source` is `{"type": "url", "data": {"url": …}}` or `{"type": "file", "data": {"path": …}}`) | none |
 | an updater | `updateInstanceParams` | none |
 | `search` | `contentSearchParams` | `contentSearchResult` |
+| `getSearchCapabilities` | `getSearchCapabilitiesParams` | `searchCapabilities` |
 | `getContent` | `getContentParams` | `contentItem` |
 | `listVersion` | `listVersionsParams` | `listVersionsResult` |
 | `getVersion` | `getVersionParams` | `contentVersion` |
@@ -258,6 +259,28 @@ any one of them. A filter that is empty, `nil` or absent asks for nothing.
 * **`sort`** is the order of the results; read an `unknown` as `relevance`.
 
 A plugin that cannot apply a filter ignores it: too many results are better than a failed search.
+
+### What a search can filter by
+
+`getSearchCapabilities` is optional. It tells, for one type of content, which of these filters the
+search reads and which categories there are, and the launcher offers the user only those. A key
+that is left out means "not supported". A provider without the function is taken to read `query`,
+`gameVersions` and `loader`.
+
+* **`loader`** and **`loaders`** say which of the two the search reads. With `loaders` the user can
+  pick several loaders, with `loader` alone one.
+* **`categoryGroups`** lists the categories. What the user picks in one group comes as one group of
+  `categoryGroups` of the search, so "or" works inside a group and "and" between groups. The `id` of
+  a category is what the search gets. A `name` is what the user sees; without it the launcher shows
+  its own name for the id, or the id.
+* **`sorts`** lists the orders the search tells apart. `relevance` is always offered.
+
+The launcher keeps up to 32 groups and 512 categories in all. It drops a group without categories,
+an `id` that is empty, repeated or longer than 256 bytes, and cuts a `name` to 128 characters.
+
+Answer quickly: the calls of one plugin run in turn, so a search waits for this one to end. Keep a
+list that comes from the network in `/cache`. When it cannot be fetched, answer with the rest and set
+`categoriesUnavailable`. If the call fails, the launcher offers what it does without the function.
 
 ## When a host function fails
 
