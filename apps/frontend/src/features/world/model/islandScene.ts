@@ -1,11 +1,19 @@
 import type { WorldState } from './world';
 
 import { createIsland, type Island } from './island';
-import { BASE_FLAG, ISLAND_COLUMNS, RAW_BLOCK } from './islandGrid';
+import { BASE_FLAG, BLOCK, ISLAND_COLUMNS, RAW_BLOCK } from './islandGrid';
 import { getIslandInstallOrder } from './islandInstallOrder';
 
 /** As many lamps as the drawing takes. */
 export const MAX_LAMPS = 8;
+
+export const BLOCK_KINDS = Object.keys(BLOCK).length;
+
+/**
+ * How many islands a scene can hold at once: a swap cut short by another keeps what it
+ * showed.
+ */
+export const SCENE_LOOKS = 4;
 
 /** Everything a picture of an island depends on, apart from its size. */
 export interface IslandSceneInput {
@@ -17,24 +25,38 @@ export interface IslandSceneInput {
   isNight: boolean;
 }
 
-/** An island standing still, as the drawing takes it. */
+/**
+ * What is drawn, as the drawing takes it. An island standing still has one look, the first;
+ * in a swap every column says which look it has.
+ */
 export interface IslandScene {
   /** A kind of block per cell, RAW_BLOCK for grey ground; 0 is air. */
   voxels: Uint8Array;
-  /** Per column: lift, cut and two unused, a texel each. */
+  /** Per column: lift, cut, look and one unused, a texel each. */
   columns: Float32Array;
-  /** Three channels from 0 to 1 for every kind of block. */
+  /** Per look: three channels from 0 to 1 for every kind of block. */
   colors: Float32Array;
+  /** Per look: how much of its color a damaged island has lost. */
+  dead: Float32Array;
+  /** Per look: 1 where the windows shine at night. */
+  glow: Float32Array;
   /** x, y, z and strength of every light. */
   lamps: Float32Array;
   lampCount: number;
-  /** The windows shine. */
-  isLit: boolean;
-  /** How much of its color a damaged island has lost. */
-  dead: number;
 }
 
 const BROKEN_DEAD = 0.6;
+
+/** The lights as the drawing takes them: the first ones, as many as it has room for. */
+export const toLampData = (lamps: readonly (readonly number[])[]) => {
+  const shining = lamps.slice(0, MAX_LAMPS);
+  const data = new Float32Array(MAX_LAMPS * 4);
+  shining.forEach((lamp, index) => {
+    data.set(lamp, index * 4);
+  });
+
+  return { lamps: data, lampCount: shining.length };
+};
 
 /** The blocks that stand, and the lights that are on. */
 const standAt = (island: Island, input: IslandSceneInput) => {
@@ -78,19 +100,23 @@ export const composeIsland = (input: IslandSceneInput): IslandScene => {
     columns[column * 4 + 1] = island.cut[column] as number;
   }
 
-  const shining = isLit ? lamps.slice(0, MAX_LAMPS) : [];
-  const lampData = new Float32Array(MAX_LAMPS * 4);
-  shining.forEach(({ position, strength }, index) => {
-    lampData.set([...position, strength], index * 4);
-  });
+  const colors = new Float32Array(SCENE_LOOKS * BLOCK_KINDS * 3);
+  colors.set(island.colors.flat().map((channel) => channel / 255));
+  const dead = new Float32Array(SCENE_LOOKS);
+  dead[0] = isBroken ? BROKEN_DEAD : 0;
+  const glow = new Float32Array(SCENE_LOOKS);
+  glow[0] = isBroken ? 0 : 1;
 
   return {
     voxels,
     columns,
-    colors: Float32Array.from(island.colors.flat(), (channel) => channel / 255),
-    lamps: lampData,
-    lampCount: shining.length,
-    isLit,
-    dead: isBroken ? BROKEN_DEAD : 0,
+    colors,
+    dead,
+    glow,
+    ...toLampData(
+      isLit
+        ? lamps.map(({ position, strength }) => [...position, strength])
+        : [],
+    ),
   };
 };

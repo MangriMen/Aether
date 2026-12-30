@@ -28,13 +28,21 @@ const getEdge = (height: number): number => {
   return height >= 100 ? 5 : 2;
 };
 
-/** The size of the picture and the room around the island, in its own pixels. */
-export const getIslandView = (request: IslandRequest): IslandView => {
+/**
+ * The size of the picture and the room around the island, in its own pixels. A frame of a
+ * motion may be drawn smaller (`shrink`).
+ */
+export const getIslandView = (
+  request: IslandRequest,
+  shrink = 1,
+): IslandView => {
   const { width, height, pixelRatio, isNight } = request;
-  const scale = Math.min(
-    Math.max(MIN_SCALE, pixelRatio),
-    Math.sqrt(MAX_PIXELS / (width * height)),
-  );
+  const scale =
+    shrink *
+    Math.min(
+      Math.max(MIN_SCALE, pixelRatio),
+      Math.sqrt(MAX_PIXELS / (width * height)),
+    );
   const edge = getEdge(height) * scale;
 
   return {
