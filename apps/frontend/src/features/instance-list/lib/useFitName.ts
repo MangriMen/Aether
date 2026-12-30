@@ -42,7 +42,9 @@ export const useFitName = (name: () => string) => {
       fitNameSize({
         wordWidths: value.trim().split(/\s+/).map(widthOf),
         spaceWidth: widthOf(' '),
-        width: box.clientWidth,
+        // Rounded, so the real one may be narrower: a name that fits only the rounded one
+        // wraps to a second line, and the box has no height for it.
+        width: box.clientWidth - 1,
         height: box.clientHeight,
         min: parseFloat(style.getPropertyValue('--name-size-min')),
         max: parseFloat(style.getPropertyValue('--name-size-max')),
