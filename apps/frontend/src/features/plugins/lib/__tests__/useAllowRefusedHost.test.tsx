@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { LauncherError } from '@/features/errors';
+import type * as Dialogs from '@/shared/dialogs';
 import type * as UiKit from '@/shared/ui-kit';
 
 import { findErrorAction } from '@/features/errors';
@@ -12,9 +13,16 @@ const commands = vi.hoisted(() => ({
   grantHostAccess: vi.fn(),
 }));
 
+const askConfirmation = vi.hoisted(() => vi.fn());
+
 vi.mock('@/platform/ipc', () => ({
   pluginsCommands: commands,
   importersCommands: {},
+}));
+
+vi.mock('@/shared/dialogs', async (importOriginal) => ({
+  ...(await importOriginal<typeof Dialogs>()),
+  askConfirmation,
 }));
 
 vi.mock('@/shared/ui-kit', async (importOriginal) => ({
@@ -80,10 +88,42 @@ afterEach(() => {
 
   document.body.innerHTML = '';
   commands.grantHostAccess.mockReset();
+  askConfirmation.mockReset();
 });
 
 describe('useAllowRefusedHost', () => {
+  it('should_ask_first_and_give_nothing_until_the_user_answers', async () => {
+    askConfirmation.mockReturnValue(deferred().promise);
+    mountHook();
+    const button = buttonOf(refused('cdn.example'));
+
+    button.click();
+
+    await vi.waitFor(() => expect(askConfirmation).toHaveBeenCalledOnce());
+    expect(askConfirmation.mock.calls[0]?.[0]).toMatchObject({
+      header: 'Let packwiz connect to cdn.example?',
+      grantsAccess: true,
+    });
+    expect(commands.grantHostAccess).not.toHaveBeenCalled();
+  });
+
+  it('should_give_nothing_and_offer_the_button_again_when_the_user_refuses', async () => {
+    const answer = deferred<boolean>();
+    askConfirmation.mockReturnValue(answer.promise);
+    mountHook();
+    const button = buttonOf(refused('cdn.example'));
+
+    button.click();
+    await vi.waitFor(() => expect(isBusy(button)).toBe(true));
+    answer.resolve(false);
+
+    await vi.waitFor(() => expect(isBusy(button)).toBe(false));
+    expect(button.disabled).toBe(false);
+    expect(commands.grantHostAccess).not.toHaveBeenCalled();
+  });
+
   it('should_allow_the_refused_host_and_stay_off_once_it_is_allowed', async () => {
+    askConfirmation.mockResolvedValue(true);
     const grant = deferred();
     commands.grantHostAccess.mockReturnValue(grant.promise);
     mountHook();
@@ -93,12 +133,14 @@ describe('useAllowRefusedHost', () => {
 
     button.click();
 
-    await vi.waitFor(() => expect(isBusy(button)).toBe(true));
-    expect(commands.grantHostAccess).toHaveBeenCalledWith(
-      'packwiz',
-      'https://cdn.example/',
-      false,
+    await vi.waitFor(() =>
+      expect(commands.grantHostAccess).toHaveBeenCalledExactlyOnceWith(
+        'packwiz',
+        'https://cdn.example/',
+        false,
+      ),
     );
+    expect(isBusy(button)).toBe(true);
 
     grant.resolve({ type: 'granted', host: 'cdn.example' });
 
@@ -107,6 +149,7 @@ describe('useAllowRefusedHost', () => {
   });
 
   it('should_offer_the_button_again_when_the_grant_failed', async () => {
+    askConfirmation.mockResolvedValue(true);
     const grant = deferred();
     commands.grantHostAccess.mockReturnValue(grant.promise);
     mountHook();

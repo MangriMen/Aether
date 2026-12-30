@@ -131,6 +131,22 @@ describe('JavaAndMemoryTab saving', () => {
     }
   });
 
+  it('brings the own value back when the override is unchecked and checked again', async () => {
+    render(JavaAndMemoryTab, true);
+    const checkbox = labelled('Custom arguments');
+
+    checkbox.click();
+    await waitUntil(() => {
+      expect(byName('Java arguments').value).toBe('-Xdefault');
+    });
+
+    checkbox.click();
+    await waitUntil(() => {
+      expect(byName('Java arguments').value).toBe('-Xss1M "-Dname=a b"');
+    });
+    expect(byName('Java arguments').disabled).toBe(false);
+  });
+
   it.each([
     ['Custom memory settings', 'overrideMemory'],
     ['Custom arguments', 'overrideLaunchArgs'],
