@@ -26,9 +26,10 @@ describe('createGpuCheck', () => {
     ]);
   });
 
-  it('should_let_the_slowest_frames_of_a_weak_gpu_move_the_island', () => {
-    // An HD 620 on battery: its slowest counted frame, then the slowest that decided.
-    expect(verdicts([59, 59, 59, 59, 59, 30]).at(-1)).toBe('moves');
+  it('should_leave_a_weak_gpu_room_over_its_slowest_deciding_frame', () => {
+    // An HD 620 on battery: counted frames as slow as 59 ms, then a deciding one of 30 ms at
+    // the slowest. Here it comes 10 ms later still.
+    expect(verdicts([59, 59, 59, 59, 59, 40]).at(-1)).toBe('moves');
   });
 
   it('should_stand_the_island_at_the_frames_of_llvmpipe', () => {
