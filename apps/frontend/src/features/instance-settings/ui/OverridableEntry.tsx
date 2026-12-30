@@ -28,6 +28,8 @@ export const OverridableEntry: Component<OverridableEntryProps> = (props) => {
     <SettingsEntry
       title={props.title}
       description={props.overridable ? note : undefined}
+      // The checkbox of an instance stands under the title, at the left edge, before the control.
+      isStacked={props.overridable}
     >
       <Show when={props.overridable && props.isOverridden !== undefined}>
         <OverrideCheckbox

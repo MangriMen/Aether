@@ -11,7 +11,7 @@ import {
 import { reloadApp } from '@/platform/window';
 import { createCopyFeedback } from '@/shared/clipboard';
 import { useTranslation } from '@/shared/i18n';
-import { Button } from '@/shared/ui-kit';
+import { Button, FILLED_RING } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 export type AppCrashScreenProps = ComponentProps<'div'> & {
@@ -70,10 +70,9 @@ export const AppCrashScreen: Component<AppCrashScreenProps> = (props) => {
                   rounded-sm bg-destructive px-3 py-1 text-xs font-medium
                   text-destructive-foreground
                   hover:bg-destructive/solid-hover
-                  focus-visible:-outline-offset-4
-                  focus-visible:outline-current
                   transition-colors
                 `,
+                FILLED_RING,
                 {
                   'bg-success text-success-foreground hover:bg-success/solid-hover':
                     copied(),

@@ -7,7 +7,7 @@ import { getExampleKeys } from '../platformExamples';
 
 const WINDOWS_ONLY = /cmd|C:\\|\.exe|\.bat/;
 
-const textsOf = (platform: 'windows' | 'linux') => {
+const textsOf = (platform: 'windows' | 'linux' | 'macos') => {
   const { variables, hints } = getExampleKeys(platform);
 
   return [enDictionary, ruDictionary].flatMap((raw) => {
@@ -26,6 +26,15 @@ describe('the examples of the game settings', () => {
     const texts = textsOf('linux');
 
     expect(texts).not.toContain(undefined);
+    expect(texts.join()).not.toMatch(WINDOWS_ONLY);
+  });
+
+  it('should_show_the_java_folder_of_macos_on_macos', () => {
+    const texts = textsOf('macos');
+
+    expect(texts).not.toContain(undefined);
+    expect(texts.join()).toContain('/Library/Java/JavaVirtualMachines/');
+    expect(texts.join()).not.toContain('/usr/lib/jvm');
     expect(texts.join()).not.toMatch(WINDOWS_ONLY);
   });
 });

@@ -52,10 +52,13 @@ export const PluginDetailsActions: Component<PluginDetailsActionsProps> = (
       <TogglePluginButton plugin={props.plugin} />
 
       <div class='rounded-md flex overflow-hidden border'>
+        {/* The outer corners follow the box inside its border, or it cuts the focus ring. */}
         <Button
           variant='destructive'
           size='sm'
-          class={cn('rounded-none', { 'border-0': hasChecked() })}
+          class={cn('rounded-[calc(var(--radius-md)-1px)]', {
+            'border-0 rounded-r-none': hasChecked(),
+          })}
           leadingIcon={IconMdiDelete}
           onClick={handleRemove}
           disabled={isBusy()}

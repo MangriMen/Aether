@@ -22,6 +22,25 @@ const UNIX = {
   ],
 } as const;
 
+// macOS keeps Java elsewhere; its shell and its programs are those of Unix.
+const MACOS = {
+  ...UNIX,
+  variables: 'instanceSettings.enterVariablesMac',
+} as const;
+
 /** The texts of the game settings that show paths and commands of the system. */
-export const getExampleKeys = (platform: Platform) =>
-  platform === 'windows' ? WINDOWS : UNIX;
+export const getExampleKeys = (platform: Platform) => {
+  switch (platform) {
+    case 'windows': {
+      return WINDOWS;
+    }
+
+    case 'macos': {
+      return MACOS;
+    }
+
+    default: {
+      return UNIX;
+    }
+  }
+};
