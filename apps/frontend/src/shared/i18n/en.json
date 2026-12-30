@@ -573,6 +573,9 @@
       "installAlone": "Install without the needed mods",
       "missingTitle": "Not everything was found for “{{name}}”",
       "missingText": "Instance “{{instance}}”. Not found: {{names}}. It may not work without them.",
+      "disabledTitle": "Not everything is enabled for “{{name}}”",
+      "disabledText": "Instance “{{instance}}”. Installed, but disabled: {{names}}. It may not work without them.",
+      "missingAndDisabledText": "Instance “{{instance}}”. Not found: {{missing}}. Installed, but disabled: {{disabled}}. It may not work without them.",
       "more": "{{count}} more"
     },
     "item": {

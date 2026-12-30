@@ -82,6 +82,7 @@ const finish = () =>
     ...install,
     type: 'finished',
     missingDependencies: [],
+    disabledDependencies: [],
   });
 
 beforeEach(() => {
@@ -94,6 +95,7 @@ beforeEach(() => {
 
 afterEach(() => {
   ipc.listContentInstalls.mockReset();
+  showToast.mockReset();
 });
 
 describe('useContentInstallsListener', () => {
@@ -138,6 +140,7 @@ describe('useContentInstallsListener', () => {
       ...install,
       type: 'finished',
       missingDependencies: [{ contentId: 'library' }, { contentId: 'gone' }],
+      disabledDependencies: [],
     });
 
     await waitUntil(() =>
@@ -149,6 +152,57 @@ describe('useContentInstallsListener', () => {
       }),
     );
   });
+
+  it.each([
+    {
+      what: 'disabled',
+      missing: [],
+      title: 'Not everything is enabled for “Name of sodium”',
+      description:
+        'Instance “Survival”. Installed, but disabled: Name of fabric. It may not work without them.',
+    },
+    {
+      what: 'disabled and not found',
+      missing: [{ contentId: 'library' }],
+      title: 'Not everything was found for “Name of sodium”',
+      description:
+        'Instance “Survival”. Not found: Name of library. Installed, but disabled: Name of fabric. It may not work without them.',
+    },
+  ])(
+    'tells by name which needed mods are $what',
+    async ({ missing, title, description }) => {
+      ipc.listContentInstalls.mockResolvedValue([]);
+      vi.spyOn(instanceCache.invalidate, 'content').mockResolvedValue();
+      ipc.getContent.mockImplementation(
+        ({ contentId }: { contentId: string }) =>
+          Promise.resolve({ name: `Name of ${contentId}` }),
+      );
+      ipc.list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
+      mount();
+      await register();
+
+      ipc.events.send({
+        ...install,
+        type: 'finished',
+        missingDependencies: missing,
+        disabledDependencies: [
+          {
+            contentId: 'fabric',
+            contentPath: 'mods/fabric.jar',
+            status: 'disabled',
+          },
+        ],
+      });
+
+      await waitUntil(() =>
+        expect(showToast).toHaveBeenCalledExactlyOnceWith({
+          title,
+          description,
+          variant: 'warning',
+        }),
+      );
+    },
+  );
 
   it('removes the install when the contents cannot be read again', async () => {
     ipc.listContentInstalls.mockResolvedValue([]);

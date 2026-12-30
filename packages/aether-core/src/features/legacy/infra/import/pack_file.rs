@@ -126,6 +126,7 @@ impl PackFileV1 {
             update_provider_id,
             update,
             installed_by: None,
+            install_reason: None,
         }
     }
 }
@@ -188,6 +189,7 @@ impl PackFileV2 {
             update_provider_id,
             update,
             installed_by: None,
+            install_reason: None,
         }
     }
 }

@@ -128,6 +128,7 @@ impl InstallPlanExecutor {
                 metadata,
                 version_metadata,
                 owner,
+                reason,
                 ..
             } = file;
 
@@ -162,6 +163,7 @@ impl InstallPlanExecutor {
                             side,
                             resolved,
                             owner,
+                            reason,
                         },
                         described,
                     ))
@@ -196,6 +198,7 @@ impl InstallPlanExecutor {
                                 version: resolved.version,
                             }),
                             owner,
+                            reason,
                         },
                         PlanMetadata::default(),
                     ))

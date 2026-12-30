@@ -46,4 +46,6 @@ pub struct ContentInstallOutcome {
     pub installed_as: Option<ContentType>,
     /// What the content needs and was installed without.
     pub missing_dependencies: Vec<ContentDependency>,
+    /// What the content needs and is in the instance, but disabled: the game does not load it.
+    pub disabled_dependencies: Vec<ContentDependency>,
 }
