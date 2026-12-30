@@ -96,8 +96,11 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
     <div
       class={cn(
         'flex flex-col',
-        isSmall() ? 'gap-1' : 'gap-2',
-        { 'opacity-60': isSettled() },
+        {
+          'gap-1': isSmall(),
+          'gap-2': !isSmall(),
+          'opacity-60': isSettled(),
+        },
         props.class,
       )}
       role='group'
@@ -111,7 +114,10 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
           ref={titleRef}
           onPointerEnter={updateTitleOverflow}
           disableTooltip={!isTitleOverflowed()}
-          class={cn('truncate', isSmall() ? 'text-sm' : 'font-bold')}
+          class={cn('truncate', {
+            'text-sm': isSmall(),
+            'font-bold': !isSmall(),
+          })}
         >
           {title()}
         </CombinedTooltip>

@@ -92,7 +92,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
             <span
               class={cn(
                 'min-w-0 duration-small truncate text-sm transition-[visibility]',
-                !props.showName && 'invisible',
+                { invisible: !props.showName },
               )}
             >
               <Errored fallback={label()}>

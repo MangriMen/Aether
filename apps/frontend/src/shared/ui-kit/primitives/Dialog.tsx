@@ -201,8 +201,8 @@ const DialogContent = <T extends ValidComponent = 'div'>(
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
         class={cn(
-          props.variant !== 'unstyled' &&
-            `
+          {
+            [`
               max-w-lg gap-2 bg-popover/hard p-6 shadow-lg
               data-closed:animate-out data-closed:fade-out-0
               data-closed:zoom-out-95 data-closed:fill-mode-forwards
@@ -211,8 +211,9 @@ const DialogContent = <T extends ValidComponent = 'div'>(
               sm:rounded-lg
               fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100vh-80px)] w-full
               -translate-1/2 overflow-y-auto border duration-200
-            `,
-          props.resizable && 'max-w-[calc(100vw-32px)] transition-none',
+            `]: props.variant !== 'unstyled',
+            'max-w-[calc(100vw-32px)] transition-none': props.resizable,
+          },
           props.class,
         )}
         style={props.resizable ? { width: `${resize.width()}px` } : undefined}
