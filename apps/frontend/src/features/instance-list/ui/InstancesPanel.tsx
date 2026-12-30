@@ -109,6 +109,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
       {/* Always there, so that the cut under it is counted from the start. */}
       <div
         ref={(element: HTMLDivElement) => (bar = element)}
+        data-flight-cover=''
         class={cn('top-0 sticky z-10', { 'pb-4': filtering.hasBar() })}
       >
         <Show when={filtering.hasBar()}>
