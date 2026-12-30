@@ -1,51 +1,31 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { JSX, ValidComponent } from '@solidjs/web';
-import type { VariantProps } from 'class-variance-authority';
 
 import * as ToastPrimitive from '@kobalte/core/toast';
 import { Portal } from '@solidjs/web';
 import IconMdiClose from '~icons/mdi/close';
-import { cva } from 'class-variance-authority';
 import { Match, Switch, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
+import { createToastFocus } from '../lib/createToastFocus';
+import { createToastList } from '../lib/createToastList';
+import { createToastStack } from '../lib/createToastStack';
+import { IconButton } from './IconButton';
+import { ToastIcon, type ToastVariant } from './ToastIcon';
+import { ToastListFrame } from './ToastListFrame';
+import { ToastOverflowControls } from './ToastOverflowControls';
+import { ToastStackEntry } from './ToastStackEntry';
 import { useUiKitLabels } from './UiKitLabels';
 
-const toastVariants = cva(
-  `
-    group space-x-4 rounded-md p-4 pr-8 shadow-lg
-    data-closed:animate-out data-closed:fade-out-80
-    data-closed:slide-out-to-right-full
-    data-opened:animate-in data-opened:slide-in-from-top-full
-    data-[swipe=cancel]:translate-x-0
-    data-[swipe=end]:animate-out
-    data-opened:sm:slide-in-from-bottom-full
-    pointer-events-auto relative flex w-full items-center justify-between
-    overflow-hidden border transition-all
-    data-[swipe=end]:translate-x-(--kb-toast-swipe-end-x)
-    data-[swipe=move]:translate-x-(--kb-toast-swipe-move-x)
-    data-[swipe=move]:transition-none
-  `,
-  {
-    variants: {
-      variant: {
-        default: 'bg-popover text-foreground border',
-        destructive: `
-          destructive group border-destructive bg-destructive
-          text-destructive-foreground
-        `,
-        success: 'success bg-success text-success-foreground',
-        warning: 'warning bg-warning text-warning-foreground',
-        error: 'error bg-error text-error-foreground',
-      },
-    },
-    defaultVariants: {
-      variant: 'default',
-    },
-  },
-);
-type ToastVariant = NonNullable<VariantProps<typeof toastVariants>['variant']>;
+const TOAST_DURATION = 6000;
+
+// Toasts are shown from anywhere through one store of Kobalte, so there is one stack of them.
+const stack = createToastStack();
+
+/** Errors and warnings are about something that did not happen: they wait to be read. */
+const needsAttention = (variant: ToastVariant) =>
+  variant !== 'default' && variant !== 'success';
 
 type ToastListProps<T extends ValidComponent = 'div'> =
   ToastPrimitive.ToastListProps<T> & {
@@ -57,19 +37,48 @@ const Toaster = <T extends ValidComponent = 'div'>(
 ) => {
   const others = omit(props as ToastListProps, 'class');
   const labels = useUiKitLabels();
+  const focus = createToastFocus(stack);
+  const toasts = createToastList(stack, focus.leave);
+
+  const setList = (el: HTMLElement) => {
+    toasts.setList(el);
+    focus.setList(el);
+  };
+
   return (
     <Portal>
       <ToastPrimitive.Region
+        limit={Number.POSITIVE_INFINITY}
+        duration={TOAST_DURATION}
+        // Only with toasts: an empty list with the focus would hold the timers of the next ones.
+        hotkey={stack.entries().length > 0 ? ['F8'] : []}
         translations={{
-          notifications: (hotkey) => `${labels.notifications} (${hotkey})`,
+          notifications: () => `${labels.notifications} (F8)`,
         }}
       >
         <ToastPrimitive.List
+          as={ToastListFrame}
+          ref={setList}
+          onFocusIn={focus.onFocusIn}
+          onFocusOut={focus.onFocusOut}
+          onPointerDown={focus.onPointerDown}
+          onPointerUp={focus.onPointerUp}
+          expanded={stack.overflows() && stack.foldedIds().length === 0}
+          scrollRef={toasts.setScroll}
+          controls={
+            stack.overflows() && (
+              <ToastOverflowControls
+                foldedCount={stack.foldedIds().length}
+                onExpand={toasts.expand}
+                onCloseAll={toasts.closeAll}
+              />
+            )
+          }
           class={cn(
             `
-              top-0 gap-2 p-4
-              sm:top-auto sm:right-0 sm:bottom-0 sm:max-w-105 sm:flex-col
-              fixed z-100 flex max-h-screen w-[calc(100%-48px)] flex-col-reverse
+              group/toasts right-0 bottom-0 gap-1
+              max-h-[calc(100vh-var(--spacing-titlebar))] w-[min(--spacing(103),100%)]
+              pointer-events-none fixed z-100 flex flex-col outline-none
             `,
             props.class,
           )}
@@ -81,18 +90,70 @@ const Toaster = <T extends ValidComponent = 'div'>(
 };
 
 type ToastRootProps<T extends ValidComponent = 'div'> =
-  ToastPrimitive.ToastRootProps<T> &
-    VariantProps<typeof toastVariants> & { class?: string | undefined };
+  ToastPrimitive.ToastRootProps<T> & {
+    class?: string | undefined;
+    variant?: ToastVariant | undefined;
+    /** Called when the user closes the toast through the list: Escape or "Close all". */
+    onDismiss?: (() => void) | undefined;
+    children?: JSX.Element;
+  };
 
 const Toast = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ToastRootProps<T>>,
 ) => {
-  const others = omit(props as ToastRootProps, 'class', 'variant');
+  const others = omit(
+    props as ToastRootProps,
+    'class',
+    'variant',
+    'persistent',
+    'priority',
+    'onDismiss',
+    'children',
+  );
+  const variant = () => (props as ToastRootProps).variant ?? 'default';
+
   return (
     <ToastPrimitive.Root
-      class={cn(toastVariants({ variant: props.variant }), props.class)}
+      data-toast-id={(props as ToastRootProps).toastId}
+      hidden={stack.foldedIds().includes((props as ToastRootProps).toastId)}
+      persistent={
+        (props as ToastRootProps).persistent ?? needsAttention(variant())
+      }
+      priority={
+        (props as ToastRootProps).priority ??
+        (needsAttention(variant()) ? 'high' : 'low')
+      }
+      class={cn(
+        `
+          gap-3 rounded-lg bg-popover py-3 pr-2 pl-3.5 text-popover-foreground
+          shadow-lg
+          focus-visible:ring-ring
+          data-closed:animate-out data-closed:fade-out-80
+          data-closed:slide-out-to-right-full
+          data-opened:animate-in data-opened:slide-in-from-bottom-full
+          data-[swipe=cancel]:translate-x-0
+          data-[swipe=end]:animate-out
+          pointer-events-auto relative grid w-full shrink-0
+          grid-cols-[1.25rem_minmax(0,1fr)_2rem] items-start border
+          transition-[translate,transform,opacity]
+          focus-visible:ring-2 focus-visible:outline-none
+          focus-visible:ring-inset
+          data-[swipe=end]:translate-x-(--kb-toast-swipe-end-x)
+          data-[swipe=move]:translate-x-(--kb-toast-swipe-move-x)
+          data-[swipe=move]:transition-none
+        `,
+        (props as ToastRootProps).class,
+      )}
       {...others}
-    />
+    >
+      <ToastStackEntry
+        stack={stack}
+        toastId={(props as ToastRootProps).toastId}
+        onDismiss={(props as ToastRootProps).onDismiss}
+      />
+      <ToastIcon variant={variant()} />
+      {(props as ToastRootProps).children}
+    </ToastPrimitive.Root>
   );
 };
 
@@ -106,24 +167,17 @@ const ToastClose = <T extends ValidComponent = 'button'>(
   const labels = useUiKitLabels();
   return (
     <ToastPrimitive.CloseButton
+      as={IconButton}
+      size='sm'
+      variant='ghost'
+      icon={IconMdiClose}
       aria-label={labels.close}
       class={cn(
-        `
-          top-2 right-2 rounded-md p-1 text-foreground/50
-          group-[.destructive]:text-destructive-foreground
-          group-[.error]:text-error-foreground
-          group-[.success]:text-success-foreground
-          group-[.warning]:text-warning-foreground
-          absolute opacity-0 transition-opacity
-          group-hover:opacity-100
-          focus:opacity-100 focus:ring-2 focus:outline-none focus:ring-inset
-        `,
+        '-mt-1.5 size-8 text-muted-foreground col-start-3 row-start-1',
         props.class,
       )}
       {...others}
-    >
-      <IconMdiClose class='size-4' />
-    </ToastPrimitive.CloseButton>
+    />
   );
 };
 
@@ -138,7 +192,7 @@ const ToastTitle = <T extends ValidComponent = 'div'>(
   const others = omit(props as ToastTitleProps, 'class');
   return (
     <ToastPrimitive.Title
-      class={cn('text-sm font-semibold', props.class)}
+      class={cn('text-sm font-semibold wrap-break-word', props.class)}
       {...others}
     />
   );
@@ -153,7 +207,10 @@ const ToastDescription = <T extends ValidComponent = 'div'>(
   const others = omit(props as ToastDescriptionProps, 'class');
   return (
     <ToastPrimitive.Description
-      class={cn('text-sm [word-break:break-word] opacity-90', props.class)}
+      class={cn(
+        'text-sm [word-break:break-word] text-muted-foreground',
+        props.class,
+      )}
       {...others}
     />
   );
@@ -170,6 +227,7 @@ interface ShowToastParams {
   description?: ToastSlot;
   variant?: ToastVariant;
   duration?: number;
+  /** Stays until closed. Errors and warnings do unless told otherwise. */
   persistent?: boolean;
   /**
    * Something the user can do about the toast, shown under the description. A function is
@@ -177,8 +235,8 @@ interface ShowToastParams {
    */
   action?: ToastSlot;
   /**
-   * Called when the user closes the toast: the close button, a swipe or Escape. Not called when
-   * it times out or is closed by `closeToast`.
+   * Called when the user closes the toast: the close button, "Close all", a swipe or Escape.
+   * Not called when it times out or is closed by `closeToast`.
    */
   onDismiss?: () => void;
 }
@@ -190,10 +248,13 @@ function showToast(props: ShowToastParams) {
       variant={props.variant}
       duration={props.duration}
       persistent={props.persistent}
+      onDismiss={() => props.onDismiss?.()}
       onSwipeEnd={() => props.onDismiss?.()}
+      // Escape on the toast itself is handled by the list; this is for one from a portal
+      // inside the toast, a dialog of its action.
       onEscapeKeyDown={() => props.onDismiss?.()}
     >
-      <div class='gap-1 grid w-full'>
+      <div class='gap-1 min-w-0 grid'>
         {props.title && <ToastTitle>{readSlot(props.title)}</ToastTitle>}
         {props.description && (
           <ToastDescription>{readSlot(props.description)}</ToastDescription>
@@ -225,15 +286,18 @@ function showToastPromise<T, U>(
       variant={variant[props.state]}
       duration={options.duration}
     >
-      <Switch>
-        <Match when={props.state === 'pending'}>{options.loading}</Match>
-        <Match when={props.state === 'fulfilled'}>
-          {options.success?.(props.data!)}
-        </Match>
-        <Match when={props.state === 'rejected'}>
-          {options.error?.(props.error!)}
-        </Match>
-      </Switch>
+      <div class='text-sm min-w-0'>
+        <Switch>
+          <Match when={props.state === 'pending'}>{options.loading}</Match>
+          <Match when={props.state === 'fulfilled'}>
+            {options.success?.(props.data!)}
+          </Match>
+          <Match when={props.state === 'rejected'}>
+            {options.error?.(props.error!)}
+          </Match>
+        </Switch>
+      </div>
+      <ToastClose />
     </Toast>
   ));
 }
