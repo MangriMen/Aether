@@ -1,13 +1,18 @@
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use tokio::task::spawn_blocking;
 
 use crate::{
     features::{
         instance::{
-            app::{ContentFileService, DISABLED_SUFFIX, LocatedContentFile},
-            domain::{ContentFileFailure, ContentPath, InstanceError, InstanceId},
+            app::{ContentFileService, DISABLED_SUFFIX, LocatedContentFile, content_path_of},
+            domain::{
+                ContentFileFailure, ContentPath, ContentType, InstanceError, InstanceId,
+                InstanceRelativePath,
+            },
         },
         settings::LocationInfo,
     },
@@ -40,6 +45,33 @@ fn resolve_disabled(
         instance_dir,
         &content_path.with_suffix(DISABLED_SUFFIX)?,
     )
+}
+
+/// See [`ContentFileService::list_content_files`].
+fn content_paths_in(
+    instance_id: &InstanceId,
+    instance_dir: &Path,
+    folder: &str,
+) -> Result<Vec<ContentPath>, InstanceError> {
+    let relative = InstanceRelativePath::parse(folder)?;
+    let dir = resolve_instance_file_path(instance_id, instance_dir, &relative)?;
+    let entries = match std::fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => return Err(InstanceError::storage(IoError::with_path(err, &dir))),
+    };
+
+    // A set: `x.jar` and `x.jar.disabled` have one path.
+    let paths: BTreeSet<_> = entries
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| !kind.is_dir()))
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            let (path, _) = content_path_of(folder, name.to_str()?).ok()?;
+            Some(path)
+        })
+        .collect();
+    Ok(paths.into_iter().collect())
 }
 
 /// Whether `path` is there; a path that cannot be looked at is taken as not.
@@ -222,6 +254,20 @@ impl ContentFileService for FsContentFileService {
         }
 
         Ok(None)
+    }
+
+    async fn list_content_files(
+        &self,
+        instance_id: &InstanceId,
+        content_type: ContentType,
+    ) -> Result<Vec<ContentPath>, InstanceError> {
+        let instance_dir = self.location_info.instance_dir(instance_id);
+        let instance_id = instance_id.clone();
+        let folder = content_type.get_folder();
+
+        spawn_blocking(move || content_paths_in(&instance_id, &instance_dir, folder))
+            .await
+            .map_err(|err| InstanceError::storage(std::io::Error::other(err)))?
     }
 
     async fn move_content_file_out(

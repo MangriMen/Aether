@@ -4,7 +4,8 @@ use rstest::rstest;
 use tempfile::TempDir;
 
 use crate::features::instance::{
-    ContentPath, InstanceError, InstanceId, app::ContentFileService, infra::FsContentFileService,
+    ContentPath, ContentType, InstanceError, InstanceId, app::ContentFileService,
+    infra::FsContentFileService,
 };
 use crate::features::settings::LocationInfo;
 use crate::test_support::{block_rename, link_dir};
@@ -621,6 +622,41 @@ async fn should_refuse_an_install_when_a_symlink_leads_out_of_the_instance() {
         "{err:?}"
     );
     assert!(!outside.join("escaped.jar").exists());
+}
+
+#[tokio::test]
+async fn should_list_only_the_files_right_in_the_folder_when_it_is_in_the_instance() {
+    let (temp_dir, location_info) = setup_temp_location();
+    let service = FsContentFileService::new(location_info.clone());
+    let instance_id = &InstanceId::try_from("test-list").unwrap();
+    create_instance_dir(&location_info, instance_id).await;
+    let instance_dir = location_info.instance_dir(instance_id);
+    let mods = instance_dir.join("mods");
+    std::fs::create_dir(mods.join("nested")).unwrap();
+    std::fs::write(mods.join("nested/deeper.jar"), b"deeper").unwrap();
+    std::fs::write(mods.join("off.jar.disabled"), b"off").unwrap();
+    std::fs::write(mods.join("test.jar.disabled"), b"a copy").unwrap();
+    let outside = temp_dir.path().join("outside");
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("escaped.zip"), b"outside").unwrap();
+    link_dir(&outside, &instance_dir.join("resourcepacks"));
+
+    let list = |content_type| service.list_content_files(instance_id, content_type);
+
+    assert_eq!(
+        list(ContentType::Mod).await.unwrap(),
+        [
+            cp("mods/another.jar"),
+            cp("mods/off.jar"),
+            cp("mods/test.jar")
+        ]
+    );
+    assert!(list(ContentType::ShaderPack).await.unwrap().is_empty());
+    let linked = list(ContentType::ResourcePack).await;
+    assert!(
+        matches!(linked, Err(InstanceError::PathEscapesInstance { .. })),
+        "{linked:?}"
+    );
 }
 
 // ── remove / enable / disable: where a file may be changed ──
