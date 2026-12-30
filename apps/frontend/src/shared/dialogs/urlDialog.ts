@@ -20,14 +20,24 @@ export const takeUrlDialogStepBack = () => {
   return value;
 };
 
+/** Goes `delta` entries back without the dialog on top taking the step for itself. */
+export const useStepBack = () => {
+  const navigate = useNavigate();
+
+  return (delta: number) => {
+    isSteppingBack = true;
+    navigate(delta);
+  };
+};
+
 export const useCloseUrlDialog = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const stepBack = useStepBack();
 
   return (underlyingPath: string) => {
     if ((location.state as typeof OPENED_IN_APP_STATE | null)?.openedInApp) {
-      isSteppingBack = true;
-      navigate(-1);
+      stepBack(-1);
     } else {
       navigate(underlyingPath, { replace: true });
     }
