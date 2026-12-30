@@ -18,7 +18,7 @@ let dispose: (() => void) | undefined;
 let contentHeight = 1000;
 
 const Home = () => {
-  const ref = useScrollMemory();
+  const { ref } = useScrollMemory();
 
   return <div ref={ref} data-list='' />;
 };

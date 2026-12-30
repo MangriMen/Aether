@@ -198,6 +198,7 @@ describe('useContentInstallsListener', () => {
         expect(showToast).toHaveBeenCalledExactlyOnceWith({
           title,
           description,
+          action: expect.any(Function),
           variant: 'warning',
         }),
       );
