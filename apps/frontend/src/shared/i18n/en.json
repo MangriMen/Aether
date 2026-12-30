@@ -536,7 +536,7 @@
     "noProviders": "No content providers are installed",
     "openPluginSettings": "Open plugin settings",
     "downloads": "Downloads: ",
-    "updatedOn": "Updated {{date}}",
+    "updated": "Updated: ",
     "categories": {
       "adventure": "Adventure",
       "atmosphere": "Atmosphere",

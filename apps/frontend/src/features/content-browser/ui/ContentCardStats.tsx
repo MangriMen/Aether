@@ -3,13 +3,10 @@ import { Show, type Component } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
-import {
-  formatCompactNumber,
-  formatRelativeTime,
-  formatTime,
-} from '@/shared/format';
+import { formatCompactNumber, formatRelativeTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
-import { CombinedTooltip } from '@/shared/ui-kit';
+
+import { toKnownDate } from '../model/contentCardFacts';
 
 export type ContentCardStatsProps = {
   item: ContentItem;
@@ -29,17 +26,12 @@ export const ContentCardStats: Component<ContentCardStatsProps> = (props) => {
           </span>
         )}
       </Show>
-      <Show when={props.item.dateUpdated}>
+      <Show when={toKnownDate(props.item.dateUpdated)}>
         {(date) => (
-          <CombinedTooltip
-            label={t('content.updatedOn', {
-              date: formatTime(date(), locale()),
-            })}
-            as='span'
-            class='relative z-20'
-          >
+          <span>
+            <span class='sr-only'>{t('content.updated')}</span>
             {formatRelativeTime(date(), locale())}
-          </CombinedTooltip>
+          </span>
         )}
       </Show>
     </div>

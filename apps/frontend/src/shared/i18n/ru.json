@@ -536,7 +536,7 @@
     "noProviders": "Нет ни одного источника контента",
     "openPluginSettings": "Открыть настройки плагинов",
     "downloads": "Загрузки: ",
-    "updatedOn": "Обновлено {{date}}",
+    "updated": "Обновлено: ",
     "categories": {
       "adventure": "Приключения",
       "atmosphere": "Атмосфера",
