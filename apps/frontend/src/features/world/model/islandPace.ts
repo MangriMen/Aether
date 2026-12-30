@@ -19,13 +19,16 @@ export const islandPace = createMotionPace({
   onGiveUp: () => setIsIslandStopped(true),
 });
 
-/** Lets what was stopped try again, for a new choice made without a GPU. */
-export const retryIsland = (): void => {
-  if (!isGpuMissing()) {
-    return;
-  }
-
+/** Forgets what the protections have seen so far. */
+export const restartPaces = (): void => {
   islandPace.restart();
   installPace.restart();
   setIsIslandStopped(false);
+};
+
+/** Lets what was stopped try again, for a new choice made without a GPU. */
+export const retryIsland = (): void => {
+  if (isGpuMissing()) {
+    restartPaces();
+  }
 };

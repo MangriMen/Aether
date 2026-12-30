@@ -5,6 +5,7 @@ import type { createWebglContext } from './createWebglContext';
 
 import { createGpuCheck, type GpuSample } from '../model/gpuCheck';
 import { markGpuMissing } from '../model/gpuMissing';
+import { restartPaces } from '../model/islandPace';
 import { getIslandView } from '../model/islandPicture';
 import {
   createIslandBuffers,
@@ -110,6 +111,8 @@ export const createGpuProbe = (draw: Draw, isBusy: () => boolean) => {
 
         if (verdict === 'stands') {
           markGpuMissing();
+          // What was stopped by the limits of a GPU gets those of a choice.
+          restartPaces();
         }
 
         release();
