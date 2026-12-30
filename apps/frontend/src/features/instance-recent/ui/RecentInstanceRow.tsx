@@ -90,6 +90,9 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
                 size='lg'
                 class={cn(
                   props.class,
+                  // The picture is larger than the icons of the other rows: it keeps their
+                  // middle, and the name stays in line with theirs.
+                  'p-1 gap-2',
                   {
                     'group-hover:pr-10 group-focus-within:pr-10':
                       props.isExpanded,

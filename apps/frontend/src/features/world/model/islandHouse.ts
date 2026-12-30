@@ -8,6 +8,12 @@ interface HouseSize {
   tall: number;
 }
 
+/** What is built instead, where the wanted house finds no room: homes never get fewer. */
+const SMALL_HOUSES = [
+  { width: 4, depth: 3 },
+  { width: 3, depth: 3 },
+] as const;
+
 const getWallBlock = (
   [a, b, k]: Point3,
   { width, depth }: HouseSize,
@@ -78,7 +84,16 @@ export const buildHouse = (
   { width, depth, tall }: HouseSize,
   wanted: readonly [number, number],
 ): Point3 | null => {
-  const plot = takePlot(site, width, depth, wanted);
+  let plot: Point3 | null = null;
+
+  for (const smaller of [{ width, depth }, ...SMALL_HOUSES]) {
+    plot = takePlot(site, smaller.width, smaller.depth, wanted);
+
+    if (plot) {
+      ({ width, depth } = smaller);
+      break;
+    }
+  }
 
   if (!plot) {
     return null;

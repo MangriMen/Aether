@@ -18,9 +18,9 @@ export const useCubePicture = (
     isSeen: () => install().isSeen,
     getRequest: ({ width, height, pixelRatio, isNight }) => {
       const { progress, ...current } = look();
-      const { style, isCubeAnimated } = install();
+      const { style, isAnimated: isAllowed } = install();
       const size = Math.min(width, height);
-      const isAnimated = isCubeAnimated && isCubeAnimatable(size);
+      const isAnimated = isAllowed && isCubeAnimatable(size);
 
       return {
         ...current,

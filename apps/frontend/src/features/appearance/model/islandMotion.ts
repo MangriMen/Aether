@@ -26,6 +26,6 @@ type MotionState = AnimationState & { islandMotion: IslandMotion };
 export const isIslandMotionAllowed = (theme: MotionState): boolean =>
   theme.islandMotion !== ISLAND_MOTIONS.Off && !isMotionForbidden(theme);
 
-/** Whether the mouse may turn an island now. */
-export const isIslandTurnAllowed = (theme: MotionState): boolean =>
+/** Whether all the motion was asked for: turning by the mouse and building during an install. */
+export const isFullMotionAllowed = (theme: MotionState): boolean =>
   theme.islandMotion === ISLAND_MOTIONS.Full && !isMotionForbidden(theme);
