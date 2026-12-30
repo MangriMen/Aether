@@ -28,6 +28,11 @@ describe('pickDefaultVersion', () => {
       { gameVersions: ['1.21.4'], loaders: ['fabric'] },
       'for-game',
     ],
+    [
+      'when_the_locks_are_off_and_nothing_is_picked',
+      { unlockedGameVersion: true, unlockedLoader: true },
+      'newest',
+    ],
   ])('should_take_the_newest_%s', (_, filters, expected) => {
     expect(pickDefaultVersion(versions, 'mod', filters, instance)?.id).toBe(
       expected,

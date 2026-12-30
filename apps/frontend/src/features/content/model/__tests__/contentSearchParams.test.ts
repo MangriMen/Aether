@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 
 import {
   createContentCatalogHref,
+  createContentPageHref,
   decodeContentSearchParams,
   encodeContentSearchParams,
 } from '../contentSearchParams';
@@ -15,6 +16,26 @@ describe('Content Search Params Mapping', () => {
       decodeContentSearchParams(Object.fromEntries(url.searchParams))
         .instanceId,
     ).toBe('a b&c');
+  });
+
+  it('links to a project with the unlocked filters and no locked ones', () => {
+    const url = new URL(
+      createContentPageHref('c1', {
+        instanceId: 'i1',
+        providerId: undefined,
+        filters: {
+          unlockedLoader: true,
+          loaders: ['forge', 'quilt'],
+          // Locked: the instance's own, which the page of the project gets from it.
+          gameVersions: ['1.20.1'],
+        },
+      }),
+      'https://app',
+    );
+
+    expect(url.search).toBe(
+      '?instance=i1&loaders=forge&loaders=quilt&unlockedLoader=true',
+    );
   });
 
   describe('decodeContentSearchParams', () => {

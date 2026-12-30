@@ -14,6 +14,8 @@ export interface FilterGroup {
   options: FilterOption[];
   selected: string[];
   isLocked: boolean;
+  /** The name of what the instance gives for the group: it can be unlocked and put back. */
+  instanceValue?: string;
   /** Takes one value. */
   isSingle: boolean;
   isClosedAtFirst: boolean;
