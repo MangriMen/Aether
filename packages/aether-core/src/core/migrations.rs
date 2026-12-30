@@ -75,6 +75,10 @@ mod tests {
     use sqlx::{Row, SqlitePool, sqlite::SqliteConnectOptions};
 
     use super::*;
+    use crate::features::instance::{
+        ContentPath, FileSide, InstanceId, PackStorage,
+        infra::{ModrinthContentProvider, SqlitePackStorage},
+    };
 
     /// The last migration of 0.10.5.
     const LAST_OF_0_10_5: i64 = 20_260_508_194_654;
@@ -297,6 +301,64 @@ mod tests {
         ];
         assert_eq!(rows(&pool, "pack_files").await, expected);
         assert_eq!(rows(&pool, "pack_file_updates").await, expected);
+    }
+
+    /// Nothing tells whether the user chose a file recorded before the reason was kept.
+    #[tokio::test]
+    async fn should_keep_the_records_and_tell_no_reason_when_they_are_of_an_older_build() {
+        let pool = sqlx::pool::PoolOptions::new()
+            .max_connections(1)
+            .connect_with(SqliteConnectOptions::new().filename(":memory:"))
+            .await
+            .unwrap();
+        sqlx::migrate!("./migrations")
+            .run_to(20_261_228_120_000, &pool)
+            .await
+            .unwrap();
+        let provider = ModrinthContentProvider::provider_id();
+        let hash = "a".repeat(40);
+        sqlx::raw_sql(
+            "INSERT INTO instances
+                (id, name, install_stage, game_version, loader, created_at, modified_at)
+             VALUES ('i', 'n', 'installed', '1.21.1', 'fabric', '2026-01-01', '2026-01-01');
+             INSERT INTO packs (instance_id) VALUES ('i');",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO pack_files (instance_id, content_path, file_name, name, hash, side,
+                update_provider_id, installed_by_provider_id, installed_by_content_id)
+             VALUES ('i', 'mods/a.jar', 'a.jar', 'A', ?1, 'client', ?2, ?2, 'a')",
+        )
+        .bind(&hash)
+        .bind(provider.to_string())
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query("INSERT INTO pack_file_updates VALUES ('i', 'mods/a.jar', ?, 'a', 'v1')")
+            .bind(provider.to_string())
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        run_migrations(&pool).await.unwrap();
+
+        let files = SqlitePackStorage::new(pool)
+            .get_pack_files(&InstanceId::try_from("i").unwrap())
+            .await
+            .unwrap();
+        assert_eq!(files.len(), 1);
+        let file = &files[&ContentPath::parse("mods/a.jar").unwrap()];
+        assert_eq!(file.install_reason, None);
+        assert_eq!(file.name.as_deref(), Some("A"));
+        assert_eq!(file.hash.to_string(), format!("sha1:{hash}"));
+        assert_eq!(file.side, Some(FileSide::Client));
+        let origin = file.installed_by.as_ref().unwrap();
+        assert_eq!(origin.provider_id, provider);
+        assert_eq!(origin.content_id.as_str(), "a");
+        let update = &file.update.as_ref().unwrap()[&provider];
+        assert_eq!(update.version.as_ref().unwrap().as_str(), "v1");
     }
 
     #[tokio::test]

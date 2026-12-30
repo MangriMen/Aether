@@ -976,6 +976,7 @@ impl ContentProviderPort for AetherContainer {
             self.storage().instance_storage.clone(),
             self.install_plan_executor(),
             self.content_dependencies(),
+            self.storage().content_file_service.clone(),
             self.instance_locks.clone(),
         ));
         Arc::new(TrackedContentInstall::new(

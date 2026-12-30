@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id FROM pack_files WHERE instance_id = ? AND content_path = ?",
+  "query": "SELECT content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id, install_reason FROM pack_files WHERE instance_id = ? AND content_path = ?",
   "describe": {
     "columns": [
       {
@@ -90,6 +90,17 @@
             "name": "installed_by_content_id"
           }
         }
+      },
+      {
+        "name": "install_reason",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pack_files",
+            "name": "install_reason"
+          }
+        }
       }
     ],
     "parameters": {
@@ -103,8 +114,9 @@
       true,
       true,
       true,
+      true,
       true
     ]
   },
-  "hash": "a77365cf93a427865f174227d95a8efd91cd914fff63ea53a1c5943b805ca96c"
+  "hash": "5d88155833d5eaa3c25b86c8a1fdd47b10841adfb86a72100bbb06c5d84c5b9e"
 }

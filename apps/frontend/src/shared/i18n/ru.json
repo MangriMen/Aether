@@ -574,6 +574,9 @@
       "enableName": "Включить {{name}}",
       "missingTitle": "Не всё нашлось для «{{name}}»",
       "missingText": "Инстанс «{{instance}}». Не нашлись: {{names}}. Без них мод может не заработать.",
+      "disabledTitle": "Не всё включено для «{{name}}»",
+      "disabledText": "Инстанс «{{instance}}». Стоят, но выключены: {{names}}. Без них мод может не заработать.",
+      "missingAndDisabledText": "Инстанс «{{instance}}». Не нашлись: {{missing}}. Стоят, но выключены: {{disabled}}. Без них мод может не заработать.",
       "more": "ещё {{count}}"
     },
     "item": {
@@ -1084,6 +1087,7 @@
     "enterArguments": "Введите аргументы здесь (например -Xmx1024m)",
     "enterVariables": "Введите переменные здесь (например JAVA_HOME=C:\\Program Files\\Java\\jdk-17)",
     "enterVariablesUnix": "Введите переменные здесь (например JAVA_HOME=/usr/lib/jvm/java-17-openjdk)",
+    "enterVariablesMac": "Введите переменные здесь (например JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home)",
     "environmentVariables": "Переменные окружения",
     "javaArguments": "Аргументы Java",
     "memoryAllocation": "Выделение памяти",
@@ -1250,6 +1254,12 @@
     "checkForUpdates": "Проверить наличие обновлений",
     "checkForUpdatesDescription": "Доступна новая версия приложения!\nПриложение будет перезапущенно автоматически после установки.",
     "checkForUpdatesDescriptionNoUpdates": "Нет доступных обновлений",
+    "appearanceGroup": {
+      "look": "Вид",
+      "window": "Окно",
+      "motion": "Движение",
+      "gameLaunch": "Запуск игры"
+    },
     "checkForUpdatesDescriptionChecking": "Проверка обновлений…",
     "checkForUpdatesDescriptionFailed": "Не удалось проверить обновления. Нажмите кнопку, чтобы повторить.",
     "close": "Закрыть",
@@ -1457,7 +1467,7 @@
     "folderAccessConfirmTitle": "Разрешить {{name}} читать папку?",
     "folderAccessConfirmDescription": "{{name}} сможет читать файлы в {{folder}}, но не изменять их. Плагин перезапустится, чтобы увидеть папку. Доступ можно отозвать в настройках плагина.",
     "hostAccessConfirmTitle": "Разрешить {{name}} подключаться к {{host}}?",
-    "hostAccessConfirmDescription": "{{name}} сможет скачивать с {{host}}. Доступ можно отозвать в настройках плагина.",
+    "hostAccessConfirmDescription": "{{name}} сможет отправлять данные на {{host}} и скачивать с него. Доступ можно отозвать в настройках плагина.",
     "accessConfirmAllow": "Разрешить",
     "accessConfirmDeny": "Не разрешать",
     "hostAccessGranted": "Плагин теперь может подключаться к этому хосту",

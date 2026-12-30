@@ -4,8 +4,8 @@ use async_trait::async_trait;
 use sqlx::{Sqlite, SqlitePool, Transaction};
 
 use crate::features::instance::{
-    ContentFileUpdateInfo, ContentId, ContentPath, FileSide, InstanceError, InstanceId, Pack,
-    PackEntry, PackFile, PackStorage, PlanOrigin, ProviderId, StorageError,
+    ContentFileUpdateInfo, ContentId, ContentPath, FileSide, InstallReason, InstanceError,
+    InstanceId, Pack, PackEntry, PackFile, PackStorage, PlanOrigin, ProviderId, StorageError,
     infra::{
         legacy_provider_id::{legacy_provider_id_string, parse_stored_provider_id},
         stored_content_id::{parse_stored_content_id, parse_stored_version},
@@ -29,6 +29,7 @@ struct PackFileRow {
     update_provider_id: Option<String>,
     installed_by_provider_id: Option<String>,
     installed_by_content_id: Option<String>,
+    install_reason: Option<String>,
 }
 
 struct PackFileUpdateRow {
@@ -106,6 +107,19 @@ impl PackFileRow {
 
         let side = parse_stored_side(&self.content_path, self.side.as_deref());
 
+        // One of a newer launcher is told as unknown, which is the safe side: nobody takes the
+        // file for one the launcher may remove.
+        let install_reason = self.install_reason.as_deref().and_then(|stored| {
+            let reason = InstallReason::parse(stored);
+            if reason.is_none() {
+                tracing::warn!(
+                    "Ignoring the install reason \"{stored}\" of pack file \"{}\"",
+                    self.content_path
+                );
+            }
+            reason
+        });
+
         // The `pack_files` table has no columns for `download` and `option`, so a file read back
         // from SQLite has neither.
         PackFile {
@@ -124,6 +138,7 @@ impl PackFileRow {
                 Some(update_map)
             },
             installed_by,
+            install_reason,
         }
     }
 }
@@ -144,7 +159,7 @@ impl SqlitePackStorage {
         let mut tx = self.pool.begin().await.map_err(InstanceError::storage)?;
         let row = sqlx::query_as!(
             PackFileRow,
-            "SELECT content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id FROM pack_files WHERE instance_id = ? AND content_path = ?",
+            "SELECT content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id, install_reason FROM pack_files WHERE instance_id = ? AND content_path = ?",
             instance_id.as_str(),
             content_path
         )
@@ -254,8 +269,8 @@ impl SqlitePackStorage {
 
         let inserted = sqlx::query!(
             r#"
-            INSERT INTO pack_files (instance_id, content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO pack_files (instance_id, content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id, install_reason)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(instance_id, content_path) DO NOTHING
             "#,
             instance_id.as_str(),
@@ -266,7 +281,8 @@ impl SqlitePackStorage {
             pack_file.side.map(FileSide::as_str),
             update_provider_id,
             installed_by_provider_id,
-            installed_by_content_id
+            installed_by_content_id,
+            pack_file.install_reason.map(InstallReason::as_str)
         )
         .execute(&mut **tx)
         .await
@@ -327,8 +343,8 @@ impl SqlitePackStorage {
 
         sqlx::query!(
             r#"
-            INSERT INTO pack_files (instance_id, content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO pack_files (instance_id, content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id, install_reason)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(instance_id, content_path) DO UPDATE SET
                 file_name = excluded.file_name,
                 name = excluded.name,
@@ -336,7 +352,8 @@ impl SqlitePackStorage {
                 side = excluded.side,
                 update_provider_id = excluded.update_provider_id,
                 installed_by_provider_id = excluded.installed_by_provider_id,
-                installed_by_content_id = excluded.installed_by_content_id
+                installed_by_content_id = excluded.installed_by_content_id,
+                install_reason = excluded.install_reason
             "#,
             instance_id.as_str(),
             content_path,
@@ -346,7 +363,8 @@ impl SqlitePackStorage {
             pack_file.side.map(FileSide::as_str),
             update_provider_id,
             installed_by_provider_id,
-            installed_by_content_id
+            installed_by_content_id,
+            pack_file.install_reason.map(InstallReason::as_str)
         )
         .execute(&mut **tx)
         .await
@@ -498,7 +516,7 @@ impl PackStorage for SqlitePackStorage {
         let mut tx = self.pool.begin().await.map_err(InstanceError::storage)?;
         let rows = sqlx::query_as!(
             PackFileRow,
-            "SELECT content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id FROM pack_files WHERE instance_id = ?",
+            "SELECT content_path, file_name, name, hash, side, update_provider_id, installed_by_provider_id, installed_by_content_id, install_reason FROM pack_files WHERE instance_id = ?",
             instance_id.as_str()
         )
         .fetch_all(&mut *tx)

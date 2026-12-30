@@ -10,5 +10,7 @@ pub enum ContentInstallEvent {
         install: ContentInstall,
         /// What the content needs and was installed without; empty when the install failed.
         missing_dependencies: Vec<ContentDependency>,
+        /// What the content needs and is there, but disabled; empty when the install failed.
+        disabled_dependencies: Vec<ContentDependency>,
     },
 }

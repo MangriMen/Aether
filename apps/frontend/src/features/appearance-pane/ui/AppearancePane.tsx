@@ -3,7 +3,7 @@ import { type Component } from 'solid-js';
 import type { SettingsPaneProps } from '@/shared/settings-layout';
 
 import { useTranslation } from '@/shared/i18n';
-import { SettingsGroup, SettingsPane } from '@/shared/settings-layout';
+import { SettingsPane, SettingsSection } from '@/shared/settings-layout';
 
 import { ChangeLanguageEntry } from './ChangeLanguageEntry';
 import { DisableAnimationsEntry } from './DisableAnimationsEntry';
@@ -20,17 +20,28 @@ export const AppearancePane: Component<AppearancePaneProps> = (props) => {
   const [{ t }] = useTranslation();
 
   return (
-    <SettingsPane label={t('settings.tab.appearance')} {...props}>
-      <SettingsGroup>
+    <SettingsPane
+      label={t('settings.tab.appearance')}
+      // Wider than inside a group, so that a heading reads as belonging to the rows under it.
+      childrenWrapperClass='gap-5'
+      {...props}
+    >
+      <SettingsSection title={t('settings.appearanceGroup.look')}>
         <ThemeEntry />
-        <WindowTransparencyEntry />
         <UiFontEntry />
+        <ChangeLanguageEntry />
+      </SettingsSection>
+      <SettingsSection title={t('settings.appearanceGroup.window')}>
+        <WindowTransparencyEntry />
+      </SettingsSection>
+      <SettingsSection title={t('settings.appearanceGroup.motion')}>
         <DisableAnimationsEntry />
         <IslandMotionEntry />
         <InstallStyleEntry />
+      </SettingsSection>
+      <SettingsSection title={t('settings.appearanceGroup.gameLaunch')}>
         <SelectActionOnInstanceLaunchEntry />
-        <ChangeLanguageEntry />
-      </SettingsGroup>
+      </SettingsSection>
     </SettingsPane>
   );
 };

@@ -20,8 +20,8 @@ use crate::{
     features::{
         instance::{
             ContentId, ContentMetadata, ContentPath, ContentType, ContentVersionDependency,
-            ContentVersionId, ContentVersionMetadata, Instance, InstanceError, InstanceId,
-            NewInstance, PlatformId, ProviderId,
+            ContentVersionId, ContentVersionMetadata, InstallReason, Instance, InstanceError,
+            InstanceId, NewInstance, PlatformId, ProviderId,
         },
         minecraft::{GameVersion, LoaderVersionPreference, ModLoader},
     },
@@ -137,6 +137,9 @@ pub struct InstallFileEntry {
     /// The content the file is recorded as installed by, when that is not the plan's own: a
     /// dependency the core added to the plan of a mod. `None` as a provider gives it.
     pub owner: Option<ContentId>,
+    /// Recorded with the file ([`PackFile::install_reason`](super::PackFile::install_reason)).
+    /// Told by the core when it installs single content; `None` as a provider gives it.
+    pub reason: Option<InstallReason>,
 }
 
 impl InstallFileEntry {
@@ -159,6 +162,7 @@ impl InstallFileEntry {
             version_metadata: None,
             dependencies: Vec::new(),
             owner: None,
+            reason: None,
         }
     }
 }
