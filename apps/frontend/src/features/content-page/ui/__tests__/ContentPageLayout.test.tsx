@@ -3,6 +3,7 @@ import {
   memoryHistory,
   type RouteSectionProps,
   useLocation,
+  useNavigate,
 } from '@solidjs/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,7 +24,12 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
   instanceCommands: commands,
 }));
 
-import { useContentContext } from '@/features/content';
+import {
+  createContentCatalogHref,
+  createContentPageHref,
+  useContentContext,
+  useContentHrefParams,
+} from '@/features/content';
 
 import { ContentPageLayout } from '../ContentPageLayout';
 
@@ -44,12 +50,22 @@ beforeEach(() => {
 
 const mount = (path: string) => {
   let setFilters!: NonNullable<ContentContextActions['setFilters']>;
+  let navigate!: ReturnType<typeof useNavigate>;
+  let hrefParams!: ReturnType<typeof useContentHrefParams>;
 
   const Probe = () => {
     const [context, actions] = useContentContext();
     const location = useLocation();
 
     setFilters = actions.setFilters!;
+    navigate = useNavigate();
+    hrefParams = useContentHrefParams();
+
+    const locks = () => {
+      const lock = context.filtersLock;
+
+      return lock && `${lock.gameVersion?.isLocked},${lock.loader?.isLocked}`;
+    };
 
     return (
       <>
@@ -61,21 +77,22 @@ const mount = (path: string) => {
           ].join()}
         </output>
         <code>{location.search}</code>
+        <em>{locks()}</em>
       </>
     );
   };
 
+  const page = (props: RouteSectionProps) => (
+    <ContentPageLayout {...props}>
+      <Probe />
+    </ContentPageLayout>
+  );
+
   const Router = createRouter({
     history: memoryHistory(path),
     routes: [
-      {
-        path: '/content',
-        component: (props: RouteSectionProps) => (
-          <ContentPageLayout {...props}>
-            <Probe />
-          </ContentPageLayout>
-        ),
-      },
+      { path: '/content', component: page },
+      { path: '/content/:contentId', component: page },
     ],
   });
 
@@ -87,6 +104,14 @@ const mount = (path: string) => {
     setFilters: (...args: Parameters<typeof setFilters>) => setFilters(...args),
     filters: () => container.querySelector('output')?.textContent,
     search: () => container.querySelector('code')?.textContent,
+    locks: () => container.querySelector('em')?.textContent,
+    open: (href: string) => {
+      navigate(href);
+    },
+    back: () => {
+      navigate(-1);
+    },
+    hrefParams: () => hrefParams(),
   };
 };
 
@@ -120,6 +145,97 @@ describe('ContentPageLayout', () => {
     );
 
     await waitUntil(() => expect(page.filters()).toBe('1.20.1,forge,'));
+  });
+
+  it('should_keep_both_locks_off_with_any_version_and_loader_after_a_reload', async () => {
+    commands.list.mockResolvedValue([instance('1.20.1', 'forge')]);
+
+    const page = mount(
+      '/content?instance=i1&unlockedGameVersion=true&unlockedLoader=true',
+    );
+    await waitUntil(() => expect(page.locks()).toBe('false,false'));
+    // Nothing picked is "any", not the version and loader of the instance.
+    expect(page.filters()).toBe('');
+
+    page.setFilters({
+      unlockedGameVersion: true,
+      unlockedLoader: true,
+      query: 'map',
+    });
+
+    await waitUntil(() => expect(page.filters()).toBe('map'));
+    expect(page.locks()).toBe('false,false');
+  });
+
+  it('should_take_off_only_the_lock_the_url_names', async () => {
+    commands.list.mockResolvedValue([instance('1.20.1', 'forge')]);
+
+    const page = mount(
+      '/content?instance=i1&unlockedLoader=true&loaders=fabric&gameVersions=1.16.5',
+    );
+    await waitUntil(() => expect(page.filters()).toBe('1.20.1,fabric,'));
+    expect(page.locks()).toBe('true,false');
+
+    page.setFilters({
+      gameVersions: ['1.20.1'],
+      loaders: ['quilt'],
+      unlockedLoader: true,
+    });
+
+    await waitUntil(() => expect(page.filters()).toBe('1.20.1,quilt,'));
+    // The version of the locked group is not written.
+    expect(Object.fromEntries(new URLSearchParams(page.search()!))).toEqual({
+      instance: 'i1',
+      loaders: 'quilt',
+      unlockedLoader: 'true',
+    });
+  });
+
+  it('should_bring_the_unlocked_picks_back_from_the_page_of_a_project', async () => {
+    commands.list.mockResolvedValue([instance('1.20.1', 'forge')]);
+
+    const path =
+      '/content?instance=i1&gameVersions=1.16.5&unlockedGameVersion=true';
+    const page = mount(path);
+    await waitUntil(() => expect(page.filters()).toBe('1.16.5,forge,'));
+
+    page.open(createContentPageHref('c1', page.hrefParams()));
+    await waitUntil(() => expect(page.search()).toContain('instance=i1&'));
+    expect(page.filters()).toBe('1.16.5,forge,');
+    expect(page.locks()).toBe('false,true');
+
+    page.back();
+    await waitUntil(() => expect(page.search()).toBe(path.slice(8)));
+    expect(page.filters()).toBe('1.16.5,forge,');
+    expect(page.locks()).toBe('false,true');
+  });
+
+  it('should_lock_again_in_the_catalog_of_another_instance', async () => {
+    commands.list.mockResolvedValue([
+      instance('1.20.1', 'forge'),
+      { ...instance('1.21.4', 'fabric'), id: 'i2' },
+    ]);
+
+    const page = mount(
+      '/content?instance=i1&unlockedGameVersion=true&unlockedLoader=true',
+    );
+    await waitUntil(() => expect(page.locks()).toBe('false,false'));
+
+    page.open(createContentCatalogHref('i2'));
+
+    await waitUntil(() => expect(page.filters()).toBe('1.21.4,fabric,'));
+    expect(page.locks()).toBe('true,true');
+  });
+
+  it('should_stay_locked_under_a_flag_it_does_not_know', async () => {
+    commands.list.mockResolvedValue([instance('1.20.1', 'forge')]);
+
+    const page = mount(
+      '/content?instance=i1&gameVersions=1.16.5&unlockedGameVersion=yes&unlockedLoader=true&unlockedLoader=true',
+    );
+
+    await waitUntil(() => expect(page.filters()).toBe('1.20.1,forge,'));
+    expect(page.locks()).toBe('true,true');
   });
 
   it('should_say_the_instance_is_not_found_instead_of_loading_forever', async () => {
