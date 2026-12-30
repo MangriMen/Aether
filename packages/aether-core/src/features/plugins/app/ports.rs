@@ -138,6 +138,20 @@ pub trait PluginSettingsStorage: Send + Sync {
     ) -> Result<(), PluginError>;
 }
 
+/// Changes a plugin's settings file in place, where [`PluginSettingsStorage::upsert`] writes it
+/// anew: what the user wrote around the entries stays.
+#[async_trait]
+pub trait PluginSettingsEditor: Send + Sync {
+    /// Takes the access in `withdrawn` out of the file. A folder `agreed` lets the plugin read
+    /// stays, to be read only.
+    async fn withdraw_access(
+        &self,
+        plugin_id: &PluginId,
+        withdrawn: &PluginSettings,
+        agreed: &PluginSettings,
+    ) -> Result<(), PluginError>;
+}
+
 #[async_trait]
 pub trait PluginExtractor: Send + Sync {
     async fn extract(&self, file_path: &Path) -> Result<ExtractedPlugin, PluginProviderError>;
@@ -311,6 +325,15 @@ pub trait PreviewPluginPermissionsUseCasePort: Send + Sync {
 pub trait ConfirmPluginPermissionsUseCasePort: Send + Sync {
     /// Remembers that the user agreed to what the preview showed. Fails with
     /// `ReplacedPluginChanged` if the plugin's files are no longer the ones `token` stands for.
+    async fn execute(&self, plugin_id: &PluginId, token: &str) -> Result<(), PluginError>;
+}
+
+#[async_trait]
+pub trait DeclineNewPluginAccessUseCasePort: Send + Sync {
+    /// Takes the access the preview showed as new out of the plugin's settings, which leaves the
+    /// plugin with what the user has agreed to. Fails with `ReplacedPluginChanged` as
+    /// [`ConfirmPluginPermissionsUseCasePort`] does, and with `PermissionsNotConfirmed` when the
+    /// plugin itself asks for more: that is not in the settings to be taken out.
     async fn execute(&self, plugin_id: &PluginId, token: &str) -> Result<(), PluginError>;
 }
 

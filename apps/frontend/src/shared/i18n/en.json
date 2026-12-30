@@ -1225,7 +1225,11 @@
       "previewError": "Could not read what the plugin asks for",
       "stale": "The plugin changed after it was shown. Check it again and confirm.",
       "saveError": "Could not save your permission",
+      "accessDeclinable": "The plugin can work without this: “Enable without new access” takes these entries out of its settings file.",
+      "accessNotDeclinable": "You cannot refuse this access alone here: the plugin needs your permission for the rest too. You can delete the entries you do not want from settings.toml in the plugin's folder.",
+      "declineError": "The new access could not be taken out of the settings, so the plugin was not enabled.",
       "cancel": "Do not enable",
+      "decline": "Enable without new access",
       "confirm": "Allow and enable"
     },
     "updateDialog": {

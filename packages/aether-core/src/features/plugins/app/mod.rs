@@ -73,20 +73,20 @@ pub use pending_command_approvals::PendingCommandApprovals;
 pub use plugin_consents::PluginConsentRecords;
 pub(crate) use plugin_consents::PluginConsents;
 pub(crate) use plugin_permissions::{
-    ConfirmPluginPermissionsUseCase, PreviewPluginPermissionsUseCase,
+    ConfirmPluginPermissionsUseCase, DeclineNewPluginAccessUseCase, PreviewPluginPermissionsUseCase,
 };
 pub use plugin_provider::{PluginProvider, PluginProviderFactory};
 pub use ports::{
     CheckForPluginUpdatesUseCasePort, CommandApprover, ConfirmPluginPermissionsUseCasePort,
-    EditPluginSettingsUseCasePort, EnablePluginUseCasePort, ForceEnablePluginUseCasePort,
-    GetPluginApiVersionUseCasePort, GetPluginDtoUseCasePort, GetPluginReadmeUseCasePort,
-    GetPluginSettingsUseCasePort, GrantPluginFolderAccessUseCasePort,
+    DeclineNewPluginAccessUseCasePort, EditPluginSettingsUseCasePort, EnablePluginUseCasePort,
+    ForceEnablePluginUseCasePort, GetPluginApiVersionUseCasePort, GetPluginDtoUseCasePort,
+    GetPluginReadmeUseCasePort, GetPluginSettingsUseCasePort, GrantPluginFolderAccessUseCasePort,
     GrantPluginHostAccessUseCasePort, GrantPluginLocalHostAccessUseCasePort,
     ImportPluginUseCasePort, InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCasePort,
     ListPluginsDtoUseCasePort, ListSkippedPluginDirsUseCasePort, PluginConsentStorage,
-    PluginDisableService, PluginExtractor, PluginLoader, PluginSettingsStorage,
-    PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
-    PreviewPluginImportUseCasePort, PreviewPluginPermissionsUseCasePort,
+    PluginDisableService, PluginExtractor, PluginLoader, PluginSettingsEditor,
+    PluginSettingsStorage, PluginSourceStorage, PluginStorage, PluginSyncService,
+    PluginVerificationStorage, PreviewPluginImportUseCasePort, PreviewPluginPermissionsUseCasePort,
     PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCasePort, ReloadPluginUseCasePort,
     RemovePluginUseCasePort, UpdatePluginUseCasePort,
 };

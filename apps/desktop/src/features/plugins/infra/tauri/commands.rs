@@ -244,6 +244,28 @@ async fn confirm_plugin_permissions(
         .map_err(aether_core::Error::from)?)
 }
 
+/// Takes the access `preview_plugin_permissions` showed as new out of the plugin's settings:
+/// `token` is the one it gave. Does not enable the plugin.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn decline_new_plugin_access(
+    id: String,
+    token: String,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let id = parse_id(id)?;
+    let container = container.0.clone();
+    Ok(container
+        .decline_new_plugin_access_use_case()
+        .execute(&id, &token)
+        .await
+        .map_err(aether_core::Error::from)?)
+}
+
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn disable(

@@ -26,6 +26,11 @@ export const commands = {
 	 * one it gave. Does not enable the plugin.
 	 */
 	confirmPluginPermissions: (id: string, token: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|confirm_plugin_permissions", { id, token, requestId }, options),
+	/**
+	 * Takes the access `preview_plugin_permissions` showed as new out of the plugin's settings:
+	 * `token` is the one it gave. Does not enable the plugin.
+	 */
+	declineNewPluginAccess: (id: string, token: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|decline_new_plugin_access", { id, token, requestId }, options),
 	disable: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|disable", { id, requestId }, options),
 	/**
 	 * Restarts a running plugin, so that folders changed in its settings take effect. A plugin in
@@ -502,6 +507,11 @@ export type PluginPermissionsPreviewDto = {
 	 *  agreed to, and so all of it is new.
 	 */
 	newAccess?: PluginSettingsDto | null,
+	/**
+	 *  `decline_new_plugin_access` would let the plugin be enabled without `new_access`: the
+	 *  plugin asks for nothing new itself.
+	 */
+	canDeclineNewAccess: boolean,
 	/**  Against what the user agreed to before; absent when nothing was. */
 	diff?: PluginUpdateDiffDto | null,
 	token: string,

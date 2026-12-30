@@ -305,8 +305,7 @@ pub async fn build_container(
         ));
     let plugin_source_storage: Arc<dyn aether_core::features::plugins::PluginSourceStorage> =
         Arc::new(FsPluginSourceStorage::new(location_info.clone()));
-    let plugin_settings_storage: Arc<dyn aether_core::features::plugins::PluginSettingsStorage> =
-        Arc::new(FsPluginSettingsStorage::new(location_info.clone()));
+    let plugin_settings_storage = Arc::new(FsPluginSettingsStorage::new(location_info.clone()));
     let plugin_provider_factory =
         Arc::new(PluginProviderFactory::new(vec![
             Box::new(GithubProvider::new(reqwest_client.clone())) as Box<dyn PluginProvider>,
@@ -387,7 +386,8 @@ pub async fn build_container(
             storage: plugin_storage,
             source_storage: plugin_source_storage,
             verification_storage: plugin_verification_storage,
-            settings_on_disk: plugin_settings_storage,
+            settings_on_disk: plugin_settings_storage.clone(),
+            settings_editor: plugin_settings_storage,
             consent_storage: Arc::new(SqlitePluginConsentStorage::new(pool.clone())),
             provider_factory: plugin_provider_factory,
             extractor: plugin_extractor,

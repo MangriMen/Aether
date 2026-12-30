@@ -17,13 +17,13 @@ use crate::features::plugins::test_support::{
 };
 use crate::features::{
     plugins::{
-        ConfirmPluginPermissionsUseCase, ConsentedPluginSettings, DisablePluginUseCase,
-        EditPluginSettings, EditPluginSettingsUseCase, EnablePluginUseCase,
+        ConfirmPluginPermissionsUseCase, ConsentedPluginSettings, DeclineNewPluginAccessUseCase,
+        DisablePluginUseCase, EditPluginSettings, EditPluginSettingsUseCase, EnablePluginUseCase,
         ForceEnablePluginUseCase, GrantPluginHostAccessUseCase, ImportPluginUseCase,
         LoadConfigType, PluginConsentRecords, PluginConsents, PluginError, PluginHandle,
         PluginInstance, PluginInternalEvent, PluginLoader, PluginLoaderRegistry, PluginManifest,
-        PluginPermissionsPreview, PluginRegistry, PluginSettings, PluginSettingsStorage,
-        PluginState, PluginStateReason, PluginStorage, PluginSyncService,
+        PluginPermissionsPreview, PluginRegistry, PluginSettings, PluginSettingsEditor,
+        PluginSettingsStorage, PluginState, PluginStateReason, PluginStorage, PluginSyncService,
         PreviewPluginImportUseCase, PreviewPluginPermissionsUseCase, ReloadPluginUseCase,
         RemovePluginUseCase, SyncPluginsUseCase,
         infra::{
@@ -33,6 +33,7 @@ use crate::features::{
     },
     settings::LocationInfo,
 };
+use crate::shared::io::domain::IoError;
 
 const HOST: &str = "api.example.com";
 
@@ -282,6 +283,28 @@ impl Launcher {
         .await
     }
 
+    /// The user enables the plugin without the new access that was shown.
+    async fn decline(&self, token: &str) -> Result<(), PluginError> {
+        self.decline_through(self.settings_on_disk.clone(), token)
+            .await
+    }
+
+    async fn decline_through(
+        &self,
+        editor: Arc<dyn PluginSettingsEditor>,
+        token: &str,
+    ) -> Result<(), PluginError> {
+        DeclineNewPluginAccessUseCase::new(
+            self.registry.clone(),
+            self.files.clone(),
+            self.settings_on_disk.clone(),
+            editor,
+            self.consents.clone(),
+        )
+        .execute(&plugin_id(), token)
+        .await
+    }
+
     /// The user is shown the permissions and agrees.
     async fn agree(&self) {
         let preview = self.preview().await;
@@ -324,7 +347,8 @@ impl Launcher {
 }
 
 use crate::features::plugins::{
-    ConfirmPluginPermissionsUseCasePort as _, PreviewPluginPermissionsUseCasePort as _,
+    ConfirmPluginPermissionsUseCasePort as _, DeclineNewPluginAccessUseCasePort as _,
+    PreviewPluginPermissionsUseCasePort as _,
 };
 
 fn is_unconfirmed(result: &Result<(), PluginError>) -> bool {
@@ -574,6 +598,164 @@ async fn should_neither_take_up_nor_lose_access_written_by_hand_when_something_e
     launcher.agree().await;
     launcher.enable().await.unwrap();
     assert_eq!(launcher.given_hosts().await.len(), 3);
+}
+
+// ─── Enabled without the new access ────────────────────────────
+
+const WRITTEN_BY_HAND: &str = "\
+# mine
+allowedHosts = [\"kept.example.com\", \"by-hand.example.com\"]
+allowedPaths = []
+";
+
+/// A plugin that was agreed to with one site, and a file that gives it another.
+async fn with_access_by_hand(disk: &Disk) -> Launcher {
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    launcher.save_hosts(&["kept.example.com"]).await;
+    disk.copy_in_settings(WRITTEN_BY_HAND);
+    launcher
+}
+
+fn settings_text(disk: &Disk) -> String {
+    std::fs::read_to_string(disk.location_info.plugin_settings(&plugin_id())).unwrap()
+}
+
+#[tokio::test]
+async fn should_enable_without_the_new_access_when_the_user_declines_it() {
+    let disk = Disk::new();
+    let launcher = with_access_by_hand(&disk).await;
+    let shown = launcher.preview().await;
+    assert!(shown.can_decline_new_access);
+
+    launcher.decline(&shown.token).await.unwrap();
+    launcher.enable().await.unwrap();
+
+    assert_eq!(
+        settings_text(&disk),
+        "# mine\nallowedHosts = [\"kept.example.com\"]\nallowedPaths = []\n"
+    );
+    assert_eq!(launcher.given_hosts().await, ["kept.example.com"]);
+    assert!(disk.launch().await.is_running(), "at the next start");
+}
+
+#[tokio::test]
+async fn should_refuse_to_decline_when_the_plugin_itself_asks_for_more() {
+    let disk = Disk::new();
+    let launcher = with_access_by_hand(&disk).await;
+    disk.copy_in(&manifest(&[HOST, "more.example.com"]));
+
+    let shown = launcher.preview().await;
+    let declined = launcher.decline(&shown.token).await;
+
+    assert!(!shown.can_decline_new_access);
+    assert!(is_unconfirmed(&declined), "{declined:?}");
+    assert_eq!(settings_text(&disk), WRITTEN_BY_HAND);
+    assert!(is_unconfirmed(&launcher.enable().await));
+}
+
+#[tokio::test]
+async fn should_refuse_to_decline_when_nobody_agreed_to_the_plugin() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    disk.copy_in_settings(WRITTEN_BY_HAND);
+    let launcher = disk.launch().await;
+
+    let shown = launcher.preview().await;
+    let declined = launcher.decline(&shown.token).await;
+
+    assert!(!shown.can_decline_new_access);
+    assert!(is_unconfirmed(&declined), "{declined:?}");
+    assert_eq!(settings_text(&disk), WRITTEN_BY_HAND);
+}
+
+#[tokio::test]
+async fn should_refuse_to_decline_when_the_settings_changed_since_they_were_shown() {
+    let disk = Disk::new();
+    let launcher = with_access_by_hand(&disk).await;
+    let shown = launcher.preview().await;
+
+    let changed = "allowedHosts = [\"*\"]\nallowedPaths = []\n";
+    disk.copy_in_settings(changed);
+    let declined = launcher.decline(&shown.token).await;
+
+    assert!(
+        matches!(declined, Err(PluginError::ReplacedPluginChanged { .. })),
+        "{declined:?}"
+    );
+    assert_eq!(settings_text(&disk), changed);
+    assert!(is_unconfirmed(&launcher.enable().await));
+}
+
+/// The file is written to between the check and the change, or cannot be written at all.
+enum Interfering {
+    Written(Arc<FsPluginSettingsStorage>, Arc<LocationInfo>),
+    Locked,
+}
+
+#[async_trait]
+impl PluginSettingsEditor for Interfering {
+    async fn withdraw_access(
+        &self,
+        id: &PluginId,
+        withdrawn: &PluginSettings,
+        agreed: &PluginSettings,
+    ) -> Result<(), PluginError> {
+        match self {
+            Self::Written(files, location_info) => {
+                std::fs::write(
+                    location_info.plugin_settings(id),
+                    "allowedHosts = [\"by-hand.example.com\", \"*\"]\nallowedPaths = []\n",
+                )
+                .unwrap();
+                files.withdraw_access(id, withdrawn, agreed).await
+            }
+            Self::Locked => Err(IoError::SerializationError("locked".to_owned()).into()),
+        }
+    }
+}
+
+#[tokio::test]
+async fn should_not_let_the_plugin_run_when_the_settings_could_not_be_changed() {
+    let disk = Disk::new();
+    let launcher = with_access_by_hand(&disk).await;
+    let shown = launcher.preview().await;
+
+    let declined = launcher
+        .decline_through(Arc::new(Interfering::Locked), &shown.token)
+        .await;
+
+    assert!(
+        matches!(declined, Err(PluginError::Storage(_))),
+        "{declined:?}"
+    );
+    assert!(is_unconfirmed(&launcher.enable().await));
+}
+
+#[tokio::test]
+async fn should_show_the_access_that_was_written_while_the_shown_one_was_taken_out() {
+    let disk = Disk::new();
+    let launcher = with_access_by_hand(&disk).await;
+    let shown = launcher.preview().await;
+    let editor = Interfering::Written(
+        launcher.settings_on_disk.clone(),
+        disk.location_info.clone(),
+    );
+
+    let declined = launcher
+        .decline_through(Arc::new(editor), &shown.token)
+        .await;
+
+    assert!(
+        matches!(declined, Err(PluginError::ReplacedPluginChanged { .. })),
+        "{declined:?}"
+    );
+    assert_eq!(
+        launcher.preview().await.new_access.unwrap().allowed_hosts,
+        ["*"]
+    );
+    assert!(is_unconfirmed(&launcher.enable().await));
 }
 
 #[tokio::test]

@@ -65,20 +65,21 @@ use crate::features::{
     plugins::{
         CheckForPluginUpdatesUseCase, CheckForPluginUpdatesUseCasePort, CommandApprover,
         ConfirmPluginPermissionsUseCase, ConfirmPluginPermissionsUseCasePort,
-        ConsentedPluginSettings, DisablePluginUseCase, EditPluginSettingsUseCase,
-        EditPluginSettingsUseCasePort, EnablePluginUseCase, EnablePluginUseCasePort,
-        ForceEnablePluginUseCase, ForceEnablePluginUseCasePort, GetPluginApiVersionUseCase,
-        GetPluginApiVersionUseCasePort, GetPluginDtoUseCase, GetPluginDtoUseCasePort,
-        GetPluginReadmeUseCase, GetPluginReadmeUseCasePort, GetPluginSettingsUseCase,
-        GetPluginSettingsUseCasePort, GrantPluginFolderAccessUseCase,
-        GrantPluginFolderAccessUseCasePort, GrantPluginHostAccessUseCase,
-        GrantPluginHostAccessUseCasePort, GrantPluginLocalHostAccessUseCase,
-        GrantPluginLocalHostAccessUseCasePort, ImportPluginUseCase, ImportPluginUseCasePort,
-        InstallPluginFromProviderUseCase, InstallPluginFromProviderUseCasePort,
-        ListPluginReleasesUseCase, ListPluginReleasesUseCasePort, ListPluginsDtoUseCase,
-        ListPluginsDtoUseCasePort, ListSkippedPluginDirsUseCase, ListSkippedPluginDirsUseCasePort,
-        LoadConfigType, PluginConsentStorage, PluginConsents, PluginDisableService,
-        PluginExtractor, PluginLoader, PluginLoaderRegistry, PluginProviderFactory, PluginRegistry,
+        ConsentedPluginSettings, DeclineNewPluginAccessUseCase, DeclineNewPluginAccessUseCasePort,
+        DisablePluginUseCase, EditPluginSettingsUseCase, EditPluginSettingsUseCasePort,
+        EnablePluginUseCase, EnablePluginUseCasePort, ForceEnablePluginUseCase,
+        ForceEnablePluginUseCasePort, GetPluginApiVersionUseCase, GetPluginApiVersionUseCasePort,
+        GetPluginDtoUseCase, GetPluginDtoUseCasePort, GetPluginReadmeUseCase,
+        GetPluginReadmeUseCasePort, GetPluginSettingsUseCase, GetPluginSettingsUseCasePort,
+        GrantPluginFolderAccessUseCase, GrantPluginFolderAccessUseCasePort,
+        GrantPluginHostAccessUseCase, GrantPluginHostAccessUseCasePort,
+        GrantPluginLocalHostAccessUseCase, GrantPluginLocalHostAccessUseCasePort,
+        ImportPluginUseCase, ImportPluginUseCasePort, InstallPluginFromProviderUseCase,
+        InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCase,
+        ListPluginReleasesUseCasePort, ListPluginsDtoUseCase, ListPluginsDtoUseCasePort,
+        ListSkippedPluginDirsUseCase, ListSkippedPluginDirsUseCasePort, LoadConfigType,
+        PluginConsentStorage, PluginConsents, PluginDisableService, PluginExtractor, PluginLoader,
+        PluginLoaderRegistry, PluginProviderFactory, PluginRegistry, PluginSettingsEditor,
         PluginSettingsStorage, PluginSourceStorage, PluginStorage, PluginSyncService,
         PluginVerificationStorage, PluginsFeature, PreviewPluginImportUseCase,
         PreviewPluginImportUseCasePort, PreviewPluginPermissionsUseCase,
@@ -222,6 +223,8 @@ pub struct PluginParams {
     /// Whatever the files say, agreed to or not. What acts on the settings takes
     /// [`PluginsFeature::plugin_settings_storage`] instead.
     pub settings_on_disk: Arc<dyn PluginSettingsStorage>,
+    /// Over the same files.
+    pub settings_editor: Arc<dyn PluginSettingsEditor>,
     pub consent_storage: Arc<dyn PluginConsentStorage>,
     pub provider_factory: Arc<PluginProviderFactory>,
     pub extractor: Arc<dyn PluginExtractor>,
@@ -1365,6 +1368,15 @@ impl PluginsFeature for AetherContainer {
             self.plugins().registry.clone(),
             self.plugins().storage.clone(),
             self.plugins().settings_on_disk.clone(),
+            self.plugin_consents(),
+        ))
+    }
+    fn decline_new_plugin_access_use_case(&self) -> Arc<dyn DeclineNewPluginAccessUseCasePort> {
+        Arc::new(DeclineNewPluginAccessUseCase::new(
+            self.plugins().registry.clone(),
+            self.plugins().storage.clone(),
+            self.plugins().settings_on_disk.clone(),
+            self.plugins().settings_editor.clone(),
             self.plugin_consents(),
         ))
     }

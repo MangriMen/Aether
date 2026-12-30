@@ -12,6 +12,8 @@ export type PluginSettingsAccessProps = {
   settings: PluginSettings | null | undefined;
   /** The sites the core warns about; those not in `settings` do not count. */
   wideHosts: string[];
+  /** What the user can do about it. */
+  note?: string | undefined;
 };
 
 /** The access a plugin's settings file gives it, whoever wrote it there. */
@@ -35,6 +37,11 @@ export const PluginSettingsAccess: Component<PluginSettingsAccessProps> = (
           <span class='text-sm text-warning-soft-foreground'>
             {t('plugin.allowedHostsWide')}
           </span>
+        </Show>
+        <Show when={props.note}>
+          {(note) => (
+            <span class='text-sm text-muted-foreground'>{note()}</span>
+          )}
         </Show>
       </div>
     </Show>

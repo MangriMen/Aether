@@ -72,6 +72,9 @@ export const pluginsCommands = {
   confirmPluginPermissions: withIdempotency(
     pluginsRawCommands.confirmPluginPermissions,
   ),
+  declineNewPluginAccess: withIdempotency(
+    pluginsRawCommands.declineNewPluginAccess,
+  ),
   disable: withIdempotency(pluginsRawCommands.disable),
   reload: withIdempotency(pluginsRawCommands.reload),
   getSettings: pluginsRawCommands.getSettings,

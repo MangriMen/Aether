@@ -87,7 +87,7 @@ pub struct ProviderHandlersV1 {
     pub get_search_capabilities: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginSettingsV1 {
     pub allowed_hosts: Vec<String>,
