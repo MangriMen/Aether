@@ -4,12 +4,17 @@ import type { Component } from 'solid-js';
 import { type RouteSectionProps } from '@solidjs/router';
 import { createMemo, Match, Show, Switch, omit } from 'solid-js';
 
-import { useInstance, useInstanceDir } from '@/features/instance';
+import {
+  useBrokenInstances,
+  useInstance,
+  useInstanceDir,
+} from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { LoadError, Skeleton } from '@/shared/ui-kit';
 import { createDelayedFlag } from '@/shared/utils';
 
 import { Body } from './Body';
+import { BrokenInstanceView } from './BrokenInstanceView';
 import { GoHome } from './GoHome';
 import { Header } from './Header';
 import { NotInstalledNotice } from './NotInstalledNotice';
@@ -29,7 +34,21 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
 
   const instance = useInstance(() => id());
   const instancePath = useInstanceDir(() => id());
-  const showSkeleton = createDelayedFlag(instance.isLoading);
+  const brokenInstances = useBrokenInstances();
+  const broken = createMemo(() =>
+    brokenInstances.data()?.find((entry) => entry.id === id()),
+  );
+  const isLoading = () => instance.isLoading() || brokenInstances.isLoading();
+  const showSkeleton = createDelayedFlag(isLoading);
+
+  // A damaged instance is only told apart by the broken list, so that is asked again too.
+  const retry = () => {
+    instance.refetch();
+
+    if (brokenInstances.isFailed()) {
+      brokenInstances.refetch();
+    }
+  };
 
   // The last instance the page has had on screen.
   const shownId = createMemo<string | undefined>(
@@ -45,7 +64,11 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
         when={instance.data()}
         fallback={
           <Switch>
-            <Match when={instance.isLoading()}>
+            {/* Ahead of the failures: its own request answers such an instance with an error. */}
+            <Match when={broken()}>
+              {(entry) => <BrokenInstanceView instance={entry()} />}
+            </Match>
+            <Match when={isLoading()}>
               <Show when={showSkeleton()}>
                 <Skeleton class='w-full' height={84} radius={8} />
                 <Skeleton class='grow' radius={8} />
@@ -66,7 +89,7 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
               </h2>
             </Match>
             <Match when={instance.isFailed()}>
-              <LoadError class='m-auto' onRetry={instance.refetch} />
+              <LoadError class='m-auto' onRetry={retry} />
             </Match>
           </Switch>
         }
