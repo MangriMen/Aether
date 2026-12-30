@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui-kit';
-import { isNil } from '@/shared/utils';
+import { cn, isNil } from '@/shared/utils';
 
 import type {
   CommandAnswer,
@@ -120,7 +120,9 @@ const CommandApprovalBody: Component<{
   return (
     <>
       <DialogHeader>
-        <DialogTitle class={PLUGIN_DIALOG_TITLE_CLASS}>
+        {/* Lower than in the other windows: the danger text below must fit at the minimum
+            window size. */}
+        <DialogTitle class={cn(PLUGIN_DIALOG_TITLE_CLASS, 'max-h-20')}>
           {t('plugin.commandApproval.title', { plugin: pluginLabel() })}
         </DialogTitle>
       </DialogHeader>
@@ -129,7 +131,7 @@ const CommandApprovalBody: Component<{
         {/* Not folded: the program is named in sight. One the core could not tell says so,
             and its command line stays folded, for it can hold a token. The height is limited:
             the text is the plugin's and must not push the question away. */}
-        <dl class='max-h-24 rounded-md bg-surface px-3 py-2 shrink-0 overflow-y-auto border'>
+        <dl class='max-h-16 rounded-md bg-surface px-3 py-2 shrink-0 overflow-y-auto border'>
           <CommandDetail
             label={t(
               isUnverified()

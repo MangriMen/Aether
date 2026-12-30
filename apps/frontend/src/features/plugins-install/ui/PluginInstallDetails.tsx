@@ -142,11 +142,9 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
   };
 
   return (
-    <PluginManifestDetails
-      manifest={props.preview.manifest}
-      capabilities={props.preview.capabilities}
-      fallbackName={props.fallbackName}
-    >
+    // What the install changes comes first: the plugin's own text below it has no bound to
+    // trust, and must not push it out of sight.
+    <>
       <Show when={props.preview.replaces}>
         {(replaces) => (
           <PluginReplacementNotice
@@ -160,6 +158,11 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
           {t('plugins.replacement.leftoverCache')}
         </p>
       </Show>
-    </PluginManifestDetails>
+      <PluginManifestDetails
+        manifest={props.preview.manifest}
+        capabilities={props.preview.capabilities}
+        fallbackName={props.fallbackName}
+      />
+    </>
   );
 };

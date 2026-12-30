@@ -1,5 +1,3 @@
-import type { JSX } from '@solidjs/web';
-
 import { Show, type Component } from 'solid-js';
 
 import {
@@ -17,8 +15,6 @@ export type PluginManifestDetailsProps = {
   capabilities: ProviderPluginPreview['capabilities'];
   /** Shown while the plugin has no name of its own. */
   fallbackName: string;
-  /** What installing it does to the launcher, read before what it asks for. */
-  children?: JSX.Element;
 };
 
 /**
@@ -52,8 +48,6 @@ export const PluginManifestDetails: Component<PluginManifestDetailsProps> = (
           </span>
         </div>
       </div>
-
-      {props.children}
 
       <Separator class='shrink-0' />
 
