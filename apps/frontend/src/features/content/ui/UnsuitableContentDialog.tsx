@@ -45,6 +45,7 @@ export type UnsuitableContentDialogProps = DialogRootProps & {
   filters?: ContentFilters;
   /** Without an id where the provider lists no versions: it picks one itself. */
   onInstall: (versionId?: ContentVersion['id']) => void;
+  onCloseAutoFocus?: (event: Event) => void;
 };
 
 /** Nothing fits the instance: says why, and installs a version named by the user anyway. */
@@ -60,6 +61,7 @@ export const UnsuitableContentDialog: Component<
     'providerId',
     'filters',
     'onInstall',
+    'onCloseAutoFocus',
   );
 
   const [{ t, locale }] = useTranslation();
@@ -149,7 +151,7 @@ export const UnsuitableContentDialog: Component<
 
   return (
     <Dialog {...others}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={props.onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>
             {props.version

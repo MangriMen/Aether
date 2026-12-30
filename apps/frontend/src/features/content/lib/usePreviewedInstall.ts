@@ -10,6 +10,7 @@ import {
   INSTALL_PREVIEW_DIALOG,
   showInstallPreview,
 } from '../ui/showInstallPreview';
+import { rememberFocus } from './rememberFocus';
 
 type PreviewedInstallTarget = {
   item: Pick<ContentItem, 'id' | 'name' | 'contentType'>;
@@ -41,6 +42,7 @@ export const usePreviewedInstall = () => {
       return undefined;
     }
 
+    const returnFocus = rememberFocus();
     const asked = fetchPreview(payload);
     // Copies: they outlive the press, in a dialog outside the page.
     const about = {
@@ -61,7 +63,12 @@ export const usePreviewedInstall = () => {
 
       // One question at a time: the open one is answered first, this press can be made again.
       if (!dialogs.dialogs[INSTALL_PREVIEW_DIALOG]?.open) {
-        showInstallPreview({ ...about, preview, onInstall: install });
+        showInstallPreview({
+          ...about,
+          preview,
+          onInstall: install,
+          onCloseAutoFocus: returnFocus,
+        });
       }
     };
   };

@@ -52,10 +52,12 @@ export const DependencyList: Component<DependencyListProps> = (props) => {
       <DialogDisclosure
         label={`${props.title}: ${props.items.length}`}
         onToggle={(isOpen) => setWasOpened((was) => was || isOpen)}
+        // Names are links only on a page.
+        isOnPage={Boolean(props.linkParams)}
       >
         {/* Each name asks the source: none before the list is looked at. */}
         <Show when={wasOpened()}>
-          <DialogScrollArea class='max-h-28' label={props.title}>
+          <DialogScrollArea class='max-h-36' label={props.title}>
             {names()}
           </DialogScrollArea>
         </Show>

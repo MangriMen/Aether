@@ -5,13 +5,15 @@ import type { ParentComponent } from 'solid-js';
 export const DialogDisclosure: ParentComponent<{
   label: JSX.Element;
   onToggle?: (isOpen: boolean) => void;
+  /** On a page there is no trap, and `details` as a stop of its own would do nothing. */
+  isOnPage?: boolean;
 }> = (props) => (
   // `shrink-0`: in the scrolling column it must be scrolled, not squeezed.
   // `tabindex`: the dialog's focus trap counts `details` itself as a stop and would put it
   // first, where focusing it does nothing and Tab never wraps. Focusable, it keeps its place.
   <details
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-    tabindex={0}
+    tabindex={props.isOnPage ? undefined : 0}
     onToggle={(event) => props.onToggle?.(event.currentTarget.open)}
     class='
       rounded-sm text-sm shrink-0

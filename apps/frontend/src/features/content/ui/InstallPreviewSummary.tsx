@@ -41,8 +41,9 @@ export const InstallPreviewSummary: Component<InstallPreviewSummaryProps> = (
         <div
           class={cn(
             `
-              max-h-32 [@media(min-height:600px)]:max-h-48 gap-1 text-sm flex
-              min-w-0 shrink-0 flex-col overflow-y-auto
+              max-h-32 [@media(min-height:600px)]:max-h-56
+              [@media(min-height:900px)]:max-h-96 gap-1 text-sm flex min-w-0
+              shrink-0 flex-col overflow-y-auto pb-2.5
             `,
             props.class,
           )}

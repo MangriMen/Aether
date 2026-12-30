@@ -17,6 +17,7 @@ import {
   showUnsuitableContent,
   UNSUITABLE_CONTENT_DIALOG,
 } from '../ui/showUnsuitableContent';
+import { rememberFocus } from './rememberFocus';
 import { usePreviewedInstall } from './usePreviewedInstall';
 
 /**
@@ -64,6 +65,7 @@ export const useCheckedInstall = () => {
       return;
     }
 
+    const returnFocus = rememberFocus();
     inCheck = true;
     setIsChecking(true);
 
@@ -149,6 +151,7 @@ export const useCheckedInstall = () => {
       providerId: provider,
       filters: context.filters && snapshot(context.filters),
       onInstall: installHere,
+      onCloseAutoFocus: returnFocus,
     });
   };
 

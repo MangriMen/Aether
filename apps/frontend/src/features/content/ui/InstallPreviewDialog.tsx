@@ -27,6 +27,7 @@ export type InstallPreviewDialogProps = DialogRootProps & {
   providerId: ProviderId;
   preview: InstallPreview;
   onInstall: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
 };
 
 /** Something the content needs is amiss: says what before it is installed. */
@@ -40,6 +41,7 @@ export const InstallPreviewDialog: Component<InstallPreviewDialogProps> = (
     'providerId',
     'preview',
     'onInstall',
+    'onCloseAutoFocus',
   );
   const [{ t }] = useTranslation();
 
@@ -50,7 +52,7 @@ export const InstallPreviewDialog: Component<InstallPreviewDialogProps> = (
 
   return (
     <Dialog {...others}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={props.onCloseAutoFocus}>
         <DialogHeader class='min-w-0'>
           <DialogTitle>{t('content.dependencies.checkTitle')}</DialogTitle>
           <DialogDescription class='line-clamp-3 wrap-anywhere'>
