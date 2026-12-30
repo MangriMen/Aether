@@ -37,7 +37,7 @@ export const NotInstalledNotice: Component<NotInstalledNoticeProps> = (
   };
 
   return (
-    <div class='gap-3 rounded-md bg-card/card p-3 flex items-center'>
+    <div class='gap-3 rounded-lg bg-surface p-3 flex items-center border'>
       <div class='flex flex-col'>
         <div class='font-medium'>
           {props.instance.packPending

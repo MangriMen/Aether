@@ -13,7 +13,7 @@ export const InstanceIcon: Component<InstanceIconProps> = (props) => {
   return (
     <Image
       alt={props.alt ?? t('instance.icon')}
-      class={cn('aspect-square min-w-max overflow-hidden', props.class)}
+      class={cn('aspect-square min-w-0 shrink-0 overflow-hidden', props.class)}
       imgClass='object-contain'
       {...others}
     />

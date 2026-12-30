@@ -1,9 +1,8 @@
-import { createEffect, createSignal, onCleanup } from 'solid-js';
+import { createEffect, createSignal } from 'solid-js';
 
-/**
- * The question before a removal. A dropdown gives the focus to its button as it goes, and would
- * take it from a question that is already open: under one the question waits for it.
- */
+import { useAfterMenuClosed } from './useAfterMenuClosed';
+
+/** The question before a removal; under a dropdown it waits for the menu to go. */
 export const useRemovalQuestion = (
   getInstanceId: () => string,
   isDropdown: () => boolean | undefined,
@@ -16,16 +15,12 @@ export const useRemovalQuestion = (
     onOpenChange(value);
   };
 
-  let isAsked = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  onCleanup(() => clearTimeout(timer));
+  const later = useAfterMenuClosed();
 
   // The instance that was asked about is gone, and the menu is now another one's.
   createEffect(getInstanceId, (id, previous) => {
     if (previous !== undefined && id !== previous) {
-      clearTimeout(timer);
-      isAsked = false;
+      later.cancel();
       setOpen(false);
     }
   });
@@ -35,19 +30,13 @@ export const useRemovalQuestion = (
     setOpen,
     ask: () => {
       if (isDropdown()) {
-        isAsked = true;
+        later.defer(() => setOpen(true));
         // Told at once: the instance asked about is not to change in between.
         onOpenChange(true);
       } else {
         setOpen(true);
       }
     },
-    onMenuClosed: () => {
-      if (isAsked) {
-        isAsked = false;
-        // After the button has the focus: the dialog gives it back there.
-        timer = setTimeout(() => setOpen(true));
-      }
-    },
+    onMenuClosed: later.onMenuClosed,
   };
 };

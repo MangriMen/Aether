@@ -11,6 +11,7 @@ import { CombinedDialog, CombinedTooltip } from '@/shared/ui-kit';
 import type { Instance } from '../model/instance';
 
 import { useRevealInstanceDir } from '../api/revealInExplorer';
+import { useAfterMenuClosed } from '../lib/useAfterMenuClosed';
 import { useInstanceActions } from '../lib/useInstanceActions';
 import { useLaunchControl } from '../lib/useLaunchControl';
 import { useRemovalQuestion } from '../lib/useRemovalQuestion';
@@ -71,11 +72,24 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     void revealInstanceDir(props.instance.id);
   };
 
+  const settings = useAfterMenuClosed();
+
   const handleOpenSettings = () => {
-    navigate(
-      props.settingsHref ?? INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id),
-      { state: OPENED_IN_APP_STATE },
-    );
+    // Of the instance as chosen: the menu may be another one's by the time it has gone.
+    const href =
+      props.settingsHref ?? INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id);
+    const open = () => navigate(href, { state: OPENED_IN_APP_STATE });
+
+    if (props.isDropdown) {
+      settings.defer(open);
+    } else {
+      open();
+    }
+  };
+
+  const handleMenuClosed = () => {
+    removal.onMenuClosed();
+    settings.onMenuClosed();
   };
 
   const [, { get }] = useRunningInstancesContext();
@@ -90,7 +104,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     <>
       <Menu
         onOpenChange={props.onOpenChange}
-        onClosed={removal.onMenuClosed}
+        onClosed={handleMenuClosed}
         closeKey={props.instance.id}
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
