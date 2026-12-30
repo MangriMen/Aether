@@ -32,7 +32,7 @@ use crate::{
             ContentVersionId, ContentVersionStatus, ContentVersionType, InstallContentUseCase,
             InstallFileEntry, InstallPlan, InstallPlanExecutor, InstallPlanExecutorPort, Instance,
             InstanceError, InstanceId, InstanceLocks, ModpackInstallParams, PackFile, PendingPack,
-            PlanOrigin, PlatformId, PreviewContentInstallUseCase, ProviderId,
+            PlanOrigin, PlatformId, PreviewContentInstallUseCase, ProviderId, PublishedFile,
             ResolveInstallPlanParams, ResolveTarget, ResolvedFile,
             app::PlanProgress,
             infra::FsContentFileService,
@@ -66,8 +66,8 @@ struct Catalog {
     /// Told when an answer that never comes is asked for: the plan of `hang`, or what the files are
     /// when `identify_hangs`.
     hanging: tokio::sync::Notify,
-    /// The files it knows, by their sha1: of which content and version they are.
-    published: Mutex<HashMap<FileHash, ContentIdentity>>,
+    /// The files it knows, by their sha1.
+    published: Mutex<HashMap<FileHash, PublishedFile>>,
     /// The hashes of each request to tell what files are.
     identified: Mutex<Vec<Vec<FileHash>>>,
     /// What those requests fail with.
@@ -103,15 +103,23 @@ impl Catalog {
         })
     }
 
-    /// The file with the bytes of `body` is `version` of `content_id`.
+    /// The file with the bytes of `body` is `version` of `content_id`, for the loader of the
+    /// instance.
     fn publish(&self, body: &str, content_id: &str, version: &str) {
-        let identity = ContentIdentity {
-            platform: PlatformId::try_from("modrinth").unwrap(),
-            content_id: content_id.try_into().unwrap(),
-            version: version.try_into().unwrap(),
+        self.publish_for(ModLoader::Fabric, body, content_id, version);
+    }
+
+    fn publish_for(&self, loader: ModLoader, body: &str, content_id: &str, version: &str) {
+        let file = PublishedFile {
+            identity: ContentIdentity {
+                platform: PlatformId::try_from("modrinth").unwrap(),
+                content_id: content_id.try_into().unwrap(),
+                version: version.try_into().unwrap(),
+            },
+            loaders: vec![loader],
         };
         let mut published = self.published.lock().unwrap();
-        published.insert(sha1_hash(body), identity);
+        published.insert(sha1_hash(body), file);
     }
 
     /// `file` is what the provider picks when asked for `content_id`.
@@ -286,7 +294,7 @@ impl ContentProvider for Catalog {
     async fn identify_files(
         &self,
         sha1s: &[FileHash],
-    ) -> Result<HashMap<FileHash, ContentIdentity>, InstanceError> {
+    ) -> Result<HashMap<FileHash, PublishedFile>, InstanceError> {
         assert!(self.identifies_files());
         self.identified.lock().unwrap().push(sha1s.to_vec());
         if self.identify_hangs.load(Ordering::SeqCst) {
@@ -1306,6 +1314,86 @@ async fn should_look_at_the_file_itself_when_its_record_is_out_of_date(
     assert_eq!(statuses(&preview), [(FABRIC_API, expected)]);
 }
 
+/// The user put the library in place of another mod, under the name it is served with.
+#[tokio::test]
+async fn should_find_the_library_at_its_path_when_the_record_there_is_of_another_mod() {
+    let (fixture, catalog, installer) = modrinth_with_a_library().await;
+    let path = path_of(FABRIC_API, "f2");
+    fixture.put(&path, "installed");
+    fixture.record(&path, unnamed(sha1_hash("recorded"))).await;
+    catalog.publish("recorded", "lithium", "l1");
+    catalog.publish("installed", FABRIC_API, "f1");
+
+    let preview = installer.preview(SODIUM).await;
+
+    assert_eq!(
+        statuses(&preview),
+        [(FABRIC_API, ContentDependencyStatus::Installed)]
+    );
+}
+
+#[tokio::test]
+async fn should_install_the_library_when_the_one_there_is_for_another_loader() {
+    let (fixture, catalog, installer) = modrinth_with_a_library().await;
+    fixture.put(LIBRARY, "installed");
+    catalog.publish_for(ModLoader::Forge, "installed", FABRIC_API, "f1");
+
+    installer.install(SODIUM).await.unwrap();
+
+    assert_eq!(installer.planned()[0], path_of(FABRIC_API, "f2"));
+}
+
+#[tokio::test]
+async fn should_not_install_a_resource_pack_twice_when_a_mod_needs_it() {
+    let (fixture, catalog, installer) = modrinth().await;
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs("textures")]));
+    let served = InstallFileEntry {
+        relative_path: ContentPath::parse("resourcepacks/textures.zip").unwrap(),
+        content_type: ContentType::ResourcePack,
+        ..mod_file("textures", "t2", vec![])
+    };
+    catalog.serve("textures", served);
+    fixture.put("resourcepacks/mine.zip", "installed");
+    catalog.publish("installed", "textures", "t1");
+
+    let preview = installer.preview(SODIUM).await;
+    installer.install(SODIUM).await.unwrap();
+
+    assert_eq!(
+        statuses(&preview),
+        [("textures", ContentDependencyStatus::Installed)]
+    );
+    assert_eq!(installer.planned(), [path_of(SODIUM, "s1")]);
+}
+
+/// Held by a backup or an antivirus, which share it with nobody.
+#[cfg(windows)]
+#[tokio::test]
+async fn should_go_by_the_record_when_the_file_cannot_be_read() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let (fixture, catalog, installer) = modrinth_with_a_library().await;
+    fixture.put(LIBRARY, "installed");
+    fixture
+        .record(LIBRARY, unnamed(sha1_hash("installed")))
+        .await;
+    catalog.publish("installed", FABRIC_API, "f1");
+    let instance_id = InstanceId::try_from(INSTANCE_ID).unwrap();
+    let file = fixture.location_info.instance_dir(&instance_id);
+    let _held = std::fs::File::options()
+        .read(true)
+        .share_mode(0)
+        .open(file.join(LIBRARY))
+        .unwrap();
+
+    let preview = installer.preview(SODIUM).await;
+
+    assert_eq!(
+        statuses(&preview),
+        [(FABRIC_API, ContentDependencyStatus::Installed)]
+    );
+}
+
 #[tokio::test]
 async fn should_install_the_library_when_only_a_file_the_game_does_not_load_has_its_hash() {
     let (fixture, catalog, installer) = modrinth_with_a_library().await;
@@ -1341,6 +1429,11 @@ async fn should_name_a_dependency_missing_when_its_path_is_taken_by_another_proj
     None,
 )])]
 #[case::one_that_is_recorded(vec![needs(FABRIC_API)])]
+#[case::only_an_incompatible_one(vec![dependency(
+    ContentVersionDependencyType::Incompatible,
+    Some("optifabric"),
+    None,
+)])]
 #[tokio::test]
 async fn should_not_ask_about_files_when_nothing_is_looked_for(
     #[case] named: Vec<ContentVersionDependency>,

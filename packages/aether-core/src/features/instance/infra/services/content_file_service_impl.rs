@@ -47,26 +47,31 @@ fn resolve_disabled(
     )
 }
 
-/// The names of what is in a content folder and is not a directory. None for a folder the instance
-/// has not made yet.
-fn file_names(
+/// See [`ContentFileService::list_content_files`].
+fn content_paths_in(
     instance_id: &InstanceId,
     instance_dir: &Path,
     folder: &str,
-) -> Result<Vec<String>, InstanceError> {
-    let folder = InstanceRelativePath::parse(folder)?;
-    let folder = resolve_instance_file_path(instance_id, instance_dir, &folder)?;
-    let entries = match std::fs::read_dir(&folder) {
+) -> Result<Vec<ContentPath>, InstanceError> {
+    let relative = InstanceRelativePath::parse(folder)?;
+    let dir = resolve_instance_file_path(instance_id, instance_dir, &relative)?;
+    let entries = match std::fs::read_dir(&dir) {
         Ok(entries) => entries,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(err) => return Err(InstanceError::storage(IoError::with_path(err, &folder))),
+        Err(err) => return Err(InstanceError::storage(IoError::with_path(err, &dir))),
     };
 
-    Ok(entries
+    // A set: `x.jar` and `x.jar.disabled` have one path.
+    let paths: BTreeSet<_> = entries
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|kind| !kind.is_dir()))
-        .filter_map(|entry| entry.file_name().into_string().ok())
-        .collect())
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            let (path, _) = content_path_of(folder, name.to_str()?).ok()?;
+            Some(path)
+        })
+        .collect();
+    Ok(paths.into_iter().collect())
 }
 
 /// Whether `path` is there; a path that cannot be looked at is taken as not.
@@ -251,31 +256,18 @@ impl ContentFileService for FsContentFileService {
         Ok(None)
     }
 
-    async fn list_content_files(&self, instance_id: &InstanceId) -> Vec<ContentPath> {
+    async fn list_content_files(
+        &self,
+        instance_id: &InstanceId,
+        content_type: ContentType,
+    ) -> Result<Vec<ContentPath>, InstanceError> {
         let instance_dir = self.location_info.instance_dir(instance_id);
         let instance_id = instance_id.clone();
+        let folder = content_type.get_folder();
 
-        let listed = spawn_blocking(move || {
-            let mut paths = BTreeSet::new();
-            for folder in ContentType::iterator().map(|content_type| content_type.get_folder()) {
-                match file_names(&instance_id, &instance_dir, folder) {
-                    Ok(names) => paths.extend(
-                        names
-                            .iter()
-                            .filter_map(|name| content_path_of(folder, name).ok())
-                            .map(|(path, _)| path),
-                    ),
-                    Err(err) => {
-                        tracing::warn!("Could not list \"{folder}\" of \"{instance_id}\": {err}");
-                    }
-                }
-            }
-            paths.into_iter().collect()
-        });
-        listed.await.unwrap_or_else(|err| {
-            tracing::warn!("Could not list the content files: {err}");
-            Vec::new()
-        })
+        spawn_blocking(move || content_paths_in(&instance_id, &instance_dir, folder))
+            .await
+            .map_err(|err| InstanceError::storage(std::io::Error::other(err)))?
     }
 
     async fn move_content_file_out(

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 
 use super::{
-    content_dependencies::ContentDependencies,
+    content_dependencies::{ContentDependencies, SearchPurpose},
     install_request::{InstallRequest, origin_of, own_identity},
 };
 use crate::{
@@ -66,7 +66,13 @@ impl PreviewContentInstallUseCase {
             Vec::new()
         } else {
             self.dependencies
-                .of_plan(provider, &plan, &origin, &content_id)
+                .of_plan(
+                    provider,
+                    &plan,
+                    &origin,
+                    &content_id,
+                    SearchPurpose::Preview,
+                )
                 .await?
                 .dependencies
         };

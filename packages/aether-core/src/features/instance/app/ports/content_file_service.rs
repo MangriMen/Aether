@@ -3,7 +3,9 @@ use std::path::{Path, PathBuf};
 use async_trait::async_trait;
 
 use crate::{
-    features::instance::domain::{ContentPath, InstanceError, InstanceId, InvalidRelativePath},
+    features::instance::domain::{
+        ContentPath, ContentType, InstanceError, InstanceId, InvalidRelativePath,
+    },
     shared::safe_path::PathRejection,
 };
 
@@ -118,12 +120,16 @@ pub trait ContentFileService: Send + Sync {
         content_path: &ContentPath,
     ) -> Result<Option<LocatedContentFile>, InstanceError>;
 
-    /// The content paths of the files right in the content folders (`mods/x.jar`, not deeper),
-    /// recorded or not, sorted: of a disabled file the path it is enabled under. Whether one is a
-    /// file to read is for [`Self::locate_content_file`] to tell: it may be a link.
+    /// The content paths of the files right in the folder of `content_type` (`mods/x.jar`, not
+    /// deeper), recorded or not, sorted: of a disabled file the path it is enabled under. Whether
+    /// one is a file to read is for [`Self::locate_content_file`] to tell: it may be a link.
     ///
-    /// A folder that cannot be read, or leads out of the instance, counts as empty.
-    async fn list_content_files(&self, instance_id: &InstanceId) -> Vec<ContentPath>;
+    /// None for a folder the instance has not made yet; one that leads out of it is an error.
+    async fn list_content_files(
+        &self,
+        instance_id: &InstanceId,
+        content_type: ContentType,
+    ) -> Result<Vec<ContentPath>, InstanceError>;
 
     /// Moves the file at exactly `content_path` (no [`DISABLED_SUFFIX`] variant is looked for)
     /// out of the instance to `destination`, so that [`Self::install_content_file`] can put it

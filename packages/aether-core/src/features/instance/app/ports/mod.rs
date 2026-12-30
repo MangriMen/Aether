@@ -28,7 +28,7 @@ pub use content_metadata_cache::{
     CONTENT_METADATA_TTL, CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
     CachedMetadata, ContentMetadataCache,
 };
-pub use content_provider::{ContentProvider, DownloadEvent, DownloadReport};
+pub use content_provider::{ContentProvider, DownloadEvent, DownloadReport, PublishedFile};
 pub use delivered_file_storage::{
     DeliveredFileStorage, DroppedPackFiles, KnownPackFile, PackFileDelivery,
 };

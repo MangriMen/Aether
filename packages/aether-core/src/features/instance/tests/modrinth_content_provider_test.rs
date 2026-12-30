@@ -37,7 +37,7 @@ use crate::{
             ContentVersionDependencyType, ContentVersionFile, ContentVersionMetadata, FileSide,
             InstallTarget, InstanceBuilder, InstanceError, InstanceGame, InstanceId, InstanceName,
             OverrideLocation, OverrideSource, PackInfo, PackMetadata, PackSource, PageIndex,
-            PageSize, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            PageSize, ProviderId, PublishedFile, ResolveInstallPlanParams, ResolveTarget,
             infra::ModrinthContentProvider,
         },
         minecraft::{LoaderVersionPreference, ModLoader},
@@ -1468,12 +1468,18 @@ async fn should_identify_files_in_one_request_when_asked_by_their_hashes() {
     let sha1s: Vec<_> = (0..250)
         .map(|i| FileHash::new(HashAlgorithm::Sha1, format!("{i:040x}")).unwrap())
         .collect();
+    let mut version = version_metadata("IZskON6d", "mc1.20.6-0.5.8", "Sodium 0.5.8");
+    version["files"] = json!([
+        { "hashes": { "sha1": sha1s[7].hex() }, "file_type": null },
+        { "hashes": { "sha1": sha1s[9].hex() }, "file_type": "sources-jar" },
+    ]);
     fixture.http.serve_json(
         &format!("{API}/version_files"),
         &json!({
-            sha1s[7].hex(): version_metadata("IZskON6d", "mc1.20.6-0.5.8", "Sodium 0.5.8"),
+            sha1s[7].hex(): version,
             // An entry of a shape not expected is left out, not the whole answer.
             sha1s[8].hex(): { "id": "ODDONE00" },
+            sha1s[9].hex(): version,
         }),
     );
 
@@ -1483,10 +1489,13 @@ async fn should_identify_files_in_one_request_when_asked_by_their_hashes() {
         identified,
         HashMap::from([(
             sha1s[7].clone(),
-            ContentIdentity {
-                platform: PlatformId::try_from("modrinth").unwrap(),
-                content_id: ContentId::try_from("AANobbMI").unwrap(),
-                version: ContentVersionId::try_from("IZskON6d").unwrap(),
+            PublishedFile {
+                identity: ContentIdentity {
+                    platform: PlatformId::try_from("modrinth").unwrap(),
+                    content_id: ContentId::try_from("AANobbMI").unwrap(),
+                    version: ContentVersionId::try_from("IZskON6d").unwrap(),
+                },
+                loaders: vec![ModLoader::Fabric],
             }
         )])
     );

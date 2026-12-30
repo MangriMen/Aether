@@ -21,7 +21,7 @@ use crate::{
             ResolveTarget, ResolvedFile,
             app::{
                 ContentCompatibilityCheckParams, ContentCompatibilityResult, DownloadEvent,
-                DownloadReport,
+                DownloadReport, PublishedFile,
             },
             infra::content_providers::modrinth::api_client::{
                 CategoryResponse, File, MODRINTH_API_URL, MODRINTH_API_V3_URL, ModrinthApiClient,
@@ -851,7 +851,7 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
     async fn identify_files(
         &self,
         sha1s: &[FileHash],
-    ) -> Result<HashMap<FileHash, ContentIdentity>, InstanceError> {
+    ) -> Result<HashMap<FileHash, PublishedFile>, InstanceError> {
         let digests: Vec<_> = sha1s.iter().map(FileHash::hex).collect();
         let versions = self
             .api
@@ -861,9 +861,11 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
         Ok(sha1s
             .iter()
             .filter_map(|sha1| {
-                let version = versions.get(sha1.hex())?;
-                let identity = map_or_skip("version", &version.id, version)?;
-                Some((sha1.clone(), identity))
+                let version = versions
+                    .get(sha1.hex())
+                    .filter(|version| !version.is_additional(sha1.hex()))?;
+                let published = map_or_skip("version", &version.id, version)?;
+                Some((sha1.clone(), published))
             })
             .collect())
     }

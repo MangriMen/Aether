@@ -16,8 +16,10 @@ use tokio::sync::OnceCell;
 
 use crate::{
     features::instance::{
-        ContentFileService, ContentIdentity, ContentPath, ContentProvider, InstanceId,
-        app::use_cases::content_provider::install_plan_executor::CONCURRENT_HASHES,
+        ContentFileService, ContentPath, ContentProvider, InstanceId,
+        app::{
+            PublishedFile, use_cases::content_provider::install_plan_executor::CONCURRENT_HASHES,
+        },
     },
     shared::{
         hash::{FileHash, infra::sha1_file_hash_async},
@@ -38,9 +40,18 @@ pub(super) struct IdentifiedFile {
     pub(super) content_path: ContentPath,
     sha1: FileHash,
     /// What `sha1` is of.
-    pub(super) identity: ContentIdentity,
+    pub(super) published: PublishedFile,
     /// What the file on disk turned out to be ([`FileIdentifier::on_disk`]).
-    on_disk: OnceCell<Option<ContentIdentity>>,
+    on_disk: OnceCell<Option<PublishedFile>>,
+}
+
+/// What reading a file came to.
+enum Hashed {
+    Sha1(FileHash),
+    /// It is there, and held by another program.
+    Unreadable,
+    /// There is none, or it leads out of the instance.
+    Absent,
 }
 
 impl<'a> FileIdentifier<'a> {
@@ -74,7 +85,10 @@ impl<'a> FileIdentifier<'a> {
             .map(|(content_path, recorded)| async move {
                 let sha1 = match recorded {
                     Some(sha1) => sha1,
-                    None => self.hash(&content_path).await?,
+                    None => match self.hash(&content_path).await {
+                        Hashed::Sha1(sha1) => sha1,
+                        Hashed::Unreadable | Hashed::Absent => return None,
+                    },
                 };
                 Some((content_path, sha1))
             })
@@ -86,12 +100,12 @@ impl<'a> FileIdentifier<'a> {
             .await;
 
         let sha1s: Vec<_> = hashed.iter().map(|(_, sha1)| sha1.clone()).collect();
-        let identities = self.ask(&sha1s).await;
+        let published = self.ask(&sha1s).await;
         hashed
             .into_iter()
             .filter_map(|(content_path, sha1)| {
                 Some(IdentifiedFile {
-                    identity: identities.get(&sha1)?.clone(),
+                    published: published.get(&sha1)?.clone(),
                     content_path,
                     sha1,
                     on_disk: OnceCell::new(),
@@ -102,41 +116,49 @@ impl<'a> FileIdentifier<'a> {
 
     /// What `file` is by its bytes on disk: a record tells what they were when it was made, and
     /// the user may have replaced the file since.
-    pub(super) async fn on_disk<'f>(
-        &self,
-        file: &'f IdentifiedFile,
-    ) -> Option<&'f ContentIdentity> {
+    pub(super) async fn on_disk<'f>(&self, file: &'f IdentifiedFile) -> Option<&'f PublishedFile> {
         let read = || async {
-            let sha1 = self.hash(&file.content_path).await?;
-            if sha1 == file.sha1 {
-                return Some(file.identity.clone());
+            match self.hash(&file.content_path).await {
+                Hashed::Sha1(sha1) if sha1 != file.sha1 => {
+                    self.ask(slice::from_ref(&sha1)).await.remove(&sha1)
+                }
+                // Nothing speaks against what is known of it, and a second copy is worse.
+                Hashed::Sha1(_) | Hashed::Unreadable => Some(file.published.clone()),
+                Hashed::Absent => None,
             }
-            self.ask(slice::from_ref(&sha1)).await.remove(&sha1)
         };
         file.on_disk.get_or_init(read).await.as_ref()
     }
 
-    /// `None` for a file that is gone, held by the game, or leads out of the instance.
-    async fn hash(&self, content_path: &ContentPath) -> Option<FileHash> {
+    async fn hash(&self, content_path: &ContentPath) -> Hashed {
         let located = self
             .content_file_service
             .locate_content_file(self.instance_id, content_path)
-            .await
-            .inspect_err(|err| tracing::warn!("Could not find \"{content_path}\": {err}"))
-            .ok()??;
-        sha1_file_hash_async(&located.path)
-            .await
-            .inspect_err(|err| tracing::warn!("Could not read \"{content_path}\": {err}"))
-            .ok()
+            .await;
+        let located = match located {
+            Ok(Some(located)) => located,
+            Ok(None) => return Hashed::Absent,
+            Err(err) => {
+                tracing::warn!("Could not find \"{content_path}\": {err}");
+                return Hashed::Absent;
+            }
+        };
+        match sha1_file_hash_async(&located.path).await {
+            Ok(sha1) => Hashed::Sha1(sha1),
+            Err(err) => {
+                tracing::warn!("Could not read \"{content_path}\": {err}");
+                Hashed::Unreadable
+            }
+        }
     }
 
-    async fn ask(&self, sha1s: &[FileHash]) -> HashMap<FileHash, ContentIdentity> {
+    async fn ask(&self, sha1s: &[FileHash]) -> HashMap<FileHash, PublishedFile> {
         if sha1s.is_empty() || self.is_unavailable.load(Ordering::Relaxed) {
             return HashMap::new();
         }
         let answer = self.provider.identify_files(sha1s);
         match tokio::time::timeout(IDENTIFY_FILES_TIMEOUT, answer).await {
-            Ok(Ok(identities)) => return identities,
+            Ok(Ok(published)) => return published,
             Ok(Err(err)) => tracing::warn!("Could not identify the installed files: {err}"),
             Err(_) => tracing::warn!("Identifying the installed files took too long"),
         }

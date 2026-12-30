@@ -63,6 +63,15 @@ struct ContentKey {
     content_id: ContentId,
 }
 
+/// What a search is for: both find the same files to install.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum SearchPurpose {
+    /// The installed contents that clash are left out: the user has decided already, and looking
+    /// for them may read every file of the instance while it is locked.
+    Install,
+    Preview,
+}
+
 impl ContentDependencies {
     pub fn new(
         pack_storage: Arc<dyn PackStorage>,
@@ -87,6 +96,7 @@ impl ContentDependencies {
         plan: &InstallPlan,
         origin: &PlanOrigin,
         requested: &ContentId,
+        purpose: SearchPurpose,
     ) -> Result<ResolvedDependencies, InstanceError> {
         let InstallTarget::Existing {
             instance_id,
@@ -114,13 +124,12 @@ impl ContentDependencies {
         // Not the game the request names: for a resource pack or a shader it has no loader, and
         // what those depend on is a mod.
         let instance = self.instance_storage.get(instance_id).await?;
+        let game = TargetGame::new(instance.game_version, instance.loader);
+        let installed =
+            InstalledContents::load(self, instance_id, provider, origin, &seen, &game).await?;
         let search = DependencySearch {
-            requests: DependencyRequests::new(
-                provider,
-                instance_id,
-                TargetGame::new(instance.game_version, instance.loader),
-            ),
-            installed: InstalledContents::load(self, instance_id, provider, origin, &seen).await?,
+            requests: DependencyRequests::new(provider, instance_id, &game),
+            installed,
             claimed: files
                 .iter()
                 .map(|file| file_key(file.relative_path.as_str()))
@@ -131,6 +140,7 @@ impl ContentDependencies {
             named: 0,
             asked: 0,
             incompatible: Vec::new(),
+            purpose,
             found: ResolvedDependencies::default(),
         };
 
@@ -176,6 +186,7 @@ struct DependencySearch<'a> {
     /// How many of them the provider was asked about.
     asked: usize,
     incompatible: Vec<ContentVersionDependency>,
+    purpose: SearchPurpose,
     found: ResolvedDependencies,
 }
 
@@ -199,7 +210,9 @@ impl DependencySearch<'_> {
             }
         }
 
-        self.report_incompatible().await;
+        if self.purpose == SearchPurpose::Preview {
+            self.report_incompatible().await;
+        }
         // A run killed while it writes then rather leaves a library nobody uses than a mod without
         // its library. Not exact for a library that several need.
         self.found.files.reverse();
@@ -344,6 +357,14 @@ impl DependencySearch<'_> {
         dependency.content_id = Some(owner.clone());
 
         if answered != requested && !self.is_lacking(answered.clone(), &dependency).await {
+            return Vec::new();
+        }
+        let beside = self
+            .installed
+            .find_beside(&file.relative_path, &answered)
+            .await;
+        if let Some(standing) = beside {
+            self.report_standing(&dependency, standing);
             return Vec::new();
         }
 

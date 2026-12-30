@@ -6,6 +6,7 @@ use crate::features::{
         ContentVersionDependency, ContentVersionDependencyType, ContentVersionFile,
         ContentVersionId, ContentVersionMetadata, ContentVersionStatus, ContentVersionType,
         PageIndex, PageSize, PlatformId, ProviderId, RequestedContentVersionStatus,
+        app::PublishedFile,
         infra::ModrinthContentProvider,
         infra::content_providers::modrinth::api_client::{
             FileVersionResponse, Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse,
@@ -473,14 +474,23 @@ impl TryFrom<VersionMetadataResponse> for ContentVersionMetadata {
     }
 }
 
-impl TryFrom<&FileVersionResponse> for ContentIdentity {
+impl TryFrom<&FileVersionResponse> for PublishedFile {
     type Error = ContentProviderRejection;
 
     fn try_from(value: &FileVersionResponse) -> Result<Self, Self::Error> {
         Ok(Self {
-            platform: PlatformId::from_static(ModrinthContentProvider::PLATFORM),
-            content_id: ContentId::try_from(value.project_id.as_str())?,
-            version: ContentVersionId::try_from(value.id.as_str())?,
+            identity: ContentIdentity {
+                platform: PlatformId::from_static(ModrinthContentProvider::PLATFORM),
+                content_id: ContentId::try_from(value.project_id.as_str())?,
+                version: ContentVersionId::try_from(value.id.as_str())?,
+            },
+            loaders: value
+                .loaders
+                .iter()
+                .filter_map(|loader| loader.parse().ok())
+                // Of a shader that needs no mod, see `mod_loaders`.
+                .filter(|loader| *loader != ModLoader::Vanilla)
+                .collect(),
         })
     }
 }

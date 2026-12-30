@@ -267,6 +267,32 @@ pub struct VersionFilesRequest<'a> {
 pub struct FileVersionResponse {
     pub id: String,
     pub project_id: String,
+    pub loaders: Vec<String>,
+    pub files: Vec<VersionFileKindResponse>,
+}
+
+/// A file of a version, cut to what it is for.
+#[derive(Deserialize, Debug)]
+pub struct VersionFileKindResponse {
+    pub hashes: Sha1Response,
+    /// What an additional file is (`sources-jar`, `required-resource-pack`); none for the mod.
+    pub file_type: Option<String>,
+}
+
+#[derive(Deserialize, Debug)]
+pub struct Sha1Response {
+    pub sha1: String,
+}
+
+impl FileVersionResponse {
+    /// Whether the file with this digest is known to come along with the mod and not be it.
+    pub fn is_additional(&self, sha1: &str) -> bool {
+        self.files
+            .iter()
+            .filter(|file| file.hashes.sha1 == sha1)
+            .filter_map(|file| file.file_type.as_deref())
+            .any(|kind| kind != "unknown")
+    }
 }
 
 /// An entry of a list the API answers, parsed if it can be: an entry of an unexpected shape is

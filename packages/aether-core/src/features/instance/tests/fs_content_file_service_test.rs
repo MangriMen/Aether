@@ -4,7 +4,8 @@ use rstest::rstest;
 use tempfile::TempDir;
 
 use crate::features::instance::{
-    ContentPath, InstanceError, InstanceId, app::ContentFileService, infra::FsContentFileService,
+    ContentPath, ContentType, InstanceError, InstanceId, app::ContentFileService,
+    infra::FsContentFileService,
 };
 use crate::features::settings::LocationInfo;
 use crate::test_support::{block_rename, link_dir};
@@ -623,9 +624,8 @@ async fn should_refuse_an_install_when_a_symlink_leads_out_of_the_instance() {
     assert!(!outside.join("escaped.jar").exists());
 }
 
-/// A folder is linked elsewhere as a whole: what is in it is not the instance's.
 #[tokio::test]
-async fn should_list_only_the_files_of_content_folders_when_asked() {
+async fn should_list_only_the_files_right_in_the_folder_when_it_is_in_the_instance() {
     let (temp_dir, location_info) = setup_temp_location();
     let service = FsContentFileService::new(location_info.clone());
     let instance_id = &InstanceId::try_from("test-list").unwrap();
@@ -641,15 +641,21 @@ async fn should_list_only_the_files_of_content_folders_when_asked() {
     std::fs::write(outside.join("escaped.zip"), b"outside").unwrap();
     link_dir(&outside, &instance_dir.join("resourcepacks"));
 
-    let listed = service.list_content_files(instance_id).await;
+    let list = |content_type| service.list_content_files(instance_id, content_type);
 
     assert_eq!(
-        listed,
+        list(ContentType::Mod).await.unwrap(),
         [
             cp("mods/another.jar"),
             cp("mods/off.jar"),
             cp("mods/test.jar")
         ]
+    );
+    assert!(list(ContentType::ShaderPack).await.unwrap().is_empty());
+    let linked = list(ContentType::ResourcePack).await;
+    assert!(
+        matches!(linked, Err(InstanceError::PathEscapesInstance { .. })),
+        "{linked:?}"
     );
 }
 

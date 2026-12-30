@@ -670,6 +670,24 @@ impl TargetGame {
             loader: (loader != ModLoader::Vanilla).then_some(loader),
         }
     }
+
+    /// Whether the game loads a mod made for `loaders`. One for no loader known here may run, and
+    /// a game without a loader is not told what does.
+    pub(super) fn loads_mod_for(&self, loaders: &[ModLoader]) -> bool {
+        let Some(loader) = self.loader else {
+            return true;
+        };
+        let also_loads = match loader {
+            ModLoader::Quilt => Some(ModLoader::Fabric),
+            // The one version where NeoForge was still a drop-in for Forge.
+            ModLoader::NeoForge if self.game_version.as_str() == "1.20.1" => Some(ModLoader::Forge),
+            _ => None,
+        };
+        loaders.is_empty()
+            || loaders
+                .iter()
+                .any(|made_for| *made_for == loader || Some(*made_for) == also_loads)
+    }
 }
 
 /// A planned file once its bytes are known: where they come from, and whose word that is.
@@ -2097,5 +2115,31 @@ impl InstallPlanExecutorPort for InstallPlanExecutor {
         progress: &PlanProgress,
     ) -> Result<InstanceId, InstanceError> {
         self.execute_in(plan, origin, delivers, progress).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rstest::rstest;
+
+    #[rstest]
+    #[case::its_own("1.21.1", ModLoader::Fabric, &[ModLoader::Forge, ModLoader::Fabric], true)]
+    #[case::another("1.21.1", ModLoader::Fabric, &[ModLoader::Forge], false)]
+    #[case::fabric_on_quilt("1.21.1", ModLoader::Quilt, &[ModLoader::Fabric], true)]
+    #[case::quilt_on_fabric("1.21.1", ModLoader::Fabric, &[ModLoader::Quilt], false)]
+    #[case::forge_on_early_neoforge("1.20.1", ModLoader::NeoForge, &[ModLoader::Forge], true)]
+    #[case::forge_on_neoforge("1.21.1", ModLoader::NeoForge, &[ModLoader::Forge], false)]
+    #[case::not_told("1.21.1", ModLoader::Fabric, &[], true)]
+    #[case::vanilla("1.21.1", ModLoader::Vanilla, &[ModLoader::Fabric], true)]
+    fn should_tell_which_mods_the_game_loads_when_asked_by_their_loaders(
+        #[case] game_version: &'static str,
+        #[case] loader: ModLoader,
+        #[case] made_for: &[ModLoader],
+        #[case] expected: bool,
+    ) {
+        let game = TargetGame::new(GameVersion::from_static(game_version), loader);
+
+        assert_eq!(game.loads_mod_for(made_for), expected);
     }
 }

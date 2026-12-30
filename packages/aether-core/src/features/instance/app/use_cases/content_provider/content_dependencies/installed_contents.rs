@@ -18,8 +18,10 @@ use crate::{
         ContentVersionDependency, ContentVersionId, InstanceError, InstanceId, PackFile,
         PlanOrigin, PlatformId, ProviderId,
         app::{
-            enabled_path,
-            use_cases::content_provider::install_plan_executor::{is_installed_by, override_key},
+            PublishedFile, enabled_path,
+            use_cases::content_provider::install_plan_executor::{
+                TargetGame, is_installed_by, override_key,
+            },
         },
     },
     shared::hash::{FileHash, HashAlgorithm},
@@ -42,9 +44,11 @@ pub(super) struct InstalledContents<'a> {
     platforms: HashMap<ProviderId, Option<PlatformId>>,
     content_file_service: &'a dyn ContentFileService,
     identifier: FileIdentifier<'a>,
-    /// The files no record tells the content of. Looked at once something is not found by the
-    /// records: it takes a request, and reading the files that have no record at all.
-    identified: OnceCell<Vec<IdentifiedFile>>,
+    /// What the instance runs: a build for another loader does not stand in for a mod.
+    game: &'a TargetGame,
+    /// The files no record tells the content of, by their folder. Looked at once something is not
+    /// found by the records: it takes a request, and reading the files that have no record at all.
+    identified: HashMap<&'static str, OnceCell<Vec<IdentifiedFile>>>,
 }
 
 /// A content that is in the instance, with its file on disk.
@@ -74,10 +78,14 @@ impl Standing {
     }
 }
 
+fn type_by_folder(path: &ContentPath) -> Option<ContentType> {
+    ContentType::get_from_parent_folder(Path::new(path.as_str()))
+}
+
 /// Whether the game would load a file of this name: a library kept as `lib.jar.old` is not there
 /// for the mods that need it.
 fn is_loaded_by_game(path: &ContentPath) -> bool {
-    let is_mod = path.as_relative().first_segment() == ContentType::Mod.get_folder();
+    let is_mod = type_by_folder(path) == Some(ContentType::Mod);
     let loaded = if is_mod { "jar" } else { "zip" };
     Path::new(path.file_name())
         .extension()
@@ -88,7 +96,8 @@ fn is_loaded_by_game(path: &ContentPath) -> bool {
 pub(super) enum AtPath {
     /// Nothing, or a file of the mod itself: the dependency goes to this path.
     Free(ContentPath),
-    /// A file nobody knows the content of, taken for the dependency by its name.
+    /// The dependency by its bytes, or a file nobody knows the content of, taken for it by its
+    /// name.
     Standing(Standing),
     /// A file of another content, or one that cannot be looked at.
     OtherContent,
@@ -102,6 +111,7 @@ impl<'a> InstalledContents<'a> {
         provider: &'a dyn ContentProvider,
         origin: &'a PlanOrigin,
         planned: &HashSet<ContentKey>,
+        game: &'a TargetGame,
     ) -> Result<Self, InstanceError> {
         let platforms = services
             .provider_registry
@@ -128,7 +138,10 @@ impl<'a> InstalledContents<'a> {
                 provider,
                 services.content_file_service.as_ref(),
             ),
-            identified: OnceCell::new(),
+            game,
+            identified: ContentType::iterator()
+                .map(|content_type| (content_type.get_folder(), OnceCell::new()))
+                .collect(),
         };
         installed.own = installed
             .records
@@ -142,6 +155,9 @@ impl<'a> InstalledContents<'a> {
         Ok(installed)
     }
 
+    /// By the records whatever it is; by the bytes a mod only, which is what mods depend on:
+    /// reading gigabytes of resource packs for each of them is not worth it. What turns out to be
+    /// something else is looked for by [`Self::find_beside`].
     pub(super) async fn find(&self, key: &ContentKey) -> Option<Standing> {
         let platform = key.platform.as_ref();
         let recorded = self
@@ -151,10 +167,23 @@ impl<'a> InstalledContents<'a> {
                 |record| self.is_of(record, key),
             )
             .await;
-        self.or_identified(recorded, platform, |identity| {
+        self.or_identified(recorded, ContentType::Mod, platform, |identity| {
             identity.content_id == key.content_id
         })
         .await
+    }
+
+    /// The content of `key`, which [`Self::find`] does not find, among the files in the folder it
+    /// is to be written to, `path`.
+    pub(super) async fn find_beside(
+        &self,
+        path: &ContentPath,
+        key: &ContentKey,
+    ) -> Option<Standing> {
+        let content_type = type_by_folder(path)?;
+        let is_wanted = |identity: &ContentIdentity| identity.content_id == key.content_id;
+        self.or_identified(None, content_type, key.platform.as_ref(), is_wanted)
+            .await
     }
 
     /// The content of the provider asked that is there in the version `version_id`.
@@ -166,17 +195,18 @@ impl<'a> InstalledContents<'a> {
                 self.infos_on(record, platform).any(is_named)
             })
             .await;
-        self.or_identified(recorded, platform, |identity| {
+        self.or_identified(recorded, ContentType::Mod, platform, |identity| {
             identity.version == *version_id
         })
         .await
     }
 
-    /// `recorded`, unless there is none, or a disabled one and an enabled file that `matches` by
-    /// its bytes.
+    /// `recorded`, unless there is none, or a disabled one and an enabled file of `content_type`
+    /// that `matches` by its bytes.
     async fn or_identified(
         &self,
         recorded: Option<Standing>,
+        content_type: ContentType,
         platform: Option<&PlatformId>,
         matches: impl Fn(&ContentIdentity) -> bool,
     ) -> Option<Standing> {
@@ -184,15 +214,18 @@ impl<'a> InstalledContents<'a> {
             return recorded;
         }
 
-        let matches =
-            |identity: &ContentIdentity| Some(&identity.platform) == platform && matches(identity);
+        let matches = |file: &PublishedFile| {
+            Some(&file.identity.platform) == platform
+                && matches(&file.identity)
+                && self.game.loads_mod_for(&file.loaders)
+        };
         let mut disabled = recorded;
-        for file in self.identified().await {
-            if !matches(&file.identity) {
+        for file in self.identified_in(content_type).await {
+            if !matches(&file.published) {
                 continue;
             }
             let on_disk = self.identifier.on_disk(file).await;
-            let Some(identity) = on_disk.filter(|identity| matches(identity)) else {
+            let Some(PublishedFile { identity, .. }) = on_disk.filter(|file| matches(file)) else {
                 continue;
             };
             let Ok(Some(is_disabled)) = self.is_disabled(&file.content_path).await else {
@@ -213,19 +246,39 @@ impl<'a> InstalledContents<'a> {
         disabled
     }
 
-    async fn identified(&self) -> &[IdentifiedFile] {
+    async fn identified_in(&self, content_type: ContentType) -> &[IdentifiedFile] {
+        let Some(identified) = self.identified.get(content_type.get_folder()) else {
+            return &[];
+        };
         let identify = || async {
             if !self.identifier.is_supported() {
                 return Vec::new();
             }
-            self.identifier.identify(self.unnamed_files().await).await
+            let files = self.unnamed_files(content_type).await;
+            self.identifier.identify(files).await
         };
-        self.identified.get_or_init(identify).await
+        identified.get_or_init(identify).await
     }
 
-    /// The files whose records, if any, do not name a content of the provider asked, each with
-    /// the sha1 it is recorded with.
-    async fn unnamed_files(&self) -> Vec<(ContentPath, Option<FileHash>)> {
+    /// The files of `content_type` whose records, if any, do not name a content of the provider
+    /// asked, each with the sha1 it is recorded with. None when they cannot be listed.
+    async fn unnamed_files(
+        &self,
+        content_type: ContentType,
+    ) -> Vec<(ContentPath, Option<FileHash>)> {
+        let listed = self
+            .content_file_service
+            .list_content_files(self.instance_id, content_type)
+            .await
+            .unwrap_or_else(|err| {
+                let folder = content_type.get_folder();
+                tracing::warn!(
+                    "Could not list \"{folder}\" of \"{}\": {err}",
+                    self.instance_id
+                );
+                Vec::new()
+            });
+
         let mut records: HashMap<String, Vec<(&ContentPath, &PackFile)>> = HashMap::new();
         for (path, record) in &self.records {
             let of_file = records.entry(override_key(path)).or_default();
@@ -233,9 +286,7 @@ impl<'a> InstalledContents<'a> {
         }
 
         let platform = self.platform.as_ref();
-        self.content_file_service
-            .list_content_files(self.instance_id)
-            .await
+        listed
             .into_iter()
             .filter(is_loaded_by_game)
             .filter_map(|path| {
@@ -359,32 +410,39 @@ impl<'a> InstalledContents<'a> {
         }
 
         let content_path = enabled_path(path);
-        match self.is_disabled(&content_path).await {
-            Ok(None) => AtPath::Free(spelled.clone()),
-            Ok(Some(_)) if names_content || self.is_identified(&key).await => {
-                tracing::warn!("\"{content_path}\" is taken by another content");
-                AtPath::OtherContent
-            }
-            Ok(Some(disabled)) => AtPath::Standing(Standing {
-                content_path,
-                content_id: None,
-                version: None,
-                disabled,
-            }),
+        let disabled = match self.is_disabled(&content_path).await {
+            Ok(Some(disabled)) => disabled,
+            Ok(None) => return AtPath::Free(spelled.clone()),
             Err(err) => {
                 tracing::warn!("Nothing can be installed at \"{content_path}\": {err}");
-                AtPath::OtherContent
+                return AtPath::OtherContent;
             }
+        };
+        // `find` passes over a file recorded as another content than it is now.
+        let identified = self.identified_at(path).await;
+        let is_other = identified.is_some_and(|file| {
+            Some(&file.identity.platform) != platform
+                || file.identity.content_id != content.content_id
+                || !self.game.loads_mod_for(&file.loaders)
+        });
+        if names_content || is_other {
+            tracing::warn!("\"{content_path}\" is taken by another content");
+            return AtPath::OtherContent;
         }
+        AtPath::Standing(Standing {
+            content_path,
+            content_id: identified.map(|file| file.identity.content_id.clone()),
+            version: identified.map(|file| file.identity.version.clone()),
+            disabled,
+        })
     }
 
-    /// Whether the bytes of the file at `path_key` ([`override_key`]) tell its content.
-    async fn is_identified(&self, path_key: &str) -> bool {
-        let mut files = self.identified().await.iter();
-        match files.find(|file| override_key(&file.content_path) == path_key) {
-            Some(file) => self.identifier.on_disk(file).await.is_some(),
-            None => false,
-        }
+    /// What the bytes of the file at `path` tell it is.
+    async fn identified_at(&self, path: &ContentPath) -> Option<&PublishedFile> {
+        let key = override_key(path);
+        let mut files = self.identified_in(type_by_folder(path)?).await.iter();
+        let file = files.find(|file| override_key(&file.content_path) == key)?;
+        self.identifier.on_disk(file).await
     }
 
     /// Whether the file of `content_path` is disabled; `None` when there is none.
