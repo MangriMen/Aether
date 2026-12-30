@@ -69,7 +69,8 @@ const text = () => document.querySelector('[role=dialog]')?.textContent ?? '';
 
 const queryTest = setupQueryTest();
 
-const mount = async () => {
+/** The question as it has just shown, with no way to say yes yet. */
+const show = async () => {
   const onConfirmed = vi.fn();
   const onOpenChange = vi.fn();
   queryTest.mount(() => (
@@ -81,14 +82,20 @@ const mount = async () => {
       onOpenChange={onOpenChange}
     />
   ));
-  // Not under a click meant for what was there before.
   await vi.waitFor(() => expect(text()).toContain('run_command'));
+
+  return { onConfirmed, onOpenChange };
+};
+
+const mount = async () => {
+  const handlers = await show();
+  // Not under a click meant for what was there before.
   allow().click();
   expect(allow().disabled).toBe(true);
   expect(commands.confirmPluginPermissions).not.toHaveBeenCalled();
   await vi.waitFor(() => expect(allow().disabled).toBe(false));
 
-  return { onConfirmed, onOpenChange };
+  return handlers;
 };
 
 describe('PluginPermissionsDialog', () => {
@@ -152,6 +159,31 @@ describe('PluginPermissionsDialog', () => {
     expect(
       commands.confirmPluginPermissions.mock.calls[0]?.slice(0, 2),
     ).toEqual(['packwiz', 'first']);
+  });
+
+  it('should_stay_open_on_escape_while_the_answer_is_being_saved', async () => {
+    const saved = deferred<null>();
+    commands.confirmPluginPermissions.mockReturnValue(saved.promise);
+    const { onConfirmed, onOpenChange } = await mount();
+    const pressEscape = () =>
+      document
+        .querySelector('[role=dialog]')!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+
+    allow().click();
+    await vi.waitFor(() => expect(refuse().disabled).toBe(true));
+    pressEscape();
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    saved.resolve(null);
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(refuse().disabled).toBe(false));
+    pressEscape();
+
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('should_show_the_plugin_again_when_it_changed_since_it_was_shown', async () => {
@@ -270,6 +302,16 @@ describe('PluginPermissionsDialog', () => {
           },
         }),
       );
+    });
+
+    it('should_keep_declining_out_of_reach_right_after_the_question_shows', async () => {
+      await show();
+
+      decline()!.click();
+
+      expect(decline()!.disabled).toBe(true);
+      expect(commands.declineNewPluginAccess).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(decline()!.disabled).toBe(false));
     });
 
     it('should_enable_without_the_new_access_when_the_user_declines_it', async () => {
