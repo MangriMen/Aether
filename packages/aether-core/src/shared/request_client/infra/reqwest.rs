@@ -1,4 +1,8 @@
-use std::{path::Path, sync::Arc, time::Duration};
+use std::{
+    path::Path,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use async_trait::async_trait;
 use bytes::Bytes;
@@ -15,8 +19,8 @@ use crate::{
             infra::{FileHasher, hash_hex_async},
         },
         limits::{
-            HTTP_CLIENT_BODY_RETRIES, HTTP_CLIENT_CONNECT_TIMEOUT, HTTP_CLIENT_READ_TIMEOUT,
-            MAX_FETCHED_BODY_BYTES,
+            DOWNLOAD_TIMEOUT, HTTP_CLIENT_BODY_RETRIES, HTTP_CLIENT_CONNECT_TIMEOUT,
+            HTTP_CLIENT_READ_TIMEOUT, MAX_FETCHED_BODY_BYTES,
         },
         request_client::{
             BytesProgress, FileDownload, Method, Request, RequestClient, RequestError,
@@ -205,10 +209,19 @@ impl Reported {
 
 /// Wait before asking again for a body cut off midway, unless `error` is no such thing or
 /// the retries are spent. The request itself is retried by the client's middleware; its
-/// answer's body is not, as it is read here.
-async fn wait_to_retry_body(retries: &mut u32, url: &str, error: &RequestError) -> bool {
+/// answer's body is not, as it is read here. `started` is when the first attempt was made.
+async fn wait_to_retry_body(
+    retries: &mut u32,
+    started: Instant,
+    url: &str,
+    error: &RequestError,
+) -> bool {
     // The only error the body stream gives; a status, size, hash or disk failure is final.
-    if !matches!(error, RequestError::RequestSend(_)) || *retries >= HTTP_CLIENT_BODY_RETRIES {
+    // So is one that took as long as a whole download may: a link too slow, not cut.
+    if !matches!(error, RequestError::RequestSend(_))
+        || *retries >= HTTP_CLIENT_BODY_RETRIES
+        || started.elapsed() >= DOWNLOAD_TIMEOUT
+    {
         return false;
     }
     let pause = Duration::from_secs(1 << *retries);
@@ -267,12 +280,14 @@ impl<PS: ProgressService + ?Sized> RequestClient for ReqwestClient<PS> {
 
         let mut reported = Reported::default();
         let mut retries = 0;
+        let started = Instant::now();
         let bytes = loop {
             let response = self.send(&request).await?;
             ensure_success(&response, &request.url)?;
 
             match self.read_body(response, progress_bar, &mut reported).await {
-                Err(err) if wait_to_retry_body(&mut retries, &request.url, &err).await => {}
+                Err(err) if wait_to_retry_body(&mut retries, started, &request.url, &err).await => {
+                }
                 result => break result?,
             }
         };
@@ -295,6 +310,7 @@ impl<PS: ProgressService + ?Sized> RequestClient for ReqwestClient<PS> {
 
         let mut reported = Reported::default();
         let mut retries = 0;
+        let started = Instant::now();
         loop {
             let response = self.send(&request).await?;
             ensure_success(&response, &request.url)?;
@@ -310,7 +326,8 @@ impl<PS: ProgressService + ?Sized> RequestClient for ReqwestClient<PS> {
             )
             .await;
             match saved {
-                Err(err) if wait_to_retry_body(&mut retries, &request.url, &err).await => {}
+                Err(err) if wait_to_retry_body(&mut retries, started, &request.url, &err).await => {
+                }
                 result => return result,
             }
         }
