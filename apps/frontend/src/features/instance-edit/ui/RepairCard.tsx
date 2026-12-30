@@ -8,7 +8,8 @@ import {
 } from '@/features/instance';
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Image, LabeledField } from '@/shared/ui-kit';
+import { SettingsEntry, SettingsGroup } from '@/shared/settings-layout';
+import { Button, Image } from '@/shared/ui-kit';
 
 export type RepairCardProps = { instance: Instance };
 
@@ -45,40 +46,31 @@ export const RepairCard: Component<RepairCardProps> = (props) => {
   };
 
   return (
-    <LabeledField
-      label={
-        <span class='text-lg font-medium'>
-          {t('instance.instanceSettings.currentlyInstalled')}
-        </span>
-      }
-    >
-      <div
-        class='
-          gap-3 rounded-md bg-card/card p-3 text-muted-foreground flex
-          items-center
-        '
-      >
-        <Image class='size-12 p-1' />
-        <div class='flex flex-col'>
-          <div class='text-base font-medium'>
-            Minecraft {props.instance.gameVersion}
+    <SettingsGroup>
+      <SettingsEntry title={t('instance.instanceSettings.currentlyInstalled')}>
+        <div class='gap-3 text-sm flex w-full items-center'>
+          <Image class='size-12 p-1' />
+          <div class='min-w-0 flex flex-col'>
+            <div class='font-medium'>
+              Minecraft {props.instance.gameVersion}
+            </div>
+            <div class='text-muted-foreground capitalize'>
+              {props.instance.loader}&nbsp;{props.instance.loaderVersion}
+            </div>
           </div>
-          <div class='capitalize'>
-            {props.instance.loader}&nbsp;{props.instance.loaderVersion}
+          <div class='gap-1 ml-auto flex items-center'>
+            <Button
+              size='sm'
+              variant='ghostWarning'
+              leadingIcon={IconMdiHammer}
+              onClick={() => void handleRepair()}
+              disabled={isRepairBlocked()}
+            >
+              {t('common.repair')}
+            </Button>
           </div>
         </div>
-        <div class='gap-1 ml-auto flex items-center'>
-          <Button
-            size='sm'
-            variant='ghostWarning'
-            leadingIcon={IconMdiHammer}
-            onClick={() => void handleRepair()}
-            disabled={isRepairBlocked()}
-          >
-            {t('common.repair')}
-          </Button>
-        </div>
-      </div>
-    </LabeledField>
+      </SettingsEntry>
+    </SettingsGroup>
   );
 };

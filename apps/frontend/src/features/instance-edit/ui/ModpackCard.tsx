@@ -19,7 +19,8 @@ import {
 } from '@/features/instance-pack';
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Image, LabeledField, Skeleton } from '@/shared/ui-kit';
+import { SettingsEntry, SettingsGroup } from '@/shared/settings-layout';
+import { Button, Image, Skeleton } from '@/shared/ui-kit';
 
 import {
   getGameChange,
@@ -193,92 +194,84 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
   };
 
   return (
-    <LabeledField
-      label={
-        <span class='text-lg font-medium'>
-          {t('instance.instanceSettings.modpack')}
-        </span>
-      }
-    >
-      <div
-        class='
-          gap-3 rounded-md bg-card/card p-3 text-muted-foreground flex
-          items-center
-        '
-      >
-        <Image class='size-12 p-1' src={content.data()?.iconUrl} />
+    <SettingsGroup>
+      <SettingsEntry title={t('instance.instanceSettings.modpack')}>
+        {/* The buttons wrap under the texts when the pane is narrow. */}
+        <div class='gap-3 text-sm flex w-full flex-wrap items-center'>
+          <Image class='size-12 p-1' src={content.data()?.iconUrl} />
 
-        <div class='flex flex-col'>
-          <span class='text-base font-medium capitalize'>
-            <Show
-              when={!content.isLoading()}
-              fallback={
-                <Skeleton class='rounded-sm w-full' height={18} width={128} />
-              }
-            >
-              {content.data()?.name ?? props.packInfo.modpackId}
-            </Show>
-          </span>
-          <span>
-            {currentVersion()?.versionNumber ?? props.packInfo.version}
-          </span>
-          <Show when={status()}>
-            {(text) => <span class='text-sm'>{text()}</span>}
-          </Show>
-          <Show when={check.isFailed()}>
-            <span class='text-sm gap-1 flex items-center'>
-              {t('instance.instanceSettings.updateCheckFailed')}
-              <Button size='sm' variant='link' onClick={check.refetch}>
-                {t('common.retry')}
-              </Button>
+          <div class='min-w-40 flex flex-1 flex-col'>
+            <span class='font-medium wrap-anywhere capitalize'>
+              <Show
+                when={!content.isLoading()}
+                fallback={
+                  <Skeleton class='rounded-sm w-full' height={18} width={128} />
+                }
+              >
+                {content.data()?.name ?? props.packInfo.modpackId}
+              </Show>
             </span>
-          </Show>
-          <Show when={packFiles.data()?.length}>
-            {(count) => (
+            <span class='text-muted-foreground'>
+              {currentVersion()?.versionNumber ?? props.packInfo.version}
+            </span>
+            <Show when={status()}>
+              {(text) => <span class='text-muted-foreground'>{text()}</span>}
+            </Show>
+            <Show when={check.isFailed()}>
+              <span class='gap-1 text-muted-foreground flex items-center'>
+                {t('instance.instanceSettings.updateCheckFailed')}
+                <Button size='sm' variant='link' onClick={check.refetch}>
+                  {t('common.retry')}
+                </Button>
+              </span>
+            </Show>
+            <Show when={packFiles.data()?.length}>
+              {(count) => (
+                <Button
+                  size='sm'
+                  variant='link'
+                  // Room between the ring and the letters, the text stays where it was.
+                  class='px-1 -mx-1 h-auto w-fit'
+                  onClick={() => showPackFiles(props.instance.id)}
+                >
+                  {t('instance.packFiles.available', { count: count() })}
+                </Button>
+              )}
+            </Show>
+          </div>
+          <div class='gap-1 ml-auto flex shrink-0 items-center'>
+            <Show when={canChooseVersion()}>
               <Button
                 size='sm'
-                variant='link'
-                // Room between the ring and the letters, the text stays where it was.
-                class='px-1 -mx-1 h-auto w-fit'
-                onClick={() => showPackFiles(props.instance.id)}
+                variant='ghost'
+                onClick={() => setIsChoosingVersion(true)}
+                disabled={isBlocked()}
               >
-                {t('instance.packFiles.available', { count: count() })}
+                {t('instance.instanceSettings.chooseVersion')}
               </Button>
-            )}
-          </Show>
-        </div>
-        <div class='gap-1 ml-auto flex shrink-0 items-center'>
-          <Show when={canChooseVersion()}>
+            </Show>
             <Button
               size='sm'
               variant='ghost'
-              onClick={() => setIsChoosingVersion(true)}
-              disabled={isBlocked()}
+              onClick={handleUpdate}
+              // Until the answer comes there is no version to ask about.
+              disabled={isBlocked() || check.isPending()}
             >
-              {t('instance.instanceSettings.chooseVersion')}
+              {isUpToDate()
+                ? t('instance.instanceSettings.reinstall')
+                : t('common.update')}
             </Button>
-          </Show>
-          <Button
-            size='sm'
-            variant='ghost'
-            onClick={handleUpdate}
-            // Until the answer comes there is no version to ask about.
-            disabled={isBlocked() || check.isPending()}
-          >
-            {isUpToDate()
-              ? t('instance.instanceSettings.reinstall')
-              : t('common.update')}
-          </Button>
+          </div>
+          <PackVersionsDialog
+            open={isChoosingVersion()}
+            onOpenChange={setIsChoosingVersion}
+            instance={props.instance}
+            installedId={props.packInfo.version}
+            blocked={isBlocked()}
+            onChoose={handleChoose}
+          />
         </div>
-        <PackVersionsDialog
-          open={isChoosingVersion()}
-          onOpenChange={setIsChoosingVersion}
-          instance={props.instance}
-          installedId={props.packInfo.version}
-          blocked={isBlocked()}
-          onChoose={handleChoose}
-        />
-      </div>
-    </LabeledField>
+      </SettingsEntry>
+    </SettingsGroup>
   );
 };

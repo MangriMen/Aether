@@ -3,6 +3,7 @@ import type { Component } from 'solid-js';
 import { omit } from 'solid-js';
 
 import { useEditInstanceIcon } from '@/features/instance';
+import { SettingsGroup } from '@/shared/settings-layout';
 
 import { useGeneralSettingsHandler } from '../lib/useGeneralSettingsHandler';
 import {
@@ -25,12 +26,15 @@ export const GeneralTab: Component<GeneralTabProps> = (props) => {
   });
 
   return (
-    <GeneralSettingsForm
-      realIconSrc={props.instance.iconPath ?? undefined}
-      initialValues={initialValues}
-      onRename={onRename}
-      onIconChange={onIconChange}
-      {...others}
-    />
+    <SettingsGroup>
+      <GeneralSettingsForm
+        class='p-4'
+        realIconSrc={props.instance.iconPath ?? undefined}
+        initialValues={initialValues}
+        onRename={onRename}
+        onIconChange={onIconChange}
+        {...others}
+      />
+    </SettingsGroup>
   );
 };

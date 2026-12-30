@@ -48,19 +48,21 @@ export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
 
   return (
     <Tabs
-      class={cn('h-98 flex overflow-hidden', props.class)}
+      // Shrinks in a low window, where the pane of the chosen tab scrolls.
+      class={cn('h-98 min-h-0 flex overflow-hidden', props.class)}
       defaultValue={InstanceSettingsDialogTabs.General}
       orientation='vertical'
       onChange={handleOnTabChange}
       {...(others as TabsProps<T>)}
     >
-      <SettingsTabsList>
+      {/* Scrolls by itself: the tabs stay in reach in a low window. */}
+      <SettingsTabsList class='min-h-0 w-52 gap-0.5 shrink-0 overflow-y-auto'>
         <For each={INSTANCE_SETTINGS_TABS_TRIGGER}>
           {(tab) => (
             <SettingsTabsTrigger
               value={tab.value}
               as={Button}
-              class='h-auto'
+              class='h-auto shrink-0'
               variant={null}
               leadingIcon={tab.icon}
             >
@@ -82,7 +84,13 @@ export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
           );
 
           return (
-            <SettingsTabsContent value={tabContent.value} class='pb-6'>
+            // The rows of a tab lay themselves out by the width of this pane. `relative`: the
+            // hidden inputs of checkboxes are absolute, and focusing one that is not held here
+            // scrolls the whole window instead of the pane.
+            <SettingsTabsContent
+              value={tabContent.value}
+              class='pl-4 pr-6 pb-6 min-w-0 @container/settings-pane relative'
+            >
               {/* Only the tabs that show the inherited values wait for them; their forms take
                   the values once, as they mount. */}
               <Show when={tabContent.readsDefaults} fallback={tab()}>
