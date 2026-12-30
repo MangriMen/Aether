@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { categoryToKey, humanizeCategory } from '../contentCardFacts';
+import { categoryToKey, humanizeCategory } from '../contentFacts';
 
 describe('category names', () => {
   it('should_make_a_dictionary_key_and_a_readable_fallback', () => {
