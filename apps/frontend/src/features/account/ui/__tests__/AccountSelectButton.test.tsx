@@ -69,7 +69,21 @@ const activateButton = (name: string) =>
 const isCurrent = (name: string) =>
   activateButton(name).getAttribute('aria-current') === 'true';
 
-const openMenu = async () => {
+const reopenMenu = async (container: HTMLElement, name: string) => {
+  button(container, 'Account')!.click();
+  await waitUntil(() => expect(row(name)).not.toBeNull());
+};
+
+const askToRemove = async (name: string) => {
+  button(row(name)!, 'Remove Account')!.click();
+  await waitUntil(() =>
+    expect(document.body.textContent).toContain(
+      `Remove the account “${name}”?`,
+    ),
+  );
+};
+
+const openMenu = async (name = 'steve') => {
   const view = mount(() => (
     <>
       <AccountSelectButton />
@@ -77,8 +91,7 @@ const openMenu = async () => {
     </>
   ));
 
-  button(view.container, 'Account')!.click();
-  await waitUntil(() => expect(row('steve')).not.toBeNull());
+  await reopenMenu(view.container, name);
 
   return view;
 };
@@ -103,15 +116,65 @@ describe('AccountSelectButton', () => {
     expect(mocks.changeAccount.mock.calls[0]![0]).toBe('id-steve');
   });
 
-  it('logs the removed account out and takes it off the list', async () => {
-    await openMenu();
+  it('logs the removed account out once confirmed', async () => {
+    const view = await openMenu();
 
-    button(row('steve')!, 'Remove Account')!.click();
+    await askToRemove('steve');
+    expect(mocks.logout).not.toHaveBeenCalled();
+    button(document.body, 'Remove')!.click();
 
-    await waitUntil(() => expect(row('steve')).toBeNull());
-    expect(row('alex')).not.toBeNull();
+    await waitUntil(() => expect(mocks.logout).toHaveBeenCalledOnce());
     expect(mocks.logout.mock.calls[0]![0]).toBe('id-steve');
+
+    await reopenMenu(view.container, 'alex');
+    await waitUntil(() => expect(row('steve')).toBeNull());
   });
+
+  it.each([
+    // What Enter does on the focused button.
+    ['Enter', () => (document.activeElement as HTMLButtonElement).click()],
+    [
+      'Escape',
+      () =>
+        document.activeElement!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        ),
+    ],
+  ])('should_keep_the_account_when_the_question_gets_%s', async (_, press) => {
+    const view = await openMenu();
+
+    await askToRemove('steve');
+    await waitUntil(() =>
+      expect(document.activeElement?.textContent).toBe('Cancel'),
+    );
+    press();
+
+    // The focus is back on the button of the menu.
+    await waitUntil(() =>
+      expect(document.activeElement).toBe(button(view.container, 'Account')),
+    );
+    expect(mocks.logout).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['another', 'steve', ['alex', 'steve'], undefined],
+    ['the current one', 'alex', ['alex', 'steve'], 'another one will become'],
+    ['the only one', 'alex', ['alex'], 'you will have to add one'],
+  ])(
+    'should_tell_what_follows_when_removing_%s',
+    async (_, name, names, note) => {
+      accounts = names.map((item) => account(item, item === 'alex'));
+      await openMenu(name);
+
+      await askToRemove(name);
+
+      const text = document.body.textContent;
+      expect(text).toContain('Your instances and worlds stay.');
+      expect(text.includes('It is the')).toBe(note !== undefined);
+      expect(text).toContain(note ?? '');
+      button(document.body, 'Cancel')!.click();
+    },
+  );
 
   it('reports a failed switch and keeps the current account', async () => {
     const err = new Error('refused');
@@ -133,7 +196,8 @@ describe('AccountSelectButton', () => {
     mocks.logout.mockRejectedValue(err);
     await openMenu();
 
-    button(row('steve')!, 'Remove Account')!.click();
+    await askToRemove('steve');
+    button(document.body, 'Remove')!.click();
 
     await waitUntil(() =>
       expect(mocks.showError).toHaveBeenCalledExactlyOnceWith(
@@ -143,7 +207,7 @@ describe('AccountSelectButton', () => {
         }),
       ),
     );
-    expect(row('steve')).not.toBeNull();
+    await reopenMenu(document.body, 'steve');
   });
 
   it('opens the offline account dialog from the menu', async () => {
