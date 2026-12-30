@@ -7,10 +7,11 @@ export interface GpuSample {
 /** `more`: the probes go on. */
 export type GpuVerdict = 'more' | 'moves' | 'stands';
 
-// A whole island drawn slower than this is drawn without a GPU. Not the pace a motion needs:
-// see motionPace for that. Measured: 2–5 ms on an RTX 4070 Ti; without a GPU 21–42 ms in
-// WARP, 52–78 ms in llvmpipe on 16 threads, 750 ms in SwiftShader.
-const FRAME_LIMIT_MS = 16;
+// A whole island drawn slower than this is drawn without a GPU. So high that a real one that
+// slow could not move it anyway. Measured: 2–5 ms on an RTX 4070 Ti; without a GPU 52–78 ms
+// in llvmpipe on 16 threads and 750 ms in SwiftShader. WARP takes 21–42 ms: it is told by
+// its name.
+const FRAME_LIMIT_MS = 30;
 // An empty frame this slow: the machine is busy with something else, the probe says nothing.
 const CONTROL_LIMIT_MS = 5;
 // The first frame meets the allocation of the buffers.

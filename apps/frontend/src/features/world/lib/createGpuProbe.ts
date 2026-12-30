@@ -1,4 +1,4 @@
-import { logError } from '@/shared/log';
+import { logDebug, logError } from '@/shared/log';
 
 import type { IslandPaintRequest } from './createIslandMotion';
 import type { createWebglContext } from './createWebglContext';
@@ -66,7 +66,8 @@ export const createGpuProbe = (draw: Draw, isBusy: () => boolean) => {
         }
 
         held ??= { resources, buffers: createIslandBuffers(gl, view) };
-        scene ??= composeIsland(request);
+        // Built whole: an install just begun has next to nothing to draw.
+        scene ??= composeIsland({ ...request, state: 'ready', progress: 1 });
         canvas.width = view.width;
         canvas.height = view.height;
 
@@ -99,6 +100,7 @@ export const createGpuProbe = (draw: Draw, isBusy: () => boolean) => {
       try {
         const sample = takeSample();
         const verdict = sample ? check.add(sample) : 'moves';
+        logDebug('GPU probe', sample, verdict);
 
         if (verdict === 'more') {
           setTimeout(step, GAP_MS);
