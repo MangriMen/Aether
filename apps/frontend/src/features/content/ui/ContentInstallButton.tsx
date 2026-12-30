@@ -1,8 +1,9 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 
+import IconMdiAlert from '~icons/mdi/alert';
 import IconMdiCheck from '~icons/mdi/check';
 import IconMdiDownload from '~icons/mdi/download';
-import { createMemo, Show, type Component, omit } from 'solid-js';
+import { createMemo, Match, Switch, type Component, omit } from 'solid-js';
 
 import type { ButtonProps } from '@/shared/ui-kit';
 
@@ -13,6 +14,8 @@ export type ContentInstallButtonProps = {
   isInstalling: boolean;
   isInstalled: boolean;
   isLoading?: boolean;
+  /** Why the content does not fit where it goes: the button turns amber and says it. */
+  misfit?: string;
 };
 
 export const ContentInstallButton: Component<
@@ -25,6 +28,7 @@ export const ContentInstallButton: Component<
     'isInstalling',
     'isInstalled',
     'isLoading',
+    'misfit',
     'class',
   );
 
@@ -43,13 +47,24 @@ export const ContentInstallButton: Component<
   const isLoading = createMemo(() => props.isInstalling || props.isLoading);
   const isDisabled = createMemo(() => props.isInstalled || props.isLoading);
 
+  // Nothing is left to warn about once it is there, or on its way.
+  const misfit = () =>
+    props.isInstalled || props.isInstalling ? undefined : props.misfit;
+
   return (
     <Button
       class='px-3'
+      variant={misfit() ? 'warning' : 'default'}
+      aria-label={misfit() && `${installButtonText()}. ${misfit()}`}
       leadingIcon={() => (
-        <Show when={props.isInstalled} fallback={<IconMdiDownload />}>
-          <IconMdiCheck />
-        </Show>
+        <Switch fallback={<IconMdiDownload />}>
+          <Match when={props.isInstalled}>
+            <IconMdiCheck />
+          </Match>
+          <Match when={misfit()}>
+            <IconMdiAlert />
+          </Match>
+        </Switch>
       )}
       loading={isLoading()}
       disabled={isDisabled()}

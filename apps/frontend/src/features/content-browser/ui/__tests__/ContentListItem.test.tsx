@@ -14,6 +14,7 @@ vi.mock('@/features/content', async (importOriginal) => ({
     isInstalled: () => false,
     isInstalling: () => false,
     isPrefetching: () => false,
+    misfit: () => undefined,
     requestInstall: vi.fn(),
   }),
 }));

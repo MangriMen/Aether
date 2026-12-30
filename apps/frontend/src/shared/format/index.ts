@@ -1,3 +1,4 @@
+export * from './formatAlternatives';
 export * from './formatBytes';
 export * from './formatCompactNumber';
 export * from './formatDuration';

@@ -5,16 +5,19 @@ import type { Instance } from '@/features/instance';
 import type { ContentSearchParamsDto } from '@/platform/bindings/instance';
 import type { PartialBy } from '@/shared/utils';
 
+import { pluginsQueries } from '@/features/plugins';
 import { instanceCommands } from '@/platform/ipc';
 import { useAnsweredQuery } from '@/shared/query';
 
 import type { ContentCompatibilityCheckParams } from '../model/compatibility';
-import type {
-  ContentGetParams,
-  ContentGetVersionParams,
-  ContentListVersionParams,
-} from '../model/contentItem';
 
+import {
+  isBuiltInProvider,
+  type ContentGetParams,
+  type ContentGetVersionParams,
+  type ContentListVersionParams,
+  type ProviderId,
+} from '../model/contentItem';
 import {
   contentSearchResultDtoToContentSearchResult,
   contentVersionDtoToContentVersion,
@@ -108,6 +111,38 @@ export const usePrefetchCompatibility = () => {
       await queryClient.prefetchQuery({ ...query, staleTime: 0 });
     }
   };
+};
+
+/** The check as it answers now, for a press of a button: a failure is the caller's. */
+export const useFetchCompatibility = () => {
+  const queryClient = useQueryClient();
+
+  return (ids: Instance['id'][], params: ContentCompatibilityCheckParams) =>
+    queryClient.fetchQuery({
+      ...compatibilityQuery(ids, params),
+      staleTime: 0,
+    });
+};
+
+/** Whether the provider can say what fits an instance: without it nothing is called unsuitable. */
+export const useChecksCompatibility = (
+  providerId: Accessor<ProviderId | undefined>,
+) => {
+  // An empty id asks for nothing.
+  const pluginId = () =>
+    isBuiltInProvider(providerId()) ? '' : (providerId()?.pluginId ?? '');
+
+  const plugin = useAnsweredQuery(() => pluginsQueries.detail(pluginId()));
+
+  return () =>
+    isBuiltInProvider(providerId()) ||
+    Boolean(
+      plugin
+        .data()
+        ?.capabilities?.contentProviders.find(
+          ({ id }) => id === providerId()?.capabilityId,
+        )?.handlers.checkCompatibility,
+    );
 };
 
 export const useCheckCompatibility = (

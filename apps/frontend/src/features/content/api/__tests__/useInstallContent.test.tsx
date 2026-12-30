@@ -123,6 +123,25 @@ describe('useInstallContent', () => {
     });
   });
 
+  it('shows why a source refused a version named to it', async () => {
+    installContent.mockRejectedValue({
+      type: 'instance',
+      payload: { code: 'CONTENT_FOR_GAME_VERSION_NOT_FOUND' },
+    });
+    list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
+
+    await mountInstall()
+      .mutate({
+        payload: { ...mod, data: { ...mod.data, contentVersion: 'v1' } },
+        name: 'Sodium',
+      })
+      ?.catch(() => {});
+
+    await expect(toastShown()).resolves.toMatchObject({
+      description: 'No compatible content found for this game version',
+    });
+  });
+
   it('tells without an error that the content is already being installed', async () => {
     installContent.mockRejectedValue({
       type: 'instance',

@@ -1,0 +1,126 @@
+import type { Instance } from '@/features/instance';
+import type { ModLoader } from '@/features/minecraft';
+
+import type { ContentFilters, ContentVersion } from './contentItem';
+
+import { ContentType } from './contentType';
+
+export type ContentFitTarget = Pick<Instance, 'gameVersion' | 'loader'>;
+
+/** What a project or one of its versions says it runs on. */
+export type ContentFitFacts = {
+  gameVersions?: readonly string[] | null;
+  loaders?: readonly string[] | null;
+  /** Of a version: says whether it is a mod or a datapack. */
+  files?: readonly { fileName: string; primary: boolean }[];
+};
+
+export type ContentMisfit =
+  | { kind: 'loader'; loaders: ModLoader[] }
+  | { kind: 'gameVersion' };
+
+/** The file an install takes. */
+const mainFileName = (files: ContentFitFacts['files']): string =>
+  (files?.find((file) => file.primary) ?? files?.[0])?.fileName.toLowerCase() ??
+  '';
+
+/**
+ * Only mods depend on a loader. A project may be both a mod and a datapack, and a
+ * version of it tells which by its file: a datapack is a zip, a mod a jar.
+ */
+const dependsOnLoader = (
+  contentType: ContentType,
+  facts: ContentFitFacts,
+): boolean => {
+  if (contentType !== ContentType.Mod && contentType !== ContentType.DataPack) {
+    return false;
+  }
+
+  const fileName = mainFileName(facts.files);
+
+  if (fileName.endsWith('.zip')) {
+    return false;
+  }
+
+  return fileName.endsWith('.jar') || contentType === ContentType.Mod;
+};
+
+/**
+ * Why the content obviously does not run in the instance. An empty list means
+ * "not known".
+ */
+export const findMisfit = (
+  contentType: ContentType,
+  facts: ContentFitFacts,
+  target: ContentFitTarget,
+): ContentMisfit | undefined => {
+  const loaders = (facts.loaders ?? []) as ModLoader[];
+
+  if (
+    dependsOnLoader(contentType, facts) &&
+    loaders.length > 0 &&
+    !loaders.includes(target.loader)
+  ) {
+    return { kind: 'loader', loaders };
+  }
+
+  const gameVersions = facts.gameVersions ?? [];
+
+  if (gameVersions.length > 0 && !gameVersions.includes(target.gameVersion)) {
+    return { kind: 'gameVersion' };
+  }
+
+  return undefined;
+};
+
+const overlaps = (
+  offered: readonly string[],
+  wanted: readonly string[] | undefined,
+): boolean =>
+  !wanted?.length ||
+  offered.length === 0 ||
+  offered.some((value) => wanted.includes(value));
+
+/**
+ * The versions to choose from, newest first. A datapack is shipped as a zip; the
+ * jar builds of the same project would be installed as a mod.
+ */
+export const offeredVersions = (
+  versions: readonly ContentVersion[],
+  contentType: ContentType,
+  /** Offered whatever it is: the user has named it. */
+  askedId?: ContentVersion['id'],
+): ContentVersion[] => {
+  const isZip = (version: ContentVersion) =>
+    mainFileName(version.files).endsWith('.zip');
+  const onlyZips = contentType === ContentType.DataPack && versions.some(isZip);
+  // A source may send anything for a date: such a version counts as the oldest.
+  const published = (version: ContentVersion) =>
+    Date.parse(version.datePublished) || 0;
+
+  return versions
+    .filter((version) => !onlyZips || isZip(version) || version.id === askedId)
+    .sort((a, b) => published(b) - published(a));
+};
+
+/**
+ * The newest version passing the filters of the page, else the newest for the
+ * game version of the instance, else the newest at all.
+ */
+export const pickDefaultVersion = (
+  /** Newest first, see `offeredVersions`. */
+  versions: readonly ContentVersion[],
+  contentType: ContentType,
+  filters: ContentFilters | undefined,
+  target: ContentFitTarget,
+): ContentVersion | undefined =>
+  versions.find(
+    (version) =>
+      overlaps(version.gameVersions, filters?.gameVersions) &&
+      (contentType !== ContentType.Mod ||
+        overlaps(version.loaders, filters?.loaders)),
+  ) ??
+  versions.find((version) =>
+    version.gameVersions.includes(target.gameVersion),
+  ) ??
+  versions[0];

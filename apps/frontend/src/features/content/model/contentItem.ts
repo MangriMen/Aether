@@ -28,6 +28,12 @@ export const isSameProvider = (
 ): boolean =>
   a?.pluginId === b?.pluginId && a?.capabilityId === b?.capabilityId;
 
+const BUILT_IN_PLUGIN_ID = 'aether';
+
+/** The provider the backend has of its own: it is no plugin and can do everything. */
+export const isBuiltInProvider = (provider: ProviderId | undefined): boolean =>
+  provider?.pluginId === BUILT_IN_PLUGIN_ID;
+
 /**
  * Modrinth reports a datapack as a mod, and a single item does not say which
  * section it was opened from: the built-in provider installs it as that section.
