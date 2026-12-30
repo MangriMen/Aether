@@ -119,22 +119,25 @@ export const createGpuProbe = (draw: Draw, isBusy: () => boolean) => {
       }
     };
 
-    // Where the browser names what draws, and it is no GPU, there is nothing to time.
-    if (draw((_gl, _canvas, resources) => resources.isSoftware)) {
-      markGpuMissing();
-
-      return;
-    }
-
     step();
   };
 
   return {
     /** Told of every island asked for: the first that may move starts the probe. */
     notice: (request: IslandPaintRequest): void => {
-      if (check.claim(Boolean(request.isMoving || request.isAnimated))) {
-        setTimeout(() => run(request), START_DELAY_MS);
+      if (!check.claim(Boolean(request.isMoving || request.isAnimated))) {
+        return;
       }
+
+      // Where the browser names what draws, and it is no GPU, there is nothing to time.
+      // Said at once, before an island has moved.
+      if (draw((_gl, _canvas, resources) => resources.isSoftware)) {
+        markGpuMissing();
+
+        return;
+      }
+
+      setTimeout(() => run(request), START_DELAY_MS);
     },
   };
 };

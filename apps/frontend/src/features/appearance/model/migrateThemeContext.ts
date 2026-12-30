@@ -26,6 +26,10 @@ export const migrateThemeContext = (value: unknown): ThemeContextValue => {
       : defaults[key];
   };
 
+  const islandMotion = isIslandMotion(stored.islandMotion)
+    ? stored.islandMotion
+    : defaults.islandMotion;
+
   return {
     theme: pick('theme'),
     rawTheme: pick('rawTheme'),
@@ -37,9 +41,10 @@ export const migrateThemeContext = (value: unknown): ThemeContextValue => {
     prefersReducedMotion: pick('prefersReducedMotion'),
     uiFont: isUiFont(stored.uiFont) ? stored.uiFont : defaults.uiFont,
     customFontFamily: pick('customFontFamily'),
-    islandMotion: isIslandMotion(stored.islandMotion)
-      ? stored.islandMotion
-      : defaults.islandMotion,
+    islandMotion,
+    // Saves older than the flag: only a choice could have put another value than the default.
+    isIslandMotionChosen:
+      pick('isIslandMotionChosen') || islandMotion !== defaults.islandMotion,
     installStyle: isInstallStyle(stored.installStyle)
       ? stored.installStyle
       : defaults.installStyle,

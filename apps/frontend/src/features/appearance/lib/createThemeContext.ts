@@ -170,8 +170,10 @@ const createContext = () => {
   const setCustomFontFamily = (customFontFamily: string) =>
     set('customFontFamily', customFontFamily);
 
-  const setIslandMotion = (islandMotion: IslandMotion) =>
+  const setIslandMotion = (islandMotion: IslandMotion) => {
     set('islandMotion', islandMotion);
+    set('isIslandMotionChosen', true);
+  };
 
   const setInstallStyle = (installStyle: StoredInstallStyle) =>
     set('installStyle', installStyle);

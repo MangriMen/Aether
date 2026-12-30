@@ -29,5 +29,6 @@ export const DEFAULT_THEME_CONTEXT_VALUE: ThemeContextValue = {
   uiFont: UI_FONTS.System,
   customFontFamily: '',
   islandMotion: ISLAND_MOTIONS.Full,
+  isIslandMotionChosen: false,
   installStyle: INSTALL_STYLES.Fall,
 };
