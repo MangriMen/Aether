@@ -66,12 +66,15 @@ pub(super) fn is_of_another_plan(record: &PackFile, origin: &PlanOrigin) -> bool
 /// on its own: the user's version stays, neither rolled back nor joined by the plan's. A plan of
 /// that content itself is the user's choice of a version, and keeps its file. So does a file with
 /// an owner: it was planned because the instance lacks it, whatever a record without a file says.
+///
+/// With them, the paths of the user's files the plan's are left out for.
 pub(super) fn without_separate_installs(
     entries: Vec<DownloadEntry>,
     records: &HashMap<ContentPath, PackFile>,
     origin: &PlanOrigin,
-) -> Vec<DownloadEntry> {
-    entries
+) -> (Vec<DownloadEntry>, Vec<ContentPath>) {
+    let mut left_out_for = Vec::new();
+    let entries = entries
         .into_iter()
         .filter(|entry| {
             let Some(resolved) = &entry.resolved else {
@@ -89,10 +92,12 @@ pub(super) fn without_separate_installs(
                     "\"{}\" left out: \"{content_path}\" is that content, installed on its own",
                     entry.relative_path
                 );
+                left_out_for.push(content_path.clone());
             }
             separate.is_none()
         })
-        .collect()
+        .collect();
+    (entries, left_out_for)
 }
 
 /// The recorded files the plan removes, sorted: those of `origin` the plan no longer has, and

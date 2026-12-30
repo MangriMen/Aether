@@ -17,8 +17,8 @@ use crate::{
     features::instance::{
         ContentDependency, ContentDependencyStatus, ContentFileService, ContentId, ContentProvider,
         ContentSource, ContentVersionDependency, ContentVersionDependencyType, ContentVersionId,
-        InstallFileEntry, InstallPlan, InstallTarget, InstanceError, InstanceStorage, PackStorage,
-        PlanOrigin, PlatformId,
+        InstallFileEntry, InstallPlan, InstallReason, InstallTarget, InstanceError,
+        InstanceStorage, PackStorage, PlanOrigin, PlatformId,
     },
     shared::{
         capability::CapabilityRegistry,
@@ -415,6 +415,7 @@ impl DependencySearch<'_> {
             },
         });
         file.owner = Some(owner);
+        file.reason = Some(InstallReason::Dependency);
         let needed = std::mem::take(&mut file.dependencies);
         self.found.files.push(file);
         needed

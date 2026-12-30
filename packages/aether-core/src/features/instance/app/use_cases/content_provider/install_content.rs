@@ -3,16 +3,17 @@ use std::sync::Arc;
 
 use super::{
     content_dependencies::{ContentDependencies, SearchPurpose},
-    install_plan_executor::{PlanProgress, is_pack_of},
+    install_plan_executor::{PlanProgress, is_installed_by, is_pack_of},
     install_request::{InstallRequest, origin_of},
 };
 use crate::features::instance::app::ports::{InstallContentUseCasePort, InstallPlanExecutorPort};
 use crate::{
     features::instance::{
-        ContentDependencyStatus, ContentId, ContentInstallOutcome, ContentInstallParams,
-        ContentProvider, InstallPlan, InstallTarget, InstanceError, InstanceId,
-        InstanceInstallStage, InstanceLocks, InstanceStorage, PackStorage, PendingPack, PlanOrigin,
-        ResolveTarget, app::extensions::InstanceStorageExt,
+        ContentDependencyStatus, ContentFileService, ContentId, ContentInstallOutcome,
+        ContentInstallParams, ContentPath, ContentProvider, ContentVersionId, InstallPlan,
+        InstallReason, InstallTarget, InstanceError, InstanceId, InstanceInstallStage,
+        InstanceLocks, InstanceStorage, PackStorage, PendingPack, PlanOrigin, ResolveTarget,
+        app::extensions::InstanceStorageExt,
     },
     shared::capability::CapabilityRegistry,
 };
@@ -23,6 +24,7 @@ pub struct InstallContentUseCase {
     instance_storage: Arc<dyn InstanceStorage>,
     plan_executor: Arc<dyn InstallPlanExecutorPort>,
     dependencies: Arc<ContentDependencies>,
+    content_file_service: Arc<dyn ContentFileService>,
     instance_locks: Arc<InstanceLocks>,
 }
 
@@ -30,6 +32,8 @@ pub struct InstallContentUseCase {
 struct RunOptions {
     /// The pack the run brings to its instance.
     delivers: Option<PendingPack>,
+    /// The version of single content the caller named.
+    named_version: Option<ContentVersionId>,
     skip_dependencies: bool,
 }
 
@@ -40,6 +44,7 @@ impl InstallContentUseCase {
         instance_storage: Arc<dyn InstanceStorage>,
         plan_executor: Arc<dyn InstallPlanExecutorPort>,
         dependencies: Arc<ContentDependencies>,
+        content_file_service: Arc<dyn ContentFileService>,
         instance_locks: Arc<InstanceLocks>,
     ) -> Self {
         Self {
@@ -48,6 +53,7 @@ impl InstallContentUseCase {
             instance_storage,
             plan_executor,
             dependencies,
+            content_file_service,
             instance_locks,
         }
     }
@@ -85,10 +91,12 @@ impl InstallContentUseCase {
                 delivers: Some(PendingPack {
                     version: params.base.content_version,
                 }),
+                named_version: None,
                 skip_dependencies: true,
             },
             ContentInstallParams::Atomic(params) => RunOptions {
                 delivers: None,
+                named_version: params.base.content_version,
                 skip_dependencies: params.skip_dependencies,
             },
         };
@@ -128,6 +136,16 @@ impl InstallContentUseCase {
             (InstallTarget::Existing { .. }, [file]) => Some(file.content_type),
             _ => None,
         };
+
+        // Of a pack nothing is told: its files are neither the user's choice nor needed by a mod.
+        if let InstallTarget::Existing { instance_id, .. } = &plan.target {
+            let reason = self
+                .reason_of(instance_id, &origin, options.named_version.as_ref())
+                .await?;
+            for file in &mut plan.files {
+                file.reason = reason;
+            }
+        }
 
         let mut outcome = ContentInstallOutcome {
             installed_as,
@@ -170,6 +188,62 @@ impl InstallContentUseCase {
 
         self.finish_pack_install(&instance_id, &origin).await?;
         Ok(outcome)
+    }
+
+    /// Why the content of `origin` is in the instance once the caller has it installed.
+    ///
+    /// Asking for content is choosing it, also when the launcher had installed it for a mod. Only
+    /// a named version over another one is no choice of the content: it changes the version of
+    /// what is there, and keeps what was recorded about it.
+    async fn reason_of(
+        &self,
+        instance_id: &InstanceId,
+        origin: &PlanOrigin,
+        named_version: Option<&ContentVersionId>,
+    ) -> Result<Option<InstallReason>, InstanceError> {
+        let chosen = Some(InstallReason::Requested);
+        let Some(named_version) = named_version else {
+            return Ok(chosen);
+        };
+
+        let mut recorded = Vec::new();
+        for (content_path, record) in self.pack_storage.get_pack_files(instance_id).await? {
+            let standing = record
+                .update
+                .as_ref()
+                .and_then(|update| update.get(&origin.provider_id))
+                .filter(|info| info.content_id == origin.content_id);
+            let is_own = standing.is_some() || is_installed_by(&record, origin);
+            if !is_own || !self.is_on_disk(instance_id, &content_path).await {
+                continue;
+            }
+
+            let is_other_version = standing
+                .and_then(|info| info.version.as_ref())
+                .is_some_and(|version| version != named_version);
+            if !is_other_version {
+                return Ok(chosen);
+            }
+            recorded.push(record.install_reason);
+        }
+
+        // Of several copies the one that says the most against removing the file wins.
+        Ok(if recorded.is_empty() || recorded.contains(&chosen) {
+            chosen
+        } else if recorded.contains(&None) {
+            None
+        } else {
+            Some(InstallReason::Dependency)
+        })
+    }
+
+    /// Whether the file of a record is there, enabled or not. One that cannot be looked at counts
+    /// as gone, which makes its content the user's choice.
+    async fn is_on_disk(&self, instance_id: &InstanceId, content_path: &ContentPath) -> bool {
+        self.content_file_service
+            .locate_content_file(instance_id, content_path)
+            .await
+            .is_ok_and(|located| located.is_some())
     }
 
     /// A pack's instance stays `PackInstalling` until a plan of that very pack has run through:

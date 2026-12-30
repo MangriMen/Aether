@@ -361,6 +361,7 @@ mod tests {
                     dependency_type: ContentVersionDependencyType::Required,
                 }],
                 owner: None,
+                reason: None,
             }
         );
     }

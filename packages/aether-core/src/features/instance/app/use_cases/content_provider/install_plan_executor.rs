@@ -67,6 +67,10 @@
 //! not take it for a file it no longer has. Whether the instance needs it is settled before the
 //! plan gets here ([`ContentDependencies`](super::ContentDependencies)).
 //!
+//! Why a file is there ([`PackFile::install_reason`]) is told by its entry and recorded as told. Of
+//! a pack's files nothing is told; one the pack leaves out for a dependency already there takes
+//! that mark away, as the file is now the pack's wish too.
+//!
 //! # Overrides
 //!
 //! Files a pack ships as they are ([`plan_overrides`]). They pass the same path checks as planned
@@ -119,10 +123,11 @@ use crate::{
         instance::{
             ContentDownloader, ContentFileService, ContentFileUpdateInfo, ContentId, ContentPath,
             ContentProvider, ContentVersionId, DeliveredFileStorage, FileSide,
-            InstallCancellations, InstallFileEntry, InstallPlan, InstallTarget, Instance,
-            InstanceError, InstanceId, InstanceStorage, InstanceStorageExt, OverrideLocation,
-            PackCopyService, PackFile, PackFileDelivery, PackStorage, PendingPack, PlanOrigin,
-            PlatformProviderSelection, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            InstallCancellations, InstallFileEntry, InstallPlan, InstallReason, InstallTarget,
+            Instance, InstanceError, InstanceId, InstanceStorage, InstanceStorageExt,
+            OverrideLocation, PackCopyService, PackFile, PackFileDelivery, PackStorage,
+            PendingPack, PlanOrigin, PlatformProviderSelection, ProviderId,
+            ResolveInstallPlanParams, ResolveTarget,
             app::{
                 DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
                 ports::{
@@ -709,6 +714,8 @@ struct DownloadEntry {
     side: FileSide,
     /// The content the file is recorded under, when it is not the plan's own.
     owner: Option<ContentId>,
+    /// Recorded with the file.
+    reason: Option<InstallReason>,
 }
 
 /// The platform's ids of the file a ref resolved to (or a direct source names), under the
@@ -763,6 +770,8 @@ struct InstallDiff {
     /// Paths whose record goes and file stays: it is the file of a planned path, which the user
     /// has enabled ([`PlannedOnDisk::enabled_by_user`]) or the pack lists in its other state now.
     to_forget: Vec<ContentPath>,
+    /// Paths of the files the plan leaves its own out for ([`without_separate_installs`]).
+    separate: Vec<ContentPath>,
 }
 
 /// What an instance has, as far as one plan is concerned.
@@ -852,6 +861,7 @@ struct FilesToApply {
     overrides: Vec<StagedOverride>,
     to_remove: Vec<ContentPath>,
     to_forget: Vec<ContentPath>,
+    separate: Vec<ContentPath>,
     /// The paths of the listed files, chosen or not, and of the overrides this side applies
     /// ([`override_key`]).
     plan_keys: HashSet<String>,
@@ -862,8 +872,8 @@ struct FilesToApply {
 struct OverridesToApply {
     /// Each with the enabled file of the pack's a disabled one takes the place of.
     to_write: Vec<(FileToWrite, Option<ContentPath>)>,
-    /// How many are left out: another plan installed the file at the path.
-    skipped: usize,
+    /// One path for each left out: that of the file another plan installed there.
+    skipped: Vec<ContentPath>,
     /// The files to record, by path.
     recorded: Vec<ContentPath>,
     /// Their records, one per path of `recorded`.
@@ -1043,7 +1053,7 @@ impl InstallPlanExecutor {
             .await?;
 
         let records = self.records_of(target).await?;
-        let entries = without_separate_installs(entries, &records, origin);
+        let (entries, separate) = without_separate_installs(entries, &records, origin);
         let installed = self
             .installed_state(
                 target,
@@ -1053,7 +1063,10 @@ impl InstallPlanExecutor {
                 &overrides.overridden_keys(),
             )
             .await?;
-        let diff = diff_against_installed(entries, &installed);
+        let diff = InstallDiff {
+            separate,
+            ..diff_against_installed(entries, &installed)
+        };
         Ok((installed, diff))
     }
 
@@ -1116,6 +1129,7 @@ impl InstallPlanExecutor {
                     overrides: staged_overrides,
                     to_remove: diff.to_remove,
                     to_forget: diff.to_forget,
+                    separate: diff.separate,
                     plan_keys,
                 };
                 self.fill(
@@ -1227,6 +1241,10 @@ impl InstallPlanExecutor {
             }
             None => None,
         };
+        // Before the planned files: one of them may take the path of such a record.
+        let left_as_they_are = files.separate.iter().chain(&overrides.skipped);
+        self.record_as_shipped(instance_id, records, left_as_they_are, undo)
+            .await?;
         self.record_installed(instance_id, origin, records, planned_files, undo)
             .await?;
         self.install_all(instance_id, to_write, delivery.as_mut(), progress, undo)
@@ -1770,6 +1788,7 @@ impl InstallPlanExecutor {
                         content_id,
                     });
                 }
+                pack_file.install_reason = entry.reason;
 
                 if let Some(resolved) = entry.resolved {
                     pack_file.update_provider_id = Some(resolved.provider_id.clone());
@@ -1786,6 +1805,37 @@ impl InstallPlanExecutor {
             })
             .unzip();
 
+        if paths.is_empty() {
+            return Ok(());
+        }
+
+        undo.records.extend(paths.iter().cloned());
+        self.pack_storage
+            .update_pack_file_many(instance_id, &paths, &files)
+            .await
+    }
+
+    /// Of the files a pack leaves its own out for (`left_as_they_are`), those the launcher
+    /// installed for a mod are no longer there for that alone: the pack ships them too.
+    async fn record_as_shipped(
+        &self,
+        instance_id: &InstanceId,
+        records: &HashMap<ContentPath, PackFile>,
+        left_as_they_are: impl Iterator<Item = &ContentPath> + Send,
+        undo: &mut Undo,
+    ) -> Result<(), InstanceError> {
+        let (paths, files): (Vec<_>, Vec<_>) = left_as_they_are
+            .filter_map(|content_path| {
+                let record = records.get(content_path)?;
+                (record.install_reason == Some(InstallReason::Dependency)).then(|| {
+                    let record = PackFile {
+                        install_reason: None,
+                        ..record.clone()
+                    };
+                    (content_path.clone(), record)
+                })
+            })
+            .unzip();
         if paths.is_empty() {
             return Ok(());
         }
@@ -1823,7 +1873,7 @@ impl InstallPlanExecutor {
                 .await?;
         }
 
-        for _ in 0..skipped {
+        for _ in &skipped {
             progress.step("Installing").await;
         }
         for (file, replaced) in to_write {
@@ -1970,7 +2020,7 @@ fn overrides_to_apply(
             tracing::info!(
                 "Override \"{path}\" skipped: \"{owned_path}\" is installed by another plan"
             );
-            overrides.skipped += 1;
+            overrides.skipped.push(owned_path.clone());
             continue;
         }
 
@@ -2070,6 +2120,7 @@ fn recorded_file(
         update_provider_id: same_bytes.and_then(|record| record.update_provider_id.clone()),
         update: same_bytes.and_then(|record| record.update.clone()),
         installed_by: Some(origin.clone()),
+        install_reason: None,
     }
 }
 
