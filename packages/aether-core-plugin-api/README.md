@@ -265,7 +265,7 @@ A plugin that cannot apply a filter ignores it: too many results are better than
 `getSearchCapabilities` is optional. It tells, for one type of content, which of these filters the
 search reads and which categories there are, and the launcher offers the user only those. A key
 that is left out means "not supported". A provider without the function is taken to read `query`,
-`gameVersions` and `loader`.
+`gameVersions` and, for mods and modpacks, `loader`.
 
 * **`loader`** and **`loaders`** say which of the two the search reads. With `loaders` the user can
   pick several loaders, with `loader` alone one.
@@ -276,11 +276,13 @@ that is left out means "not supported". A provider without the function is taken
 * **`sorts`** lists the orders the search tells apart. `relevance` is always offered.
 
 The launcher keeps up to 32 groups and 512 categories in all. It drops a group without categories,
-an `id` that is empty, repeated or longer than 256 bytes, and cuts a `name` to 128 characters.
+an `id` that is empty, longer than 256 bytes or repeated (that of a category, within its group), and
+cuts a `name` to 128 characters.
 
 Answer quickly: the calls of one plugin run in turn, so a search waits for this one to end. Keep a
 list that comes from the network in `/cache`. When it cannot be fetched, answer with the rest and set
-`categoriesUnavailable`. If the call fails, the launcher offers what it does without the function.
+`categoriesUnavailable`. If the call fails or takes longer than 5 seconds, the launcher offers what
+it does without the function, as if with `categoriesUnavailable`; a late call still runs to its end.
 
 ## When a host function fails
 

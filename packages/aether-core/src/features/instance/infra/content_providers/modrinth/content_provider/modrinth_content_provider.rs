@@ -35,7 +35,7 @@ use crate::{
     },
     shared::cache::infra::{CachedResource, SqliteCache},
     shared::io::infra::create_dir_all,
-    shared::limits::MODRINTH_CATEGORIES_TIMEOUT,
+    shared::limits::CATEGORIES_TIMEOUT,
     shared::request_client::{Request, RequestClient},
     shared::web_url::{HttpsUrl, display_url},
 };
@@ -148,7 +148,7 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
             .get_cached(
                 categories_key,
                 async {
-                    tokio::time::timeout(MODRINTH_CATEGORIES_TIMEOUT, self.api.get_categories())
+                    tokio::time::timeout(CATEGORIES_TIMEOUT, self.api.get_categories())
                         .await
                         .map_err(|err| ContentProviderRejection::Request(Arc::new(err)))?
                 },

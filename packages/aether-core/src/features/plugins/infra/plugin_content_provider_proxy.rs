@@ -37,8 +37,9 @@ use crate::features::{
     settings::LocationInfo,
 };
 use crate::shared::limits::{
-    MAX_PLUGIN_AUTHOR_NAME_CHARS, MAX_PLUGIN_AUTHOR_REF_LEN, MAX_PLUGIN_CATEGORIES,
-    MAX_PLUGIN_CATEGORY_GROUPS, MAX_PLUGIN_CATEGORY_ID_LEN, MAX_PLUGIN_CATEGORY_NAME_CHARS,
+    CATEGORIES_TIMEOUT, MAX_PLUGIN_AUTHOR_NAME_CHARS, MAX_PLUGIN_AUTHOR_REF_LEN,
+    MAX_PLUGIN_CATEGORIES, MAX_PLUGIN_CATEGORY_GROUPS, MAX_PLUGIN_CATEGORY_ID_LEN,
+    MAX_PLUGIN_CATEGORY_NAME_CHARS,
 };
 
 use crate::features::plugins::infra::extism::models::PluginInstanceExt;
@@ -504,13 +505,23 @@ impl ContentProvider for PluginContentProviderProxy {
         let params = GetSearchCapabilitiesParamsDto {
             content_type: content_type.into(),
         };
-        match self
-            .call_plugin("get_search_capabilities", handler, params)
-            .await
-        {
-            Ok(dto) => self.search_capabilities_from_dto(handler, dto),
-            // Told in the log by the call. The search may work all the same.
-            Err(_) => ContentSearchCapabilities {
+        let call = self.call_plugin("get_search_capabilities", handler, params);
+        // A call given up on runs to its end, so what the plugin fetched is in its cache by the
+        // next time.
+        let answer = tokio::time::timeout(CATEGORIES_TIMEOUT, call).await;
+        if answer.is_err() {
+            tracing::warn!(
+                "Plugin '{}' did not answer '{handler}' in {CATEGORIES_TIMEOUT:?}",
+                self.plugin_id
+            );
+        }
+
+        match answer {
+            Ok(Ok(dto)) => self.search_capabilities_from_dto(handler, dto),
+            // The function is named but not exported: asking again would not help.
+            Ok(Err(InstanceError::UnsupportedOperation { .. })) => basic,
+            // A failure is told in the log by the call. The search may work all the same.
+            Ok(Err(_)) | Err(_) => ContentSearchCapabilities {
                 categories_unavailable: true,
                 ..basic
             },

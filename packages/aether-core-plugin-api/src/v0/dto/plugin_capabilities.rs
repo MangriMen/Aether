@@ -113,6 +113,6 @@ pub struct ProviderHandlersDto {
     pub get_version: Option<String>,
     /// Optional function telling what `search` can filter by, the categories included. Takes
     /// `GetSearchCapabilitiesParamsDto`, returns `SearchCapabilitiesDto`. Without it the search is
-    /// taken to read `query`, `gameVersions` and `loader`.
+    /// taken to read `query`, `gameVersions` and, for mods and modpacks, `loader`.
     pub get_search_capabilities: Option<String>,
 }

@@ -256,9 +256,10 @@ pub(crate) const MAX_PLUGIN_CATEGORY_ID_LEN: usize = 256;
 /// plugin.
 pub(crate) const MAX_PLUGIN_CATEGORY_NAME_CHARS: usize = 128;
 
-/// How long the list of Modrinth's categories may take to come, retries included. The filters of
-/// the catalog wait for it, and without the network the retries alone take far longer.
-pub(crate) const MODRINTH_CATEGORIES_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long the filters of the catalog wait for a source to list its categories; after it they are
+/// shown without them. Without the network the retries of a request alone take far longer, and a
+/// plugin may be busy with an install.
+pub(crate) const CATEGORIES_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The largest image file taken as an icon, to store it or to preview it. The source may be a file
 /// a plugin wrote anywhere it can write, so it is not read whole before its size is known. A
