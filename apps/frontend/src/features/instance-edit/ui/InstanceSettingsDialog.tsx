@@ -14,11 +14,11 @@ import { Dialog, DialogContent, LoadError } from '@/shared/ui-kit';
 import { InstanceSettingsDialogBody } from './InstanceSettingsDialogBody';
 import { InstanceSettingsDialogHeader } from './InstanceSettingsDialogHeader';
 
-// The settings body is h-98 under a 32px header and 8px gap, and the dialog content has no left
+// The settings body is h-98 under a 32px header and 8px gap, and the dialog content has no side
 // padding, so a state shown instead of the settings takes the same total height (h-108) and brings
 // the padding.
 const StatePlaceholder: ParentComponent = (props) => (
-  <div class='h-108 pl-6 flex grow items-center justify-center'>
+  <div class='h-108 px-6 flex grow items-center justify-center'>
     {props.children}
   </div>
 );
@@ -44,11 +44,13 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
 
   return (
     <Dialog {...others}>
-      {/* As large as a page, so it takes the page tone rather than the popover one. */}
+      {/* As large as a page, so it takes the page tone rather than the popover one. The title
+          and the tabs stay: only the pane of the chosen tab scrolls. */}
       <DialogContent
         class='
-        bg-background/hard w-225 pb-0 pl-0 flex max-w-[calc(100%-80px)] flex-col
-      '
+          bg-background/hard w-225 p-0 pt-6 flex max-w-[calc(100%-80px)] flex-col
+          overflow-clip
+        '
       >
         <Switch
           fallback={
@@ -60,9 +62,13 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
           <Match when={instance.data()}>
             {(instance) => (
               <>
-                <InstanceSettingsDialogHeader instance={instance()} />
+                {/* Room for the close button. */}
+                <InstanceSettingsDialogHeader
+                  class='pr-16'
+                  instance={instance()}
+                />
                 <InstanceSettingsDialogBody
-                  class='pl-6'
+                  class='pl-3'
                   instance={instance()}
                 />
               </>

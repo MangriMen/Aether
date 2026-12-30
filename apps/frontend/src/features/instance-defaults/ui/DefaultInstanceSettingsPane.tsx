@@ -26,9 +26,9 @@ export const DefaultInstanceSettingsPane: Component<
       <DefaultInstanceSettingsBoundary query={settings} skeletonCount={3}>
         {(stored) => (
           <SettingsGroup>
-            <WindowSettings class='p-4' settings={stored()} />
-            <JavaAndMemorySettings class='p-4' settings={stored()} />
-            <HooksSettings class='p-4' settings={stored()} />
+            <WindowSettings settings={stored()} />
+            <JavaAndMemorySettings settings={stored()} />
+            <HooksSettings settings={stored()} />
           </SettingsGroup>
         )}
       </DefaultInstanceSettingsBoundary>
