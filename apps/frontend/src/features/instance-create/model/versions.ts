@@ -4,6 +4,8 @@ import type {
   ModLoader,
 } from '@/features/minecraft';
 
+import { LOADER_VERSION_STABLE } from './selection';
+
 /** The manifest of each mod loader; absent while it is not loaded. */
 type LoaderManifests = Partial<
   Record<Exclude<ModLoader, 'vanilla'>, MappedLoaderManifest>
@@ -18,11 +20,11 @@ export const filterGameVersions = (
   );
 
 export const filterGameVersionsForLoader = (
-  loader: ModLoader | undefined,
+  loader: ModLoader,
   versions: Version[],
   loaderVersions: LoaderManifests,
 ) => {
-  if (!loader || loader === 'vanilla') {
+  if (loader === 'vanilla') {
     return versions;
   }
 
@@ -47,11 +49,11 @@ const getVersionLoaders = (
 };
 
 export const getLoaderVersionsForGameVersion = (
-  loader: ModLoader | undefined,
+  loader: ModLoader,
   gameVersion: string | undefined,
   loaderVersions: LoaderManifests,
 ) => {
-  if (!loader || loader === 'vanilla' || !gameVersion) {
+  if (loader === 'vanilla' || !gameVersion) {
     return [];
   }
 
@@ -66,21 +68,10 @@ export const getLoaderVersionsForGameVersion = (
  * What the core is asked for. Stable is never named: the default of the core already takes it
  * and falls back to the latest one, while naming it fails for a loader with no stable version.
  */
-export const getRequestedLoaderVersion = (choice: {
-  loader: ModLoader;
-  loaderVersionType?: string;
-  loaderVersion?: string;
-}) => {
-  if (choice.loader === 'vanilla') {
-    return undefined;
-  }
-
-  switch (choice.loaderVersionType) {
-    case 'latest':
-      return 'latest';
-    case 'other':
-      return choice.loaderVersion;
-    default:
-      return undefined;
-  }
-};
+export const getRequestedLoaderVersion = (
+  loader: ModLoader,
+  loaderVersion: string,
+) =>
+  loader === 'vanilla' || loaderVersion === LOADER_VERSION_STABLE
+    ? undefined
+    : loaderVersion;

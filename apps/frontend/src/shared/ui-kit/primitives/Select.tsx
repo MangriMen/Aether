@@ -107,8 +107,13 @@ type SelectContentVirtualizedProps<
   Option,
   OptGroup,
   T extends ValidComponent = 'div',
-> = SelectContentProps<T> &
-  (NonVirtualizedSelectProps | VirtualizedSelectContentProps<Option, OptGroup>);
+> = SelectContentProps<T> & {
+  /** Stays above the options and does not scroll with them. A function: built once per list. */
+  header?: () => JSX.Element;
+} & (
+    | NonVirtualizedSelectProps
+    | VirtualizedSelectContentProps<Option, OptGroup>
+  );
 
 const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
   props: PolymorphicProps<
@@ -122,6 +127,7 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
     'options',
     'optionValue',
     'itemComponent',
+    'header',
     'class',
   );
 
@@ -144,10 +150,12 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
           props.class,
           {
             'py-1': props.virtualized,
+            'flex flex-col': !!props.header,
           },
         )}
         {...(others as SelectContentProps)}
       >
+        {props.header?.()}
         <Show
           when={props.virtualized && !!props.options}
           fallback={
@@ -155,7 +163,7 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
           }
         >
           <SelectListboxVirtualized
-            class='px-1 max-h-full'
+            class='px-1 min-h-0 max-h-full'
             options={props.options ?? []}
             optionValue={props.optionValue}
             itemComponent={props.itemComponent}
