@@ -67,9 +67,9 @@ const register = async () => {
 
 const finish = () =>
   ipc.events.send({
+    ...install,
     type: 'finished',
-    installId: 'first',
-    instanceId: 'instance',
+    missingDependencies: [],
   });
 
 beforeEach(() => {

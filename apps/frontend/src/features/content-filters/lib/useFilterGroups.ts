@@ -20,6 +20,7 @@ import {
 import { useTranslation } from '@/shared/i18n';
 
 import {
+  groupLock,
   isGroupLocked,
   OPEN_SOURCE_VALUE,
   selectedValues,
@@ -51,6 +52,12 @@ export const useFilterGroups = (
         .map(({ id }) => id) ?? [],
   );
 
+  const instanceValue = (ref: FilterGroupRef) => {
+    const value = groupLock(ref, lock())?.value;
+
+    return value === undefined ? undefined : pickedLabel(ref, value);
+  };
+
   const group = (
     ref: FilterGroupRef,
     title: string | undefined,
@@ -66,6 +73,7 @@ export const useFilterGroups = (
       options,
       selected: selectedValues(filters(), ref),
       isLocked: isGroupLocked(ref, lock()),
+      instanceValue: instanceValue(ref),
       isSingle: false,
       isClosedAtFirst: false,
       ...extra,
@@ -92,7 +100,7 @@ export const useFilterGroups = (
       { kind: 'loaders' },
       t('content.filters.groups.loaders'),
       // Vanilla is the search without a loader; an instance may still give it.
-      (lock()?.loader
+      (isGroupLocked({ kind: 'loaders' }, lock())
         ? (filters().loaders ?? []).filter(isModLoader)
         : MOD_LOADERS.filter((loader) => loader !== 'vanilla').sort()
       ).map((loader) => option(loader, MOD_LOADER_NAMES[loader])),
@@ -173,7 +181,10 @@ export const useFilterGroups = (
         .filter((value) => !known.some((offered) => offered.value === value))
         .map((value) => option(value, pickedLabel(ref, value)));
 
-      if (missing.length === 0) {
+      // An unlocked group with nothing picked is where its lock is put back from.
+      const isUnlocked = picked.instanceValue !== undefined && !picked.isLocked;
+
+      if (missing.length === 0 && !(isUnlocked && index === -1)) {
         continue;
       }
 

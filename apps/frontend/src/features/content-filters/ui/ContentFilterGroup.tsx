@@ -12,12 +12,13 @@ import { LoadError } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { selectedOptions, type FilterGroup } from '../model/filterGroups';
+import { ContentFilterLock } from './ContentFilterLock';
 import { ContentFilterOptions } from './ContentFilterOptions';
-import { ContentLockedFilter } from './ContentLockedFilter';
 
 export type ContentFilterGroupProps = {
   group: FilterGroup;
   onToggle: (value: string) => void;
+  onLockChange: (isLocked: boolean) => void;
 };
 
 export const ContentFilterGroup: Component<ContentFilterGroupProps> = (
@@ -76,10 +77,13 @@ export const ContentFilterGroup: Component<ContentFilterGroupProps> = (
               onRetry={() => props.group.onRetry?.()}
             />
           </Show>
-          <Show
-            when={!props.group.isLocked}
-            fallback={<ContentLockedFilter group={props.group} />}
-          >
+          <Show when={props.group.instanceValue !== undefined}>
+            <ContentFilterLock
+              group={props.group}
+              onChange={props.onLockChange}
+            />
+          </Show>
+          <Show when={!props.group.isLocked}>
             <ContentFilterOptions
               group={props.group}
               onToggle={props.onToggle}

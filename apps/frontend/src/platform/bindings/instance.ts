@@ -47,6 +47,11 @@ export const commands = {
 	 */
 	listContents: (ids: string[], options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: { [key in string]: ContentFileDto } }>("plugin:instance|list_contents", { ids }, options),
 	installContent: (payload: ContentInstallParamsDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<ContentTypeDto | null>("plugin:instance|install_content", { payload, requestId }, options),
+	/**
+	 * What `install_content` would do with the same payload. Asks the provider about every
+	 * dependency, so it is meant for one instance at a time.
+	 */
+	previewContentInstall: (payload: ContentInstallParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentInstallPreviewDto>("plugin:instance|preview_content_install", { payload }, options),
 	enableContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|enable_contents", { id, contentPaths, requestId }, options),
 	disableContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|disable_contents", { id, contentPaths, requestId }, options),
 	removeContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_contents", { id, contentPaths, requestId }, options),
@@ -123,6 +128,8 @@ export type AtomicInstallParamsDto = {
 	gameVersion: string,
 	loader?: ModLoaderDto | null,
 	contentType: ContentTypeDto,
+	/**  `true` installs the content alone; without it, what the content needs is installed too. */
+	skipDependencies?: boolean | null,
 } & BaseContentParamsDto;
 
 export type BaseContentParamsDto = {
@@ -207,6 +214,29 @@ export type ContentCompatibilityResultDto = {
 	isCompatible: boolean,
 };
 
+export type ContentDependencyDto = {
+	contentId?: string | null,
+	/**  The version to be installed or installed; the one asked for when it is missing. */
+	versionId?: string | null,
+	fileName?: string | null,
+	/**  The installed file, as `enable_contents` takes it; `null` for what is not installed. */
+	contentPath?: string | null,
+	status: ContentDependencyStatusDto,
+};
+
+/**  What installing content would do about something it depends on. */
+export type ContentDependencyStatusDto = 
+/**  To be installed along with the content. */
+"install" | "installed" | 
+/**  Installed in another version than the one the content names. */
+"other_version" | 
+/**  Installed, but disabled, and will stay so. */
+"disabled" | 
+/**  Needed, and could not be found: the content would be installed without it. */
+"missing" | 
+/**  Installed, and does not work with the content. */
+"incompatible";
+
 export type ContentEnvironmentDto = "client" | "server";
 
 export type ContentFileDto = {
@@ -284,9 +314,18 @@ export type ContentInstallEventDto = {
 
 export type ContentInstallEventKindDto = {
 	type: "started",
-} & ContentInstallDto | { type: "finished"; installId: string; instanceId?: string | null };
+} & ContentInstallDto | { type: "finished"; installId: string; providerId: ProviderIdDto; contentId: string; instanceId?: string | null; 
+/**  What the content needs and was installed without; empty when the install failed. */
+missingDependencies: MissingDependencyDto[] };
 
 export type ContentInstallParamsDto = { type: "atomic"; data: AtomicInstallParamsDto } | { type: "modpack"; data: ModpackInstallParamsDto };
+
+/**  What `install_content` would bring into the instance. For a modpack it is empty. */
+export type ContentInstallPreviewDto = {
+	/**  The version of the content that would be installed, when the provider tells. */
+	versionId?: string | null,
+	dependencies: ContentDependencyDto[],
+};
 
 export type ContentItemDto = {
 	id: string,
@@ -570,6 +609,13 @@ export type MinecraftProcessMetadataDto = {
 	startTime: string,
 	/**  Started by an earlier launcher: its console output went with that one. */
 	adopted: boolean,
+};
+
+/**  Something installed content needs that could not be found. At least one of the names is there. */
+export type MissingDependencyDto = {
+	contentId?: string | null,
+	versionId?: string | null,
+	fileName?: string | null,
 };
 
 /**  The values are the loader names as Modrinth writes them (`neoforge`), not `snake_case`. */

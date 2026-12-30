@@ -20,6 +20,7 @@ import {
   ContentSortSelect,
   countPicked,
   resetFilters,
+  setGroupLock,
   toggleFilter,
   useFilterGroups,
   useFilterPanel,
@@ -218,6 +219,9 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
             isPartial={capabilities.data()?.categoriesUnavailable ?? false}
             isRetrying={capabilities.isFetching()}
             onToggle={toggle}
+            onLockChange={(group, isLocked) =>
+              actions.update(setGroupLock(group.ref, isLocked))
+            }
             onReset={() => actions.update(resetFilters(state.lock()))}
             onRetry={capabilities.refetch}
             onClose={panel.close}

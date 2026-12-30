@@ -25,14 +25,14 @@ use super::common::*;
 use crate::features::instance::ResolveInstallPlanParams;
 
 /// The real progress service, put into `fixture`, and what it stores and sends.
-struct Bars {
-    service: Arc<ProgressServiceImpl<InMemoryProgressBarStorage>>,
+pub(super) struct Bars {
+    pub(super) service: Arc<ProgressServiceImpl<InMemoryProgressBarStorage>>,
     storage: Arc<InMemoryProgressBarStorage>,
     events: mpsc::UnboundedReceiver<Event>,
 }
 
 impl Bars {
-    fn install(fixture: &mut Fixture) -> Self {
+    pub(super) fn install(fixture: &mut Fixture) -> Self {
         let (tx, events) = mpsc::unbounded_channel();
         let storage = Arc::new(InMemoryProgressBarStorage::default());
         let service = Arc::new(ProgressServiceImpl::new(
@@ -49,7 +49,7 @@ impl Bars {
     }
 
     /// The bar of the run: the one at the top.
-    async fn plan_bar(&self) -> Uuid {
+    pub(super) async fn plan_bar(&self) -> Uuid {
         let roots: Vec<_> = self
             .storage
             .list()
@@ -73,7 +73,7 @@ impl Bars {
     }
 
     /// The events of every bar, by bar in the order sent, once no bar is left.
-    async fn once_all_ended(&mut self) -> HashMap<Uuid, Vec<ProgressEvent>> {
+    pub(super) async fn once_all_ended(&mut self) -> HashMap<Uuid, Vec<ProgressEvent>> {
         tokio::time::timeout(Duration::from_secs(5), async {
             while !self.storage.list().await.is_empty() {
                 tokio::task::yield_now().await;
@@ -277,7 +277,7 @@ fn new_instance_plan(files: Vec<InstallFileEntry>) -> InstallPlan {
 }
 
 /// The last event of the run's bar.
-fn plan_end(bars: &HashMap<Uuid, Vec<ProgressEvent>>) -> &ProgressEvent {
+pub(super) fn plan_end(bars: &HashMap<Uuid, Vec<ProgressEvent>>) -> &ProgressEvent {
     let roots: Vec<_> = bars
         .values()
         .filter(|events| events[0].parent_id.is_none())

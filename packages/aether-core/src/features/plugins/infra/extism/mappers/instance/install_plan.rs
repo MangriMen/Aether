@@ -3,17 +3,17 @@
 //! translated in `PluginContentProviderProxy`, which knows the request and the plugin.
 
 use aether_core_plugin_api::v0::{
-    ContentIdentityDto, ContentSourceDto, FileSideDto, InstallFileEntryDto, InstallTargetDto,
-    InstanceGameDto, OptionalFileDto,
+    ContentIdentityDto, ContentSourceDto, ContentVersionDependencyDto, FileSideDto,
+    InstallFileEntryDto, InstallTargetDto, InstanceGameDto, OptionalFileDto,
 };
 
 use super::{InvalidInstanceDescription, UnknownValue};
 use crate::{
     features::{
         instance::{
-            ContentIdentity, ContentPath, ContentSource, FileSide, InstallFileEntry, InstallTarget,
-            InstanceError, InstanceGame, InstanceId, InvalidContentId, InvalidId,
-            InvalidRelativePath, OptionalFile, PlatformId,
+            ContentIdentity, ContentPath, ContentSource, ContentVersionDependency, FileSide,
+            InstallFileEntry, InstallTarget, InstanceError, InstanceGame, InstanceId,
+            InvalidContentId, InvalidId, InvalidRelativePath, OptionalFile, PlatformId,
         },
         minecraft::{GameVersion, LoaderVersionPreference},
     },
@@ -137,6 +137,11 @@ impl TryFrom<InstallFileEntryDto> for InstallFileEntry {
             side: value.side.into(),
             size: value.size,
             name: value.name,
+            dependencies: value
+                .dependencies
+                .into_iter()
+                .filter_map(dependency_or_skip)
+                .collect(),
             ..Self::new(
                 value.source.try_into()?,
                 ContentPath::parse(&value.relative_path)?,
@@ -144,6 +149,16 @@ impl TryFrom<InstallFileEntryDto> for InstallFileEntry {
             )
         })
     }
+}
+
+/// A dependency named badly is left out rather than refused with the plan: the file itself is
+/// still good to install.
+fn dependency_or_skip(dto: ContentVersionDependencyDto) -> Option<ContentVersionDependency> {
+    ContentVersionDependency::try_from(dto)
+        .inspect_err(|err| {
+            tracing::warn!("Skipping a dependency of a planned file that failed to map: {err}");
+        })
+        .ok()
 }
 
 impl From<OptionalFileDto> for OptionalFile {
@@ -167,8 +182,10 @@ impl From<FileSideDto> for FileSide {
 
 #[cfg(test)]
 mod tests {
-    use crate::features::instance::{ContentId, ContentVersionId};
-    use aether_core_plugin_api::v0::{ContentTypeDto, FileHashDto};
+    use crate::features::instance::{ContentId, ContentVersionDependencyType, ContentVersionId};
+    use aether_core_plugin_api::v0::{
+        ContentTypeDto, ContentVersionDependencyTypeDto, FileHashDto,
+    };
 
     use crate::features::instance::ContentType;
 
@@ -189,6 +206,12 @@ mod tests {
             side: FileSideDto::Client,
             size: Some(42),
             name: Some("Sodium 0.6.0".into()),
+            dependencies: vec![ContentVersionDependencyDto {
+                version_id: None,
+                content_id: Some("P7dR8mSH".into()),
+                file_name: None,
+                dependency_type: ContentVersionDependencyTypeDto::Required,
+            }],
         }
     }
 
@@ -331,6 +354,13 @@ mod tests {
                 // The plugin API has no metadata: none comes from a plugin.
                 metadata: None,
                 version_metadata: None,
+                dependencies: vec![ContentVersionDependency {
+                    version_id: None,
+                    content_id: Some(ContentId::try_from("P7dR8mSH").unwrap()),
+                    file_name: None,
+                    dependency_type: ContentVersionDependencyType::Required,
+                }],
+                owner: None,
             }
         );
     }

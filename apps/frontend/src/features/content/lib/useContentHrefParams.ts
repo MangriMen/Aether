@@ -11,5 +11,6 @@ export const useContentHrefParams = () => {
     instanceId: context.instanceId,
     providerId: context.providerId,
     contentType: context.filters?.contentType,
+    filters: context.filters,
   });
 };
