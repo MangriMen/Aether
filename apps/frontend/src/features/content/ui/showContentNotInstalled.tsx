@@ -1,4 +1,4 @@
-import { Show } from 'solid-js';
+import { onFlush, Show } from 'solid-js';
 
 import { showError } from '@/features/errors';
 import { type TFunction } from '@/shared/i18n';
@@ -32,7 +32,8 @@ export const showContentNotInstalled = ({
           onClick={() => {
             // Before the retry: a second press would start another install.
             closeToast(toast);
-            onRetry();
+            // A mutation holds the writes queued before it, the closing among them.
+            onFlush(() => onRetry());
           }}
         >
           {t('common.retry')}
