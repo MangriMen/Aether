@@ -12,7 +12,7 @@ use crate::features::instance::{
 /// What a path of a plan is told apart by: in any case, as on a case-insensitive file system
 /// ([`path_key`]), and `X` and `X.disabled` as one file, the second the disabled state of the
 /// first.
-fn file_key(relative_path: &str) -> String {
+pub(in super::super) fn file_key(relative_path: &str) -> String {
     let key = path_key(relative_path);
     match key.strip_suffix(DISABLED_SUFFIX) {
         Some(enabled) => enabled.to_owned(),

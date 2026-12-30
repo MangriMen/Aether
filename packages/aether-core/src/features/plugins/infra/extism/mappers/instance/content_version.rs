@@ -174,7 +174,9 @@ impl From<ContentVersionDependencyTypeDto> for ContentVersionDependencyType {
     fn from(value: ContentVersionDependencyTypeDto) -> Self {
         match value {
             ContentVersionDependencyTypeDto::Required => Self::Required,
-            ContentVersionDependencyTypeDto::Optional => Self::Optional,
+            // Not pulled in on its own, nor refused over.
+            ContentVersionDependencyTypeDto::Optional
+            | ContentVersionDependencyTypeDto::Unknown => Self::Optional,
             ContentVersionDependencyTypeDto::Incompatible => Self::Incompatible,
             ContentVersionDependencyTypeDto::Embedded => Self::Embedded,
         }

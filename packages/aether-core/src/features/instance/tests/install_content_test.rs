@@ -21,17 +21,18 @@ use crate::{
     features::{
         instance::{
             AtomicInstallParams, BaseContentParams, CapabilityMetadata,
-            ContentCompatibilityCheckParams, ContentCompatibilityResult, ContentFileUpdateInfo,
-            ContentIdentity, ContentInstallParams, ContentItem, ContentPath, ContentProvider,
-            ContentProviderCapabilityMetadata, ContentSearchParams, ContentSearchResult,
-            ContentSource, ContentType, ContentVersion, InstallContentUseCase, InstallFileEntry,
-            InstallPlan, InstallPlanExecutorPort, InstallTarget, Instance, InstanceBuilder,
-            InstanceError, InstanceId, InstanceInstallStage, InstanceLocks, InstanceStorage,
-            ModpackInstallParams, NewInstance, PackFile, PackInfo, PackStorage, PendingPack,
-            PlanOrigin, PluginId, ProviderId, ResolveInstallPlanParams, ResolveTarget,
-            infra::SqlitePackStorage,
+            ContentCompatibilityCheckParams, ContentCompatibilityResult, ContentDependencies,
+            ContentFileUpdateInfo, ContentIdentity, ContentInstallParams, ContentItem, ContentPath,
+            ContentProvider, ContentProviderCapabilityMetadata, ContentSearchParams,
+            ContentSearchResult, ContentSource, ContentType, ContentVersion, InstallContentUseCase,
+            InstallFileEntry, InstallPlan, InstallPlanExecutorPort, InstallTarget, Instance,
+            InstanceBuilder, InstanceError, InstanceId, InstanceInstallStage, InstanceLocks,
+            InstanceStorage, ModpackInstallParams, NewInstance, PackFile, PackInfo, PackStorage,
+            PendingPack, PlanOrigin, PluginId, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            infra::{FsContentFileService, SqlitePackStorage},
         },
         minecraft::ModLoader,
+        settings::LocationInfo,
     },
     shared::capability::{CapabilityRegistry, infra::MemoryCapabilityRegistry},
 };
@@ -340,9 +341,18 @@ impl Fixture {
         let locks = Arc::new(InstanceLocks::new());
         let use_case = InstallContentUseCase::new(
             pack_storage.clone(),
-            registry,
+            registry.clone(),
             storage.clone(),
             executor.clone(),
+            Arc::new(ContentDependencies::new(
+                pack_storage.clone(),
+                registry,
+                storage.clone(),
+                Arc::new(FsContentFileService::new(Arc::new(LocationInfo::new(
+                    temp_dir.path().join("settings"),
+                    temp_dir.path().to_path_buf(),
+                )))),
+            )),
             locks.clone(),
         );
 
@@ -372,6 +382,7 @@ fn atomic(content_type: ContentType, loader: Option<&str>) -> ContentInstallPara
         game_version: GameVersion::from_static("1.21.1"),
         loader: loader.map(|l| l.parse().unwrap()),
         content_type,
+        skip_dependencies: false,
     })
 }
 
@@ -639,6 +650,7 @@ fn atomic_into(instance_id: &str, content_id: &str) -> ContentInstallParams {
         game_version: GameVersion::from_static("1.21.1"),
         loader: Some(ModLoader::Fabric),
         content_type: ContentType::Mod,
+        skip_dependencies: false,
     })
 }
 

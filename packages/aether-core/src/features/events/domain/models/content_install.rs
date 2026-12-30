@@ -1,6 +1,4 @@
-use uuid::Uuid;
-
-use crate::features::instance::{ContentInstall, InstanceId};
+use crate::features::instance::{ContentDependency, ContentInstall};
 
 /// The start and the end of a content install. Told apart from
 /// [`InstanceEvent`](super::InstanceEvent): a modpack has no instance when it starts.
@@ -9,8 +7,8 @@ pub enum ContentInstallEvent {
     Started(ContentInstall),
     /// The install is over, well or not: it is out of the registry already.
     Finished {
-        install_id: Uuid,
-        /// The instance the content went into; `None` for a modpack.
-        instance_id: Option<InstanceId>,
+        install: ContentInstall,
+        /// What the content needs and was installed without; empty when the install failed.
+        missing_dependencies: Vec<ContentDependency>,
     },
 }

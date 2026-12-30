@@ -1109,12 +1109,21 @@
       ]
     },
     "ContentVersionDependencyTypeDto": {
-      "type": "string",
-      "enum": [
-        "required",
-        "optional",
-        "incompatible",
-        "embedded"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "required",
+            "optional",
+            "incompatible",
+            "embedded"
+          ]
+        },
+        {
+          "description": "A value this version of the API does not know. Read as `optional`, never write it.",
+          "type": "string",
+          "const": "unknown"
+        }
       ]
     },
     "ContentVersionDto": {
@@ -2166,6 +2175,14 @@
       "properties": {
         "contentType": {
           "$ref": "#/$defs/ContentTypeDto"
+        },
+        "dependencies": {
+          "description": "What the version of the file depends on, as `getVersion` lists it. When a single mod is\ninstalled, the launcher resolves its `required` dependencies through the same provider\nand installs those the instance lacks. Not read for a modpack: its files are the whole of\nit.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ContentVersionDependencyDto"
+          }
         },
         "name": {
           "description": "What the file is called (a mod's or version's name), shown in the instance's content\nlist. Absent — the name `resolveFile` gives for a `providerRef`, or none.",

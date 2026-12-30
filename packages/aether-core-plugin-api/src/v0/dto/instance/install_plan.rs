@@ -6,7 +6,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::v0::{
-    ContentTypeDto, FileHashDto, LoaderVersionPreferenceDto, ModLoaderDto, NewInstanceDto,
+    ContentTypeDto, ContentVersionDependencyDto, FileHashDto, LoaderVersionPreferenceDto,
+    ModLoaderDto, NewInstanceDto,
 };
 
 /// Everything a provider wants installed, and where.
@@ -84,6 +85,12 @@ pub struct InstallFileEntryDto {
     /// list. Absent — the name `resolveFile` gives for a `providerRef`, or none.
     #[serde(default)]
     pub name: Option<String>,
+    /// What the version of the file depends on, as `getVersion` lists it. When a single mod is
+    /// installed, the launcher resolves its `required` dependencies through the same provider
+    /// and installs those the instance lacks. Not read for a modpack: its files are the whole of
+    /// it.
+    #[serde(default)]
+    pub dependencies: Vec<ContentVersionDependencyDto>,
 }
 
 /// What makes a file optional: whether it is selected unless the user changes that, and what to
@@ -191,7 +198,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn should_default_optional_side_and_size_when_absent() {
+    fn should_read_a_plan_file_without_dependencies_when_the_plugin_is_older() {
         let entry: InstallFileEntryDto = serde_json::from_str(
             r#"{
                 "source": { "type": "providerRef", "data": { "platform": "modrinth", "contentId": "AANobbMI" } },
@@ -215,6 +222,7 @@ mod tests {
                 side: FileSideDto::Both,
                 size: None,
                 name: None,
+                dependencies: Vec::new(),
             }
         );
     }
@@ -273,6 +281,7 @@ mod tests {
             side: FileSideDto::Client,
             size: Some(1),
             name: Some("Sodium 0.6.0".into()),
+            dependencies: Vec::new(),
         };
         let overrides = OverrideSourceDto {
             location: OverrideLocationDto::Archive {

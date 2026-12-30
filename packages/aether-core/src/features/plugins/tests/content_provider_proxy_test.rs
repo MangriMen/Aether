@@ -34,9 +34,9 @@ use crate::{
             AnchoredPath, ContentCategory, ContentCategoryGroup, ContentCompatibilityCheckParams,
             ContentItem, ContentLinks, ContentLoaderFilter, ContentProvider,
             ContentProviderRejection, ContentSearchCapabilities, ContentSearchSort, ContentSource,
-            ContentType, FileSide, Importer, InstallTarget, InstanceError, InstanceGame,
-            InstanceId, NewInstance, OverrideLocation, OverrideSource, PackSource, ProviderId,
-            ResolveInstallPlanParams, ResolveTarget, Updater,
+            ContentType, ContentVersionDependencyType, FileSide, Importer, InstallTarget,
+            InstanceError, InstanceGame, InstanceId, NewInstance, OverrideLocation, OverrideSource,
+            PackSource, ProviderId, ResolveInstallPlanParams, ResolveTarget, Updater,
         },
         minecraft::ModLoader,
         plugins::{
@@ -273,6 +273,7 @@ fn jei_entry() -> InstallFileEntryDto {
         side: FileSideDto::Client,
         size: None,
         name: None,
+        dependencies: Vec::new(),
     }
 }
 
@@ -520,6 +521,46 @@ async fn should_call_the_resolve_install_plan_handler_the_file_names_when_resolv
     assert_eq!(plan.files[0].side, FileSide::Client);
     assert_eq!(plan.files[0].content_type, ContentType::Mod);
     assert!(plan.overrides.is_empty());
+}
+
+/// The plan as a map, so that it can name a kind of dependency this version has no name for.
+#[tokio::test]
+async fn should_keep_the_plan_when_a_plugin_names_a_malformed_dependency() {
+    let mut plan =
+        serde_json::to_value(plan_for(existing_plan_target("instance"), Vec::new())).unwrap();
+    plan["files"][0]["dependencies"] = serde_json::json!([
+        { "contentId": "", "dependencyType": "required" },
+        { "contentId": "306612", "dependencyType": "recommended" },
+        { "contentId": "419699", "dependencyType": "required" }
+    ]);
+    let fixture = Fixture::new(
+        RESOLVE_ONLY_CAPABILITIES,
+        vec![("cf_resolve_install_plan", encode(plan))],
+    );
+
+    let plan = fixture
+        .proxy
+        .resolve_install_plan(plan_params(existing_target()), &|_| {})
+        .await
+        .unwrap();
+
+    let dependencies: Vec<_> = plan.files[0]
+        .dependencies
+        .iter()
+        .map(|dependency| {
+            (
+                dependency.content_id.as_deref(),
+                dependency.dependency_type.clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        dependencies,
+        [
+            (Some("306612"), ContentVersionDependencyType::Optional),
+            (Some("419699"), ContentVersionDependencyType::Required),
+        ]
+    );
 }
 
 #[tokio::test]

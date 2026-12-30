@@ -788,7 +788,7 @@ impl Fixture {
         self.executor().execute(plan, origin).await
     }
 
-    pub(super) fn executor(&self) -> InstallPlanExecutor {
+    pub(super) fn instance_storage(&self) -> Arc<OneInstanceStorage> {
         let instance = InstanceBuilder::new(
             InstanceId::try_from(INSTANCE_ID).unwrap(),
             InstanceName::parse("Instance").unwrap(),
@@ -798,14 +798,18 @@ impl Fixture {
         .with_pack_info(self.pack_info.clone())
         .build();
 
+        Arc::new(OneInstanceStorage {
+            instance,
+            upserted: self.upserted.clone(),
+            new_instance_gone: self.new_instance_gone,
+        })
+    }
+
+    pub(super) fn executor(&self) -> InstallPlanExecutor {
         InstallPlanExecutor::new(
             self.registry.clone(),
             Arc::new(FixedSelection(self.selected.clone())),
-            Arc::new(OneInstanceStorage {
-                instance,
-                upserted: self.upserted.clone(),
-                new_instance_gone: self.new_instance_gone,
-            }),
+            self.instance_storage(),
             self.create_instance.clone(),
             self.change_game.clone(),
             self.game_download.clone(),
@@ -1064,6 +1068,17 @@ pub(super) fn hashed(url: &str, path: &str) -> InstallFileEntry {
 
 pub(super) fn modrinth_id() -> ProviderId {
     ProviderId::from_parts(ProviderId::BUILTIN_PLUGIN_ID, "modrinth").unwrap()
+}
+
+pub(super) const SODIUM: &str = "AANobbMI";
+pub(super) const FABRIC_API: &str = "P7dR8mSH";
+
+/// The origin of `content_id` of Modrinth installed on its own.
+pub(super) fn modrinth_origin(content_id: &str) -> PlanOrigin {
+    PlanOrigin {
+        provider_id: modrinth_id(),
+        content_id: content_id.try_into().unwrap(),
+    }
 }
 
 /// Update info naming `content_id` on the built-in Modrinth, as a ref's file is recorded.

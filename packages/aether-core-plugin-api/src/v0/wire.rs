@@ -264,7 +264,7 @@ mod forward_compatibility_tests {
     use super::*;
     use crate::v0::{
         CommandRefusalDto, ContentEnvironmentDto, ContentSearchSortDto, ContentSideSupportDto,
-        ContentTypeDto, InstanceInstallStageDto, ModLoaderDto,
+        ContentTypeDto, ContentVersionDependencyTypeDto, InstanceInstallStageDto, ModLoaderDto,
     };
 
     /// A name a newer launcher has and this version does not: the value is read as `Unknown`, not
@@ -288,6 +288,10 @@ mod forward_compatibility_tests {
         assert_eq!(
             read_unknown::<ContentSideSupportDto>(),
             ContentSideSupportDto::Unknown
+        );
+        assert_eq!(
+            read_unknown::<ContentVersionDependencyTypeDto>(),
+            ContentVersionDependencyTypeDto::Unknown
         );
         assert_eq!(
             read_unknown::<ContentEnvironmentDto>(),
