@@ -42,16 +42,14 @@ export const useIslandPicture = (
     isSeen: () => install().isSeen,
     getRequest: ({ width, height, pixelRatio, isNight }) => {
       const { progress, ...current } = look();
-      const { style, isIslandAnimated } = install();
+      const { style, isAnimated } = install();
 
       return {
         ...current,
-        progress: isIslandAnimated
-          ? (progress ?? 0)
-          : toProgressStep(progress ?? 0),
+        progress: isAnimated ? (progress ?? 0) : toProgressStep(progress ?? 0),
         isKnown: progress !== null,
         style,
-        isAnimated: isIslandAnimated,
+        isAnimated,
         width: Math.round(width),
         height: Math.round(height),
         pixelRatio,

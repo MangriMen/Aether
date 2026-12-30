@@ -28,7 +28,13 @@ const areBanks = (site: Site, x: number, y: number, width: number): boolean => {
   );
 };
 
-const findCrossing = (site: Site) => {
+interface Crossing {
+  from: number;
+  to: number;
+  y: number;
+}
+
+const findCrossing = (site: Site): Crossing | null => {
   for (let y = 3; y < ISLAND_DEPTH - 5; y++) {
     let width = 0;
 
@@ -46,8 +52,11 @@ const findCrossing = (site: Site) => {
   return null;
 };
 
-/** Returns where a path reaches the bridge, or nothing when there is no river. */
-export const buildBridge = (site: Site): Point3 | null => {
+/**
+ * Takes the place of a bridge, built or not yet: nothing else stands there. Nothing when
+ * there is no river.
+ */
+export const reserveBridge = (site: Site): Crossing | null => {
   const crossing = findCrossing(site);
 
   if (!crossing) {
@@ -57,11 +66,23 @@ export const buildBridge = (site: Site): Point3 | null => {
   const { from, to, y } = crossing;
 
   for (let x = from; x <= to; x++) {
+    site.used[getColumn(x, y)] = 1;
+    site.used[getColumn(x, y + 1)] = 1;
+  }
+
+  // The post at the end of the rail.
+  site.used[getColumn(from, y - 1)] = 1;
+
+  return crossing;
+};
+
+/** Returns where a path reaches the bridge. */
+export const buildBridge = (site: Site, { from, to, y }: Crossing): Point3 => {
+  for (let x = from; x <= to; x++) {
     for (const row of [y, y + 1]) {
       const height = heightAt(site, x, row);
       const deck = height - Number(height > WATER_LEVEL);
       site.grid.put(x, row, Math.max(WATER_LEVEL, deck), BLOCK.plank);
-      site.used[getColumn(x, row)] = 1;
     }
   }
 

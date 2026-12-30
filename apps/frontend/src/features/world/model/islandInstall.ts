@@ -139,7 +139,11 @@ export const createIslandInstall = (input: {
     /** How many blocks stand. */
     countStanding: (): number =>
       standing.reduce((total, count) => total + count, 0),
-    scene: (isNight: boolean, shown: number): IslandScene => {
+    scene: (
+      isNight: boolean,
+      shown: number,
+      isPlaying?: boolean,
+    ): IslandScene => {
       const voxels = island.voxels.map((block) =>
         block & BASE_FLAG ? RAW_BLOCK : 0,
       );
@@ -162,7 +166,7 @@ export const createIslandInstall = (input: {
       const scene = toScene(
         island,
         { voxels, lamps },
-        { state: 'installing', isNight },
+        { state: 'installing', isNight, isPlaying },
       );
 
       heights.forEach((height, column) => {

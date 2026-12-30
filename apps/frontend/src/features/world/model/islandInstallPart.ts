@@ -100,6 +100,10 @@ export const getInstallRequest = (part: InstallPart): IslandRequest => ({
   ...part.base,
   frame: {
     version: ++version,
-    scene: part.island.scene(part.base.isNight, part.show.shown),
+    scene: part.island.scene(
+      part.base.isNight,
+      part.show.shown,
+      part.base.isPlaying,
+    ),
   },
 });
