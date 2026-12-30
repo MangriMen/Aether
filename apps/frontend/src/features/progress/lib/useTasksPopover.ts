@@ -1,6 +1,7 @@
 import { createSignal, type Accessor } from 'solid-js';
 
 import { showDialog } from '@/shared/dialogs';
+import { hasOpenDialog } from '@/shared/ui-kit';
 
 import type { ProgressIndex } from '../model/progressTree';
 
@@ -17,6 +18,11 @@ export const useTasksPopover = (index: Accessor<ProgressIndex>) => {
     index,
     () => setIsOpen(false),
     () => {
+      // Over a dialog, the tasks window among them, the list would take its Escape.
+      if (hasOpenDialog()) {
+        return;
+      }
+
       isOpenedByWork = true;
       setIsOpen(true);
     },
