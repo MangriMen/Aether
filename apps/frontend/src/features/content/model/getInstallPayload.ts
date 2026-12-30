@@ -11,7 +11,9 @@ import { ContentType, isAtomicContentType } from './contentType';
 import { getInstallLoader } from './getInstallLoader';
 
 export type InstallRequest = {
-  item: Pick<ContentItem, 'id' | 'contentType'>;
+  /** The name is what the task of the install goes by. */
+  item: Pick<ContentItem, 'id' | 'contentType'> &
+    Partial<Pick<ContentItem, 'name'>>;
   contentVersion: string | undefined;
   providerId: ProviderId | undefined;
   /** A modpack makes its own instance: it takes none of the three below. */
@@ -66,6 +68,7 @@ export const getInstallPayload = ({
       ),
       contentId: item.id,
       contentType: item.contentType,
+      contentName: item.name,
       contentVersion,
       providerId,
     },

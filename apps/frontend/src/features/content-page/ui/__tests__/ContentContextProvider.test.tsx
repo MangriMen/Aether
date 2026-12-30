@@ -225,6 +225,7 @@ describe('ContentContextProvider', () => {
         loader: 'fabric',
         contentId: 'c1',
         contentType: 'mod',
+        contentName: 'Sodium',
         contentVersion: 'v7',
         providerId,
       },

@@ -224,6 +224,7 @@ impl PlanProgress {
             event_type: ProgressEventType::PackDownload {
                 instance_path: String::new(),
                 pack_name: String::new(),
+                content_name: None,
                 icon: None,
                 pack_id: None,
                 pack_version: None,
@@ -245,6 +246,14 @@ impl PlanProgress {
     /// the pack's.
     pub fn files_to_choose(&self) -> usize {
         self.files_to_choose.load(Ordering::Acquire)
+    }
+
+    /// What the caller called the content the run installs.
+    fn content_name(&self) -> Option<String> {
+        match &self.event_type {
+            ProgressEventType::PackDownload { content_name, .. } => content_name.clone(),
+            _ => None,
+        }
     }
 
     /// Size the bar once the work is known: three steps per file to download (download, hash,
@@ -346,6 +355,7 @@ impl PlanProgress {
     async fn name_new_instance_bar(&self, bar: &ProgressBarId, title: String) {
         let ProgressEventType::PackDownload {
             instance_path,
+            content_name,
             icon,
             pack_id,
             pack_version,
@@ -361,6 +371,7 @@ impl PlanProgress {
         let event_type = ProgressEventType::PackDownload {
             instance_path,
             pack_name: title,
+            content_name,
             icon,
             pack_id,
             pack_version,
@@ -951,12 +962,17 @@ impl InstallPlanExecutor {
     /// Start the bar of a run for `content_id` in `target`, before its plan is resolved: the
     /// archive of a modpack is downloaded then, which the user may want to call off too. The
     /// bar is named by what is known by now; [`Self::execute_in`] names it by the plan.
-    pub async fn begin(&self, target: &ResolveTarget, content_id: &ContentId) -> PlanProgress {
+    pub async fn begin(
+        &self,
+        target: &ResolveTarget,
+        content_id: &ContentId,
+        content_name: Option<String>,
+    ) -> PlanProgress {
         let instance = match target {
             ResolveTarget::Existing { instance_id, .. } => Some(instance_id),
             ResolveTarget::New => None,
         };
-        self.progress_of(instance, content_id.to_string(), content_id)
+        self.progress_of(instance, content_id.to_string(), content_id, content_name)
             .await
     }
 
@@ -967,12 +983,12 @@ impl InstallPlanExecutor {
     ) -> Result<InstanceId, InstanceError> {
         let progress = match &plan.target {
             InstallTarget::Existing { instance_id, .. } => {
-                self.progress_of(Some(instance_id), String::new(), &origin.content_id)
+                self.progress_of(Some(instance_id), String::new(), &origin.content_id, None)
                     .await
             }
             InstallTarget::New(new_instance) => {
-                self.progress_of(None, new_instance.name.to_string(), &origin.content_id)
-                    .await
+                let name = new_instance.name.to_string();
+                self.progress_of(None, name, &origin.content_id, None).await
             }
         };
         self.execute_in(plan, origin, None, &progress).await
@@ -1024,7 +1040,9 @@ impl InstallPlanExecutor {
         let (installed, diff) = progress
             .unless_cancelled(self.diff_plan(files, &target, &origin, &game, &overrides))
             .await?;
-        let event_type = self.pack_event(&target, &origin).await;
+        let event_type = self
+            .pack_event(&target, &origin, progress.content_name())
+            .await;
         progress
             .size_for(event_type, diff.to_download.len(), overrides.file_count())
             .await;
@@ -1365,8 +1383,11 @@ impl InstallPlanExecutor {
         instance: Option<&InstanceId>,
         name: String,
         content_id: &ContentId,
+        content_name: Option<String>,
     ) -> PlanProgress {
-        let event_type = self.event_of(instance, name, content_id).await;
+        let event_type = self
+            .event_of(instance, name, content_id, content_name)
+            .await;
         let instance_path = match &event_type {
             ProgressEventType::PackDownload { instance_path, .. } => instance_path.clone(),
             _ => String::new(),
@@ -1402,6 +1423,7 @@ impl InstallPlanExecutor {
         instance: Option<&InstanceId>,
         name: String,
         content_id: &ContentId,
+        content_name: Option<String>,
     ) -> ProgressEventType {
         let (instance_path, pack_name) = match instance {
             Some(instance_id) => (
@@ -1417,24 +1439,26 @@ impl InstallPlanExecutor {
         ProgressEventType::PackDownload {
             instance_path,
             pack_name,
+            content_name,
             icon: None,
             pack_id: Some(content_id.to_string()),
             pack_version: None,
         }
     }
 
-    /// What the bar shows once the plan is known.
-    async fn pack_event(&self, target: &InstallTarget, origin: &PlanOrigin) -> ProgressEventType {
-        match target {
-            InstallTarget::Existing { instance_id, .. } => {
-                self.event_of(Some(instance_id), String::new(), &origin.content_id)
-                    .await
-            }
-            InstallTarget::New(new_instance) => {
-                self.event_of(None, new_instance.name.to_string(), &origin.content_id)
-                    .await
-            }
-        }
+    /// What the bar shows once the plan is known; the name of the content stays as it was told.
+    async fn pack_event(
+        &self,
+        target: &InstallTarget,
+        origin: &PlanOrigin,
+        content_name: Option<String>,
+    ) -> ProgressEventType {
+        let (instance, name) = match target {
+            InstallTarget::Existing { instance_id, .. } => (Some(instance_id), String::new()),
+            InstallTarget::New(new_instance) => (None, new_instance.name.to_string()),
+        };
+        self.event_of(instance, name, &origin.content_id, content_name)
+            .await
     }
 
     /// Every recorded file of the target, by content path. A new instance has none.
@@ -2146,8 +2170,13 @@ fn path_key(relative_path: &str) -> String {
 
 #[async_trait]
 impl InstallPlanExecutorPort for InstallPlanExecutor {
-    async fn begin(&self, target: &ResolveTarget, content_id: &ContentId) -> PlanProgress {
-        self.begin(target, content_id).await
+    async fn begin(
+        &self,
+        target: &ResolveTarget,
+        content_id: &ContentId,
+        content_name: Option<String>,
+    ) -> PlanProgress {
+        self.begin(target, content_id, content_name).await
     }
 
     async fn execute(
