@@ -43,7 +43,10 @@ export const useCardFocus = (
       return;
     }
 
-    const element = block.querySelector(CARD_SELECTOR);
+    // A tile of the grid is the card itself.
+    const element = block.matches(CARD_SELECTOR)
+      ? block
+      : block.querySelector(CARD_SELECTOR);
     const index = cards().findIndex((card) => card === element);
 
     focusedCard = element && index >= 0 ? { element, index } : undefined;
