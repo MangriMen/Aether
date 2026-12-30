@@ -44,7 +44,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
     props.instance.installStage === 'not_installed';
 
   return (
-    <div class={cn('group relative', { 'p-0.5': !isRow() })}>
+    <div class='group relative'>
       <InstanceMenu
         instance={props.instance}
         onOpenChange={props.onMenuOpenChange}

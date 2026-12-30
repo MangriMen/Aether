@@ -58,7 +58,7 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
   return (
     <div class={cn('flex flex-col overflow-hidden', props.class)}>
       <Tabs
-        class='p-0.5 flex grow overflow-hidden'
+        class='flex grow overflow-hidden'
         value={currentTab()}
         onChange={handleChangeTab}
         orientation='vertical'

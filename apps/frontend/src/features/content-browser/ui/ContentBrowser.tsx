@@ -94,7 +94,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-3 p-0.5 flex grow flex-col overflow-hidden', props.class)}
+      class={cn('gap-3 flex grow flex-col overflow-hidden', props.class)}
       {...others}
     >
       <div class='gap-2 flex flex-col'>

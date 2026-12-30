@@ -173,8 +173,7 @@
 
 @utility p-page {
   padding: calc(var(--spacing) * 6);
-  /* The width of a focus ring: less, and the page clips it on its first row */
-  padding-top: 2px;
+  padding-top: 0;
 }
 
 @utility animate-tab-content-wrapper {
@@ -186,7 +185,6 @@
   grid-row-start: 1;
   grid-column-start: 1;
   overflow: hidden;
-  padding: 0.125rem;
   width: 100%;
   height: calc(100% - 8px);
   transition:

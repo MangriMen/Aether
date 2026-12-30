@@ -66,8 +66,7 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
         id={SIDEBAR_ID}
         aria-label={t('navigation.sidebar')}
         class={cn(
-          // No clipping: the focus ring of the first button reaches over the top.
-          'inset-y-0 left-0 pt-px pr-1 pb-4 pl-4 z-40 absolute flex flex-col justify-between',
+          'inset-y-0 left-0 pr-1 pb-4 pl-4 z-40 absolute flex flex-col justify-between',
           'duration-small transition-[width,padding]',
           {
             'w-60 pr-3': sidebar.isExpanded(),

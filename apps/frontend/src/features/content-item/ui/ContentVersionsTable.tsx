@@ -27,7 +27,7 @@ export const ContentVersionsTable: Component<ContentVersionsTableProps> = (
 
   return (
     <div
-      class={cn('gap-4 p-1 flex flex-col overflow-hidden', props.class)}
+      class={cn('gap-4 flex flex-col overflow-hidden', props.class)}
       {...others}
     >
       <DataTable table={table} isLoading={props.isLoading} />

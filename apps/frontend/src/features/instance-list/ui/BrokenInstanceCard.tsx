@@ -11,7 +11,7 @@ import {
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { CombinedDialog, ContextMenuTrigger } from '@/shared/ui-kit';
-import { cn, isNil } from '@/shared/utils';
+import { isNil } from '@/shared/utils';
 
 import { BrokenInstanceContextMenu } from './BrokenInstanceContextMenu';
 import { BrokenInstanceDetailsDialog } from './BrokenInstanceDetailsDialog';
@@ -76,10 +76,7 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
 
   return (
     <>
-      <div
-        class={cn('group relative', { 'p-0.5': props.view !== 'rows' })}
-        ref={(element) => (wrapper = element)}
-      >
+      <div class='group relative' ref={(element) => (wrapper = element)}>
         <BrokenInstanceContextMenu
           onOpenChange={props.onMenuOpenChange}
           onOpenFolder={handleOpenFolder}
