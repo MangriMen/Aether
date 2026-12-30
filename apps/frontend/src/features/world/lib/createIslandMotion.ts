@@ -17,7 +17,7 @@ import {
 } from '../model/islandProgram';
 import { composeIsland } from '../model/islandScene';
 import { findFreeLook, mixIslands, SWAP_MS } from '../model/islandSwap';
-import { createMotionPace, type MotionQuality } from '../model/motionPace';
+import { createMotionPace } from '../model/motionPace';
 import { replacePicture } from './createPictureRenderer';
 
 /** A request for a picture, and whether the island may move to it. */
@@ -35,8 +35,10 @@ interface Motion {
   /** What the island moves to; replaced while it moves. */
   request: IslandRequest;
   onError: (err: unknown) => void;
-  /** The island it moves from: of the picture that was on the canvas, or of a frame. */
-  getFrom: () => IslandScene;
+  /** What was on the canvas; the island is put together from it at the first frame. */
+  previous: IslandRequest;
+  /** The island it moves from, or the frame it was at when redirected. */
+  from?: IslandScene;
   /** The number the colors of the coming island have in the frames. */
   look: number;
   to?: { key: string; scene: IslandScene };
@@ -46,31 +48,6 @@ interface Motion {
   buffers?: IslandBuffers;
   loop: ReturnType<typeof createFrameLoop>;
 }
-
-const once = <T>(make: () => T): (() => T) => {
-  let made: T | undefined;
-
-  return () => (made ??= make());
-};
-
-const scaleView = (
-  request: IslandRequest,
-  { scale }: MotionQuality,
-): ReturnType<typeof getIslandView> => {
-  const { width, height, pad, isNight } = getIslandView(request);
-
-  return {
-    width: Math.round(width * scale),
-    height: Math.round(height * scale),
-    pad: {
-      top: pad.top * scale,
-      right: pad.right * scale,
-      bottom: pad.bottom * scale,
-      left: pad.left * scale,
-    },
-    isNight,
-  };
-};
 
 /**
  * Puts islands on canvases. When a canvas that shows the island of one world is asked for
@@ -160,7 +137,7 @@ export const createIslandMotion = (pictures: Pictures) => {
           return false;
         }
 
-        const view = scaleView(moving.request, quality);
+        const view = getIslandView(moving.request, quality.scale);
 
         if (
           moving.buffers?.width !== view.width ||
@@ -173,8 +150,9 @@ export const createIslandMotion = (pictures: Pictures) => {
           moving.buffers = createIslandBuffers(gl, view, quality);
         }
 
+        moving.from ??= composeIsland(moving.previous);
         moving.frame = mixIslands(
-          moving.getFrom(),
+          moving.from,
           getScene(moving),
           moving.look,
           elapsed,
@@ -229,7 +207,7 @@ export const createIslandMotion = (pictures: Pictures) => {
       target,
       request,
       onError,
-      getFrom: once(() => composeIsland(previous)),
+      previous,
       look: 1,
       frames: 0,
       intervals: [],
@@ -257,7 +235,7 @@ export const createIslandMotion = (pictures: Pictures) => {
       return;
     }
 
-    moving.getFrom = () => frame;
+    moving.from = frame;
     moving.look = look;
     moving.to = undefined;
     moving.loop.restart();

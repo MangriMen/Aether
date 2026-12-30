@@ -34,7 +34,7 @@ export interface IslandDetail {
 }
 
 // The canvas itself is not asked to smooth: some Intel drivers turn that off.
-const FULL_DETAIL: IslandDetail = { samples: 4, shadowSize: 1024 };
+export const FULL_DETAIL: IslandDetail = { samples: 4, shadowSize: 1024 };
 
 // Renderers that work without a GPU: a motion on them takes hundreds of milliseconds a frame.
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render/i;

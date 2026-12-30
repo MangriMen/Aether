@@ -12,7 +12,6 @@ import { logError } from '@/shared/log';
  * until the first read.
  */
 export const useWindowFlag = (
-  name: string,
   read: (appWindow: WebviewWindow) => Promise<boolean>,
   throttleTimeout: number,
 ): Accessor<boolean> => {
@@ -42,7 +41,7 @@ export const useWindowFlag = (
     }
 
     handleResize().catch((error: unknown) => {
-      logError(`Failed to read the ${name} state:`, error);
+      logError('Failed to read the window state:', error);
     });
 
     unlistenResize = unlistenResizeEvent;

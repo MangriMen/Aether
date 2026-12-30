@@ -1,9 +1,9 @@
 import {
+  getColumn,
   getColumnPlace,
   ISLAND_COLUMNS,
   ISLAND_DEPTH,
   ISLAND_HEIGHT,
-  ISLAND_WIDTH,
 } from './islandGrid';
 import {
   BLOCK_KINDS,
@@ -69,7 +69,7 @@ const getStand = (column: number, elapsed: number) => {
 };
 
 const getColumnOfLamp = (lamp: readonly number[]): number =>
-  Math.floor(lamp[1] as number) * ISLAND_WIDTH + Math.floor(lamp[0] as number);
+  getColumn(Math.floor(lamp[0] as number), Math.floor(lamp[1] as number));
 
 /** The lights of a scene, each as x, y, z and strength. */
 const readLamps = ({ lamps, lampCount }: IslandScene): number[][] =>

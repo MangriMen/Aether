@@ -13,8 +13,4 @@ const RESIZE_MAXIMIZE_THROTTLE_TIMEOUT = 400;
 export const useMaximizeObserver = (
   throttleTimeout = RESIZE_MAXIMIZE_THROTTLE_TIMEOUT,
 ): Accessor<boolean> =>
-  useWindowFlag(
-    'maximize',
-    (appWindow) => appWindow.isMaximized(),
-    throttleTimeout,
-  );
+  useWindowFlag((appWindow) => appWindow.isMaximized(), throttleTimeout);

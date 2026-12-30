@@ -9,12 +9,17 @@ export type IslandMotion = (typeof ISLAND_MOTIONS)[keyof typeof ISLAND_MOTIONS];
 export const isIslandMotion = (value: unknown): value is IslandMotion =>
   Object.values<unknown>(ISLAND_MOTIONS).includes(value);
 
-/** Whether an island may move now: the app and the system can forbid what was chosen. */
-export const isIslandMotionAllowed = (theme: {
-  islandMotion: IslandMotion;
+type AnimationState = {
   disableAnimations: boolean;
   prefersReducedMotion: boolean;
-}): boolean =>
-  theme.islandMotion === ISLAND_MOTIONS.Swap &&
-  !theme.disableAnimations &&
-  !theme.prefersReducedMotion;
+};
+
+/** Either of the app or the system holds the island still, whatever was chosen. */
+export const isMotionForbidden = (theme: AnimationState): boolean =>
+  theme.disableAnimations || theme.prefersReducedMotion;
+
+/** Whether an island may move now. */
+export const isIslandMotionAllowed = (
+  theme: AnimationState & { islandMotion: IslandMotion },
+): boolean =>
+  theme.islandMotion === ISLAND_MOTIONS.Swap && !isMotionForbidden(theme);

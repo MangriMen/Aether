@@ -1,17 +1,16 @@
+import { FULL_DETAIL, type IslandDetail } from './islandProgram';
+
 /** A step of the protection of a weak GPU: how a motion is drawn. */
-export interface MotionQuality {
-  /** Samples per pixel; 0 is no smoothing. */
-  samples: number;
+export interface MotionQuality extends IslandDetail {
   /** Of the size of the still picture. */
   scale: number;
-  shadowSize: number;
   /** The shadow on the page is drawn again every so many frames. */
   floorEvery: number;
 }
 
 // Each step down costs less than the one before; past the last one nothing moves.
 const STEPS: readonly MotionQuality[] = [
-  { samples: 4, scale: 1, shadowSize: 1024, floorEvery: 1 },
+  { ...FULL_DETAIL, scale: 1, floorEvery: 1 },
   { samples: 0, scale: 1, shadowSize: 1024, floorEvery: 1 },
   { samples: 0, scale: 0.6, shadowSize: 512, floorEvery: 2 },
 ];

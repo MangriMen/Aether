@@ -11,7 +11,6 @@ const RESIZE_MINIMIZE_THROTTLE_TIMEOUT = 100;
  */
 export const useMinimizeObserver = (): Accessor<boolean> =>
   useWindowFlag(
-    'minimize',
     (appWindow) => appWindow.isMinimized(),
     RESIZE_MINIMIZE_THROTTLE_TIMEOUT,
   );

@@ -5,6 +5,7 @@ import type { Option } from '@/shared/ui-kit';
 
 import {
   ISLAND_MOTIONS,
+  isMotionForbidden,
   useThemeContext,
   type IslandMotion,
 } from '@/features/appearance';
@@ -23,17 +24,13 @@ export const IslandMotionEntry: Component<IslandMotionEntryProps> = (props) => {
     { value: ISLAND_MOTIONS.Off, name: t('settings.islandMotionOff') ?? '' },
   ]);
 
-  // Either of them holds the island still whatever is chosen here.
-  const isForbidden = () =>
-    themeContext.disableAnimations || themeContext.prefersReducedMotion;
-
   return (
     <SettingsEntry
       title={t('settings.islandMotion')}
       description={
         <div class='gap-2 flex flex-col'>
           <span>{t('settings.islandMotionDescription')}</span>
-          <Show when={isForbidden()}>
+          <Show when={isMotionForbidden(themeContext)}>
             <span class='text-warning-soft-foreground'>
               {t('settings.islandMotionForbidden')}
             </span>
