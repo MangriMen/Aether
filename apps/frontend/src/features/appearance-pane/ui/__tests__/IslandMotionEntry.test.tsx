@@ -9,10 +9,23 @@ import { waitUntil } from '@/test/waitUntil';
 
 import { IslandMotionEntry } from '../IslandMotionEntry';
 
-vi.mock('@/features/world', async (importOriginal) => ({
-  ...(await importOriginal<typeof World>()),
-  isGpuMissing: () => true,
+const pace = vi.hoisted(() => ({
+  isStopped: (): boolean => false,
+  setStopped: (_isStopped: boolean): void => {},
 }));
+
+vi.mock('@/features/world', async (importOriginal) => {
+  const { createRoot, createSignal } = await import('solid-js');
+  const [isStopped, setStopped] = createRoot(() => createSignal(false));
+  Object.assign(pace, { isStopped, setStopped });
+
+  return {
+    ...(await importOriginal<typeof World>()),
+    isGpuMissing: () => true,
+    isIslandStopped: isStopped,
+    retryIsland: () => setStopped(false),
+  };
+});
 
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({ setTheme: () => Promise.resolve() }),
@@ -50,5 +63,31 @@ describe('IslandMotionEntry without a GPU', () => {
 
     // As after a restart: the choice is read back from the storage.
     expect(select(mount().host).textContent).toBe('Full');
+  });
+
+  it('should_say_that_the_island_was_stopped_in_place_of_the_load_until_a_new_choice', async () => {
+    const { host } = mount();
+
+    select(host).click();
+    await chooseOption(select(host), 'Full');
+    await waitUntil(() =>
+      expect(host.textContent).toContain('No graphics card found'),
+    );
+    expect(host.textContent).not.toContain('The island is stopped');
+
+    pace.setStopped(true);
+
+    await waitUntil(() =>
+      expect(host.textContent).toContain('The island is stopped'),
+    );
+    expect(host.textContent).not.toContain('No graphics card found');
+
+    select(host).click();
+    await chooseOption(select(host), 'Only on instance change');
+
+    await waitUntil(() =>
+      expect(host.textContent).toContain('No graphics card found'),
+    );
+    expect(host.textContent).not.toContain('The island is stopped');
   });
 });

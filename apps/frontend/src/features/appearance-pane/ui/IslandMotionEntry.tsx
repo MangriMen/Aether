@@ -11,7 +11,7 @@ import {
   useThemeContext,
   type IslandMotion,
 } from '@/features/appearance';
-import { isGpuMissing } from '@/features/world';
+import { isGpuMissing, isIslandStopped, retryIsland } from '@/features/world';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry, SettingsSelect } from '@/shared/settings-layout';
 
@@ -28,7 +28,13 @@ export const IslandMotionEntry: Component<IslandMotionEntryProps> = (props) => {
     { value: ISLAND_MOTIONS.Off, name: t('settings.islandMotionOff') ?? '' },
   ]);
 
-  const noGpuNoteKey = () => getNoGpuNoteKey(themeContext, isGpuMissing());
+  const noGpuNoteKey = () =>
+    getNoGpuNoteKey(themeContext, isGpuMissing(), isIslandStopped());
+
+  const choose = (islandMotion: IslandMotion) => {
+    setIslandMotion(islandMotion);
+    retryIsland();
+  };
 
   return (
     <SettingsEntry
@@ -54,7 +60,7 @@ export const IslandMotionEntry: Component<IslandMotionEntryProps> = (props) => {
         class='w-52 min-w-52'
         options={options()}
         value={getIslandMotion(themeContext, isGpuMissing())}
-        onChange={setIslandMotion}
+        onChange={choose}
       />
     </SettingsEntry>
   );

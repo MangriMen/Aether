@@ -1,4 +1,5 @@
 import { FRAME_MS } from './frameLoop';
+import { isGpuMissing } from './gpuMissing';
 import { createMotionPace } from './motionPace';
 
 /** An install is drawn at half the rate of a motion: it goes on for minutes. */
@@ -15,11 +16,15 @@ export const getInstallSeconds = (interval: number | undefined): number =>
  * runs beside unpacking and other heavy work, and must not hold the island still for good.
  */
 const createInstallPace = () => {
-  const pace = createMotionPace();
+  const pace = createMotionPace({ isPatient: isGpuMissing });
   let intervals: number[] = [];
 
   return {
     getQuality: pace.getQuality,
+    restart: (): void => {
+      pace.restart();
+      intervals = [];
+    },
     /** Takes in the time since the frame before, in milliseconds. */
     count: (interval: number): void => {
       // The thresholds are those of a motion at 60 frames: only the time over count.
