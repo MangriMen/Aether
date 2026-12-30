@@ -70,7 +70,7 @@ export const AppCrashScreen: Component<AppCrashScreenProps> = (props) => {
                   rounded-sm bg-destructive px-3 py-1 text-xs font-medium
                   text-destructive-foreground
                   hover:bg-destructive/solid-hover
-                  transition-colors
+                  transition-[color,background-color,border-color]
                 `,
                 FILLED_RING,
                 {
