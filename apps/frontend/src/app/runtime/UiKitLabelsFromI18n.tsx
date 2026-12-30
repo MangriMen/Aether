@@ -60,6 +60,17 @@ export const UiKitLabelsFromI18n = (props: UiKitLabelsFromI18nProps) => {
     },
     moreNotifications: (count: number) =>
       t('toasts.more', { count }) ?? `+${count}`,
+    get suggestions() {
+      return t('common.suggestions');
+    },
+    get showSuggestions() {
+      return t('common.showSuggestions');
+    },
+    get selected() {
+      return t('common.selected');
+    },
+    optionCount: (count: number) =>
+      t('common.optionCount', { count }) ?? String(count),
   };
 
   return (

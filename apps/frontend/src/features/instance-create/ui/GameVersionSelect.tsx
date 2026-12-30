@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createMemo } from 'solid-js';
+import { createMemo, createSignal } from 'solid-js';
 
 import type { Version } from '@/features/minecraft';
 
@@ -8,7 +8,7 @@ import { Combobox, ComboboxControl } from '@/shared/ui-kit';
 
 import type { GameVersionSearchProps } from './GameVersionSearch';
 
-import { matchesVersion } from '../model/versions';
+import { matchesVersion, sortVersionsByQuery } from '../model/versions';
 import { GameVersionList } from './GameVersionList';
 import { GameVersionTrigger } from './GameVersionTrigger';
 
@@ -27,6 +27,11 @@ export const GameVersionSelect: Component<GameVersionSelectProps> = (props) => {
   const chosen = createMemo(
     () => props.versions.find((version) => version.id === props.value) ?? null,
   );
+  // The combobox filters the options and keeps their order, so the order of a search is made here.
+  const [query, setQuery] = createSignal('');
+  const options = createMemo(() =>
+    sortVersionsByQuery(props.versions, query()),
+  );
 
   return (
     <Combobox<Version>
@@ -38,7 +43,8 @@ export const GameVersionSelect: Component<GameVersionSelectProps> = (props) => {
       allowsEmptyCollection
       disallowEmptySelection
       disabled={props.disabled}
-      options={props.versions}
+      options={options()}
+      onInputChange={setQuery}
       value={chosen()}
       onChange={(version) => {
         if (version) {

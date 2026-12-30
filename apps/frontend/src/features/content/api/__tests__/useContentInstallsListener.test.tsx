@@ -160,7 +160,7 @@ describe('useContentInstallsListener', () => {
       expect(showToast).toHaveBeenCalledExactlyOnceWith({
         title: 'Not everything was found for “Name of sodium”',
         description:
-          'Instance “Survival”. Not found: Name of library, a mod without a name. It may not work without them.',
+          'Instance “Survival”. Not found: Name of library, a mod without a name. The mod may not work because of this.',
         variant: 'warning',
       }),
     );
@@ -172,14 +172,14 @@ describe('useContentInstallsListener', () => {
       missing: [],
       title: 'Not everything is enabled for “Name of sodium”',
       description:
-        'Instance “Survival”. Installed, but disabled: Name of fabric. It may not work without them.',
+        'Instance “Survival”. Installed, but disabled: Name of fabric. The mod may not work because of this.',
     },
     {
       what: 'disabled and not found',
       missing: [{ contentId: 'library' }],
       title: 'Not everything was found for “Name of sodium”',
       description:
-        'Instance “Survival”. Not found: Name of library. Installed, but disabled: Name of fabric. It may not work without them.',
+        'Instance “Survival”. Not found: Name of library. Installed, but disabled: Name of fabric. The mod may not work because of this.',
     },
   ])(
     'tells by name which needed mods are $what',

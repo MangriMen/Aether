@@ -94,6 +94,19 @@ describe('JavaVersionsTable', () => {
     expect(state.outerFallbackShown).toBe(false);
   });
 
+  it('should_show_a_path_example_of_the_version_of_the_row', async () => {
+    const { container } = mount();
+
+    await answer(0, LIST);
+    await showsRows(container, ROWS);
+
+    for (const version of [25, 8]) {
+      expect(pathInput(container, version)!.placeholder).toBe(
+        `C:\\Program Files\\Java\\jdk-${version}\\bin\\javaw.exe`,
+      );
+    }
+  });
+
   it('shows an error and loads again on retry, busy until the answer', async () => {
     const { container } = mount();
 

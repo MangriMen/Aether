@@ -277,6 +277,8 @@ const DialogContent = <T extends ValidComponent = 'div'>(
                 opacity-70 transition-opacity
                 hover:opacity-100
               '
+              // Kobalte would name it in English otherwise.
+              aria-label={labels.close}
             >
               <IconMdiClose class='size-4' />
               <span class='sr-only'>{labels.close}</span>

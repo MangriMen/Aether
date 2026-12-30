@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { MappedLoaderManifest } from '@/features/minecraft';
+import type { MappedLoaderManifest, Version } from '@/features/minecraft';
 
-import { getLoaderVersionsForGameVersion } from '../versions';
+import {
+  getLoaderVersionsForGameVersion,
+  sortVersionsByQuery,
+} from '../versions';
 
 const loader = (id: string) => ({
   id,
@@ -32,6 +35,28 @@ const quiltLoadersOf = (gameVersion: string) =>
   getLoaderVersionsForGameVersion('quilt', gameVersion, { quilt }).map(
     (item) => item.id,
   );
+
+describe('sortVersionsByQuery', () => {
+  const versions = ['1.21.8', '1.8.9', '1.21.1', '1.8', '1.8.8'].map(
+    (id) => ({ id, type: 'release' }) as Version,
+  );
+  const sorted = (query: string) =>
+    sortVersionsByQuery(versions, query).map((item) => item.id);
+
+  it('should_put_the_exact_match_first_and_then_those_that_start_with_the_query', () => {
+    expect(sorted(' 1.8 ')).toEqual([
+      '1.8',
+      '1.8.9',
+      '1.8.8',
+      '1.21.8',
+      '1.21.1',
+    ]);
+  });
+
+  it('should_keep_the_order_when_there_is_no_query', () => {
+    expect(sortVersionsByQuery(versions, '  ')).toBe(versions);
+  });
+});
 
 describe('getLoaderVersionsForGameVersion', () => {
   it('takes the loaders of the version group when a game version has one', () => {
