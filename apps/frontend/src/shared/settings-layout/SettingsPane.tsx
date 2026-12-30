@@ -34,11 +34,13 @@ export const SettingsPane: Component<SettingsPaneProps> = (props) => {
       {...others}
     >
       <Show when={props.label}>
-        <h2 class='pr-6 text-2xl font-semibold'>{props.label}</h2>
+        <h2 class='pr-6 text-lg font-semibold'>{props.label}</h2>
       </Show>
+      {/* `relative`: the hidden inputs of switches are absolute, and focusing one that is not
+          held here scrolls the whole window instead of the pane. */}
       <div
         class={cn(
-          'gap-2 pr-6 pb-6 flex grow flex-col overflow-y-auto',
+          'min-h-0 gap-3 pr-6 pb-6 relative flex grow flex-col overflow-y-auto',
           props.childrenWrapperClass,
         )}
       >

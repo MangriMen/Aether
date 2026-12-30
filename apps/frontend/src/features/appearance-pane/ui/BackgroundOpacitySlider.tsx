@@ -48,13 +48,7 @@ export const BackgroundOpacitySlider: Component<
   };
 
   return (
-    <div
-      class={cn(
-        'gap-4 rounded-md bg-background p-1.5 flex items-center',
-        props.class,
-      )}
-      {...others}
-    >
+    <div class={cn('gap-4 flex items-center', props.class)} {...others}>
       <CombinedSlider
         class='w-60 rounded-md pl-1'
         minValue={MIN_PERCENT}

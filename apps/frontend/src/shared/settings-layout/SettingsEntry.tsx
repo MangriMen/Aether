@@ -18,7 +18,6 @@ import { cn } from '@/shared/utils';
 export type SettingsEntryProps = KobalteDomProps<'div'> & {
   title?: string | JSX.Element;
   description?: string | JSX.Element;
-  variant?: 'card';
   /** Id for the title element, when the caller has to provide the label context itself. */
   titleId?: string;
 };
@@ -44,7 +43,6 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
     props,
     'title',
     'description',
-    'variant',
     'titleId',
     'class',
     'children',
@@ -59,22 +57,20 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
       <div
         class={cn(
           `
-        gap-8
-        @sm/settings-pane:flex-row @sm/settings-pane:items-center
-        flex w-full flex-col justify-between
-      `,
+            min-h-15 gap-3 px-4 py-3
+            @md/settings-pane:flex-row @md/settings-pane:items-center
+            @md/settings-pane:gap-6
+            flex w-full flex-col items-start justify-center
+          `,
           props.class,
-          {
-            'bg-card/card p-4 rounded-md border': props.variant === 'card',
-          },
         )}
         role={labelId() ? 'group' : undefined}
         aria-labelledby={labelId()}
         {...others}
       >
-        <div class='text-pretty'>
+        <div class='min-w-0 text-pretty @md/settings-pane:flex-1'>
           <Show when={props.title}>
-            <FieldLabel id={titleId()} class='text-lg font-medium'>
+            <FieldLabel id={titleId()} class='text-sm font-medium'>
               {props.title}
             </FieldLabel>
           </Show>

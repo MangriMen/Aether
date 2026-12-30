@@ -102,7 +102,6 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
       description={t('settings.contentProviders.entryDescription', {
         platform: props.platform,
       })}
-      variant={props.variant}
     >
       <SettingsSelect
         class='w-64'
