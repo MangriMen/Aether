@@ -1,8 +1,16 @@
 import type { Instance } from '@/features/instance';
 import type { ModLoader } from '@/features/minecraft';
 
-import type { ContentFilters, ContentVersion } from './contentItem';
+import { isUnsupportedOperationError } from '@/features/errors';
 
+import type { ContentCompatibilityResult } from './compatibility';
+
+import {
+  isBuiltInProvider,
+  type ContentFilters,
+  type ContentVersion,
+  type ProviderId,
+} from './contentItem';
 import { ContentType } from './contentType';
 
 export type ContentFitTarget = Pick<Instance, 'gameVersion' | 'loader'>;
@@ -149,3 +157,46 @@ export const pickDefaultVersion = (
     version.gameVersions.includes(target.gameVersion),
   ) ??
   versions[0];
+
+/** The id of the dialog of content that does not fit, so that one is open at a time. */
+export const UNSUITABLE_CONTENT_DIALOG = 'unsuitableContent';
+
+export type FitCheck = {
+  /** What the provider said of the instance, if it said anything. */
+  answer: ContentCompatibilityResult | undefined;
+  /** Why the check failed. */
+  error?: unknown;
+};
+
+/**
+ * Whether content goes into an instance without a word: the one rule of every
+ * install. An instance the provider did not answer for is not called unfit.
+ */
+export const fitsInstance = ({
+  content,
+  version,
+  target,
+  providerId,
+  check: { answer, error },
+}: {
+  content: ContentFitFacts & { contentType: ContentType };
+  /** The version asked for, if one was. */
+  version: ContentFitFacts | undefined;
+  target: ContentFitTarget;
+  providerId: ProviderId | undefined;
+  check: FitCheck;
+}): boolean => {
+  const misfit = findMisfit(content.contentType, version ?? content, target);
+
+  if (error) {
+    // A provider that cannot tell installs as asked. Otherwise the lists at hand decide.
+    return isUnsupportedOperationError(error) || !misfit;
+  }
+
+  if (answer?.isCompatible === false) {
+    return false;
+  }
+
+  // A plugin may answer for the whole project; the lists of a version are exact.
+  return !(version && !isBuiltInProvider(providerId) && misfit);
+};

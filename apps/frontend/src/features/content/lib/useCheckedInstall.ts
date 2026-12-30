@@ -1,22 +1,20 @@
 import { createSignal, snapshot } from 'solid-js';
 
-import { isUnsupportedOperationError } from '@/features/errors';
 import { useInstance } from '@/features/instance';
 import { showDialog, useGlobalDialog } from '@/shared/dialogs';
 import { createIsDisposed } from '@/shared/utils';
 
 import { useFetchCompatibility } from '../api/contentQueries';
 import { useContentContext } from '../model/contentContext';
-import { findMisfit, type ContentFitFacts } from '../model/contentFit';
 import {
-  isBuiltInProvider,
-  type ContentItem,
-  type ContentVersion,
-} from '../model/contentItem';
+  fitsInstance,
+  UNSUITABLE_CONTENT_DIALOG,
+  type ContentFitFacts,
+  type FitCheck,
+} from '../model/contentFit';
+import { type ContentItem, type ContentVersion } from '../model/contentItem';
 import { ContentType } from '../model/contentType';
 import { UnsuitableContentDialog } from '../ui/UnsuitableContentDialog';
-
-const DIALOG_ID = 'unsuitableContent';
 
 export type AskedVersion = Pick<ContentVersion, 'id' | 'contentId'> &
   ContentFitFacts;
@@ -84,10 +82,7 @@ export const useCheckedInstall = () => {
         versionId,
         provider,
       );
-    const obviousMisfit = () =>
-      findMisfit(content.contentType, asked ?? content, target);
-
-    let isCompatible: boolean;
+    let check: FitCheck;
 
     try {
       const result = await fetchCompatibility([instanceId], {
@@ -96,21 +91,23 @@ export const useCheckedInstall = () => {
         versionId: asked?.id ?? null,
       });
 
-      isCompatible = result[instanceId]?.isCompatible !== false;
-
-      // A plugin may answer for the whole project; the lists of a version are exact.
-      if (asked && !isBuiltInProvider(provider) && obviousMisfit()) {
-        isCompatible = false;
-      }
+      check = { answer: result[instanceId] };
     } catch (err) {
-      // A provider that cannot tell installs as asked. Otherwise the lists at hand decide.
-      isCompatible = isUnsupportedOperationError(err) || !obviousMisfit();
+      check = { answer: undefined, error: err };
     } finally {
       inCheck = false;
       setIsChecking(false);
     }
 
-    if (isCompatible) {
+    const isFit = fitsInstance({
+      content,
+      version: asked,
+      target,
+      providerId: provider,
+      check,
+    });
+
+    if (isFit) {
       installHere(asked?.id);
 
       return;
@@ -120,12 +117,12 @@ export const useCheckedInstall = () => {
     if (
       isLeft() ||
       context.instanceId !== instanceId ||
-      dialogs.dialogs[DIALOG_ID]?.open
+      dialogs.dialogs[UNSUITABLE_CONTENT_DIALOG]?.open
     ) {
       return;
     }
 
-    showDialog(DIALOG_ID, UnsuitableContentDialog, {
+    showDialog(UNSUITABLE_CONTENT_DIALOG, UnsuitableContentDialog, {
       item: content,
       version: asked,
       instance: {
