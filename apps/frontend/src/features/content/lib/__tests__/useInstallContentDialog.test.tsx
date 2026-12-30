@@ -58,6 +58,7 @@ const version = (
   datePublished,
   downloads: '0',
   files: [],
+  dependencies: [],
 });
 
 const provider = { pluginId: 'aether', capabilityId: 'modrinth' };
@@ -145,11 +146,14 @@ describe('useInstallContentDialog', () => {
       ['i1'],
       expect.objectContaining({ versionId: 'new' }),
     );
-    expect(installContent).toHaveBeenCalledExactlyOnceWith(
-      item,
-      'i1',
-      'new',
-      provider,
+    // What comes along is asked first.
+    await waitUntil(() =>
+      expect(installContent).toHaveBeenCalledExactlyOnceWith(
+        item,
+        'i1',
+        'new',
+        provider,
+      ),
     );
   });
 

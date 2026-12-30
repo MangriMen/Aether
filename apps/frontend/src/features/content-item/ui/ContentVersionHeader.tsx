@@ -4,7 +4,11 @@ import { Show, type Component } from 'solid-js';
 
 import type { ContentItem, ContentVersion } from '@/features/content';
 
-import { ContentMisfitNote, ContentVersionTypeBadge } from '@/features/content';
+import {
+  ContentDependencyPreview,
+  ContentMisfitNote,
+  ContentVersionTypeBadge,
+} from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
 
@@ -24,6 +28,7 @@ export const ContentVersionHeader: Component<{
     installLabel,
     isCurrentVersionInstalled,
     isInstalling,
+    isOnItsWay,
     misfit,
   } = useContentVersionInstall(
     () => props.version,
@@ -32,6 +37,19 @@ export const ContentVersionHeader: Component<{
 
   return (
     <div class='gap-3 flex flex-wrap items-center justify-between'>
+      <ContentDependencyPreview
+        class='order-last w-full'
+        item={
+          props.item && {
+            ...props.item,
+            id: props.version.contentId,
+          }
+        }
+        versionId={props.version.id}
+        isHidden={
+          isCurrentVersionInstalled() || isOnItsWay() || Boolean(misfit())
+        }
+      />
       <div class='gap-1 flex min-w-0 flex-col wrap-anywhere'>
         <div class='gap-2 flex flex-wrap items-center'>
           <h2 class='text-xl font-semibold text-foreground'>
