@@ -5,7 +5,6 @@ import IconMdiDownload from '~icons/mdi/download';
 import IconMdiImageEditOutline from '~icons/mdi/image-edit-outline';
 import { Show, type Component, omit } from 'solid-js';
 
-import { InstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -15,6 +14,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/ui-kit';
+
+import { InstanceIcon } from './InstanceIcon';
 
 export type InstanceIconDropdownButtonProps = ComponentProps<'div'> & {
   src?: string | undefined;
