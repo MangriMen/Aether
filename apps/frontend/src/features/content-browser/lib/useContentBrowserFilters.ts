@@ -58,6 +58,7 @@ export const useContentBrowserFilters = (
       updates,
       DEFAULT_FORM_VALUES,
       defaultContentType(),
+      options?.keepsPage,
     );
 
     if (!final.providerId && current?.providerId) {
@@ -110,6 +111,13 @@ export const useContentBrowserFilters = (
         : { ...updates, query: pending },
       options,
     );
+  };
+
+  // The query goes with the filters, the typed and not yet written one too.
+  const clearSearch = (filterReset: Partial<ContentFilters>) => {
+    takePendingQuery();
+    setTypedQuery(DEFAULT_FORM_VALUES.query);
+    setFilters({ ...filterReset, query: DEFAULT_FORM_VALUES.query });
   };
 
   // Back and forward land on an entry with its own query, which a late write would change.
@@ -196,6 +204,7 @@ export const useContentBrowserFilters = (
       setPage: (page: number) => takeStep({ page }),
       setPageSize: (pageSize: number) => takeStep({ pageSize }),
       search,
+      clearSearch,
       setProvider,
     },
   };

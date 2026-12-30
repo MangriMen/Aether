@@ -141,8 +141,8 @@ export const offeredVersions = (
 };
 
 /**
- * The newest version passing the filters of the page, else the newest for the
- * game version of the instance, else the newest at all.
+ * The version to offer for the instance: the newest left after the preferences,
+ * in their order. One that would leave nothing is passed over.
  */
 export const pickDefaultVersion = (
   /** Newest first, see `offeredVersions`. */
@@ -150,17 +150,25 @@ export const pickDefaultVersion = (
   contentType: ContentType,
   filters: ContentFilters | undefined,
   target: ContentFitTarget,
-): ContentVersion | undefined =>
-  versions.find(
+): ContentVersion | undefined => {
+  const preferences: ((version: ContentVersion) => boolean)[] = [
+    (version) => version.gameVersions.includes(target.gameVersion),
+    // Without the game version: the loader counts where no version is for the instance's.
+    ({ loaders, files }) =>
+      !findMisfit(contentType, { loaders, files }, target),
     (version) =>
       overlaps(version.gameVersions, filters?.gameVersions) &&
       (contentType !== ContentType.Mod ||
         overlaps(version.loaders, filters?.loaders)),
-  ) ??
-  versions.find((version) =>
-    version.gameVersions.includes(target.gameVersion),
-  ) ??
-  versions[0];
+    (version) => version.versionType === 'release',
+  ];
+
+  return preferences.reduce((left, isPreferred) => {
+    const preferred = left.filter(isPreferred);
+
+    return preferred.length > 0 ? preferred : left;
+  }, versions)[0];
+};
 
 export type FitCheck = {
   /** What the provider said of the instance, if it said anything. */

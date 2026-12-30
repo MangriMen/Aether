@@ -6,45 +6,74 @@ import { findMisfit, pickDefaultVersion } from '../contentFit';
 
 const instance = { gameVersion: '1.21.4', loader: 'fabric' } as const;
 
-const version = (id: string, gameVersions: string[], loaders: string[]) =>
-  ({ id, gameVersions, loaders, files: [] }) as unknown as ContentVersion;
-
-// Newest first.
-const versions = [
-  version('newest', ['1.21.5'], ['forge']),
-  version('for-game', ['1.21.4'], ['forge']),
-  version('filtered', ['1.20.1'], ['fabric']),
-];
+const version = (
+  id: string,
+  gameVersion: string,
+  loader: string,
+  versionType = 'release',
+) =>
+  ({
+    id,
+    gameVersions: [gameVersion],
+    loaders: [loader],
+    versionType,
+    files: [],
+  }) as unknown as ContentVersion;
 
 describe('pickDefaultVersion', () => {
+  // The instance is on 1.21.4 with Fabric; each list is newest first.
   it.each([
     [
-      'passing_the_filters',
-      { gameVersions: ['1.20.1'], loaders: ['fabric'] },
-      'filtered',
+      'the_game_of_the_instance_over_a_newer_version',
+      [version('newer', '26.4', 'fabric'), version('ok', '1.21.4', 'fabric')],
+      undefined,
     ],
     [
-      'for_the_game_of_the_instance',
-      { gameVersions: ['1.21.4'], loaders: ['fabric'] },
-      'for-game',
+      'the_game_of_the_instance_over_the_filters',
+      [version('picked', '26.4', 'fabric'), version('ok', '1.21.4', 'fabric')],
+      { gameVersions: ['26.4'] },
     ],
     [
-      'when_the_locks_are_off_and_nothing_is_picked',
-      { unlockedGameVersion: true, unlockedLoader: true },
-      'newest',
+      'the_game_of_the_instance_over_its_loader',
+      [version('loader', '26.4', 'fabric'), version('ok', '1.21.4', 'forge')],
+      undefined,
     ],
-  ])('should_take_the_newest_%s', (_, filters, expected) => {
+    [
+      'the_loader_of_the_instance_over_a_release',
+      [
+        version('forge', '1.21.4', 'forge'),
+        version('ok', '1.21.4', 'fabric', 'beta'),
+      ],
+      undefined,
+    ],
+    [
+      'the_filters_over_a_release_where_the_game_is_not_there',
+      [
+        version('release', '26.4', 'fabric'),
+        version('ok', '1.20.1', 'fabric', 'beta'),
+      ],
+      { gameVersions: ['1.20.1'] },
+    ],
+    [
+      'a_release_over_a_newer_beta_and_alpha',
+      [
+        version('alpha', '1.21.4', 'fabric', 'alpha'),
+        version('beta', '1.21.4', 'fabric', 'beta'),
+        version('ok', '1.21.4', 'fabric'),
+      ],
+      undefined,
+    ],
+    [
+      'a_beta_where_there_is_no_release',
+      [
+        version('ok', '1.21.4', 'fabric', 'beta'),
+        version('older', '1.21.4', 'fabric', 'alpha'),
+      ],
+      undefined,
+    ],
+  ])('should_prefer_%s', (_, versions, filters) => {
     expect(pickDefaultVersion(versions, 'mod', filters, instance)?.id).toBe(
-      expected,
-    );
-  });
-
-  it('should_take_the_newest_when_none_is_for_the_instance', () => {
-    const filters = { gameVersions: ['1.7.10'], loaders: ['fabric'] };
-    const target = { gameVersion: '1.7.10', loader: 'fabric' } as const;
-
-    expect(pickDefaultVersion(versions, 'mod', filters, target)?.id).toBe(
-      'newest',
+      'ok',
     );
   });
 
