@@ -2,7 +2,7 @@ import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 import type { ValidComponent } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, createSignal, omit } from 'solid-js';
+import { omit } from 'solid-js';
 
 import type { ButtonProps } from '@/shared/ui-kit';
 
@@ -15,8 +15,8 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { useProgressMenuShowActions } from '../lib/useProgressMenuShowActions';
 import { useTaskIndicator } from '../lib/useTaskIndicator';
+import { useTasksPopover } from '../lib/useTasksPopover';
 import { useProgressIndex } from '../model/progressStore';
 import { ProgressIndicator } from './ProgressIndicator';
 import { ProgressPopover } from './ProgressPopover';
@@ -30,19 +30,16 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   const others = omit(props, 'class');
 
   const index = useProgressIndex();
-  const payloadValues = createMemo(() => index().roots);
   const indicator = useTaskIndicator(index);
-
-  const [isOpen, setIsOpen] = createSignal(false);
-  useProgressMenuShowActions(
-    index,
-    () => setIsOpen(false),
-    () => setIsOpen(true),
-  );
+  const popover = useTasksPopover(index);
 
   return (
     // By the right edge, which stays put when the button folds into the icon.
-    <Popover open={isOpen()} onOpenChange={setIsOpen} placement='bottom-end'>
+    <Popover
+      open={popover.isOpen()}
+      onOpenChange={popover.setOpen}
+      placement='bottom-end'
+    >
       {/* A function: both the trigger and the tooltip take `as`. */}
       <PopoverTrigger
         as={(triggerProps: object) => (
@@ -52,7 +49,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
               indicator.isCollapsed() ? indicator.label() : indicator.text()
             }
             // Over the open list it would only be in the way.
-            disableTooltip={isOpen()}
+            disableTooltip={popover.isOpen()}
             as={Button}
             class={cn(
               'h-7 min-w-0 justify-start overflow-hidden px-2.5',
@@ -62,13 +59,16 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
                 'w-50 gap-2 shrink': !indicator.isCollapsed(),
                 'transition-[width,color,background-color,border-color] duration-move':
                   indicator.finished(),
-                'border-foreground/40': isOpen(),
+                'border-foreground/40': popover.isOpen(),
                 hidden: indicator.isEmpty(),
               },
               props.class,
             )}
             variant={indicator.isDoneLine() ? 'success' : 'secondary'}
-            aria-label={indicator.label()}
+            aria-label={indicator.spokenLabel()}
+            onFocusIn={() => indicator.setIsFocused(true)}
+            onFocusOut={() => indicator.setIsFocused(false)}
+            data-task-indicator=''
             {...others}
           >
             <ProgressIndicator
@@ -87,10 +87,13 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
       <PopoverContent
         // Without tasks the trigger is hidden, and the closing content would
         // jump to the corner of the window, having nothing to hang on.
-        class={cn('w-80 px-1 py-3', { hidden: indicator.isEmpty() })}
-        onOpenAutoFocus={(e) => e.preventDefault()}
+        class={cn(
+          'w-90 p-0 flex max-h-[min(30rem,calc(100vh-4rem))] flex-col',
+          { hidden: indicator.isEmpty() },
+        )}
+        onOpenAutoFocus={popover.onOpenAutoFocus}
       >
-        <ProgressPopover payloads={payloadValues} />
+        <ProgressPopover onShowDetails={popover.showDetails} />
       </PopoverContent>
     </Popover>
   );

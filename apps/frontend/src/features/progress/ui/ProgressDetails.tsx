@@ -25,6 +25,7 @@ import {
   type ProgressIndex,
   splitChildren,
 } from '../model/progressTree';
+import { getTaskList } from '../model/taskList';
 import { ProgressCard } from './ProgressCard';
 
 export type ProgressDetailsProps = ComponentProps<'div'> & {
@@ -38,16 +39,20 @@ type ProgressNodeProps = {
   size?: 'default' | 'sm';
 };
 
-/** The column of the chevron; leaves keep it empty so siblings line up. */
-const toggleColumn = (isSmall: boolean) =>
-  cn('flex w-4 shrink-0 items-center justify-center', {
-    'h-5': isSmall,
-    'h-6': !isSmall,
-  });
+/** The column of the chevron, as high as the line of the title; leaves keep it empty so siblings line up. */
+const TOGGLE_COLUMN = 'flex h-8 w-6 shrink-0 items-center justify-center';
+
+const TOGGLE_FOCUS = `
+  rounded-sm
+  focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none
+  focus-visible:ring-inset
+`;
 
 const Chevron: Component<{ isOpen: boolean }> = (props) => (
   <IconChevronDown
-    class={cn('transition-transform', { '-rotate-90': !props.isOpen })}
+    class={cn('duration-small transition-transform', {
+      '-rotate-90': !props.isOpen,
+    })}
   />
 );
 
@@ -132,8 +137,8 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
     <Show
       when={children().length > 0}
       fallback={
-        <div class='gap-0.5 flex items-start'>
-          <span class={toggleColumn(props.size === 'sm')} />
+        <div class='gap-1 flex items-start'>
+          <span class={TOGGLE_COLUMN} />
           {card()}
         </div>
       }
@@ -143,9 +148,9 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
         open={isOpen()}
         onOpenChange={setIsOpen}
       >
-        <div class='gap-0.5 flex items-start'>
+        <div class='gap-1 flex items-start'>
           <CollapsibleTrigger
-            class={toggleColumn(props.size === 'sm')}
+            class={cn(TOGGLE_COLUMN, TOGGLE_FOCUS)}
             aria-label={t('events.toggleDetails')}
           >
             <Chevron isOpen={isOpen()} />
@@ -154,8 +159,8 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
         </div>
         <Show when={!isOpen() && failure()}>
           {(failed) => (
-            <div class='gap-1 pl-4.5 flex flex-col'>
-              <span class='text-sm text-destructive-soft-foreground truncate'>
+            <div class='gap-1 pl-7 flex flex-col'>
+              <span class='text-sm text-destructive-soft-foreground wrap-anywhere'>
                 {failed().text}
               </span>
               <Show when={failed().details}>
@@ -170,7 +175,7 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
           )}
         </Show>
         <CollapsibleContent>
-          <div class='gap-2 pl-4.5 flex flex-col'>
+          <div class='gap-2 pl-7 flex flex-col'>
             <For each={split().active}>
               {(child) => (
                 <ProgressNode payload={child} index={props.index} size='sm' />
@@ -203,14 +208,19 @@ const FinishedGroup: Component<FinishedGroupProps> = (props) => {
       open={isOpen()}
       onOpenChange={setIsOpen}
     >
-      <CollapsibleTrigger class='gap-0.5 text-sm text-muted-foreground flex items-center'>
-        <span class={toggleColumn(true)}>
+      <CollapsibleTrigger
+        class={cn(
+          'gap-1 text-sm text-muted-foreground flex items-center',
+          TOGGLE_FOCUS,
+        )}
+      >
+        <span class={TOGGLE_COLUMN}>
           <Chevron isOpen={isOpen()} />
         </span>
         {t('events.completedChildren', { count: props.finished.length })}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div class='gap-2 pl-4.5 flex flex-col opacity-70'>
+        <div class='gap-2 pl-7 flex flex-col'>
           <For each={props.finished}>
             {(child) => (
               <ProgressNode payload={child} index={props.index} size='sm' />
@@ -227,16 +237,12 @@ export const ProgressDetails: Component<ProgressDetailsProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
+  const tasks = createMemo(() => getTaskList(props.index()));
+
   return (
-    <div
-      class={cn(
-        'gap-3 flex flex-col overflow-x-hidden overflow-y-auto',
-        props.class,
-      )}
-      {...others}
-    >
+    <div class={cn('flex flex-col divide-y', props.class)} {...others}>
       <For
-        each={props.index().roots}
+        each={tasks()}
         fallback={
           <div class='gap-2 py-10 text-muted-foreground flex flex-col items-center text-center'>
             <IconDownloadOutline class='size-10 opacity-50' />
@@ -245,7 +251,11 @@ export const ProgressDetails: Component<ProgressDetailsProps> = (props) => {
           </div>
         }
       >
-        {(payload) => <ProgressNode payload={payload} index={props.index} />}
+        {(payload) => (
+          <div class='py-2 first:pt-0 last:pb-0'>
+            <ProgressNode payload={payload} index={props.index} />
+          </div>
+        )}
       </For>
     </div>
   );

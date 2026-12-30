@@ -1115,11 +1115,12 @@
     }
   },
   "progress": {
-    "seeDetails": "Показать детали",
+    "seeDetails": "Подробнее: каждый файл и скорость",
     "ongoingTasks": "Текущие задачи",
     "errorsCount": "Ошибок: {{count}}",
     "done": "Готово",
-    "dialogTitle": "Подробности прогресса"
+    "dialogTitle": "Задачи",
+    "retry": "Повторить"
   },
   "settings": {
     "noFlags": "Экспериментальных флагов сейчас нет",

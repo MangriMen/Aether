@@ -16,6 +16,8 @@ import {
 
 interface ProgressStore {
   payloads: Record<string, ProgressEvent>;
+  /** How to run a failed install again, by what it installs where. */
+  retries: Record<string, (() => void) | undefined>;
 }
 
 let progressStore: StoreReturn<ProgressStore> | undefined;
@@ -28,6 +30,7 @@ const getOrCreateProgressStore = () => {
     progressStore = createStore<ProgressStore>(
       {
         payloads: {},
+        retries: {},
       },
       { name: 'progressStore' },
     );
@@ -57,6 +60,23 @@ export const useProgressIndex = (): Accessor<ProgressIndex> => {
   }
 
   return progressIndex;
+};
+
+/** Removes a bar with its whole subtree: the run of it that comes instead has a new one. */
+export const removeProgressTask = (id: string) => {
+  const [, setStore] = getOrCreateProgressStore();
+  const ids = [
+    id,
+    ...useProgressIndex()()
+      .descendantsOf(id)
+      .map((p) => p.progressBarId),
+  ];
+
+  setStore((store) => {
+    for (const each of ids) {
+      delete store.payloads[each];
+    }
+  });
 };
 
 /** Removes every finished root with its whole subtree. */

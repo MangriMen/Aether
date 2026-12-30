@@ -1,21 +1,18 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import { createMemo, Show } from 'solid-js';
-
+import { DialogScrollArea } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui-kit';
 
-import {
-  clearFinishedProgress,
-  useProgressIndex,
-} from '../model/progressStore';
-import { getFinishedRoots } from '../model/progressTree';
+import { useProgressIndex } from '../model/progressStore';
+import { ClearFinishedButton } from './ClearFinishedButton';
 import { ProgressDetails } from './ProgressDetails';
 
 export type ProgressDetailsDialogProps = DialogRootProps;
@@ -27,31 +24,35 @@ export const ProgressDetailsDialog = (props: ProgressDetailsDialogProps) => {
 
   const index = useProgressIndex();
 
-  const hasFinished = createMemo(() => getFinishedRoots(index()).length > 0);
-
   return (
     <Dialog {...props}>
       <DialogContent
-        class='max-h-[calc(100%-128px)] flex flex-col overflow-hidden'
+        // A height of its own: rows that come and go do not move the window.
+        class='p-4 flex h-[min(35rem,calc(100%-64px))] flex-col overflow-hidden'
         resizable
         resizeStorageKey={WIDTH_KEY}
-        defaultWidth={768}
+        defaultWidth={680}
         minWidth={384}
       >
-        <DialogHeader class='mb-2'>
+        <DialogHeader class='shrink-0 pr-8'>
           <DialogTitle>{t('progress.dialogTitle')}</DialogTitle>
-          <Show when={hasFinished()}>
-            <Button
-              class='self-start'
-              variant='ghost'
-              size='sm'
-              onClick={clearFinishedProgress}
-            >
-              {t('events.clearFinished')}
-            </Button>
-          </Show>
         </DialogHeader>
-        <ProgressDetails class='min-h-0 flex-1' index={index} />
+        <DialogScrollArea
+          class='flex-1'
+          label={t('progress.dialogTitle') ?? ''}
+        >
+          <ProgressDetails index={index} />
+        </DialogScrollArea>
+        <DialogFooter class='shrink-0 flex-row items-center justify-between'>
+          <ClearFinishedButton class='mr-auto' />
+          <Button
+            class='ml-auto'
+            variant='secondary'
+            onClick={() => props.onOpenChange?.(false)}
+          >
+            {t('common.close')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

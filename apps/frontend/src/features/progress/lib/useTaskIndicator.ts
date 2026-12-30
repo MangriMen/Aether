@@ -1,4 +1,4 @@
-import { createMemo, type Accessor } from 'solid-js';
+import { createMemo, createSignal, type Accessor } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 
@@ -81,11 +81,31 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
     return parts ? `${name}: ${parts}` : name;
   };
 
+  // A screen reader reads the new name of a focused button: under focus the percent stands
+  // still until anything else about the tasks changes.
+  const [isFocused, setIsFocused] = createSignal(false);
+  const spoken = createMemo<{ key: string; label: string }>((previous) => {
+    const key = [
+      text(),
+      count(),
+      finished(),
+      isCollapsed(),
+      hasTaskError(summary()),
+      percent() === null,
+    ].join('\n');
+
+    return isFocused() && previous?.key === key
+      ? previous
+      : { key, label: label() };
+  });
+
   return {
     text,
     percent,
     count,
     label,
+    spokenLabel: () => spoken().label,
+    setIsFocused,
     finished,
     isCollapsed,
     isDoneLine,
