@@ -59,6 +59,14 @@
 //! content the user installed on its own. A file without a recognised content is never taken for
 //! another's version.
 //!
+//! # Files of another content
+//!
+//! A planned file with an [`owner`](InstallFileEntry::owner) is a dependency of the content the
+//! plan is of. It is downloaded, written and rolled back with the plan, but recorded under its
+//! own content, as if the user had installed it: the next version of the mod it came with does
+//! not take it for a file it no longer has. Whether the instance needs it is settled before the
+//! plan gets here.
+//!
 //! # Overrides
 //!
 //! Files a pack ships as they are ([`plan_overrides`]). They pass the same path checks as planned
@@ -678,6 +686,8 @@ struct DownloadEntry {
     /// Recorded with the file: the plan entry's name, or the one its resolution gave.
     name: Option<String>,
     side: FileSide,
+    /// The content the file is recorded under, when it is not the plan's own.
+    owner: Option<ContentId>,
 }
 
 /// The platform's ids of the file a ref resolved to (or a direct source names), under the
@@ -1703,8 +1713,8 @@ impl InstallPlanExecutor {
         Ok(())
     }
 
-    /// Record every planned file as `origin`'s, under its content path (never the `.disabled`
-    /// one, as `list_content` keys them).
+    /// Record every planned file as `origin`'s, or as its own content's when it has an owner,
+    /// under its content path (never the `.disabled` one, as `list_content` keys them).
     ///
     /// The side is the plan's, and so is the name when the plan has one. Update info, and a name
     /// the plan lacks, are kept from the old record while the bytes are the same, and dropped
@@ -1723,9 +1733,13 @@ impl InstallPlanExecutor {
                 let same_bytes = records
                     .get(&entry.relative_path)
                     .filter(|record| record.hash == sha1);
+                let owner = entry.owner.map(|content_id| PlanOrigin {
+                    provider_id: origin.provider_id.clone(),
+                    content_id,
+                });
 
                 let mut pack_file = recorded_file(
-                    origin,
+                    owner.as_ref().unwrap_or(origin),
                     &entry.relative_path,
                     entry.name,
                     sha1,

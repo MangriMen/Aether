@@ -360,6 +360,7 @@ mod tests {
                     file_name: None,
                     dependency_type: ContentVersionDependencyType::Required,
                 }],
+                owner: None,
             }
         );
     }

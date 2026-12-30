@@ -63,7 +63,8 @@ pub(super) fn is_of_another_plan(record: &PackFile, origin: &PlanOrigin) -> bool
 
 /// The entries a plan of `origin` installs, without its files of a content the user installed
 /// on its own: the user's version stays, neither rolled back nor joined by the plan's. A plan of
-/// that content itself is the user's choice of a version, and keeps its file.
+/// that content itself is the user's choice of a version, and keeps its file. So does a file with
+/// an owner: it was planned because the instance lacks it, whatever a record without a file says.
 pub(super) fn without_separate_installs(
     entries: Vec<DownloadEntry>,
     records: &HashMap<ContentPath, PackFile>,
@@ -75,7 +76,7 @@ pub(super) fn without_separate_installs(
             let Some(resolved) = &entry.resolved else {
                 return true;
             };
-            if resolved.content_id == origin.content_id {
+            if entry.owner.is_some() || resolved.content_id == origin.content_id {
                 return true;
             }
 

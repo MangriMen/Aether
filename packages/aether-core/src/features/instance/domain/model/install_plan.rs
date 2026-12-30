@@ -134,6 +134,9 @@ pub struct InstallFileEntry {
     /// What the version of the file depends on. Read only when single content is installed into
     /// an existing instance: a pack lists all of its files itself.
     pub dependencies: Vec<ContentVersionDependency>,
+    /// The content the file is recorded as installed by, when that is not the plan's own: a
+    /// dependency the core added to the plan of a mod. `None` as a provider gives it.
+    pub owner: Option<ContentId>,
 }
 
 impl InstallFileEntry {
@@ -155,6 +158,7 @@ impl InstallFileEntry {
             metadata: None,
             version_metadata: None,
             dependencies: Vec::new(),
+            owner: None,
         }
     }
 }
