@@ -755,14 +755,19 @@
     "loaderVersionLatest": "Latest",
     "loaderVersionNotNeeded": "Not needed",
     "loaderVersionStable": "Stable",
+    "modpacksInCatalog": "Ready-made in the catalog",
     "noImportConfigs": "No import configs available.\nYou can add it with plugins in the launcher settings.",
     "noMods": "No mods",
+    "openPlugins": "Open plugins",
     "ownPicture": "Own picture",
     "removePicture": "Remove picture",
     "renameLater": "You can rename it later",
     "snapshot": "snapshot",
     "title": "Create instance",
-    "versionMissing": "{{loader}} is not available for {{version}}, using {{taken}}"
+    "versionHiddenSnapshots": "Snapshots are hidden: turn them on to see more.",
+    "versionMissing": "{{loader}} is not available for {{version}}, using {{taken}}",
+    "versionNotFound": "No such version found.",
+    "versionSearch": "Find a version"
   },
   "createOfflineAccount": {
     "title": "Create offline account"

@@ -95,18 +95,21 @@ const ComboboxInput = <T extends ValidComponent = 'input'>(
 type ComboboxTriggerProps<T extends ValidComponent = 'button'> =
   ComboboxPrimitive.ComboboxTriggerProps<T> & {
     class?: string | undefined;
+    /** What the button shows before its chevron. */
+    children?: JSX.Element;
   };
 
 const ComboboxTrigger = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, ComboboxTriggerProps<T>>,
 ) => {
-  const others = omit(props as ComboboxTriggerProps, 'class');
+  const others = omit(props as ComboboxTriggerProps, 'class', 'children');
 
   return (
     <ComboboxPrimitive.Trigger
       class={cn('px-2 h-full flex items-center outline-none', props.class)}
       {...others}
     >
+      {(props as ComboboxTriggerProps).children}
       <ComboboxPrimitive.Icon
         as='svg'
         xmlns='http://www.w3.org/2000/svg'
@@ -145,6 +148,8 @@ type ComboboxContentProps<
   virtualized?: boolean;
   /** The row of a virtualized list; it must put the `style` it is given on the item. */
   itemComponent?: Component<ComboboxVirtualizedItemComponentProps<Option>>;
+  /** Stays above the options and does not scroll with them. A function: built once per opening. */
+  header?: () => JSX.Element;
 };
 
 const ESTIMATED_ROW_HEIGHT = 32;
@@ -160,6 +165,7 @@ const ComboboxContent = <Option, T extends ValidComponent = 'div'>(
     'class',
     'virtualized',
     'itemComponent',
+    'header',
     'onMouseDown',
   );
 
@@ -194,6 +200,7 @@ const ComboboxContent = <Option, T extends ValidComponent = 'div'>(
         )}
         {...others}
       >
+        {contentProps.header?.()}
         <Show
           when={props.virtualized}
           fallback={<ComboboxPrimitive.Listbox class='m-0 p-1 max-h-full' />}
@@ -337,7 +344,8 @@ const ComboboxItem = <T extends ValidComponent = 'li'>(
       >
         <IconMdiCheck class='size-4' />
       </ComboboxPrimitive.ItemIndicator>
-      <ComboboxPrimitive.ItemLabel>
+      {/* The whole row, so that a custom item can put something at its end. */}
+      <ComboboxPrimitive.ItemLabel class='min-w-0 flex-1'>
         {props.children}
       </ComboboxPrimitive.ItemLabel>
     </ComboboxPrimitive.Item>

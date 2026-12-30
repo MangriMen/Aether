@@ -12,6 +12,7 @@ import type { TabContentProps } from '../model/tabs';
 
 import { createLoaderChoices } from '../lib/createLoaderChoices';
 import { CreateInstanceForm } from './CreateInstanceForm';
+import { ModpackCatalogLink } from './ModpackCatalogLink';
 
 export const CreateCustomInstance: Component<TabContentProps> = (props) => {
   const [{ t }] = useTranslation();
@@ -38,6 +39,7 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
       onSubmit={handleSubmit}
       footer={(canSubmit) => (
         <DialogFooter>
+          <ModpackCatalogLink onClick={props.onOpenModpacks} />
           <Button type='submit' disabled={!canSubmit()}>
             {t('common.create')}
           </Button>
