@@ -74,6 +74,9 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const settings = useAfterMenuClosed();
 
+  // The item leaves with its menu: the accounts menu takes what the menu gives the focus back to.
+  const handlePlay = () => launch(() => undefined);
+
   const handleOpenSettings = () => {
     // Of the instance as chosen: the menu may be another one's by the time it has gone.
     const href =
@@ -109,7 +112,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
         launchControl={control()}
-        onPlay={launch}
+        onPlay={handlePlay}
         onStop={stop}
         onOpenFolder={handleOpenFolder}
         onOpenSettings={handleOpenSettings}

@@ -2,17 +2,30 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { createRouter, memoryHistory, useNavigate } from '@solidjs/router';
 import { createSignal, flush } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest';
 
 import { Dialog } from '@/shared/ui-kit';
 import { button } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
+const accounts = vi.hoisted(() => ({ fails: false }));
 vi.mock('@/features/account', () => ({
-  AccountSelectButton: (props: ComponentProps<'button'>) => (
-    <button aria-label='Account' class={props.class} />
-  ),
+  AccountSelectButton: (props: ComponentProps<'button'>) => {
+    if (accounts.fails) {
+      throw new Error('accounts failed');
+    }
+
+    return <button aria-label='Account' class={props.class} />;
+  },
 }));
 vi.mock('@/features/progress', () => ({
   useInstallFraction: () => () => null,
@@ -135,6 +148,20 @@ afterEach(() => {
 });
 
 describe('Sidebar', () => {
+  it('should_stay_when_the_accounts_fail', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    accounts.fails = true;
+    onTestFinished(() => {
+      accounts.fails = false;
+      vi.restoreAllMocks();
+    });
+
+    const container = render();
+
+    expect(button(container, 'Account')).toBeUndefined();
+    expect(button(container, 'Home')).not.toBeUndefined();
+  });
+
   it('should_be_expanded_by_default_only_on_a_wide_window', () => {
     const container = render();
     expect(isExpanded(container)).toBe(false);

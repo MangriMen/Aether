@@ -27,7 +27,8 @@ export const useLaunchControl = (instance: () => Instance) => {
   return {
     control,
     isBusy,
-    launch: () => launch(instance()),
+    launch: (returnTo: () => HTMLElement | undefined) =>
+      void launch(instance(), returnTo),
     stop: () => void stop(instance()),
   };
 };

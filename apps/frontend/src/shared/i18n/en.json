@@ -1,17 +1,19 @@
 {
   "account": {
     "activate": "Activate",
+    "addOffline": "Add offline account",
     "changeError": "Failed to change account",
     "createOfflineError": "Failed to create offline account",
     "loadFailed": "Failed to load the accounts",
     "logoutError": "Failed to logout from account",
-    "notFound": "Accounts not found",
+    "notFound": "Add an account: the game will not start without one.",
     "offline": "Offline",
+    "menuTitle": "Accounts",
     "microsoft": "Microsoft",
+    "neededToLaunch": "To launch “{{name}}” you need an account. The game starts right after you add it.",
     "removeAccount": "Remove Account",
     "signIn": "Sign in",
     "signInMinecraft": "Sign in Minecraft Account",
-    "signInOffline": "Sign in offline",
     "title": "Account"
   },
   "errors": {

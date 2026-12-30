@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Instance, InstanceInstallStage } from '@/features/instance';
 import type * as InstanceFeature from '@/features/instance';
+import type * as I18n from '@/shared/i18n';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { letMutationsRun, waitUntil } from '@/test/waitUntil';
@@ -50,7 +51,8 @@ vi.mock('@/features/instance-pack', () => ({
   useUpdateInstance: () => ({ mutate: mutations.update }),
 }));
 
-vi.mock('@/shared/i18n', () => ({
+vi.mock('@/shared/i18n', async (importOriginal) => ({
+  ...(await importOriginal<typeof I18n>()),
   useTranslation: () => [{ t: (key: string) => key, locale: () => 'en' }],
 }));
 
