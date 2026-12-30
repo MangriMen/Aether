@@ -16,10 +16,12 @@ export const createToastFocus = (stack: ToastStack) => {
     el.isConnected && !el.closest('[hidden]');
 
   const restore = () => {
+    const target = before;
     focused = undefined;
+    before = undefined;
 
-    if (before?.isConnected) {
-      before.focus({ preventScroll: true });
+    if (target?.isConnected) {
+      target.focus({ preventScroll: true });
     } else if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
@@ -42,8 +44,11 @@ export const createToastFocus = (stack: ToastStack) => {
 
         if (count === 0 && (lost || list.contains(active))) {
           restore();
+        } else if (lost && focused.isConnected) {
+          // Folded away by a new toast: Escape must not close one that was not read.
+          list.focus({ preventScroll: true });
         } else if (lost) {
-          // On to the newest toast left, so that Escape goes on closing them.
+          // Closed: on to the newest toast left, so that Escape goes on closing them.
           const next = [
             ...list.querySelectorAll<HTMLElement>(
               '[data-toast-id]:not([hidden], [data-closed])',
@@ -88,7 +93,13 @@ export const createToastFocus = (stack: ToastStack) => {
 
       // A removed or folded element loses the focus too: only leaving a shown one counts.
       queueMicrotask(() => {
-        if (focused === target && isShown(target)) {
+        if (!isShown(target) || list?.contains(document.activeElement)) {
+          return;
+        }
+
+        before = undefined;
+
+        if (focused === target) {
           focused = undefined;
         }
       });
