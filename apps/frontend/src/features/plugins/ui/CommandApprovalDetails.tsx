@@ -1,11 +1,11 @@
 import { Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
+import { DialogDisclosure } from '@/shared/ui-kit';
 
 import type { PendingCommandApproval } from '../model/commandApproval';
 
 import { CommandDetail } from './CommandDetail';
-import { DialogDisclosure } from './DialogDisclosure';
 
 /** The rest of the command, folded: it can hold a token. */
 export const CommandApprovalDetails: Component<{

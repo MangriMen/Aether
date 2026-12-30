@@ -1,9 +1,9 @@
 import { Show, type ParentComponent } from 'solid-js';
 
-import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import { useHasMoreBelow } from '../lib/useHasMoreBelow';
+import { useUiKitLabels } from '../primitives/UiKitLabels';
 import { MoreBelowSign } from './MoreBelowSign';
 
 // The region is the focus trap's first stop, and the trap listens for Shift+Tab on it. Coming
@@ -23,10 +23,10 @@ const keepTabFromTrap = (element: HTMLElement) => {
  */
 export const DialogScrollArea: ParentComponent<{
   class?: string;
-  /** What scrolls, for a screen reader; a plugin's question by default. */
+  /** What scrolls, for a screen reader; the details of a request by default. */
   label?: string;
 }> = (props) => {
-  const [{ t }] = useTranslation();
+  const labels = useUiKitLabels();
   const [hasMoreBelow, scrollerRef] = useHasMoreBelow();
 
   return (
@@ -34,7 +34,7 @@ export const DialogScrollArea: ParentComponent<{
       <div
         ref={scrollerRef}
         role='region'
-        aria-label={props.label ?? t('plugin.dialogContent')}
+        aria-label={props.label ?? labels.dialogContent}
         // A scroller has to be focusable to be scrolled by the keyboard.
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabindex={0}

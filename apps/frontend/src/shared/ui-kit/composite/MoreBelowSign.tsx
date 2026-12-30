@@ -2,14 +2,14 @@ import type { Component } from 'solid-js';
 
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
 
-import { useTranslation } from '@/shared/i18n';
+import { useUiKitLabels } from '../primitives/UiKitLabels';
 
 /**
  * Says that a scrolling part goes on, which its faint scrollbar does not. It lies on the lower
  * edge: taking room of its own, it would change what it measures.
  */
 export const MoreBelowSign: Component = () => {
-  const [{ t }] = useTranslation();
+  const labels = useUiKitLabels();
 
   return (
     <span
@@ -20,7 +20,7 @@ export const MoreBelowSign: Component = () => {
       '
     >
       <IconMdiChevronDown />
-      {t('plugin.moreBelow')}
+      {labels.moreBelow}
     </span>
   );
 };

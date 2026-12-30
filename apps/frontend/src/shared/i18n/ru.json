@@ -496,7 +496,9 @@
     "maximize": "Развернуть",
     "edit": "Изменить",
     "imageFilter": "Изображение",
-    "allFiles": "Все файлы"
+    "allFiles": "Все файлы",
+    "dialogContent": "Подробности запроса",
+    "moreBelow": "Ниже есть ещё"
   },
   "content": {
     "addDataPackToWorld": "Чтобы он заработал, добавьте датапак в мир.",
@@ -1378,8 +1380,6 @@
     "restart": "Перезапустить",
     "restartFailed": "Не удалось перезапустить плагин",
     "restartNeeded": "Папки применятся после перезапуска плагина",
-    "dialogContent": "Подробности запроса",
-    "moreBelow": "Ниже есть ещё",
     "enableError": "Не удалось включить плагин",
     "disableError": "Не удалось отключить плагин",
     "sourceGithub": "Установлен с GitHub",
