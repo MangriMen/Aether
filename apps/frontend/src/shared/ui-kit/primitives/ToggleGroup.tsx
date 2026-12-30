@@ -7,6 +7,7 @@ import { createContext, useContext, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
+import { leaveEscapeUnclaimed } from '../lib/leaveEscapeUnclaimed';
 import { toggleVariants } from './Toggle';
 
 const ToggleGroupContext = createContext<VariantProps<typeof toggleVariants>>({
@@ -24,16 +25,27 @@ type ToggleGroupRootProps<T extends ValidComponent = 'div'> =
 const ToggleGroup = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ToggleGroupRootProps<T>>,
 ) => {
+  // The handler is an attribute of the element, which the type of the root does not list.
+  const element = props as ToggleGroupRootProps &
+    JSX.HTMLAttributes<HTMLDivElement>;
   const others = omit(
-    props as ToggleGroupRootProps,
+    element,
     'class',
     'children',
     'size',
     'variant',
+    'onKeyDown',
   );
+
+  const handleKeyDown: JSX.EventHandler<HTMLDivElement, KeyboardEvent> = (
+    e,
+  ) => {
+    leaveEscapeUnclaimed(e, element.onKeyDown);
+  };
 
   return (
     <ToggleGroupPrimitive.Root
+      onKeyDown={handleKeyDown}
       class={cn('gap-1 flex items-center justify-center', props.class)}
       {...others}
     >

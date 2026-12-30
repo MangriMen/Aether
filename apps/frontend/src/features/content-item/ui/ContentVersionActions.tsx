@@ -47,10 +47,14 @@ export const ContentVersionActions: Component<ContentVersionActionsProps> = (
       >
         <IconButton
           class={cn('bg-transparent', {
+            // The primary text color is the one of the row it rests on by day.
             [`
+              text-foreground
               enabled:group-hover:bg-primary
+              enabled:group-hover:text-primary-foreground
               enabled:group-hover:hover:bg-primary/solid-hover
               focus-visible:bg-primary
+              focus-visible:text-primary-foreground
             `]: !misfit(),
             [`
               text-warning-soft-foreground

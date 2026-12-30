@@ -1,8 +1,8 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import IconMdiDelete from '~icons/mdi/delete';
-import IconMdiDownload from '~icons/mdi/download';
 import IconMdiImageEditOutline from '~icons/mdi/image-edit-outline';
+import IconMdiImageOutline from '~icons/mdi/image-outline';
 import { Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
@@ -91,7 +91,7 @@ export const InstanceIconDropdownButton: Component<
           as={Button}
           class='w-full justify-start'
           variant='ghost'
-          leadingIcon={IconMdiDownload}
+          leadingIcon={IconMdiImageOutline}
           onSelect={props.onSelectIcon}
         >
           <Show

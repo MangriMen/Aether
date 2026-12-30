@@ -150,8 +150,13 @@ export const createContentTableColumns = () =>
           <SortableHeader column={props.column} label={t('common.type')} />
         );
       },
-      cell: (props) => (
-        <span class='text-muted-foreground'>{props.getValue()}</span>
-      ),
+      cell: (props) => {
+        const [{ t }] = useTranslation();
+        return (
+          <span class='text-muted-foreground'>
+            {t(`content.${props.getValue()}`)}
+          </span>
+        );
+      },
     }),
   ]);
