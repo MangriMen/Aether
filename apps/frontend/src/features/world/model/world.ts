@@ -1,6 +1,15 @@
 /** `absent` is an instance that is not installed yet. */
 export type WorldState = 'ready' | 'absent' | 'installing' | 'broken';
 
+/** What the cube or the island of a world is drawn from. */
+export type WorldLook = {
+  seed: number;
+  state: WorldState;
+  secondsPlayed: number;
+  /** From 0 to 1, while installing. */
+  progress: number;
+};
+
 // An install is drawn in steps: a picture for every percent would be too many.
 const PROGRESS_STEPS = 50;
 

@@ -5,13 +5,13 @@ import { createSignal, omit, Show } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-import type { IslandLook } from '../lib/useIslandPicture';
+import type { WorldLook } from '../model/world';
 
 import { useIslandRenderer } from '../lib/useIslandRenderer';
 import { IslandCanvas } from './IslandCanvas';
 import { WorldFallback } from './WorldFallback';
 
-export type WorldIslandProps = ComponentProps<'div'> & IslandLook;
+export type WorldIslandProps = ComponentProps<'div'> & WorldLook;
 
 /**
  * The island of a world, in a slot of the size the caller gives it. Where it cannot be drawn,
@@ -36,7 +36,6 @@ export const WorldIsland: Component<WorldIslandProps> = (props) => {
       // Decoration: the name of the instance is beside it, and presses go past it.
       aria-hidden='true'
       class={cn('relative pointer-events-none', props.class)}
-      data-world-island=''
       {...others}
     >
       <Show

@@ -1,6 +1,7 @@
 import type { IslandScene } from './islandScene';
 
 import {
+  dot,
   FLOOR_VIEWS,
   getCamera,
   SHADOW_VIEWS,
@@ -227,10 +228,10 @@ const drawFaces = (
   { sides }: IslandFaces,
   eye: Point3,
 ): void => {
-  FACE_NORMALS.forEach(([x, y, z], side) => {
+  FACE_NORMALS.forEach((normal, side) => {
     const { start, count } = sides[side] as IslandFaces['sides'][number];
 
-    if (!count || x * eye[0] + y * eye[1] + z * eye[2] <= 0) {
+    if (!count || dot(normal, eye) <= 0) {
       return;
     }
 

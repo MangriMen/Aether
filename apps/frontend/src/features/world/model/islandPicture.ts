@@ -65,11 +65,8 @@ export const getIslandOutput = (request: IslandRequest) => {
 };
 
 /** Tells pictures apart: two requests with one key look the same. */
-export const getIslandKey = (request: IslandRequest): string => {
-  const view = getIslandView(request);
-  const output = getIslandOutput(request);
-
-  return [
+export const getIslandKey = (request: IslandRequest): string =>
+  [
     request.seed,
     request.state,
     getBuildLevel(request.secondsPlayed),
@@ -77,9 +74,5 @@ export const getIslandKey = (request: IslandRequest): string => {
     request.isNight,
     request.width,
     request.height,
-    view.width,
-    view.height,
-    output.width,
-    output.height,
+    request.pixelRatio,
   ].join('|');
-};

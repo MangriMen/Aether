@@ -1,18 +1,14 @@
 import type { Accessor } from 'solid-js';
 
-import { getIslandKey, type IslandRequest } from '../model/islandPicture';
-import { toProgressStep } from '../model/world';
+import type { IslandRequest } from '../model/islandPicture';
+
+import { toProgressStep, type WorldLook } from '../model/world';
 import { useIslandRenderer } from './useIslandRenderer';
 import { usePicture } from './usePicture';
 
-export type IslandLook = Pick<
-  IslandRequest,
-  'seed' | 'state' | 'secondsPlayed' | 'progress'
->;
-
 /** Draws the island on the canvas that fills the box, see usePicture. */
 export const useIslandPicture = (
-  look: Accessor<IslandLook>,
+  look: Accessor<WorldLook>,
   onError: () => void,
 ) =>
   usePicture<IslandRequest>({
@@ -29,6 +25,5 @@ export const useIslandPicture = (
         isNight,
       };
     },
-    getKey: getIslandKey,
     onError,
   });

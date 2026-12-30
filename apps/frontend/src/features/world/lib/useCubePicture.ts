@@ -1,17 +1,16 @@
 import type { Accessor } from 'solid-js';
 
-import { getCubeKey, type CubeRequest } from '../model/cubePicture';
-import { toProgressStep } from '../model/world';
+import type { CubeRequest } from '../model/cubePicture';
+
+import { toProgressStep, type WorldLook } from '../model/world';
 import { useCubeRenderer } from './useCubeRenderer';
 import { usePicture } from './usePicture';
 
-export type CubeLook = Pick<
-  CubeRequest,
-  'seed' | 'state' | 'secondsPlayed' | 'progress'
->;
-
 /** Draws the cube on the canvas that fills the box, see usePicture. */
-export const useCubePicture = (look: Accessor<CubeLook>, onError: () => void) =>
+export const useCubePicture = (
+  look: Accessor<WorldLook>,
+  onError: () => void,
+) =>
   usePicture<CubeRequest>({
     renderer: useCubeRenderer(),
     getRequest: ({ width, height, pixelRatio, isNight }) => {
@@ -25,6 +24,5 @@ export const useCubePicture = (look: Accessor<CubeLook>, onError: () => void) =>
         isNight,
       };
     },
-    getKey: getCubeKey,
     onError,
   });

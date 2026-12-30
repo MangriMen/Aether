@@ -128,6 +128,7 @@ export const createPictureRenderer = <Request, Resources>(
 
   return {
     isAvailable: context.isAvailable,
+    getKey: options.getKey,
     paint,
     cancel: queue.remove,
   };

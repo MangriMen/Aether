@@ -1,9 +1,11 @@
 import type { Component } from 'solid-js';
 
-import { useIslandPicture, type IslandLook } from '../lib/useIslandPicture';
+import type { WorldLook } from '../model/world';
+
+import { useIslandPicture } from '../lib/useIslandPicture';
 
 export type IslandCanvasProps = {
-  look: IslandLook;
+  look: WorldLook;
   onDrawError: () => void;
 };
 

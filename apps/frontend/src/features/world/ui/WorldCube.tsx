@@ -3,19 +3,13 @@ import type { Component } from 'solid-js';
 
 import { createSignal, omit, Show } from 'solid-js';
 
-import type { WorldState } from '../model/world';
+import type { WorldLook } from '../model/world';
 
 import { useCubeRenderer } from '../lib/useCubeRenderer';
 import { CubeCanvas } from './CubeCanvas';
 import { WorldFallback } from './WorldFallback';
 
-export type WorldCubeProps = ComponentProps<'div'> & {
-  seed: number;
-  state: WorldState;
-  secondsPlayed: number;
-  /** From 0 to 1, while installing. */
-  progress: number;
-};
+export type WorldCubeProps = ComponentProps<'div'> & WorldLook;
 
 /**
  * The cube of a world. Where it cannot be drawn, the plain icon of a cube on the color of the

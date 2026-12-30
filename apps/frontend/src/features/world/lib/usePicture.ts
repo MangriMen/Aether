@@ -18,6 +18,7 @@ type PictureRoom = {
 
 export type PictureOptions<Request> = {
   renderer: {
+    getKey: (request: Request) => string;
     paint: (
       target: HTMLCanvasElement,
       request: Request,
@@ -27,7 +28,6 @@ export type PictureOptions<Request> = {
   };
   /** Reads what is to be shown, so it is followed. */
   getRequest: (room: PictureRoom) => Request;
-  getKey: (request: Request) => string;
   onError: () => void;
 };
 
@@ -80,7 +80,7 @@ export const usePicture = <Request>(options: PictureOptions<Request>) => {
       const { target, size, request } = next;
 
       const draw = () => {
-        const key = options.getKey(request);
+        const key = options.renderer.getKey(request);
 
         if (key === drawnKey) {
           return;

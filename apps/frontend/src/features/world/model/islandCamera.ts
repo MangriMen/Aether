@@ -23,7 +23,7 @@ const SHADOW_SPREAD = 0.055;
 const FLOOR_SPREAD = 0.11;
 const GOLDEN_ANGLE = 2.39996;
 
-const dot = (a: Point3, b: Point3): number =>
+export const dot = (a: Point3, b: Point3): number =>
   a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 const cross = (a: Point3, b: Point3): Point3 => [
