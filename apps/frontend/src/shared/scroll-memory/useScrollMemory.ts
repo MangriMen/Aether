@@ -72,15 +72,6 @@ export const useScrollMemory = ({
       restore();
     }
 
-    // Back and Forward between the entries of one page leave it mounted. What is in it changes
-    // after this, and the place waits for that too.
-    const handleHistoryMove = () => {
-      if (decodeURI(window.location.pathname) === decodeURI(page)) {
-        waiting = getKeptTop(page);
-      }
-    };
-
-    window.addEventListener('popstate', handleHistoryMove);
     element.addEventListener('scroll', keep, { passive: true });
 
     // Not `scroll`: content that shrinks for a moment scrolls the list by itself.
@@ -89,7 +80,6 @@ export const useScrollMemory = ({
     }
 
     return () => {
-      window.removeEventListener('popstate', handleHistoryMove);
       element.removeEventListener('scroll', keep);
 
       for (const move of OWN_MOVES) {
@@ -104,11 +94,21 @@ export const useScrollMemory = ({
     }
   });
 
-  // A dialog with an address of its own is another entry over the same list, and may be left
-  // with no scroll in it. Back and Forward are numbers here, and have moved on already.
   useBeforeLeave((event) => {
+    // A dialog with an address of its own is another entry over the same list, and may be left
+    // with no scroll in it.
     if (typeof event.to === 'string') {
       keep();
+      return;
+    }
+
+    // Back and Forward are numbers here, and the history has moved on already. Between the entries
+    // of one page the page stays, and what is in it changes right after this: the place of the
+    // entry come to waits for that. A popstate listener of our own would be too late.
+    const page = location.pathname;
+
+    if (decodeURI(window.location.pathname) === decodeURI(page)) {
+      waiting = getKeptTop(page);
     }
   });
 
