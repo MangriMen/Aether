@@ -161,6 +161,15 @@ describe('InstanceHero', () => {
     await waitUntil(() => expect(path).toBe('/instances/a'));
   });
 
+  it('should_leave_play_out_of_the_menu_beside_the_button', async () => {
+    mount();
+    press(button('More actions')!, 'Enter');
+    await waitUntil(() => expect(menuItem('Remove')).toBeDefined());
+
+    expect(menuItem('Play')).toBeUndefined();
+    expect(menuItem('Open folder')).toBeDefined();
+  });
+
   it('should_offer_only_to_open_one_that_is_not_installed', () => {
     mount(() => ({ ...INSTANCE, installStage: 'not_installed' }));
 

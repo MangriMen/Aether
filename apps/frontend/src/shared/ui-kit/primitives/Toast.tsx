@@ -241,7 +241,10 @@ interface ShowToastParams {
   description?: ToastSlot;
   variant?: ToastVariant;
   duration?: number;
-  /** Stays until closed. Errors and warnings do unless told otherwise. */
+  /**
+   * Stays until closed. Errors and warnings do unless told otherwise: `false` is for what is
+   * seen without the toast or is easy to do again, and it then leaves like any other one.
+   */
   persistent?: boolean;
   /**
    * Something the user can do about the toast, shown under the description. A function is

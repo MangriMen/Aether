@@ -6,11 +6,11 @@ import { Match, onSettled, Switch, omit } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 
-import { useInstance } from '@/features/instance';
 import { settingsCache } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { Dialog, DialogContent, LoadError } from '@/shared/ui-kit';
 
+import { useShownInstance } from '../lib/useShownInstance';
 import { InstanceSettingsDialogBody } from './InstanceSettingsDialogBody';
 import { InstanceSettingsDialogHeader } from './InstanceSettingsDialogHeader';
 
@@ -25,18 +25,23 @@ const StatePlaceholder: ParentComponent = (props) => (
 
 export type InstanceSettingsDialogProps = DialogRootProps & {
   instanceId?: Instance['id'];
+  /** The instance on screen has been deleted. */
+  onRemoved?: () => void;
 };
 
 export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
   props,
 ) => {
-  const others = omit(props, 'instanceId');
+  const others = omit(props, 'instanceId', 'onRemoved');
 
   const [{ t }] = useTranslation();
 
   const queryClient = useQueryClient();
 
-  const instance = useInstance(() => props.instanceId || undefined);
+  const instance = useShownInstance(
+    () => props.instanceId || undefined,
+    () => props.onRemoved?.(),
+  );
 
   onSettled(() => {
     void settingsCache.prefetch.maxRam(queryClient);

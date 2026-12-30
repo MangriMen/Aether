@@ -511,7 +511,6 @@
     "byAuthor": "by {{author}}",
     "datapack": "Data Pack",
     "dataPacks": "Data Packs",
-    "imported": "{{contentType}} imported successfully",
     "installed": "Installed: {{name}}",
     "inInstance": "Instance “{{instance}}”.",
     "target": {
@@ -991,6 +990,14 @@
       "currentlyInstalled": "Currently installed",
       "notInstalledYet": "Not installed yet",
       "modpack": "Modpack",
+      "removeTitle": "Delete instance",
+      "removeDescription": "The instance folder will be deleted along with its worlds.",
+      "removeBlocked": {
+        "running": "Stop the game first.",
+        "launching": "The game is launching.",
+        "installing": "The instance is being installed.",
+        "removing": "The instance is being removed."
+      },
       "repairTitle": "Repair this instance?",
       "repairDescription": "The game files and libraries will be downloaded and checked again. This can take a while.",
       "latestVersion": "The latest version is installed",

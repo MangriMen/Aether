@@ -93,6 +93,7 @@ export const useChangeAccount = () => {
         title: t('account.changeError'),
         err,
         t,
+        persistent: false,
       });
     },
   }));

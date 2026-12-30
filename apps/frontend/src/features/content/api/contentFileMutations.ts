@@ -8,7 +8,6 @@ import { showError } from '@/features/errors';
 import { instanceCache } from '@/features/instance';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
-import { showToast } from '@/shared/ui-kit';
 
 import type { ContentType } from '../model/contentType';
 
@@ -32,10 +31,12 @@ export const useDisableContents = () => {
       refreshAfterToggle(queryClient, id);
     },
     onError: (err) => {
+      // The list shows what did and did not switch.
       showError({
         title: t('content.failedToDisable'),
         err,
         t,
+        persistent: false,
       });
     },
   }));
@@ -57,6 +58,7 @@ export const useEnableContents = () => {
         title: t('content.failedToEnable'),
         err,
         t,
+        persistent: false,
       });
     },
   }));
@@ -96,15 +98,9 @@ export const useImportContents = () => {
       paths: string[];
       type: ContentType;
     }) => instanceCommands.importContents(id, type, paths),
-    onSuccess: (_, { id, type }) => {
+    // Success says nothing: the files appear in the list. A partly failed import added some.
+    onSettled: (_, __, { id }) => {
       void instanceCache.invalidate.content(queryClient, id);
-
-      showToast({
-        title: t('content.imported', {
-          contentType: t(`content.${type}`) || '',
-        }),
-        variant: 'success',
-      });
     },
     onError: (err) => {
       showError({

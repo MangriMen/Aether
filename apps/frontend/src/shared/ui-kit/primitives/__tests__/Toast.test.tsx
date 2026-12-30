@@ -161,6 +161,33 @@ describe('showToast', () => {
     expect(shown()).toEqual(['failed']);
   });
 
+  it('should_drop_a_passing_error_in_time_unless_it_is_under_the_pointer', () => {
+    vi.useFakeTimers();
+    mount();
+
+    showToast({
+      description: 'no folder',
+      variant: 'destructive',
+      persistent: false,
+    });
+    flush();
+    toast()!.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    flush();
+    vi.advanceTimersByTime(20_000);
+    flush();
+
+    expect(shown()).toEqual(['no folder']);
+
+    toast()!.parentElement!.parentElement!.dispatchEvent(
+      new PointerEvent('pointerleave'),
+    );
+    flush();
+    vi.advanceTimersByTime(6100);
+    flush();
+
+    expect(shown()).toEqual([]);
+  });
+
   it('should_show_one_toast_when_the_window_is_low', async () => {
     stubWindowHeight(true);
     mount();

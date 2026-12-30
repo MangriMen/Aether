@@ -47,6 +47,7 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
         {t('home.hero.open')}
       </Button>
       <InstanceMoreButton
+        hasNoLaunch
         instance={props.instance}
         label={t('home.hero.more')}
         buttonProps={{

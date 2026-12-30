@@ -1,22 +1,19 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { omit, Show } from 'solid-js';
+import { omit } from 'solid-js';
 
 import {
   getInstanceIconProps,
-  INSTANCE_ROUTES,
   InstanceIcon,
   InstanceIsland,
-  InstanceLaunchTextButton,
   InstanceMetaLine,
-  InstanceMoreButton,
   useRunningInstancesContext,
   type Instance,
 } from '@/features/instance';
-import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
+import { HeaderButtons } from './HeaderButtons';
 import { HeaderName } from './HeaderName';
 
 export type HeaderProps = ComponentProps<'div'> & {
@@ -26,7 +23,6 @@ export type HeaderProps = ComponentProps<'div'> & {
 export const Header: Component<HeaderProps> = (props) => {
   const others = omit(props, 'instance', 'class');
 
-  const [{ t }] = useTranslation();
   const [, { get }] = useRunningInstancesContext();
 
   return (
@@ -38,15 +34,16 @@ export const Header: Component<HeaderProps> = (props) => {
       data-flight-scope={props.instance.id}
       {...others}
     >
-      {/* An own picture stays the picture of the instance, beside its island. */}
-      <Show when={props.instance.iconPath}>
-        <InstanceIcon
-          data-flight='picture'
-          class='size-16'
-          {...getInstanceIconProps(props.instance)}
-          alt=''
-        />
-      </Show>
+      {/* An own picture stays the picture of the instance, beside its island. Without one, the
+          cube stands in for the island where there is no room for it. */}
+      <InstanceIcon
+        data-flight='picture'
+        class={cn('size-16', {
+          'min-[900px]:hidden': !props.instance.iconPath,
+        })}
+        {...getInstanceIconProps(props.instance)}
+        alt=''
+      />
       <div class='min-w-0 gap-1 flex flex-1 flex-col'>
         <HeaderName name={props.instance.name} />
         <InstanceMetaLine instance={props.instance} />
@@ -60,15 +57,7 @@ export const Header: Component<HeaderProps> = (props) => {
         timePlayed={props.instance.timePlayed}
         isPlaying={get(props.instance.id)?.isRunning}
       />
-      <div class='gap-2 flex shrink-0 items-center'>
-        <InstanceLaunchTextButton class='h-10 px-4' instance={props.instance} />
-        <InstanceMoreButton
-          instance={props.instance}
-          label={t('common.moreActions')}
-          settingsHref={INSTANCE_ROUTES.INSTANCE_SETTINGS(props.instance.id)}
-          buttonProps={{ variant: 'secondary', size: 'lg' }}
-        />
-      </div>
+      <HeaderButtons instance={props.instance} />
     </div>
   );
 };
