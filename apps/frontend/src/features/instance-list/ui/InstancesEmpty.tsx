@@ -3,7 +3,7 @@ import type { Component } from 'solid-js';
 import IconMdiPlus from '~icons/mdi/plus';
 
 import { useTranslation } from '@/shared/i18n';
-import { Button, EmptyState } from '@/shared/ui-kit';
+import { ARROW_NAV_ITEM_ATTRIBUTE, Button, EmptyState } from '@/shared/ui-kit';
 
 import { useAddInstance } from '../lib/useAddInstance';
 
@@ -19,11 +19,20 @@ export const InstancesEmpty: Component = () => {
       description={t('home.empty.description')}
     >
       <div class='gap-2 flex flex-wrap justify-center'>
-        <Button class='gap-1.5' onClick={create}>
+        {/* Marked like cards: the focus on them goes to the page that takes their place. */}
+        <Button
+          class='gap-1.5'
+          {...{ [ARROW_NAV_ITEM_ATTRIBUTE]: '' }}
+          onClick={create}
+        >
           <IconMdiPlus aria-hidden='true' />
           {t('common.createInstance')}
         </Button>
-        <Button variant='secondary' onClick={openCatalog}>
+        <Button
+          variant='secondary'
+          {...{ [ARROW_NAV_ITEM_ATTRIBUTE]: '' }}
+          onClick={openCatalog}
+        >
           {t('home.empty.catalog')}
         </Button>
       </div>

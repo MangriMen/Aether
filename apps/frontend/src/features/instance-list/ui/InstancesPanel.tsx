@@ -14,6 +14,7 @@ import { useInstanceFiltering } from '../lib/useInstanceFiltering';
 import { useStickyClip } from '../lib/useStickyClip';
 import { useTypeToSearch } from '../lib/useTypeToSearch';
 import { searchQuery, setSearchQuery } from '../model/instanceFilterStore';
+import { isFewCount } from '../model/listMode';
 import { InstanceArrangementMenu } from './InstanceArrangementMenu';
 import { InstanceFilters } from './InstanceFilters';
 import { InstanceGrid } from './InstanceGrid';
@@ -48,7 +49,11 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   const isFew = () => filtering.mode() === 'few';
 
   const { arrangement, applied, setArrangement, view, items, stampOf } =
-    useInstanceArrangement(instances, brokenInstances, isFew);
+    // By the count alone: the cards are drawn before both lists have answered, and a few are
+    // not to be grouped or in rows until then.
+    useInstanceArrangement(instances, brokenInstances, () =>
+      isFewCount(filtering.targets().length),
+    );
 
   const block = useHeroBlock(instances, filtering, applied, stampOf);
 

@@ -1,6 +1,9 @@
 /** With this many or fewer all are in sight, and there is nothing to search among. */
 const FEW_INSTANCES = 3;
 
+export const isFewCount = (count: number) =>
+  count > 0 && count <= FEW_INSTANCES;
+
 /** What the page is by the number of its instances. */
 export type ListMode = 'unknown' | 'empty' | 'few' | 'many';
 
@@ -24,5 +27,5 @@ export const getListMode = ({
     return isComplete ? 'empty' : 'unknown';
   }
 
-  return count > FEW_INSTANCES ? 'many' : 'few';
+  return isFewCount(count) ? 'few' : 'many';
 };
