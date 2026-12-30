@@ -3,7 +3,7 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 import IconMdiDownload from '~icons/mdi/download';
 import { omit, type Component } from 'solid-js';
 
-import { cleanPluginText, DialogScrollArea } from '@/features/plugins';
+import { cleanPluginText } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogScrollArea,
   DialogTitle,
 } from '@/shared/ui-kit';
 

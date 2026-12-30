@@ -53,13 +53,13 @@ const TextFieldInput = <T extends ValidComponent = 'input'>(
       type={props.type}
       class={cn(
         `
-          h-9 rounded-md bg-card/card px-3 py-2 text-sm
+          h-9 rounded-md bg-secondary/card px-3 py-2 text-sm
           file:text-sm file:font-medium
           placeholder:text-muted-foreground
           focus:bg-background/solid-active
           focus-visible:ring-ring
           enabled:read-only:text-muted-foreground
-          enabled:read-only:focus:bg-card/card
+          enabled:read-only:focus:bg-secondary/card
           data-invalid:border-destructive
           flex w-full border
           file:border-0 file:bg-transparent
@@ -86,7 +86,7 @@ const TextFieldTextArea = <T extends ValidComponent = 'textarea'>(
     <TextFieldPrimitive.TextArea
       class={cn(
         `
-          min-h-20 rounded-md bg-card/card px-3 py-2 text-sm
+          min-h-20 rounded-md bg-secondary/card px-3 py-2 text-sm
           placeholder:text-muted-foreground
           focus:bg-background/solid-active
           focus-visible:ring-ring

@@ -34,7 +34,7 @@ export const OverridableEntry: Component<OverridableEntryProps> = (props) => {
           class='text-sm'
           label={props.overrideLabel}
           checked={props.isOverridden}
-          onOverrideChange={props.onOverrideChange}
+          onChange={props.onOverrideChange}
         />
       </Show>
       <div class='gap-2 flex w-full flex-col'>{props.children}</div>

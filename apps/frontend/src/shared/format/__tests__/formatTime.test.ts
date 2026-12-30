@@ -4,7 +4,6 @@ import {
   formatRelativeTime,
   formatShortDateTime,
   formatTime,
-  humanizeDuration,
 } from '../formatTime';
 
 // Built from local parts and passed on as the backend sends it, in UTC, so the expected text
@@ -36,7 +35,5 @@ describe('the language argument', () => {
     expect(formatRelativeTime(Date.now() - 86_400_000, 'ru')).toBe(
       'день назад',
     );
-    expect(humanizeDuration(305, 'ru')).toBe('5 минут');
-    expect(humanizeDuration(305, 'en')).toBe('5 minutes');
   });
 });

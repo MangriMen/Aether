@@ -1,6 +1,6 @@
 import { createSignal, For, Show, type Component } from 'solid-js';
 
-import { DialogDisclosure, DialogScrollArea } from '@/features/plugins';
+import { DialogDisclosure, DialogScrollArea } from '@/shared/ui-kit';
 
 import type { ProviderId } from '../model/contentItem';
 import type { ContentHrefParams } from '../model/contentSearchParams';

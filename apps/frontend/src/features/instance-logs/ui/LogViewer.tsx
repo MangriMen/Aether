@@ -105,7 +105,7 @@ export const LogViewer: Component<LogViewerProps> = (props) => {
       <div
         ref={scrollRef}
         class='
-          rounded-md bg-card/card text-sm min-h-0 flex-1 overflow-auto border
+          rounded-md bg-surface text-sm min-h-0 flex-1 overflow-auto border
           font-mono
         '
         onScroll={handleScroll}

@@ -1,6 +1,5 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import { DialogScrollArea } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -8,6 +7,7 @@ import {
   DialogContent,
   DialogFooter,
   DialogHeader,
+  DialogScrollArea,
   DialogTitle,
 } from '@/shared/ui-kit';
 
