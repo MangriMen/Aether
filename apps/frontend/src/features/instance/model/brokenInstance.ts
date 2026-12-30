@@ -19,7 +19,7 @@ export const getBrokenMessage = (
     reason.payload.cause.type === 'io' &&
     ['permission_denied', 'resource_busy'].includes(reason.payload.cause.kind)
   ) {
-    return t('instance.broken.noAccess') ?? '';
+    return t('instance.broken.noAccess') ?? 'instance.broken.noAccess';
   }
 
   const key = `instance.broken.messages.${reason.code}` as const;
