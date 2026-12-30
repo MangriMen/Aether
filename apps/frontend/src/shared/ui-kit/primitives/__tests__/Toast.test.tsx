@@ -3,6 +3,7 @@ import { render } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Dialog, DialogContent, DialogTitle } from '../Dialog';
 import { closeToast, showToast, Toaster } from '../Toast';
 
 let dispose: (() => void) | undefined;
@@ -23,6 +24,13 @@ const shown = () =>
 const button = (name: string) =>
   [...document.querySelectorAll('button')].find(
     (el) => el.textContent === name,
+  );
+
+const toast = () => document.querySelector<HTMLElement>('[role="status"]');
+
+const press = (target: Element, key: string) =>
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', { key, code: key, bubbles: true }),
   );
 
 const stubWindowHeight = (isLow: boolean) => {
@@ -142,5 +150,42 @@ describe('showToast', () => {
 
     await expect.poll(shown).toEqual(['newer']);
     expect(button('1 more')).toBeDefined();
+  });
+
+  it('should_close_only_the_toast_on_escape_when_a_dialog_is_under_it', async () => {
+    const onOpenChange = vi.fn();
+    const onDismiss = vi.fn();
+    dispose = render(
+      () => (
+        <>
+          <Dialog open onOpenChange={onOpenChange}>
+            <DialogContent>
+              <DialogTitle>settings</DialogTitle>
+            </DialogContent>
+          </Dialog>
+          <Toaster />
+        </>
+      ),
+      document.body,
+    );
+
+    showToast({ description: 'failed', variant: 'error', onDismiss });
+    await expect.poll(toast).not.toBeNull();
+    press(toast()!, 'Escape');
+
+    await expect.poll(toast).toBeNull();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('should_move_the_focus_to_the_toasts_on_f8', async () => {
+    mount();
+    showToast({ description: 'failed', variant: 'error' });
+    await expect.poll(toast).not.toBeNull();
+
+    press(document.body, 'F8');
+
+    expect(document.activeElement?.contains(toast())).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
   });
 });
