@@ -8,6 +8,7 @@ import {
 
 import {
   brokenTarget,
+  hasFilters,
   instanceTarget,
   matchesFilters,
   NO_FILTERS,
@@ -19,10 +20,8 @@ import {
   searchQuery,
   setSearchQuery,
 } from '../model/instanceFilterStore';
+import { getListMode } from '../model/listMode';
 import { useHeldIds } from './useHeldIds';
-
-/** With this many or fewer all are in sight, and there is nothing to search among. */
-export const FEW_INSTANCES = 3;
 
 /** Which of the instances the search and the filters leave on the page. */
 export const useInstanceFiltering = (
@@ -46,11 +45,24 @@ export const useInstanceFiltering = (
       had === true || (!instances.isLoading() && !brokenInstances.isLoading()),
   );
 
+  const isComplete = () => !!instances.data() && !!brokenInstances.data();
+
+  const mode = createMemo(() =>
+    getListMode({
+      hasAnswered: hasAnswered(),
+      isComplete: isComplete(),
+      count: targets().length,
+    }),
+  );
+
   // Without the bar nothing is filtered: there would be no way to see what hides an instance.
-  const hasBar = () => hasAnswered() && targets().length > FEW_INSTANCES;
+  const hasBar = () => mode() === 'many';
 
   const appliedFilters = () => (hasBar() ? filters() : NO_FILTERS);
   const appliedQuery = () => (hasBar() ? searchQuery() : '');
+
+  const isSearching = () =>
+    appliedQuery() !== '' || hasFilters(appliedFilters());
 
   // A card stays while its menu or dialog is open: both are inside it.
   const { isHeld, holdMenu, holdDialog } = useHeldIds();
@@ -102,7 +114,11 @@ export const useInstanceFiltering = (
     targets,
     filters,
     setFilters,
+    mode,
+    /** Whether both lists have their instances. */
+    isComplete,
     hasBar,
+    isSearching,
     shownIds,
     reset,
     /** Whether the card has its menu or its dialog open: it is not to be hidden then. */

@@ -19,6 +19,15 @@ const mocks = vi.hoisted(() => ({
   brokenRetrying: false,
   hasBlock: false,
   refetch: vi.fn(),
+  create: vi.fn(),
+  openCatalog: vi.fn(),
+}));
+
+vi.mock('../../lib/useAddInstance', () => ({
+  useAddInstance: () => ({
+    create: mocks.create,
+    openCatalog: mocks.openCatalog,
+  }),
 }));
 
 vi.mock('@/features/instance', async (importOriginal) => ({
@@ -192,7 +201,8 @@ const choose = async (element: Element, label: string) => {
   await waitUntil(() => expect(options()).toHaveLength(0));
 };
 
-const NO_INSTANCES = 'No instances available';
+const NO_INSTANCES = 'Your first instance will be here';
+const NEW_INSTANCE = 'New instance';
 
 /** What an earlier run would have left. */
 const store = (arrangement: Partial<Arrangement>) => {
@@ -205,11 +215,27 @@ const headers = (container: HTMLElement) =>
     .map((header) => header.textContent);
 
 describe('InstancesPanel', () => {
-  it('says that there are no instances when both lists are empty', () => {
+  it('offers the two ways to a first instance when both lists are empty', () => {
     const container = mount();
 
     expect(container.querySelector('[role="alert"]')).toBeNull();
     expect(container.textContent).toContain(NO_INSTANCES);
+
+    button(container, 'Create instance')!.click();
+    button(container, 'Choose from the catalog')!.click();
+
+    expect(mocks.create).toHaveBeenCalledOnce();
+    expect(mocks.openCatalog).toHaveBeenCalledOnce();
+  });
+
+  it('does not call the list empty when the instances fail to load', () => {
+    mocks.instancesFailed = true;
+
+    const container = mount();
+
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+    expect(container.textContent).not.toContain(NO_INSTANCES);
+    expect(button(container, NEW_INSTANCE)).toBeUndefined();
   });
 
   // A retry of a failed query is loading again: no answer, and no failure either.
@@ -502,14 +528,14 @@ describe('InstancesPanel search and filters', () => {
     expect(headers(container)).toEqual(['Fabric1']);
   });
 
-  it('does not group three instances, but keeps their order', () => {
+  it('shows three by the last play, whatever order and groups are stored', () => {
     store({ order: 'name', grouping: 'loader' });
     mocks.instances = () => FOUR.slice(1);
 
     const container = mount();
 
     expect(headers(container)).toEqual([]);
-    expect(cards(container)).toEqual(['beta', 'delta', 'gamma']);
+    expect(cards(container)).toEqual(['beta', 'gamma', 'delta']);
   });
 
   it('does not move a card that is played while the page is open', () => {
@@ -676,7 +702,7 @@ describe('InstancesPanel search and filters', () => {
     expect(container.querySelector('[data-card="alpha"]')).toBe(card);
   });
 
-  it('keeps the stored rows with too few instances for the menu', () => {
+  it('shows a few as cards, whatever view is stored', () => {
     store({ view: 'rows' });
     mocks.instances = () => FOUR.slice(0, 2);
 
@@ -686,7 +712,7 @@ describe('InstancesPanel search and filters', () => {
       [...container.querySelectorAll<HTMLElement>('[data-card]')].map(
         (element) => element.dataset.view,
       ),
-    ).toEqual(['rows', 'rows']);
+    ).toEqual(['grid', 'grid']);
   });
 
   it('takes the instance of the block out of the usual list only', () => {
@@ -718,11 +744,56 @@ describe('InstancesPanel search and filters', () => {
     },
   );
 
-  it('has no block with three instances', () => {
-    mocks.hasBlock = true;
-    mocks.instances = () => FOUR.slice(0, 3);
+  it.each([
+    { count: 1, rest: [] },
+    { count: 3, rest: ['beta', 'gamma'] },
+  ])(
+    'has the block and the ways to one more with $count instances',
+    ({ count, rest }) => {
+      mocks.hasBlock = true;
+      // What a filter stored with more of them would hide is not applied.
+      localStorage.setItem(FILTERS_STORAGE_KEY, '{"loader":"forge"}');
+      mocks.instances = () => FOUR.slice(0, count);
 
-    expect(hero(mount())).toBeUndefined();
+      const container = mount();
+
+      expect(hero(container)).toBe('alpha');
+      expect(cards(container)).toEqual(rest);
+
+      button(container, NEW_INSTANCE)!.click();
+      button(container, 'Find in the catalog')!.click();
+
+      expect(mocks.create).toHaveBeenCalledOnce();
+      expect(mocks.openCatalog).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('has no block, but the ways to one more, with only damaged ones', () => {
+    mocks.hasBlock = true;
+    mocks.broken = () => [{ id: 'broken' }];
+
+    const container = mount();
+
+    expect(hero(container)).toBeUndefined();
+    expect(cards(container)).toEqual(['broken']);
+    expect(button(container, NEW_INSTANCE)).toBeDefined();
+    expect(container.textContent).not.toContain(NO_INSTANCES);
+  });
+
+  it('keeps the block and the focus when a fourth instance takes the tiles away', () => {
+    mocks.hasBlock = true;
+    const [instances, setInstances] = createSignal(FOUR.slice(0, 3));
+    mocks.instances = instances;
+
+    const container = mount();
+    const block = container.querySelector('[data-hero]');
+    button(container, NEW_INSTANCE)!.focus();
+    setInstances(FOUR);
+    flush();
+
+    expect(button(container, NEW_INSTANCE)).toBeUndefined();
+    expect(container.querySelector('[data-hero]')).toBe(block);
+    expect((document.activeElement as HTMLElement).dataset.card).toBeDefined();
   });
 
   it('leaves typing outside of the page where it is', () => {

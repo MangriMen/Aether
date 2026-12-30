@@ -1,7 +1,9 @@
+import { toaster } from '@kobalte/core/toast';
 import { render } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Dialog, DialogContent, DialogTitle } from '../Dialog';
 import { closeToast, showToast, Toaster } from '../Toast';
 
 let dispose: (() => void) | undefined;
@@ -13,7 +15,37 @@ const mount = () => {
 const closeButton = () =>
   document.querySelector<HTMLButtonElement>('[role="status"] button');
 
+/** The descriptions of the toasts that are not folded away, oldest first. */
+const shown = () =>
+  [...document.querySelectorAll('[role="status"]:not([hidden])')].map(
+    (toast) => toast.textContent,
+  );
+
+const button = (name: string) =>
+  [...document.querySelectorAll('button')].find(
+    (el) => el.textContent === name,
+  );
+
+const toast = () => document.querySelector<HTMLElement>('[role="status"]');
+
+const press = (target: Element, key: string) =>
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', { key, code: key, bubbles: true }),
+  );
+
+const stubWindowHeight = (isLow: boolean) => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: isLow,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+};
+
 afterEach(() => {
+  // The store is one for the whole file.
+  toaster.clear();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';
@@ -66,5 +98,94 @@ describe('showToast', () => {
     await expect.poll(closeButton).toBeNull();
 
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('should_show_a_new_toast_when_two_errors_are_left_up', async () => {
+    mount();
+
+    showToast({ description: 'first error', variant: 'error' });
+    showToast({ description: 'second error', variant: 'error' });
+    showToast({ description: 'game crashed', variant: 'destructive' });
+
+    await expect.poll(shown).toEqual(['second error', 'game crashed']);
+  });
+
+  it('should_count_the_folded_toasts_and_show_them_when_asked', async () => {
+    mount();
+
+    for (const description of ['one', 'two', 'three', 'four']) {
+      showToast({ description, variant: 'warning' });
+    }
+
+    await expect.poll(() => button('2 more')).toBeDefined();
+    button('2 more')!.click();
+
+    await expect.poll(shown).toEqual(['one', 'two', 'three', 'four']);
+  });
+
+  it('should_drop_an_ordinary_toast_in_time_and_keep_an_error', () => {
+    vi.useFakeTimers();
+    mount();
+
+    showToast({ description: 'copied', variant: 'success' });
+    showToast({ description: 'failed', variant: 'destructive' });
+    flush();
+    vi.advanceTimersByTime(5900);
+    flush();
+
+    expect(shown()).toEqual(['copied', 'failed']);
+
+    vi.advanceTimersByTime(200);
+    flush();
+
+    expect(shown()).toEqual(['failed']);
+  });
+
+  it('should_show_one_toast_when_the_window_is_low', async () => {
+    stubWindowHeight(true);
+    mount();
+
+    showToast({ description: 'older', variant: 'error' });
+    showToast({ description: 'newer', variant: 'error' });
+
+    await expect.poll(shown).toEqual(['newer']);
+    expect(button('1 more')).toBeDefined();
+  });
+
+  it('should_close_only_the_toast_on_escape_when_a_dialog_is_under_it', async () => {
+    const onOpenChange = vi.fn();
+    const onDismiss = vi.fn();
+    dispose = render(
+      () => (
+        <>
+          <Dialog open onOpenChange={onOpenChange}>
+            <DialogContent>
+              <DialogTitle>settings</DialogTitle>
+            </DialogContent>
+          </Dialog>
+          <Toaster />
+        </>
+      ),
+      document.body,
+    );
+
+    showToast({ description: 'failed', variant: 'error', onDismiss });
+    await expect.poll(toast).not.toBeNull();
+    press(toast()!, 'Escape');
+
+    await expect.poll(toast).toBeNull();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('should_move_the_focus_to_the_toasts_on_f8', async () => {
+    mount();
+    showToast({ description: 'failed', variant: 'error' });
+    await expect.poll(toast).not.toBeNull();
+
+    press(document.body, 'F8');
+
+    expect(document.activeElement?.contains(toast())).toBe(true);
+    expect(document.activeElement).not.toBe(document.body);
   });
 });

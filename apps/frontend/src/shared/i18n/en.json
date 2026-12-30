@@ -745,8 +745,16 @@
       },
       "version": "Version"
     },
+    "add": {
+      "find": "Find in the catalog",
+      "new": "New instance"
+    },
+    "empty": {
+      "catalog": "Choose from the catalog",
+      "description": "Create one yourself, or take a ready modpack from the catalog.",
+      "title": "Your first instance will be here"
+    },
     "instances": "Instances",
-    "noInstances": "No instances available\nIt seems you don`t have any instances at the moment",
     "title": "Home"
   },
   "logs": {
@@ -1405,6 +1413,10 @@
     "INSTANCE_ICON_TOO_LARGE": "The icon is too large (limit {{limit}} bytes); the instance was created without it",
     "INSTANCE_ICON_NOT_SUPPORTED": "The icon is not a PNG, JPEG, GIF, WebP or SVG image; the instance was created without it",
     "POST_EXIT_HOOK_SKIPPED": "The post-exit command of {{instanceName}} did not run: the game was started before the launcher restarted, and how it ended is unknown"
+  },
+  "toasts": {
+    "closeAll": "Close all",
+    "more": "{{count}} more"
   },
   "appCrash": {
     "title": "Something went wrong",

@@ -18,6 +18,8 @@ export type UiKitLabels = {
   notifications: string;
   loadFailed: string;
   retry: string;
+  closeAll: string;
+  moreNotifications: (count: number) => string;
 };
 
 const DEFAULT_UI_KIT_LABELS: UiKitLabels = {
@@ -32,13 +34,15 @@ const DEFAULT_UI_KIT_LABELS: UiKitLabels = {
   notifications: 'Notifications',
   loadFailed: 'Failed to load the data',
   retry: 'Retry',
+  closeAll: 'Close all',
+  moreNotifications: (count) => `${count} more`,
 };
 
 const UiKitLabelsContext = createContext<UiKitLabels>(DEFAULT_UI_KIT_LABELS);
 
 export type UiKitLabelsProviderProps = {
   /** A missing (undefined) label falls back to the English default. */
-  labels: { [K in keyof UiKitLabels]?: string | undefined };
+  labels: { [K in keyof UiKitLabels]?: UiKitLabels[K] | undefined };
   children?: JSX.Element;
 };
 
