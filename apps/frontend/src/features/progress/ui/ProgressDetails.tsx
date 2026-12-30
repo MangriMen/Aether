@@ -102,14 +102,21 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
       return undefined;
     }
 
+    const own = props.payload.status;
+    const text = getTranslatedError(status.error, t);
     const details = getErrorDetails(status.error);
+    // What the row of the bar itself says is not said again.
+    const isTextShown =
+      own.type === 'failed' && getTranslatedError(own.error, t) === text;
+    const areDetailsShown = details === ownFailure()?.details;
 
-    return {
-      text: getTranslatedError(status.error, t),
-      // The bar's own failure shows the same text already.
-      details: details === ownFailure()?.details ? undefined : details,
-      isOpen: isInternalError(status.error),
-    };
+    return isTextShown && areDetailsShown
+      ? undefined
+      : {
+          text: isTextShown ? undefined : text,
+          details: areDetailsShown ? undefined : details,
+          isOpen: isInternalError(status.error),
+        };
   });
 
   const card = () => (
@@ -160,9 +167,13 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
         <Show when={!isOpen() && failure()}>
           {(failed) => (
             <div class='gap-1 pl-7 flex flex-col'>
-              <span class='text-sm text-destructive-soft-foreground wrap-anywhere'>
-                {failed().text}
-              </span>
+              <Show when={failed().text}>
+                {(text) => (
+                  <span class='text-sm text-destructive-soft-foreground wrap-anywhere'>
+                    {text()}
+                  </span>
+                )}
+              </Show>
               <Show when={failed().details}>
                 {(details) => (
                   <ErrorDetails
