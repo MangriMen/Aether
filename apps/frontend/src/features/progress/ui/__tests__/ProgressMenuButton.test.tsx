@@ -459,32 +459,47 @@ describe('ProgressMenuButton with errors', () => {
     expect(button().classList.contains('hidden')).toBe(true);
   });
 
+  const hoverTooltips = async () => {
+    button().dispatchEvent(
+      new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    flush();
+
+    return [...document.querySelectorAll('[role=tooltip]')].map(
+      (tooltip) => tooltip.textContent,
+    );
+  };
+
+  /** A failure with the list closed: it opened by itself, and over it there is no tooltip. */
+  const showFailure = () => {
+    mount();
+    add('bar', 'Vanilla');
+    fail('bar');
+    button().click();
+    flush();
+  };
+
   it.each([
-    [false, 0],
-    [true, 1],
+    [false, []],
+    [true, ['Vanilla']],
   ])(
     'should_hold_a_tooltip_only_for_a_cut_name (cut: %s)',
     async (isCut, tooltips) => {
       const width = vi
         .spyOn(Element.prototype, 'scrollWidth', 'get')
         .mockReturnValue(isCut ? 300 : 0);
-      mount();
-      add('bar', 'Vanilla');
-      fail('bar');
-      // The list opened by itself; over it there is no tooltip anyway.
-      button().click();
-      flush();
+      showFailure();
 
-      button().dispatchEvent(
-        new PointerEvent('pointerenter', { pointerType: 'mouse' }),
-      );
-      await vi.advanceTimersByTimeAsync(1000);
-      flush();
-
-      expect(document.querySelectorAll('[role=tooltip]')).toHaveLength(
-        tooltips,
-      );
+      expect(await hoverTooltips()).toEqual(tooltips);
       width.mockRestore();
     },
   );
+
+  it('should_tell_of_the_error_in_the_tooltip_of_the_folded_button', async () => {
+    showFailure();
+    fold();
+
+    expect(await hoverTooltips()).toEqual(['Ongoing tasks: Errors: 1']);
+  });
 });
