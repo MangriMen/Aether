@@ -140,6 +140,31 @@ fn capabilities(json: &str) -> PluginCapabilities {
     PluginCapabilities::try_from(file).expect("valid capabilities")
 }
 
+/// A content item to ask about, with none of the optional catalog fields.
+fn jei_item() -> ContentItem {
+    ContentItem {
+        id: "238222".to_owned(),
+        slug: "jei".to_owned(),
+        name: "JEI".to_owned(),
+        description: None,
+        long_description: None,
+        author: "mezz".to_owned(),
+        url: None,
+        icon_url: None,
+        versions: Vec::new(),
+        content_type: ContentType::Mod,
+        downloads: None,
+        date_updated: None,
+        categories: Vec::new(),
+        loaders: Vec::new(),
+        game_versions: Vec::new(),
+        license: None,
+        client_side: None,
+        server_side: None,
+        links: ContentLinks::default(),
+    }
+}
+
 fn provider_capability(json: &str) -> PluginContentProviderCapability {
     let capabilities = capabilities(json);
     capabilities.validate().expect("valid capabilities");
@@ -702,27 +727,7 @@ async fn should_read_the_results_of_a_compatibility_answer_by_instance() {
     );
     let check_params = ContentCompatibilityCheckParams {
         provider_id: ProviderId::from_parts(PLUGIN_ID, "curseforge").unwrap(),
-        content_item: ContentItem {
-            id: "238222".to_owned(),
-            slug: "jei".to_owned(),
-            name: "JEI".to_owned(),
-            description: None,
-            long_description: None,
-            author: "mezz".to_owned(),
-            url: None,
-            icon_url: None,
-            versions: Vec::new(),
-            content_type: ContentType::Mod,
-            downloads: None,
-            date_updated: None,
-            categories: Vec::new(),
-            loaders: Vec::new(),
-            game_versions: Vec::new(),
-            license: None,
-            client_side: None,
-            server_side: None,
-            links: ContentLinks::default(),
-        },
+        content_item: jei_item(),
         version_id: None,
     };
 
@@ -748,27 +753,7 @@ async fn should_send_the_version_to_the_plugin_only_when_the_check_names_one() {
     );
     let mut check_params = ContentCompatibilityCheckParams {
         provider_id: ProviderId::from_parts(PLUGIN_ID, "curseforge").unwrap(),
-        content_item: ContentItem {
-            id: "238222".to_owned(),
-            slug: "jei".to_owned(),
-            name: "JEI".to_owned(),
-            description: None,
-            long_description: None,
-            author: "mezz".to_owned(),
-            url: None,
-            icon_url: None,
-            versions: Vec::new(),
-            content_type: ContentType::Mod,
-            downloads: None,
-            date_updated: None,
-            categories: Vec::new(),
-            loaders: Vec::new(),
-            game_versions: Vec::new(),
-            license: None,
-            client_side: None,
-            server_side: None,
-            links: ContentLinks::default(),
-        },
+        content_item: jei_item(),
         version_id: Some(ContentVersionId::try_from("4593548").unwrap()),
     };
 
@@ -1530,27 +1515,7 @@ async fn should_refuse_a_compatibility_answer_when_a_key_is_not_a_plain_name() {
     );
     let check_params = ContentCompatibilityCheckParams {
         provider_id: ProviderId::from_parts(PLUGIN_ID, "curseforge").unwrap(),
-        content_item: ContentItem {
-            id: "238222".to_owned(),
-            slug: "jei".to_owned(),
-            name: "JEI".to_owned(),
-            description: None,
-            long_description: None,
-            author: "mezz".to_owned(),
-            url: None,
-            icon_url: None,
-            versions: Vec::new(),
-            content_type: ContentType::Mod,
-            downloads: None,
-            date_updated: None,
-            categories: Vec::new(),
-            loaders: Vec::new(),
-            game_versions: Vec::new(),
-            license: None,
-            client_side: None,
-            server_side: None,
-            links: ContentLinks::default(),
-        },
+        content_item: jei_item(),
         version_id: None,
     };
 

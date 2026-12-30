@@ -90,7 +90,7 @@ impl From<ContentItem> for ContentItemDto {
             license: value.license.map(Into::into),
             client_side: value.client_side.map(Into::into),
             server_side: value.server_side.map(Into::into),
-            links: (value.links != ContentLinks::default()).then(|| value.links.into()),
+            links: Some(value.links.into()),
         }
     }
 }

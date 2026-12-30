@@ -124,11 +124,16 @@ fn side_support(value: Option<&str>) -> Option<ContentSideSupport> {
     }
 }
 
+/// `None` for the empty string Modrinth writes where it has no value.
+fn non_empty(value: Option<String>) -> Option<String> {
+    value.filter(|value| !value.is_empty())
+}
+
 /// A license by its id, `None` without one.
 fn license(id: String, name: Option<String>, url: Option<String>) -> Option<ContentLicense> {
     (!id.is_empty()).then(|| ContentLicense {
         id,
-        name: name.filter(|name| !name.is_empty()),
+        name: non_empty(name),
         url: display_url("license of a Modrinth project", url),
     })
 }
@@ -274,7 +279,7 @@ impl TryFrom<Hit> for ContentItem {
             game_versions: GameVersion::parse_list(versions.clone(), "Modrinth search hit"),
             versions,
             downloads: downloads.and_then(|count| u64::try_from(count).ok()),
-            date_updated: date_modified.filter(|date| !date.is_empty()),
+            date_updated: non_empty(date_modified),
             categories,
             loaders: mod_loaders(&loader_tags),
             license: license_id.and_then(|id| license(id, None, None)),
@@ -339,7 +344,7 @@ impl TryFrom<ProjectResponse> for ContentItem {
             versions,
             content_type,
             downloads: downloads.and_then(|count| u64::try_from(count).ok()),
-            date_updated: updated.filter(|date| !date.is_empty()),
+            date_updated: non_empty(updated),
             categories,
             loaders: mod_loaders(&loaders),
             game_versions: GameVersion::parse_list(game_versions, "Modrinth project"),
