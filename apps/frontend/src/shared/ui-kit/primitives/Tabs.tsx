@@ -6,6 +6,7 @@ import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
+import { leaveEscapeUnclaimed } from '../lib/leaveEscapeUnclaimed';
 import { TabsSelection } from './TabsSelection';
 
 type TabsProps<T extends ValidComponent = 'div'> =
@@ -39,11 +40,7 @@ const TabsList = <T extends ValidComponent = 'div'>(
   const handleKeyDown: JSX.EventHandler<HTMLDivElement, KeyboardEvent> = (
     e,
   ) => {
-    // Kobalte's list claims Escape to clear the selection, which tabs do not allow, and a
-    // dialog around them then ignores the key. This runs before the list's own handler.
-    if (e.key === 'Escape') {
-      e.preventDefault = () => {};
-    }
+    leaveEscapeUnclaimed(e);
 
     const onKeyDown = (props as TabsListProps).onKeyDown;
 
