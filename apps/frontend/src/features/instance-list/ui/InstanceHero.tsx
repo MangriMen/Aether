@@ -81,6 +81,10 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
             />
           </div>
         </div>
+        {/* In a tall window the large block is mostly room: the words stand in its middle. */}
+        <Show when={props.isLarge}>
+          <div class='hidden flex-1 [@media(min-height:900px)]:block' />
+        </Show>
       </div>
       <InstanceIsland
         data-flight='island'
