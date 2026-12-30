@@ -59,7 +59,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
           as={Button<'button'>}
           variant='destructive'
           size='sm'
-          class='p-0 text-base aspect-square rounded-none border-0'
+          class='p-0 text-base aspect-square rounded-[calc(var(--radius-md)-1px)] rounded-l-none border-0'
           aria-label={t('plugins.switchVersion')}
           disabled={isBusy()}
         >
