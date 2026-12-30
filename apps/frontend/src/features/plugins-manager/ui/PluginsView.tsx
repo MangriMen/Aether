@@ -45,7 +45,7 @@ export const PluginsView: Component<PluginsViewProps> = (props) => {
         class={cn(
           `
             max-w-full min-w-(--min-list-width) shrink-0 grow
-            transition-[max-width] duration-200
+            duration-small transition-[max-width]
           `,
           {
             'max-w-(--min-list-width)': hasSelectedPlugin(),
@@ -61,7 +61,7 @@ export const PluginsView: Component<PluginsViewProps> = (props) => {
           `
             inset-y-0 right-0 absolute left-(--min-list-width) flex
             translate-x-full opacity-0 transition-[transform,opacity]
-            duration-200
+            duration-small
           `,
           {
             'translate-x-0 opacity-100': hasSelectedPlugin(),

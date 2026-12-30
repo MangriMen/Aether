@@ -5,7 +5,6 @@ import type { CollapsibleSettingsEntryProps } from '@/shared/settings-layout';
 
 import { useTranslation } from '@/shared/i18n';
 import { CollapsibleSettingsEntry } from '@/shared/settings-layout';
-import { Separator } from '@/shared/ui-kit';
 
 import { BackgroundOpacityEntry } from './BackgroundOpacityEntry';
 import { WindowEffectEntry } from './WindowEffectEntry';
@@ -34,12 +33,10 @@ export const WindowTransparencyEntry: Component<
       tabindex={-1}
       collapsibleContent={
         <>
-          <Separator />
           <Show when={supportsWindowEffects()}>
-            <WindowEffectEntry class='px-4' />
-            <Separator />
+            <WindowEffectEntry />
           </Show>
-          <BackgroundOpacityEntry class='px-4' />
+          <BackgroundOpacityEntry />
         </>
       }
       {...props}
