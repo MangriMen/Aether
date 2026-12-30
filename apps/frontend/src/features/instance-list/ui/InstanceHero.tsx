@@ -4,6 +4,7 @@ import { createEffect } from 'solid-js';
 
 import { InstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { cn } from '@/shared/utils';
 
 import {
   HERO_MENU_ATTRIBUTE,
@@ -15,11 +16,15 @@ import { InstanceHeroName } from './InstanceHeroName';
 
 export type InstanceHeroProps = InstanceHeroActionsProps & {
   ref?: (element: HTMLElement) => void;
+  /** With only a few instances the block has more of the page. */
+  isLarge?: boolean;
 };
 
 /** The last instance, at the top of the page: its name in large type and what can be done. */
 export const InstanceHero: Component<InstanceHeroProps> = (props) => {
   const [{ t }] = useTranslation();
+
+  const isUsual = () => !props.isLarge;
 
   let section: HTMLElement | undefined;
 
@@ -40,11 +45,12 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
         props.ref?.(element);
       }}
       aria-label={t('home.hero.label')}
-      class={`
-        gap-4 h-33 mb-3 flex shrink-0
-        [@media(min-height:600px)]:h-39
-        [@media(min-height:900px)]:h-59
-      `}
+      class={cn('gap-4 mb-3 flex shrink-0', {
+        'h-33 [@media(min-height:600px)]:h-39 [@media(min-height:900px)]:h-59':
+          isUsual(),
+        'h-39 [@media(min-height:600px)]:h-52 [@media(min-height:900px)]:h-76':
+          props.isLarge,
+      })}
     >
       <div class='gap-1 min-w-0 flex flex-1 flex-col'>
         <InstanceHeroName name={props.instance.name} />

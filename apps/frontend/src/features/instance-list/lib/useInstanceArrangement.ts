@@ -11,6 +11,7 @@ import { useTranslation } from '@/shared/i18n';
 import { createArrangementPreference } from '../model/instanceArrangementStore';
 import {
   arrangeInstances,
+  DEFAULT_ARRANGEMENT,
   takePlayStamp,
   type PlayStamp,
 } from '../model/instanceOrder';
@@ -19,20 +20,21 @@ import {
 export const useInstanceArrangement = (
   instances: ReturnType<typeof useInstances>,
   brokenInstances: ReturnType<typeof useBrokenInstances>,
-  /** Whether there is enough to group; the order holds anyway, as it hides nothing. */
-  hasEnoughToGroup: () => boolean,
+  /** A few instances have no menu to change it in: the list is as it comes by default. */
+  isFew: () => boolean,
 ) => {
   const [{ locale }] = useTranslation();
 
   const [arrangement, setArrangement] = createArrangementPreference();
 
-  // Its own memo: what it is counted from changes far more often than the answer.
-  const canGroup = createMemo(hasEnoughToGroup);
+  const applied = createMemo(() =>
+    isFew() ? DEFAULT_ARRANGEMENT : arrangement(),
+  );
 
   // Apart, so that a change of the view does not count the list anew.
-  const order = createMemo(() => arrangement().order);
-  const grouping = createMemo(() => arrangement().grouping);
-  const view = createMemo(() => arrangement().view);
+  const order = createMemo(() => applied().order);
+  const grouping = createMemo(() => applied().grouping);
+  const view = createMemo(() => applied().view);
 
   // Play is remembered as it was first seen: a game writes it while the page is open, and
   // a card is not to move from under the pointer. A new choice takes it anew.
@@ -65,14 +67,11 @@ export const useInstanceArrangement = (
     return arrangeInstances({
       instances: instances.data() ?? [],
       broken: brokenInstances.data() ?? [],
-      arrangement: {
-        order: order(),
-        grouping: canGroup() ? grouping() : 'none',
-      },
+      arrangement: { order: order(), grouping: grouping() },
       stampOf,
       locale: locale(),
     });
   });
 
-  return { arrangement, setArrangement, view, items, stampOf };
+  return { arrangement, applied, setArrangement, view, items, stampOf };
 };

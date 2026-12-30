@@ -27,8 +27,10 @@ import {
   type GridItem,
   type GroupHeader,
 } from '../model/instanceOrder';
+import { InstanceAddTiles } from './InstanceAddTiles';
 import { InstanceCardSlot } from './InstanceCardSlot';
 import { InstanceGroupHeader } from './InstanceGroupHeader';
+import { InstancesEmpty } from './InstancesEmpty';
 
 export type InstanceGridProps = {
   instances: ReturnType<typeof useInstances>;
@@ -39,6 +41,10 @@ export type InstanceGridProps = {
   isNothingFound: boolean;
   /** At least as high as what scrolls it. */
   keepsHeight?: boolean;
+  /** Both lists have answered with nothing: a failed one, or its retry, is not an empty one. */
+  isEmpty: boolean;
+  /** So few that the ways to one more stand after them. */
+  isFew: boolean;
   onReset: () => void;
   holdMenu: (id: string) => (isOpen: boolean) => void;
   holdDialog: (id: string) => (isOpen: boolean) => void;
@@ -72,8 +78,11 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       onFocusOut={handleFocusOut}
       class={cn(
         // Isolated: the buttons of the cards are not to come over the sticky bar.
-        'isolate grid flex-1 content-start',
+        'isolate grid flex-1',
         {
+          'content-start': !props.isEmpty,
+          // In the middle of the page: there is nothing else on it.
+          'content-center': props.isEmpty,
           // Still as tall as the cards: the cut is counted from the box of the grid.
           'min-h-full shrink-0 basis-auto': props.keepsHeight,
           'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]': !isRows(),
@@ -98,16 +107,8 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
             onRetry={props.instances.refetch}
           />
         </Match>
-        {/* Only once both lists have answered: a failed one, or its retry, is not an empty one. */}
-        <Match
-          when={
-            props.instances.data()?.length === 0 &&
-            props.brokenInstances.data()?.length === 0
-          }
-        >
-          <p class='text-muted-foreground col-span-full m-auto text-center whitespace-pre-line'>
-            {t('home.noInstances')}
-          </p>
+        <Match when={props.isEmpty}>
+          <InstancesEmpty />
         </Match>
       </Switch>
       {/* One list, whichever way the two queries went: a card that changes its group moves,
@@ -134,6 +135,11 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
           );
         }}
       </For>
+      {/* Right in the grid and marked like a card: the focus of a card that goes may come to
+          them, and theirs to a card. */}
+      <Show when={props.isFew}>
+        <InstanceAddTiles />
+      </Show>
       <Show when={props.brokenInstances.isFailed()}>
         <LoadError
           class='col-span-full'
