@@ -3,6 +3,8 @@ import type { Component } from 'solid-js';
 import { useBeforeLeave, useLocation } from '@solidjs/router';
 import { onSettled } from 'solid-js';
 
+import { setDialogFlightHandler } from '@/shared/page-flight';
+
 import { useSidebar } from '../sidebar/SidebarProvider';
 import { createPageTurn } from './createPageTurn';
 import { setPopHandler } from './withPageTransitions';
@@ -46,8 +48,11 @@ export const PageTransitions: Component = () => {
       }
     });
 
+    const resetDialogFlight = setDialogFlightHandler(page.prepareDialogFlight);
+
     return () => {
       window.removeEventListener('click', handleClick, true);
+      resetDialogFlight();
       resetPopHandler();
       page.cancel();
     };

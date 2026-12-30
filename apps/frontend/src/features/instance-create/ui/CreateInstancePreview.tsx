@@ -24,12 +24,15 @@ export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
 
   return (
     <div class='gap-3 rounded-lg bg-surface p-3 flex min-w-0 flex-col items-center border'>
-      <InstanceIconDropdownButton
-        src={props.iconUrl}
-        iconClass='size-24'
-        onSelectIcon={props.onPickIcon}
-        onRemoveIcon={props.onRemoveIcon}
-      />
+      {/* Flies to the card of the new instance. */}
+      <div data-flight='picture'>
+        <InstanceIconDropdownButton
+          src={props.iconUrl}
+          iconClass='size-24'
+          onSelectIcon={props.onPickIcon}
+          onRemoveIcon={props.onRemoveIcon}
+        />
+      </div>
       <div class='w-full text-center'>
         <p class='instance-name line-clamp-3 text-lg wrap-anywhere'>
           {props.name}

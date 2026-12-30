@@ -19,6 +19,8 @@ export type FlightStart = {
   isPop: boolean;
   /** Runs right after the new page is in place. */
   onArrived: () => void;
+  /** Runs when the flight is over, or has given way before it began. */
+  onEnd?: () => void;
 };
 
 /**
@@ -71,6 +73,7 @@ export const createFlightTransition = () => {
     navigate,
     isPop,
     onArrived,
+    onEnd,
   }: FlightStart) => {
     cancel();
 
@@ -133,8 +136,13 @@ export const createFlightTransition = () => {
           current = undefined;
           unname();
         }
+
+        onEnd?.();
       });
   };
 
-  return { start, cancel };
+  /** Whether a navigation asked for has not been performed yet. */
+  const isWaiting = () => waiting !== undefined;
+
+  return { start, cancel, isWaiting };
 };

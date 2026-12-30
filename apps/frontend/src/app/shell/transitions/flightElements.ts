@@ -7,11 +7,12 @@ const SCOPE_SELECTOR = '[data-flight-scope]';
 
 /**
  * Whether what follows a sticky bar has gone under it. A flight is drawn above everything, so
- * from there it would start on top of the bar.
+ * from there it would start on top of the bar. Only what scrolls with the bar can go under it.
  */
 const isCoveredAt = (element: Element, y: number): boolean =>
   [...document.querySelectorAll('[data-flight-cover]')].some(
     (cover) =>
+      cover.parentElement?.contains(element) === true &&
       cover.compareDocumentPosition(element) ===
         Node.DOCUMENT_POSITION_FOLLOWING &&
       y < cover.getBoundingClientRect().bottom,
@@ -33,7 +34,7 @@ const isHidden = (element: Element): boolean => {
 };
 
 /** Whether the middle of the element is on the screen, not scrolled, filtered or faded away. */
-const isSeen = (element: Element): boolean => {
+export const isSeen = (element: Element): boolean => {
   const rect = element.getBoundingClientRect();
 
   if (!rect.width || !rect.height || isHidden(element)) {

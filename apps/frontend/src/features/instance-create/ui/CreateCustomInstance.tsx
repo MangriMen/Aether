@@ -1,16 +1,18 @@
 import type { Component } from 'solid-js';
 
-import { onFlush } from 'solid-js';
+import { flush, onFlush } from 'solid-js';
 
 import type { NewInstance } from '@/features/instance';
 
 import { useCreateInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { prepareDialogFlight } from '@/shared/page-flight';
 import { Button, DialogFooter } from '@/shared/ui-kit';
 
 import type { TabContentProps } from '../model/tabs';
 
 import { createLoaderChoices } from '../lib/createLoaderChoices';
+import { useNewInstanceCard } from '../lib/useNewInstanceCard';
 import { CreateInstanceForm } from './CreateInstanceForm';
 import { ModpackCatalogLink } from './ModpackCatalogLink';
 
@@ -19,17 +21,51 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
 
   const choices = createLoaderChoices();
   const createInstance = useCreateInstance();
+  const waitForCard = useNewInstanceCard();
+  let footer: HTMLElement | undefined;
 
-  const handleSubmit = async (instance: NewInstance) => {
-    // `mutate` holds writes queued before it: without onFlush the dialog closes only once the
-    // creation ends.
-    onFlush(() => props.onOpenChange?.(false));
-
+  const create = async (instance: NewInstance) => {
     try {
       await createInstance.mutate(instance);
     } catch {
       // The mutation shows the error.
     }
+  };
+
+  const handleSubmit = async (instance: NewInstance) => {
+    const fly = prepareDialogFlight();
+
+    if (!fly) {
+      // `mutate` holds writes queued before it: without onFlush the dialog closes only once the
+      // creation ends.
+      onFlush(() => props.onOpenChange?.(false));
+      await create(instance);
+      return;
+    }
+
+    // With a card to fly to, the dialog stays until it is there.
+    const card = waitForCard(instance.name);
+    const created = create(instance);
+    const id = await Promise.race([card, created.then(() => undefined)]);
+    const source = footer
+      ?.closest('form')
+      ?.querySelector<HTMLElement>('[data-flight="picture"]');
+
+    const close = () => {
+      // A second close would step back a second time, off the page.
+      if (!props.isDismissed?.()) {
+        props.onOpenChange?.(false);
+      }
+    };
+
+    // The list draws the new card.
+    flush();
+
+    if (!(id && source && fly({ subjectId: id, source, close }))) {
+      close();
+    }
+
+    await created;
   };
 
   return (
@@ -38,7 +74,7 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
       choices={choices}
       onSubmit={handleSubmit}
       footer={(canSubmit) => (
-        <DialogFooter>
+        <DialogFooter ref={(element: HTMLDivElement) => (footer = element)}>
           <ModpackCatalogLink onClick={props.onOpenModpacks} />
           <Button type='submit' disabled={!canSubmit()}>
             {t('common.create')}
