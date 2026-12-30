@@ -1,8 +1,5 @@
-import type { ContentItem } from '@/features/content';
-
+import { type ContentItem, summarizeGameVersions } from '@/features/content';
 import { MOD_LOADER_NAMES } from '@/features/minecraft';
-
-import { summarizeGameVersions } from './contentCardFacts';
 
 /** Loaders, game versions and categories, in the order the card shows them. */
 export const getContentCardTags = (

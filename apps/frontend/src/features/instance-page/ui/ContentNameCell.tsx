@@ -9,9 +9,8 @@ import {
   getContentFileIconSrc,
   isLocalContentFile,
 } from '@/features/content';
-import { InstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { Skeleton } from '@/shared/ui-kit';
+import { Image, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 interface ContentNameCellProps {
@@ -27,14 +26,21 @@ export const ContentNameCell = (props: ContentNameCellProps) => {
       : getContentFileAuthor(props.file);
 
   return (
-    <span
-      class={cn('inline-flex items-center gap-2', {
-        'text-muted-foreground': props.file.disabled,
-      })}
-    >
-      <InstanceIcon class='size-8' src={getContentFileIconSrc(props.file)} />
+    <span class='gap-2 inline-flex items-center'>
+      {/* Not the icon of an instance: content without a picture gets no world of its own. */}
+      <Image
+        class='size-8 shrink-0 overflow-hidden'
+        imgClass='object-contain'
+        src={getContentFileIconSrc(props.file)}
+      />
       <span class='inline-flex flex-col'>
-        <span>{getContentFileDisplayTitle(props.file)}</span>
+        <span
+          class={cn('font-medium', {
+            'text-muted-foreground': props.file.disabled,
+          })}
+        >
+          {getContentFileDisplayTitle(props.file)}
+        </span>
         <Show
           when={subtitle()}
           fallback={

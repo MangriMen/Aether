@@ -4,34 +4,54 @@ import type { Component } from 'solid-js';
 import { omit } from 'solid-js';
 
 import {
-  InstanceActionButton,
-  InstanceHeaderInfo,
+  INSTANCE_ROUTES,
   InstanceIcon,
+  InstanceLaunchTextButton,
+  InstanceMetaLine,
+  InstanceMoreButton,
   type Instance,
 } from '@/features/instance';
+import { useTranslation } from '@/shared/i18n';
+import { cn } from '@/shared/utils';
 
-import { OpenFolderButton } from './OpenFolderButton';
-import { SettingsButton } from './SettingsButton';
+import { HeaderName } from './HeaderName';
 
 export type HeaderProps = ComponentProps<'div'> & {
   instance: Instance;
-  instancePath?: string;
 };
 
 export const Header: Component<HeaderProps> = (props) => {
-  const others = omit(props, 'instance', 'instancePath', 'class');
+  const others = omit(props, 'instance', 'class');
+
+  const [{ t }] = useTranslation();
 
   return (
-    <div class='gap-6 flex' {...others}>
-      <div class='gap-3 flex overflow-hidden'>
-        <InstanceIcon src={props.instance.iconPath ?? undefined} />
-        <InstanceHeaderInfo class='w-full' instance={props.instance} />
+    <div
+      class={cn(
+        'h-18 [@media(min-height:600px)]:h-21 gap-4 flex shrink-0 items-center',
+        props.class,
+      )}
+      {...others}
+    >
+      <div class='min-w-0 gap-1 flex flex-1 flex-col'>
+        <HeaderName name={props.instance.name} />
+        <InstanceMetaLine instance={props.instance} />
       </div>
-      <div class='gap-2 ml-auto flex items-center'>
-        <InstanceActionButton class='w-20' instance={props.instance} />
-        <OpenFolderButton instancePath={props.instancePath} />
-        <SettingsButton instanceId={props.instance.id} />
+      <div class='gap-2 flex shrink-0 items-center'>
+        <InstanceLaunchTextButton class='h-10 px-4' instance={props.instance} />
+        <InstanceMoreButton
+          instance={props.instance}
+          label={t('common.moreActions')}
+          settingsHref={INSTANCE_ROUTES.INSTANCE_SETTINGS(props.instance.id)}
+          buttonProps={{ variant: 'secondary', size: 'lg' }}
+        />
       </div>
+      {/* The place of the island; the picture of the instance stands in until it is drawn. */}
+      <InstanceIcon
+        class='size-16'
+        src={props.instance.iconPath ?? undefined}
+        alt=''
+      />
     </div>
   );
 };

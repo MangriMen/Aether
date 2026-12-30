@@ -8,6 +8,7 @@ import type { ContentItem } from '@/features/content';
 
 import {
   ContentInstallButton,
+  ContentMisfitNote,
   useContentItemActions,
 } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
@@ -26,7 +27,7 @@ export const ContentItemPageInfo: Component<
 
   const [{ t }] = useTranslation();
 
-  const { isInstalled, isInstalling, isPrefetching, requestInstall } =
+  const { isInstalled, isInstalling, isPrefetching, misfit, requestInstall } =
     useContentItemActions(() => props.item);
 
   const itemIsLoading = createMemo(() => !props.item && !!props.isLoading);
@@ -61,30 +62,34 @@ export const ContentItemPageInfo: Component<
               </Show>
             </span>
           </div>
-          <div class='gap-2 flex'>
-            <ContentInstallButton
-              isInstalled={isInstalled()}
-              isInstalling={isInstalling()}
-              isLoading={itemIsLoading() || isPrefetching()}
-              disabled={isInstalled() || !props.item}
-              onClick={requestInstall}
-            />
-
-            <CombinedTooltip
-              label={t('content.openInBrowser')}
-              as='div'
-              class='size-min'
-            >
-              <IconButton
-                variant='secondary'
-                as='a'
-                href={props.item?.url}
-                target='_blank'
-                rel='noreferrer'
-                icon={MdiOpenInNewIcon}
-                loading={itemIsLoading()}
+          <div class='gap-1 flex flex-col items-end'>
+            <div class='gap-2 flex'>
+              <ContentInstallButton
+                isInstalled={isInstalled()}
+                isInstalling={isInstalling()}
+                isLoading={itemIsLoading() || isPrefetching()}
+                misfit={misfit()}
+                disabled={isInstalled() || !props.item}
+                onClick={requestInstall}
               />
-            </CombinedTooltip>
+
+              <CombinedTooltip
+                label={t('content.openInBrowser')}
+                as='div'
+                class='size-min'
+              >
+                <IconButton
+                  variant='secondary'
+                  as='a'
+                  href={props.item?.url}
+                  target='_blank'
+                  rel='noreferrer'
+                  icon={MdiOpenInNewIcon}
+                  loading={itemIsLoading()}
+                />
+              </CombinedTooltip>
+            </div>
+            <ContentMisfitNote misfit={misfit()} />
           </div>
         </div>
       </div>

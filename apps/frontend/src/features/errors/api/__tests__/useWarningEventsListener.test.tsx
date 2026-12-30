@@ -156,7 +156,7 @@ describe('useWarningEventsListener', () => {
     );
   });
 
-  it('should_not_make_other_warnings_persistent_when_they_arrive_live', async () => {
+  it('should_keep_other_warnings_up_when_they_arrive_live', async () => {
     ipc.take.mockResolvedValue([]);
     const mount = await load();
     mount();
@@ -165,7 +165,7 @@ describe('useWarningEventsListener', () => {
     });
 
     expect(ipc.showToast).toHaveBeenCalledWith(
-      expect.objectContaining({ persistent: false }),
+      expect.objectContaining({ persistent: true }),
     );
   });
 });

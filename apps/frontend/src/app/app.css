@@ -45,6 +45,7 @@
   --color-info-foreground: oklch(var(--info-foreground));
   --color-success: oklch(var(--success));
   --color-success-foreground: oklch(var(--success-foreground));
+  --color-success-soft-foreground: oklch(var(--success-soft-foreground));
   --color-warning: oklch(var(--warning));
   --color-warning-foreground: oklch(var(--warning-foreground));
   /* "You can, but think first": an action that is allowed and may not work out. `warning` is too
@@ -293,6 +294,7 @@
     --info-foreground: 21.78% 0.05 230;
     --success: 48.66% 0.1253 144.76;
     --success-foreground: 100% 0 0;
+    --success-soft-foreground: var(--success);
     --warning: 75% 0.15 80;
     --warning-foreground: 20% 0.05 80;
     --warning-soft: 88% 0.09 80;
@@ -351,6 +353,8 @@
     --info-foreground: 98% 0.01 230;
     --success: 48.66% 0.1253 144.76;
     --success-foreground: 98% 0.01 160;
+    /* The fill color is too dark to be read on a dark surface. */
+    --success-soft-foreground: 78% 0.13 150;
     --warning: 0.71 0.186 48.13;
     --warning-foreground: 15% 0.01 75;
     --warning-soft: 40% 0.065 75;

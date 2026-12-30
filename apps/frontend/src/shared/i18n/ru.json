@@ -537,6 +537,23 @@
     "openPluginSettings": "Открыть настройки плагинов",
     "downloads": "Загрузки: ",
     "updated": "Обновлено: ",
+    "unsuitable": {
+      "needs": "Нужен {{loaders}}",
+      "noGameVersion": "Нет версии для {{version}}",
+      "notFor": "Не для {{version}}",
+      "title": "Подходящей версии нет",
+      "versionTitle": "Эта версия не подходит",
+      "into": "«{{name}}» в сборку «{{instance}}», {{setup}}",
+      "vanilla": "без модов, {{version}}",
+      "needsLoader": "Нужен {{loaders}}, а сборка на {{loader}}.",
+      "needsLoaderVanilla": "Нужен {{loaders}}, а сборка без загрузчика модов.",
+      "noVersion": "У автора нет версии для {{version}}.",
+      "versionNotFor": "Эта версия не для {{version}}.",
+      "risk": "Может не заработать, или игра не запустится.",
+      "version": "Версия",
+      "versionsFailed": "Не удалось загрузить версии",
+      "installAnyway": "Всё равно установить"
+    },
     "categories": {
       "adventure": "Приключения",
       "atmosphere": "Атмосфера",
@@ -789,7 +806,7 @@
     "neverPlayed": "Ещё не играли",
     "noContent": "У вас ещё нет установленного контента",
     "notFound": "Инстанс \"{{id}}\" не найден",
-    "notInstalled": "Не установлена",
+    "notInstalled": "Не установлен",
     "openFolder": "Открыть папку",
     "removeDescription": "Если вы продолжите, все данные вашего инстанса будут безвозвратно стёрты, включая ваши миры. Вы не сможете их восстановить.",
     "removeContentsDescription": "Файлы будут безвозвратно удалены из папки инстанса. Вы не сможете их восстановить.",
@@ -1396,6 +1413,10 @@
     "INSTANCE_ICON_TOO_LARGE": "Иконка слишком большая (лимит {{limit}} байт), инстанс создан без неё",
     "INSTANCE_ICON_NOT_SUPPORTED": "Иконка не является изображением PNG, JPEG, GIF, WebP или SVG, инстанс создан без неё",
     "POST_EXIT_HOOK_SKIPPED": "Команда после выхода для {{instanceName}} не выполнена: игра запущена до перезапуска лаунчера, и неизвестно, как она завершилась"
+  },
+  "toasts": {
+    "closeAll": "Закрыть все",
+    "more": "Ещё {{count}}"
   },
   "appCrash": {
     "title": "Что-то пошло не так",
