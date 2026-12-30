@@ -1,72 +1,53 @@
 import type { ComponentProps } from '@solidjs/web';
-import type { Accessor, Component } from 'solid-js';
+import type { Component } from 'solid-js';
 
-import IconDeleteSweep from '~icons/mdi/delete-sweep';
-import IconOpenInNew from '~icons/mdi/open-in-new';
-import { createMemo, For, Show, omit } from 'solid-js';
+import IconChevronRight from '~icons/mdi/chevron-right';
+import { createMemo, For, omit } from 'solid-js';
 
-import { showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
-import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
+import { Button } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import type { ProgressEvent } from '../model/progressEvent';
-
-import {
-  clearFinishedProgress,
-  useProgressIndex,
-} from '../model/progressStore';
-import { getFinishedRoots } from '../model/progressTree';
+import { useProgressIndex } from '../model/progressStore';
+import { getTaskList } from '../model/taskList';
+import { ClearFinishedButton } from './ClearFinishedButton';
 import { ProgressCard } from './ProgressCard';
-import { ProgressDetailsDialog } from './ProgressDetailsDialog';
 
 export type ProgressPopoverProps = ComponentProps<'div'> & {
-  payloads: Accessor<ProgressEvent[]>;
+  onShowDetails: () => void;
 };
 
+/** The short list of the tasks; every file of them is in the window. */
 export const ProgressPopover: Component<ProgressPopoverProps> = (props) => {
-  const others = omit(props, 'payloads', 'class');
+  const others = omit(props, 'onShowDetails', 'class');
 
   const [{ t }] = useTranslation();
 
   const index = useProgressIndex();
-
-  const handleOpenDetails = () => showDialog('progress', ProgressDetailsDialog);
-
-  const hasFinished = createMemo(() => getFinishedRoots(index()).length > 0);
+  const tasks = createMemo(() => getTaskList(index()));
 
   return (
-    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
-      <div class='gap-2 px-2 flex items-center justify-between'>
-        <span class='text-lg font-medium'>{t('progress.ongoingTasks')}</span>
-        <div class='gap-1 flex items-center'>
-          <Show when={hasFinished()}>
-            <CombinedTooltip
-              label={t('events.clearFinished')}
-              aria-label={t('events.clearFinished')}
-              as={IconButton}
-              variant='ghost'
-              size='sm'
-              icon={IconDeleteSweep}
-              onClick={clearFinishedProgress}
-            />
-          </Show>
-          <CombinedTooltip
-            label={t('progress.seeDetails')}
-            aria-label={t('progress.seeDetails')}
-            as={IconButton}
-            class='self-end'
-            variant='ghost'
-            size='sm'
-            icon={IconOpenInNew}
-            onClick={handleOpenDetails}
-          />
-        </div>
+    <div class={cn('min-h-0 flex flex-col', props.class)} {...others}>
+      <div class='min-h-12 gap-2 px-4 flex items-center justify-between'>
+        <span class='font-semibold'>{t('progress.dialogTitle')}</span>
+        <ClearFinishedButton class='-mr-2' />
       </div>
-      <div class='max-h-61 gap-3 px-2 flex flex-col overflow-y-auto'>
-        <For each={props.payloads()}>
-          {(payload) => <ProgressCard payload={payload} />}
+      <div class='min-h-0 divide-y overflow-y-auto border-y'>
+        <For each={tasks()}>
+          {(payload) => (
+            <ProgressCard class='py-2 pr-2 pl-4' payload={payload} />
+          )}
         </For>
+      </div>
+      <div class='p-1.5'>
+        <Button
+          class='w-full justify-between'
+          variant='ghost'
+          onClick={() => props.onShowDetails()}
+        >
+          {t('progress.seeDetails')}
+          <IconChevronRight />
+        </Button>
       </div>
     </div>
   );
