@@ -1,5 +1,7 @@
 import type { Component } from 'solid-js';
 
+import { createMemo } from 'solid-js';
+
 import type { Version } from '@/features/minecraft';
 
 import { Combobox, ComboboxControl } from '@/shared/ui-kit';
@@ -19,37 +21,48 @@ export type GameVersionSelectProps = GameVersionSearchProps & {
 };
 
 /** The game version, out of a list with a search and the switch for snapshots at its top. */
-export const GameVersionSelect: Component<GameVersionSelectProps> = (props) => (
-  <Combobox<Version>
-    class='w-full'
-    virtualized
-    // Holds the focus between the search and the switch, as a select holds it in its list.
-    modal
-    triggerMode='manual'
-    allowsEmptyCollection
-    disallowEmptySelection
-    disabled={props.disabled}
-    options={props.versions}
-    value={props.versions.find((version) => version.id === props.value) ?? null}
-    onChange={(version) => {
-      if (version) {
-        props.onChange(version.id);
-      }
-    }}
-    optionValue='id'
-    optionTextValue='id'
-    // The field of this combobox is a search: it never shows the chosen version.
-    optionLabel={() => ''}
-    defaultFilter={(version, query) => matchesVersion(version.id, query)}
-  >
-    <ComboboxControl<Version>>
-      <GameVersionTrigger value={props.value} placeholder={props.placeholder} />
-    </ComboboxControl>
-    <GameVersionList
-      allVersions={props.allVersions}
-      includesSnapshots={props.includesSnapshots}
-      snapshotsOnly={props.snapshotsOnly}
-      onIncludesSnapshotsChange={props.onIncludesSnapshotsChange}
-    />
-  </Combobox>
-);
+export const GameVersionSelect: Component<GameVersionSelectProps> = (props) => {
+  // A memo: the combobox empties its search when the value is told anew, and another list with
+  // the same version chosen, as the switch makes, is not that.
+  const chosen = createMemo(
+    () => props.versions.find((version) => version.id === props.value) ?? null,
+  );
+
+  return (
+    <Combobox<Version>
+      class='w-full'
+      virtualized
+      // Holds the focus between the search and the switch, as a select holds it in its list.
+      modal
+      triggerMode='manual'
+      allowsEmptyCollection
+      disallowEmptySelection
+      disabled={props.disabled}
+      options={props.versions}
+      value={chosen()}
+      onChange={(version) => {
+        if (version) {
+          props.onChange(version.id);
+        }
+      }}
+      optionValue='id'
+      optionTextValue='id'
+      // The field of this combobox is a search: it never shows the chosen version.
+      optionLabel={() => ''}
+      defaultFilter={(version, query) => matchesVersion(version.id, query)}
+    >
+      <ComboboxControl<Version>>
+        <GameVersionTrigger
+          value={props.value}
+          placeholder={props.placeholder}
+        />
+      </ComboboxControl>
+      <GameVersionList
+        allVersions={props.allVersions}
+        includesSnapshots={props.includesSnapshots}
+        snapshotsOnly={props.snapshotsOnly}
+        onIncludesSnapshotsChange={props.onIncludesSnapshotsChange}
+      />
+    </Combobox>
+  );
+};

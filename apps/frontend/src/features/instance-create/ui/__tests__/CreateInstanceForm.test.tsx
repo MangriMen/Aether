@@ -235,10 +235,11 @@ const typeQuery = (value: string) => {
 
 describe('CreateInstanceForm version search', () => {
   const releases = ['1.21', '1.20.1', '1.20'].map(version);
+  const all = [...releases, { id: '1.20-rc1', type: 'snapshot' } as Version];
   const given = (): CreateInstanceChoices => ({
     ...choices(),
-    allGameVersions: () => releases,
-    gameVersions: () => releases,
+    allGameVersions: () => all,
+    gameVersions: () => all,
   });
 
   beforeEach(() => fakeLayout());
@@ -250,6 +251,11 @@ describe('CreateInstanceForm version search', () => {
     await openVersions(container);
     typeQuery('1.20');
     await waitUntil(() => expect(rows()).toEqual(['1.20.1', '1.20']));
+
+    // The switch for snapshots keeps what is searched for.
+    document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await waitUntil(() => expect(rows()).toContain('1.20-rc1snapshot'));
+    expect(search().value).toBe('1.20');
 
     keydown(search(), 'ArrowDown');
     keydown(search(), 'Enter');
