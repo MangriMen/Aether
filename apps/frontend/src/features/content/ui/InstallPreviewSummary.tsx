@@ -37,7 +37,16 @@ export const InstallPreviewSummary: Component<InstallPreviewSummaryProps> = (
         </p>
       </Match>
       <Match when={props.payload && preview.data()?.dependencies.length}>
-        <div class={cn('gap-1 text-sm flex min-w-0 flex-col', props.class)}>
+        {/* Capped: a long list must not push what stands below it out of a low window. */}
+        <div
+          class={cn(
+            `
+              max-h-32 [@media(min-height:600px)]:max-h-48 gap-1 text-sm flex
+              min-w-0 shrink-0 flex-col overflow-y-auto
+            `,
+            props.class,
+          )}
+        >
           <DependencyGroups
             preview={preview.data()!}
             providerId={props.providerId}

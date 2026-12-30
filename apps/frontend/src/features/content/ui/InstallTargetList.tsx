@@ -19,6 +19,7 @@ import {
 import { DIALOG_BLEED_CLASS } from '../model/dialogBleed';
 import { InstallContentDialogListItem } from './InstallContentDialogListItem';
 import { InstallTargetSection } from './InstallTargetSection';
+import { KnownDependencies } from './KnownDependencies';
 
 export type InstallTargetListProps = InstallTargetsOptions & {
   onCloseDialog: () => void;
@@ -116,6 +117,18 @@ export const InstallTargetList: Component<InstallTargetListProps> = (props) => {
           </Match>
         </Switch>
       </div>
+      <p
+        class='
+          text-sm/4 text-muted-foreground line-clamp-2 shrink-0 wrap-break-word
+          empty:hidden
+        '
+      >
+        <KnownDependencies
+          item={props.item}
+          version={props.version}
+          providerId={props.manager.providerId()}
+        />
+      </p>
     </div>
   );
 };

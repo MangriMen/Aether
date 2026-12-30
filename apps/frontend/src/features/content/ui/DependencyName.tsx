@@ -1,12 +1,9 @@
 import { Show, type Component } from 'solid-js';
 
-import { cleanPluginText } from '@/features/plugins';
-import { useTranslation } from '@/shared/i18n';
-
 import type { ProviderId } from '../model/contentItem';
 import type { ContentHrefParams } from '../model/contentSearchParams';
 
-import { useContent } from '../api/contentQueries';
+import { useDependencyName } from '../lib/useDependencyName';
 import { createContentPageHref } from '../model/contentSearchParams';
 
 export type DependencyNameProps = {
@@ -19,18 +16,10 @@ export type DependencyNameProps = {
 
 /** A needed mod by name: the source is asked for it, its file name stands in. */
 export const DependencyName: Component<DependencyNameProps> = (props) => {
-  const [{ t }] = useTranslation();
-
-  const project = useContent(() =>
-    props.contentId
-      ? { contentId: props.contentId, providerId: { ...props.providerId } }
-      : undefined,
+  const name = useDependencyName(
+    () => props,
+    () => props.providerId,
   );
-
-  // Text of the source: nothing in it may reorder what stands around.
-  const name = () =>
-    cleanPluginText(project.data()?.name ?? props.fileName ?? '') ||
-    t('content.dependencies.unnamed');
 
   const href = () =>
     props.linkParams && props.contentId

@@ -1,4 +1,4 @@
-import { Show, type Component } from 'solid-js';
+import { For, Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 
@@ -11,7 +11,10 @@ import {
   previewsDependencies,
   requiredDependencies,
 } from '../model/installPreview';
-import { DependencyList } from './DependencyList';
+import { KnownDependencyName } from './KnownDependencyName';
+
+/** A sentence holds a few names; the rest are counted. */
+const NAMED_AT_ONCE = 3;
 
 export type KnownDependenciesProps = {
   item: ContentItem;
@@ -22,7 +25,7 @@ export type KnownDependenciesProps = {
 
 /**
  * What the content is known to need, where the instance is not chosen yet: a word about it, not a
- * promise of what gets installed.
+ * promise of what gets installed. A sentence, so that it fits beside the buttons of a low window.
  */
 export const KnownDependencies: Component<KnownDependenciesProps> = (props) => {
   const [{ t }] = useTranslation();
@@ -43,19 +46,32 @@ export const KnownDependencies: Component<KnownDependenciesProps> = (props) => {
     return version ? requiredDependencies(version) : [];
   };
 
+  const more = () => needed().length - NAMED_AT_ONCE;
+
   return (
     <Show when={needed().length > 0}>
-      <div class='text-sm min-w-0 shrink-0'>
-        <DependencyList
-          title={t(
-            props.version
-              ? 'content.dependencies.needs'
-              : 'content.dependencies.usuallyNeeds',
+      <span>
+        {t(
+          props.version
+            ? 'content.dependencies.needs'
+            : 'content.dependencies.usuallyNeeds',
+        )}
+        :{' '}
+        <For each={needed().slice(0, NAMED_AT_ONCE)}>
+          {(dependency, index) => (
+            <>
+              {index() > 0 ? ', ' : ''}
+              <KnownDependencyName
+                dependency={dependency}
+                providerId={props.providerId!}
+              />
+            </>
           )}
-          items={needed()}
-          providerId={props.providerId!}
-        />
-      </div>
+        </For>
+        {more() > 0
+          ? `, ${t('content.dependencies.more', { count: more() })}`
+          : ''}
+      </span>
     </Show>
   );
 };

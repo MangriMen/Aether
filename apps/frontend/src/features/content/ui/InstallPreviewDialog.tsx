@@ -61,7 +61,7 @@ export const InstallPreviewDialog: Component<InstallPreviewDialogProps> = (
           </DialogDescription>
         </DialogHeader>
         <DialogScrollArea
-          class='max-h-60 text-sm'
+          class='max-h-[50vh] px-2 text-sm'
           label={t('content.dependencies.checkTitle')}
         >
           <DependencyGroups
