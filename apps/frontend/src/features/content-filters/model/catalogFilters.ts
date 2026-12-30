@@ -47,18 +47,23 @@ const GAME_VERSIONS = { kind: 'gameVersions' } as const;
 const LOADERS = { kind: 'loaders' } as const;
 
 /**
- * Takes the lock off a group, with nothing picked in it, or puts it back. Only the groups an
- * instance gives have one.
+ * Takes the lock off a group, or puts it back. What the instance gave stays picked once the
+ * lock is off, so that the search does not change. Only the groups an instance gives have one.
  */
 export const setGroupLock = (
-  { kind }: FilterGroupRef,
+  ref: FilterGroupRef,
   isLocked: boolean,
+  lock: ContentFiltersLock | undefined,
 ): Partial<ContentFilters> => {
   const unlocked = isLocked ? undefined : true;
+  const value = isLocked ? undefined : groupLock(ref, lock)?.value;
+  // Vanilla is the search without a loader: there is nothing to keep picked.
+  const picked =
+    value === undefined || value === 'vanilla' ? undefined : [value];
 
-  return kind === 'loaders'
-    ? { loaders: undefined, unlockedLoader: unlocked }
-    : { gameVersions: undefined, unlockedGameVersion: unlocked };
+  return ref.kind === 'loaders'
+    ? { loaders: picked, unlockedLoader: unlocked }
+    : { gameVersions: picked, unlockedGameVersion: unlocked };
 };
 
 export const selectedValues = (

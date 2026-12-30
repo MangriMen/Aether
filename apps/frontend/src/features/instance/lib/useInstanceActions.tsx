@@ -2,7 +2,6 @@ import { onFlush } from 'solid-js';
 
 import { useRequireAccount } from '@/features/account';
 import { useTranslation } from '@/shared/i18n';
-import { Button, closeToast, showToast } from '@/shared/ui-kit';
 
 import type { Instance } from '../model/instance';
 
@@ -12,9 +11,9 @@ import {
   getLaunchControl,
   getRemovalBlock,
   isStoppable,
-  type RemovalBlock,
 } from '../model/runningInstances';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
+import { showRemovalBlocked } from '../ui/showRemovalBlocked';
 
 /** Of all the buttons: a card and its menu must not both go on from one look at the accounts. */
 const askingForAccount = new Set<string>();
@@ -77,53 +76,24 @@ export const useInstanceActions = () => {
     }
   };
 
-  const showRemovalBlocked = (instance: Instance, block: RemovalBlock) => {
-    // Stops the game, or calls the launch off while it has no game yet.
-    const handleStop = async (e: MouseEvent) => {
-      e.stopPropagation();
-      await stop(instance);
-
-      if (block === 'running') {
-        await refresh();
-      }
-
-      closeToast(id);
-    };
-
-    // Functions, so that the toast owns what they create: this runs outside any component.
-    const id = showToast({
-      title: () => (
-        <span class='line-clamp-2'>
-          {t('instance.failedToRemove', { name: instance.name })}
-        </span>
-      ),
-      description: () =>
-        block === 'running'
-          ? t('instance.stopToDelete')
-          : t('instance.removeWhileLaunching'),
-      action: () => (
-        <Button
-          class='mt-1 w-full'
-          variant='secondary'
-          onClick={handleStop}
-          children={t('instance.stop')}
-        />
-      ),
-      variant: 'destructive',
-      // It tells about this moment: left up, its button would stop a later game.
-      persistent: false,
-    });
+  // The events that follow close the toast; the list is asked in case they were missed.
+  const stopBlockingGame = async (instance: Instance) => {
+    await stop(instance);
+    await refresh();
   };
 
   /** Tells why a removal that cannot go on is refused; false when it may be asked for. */
   const notifyRemovalBlocked = (instance: Instance): boolean => {
-    const block = getRemovalBlock(getRunningInstance(instance.id));
-
-    if (block === undefined) {
+    if (getRemovalBlock(getRunningInstance(instance.id)) === undefined) {
       return false;
     }
 
-    showRemovalBlocked(instance, block);
+    showRemovalBlocked({
+      instance,
+      getRunning: getRunningInstance,
+      onStop: () => void stopBlockingGame(instance),
+      t,
+    });
     return true;
   };
 

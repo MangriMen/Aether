@@ -15,6 +15,8 @@ export type ContentContextValue = {
 export type FiltersChangeOptions = {
   /** Writes over the current history entry: the change is not a step to go back from. */
   replace?: boolean;
+  /** The change asks for the same results: the page of them stays. */
+  keepsPage?: boolean;
 };
 
 export type ContentContextActions = {

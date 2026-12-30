@@ -549,6 +549,7 @@
     "failedToEnable": "Failed to enable content",
     "failedToDisable": "Failed to disable content",
     "noResultsFound": "No results found",
+    "resetSearch": "Reset search and filters",
     "noMatchingInstances": "No matching instances found",
     "openInBrowser": "Open in browser",
     "dependencies": {
@@ -1553,6 +1554,7 @@
   },
   "toasts": {
     "closeAll": "Close all",
+    "collapse": "Collapse",
     "more": "{{count}} more"
   },
   "appCrash": {

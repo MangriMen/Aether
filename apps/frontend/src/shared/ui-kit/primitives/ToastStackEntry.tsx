@@ -8,6 +8,7 @@ import type { ToastStack } from '../lib/createToastStack';
 export interface ToastStackEntryProps {
   stack: ToastStack;
   toastId: number;
+  urgent: boolean;
   onDismiss?: (() => void) | undefined;
 }
 
@@ -16,6 +17,7 @@ export const ToastStackEntry: Component<ToastStackEntryProps> = (props) => {
   const context = useToastContext();
   const entry = untrack(() => ({
     id: props.toastId,
+    urgent: props.urgent,
     close: context.close,
     dismiss: () => props.onDismiss?.(),
   }));

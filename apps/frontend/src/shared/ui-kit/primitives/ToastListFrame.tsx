@@ -19,6 +19,8 @@ export const ToastListFrame: Component<ToastListFrameProps> = (props) => {
   return (
     <div {...others}>
       {props.controls}
+      {/* Reversed: the toasts are placed and scrolled from the bottom, so one added above moves
+          none of them, also in a list that scrolls. */}
       <div
         ref={(el) => props.scrollRef?.(el)}
         class={cn(
@@ -27,7 +29,7 @@ export const ToastListFrame: Component<ToastListFrameProps> = (props) => {
             group-focus-visible/toasts:ring-ring
             group-focus-visible/toasts:ring-2
             group-focus-visible/toasts:ring-inset
-            flex flex-col overflow-x-hidden overflow-y-auto
+            flex flex-col-reverse overflow-x-hidden overflow-y-auto
           `,
           { 'pointer-events-auto': props.expanded },
         )}
