@@ -11,20 +11,11 @@ import {
   DialogTitle,
 } from '@/shared/ui-kit';
 
-import type { AskedVersion } from '../lib/useCheckedInstall';
-import type { ContentFilters, ContentItem } from '../model/contentItem';
-import type { ContentManager } from '../model/contentManager';
+import type { InstallTargetsOptions } from '../lib/useInstallTargets';
 
 import { InstallTargetList } from './InstallTargetList';
 
-export type InstallContentDialogProps = DialogRootProps & {
-  item: ContentItem;
-  /** Only this version is checked and installed; any version of the item without it. */
-  version?: AskedVersion & { versionNumber?: string };
-  /** Of the page: the version offered for an instance it does not fit goes by them. */
-  filters?: ContentFilters;
-  manager: ContentManager;
-};
+export type InstallContentDialogProps = DialogRootProps & InstallTargetsOptions;
 
 export const InstallContentDialog: Component<InstallContentDialogProps> = (
   props,

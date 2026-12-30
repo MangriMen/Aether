@@ -3,7 +3,6 @@ import { createMemo, snapshot, type Accessor } from 'solid-js';
 import type { Instance } from '@/features/instance';
 
 import { useInstances } from '@/features/instance';
-import { showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 
 import type {
@@ -12,17 +11,16 @@ import type {
   ProviderId,
 } from '../model/contentItem';
 import type { ContentManager } from '../model/contentManager';
-import type { AskedVersion } from './useCheckedInstall';
 
 import { useCheckCompatibility } from '../api/contentQueries';
 import {
   findMisfit,
   fitsInstance,
-  UNSUITABLE_CONTENT_DIALOG,
+  type AskedVersion,
 } from '../model/contentFit';
 import { findInstances } from '../model/installTargets';
 import { getMisfitText } from '../model/misfitText';
-import { UnsuitableContentDialog } from '../ui/UnsuitableContentDialog';
+import { showUnsuitableContent } from '../ui/showUnsuitableContent';
 
 export type InstallTargetsOptions = {
   item: ContentItem;
@@ -107,14 +105,10 @@ export const useInstallTargets = (
     const version = options.version && snapshot(options.version);
     const { manager } = options;
 
-    showDialog(UNSUITABLE_CONTENT_DIALOG, UnsuitableContentDialog, {
+    showUnsuitableContent({
       item,
       version,
-      instance: {
-        name: instance.name,
-        gameVersion: instance.gameVersion,
-        loader: instance.loader,
-      },
+      instance,
       providerId: providerId()!,
       filters: options.filters,
       onInstall: (versionId) =>

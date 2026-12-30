@@ -23,6 +23,10 @@ export type ContentFitFacts = {
   files?: readonly { fileName: string; primary: boolean }[];
 };
 
+/** The version the user named for an install. */
+export type AskedVersion = Pick<ContentVersion, 'id' | 'contentId'> &
+  ContentFitFacts & { versionNumber?: string };
+
 export type ContentMisfit =
   | { kind: 'loader'; loaders: ModLoader[] }
   | { kind: 'gameVersion' };
@@ -157,9 +161,6 @@ export const pickDefaultVersion = (
     version.gameVersions.includes(target.gameVersion),
   ) ??
   versions[0];
-
-/** The id of the dialog of content that does not fit, so that one is open at a time. */
-export const UNSUITABLE_CONTENT_DIALOG = 'unsuitableContent';
 
 export type FitCheck = {
   /** What the provider said of the instance, if it said anything. */

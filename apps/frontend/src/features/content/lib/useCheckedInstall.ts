@@ -1,23 +1,22 @@
 import { createSignal, snapshot } from 'solid-js';
 
 import { useInstance } from '@/features/instance';
-import { showDialog, useGlobalDialog } from '@/shared/dialogs';
+import { useGlobalDialog } from '@/shared/dialogs';
 import { createIsDisposed } from '@/shared/utils';
 
 import { useFetchCompatibility } from '../api/contentQueries';
 import { useContentContext } from '../model/contentContext';
 import {
   fitsInstance,
-  UNSUITABLE_CONTENT_DIALOG,
-  type ContentFitFacts,
+  type AskedVersion,
   type FitCheck,
 } from '../model/contentFit';
 import { type ContentItem, type ContentVersion } from '../model/contentItem';
 import { ContentType } from '../model/contentType';
-import { UnsuitableContentDialog } from '../ui/UnsuitableContentDialog';
-
-export type AskedVersion = Pick<ContentVersion, 'id' | 'contentId'> &
-  ContentFitFacts;
+import {
+  showUnsuitableContent,
+  UNSUITABLE_CONTENT_DIALOG,
+} from '../ui/showUnsuitableContent';
 
 /**
  * An install from the page of an instance, asking the provider first: content
@@ -122,14 +121,10 @@ export const useCheckedInstall = () => {
       return;
     }
 
-    showDialog(UNSUITABLE_CONTENT_DIALOG, UnsuitableContentDialog, {
+    showUnsuitableContent({
       item: content,
       version: asked,
-      instance: {
-        name: target.name,
-        gameVersion: target.gameVersion,
-        loader: target.loader,
-      },
+      instance: target,
       providerId: provider,
       filters: context.filters && snapshot(context.filters),
       onInstall: installHere,

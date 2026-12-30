@@ -5,8 +5,8 @@ import { instanceCache } from '@/features/instance';
 import { showDialog } from '@/shared/dialogs';
 import { createIsDisposed } from '@/shared/utils';
 
+import type { AskedVersion } from '../model/contentFit';
 import type { ContentItem } from '../model/contentItem';
-import type { InstallContentDialogProps } from '../ui/InstallContentDialog';
 
 import { usePrefetchCompatibility } from '../api/contentQueries';
 import { useContentContext } from '../model/contentContext';
@@ -30,10 +30,7 @@ export const useInstallContentDialog = () => {
   // The check takes a while: a user who has left the page by then is not interrupted.
   const isLeft = createIsDisposed();
 
-  const open = async (
-    item: ContentItem,
-    version?: InstallContentDialogProps['version'],
-  ) => {
+  const open = async (item: ContentItem, version?: AskedVersion) => {
     if (isPrefetching()) {
       return;
     }
