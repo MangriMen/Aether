@@ -83,6 +83,8 @@ describe('RemoveInstanceGroup', () => {
       expect(host.textContent).toContain('The instance is being removed.'),
     );
     expect(trigger().disabled).toBe(true);
+    // A removal may take long, and the question does not wait for its end.
+    await waitUntil(() => expect(dialog()).toBeNull());
   });
 
   it('should_be_off_and_say_why_while_the_game_runs', () => {
