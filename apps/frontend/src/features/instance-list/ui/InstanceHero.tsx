@@ -1,10 +1,11 @@
 import type { Component } from 'solid-js';
 
-import { createEffect } from 'solid-js';
+import { createEffect, Show } from 'solid-js';
 
 import {
   getInstanceIconProps,
   InstanceIcon,
+  InstanceIsland,
   InstanceMetaLine,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -57,17 +58,29 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
     >
       <div class='gap-1 min-w-0 flex flex-1 flex-col'>
         <InstanceHeroName name={props.instance.name} />
-        <InstanceMetaLine instance={props.instance} />
-        <InstanceHeroActions
-          instance={props.instance}
-          onMenuOpenChange={props.onMenuOpenChange}
-          onDialogOpenChange={props.onDialogOpenChange}
-        />
+        <div class='gap-3 flex items-center'>
+          <Show when={props.instance.iconPath}>
+            <InstanceIcon
+              class='size-14'
+              {...getInstanceIconProps(props.instance)}
+              alt=''
+            />
+          </Show>
+          <div class='gap-1 min-w-0 flex flex-col'>
+            <InstanceMetaLine instance={props.instance} />
+            <InstanceHeroActions
+              instance={props.instance}
+              onMenuOpenChange={props.onMenuOpenChange}
+              onDialogOpenChange={props.onDialogOpenChange}
+            />
+          </div>
+        </div>
       </div>
-      <InstanceIcon
-        class='rounded-lg h-full w-auto shrink-0'
-        {...getInstanceIconProps(props.instance)}
-        alt=''
+      <InstanceIsland
+        class='h-full max-w-[45%]'
+        id={props.instance.id}
+        installStage={props.instance.installStage}
+        timePlayed={props.instance.timePlayed}
       />
     </section>
   );

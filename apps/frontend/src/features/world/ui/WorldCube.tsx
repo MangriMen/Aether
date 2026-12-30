@@ -3,22 +3,13 @@ import type { Component } from 'solid-js';
 
 import { createSignal, omit, Show } from 'solid-js';
 
-import { Image } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
-
-import type { WorldState } from '../model/world';
+import type { WorldLook } from '../model/world';
 
 import { useCubeRenderer } from '../lib/useCubeRenderer';
-import { getPalette } from '../model/color';
 import { CubeCanvas } from './CubeCanvas';
+import { WorldFallback } from './WorldFallback';
 
-export type WorldCubeProps = ComponentProps<'div'> & {
-  seed: number;
-  state: WorldState;
-  secondsPlayed: number;
-  /** From 0 to 1, while installing. */
-  progress: number;
-};
+export type WorldCubeProps = ComponentProps<'div'> & WorldLook;
 
 /**
  * The cube of a world. Where it cannot be drawn, the plain icon of a cube on the color of the
@@ -37,20 +28,14 @@ export const WorldCube: Component<WorldCubeProps> = (props) => {
   const renderer = useCubeRenderer();
   const [hasFailed, setHasFailed] = createSignal(false);
 
-  const color = () => `rgb(${getPalette(props.seed)[0].join(' ')})`;
-
-  // Nothing but the color and the paleness tells an instance apart here.
-  const isPale = () => props.state === 'absent' || props.state === 'broken';
-
   return (
     <Show
       when={renderer.isAvailable() && !hasFailed()}
       fallback={
-        <Image
-          aria-hidden='true'
-          class={cn(props.class, { 'opacity-50': isPale() })}
-          style={{ 'background-color': color() }}
-          data-world-fallback=''
+        <WorldFallback
+          seed={props.seed}
+          state={props.state}
+          class={props.class}
           {...others}
         />
       }

@@ -5,10 +5,12 @@ import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-import { useCubePicture, type CubeLook } from '../lib/useCubePicture';
+import type { WorldLook } from '../model/world';
+
+import { useCubePicture } from '../lib/useCubePicture';
 
 export type CubeCanvasProps = ComponentProps<'div'> & {
-  look: CubeLook;
+  look: WorldLook;
   onDrawError: () => void;
 };
 

@@ -6,8 +6,8 @@ import {
   type InstanceInstallStage,
 } from './installStage';
 
-/** What the cube of an instance shows; without a stage it is taken to be installed. */
-export const getCubeState = (
+/** What the world of an instance shows; without a stage it is taken to be installed. */
+export const getWorldState = (
   installStage: InstanceInstallStage | undefined,
   isBroken: boolean,
 ): WorldState => {
