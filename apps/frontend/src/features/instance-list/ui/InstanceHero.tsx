@@ -2,7 +2,11 @@ import type { Component } from 'solid-js';
 
 import { createEffect } from 'solid-js';
 
-import { InstanceIcon, InstanceMetaLine } from '@/features/instance';
+import {
+  getInstanceIconProps,
+  InstanceIcon,
+  InstanceMetaLine,
+} from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
@@ -62,7 +66,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
       </div>
       <InstanceIcon
         class='rounded-lg h-full w-auto shrink-0'
-        src={props.instance.iconPath ?? undefined}
+        {...getInstanceIconProps(props.instance)}
         alt=''
       />
     </section>

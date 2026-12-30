@@ -27,6 +27,7 @@ export const GeneralTab: Component<GeneralTabProps> = (props) => {
   return (
     <GeneralSettingsForm
       realIconSrc={props.instance.iconPath ?? undefined}
+      cube={props.instance}
       initialValues={initialValues}
       onRename={onRename}
       onIconChange={onIconChange}

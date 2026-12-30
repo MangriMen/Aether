@@ -7,6 +7,7 @@ import { type Component, omit } from 'solid-js';
 import type { Instance } from '@/features/instance';
 
 import {
+  getInstanceIconProps,
   InstanceHeaderInfo,
   InstanceIcon,
   INSTANCE_ROUTES,
@@ -38,7 +39,7 @@ export const ContentPageInstanceInfo: Component<
 
   return (
     <div class={cn('gap-3 flex', props.class)} {...others}>
-      <InstanceIcon src={props.instance?.iconPath ?? undefined} />
+      <InstanceIcon {...getInstanceIconProps(props.instance)} />
       <InstanceHeaderInfo instance={props.instance} showTimePlayed={false} />
       <div class='ml-auto flex items-center'>
         <Button

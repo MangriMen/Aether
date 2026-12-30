@@ -15,12 +15,16 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui-kit';
 
+import type { InstanceCubeSource } from '../model/instanceIconProps';
+
 import { InstanceIcon } from './InstanceIcon';
 
 export type InstanceIconDropdownButtonProps = ComponentProps<'div'> & {
   src?: string | undefined;
   /** The size of the picture, when it is not the usual one. */
   iconClass?: string;
+  /** Of an instance that exists: without a picture it shows its cube. */
+  cube?: InstanceCubeSource | undefined;
   onSelectIcon?: () => void;
   onRemoveIcon?: () => void;
 };
@@ -32,6 +36,7 @@ export const InstanceIconDropdownButton: Component<
     props,
     'src',
     'iconClass',
+    'cube',
     'onSelectIcon',
     'onRemoveIcon',
     'class',
@@ -59,6 +64,9 @@ export const InstanceIconDropdownButton: Component<
         <InstanceIcon
           class={props.iconClass}
           src={props.src}
+          id={props.cube?.id}
+          installStage={props.cube?.installStage}
+          timePlayed={props.cube?.timePlayed}
           alt={t('instance.icon')}
         />
         {/* The picture covers the whole button: its ring is drawn above the picture. */}
