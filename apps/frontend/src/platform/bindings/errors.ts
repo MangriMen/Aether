@@ -315,6 +315,8 @@ export type JavaErrorDto = { code: "NOT_FOUND"; payload: {
 	version: number,
 	os: string,
 	arch: string,
+} } | { code: "NETWORK"; payload: {
+	cause: CauseDto,
 } } | { code: "FAILED_TO_INSTALL"; payload: {
 	version: number,
 	os: string,
@@ -368,6 +370,8 @@ export type MinecraftErrorDto = { code: "VERSION_NOT_FOUND"; payload: {
 } } | { code: "PARSE_FAILED"; payload: {
 	cause: CauseDto,
 } } | { code: "STORAGE_FAILURE"; payload: {
+	cause: CauseDto,
+} } | { code: "NETWORK"; payload: {
 	cause: CauseDto,
 } } | { code: "INVALID_LOG_CONFIG_NAME"; payload: {
 	name: string,

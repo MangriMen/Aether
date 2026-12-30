@@ -44,6 +44,9 @@ pub enum JavaErrorDto {
         os: String,
         arch: String,
     },
+    Network {
+        cause: CauseDto,
+    },
     FailedToInstall {
         version: u32,
         os: String,
@@ -105,6 +108,7 @@ impl From<&JavaDomainError> for JavaErrorDto {
                 os: os.clone(),
                 arch: arch.clone(),
             },
+            JavaDomainError::Network(err) => Self::Network { cause: err.into() },
             JavaDomainError::FailedToInstall {
                 version,
                 os,

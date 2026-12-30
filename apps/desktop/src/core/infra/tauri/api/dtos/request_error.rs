@@ -1,4 +1,4 @@
-use aether_core::shared::request_client::RequestError;
+use aether_core::shared::request_client::{RequestError, find_reqwest_error};
 use serde::Serialize;
 use specta::Type;
 
@@ -27,10 +27,10 @@ pub enum RequestErrorDto {
 
 /// The middleware error is an opaque `anyhow::Error`, so the typed causes it can wrap are looked up in its chain.
 pub(super) fn middleware_cause(err: &anyhow::Error) -> CauseDto {
+    if let Some(err) = find_reqwest_error(err) {
+        return err.into();
+    }
     for source in err.chain() {
-        if let Some(err) = source.downcast_ref::<reqwest::Error>() {
-            return err.into();
-        }
         if let Some(err) = source.downcast_ref::<std::io::Error>() {
             return err.into();
         }

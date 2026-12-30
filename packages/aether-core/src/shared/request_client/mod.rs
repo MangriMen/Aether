@@ -3,4 +3,4 @@ pub(crate) mod domain;
 pub mod infra;
 
 pub use app::{BytesProgress, RequestClient, RequestClientExt};
-pub use domain::{FileDownload, Method, Request, RequestError, SavedDownload};
+pub use domain::{FileDownload, Method, Request, RequestError, SavedDownload, find_reqwest_error};

@@ -8,7 +8,7 @@ use crate::{
         minecraft::{MinecraftDomainError, vanilla},
     },
     shared::request_client::RequestClient,
-    shared::{cache::domain::FileStore, cache::infra::InfinityCachedResource, io::domain::IoError},
+    shared::{cache::domain::FileStore, cache::infra::InfinityCachedResource},
 };
 
 use super::{VersionProgress, checked_get, version_jar_key};
@@ -52,8 +52,7 @@ impl<RC: RequestClient, FS: FileStore> ClientService<RC, FS> {
                 checked_get(&client_download.url, &client_download.sha1)?,
                 bar.map(|bar| (bar, 1.0)),
             )
-            .await
-            .map_err(get_network_error)?)
+            .await?)
     }
 
     /// The size of the client of `version_info` when it is to be downloaded; `None` when it is
@@ -104,14 +103,4 @@ impl<RC: RequestClient, FS: FileStore> ClientService<RC, FS> {
         }
         Ok(())
     }
-}
-
-fn get_network_error<E>(error: E) -> IoError
-where
-    E: Into<Box<dyn std::error::Error + Send + Sync>>,
-{
-    IoError::from(std::io::Error::new(
-        std::io::ErrorKind::NetworkUnreachable,
-        error,
-    ))
 }

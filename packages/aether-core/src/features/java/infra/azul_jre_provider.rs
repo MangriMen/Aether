@@ -80,7 +80,7 @@ impl<PS: ProgressService, RC: RequestClient> AzulJreProvider<PS, RC> {
             .metadata_client
             .fetch_json_with_progress(Request::get(packages_url), None)
             .await
-            .map_err(|_| get_version_not_available_error(version))?;
+            .map_err(|err| network_or(err, get_version_not_available_error(version)))?;
 
         packages
             .first()
@@ -246,7 +246,7 @@ impl<PS: ProgressService, RC: RequestClient> AzulJreProvider<PS, RC> {
         let file = self
             .download_package(&package, progress_bar_id)
             .await
-            .map_err(|_| get_version_get_failed(version))?;
+            .map_err(|err| network_or(err, get_version_get_failed(version)))?;
 
         Ok((package, file))
     }
@@ -319,6 +319,15 @@ fn get_version_not_available_error(version: u32) -> JavaDomainError {
         version,
         os: std::env::consts::OS.to_owned(),
         arch: std::env::consts::ARCH.to_owned(),
+    }
+}
+
+/// `fallback`, unless the server is out of reach: that is the user's to know.
+fn network_or(err: RequestError, fallback: JavaDomainError) -> JavaDomainError {
+    if err.is_server_unavailable() {
+        JavaDomainError::Network(err)
+    } else {
+        fallback
     }
 }
 

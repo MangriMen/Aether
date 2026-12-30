@@ -178,12 +178,35 @@ fn get_facet_vector<T: AsRef<str>>(field: &str, values: &[T]) -> Vec<String> {
         .collect()
 }
 
-/// The search field that says whether a project runs on that side: the values are those
-/// [`side_support`] reads.
-fn side_field(environment: ContentEnvironment) -> &'static str {
-    match environment {
-        ContentEnvironment::Client => "client_side",
-        ContentEnvironment::Server => "server_side",
+/// The values of Modrinth's `environment` a search for those sides accepts, grouped as its site
+/// groups them: one side means running there with nothing installed on the other, both mean
+/// having a use on the two together. Empty when no side is asked for.
+fn environment_values(environments: &[ContentEnvironment]) -> &'static [&'static str] {
+    match (
+        environments.contains(&ContentEnvironment::Client),
+        environments.contains(&ContentEnvironment::Server),
+    ) {
+        (true, true) => &[
+            "client_only_server_optional",
+            "server_only_client_optional",
+            "client_and_server",
+            "client_or_server",
+            "client_or_server_prefers_both",
+        ],
+        (true, false) => &[
+            "client_only",
+            "client_only_server_optional",
+            "client_or_server",
+            "client_or_server_prefers_both",
+        ],
+        (false, true) => &[
+            "server_only",
+            "dedicated_server_only",
+            "server_only_client_optional",
+            "client_or_server",
+            "client_or_server_prefers_both",
+        ],
+        (false, false) => &[],
     }
 }
 
@@ -229,15 +252,10 @@ impl TryFrom<ContentSearchParams> for ProjectSearchParams {
                 .iter()
                 .map(|group| get_facet_vector("categories", group)),
         );
-        facets.push(
-            value
-                .environments
-                .into_iter()
-                .flat_map(|environment| {
-                    get_facet_vector(side_field(environment), &["required", "optional"])
-                })
-                .collect(),
-        );
+        facets.push(get_facet_vector(
+            "environment",
+            environment_values(&value.environments),
+        ));
         if value.open_source {
             facets.push(vec!["open_source:true".to_owned()]);
         }
@@ -964,17 +982,28 @@ mod tests {
     #[rstest::rstest]
     #[case::client(
         vec![ContentEnvironment::Client],
-        r#"[["client_side:required","client_side:optional"]]"#
+        concat!(
+            r#"[["environment:client_only","environment:client_only_server_optional","#,
+            r#""environment:client_or_server","environment:client_or_server_prefers_both"]]"#
+        )
     )]
     #[case::server(
         vec![ContentEnvironment::Server],
-        r#"[["server_side:required","server_side:optional"]]"#
+        concat!(
+            r#"[["environment:server_only","environment:dedicated_server_only","#,
+            r#""environment:server_only_client_optional","environment:client_or_server","#,
+            r#""environment:client_or_server_prefers_both"]]"#
+        )
     )]
-    #[case::either(
+    #[case::both(
         vec![ContentEnvironment::Client, ContentEnvironment::Server],
-        r#"[["client_side:required","client_side:optional","server_side:required","server_side:optional"]]"#
+        concat!(
+            r#"[["environment:client_only_server_optional","#,
+            r#""environment:server_only_client_optional","environment:client_and_server","#,
+            r#""environment:client_or_server","environment:client_or_server_prefers_both"]]"#
+        )
     )]
-    fn should_accept_what_may_run_on_a_side_when_the_side_is_asked_for(
+    fn should_keep_what_runs_without_the_other_side_when_one_side_is_asked_for(
         #[case] environments: Vec<ContentEnvironment>,
         #[case] expected: &str,
     ) {
@@ -1016,7 +1045,8 @@ mod tests {
                 r#"[["categories:fabric","categories:quilt"],"#,
                 r#"["versions:1.21.1","versions = \"1.20\""],"#,
                 r#"["categories:magic"],"#,
-                r#"["client_side:required","client_side:optional"],"#,
+                r#"["environment:client_only","environment:client_only_server_optional","#,
+                r#""environment:client_or_server","environment:client_or_server_prefers_both"],"#,
                 r#"["open_source:true"]]"#
             )
         );

@@ -254,8 +254,9 @@ any one of them. A filter that is empty, `nil` or absent asks for nothing.
   absent or empty, go by `loader`: a launcher older than `loaders` sends only that.
 * **`categoryGroups`** is a list of filters, not of names: `[["realistic", "themed"], ["16x"]]` is
   "realistic or themed, and 16x". The names are the provider's own.
-* **`environments`** (`client`, `server`) keeps what runs on that side, whether it is needed there or
-  only may be there. Skip an `unknown`.
+* **`environments`** (`client`, `server`): one of them alone keeps what runs on that side with
+  nothing installed on the other; both together keep what has a use on the two at once, whether
+  each needs it or only may have it. Skip an `unknown`.
 * **`openSource`**: when `true`, only content under an open source license.
 * **`sort`** is the order of the results; read an `unknown` as `relevance`.
 

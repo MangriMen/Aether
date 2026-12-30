@@ -25,13 +25,15 @@ pub struct ContentSearchParams {
     /// Each group is a filter of its own, such as the theme and the resolution of a resource pack.
     /// The names are the provider's.
     pub category_groups: Vec<Vec<String>>,
+    /// One side alone: content that runs there with nothing installed on the other. Both:
+    /// content with a use on the two together.
     pub environments: Vec<ContentEnvironment>,
     /// Only content under an open source license.
     pub open_source: bool,
     pub sort: ContentSearchSort,
 }
 
-/// A side of the game that content runs on, whether it is needed there or only may be there.
+/// A side of the game that content runs on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ContentEnvironment {
     Client,
