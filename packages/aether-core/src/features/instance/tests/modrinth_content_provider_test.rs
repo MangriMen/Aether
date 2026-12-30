@@ -37,7 +37,7 @@ use crate::{
             ContentVersionDependencyType, ContentVersionFile, ContentVersionMetadata, FileSide,
             InstallTarget, InstanceBuilder, InstanceError, InstanceGame, InstanceId, InstanceName,
             OverrideLocation, OverrideSource, PackInfo, PackMetadata, PackSource, PageIndex,
-            PageSize, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            PageSize, ProviderId, PublishedFile, ResolveInstallPlanParams, ResolveTarget,
             infra::ModrinthContentProvider,
         },
         minecraft::{LoaderVersionPreference, ModLoader},
@@ -48,7 +48,8 @@ use crate::{
         hash::{FileHash, HashAlgorithm},
         limits::ContentInstallLimits,
         request_client::{
-            BytesProgress, FileDownload, Request, RequestClient, RequestError, SavedDownload,
+            BytesProgress, FileDownload, Method, Request, RequestClient, RequestError,
+            SavedDownload,
         },
     },
 };
@@ -65,6 +66,8 @@ struct FakeHttp {
     requests: Mutex<Vec<String>>,
     /// The URLs asked for, query included.
     full_requests: Mutex<Vec<String>>,
+    /// The JSON bodies sent: those of a `POST` that says it is one.
+    posted: Mutex<Vec<Value>>,
     /// Answers an hour late, as over a connection that hangs.
     hangs: AtomicBool,
 }
@@ -82,6 +85,14 @@ impl FakeHttp {
         let url = request.url.split('?').next().unwrap().to_owned();
         self.requests.lock().unwrap().push(url.clone());
         self.full_requests.lock().unwrap().push(request.url.clone());
+        let headers = request.headers.as_ref();
+        if let Some(body) = &request.body
+            && request.method == Method::Post
+            && headers.is_some_and(|headers| headers["content-type"] == "application/json")
+        {
+            let body = serde_json::from_slice(body).unwrap();
+            self.posted.lock().unwrap().push(body);
+        }
         self.bodies
             .lock()
             .unwrap()
@@ -1448,6 +1459,53 @@ async fn should_describe_the_versions_modrinth_knows_when_asked_for_their_metada
         [ids::<String>(&[
             "IZskON6d", "NOTITLE0", "ODDONE00", "unknown"
         ])]
+    );
+}
+
+#[tokio::test]
+async fn should_identify_files_in_one_request_when_asked_by_their_hashes() {
+    let fixture = Fixture::new();
+    let sha1s: Vec<_> = (0..250)
+        .map(|i| FileHash::new(HashAlgorithm::Sha1, format!("{i:040x}")).unwrap())
+        .collect();
+    let sha512 = FileHash::new(HashAlgorithm::Sha512, "a".repeat(128)).unwrap();
+    let hashes = |sha1: &FileHash| json!({ "sha1": sha1.hex(), "sha512": sha512.hex() });
+    let mut version = version_metadata("IZskON6d", "mc1.20.6-0.5.8", "Sodium 0.5.8");
+    version["files"] = json!([
+        { "hashes": hashes(&sha1s[7]), "file_type": null },
+        { "hashes": hashes(&sha1s[9]), "file_type": "sources-jar" },
+    ]);
+    fixture.http.serve_json(
+        &format!("{API}/version_files"),
+        &json!({
+            sha1s[7].hex(): version,
+            // An entry of a shape not expected is left out, not the whole answer.
+            sha1s[8].hex(): { "id": "ODDONE00" },
+            sha1s[9].hex(): version,
+        }),
+    );
+
+    let identified = fixture.provider.identify_files(&sha1s).await.unwrap();
+
+    assert_eq!(
+        identified,
+        HashMap::from([(
+            sha1s[7].clone(),
+            PublishedFile {
+                identity: ContentIdentity {
+                    platform: PlatformId::try_from("modrinth").unwrap(),
+                    content_id: ContentId::try_from("AANobbMI").unwrap(),
+                    version: ContentVersionId::try_from("IZskON6d").unwrap(),
+                },
+                loaders: vec![ModLoader::Fabric],
+                hashes: vec![sha1s[7].clone(), sha512],
+            }
+        )])
+    );
+    let digests: Vec<_> = sha1s.iter().map(FileHash::hex).collect();
+    assert_eq!(
+        *fixture.http.posted.lock().unwrap(),
+        [json!({ "hashes": digests, "algorithm": "sha1" })]
     );
 }
 

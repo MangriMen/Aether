@@ -21,7 +21,7 @@ use crate::{
 pub(super) struct DependencyRequests<'a> {
     provider: &'a dyn ContentProvider,
     instance_id: &'a InstanceId,
-    game: TargetGame,
+    game: &'a TargetGame,
 }
 
 /// A dependency with what the provider is to be asked for.
@@ -40,7 +40,7 @@ impl<'a> DependencyRequests<'a> {
     pub(super) fn new(
         provider: &'a dyn ContentProvider,
         instance_id: &'a InstanceId,
-        game: TargetGame,
+        game: &'a TargetGame,
     ) -> Self {
         Self {
             provider,

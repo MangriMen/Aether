@@ -4,7 +4,7 @@ use std::path::Path;
 use async_trait::async_trait;
 
 use crate::features::instance::{
-    ContentPath, InstanceError, InstanceId,
+    ContentPath, ContentType, InstanceError, InstanceId,
     app::{ContentFileService, LocatedContentFile},
     infra::FsContentFileService,
 };
@@ -16,6 +16,9 @@ pub(super) trait MoveInHook: Send + Sync {
 
     /// The file is in.
     async fn after(&self, _content_path: &str) {}
+
+    /// The files are about to be listed.
+    fn on_list(&self) {}
 }
 
 pub(super) struct HookedFiles<H> {
@@ -62,6 +65,17 @@ impl<H: MoveInHook> ContentFileService for HookedFiles<H> {
     ) -> Result<Option<LocatedContentFile>, InstanceError> {
         self.real
             .locate_content_file(instance_id, content_path)
+            .await
+    }
+
+    async fn list_content_files(
+        &self,
+        instance_id: &InstanceId,
+        content_type: ContentType,
+    ) -> Result<Vec<ContentPath>, InstanceError> {
+        self.hook.on_list();
+        self.real
+            .list_content_files(instance_id, content_type)
             .await
     }
 

@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use std::sync::Arc;
 
 use super::{
-    content_dependencies::ContentDependencies,
+    content_dependencies::{ContentDependencies, SearchPurpose},
     install_plan_executor::{PlanProgress, is_pack_of},
     install_request::{InstallRequest, origin_of},
 };
@@ -132,10 +132,13 @@ impl InstallContentUseCase {
         let mut missing_dependencies = Vec::new();
         if !options.skip_dependencies {
             let mut resolved = progress
-                .unless_cancelled(
-                    self.dependencies
-                        .of_plan(provider, &plan, &origin, content_id),
-                )
+                .unless_cancelled(self.dependencies.of_plan(
+                    provider,
+                    &plan,
+                    &origin,
+                    content_id,
+                    SearchPurpose::Install,
+                ))
                 .await?;
             // The files are written in the order of the plan: a run killed halfway does not leave
             // the mod asked for without what it needs.
