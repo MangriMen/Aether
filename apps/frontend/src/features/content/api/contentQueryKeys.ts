@@ -14,6 +14,7 @@ import type {
 export const contentKeys = {
   all: ['content'] as const,
   install: () => [...contentKeys.all, 'install'] as const,
+  createAndInstall: () => [...contentKeys.all, 'createAndInstall'] as const,
   byInstance: (id: string) => instanceKeys.content(id),
   providers: () => [...contentKeys.all, 'providers'] as const,
   byProvider: (provider: ProviderId) =>

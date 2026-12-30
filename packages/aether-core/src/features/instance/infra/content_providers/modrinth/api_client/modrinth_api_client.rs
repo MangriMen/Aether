@@ -3,9 +3,9 @@ use crate::shared::request_client::{Request, RequestClient, RequestClientExt};
 use std::sync::Arc;
 
 use super::models::{
-    Lenient, OrganizationResponse, ProjectMetadataResponse, ProjectResponse, ProjectSearchParams,
-    ProjectSearchResponse, ProjectVersionResponse, ProjectVersionsRequest, TeamMemberResponse,
-    VersionMetadataResponse,
+    CategoryResponse, Lenient, OrganizationResponse, ProjectMetadataResponse, ProjectResponse,
+    ProjectSearchParams, ProjectSearchResponse, ProjectVersionResponse, ProjectVersionsRequest,
+    TeamMemberResponse, VersionMetadataResponse,
 };
 
 pub(crate) struct ModrinthApiClient<RC> {
@@ -68,6 +68,16 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
         let query = serde_qs::to_string(params).map_err(invalid_request)?;
         let request = self.prepare_request("search", Some(query));
         self.fetch(request).await
+    }
+
+    /// The categories of every project type.
+    ///
+    /// Strict: the answer is cached for long, and a category of a shape not expected would be
+    /// missing from the filters all that time.
+    pub(crate) async fn get_categories(
+        &self,
+    ) -> Result<Vec<CategoryResponse>, ContentProviderRejection> {
+        self.fetch(self.prepare_request("tag/category", None)).await
     }
 
     pub(crate) async fn get_project(

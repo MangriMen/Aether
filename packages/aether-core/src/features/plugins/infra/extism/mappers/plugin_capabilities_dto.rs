@@ -67,6 +67,7 @@ impl From<ProviderHandlers> for ProviderHandlersDto {
             get_versions_metadata: v.get_versions_metadata,
             get_authors: v.get_authors,
             get_version: v.get_version,
+            get_search_capabilities: v.get_search_capabilities,
         }
     }
 }

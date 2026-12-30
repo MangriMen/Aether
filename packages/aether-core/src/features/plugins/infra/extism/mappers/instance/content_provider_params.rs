@@ -3,6 +3,7 @@ use aether_core_plugin_api::v0::{
     ModLoaderDto,
 };
 
+use super::UnknownValue;
 use crate::features::instance::{
     ContentEnvironment, ContentSearchParams, ContentSearchResult, ContentSearchSort,
 };
@@ -51,6 +52,24 @@ impl From<ContentSearchSort> for ContentSearchSortDto {
             ContentSearchSort::Follows => Self::Follows,
             ContentSearchSort::Newest => Self::Newest,
             ContentSearchSort::Updated => Self::Updated,
+        }
+    }
+}
+
+impl TryFrom<ContentSearchSortDto> for ContentSearchSort {
+    type Error = UnknownValue;
+
+    fn try_from(value: ContentSearchSortDto) -> Result<Self, Self::Error> {
+        match value {
+            ContentSearchSortDto::Relevance => Ok(Self::Relevance),
+            ContentSearchSortDto::Downloads => Ok(Self::Downloads),
+            ContentSearchSortDto::Follows => Ok(Self::Follows),
+            ContentSearchSortDto::Newest => Ok(Self::Newest),
+            ContentSearchSortDto::Updated => Ok(Self::Updated),
+            ContentSearchSortDto::Unknown => Err(UnknownValue {
+                kind: "search order",
+                expected: &["relevance", "downloads", "follows", "newest", "updated"],
+            }),
         }
     }
 }

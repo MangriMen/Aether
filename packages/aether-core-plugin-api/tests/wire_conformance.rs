@@ -422,6 +422,8 @@ conforms! {
     pack_source: "packSource" => v0::PackSourceDto,
     get_contents_metadata_params: "getContentsMetadataParams" => v0::GetContentsMetadataParamsDto,
     get_versions_metadata_params: "getVersionsMetadataParams" => v0::GetVersionsMetadataParamsDto,
+    get_search_capabilities_params: "getSearchCapabilitiesParams" => v0::GetSearchCapabilitiesParamsDto,
+    search_capabilities: "searchCapabilities" => v0::SearchCapabilitiesDto,
     get_authors_params: "getAuthorsParams" => v0::GetAuthorsParamsDto,
     check_compatibility_params: "checkCompatibilityParams" => v0::PluginCheckCompatibilityParamsDto,
     content_search_result: "contentSearchResult" => v0::ContentSearchResultDto,

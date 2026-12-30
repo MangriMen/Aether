@@ -5,15 +5,15 @@ use super::{
     CachedFileDto, ChangeContentsParamsDto, CheckCompatibilityResultDto, CommandDto,
     ContentItemDto, ContentSearchParamsDto, ContentSearchResultDto, ContentVersionDto,
     DownloadToCacheParamsDto, GetAuthorsParamsDto, GetAuthorsResultDto, GetContentParamsDto,
-    GetContentsMetadataParamsDto, GetContentsMetadataResultDto, GetVersionParamsDto,
-    GetVersionsMetadataParamsDto, GetVersionsMetadataResultDto, HostError, HttpPostJsonRequestDto,
-    HttpRequestDto, HttpResponseDto, InstallPlanDto, InstanceCreatedDto, InstanceDirDto,
-    InstanceFileBytesDto, InstanceIdParamsDto, JavaDto, JavaVersionParamsDto, ListContentResultDto,
-    ListVersionsParamsDto, ListVersionsResultDto, LogParamsDto, NewInstanceDto, OutputDto,
-    PackMetadataDto, PackSourceDto, PluginCheckCompatibilityParamsDto, PluginImportInstanceDto,
-    PluginInternalEventDto, ReadInstanceFileParamsDto, ResolveFileParamsDto,
-    ResolveInstallPlanParamsDto, ResolvedFileDto, UpdateInstanceParamsDto,
-    WriteInstanceFileParamsDto,
+    GetContentsMetadataParamsDto, GetContentsMetadataResultDto, GetSearchCapabilitiesParamsDto,
+    GetVersionParamsDto, GetVersionsMetadataParamsDto, GetVersionsMetadataResultDto, HostError,
+    HttpPostJsonRequestDto, HttpRequestDto, HttpResponseDto, InstallPlanDto, InstanceCreatedDto,
+    InstanceDirDto, InstanceFileBytesDto, InstanceIdParamsDto, JavaDto, JavaVersionParamsDto,
+    ListContentResultDto, ListVersionsParamsDto, ListVersionsResultDto, LogParamsDto,
+    NewInstanceDto, OutputDto, PackMetadataDto, PackSourceDto, PluginCheckCompatibilityParamsDto,
+    PluginImportInstanceDto, PluginInternalEventDto, ReadInstanceFileParamsDto,
+    ResolveFileParamsDto, ResolveInstallPlanParamsDto, ResolvedFileDto, SearchCapabilitiesDto,
+    UpdateInstanceParamsDto, WriteInstanceFileParamsDto,
 };
 
 /// Every structured value that crosses the plugin boundary, in one schema: the properties only
@@ -58,6 +58,7 @@ pub struct PluginWireDto {
     pub import_instance: PluginImportInstanceDto,
     pub update_instance_params: UpdateInstanceParamsDto,
     pub content_search_params: ContentSearchParamsDto,
+    pub get_search_capabilities_params: GetSearchCapabilitiesParamsDto,
     pub get_content_params: GetContentParamsDto,
     pub list_versions_params: ListVersionsParamsDto,
     pub get_version_params: GetVersionParamsDto,
@@ -71,6 +72,7 @@ pub struct PluginWireDto {
 
     // Exports the host calls: what they answer.
     pub content_search_result: ContentSearchResultDto,
+    pub search_capabilities: SearchCapabilitiesDto,
     pub content_item: ContentItemDto,
     pub content_version: ContentVersionDto,
     pub list_versions_result: ListVersionsResultDto,

@@ -199,6 +199,13 @@
             "null"
           ]
         },
+        "getSearchCapabilities": {
+          "description": "Optional function telling what `search` can filter by, the categories included. Takes\n`GetSearchCapabilitiesParamsDto`, returns `SearchCapabilitiesDto`. Without it the search is\ntaken to read `query`, `gameVersions` and, for mods and modpacks, `loader`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "getVersion": {
           "description": "Optional function giving one version whole, by its id, for the page of the version. Takes\n`GetVersionParamsDto`, returns a `ContentVersionDto` with its changelog. Without it the provider\nhas no page for a version.",
           "type": [

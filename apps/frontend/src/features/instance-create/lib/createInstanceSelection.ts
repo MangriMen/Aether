@@ -18,13 +18,16 @@ import { filterGameVersions } from '../model/versions';
 export const createInstanceSelection = (
   choices: Accessor<CreateInstanceChoices>,
 ) => {
-  const [wantedLoader, setWantedLoader] = createSignal<ModLoader>('vanilla');
+  const [wantedLoader, setWantedLoader] = createSignal<ModLoader>();
   const [wantedVersion, setWantedVersion] = createSignal<string>();
   const [asksSnapshots, setAsksSnapshots] = createSignal(false);
   const [versionPick, setVersionPick] = createSignal<LoaderVersionPick>();
 
   const loader = createMemo(() =>
-    resolveLoader(wantedLoader(), choices().loaders()),
+    resolveLoader(
+      wantedLoader() ?? choices().defaultLoader?.() ?? 'vanilla',
+      choices().loaders(),
+    ),
   );
 
   const isLoading = () => choices().isLoading(loader());
@@ -95,9 +98,10 @@ export const createInstanceSelection = (
     setIncludesSnapshots: (include: boolean) => {
       setAsksSnapshots(include);
 
-      const chosen = choices()
-        .allGameVersions()
-        .find((version) => version.id === wantedVersion());
+      // Both lists: the choices may default to versions of one loader and offer others.
+      const chosen = [...choices().allGameVersions(), ...available()].find(
+        (version) => version.id === wantedVersion(),
+      );
 
       // The snapshot leaves the list by the person's own doing: nothing to remember or report.
       if (!include && chosen && chosen.type !== 'release') {

@@ -13,17 +13,18 @@ use crate::{
         instance::{
             CapabilityId, CapabilityMetadata, ContentAuthor, ContentDownloadFailure, ContentId,
             ContentIdentity, ContentItem, ContentMetadata, ContentPath, ContentProvider,
-            ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
-            ContentSearchResult, ContentSource, ContentType, ContentVersion, ContentVersionId,
-            ContentVersionMetadata, InstallFileEntry, InstallPlan, Instance, InstanceError,
-            InstanceId, InvalidContentId, PackInfo, PackMetadata, PackSource, PlatformId, PluginId,
-            ProviderId, ReleaseChannel, ResolveInstallPlanParams, ResolveTarget, ResolvedFile,
+            ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchCapabilities,
+            ContentSearchParams, ContentSearchResult, ContentSource, ContentType, ContentVersion,
+            ContentVersionId, ContentVersionMetadata, InstallFileEntry, InstallPlan, Instance,
+            InstanceError, InstanceId, InvalidContentId, PackInfo, PackMetadata, PackSource,
+            PlatformId, PluginId, ProviderId, ReleaseChannel, ResolveInstallPlanParams,
+            ResolveTarget, ResolvedFile,
             app::{
                 ContentCompatibilityCheckParams, ContentCompatibilityResult, DownloadEvent,
                 DownloadReport,
             },
             infra::content_providers::modrinth::api_client::{
-                File, MODRINTH_API_URL, MODRINTH_API_V3_URL, ModrinthApiClient,
+                CategoryResponse, File, MODRINTH_API_URL, MODRINTH_API_V3_URL, ModrinthApiClient,
                 ProjectMetadataResponse, ProjectResponse, ProjectSearchParams,
                 ProjectVersionResponse, ProjectVersionsRequest,
             },
@@ -32,7 +33,9 @@ use crate::{
         minecraft::{GameVersion, ModLoader},
         settings::LocationInfo,
     },
+    shared::cache::infra::{CachedResource, SqliteCache},
     shared::io::infra::create_dir_all,
+    shared::limits::CATEGORIES_TIMEOUT,
     shared::request_client::{Request, RequestClient},
     shared::web_url::{HttpsUrl, display_url},
 };
@@ -40,6 +43,7 @@ use crate::{
 use super::{
     mapper::{AuthorRef, organization_ref, team_ref},
     mrpack, mrpack_cache,
+    search_capabilities::{CATEGORIES_TTL, categories_key, search_capabilities},
     version_selection::{
         find_best_version, get_first_file_from_project_version, installs_as, is_datapack_build,
         is_version_compatible,
@@ -82,6 +86,7 @@ pub struct ModrinthContentProvider<RC> {
     download_client: Arc<RC>,
     api: ModrinthApiClient<RC>,
     capability: ContentProviderCapabilityMetadata,
+    cache: CachedResource<SqliteCache>,
     max_mrpack_bytes: u64,
 }
 
@@ -108,6 +113,7 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
         base_headers: Option<reqwest::header::HeaderMap>,
         metadata_client: Arc<RC>,
         download_client: Arc<RC>,
+        cache: SqliteCache,
         max_mrpack_bytes: u64,
     ) -> Self {
         let capability = ContentProviderCapabilityMetadata {
@@ -130,8 +136,26 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
             ),
             location_info,
             capability,
+            cache: CachedResource::new(cache),
             max_mrpack_bytes,
         }
+    }
+
+    /// The categories of every project type, from the cache while they are fresh, or when Modrinth
+    /// does not answer in time.
+    async fn categories(&self) -> Result<Vec<CategoryResponse>, ContentProviderRejection> {
+        self.cache
+            .get_cached(
+                categories_key,
+                async {
+                    tokio::time::timeout(CATEGORIES_TIMEOUT, self.api.get_categories())
+                        .await
+                        .map_err(|err| ContentProviderRejection::Request(Arc::new(err)))?
+                },
+                || "Modrinth categories".to_owned(),
+                CATEGORIES_TTL,
+            )
+            .await
     }
 
     /// The version of a project to install into an instance running `game_version` with
@@ -628,6 +652,16 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
             .map_err(api_failure)?;
 
         Ok(response.into_content_search(provider_id, searched)?)
+    }
+
+    async fn search_capabilities(&self, content_type: ContentType) -> ContentSearchCapabilities {
+        let categories = self
+            .categories()
+            .await
+            .inspect_err(|err| warn!("Could not get the categories of Modrinth: {err}"))
+            .ok();
+
+        search_capabilities(content_type, categories.as_deref())
     }
 
     async fn resolve_file(

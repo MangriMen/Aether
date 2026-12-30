@@ -5,27 +5,30 @@ use std::{
 };
 
 use aether_core_plugin_api::v0::{
-    CheckCompatibilityResultDto, ContentMetadataDto, ContentSearchParamsDto,
-    ContentSearchResultDto, ContentVersionDto, ContentVersionMetadataDto, GetAuthorsParamsDto,
-    GetAuthorsResultDto, GetContentParamsDto, GetContentsMetadataParamsDto,
-    GetContentsMetadataResultDto, GetVersionParamsDto, GetVersionsMetadataParamsDto,
-    GetVersionsMetadataResultDto, InstallPlanDto, ListVersionsParamsDto, ListVersionsResultDto,
-    ModLoaderDto, OverrideLocationDto, OverrideSourceDto, PackMetadataDto, PackSourceDto,
+    CheckCompatibilityResultDto, ContentCategoryGroupDto, ContentMetadataDto,
+    ContentSearchParamsDto, ContentSearchResultDto, ContentSearchSortDto, ContentVersionDto,
+    ContentVersionMetadataDto, GetAuthorsParamsDto, GetAuthorsResultDto, GetContentParamsDto,
+    GetContentsMetadataParamsDto, GetContentsMetadataResultDto, GetSearchCapabilitiesParamsDto,
+    GetVersionParamsDto, GetVersionsMetadataParamsDto, GetVersionsMetadataResultDto,
+    InstallPlanDto, ListVersionsParamsDto, ListVersionsResultDto, ModLoaderDto,
+    OverrideLocationDto, OverrideSourceDto, PackMetadataDto, PackSourceDto,
     PluginCheckCompatibilityParamsDto, ResolveFileParamsDto, ResolveInstallPlanParamsDto,
-    ResolvedFileDto,
+    ResolvedFileDto, SearchCapabilitiesDto,
 };
 use async_trait::async_trait;
 use serde::{Serialize, de::DeserializeOwned};
 
 use crate::features::{
     instance::{
-        AnchoredPath, BoxedSource, ContentAuthor, ContentCompatibilityCheckParams,
-        ContentCompatibilityResult, ContentId, ContentItem, ContentMetadata, ContentProvider,
-        ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
-        ContentSearchResult, ContentVersion, ContentVersionId, ContentVersionMetadata,
-        InstallFileEntry, InstallPlan, InstallTarget, Instance, InstanceError, InstanceId,
-        OverrideLocation, OverrideSource, PackMetadata, PackSource, PageIndex, PageSize, PluginId,
-        ProviderId, ResolveInstallPlanParams, ResolveTarget, ResolvedFile,
+        AnchoredPath, BoxedSource, ContentAuthor, ContentCategory, ContentCategoryGroup,
+        ContentCompatibilityCheckParams, ContentCompatibilityResult, ContentId, ContentItem,
+        ContentLoaderFilter, ContentMetadata, ContentProvider, ContentProviderCapabilityMetadata,
+        ContentProviderRejection, ContentSearchCapabilities, ContentSearchParams,
+        ContentSearchResult, ContentSearchSort, ContentType, ContentVersion, ContentVersionId,
+        ContentVersionMetadata, InstallFileEntry, InstallPlan, InstallTarget, Instance,
+        InstanceError, InstanceId, OverrideLocation, OverrideSource, PackMetadata, PackSource,
+        PageIndex, PageSize, PluginId, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+        ResolvedFile,
     },
     minecraft::{GameVersion, ModLoader},
     plugins::{
@@ -33,7 +36,11 @@ use crate::features::{
     },
     settings::LocationInfo,
 };
-use crate::shared::limits::{MAX_PLUGIN_AUTHOR_NAME_CHARS, MAX_PLUGIN_AUTHOR_REF_LEN};
+use crate::shared::limits::{
+    CATEGORIES_TIMEOUT, MAX_PLUGIN_AUTHOR_NAME_CHARS, MAX_PLUGIN_AUTHOR_REF_LEN,
+    MAX_PLUGIN_CATEGORIES, MAX_PLUGIN_CATEGORY_GROUPS, MAX_PLUGIN_CATEGORY_ID_LEN,
+    MAX_PLUGIN_CATEGORY_NAME_CHARS,
+};
 
 use crate::features::plugins::infra::extism::models::PluginInstanceExt;
 use crate::features::plugins::infra::extism::{
@@ -126,7 +133,8 @@ impl PluginContentProviderProxy {
     /// An answer's items without what was not asked for, what is described too poorly to show
     /// (`usable`), and what repeats an earlier item (`id`): dropped and told, not an error.
     /// One bad item must not cost the others, and a plugin cannot fill the cache with what
-    /// nobody asked about. `asked` tells whether an item answers one of the ids asked.
+    /// nobody asked about. `asked` tells whether an item answers one of the ids asked; always
+    /// `true` for a list that is not asked by ids.
     fn keep_answered<T>(
         &self,
         handler_name: &str,
@@ -148,6 +156,88 @@ impl PluginContentProviderProxy {
                 self.plugin_id,
                 handler_name,
                 total - kept.len()
+            );
+        }
+        kept
+    }
+
+    fn search_capabilities_from_dto(
+        &self,
+        handler_name: &str,
+        dto: SearchCapabilitiesDto,
+    ) -> ContentSearchCapabilities {
+        ContentSearchCapabilities {
+            game_versions: dto.game_versions,
+            loaders: match (dto.loaders, dto.loader) {
+                (true, _) => ContentLoaderFilter::Several,
+                (false, true) => ContentLoaderFilter::One,
+                (false, false) => ContentLoaderFilter::None,
+            },
+            category_groups: self.category_groups_from_dto(handler_name, dto.category_groups),
+            categories_unavailable: dto.categories_unavailable,
+            environments: dto.environments,
+            open_source: dto.open_source,
+            sorts: sorts_from_dto(dto.sorts),
+            total_count: dto.total_count,
+        }
+    }
+
+    /// The groups a plugin lists, held to the limits: the UI shows every category, and a plugin
+    /// could name any number of them. What is over is dropped and told, not an error.
+    fn category_groups_from_dto(
+        &self,
+        handler_name: &str,
+        groups: Vec<ContentCategoryGroupDto>,
+    ) -> Vec<ContentCategoryGroup> {
+        let mut groups = self.keep_answered(
+            handler_name,
+            groups,
+            |_| true,
+            // A group nothing will be left of must not take the place of another.
+            |group| {
+                is_category_id(&group.id) && group.categories.iter().any(|c| is_category_id(&c.id))
+            },
+            |group| &group.id,
+        );
+        let mut over_limit = groups.len() > MAX_PLUGIN_CATEGORY_GROUPS;
+        groups.truncate(MAX_PLUGIN_CATEGORY_GROUPS);
+
+        let mut left = MAX_PLUGIN_CATEGORIES;
+        let mut kept = Vec::new();
+        for group in groups {
+            let mut categories = self.keep_answered(
+                handler_name,
+                group.categories,
+                |_| true,
+                |category| is_category_id(&category.id),
+                |category| &category.id,
+            );
+            over_limit |= categories.len() > left;
+            categories.truncate(left);
+            left -= categories.len();
+            if categories.is_empty() {
+                continue;
+            }
+
+            kept.push(ContentCategoryGroup {
+                id: group.id,
+                name: category_name(group.name),
+                categories: categories
+                    .into_iter()
+                    .map(|category| ContentCategory {
+                        id: category.id,
+                        name: category_name(category.name),
+                    })
+                    .collect(),
+            });
+        }
+
+        if over_limit {
+            tracing::warn!(
+                "Plugin '{}' answered '{handler_name}' with more than \
+                 {MAX_PLUGIN_CATEGORY_GROUPS} groups or {MAX_PLUGIN_CATEGORIES} categories, \
+                 dropped the rest",
+                self.plugin_id,
             );
         }
         kept
@@ -406,6 +496,38 @@ impl ContentProvider for PluginContentProviderProxy {
         })
     }
 
+    async fn search_capabilities(&self, content_type: ContentType) -> ContentSearchCapabilities {
+        let basic = ContentSearchCapabilities::basic(content_type);
+        let Some(handler) = &self.capability.handlers.get_search_capabilities else {
+            return basic;
+        };
+
+        let params = GetSearchCapabilitiesParamsDto {
+            content_type: content_type.into(),
+        };
+        let call = self.call_plugin("get_search_capabilities", handler, params);
+        // Giving up is safe: a call that has started runs to its end, so the plugin can still keep
+        // what it fetched, and one waiting for its turn leaves the line.
+        let answer = tokio::time::timeout(CATEGORIES_TIMEOUT, call).await;
+        if answer.is_err() {
+            tracing::warn!(
+                "Plugin '{}' did not answer '{handler}' in {CATEGORIES_TIMEOUT:?}",
+                self.plugin_id
+            );
+        }
+
+        match answer {
+            Ok(Ok(dto)) => self.search_capabilities_from_dto(handler, dto),
+            // The function is named but not exported: asking again would not help.
+            Ok(Err(InstanceError::UnsupportedOperation { .. })) => basic,
+            // A failure is told in the log by the call. The search may work all the same.
+            Ok(Err(_)) | Err(_) => ContentSearchCapabilities {
+                categories_unavailable: true,
+                ..basic
+            },
+        }
+    }
+
     async fn get_content(&self, content_id: ContentId) -> Result<ContentItem, InstanceError> {
         let result_dto: aether_core_plugin_api::v0::ContentItemDto = self
             .call_plugin(
@@ -615,7 +737,7 @@ impl ContentProvider for PluginContentProviderProxy {
             .into_iter()
             .map(|dto| ContentAuthor {
                 author_ref: dto.author_ref,
-                name: author_name(&dto.name),
+                name: shown_name(&dto.name, MAX_PLUGIN_AUTHOR_NAME_CHARS),
             })
             .collect())
     }
@@ -720,12 +842,33 @@ fn content_metadata_from_dto(dto: ContentMetadataDto) -> Option<ContentMetadata>
     })
 }
 
-/// An author's name is shown as one line, so it is trimmed and cut to a length that fits.
-fn author_name(name: &str) -> String {
-    name.trim()
-        .chars()
-        .take(MAX_PLUGIN_AUTHOR_NAME_CHARS)
-        .collect()
+/// A name is shown as one line, so it is trimmed and cut to a length that fits.
+fn shown_name(name: &str, max_chars: usize) -> String {
+    name.trim().chars().take(max_chars).collect()
+}
+
+/// An empty name is no name.
+fn category_name(name: Option<String>) -> Option<String> {
+    name.map(|name| shown_name(&name, MAX_PLUGIN_CATEGORY_NAME_CHARS))
+        .filter(|name| !name.is_empty())
+}
+
+fn is_category_id(id: &str) -> bool {
+    !id.trim().is_empty() && id.len() <= MAX_PLUGIN_CATEGORY_ID_LEN
+}
+
+/// The orders a plugin lists, each once, after the one every search has. One this launcher does
+/// not know is left out.
+fn sorts_from_dto(sorts: Vec<ContentSearchSortDto>) -> Vec<ContentSearchSort> {
+    let mut known = vec![ContentSearchSort::Relevance];
+    for sort in sorts {
+        if let Ok(sort) = ContentSearchSort::try_from(sort)
+            && !known.contains(&sort)
+        {
+            known.push(sort);
+        }
+    }
+    known
 }
 
 /// An empty title is no title.

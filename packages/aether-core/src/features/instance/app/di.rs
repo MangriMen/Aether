@@ -5,14 +5,14 @@ use crate::features::instance::app::ports::{
     CheckPackUpdateUseCasePort, ChoosePackFilesUseCasePort, ContentFileService,
     CreateInstanceUseCasePort, EditInstanceIconUseCasePort, EditInstanceUseCasePort,
     GetContentUseCasePort, GetContentVersionUseCasePort, GetInstanceUseCasePort,
-    ImportContentUseCasePort, ImportInstanceUseCasePort, InstallContentUseCasePort,
-    InstallPlanExecutorPort, InstanceFileService, InstanceInstallService, InstanceLaunchService,
-    InstanceWatcherService, LaunchInstanceWithActiveAccountUseCasePort,
-    ListBrokenInstancesUseCasePort, ListContentUseCasePort, ListContentVersionsUseCasePort,
-    ListImportersUseCasePort, ListInstancesUseCasePort, ListPackFilesUseCasePort,
-    ListProvidersUseCasePort, RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort,
-    RemoveInstanceUseCasePort, SearchContentUseCasePort, StopInstanceUseCasePort,
-    UpdateInstanceUseCasePort,
+    GetSearchCapabilitiesUseCasePort, ImportContentUseCasePort, ImportInstanceUseCasePort,
+    InstallContentUseCasePort, InstallPlanExecutorPort, InstanceFileService,
+    InstanceInstallService, InstanceLaunchService, InstanceWatcherService,
+    LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCasePort,
+    ListContentUseCasePort, ListContentVersionsUseCasePort, ListImportersUseCasePort,
+    ListInstancesUseCasePort, ListPackFilesUseCasePort, ListProvidersUseCasePort,
+    RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort, RemoveInstanceUseCasePort,
+    SearchContentUseCasePort, StopInstanceUseCasePort, UpdateInstanceUseCasePort,
 };
 use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
@@ -51,6 +51,7 @@ pub trait ContentManagementPort {
 
 pub trait ContentProviderPort {
     fn search_content_use_case(&self) -> Arc<dyn SearchContentUseCasePort>;
+    fn get_search_capabilities_use_case(&self) -> Arc<dyn GetSearchCapabilitiesUseCasePort>;
     fn get_content_use_case(&self) -> Arc<dyn GetContentUseCasePort>;
     /// The content installs in progress.
     fn content_installs(&self) -> Arc<ContentInstalls>;

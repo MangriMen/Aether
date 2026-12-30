@@ -16,10 +16,16 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   checkCompatibility: vi.fn(),
   listContentVersion: vi.fn(),
+  create: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
   const original = await importOriginal<typeof Ipc>();
+  const manifest = {
+    versions: [{ id: '1.21.4', type: 'release' }],
+    gameVersions: [{ id: '1.21.4', versionGroup: null, loaders: [] }],
+    versionGroups: [],
+  };
 
   return {
     ...original,
@@ -28,6 +34,12 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
       list: mocks.list,
       checkCompatibility: mocks.checkCompatibility,
       listContentVersion: mocks.listContentVersion,
+      create: mocks.create,
+    },
+    minecraftCommands: {
+      ...original.minecraftCommands,
+      getMinecraftVersionManifest: async () => manifest,
+      getLoaderVersionManifest: async () => manifest,
     },
   };
 });
@@ -67,6 +79,8 @@ beforeEach(() => {
     b: { isCompatible: false },
   });
   mocks.listContentVersion.mockReset().mockResolvedValue([]);
+  // The creation is not answered: what it was asked for is all these tests look at.
+  mocks.create.mockReset().mockReturnValue(new Promise(() => {}));
 });
 
 // The dialogs are a store of the module: one left open would be drawn by the next test.
@@ -164,6 +178,58 @@ describe('InstallContentDialog', () => {
     search('nothing like it');
 
     expect(dialog().textContent).toContain('No matching instances found');
+  });
+
+  const tab = (name: string) =>
+    [...dialog().querySelectorAll('[role="tab"]')].find(
+      (element) => element.textContent === name,
+    )!;
+
+  const chip = (name: string) => button(dialog(), name)!;
+
+  it('should_open_on_the_new_instance_when_there_is_none', async () => {
+    mocks.list.mockResolvedValue([]);
+    open();
+
+    await waitUntil(() =>
+      expect(tab('New instance').getAttribute('aria-selected')).toBe('true'),
+    );
+    expect(tab('Existing instance').getAttribute('aria-selected')).toBe(
+      'false',
+    );
+  });
+
+  it('should_create_only_with_a_loader_the_mod_runs_on', async () => {
+    mocks.list.mockResolvedValue([]);
+    // The source lists no versions: what the search said of the mod is all there is.
+    mocks.listContentVersion.mockRejectedValue({
+      type: 'instance',
+      payload: { code: 'UNSUPPORTED_OPERATION' },
+    });
+    const { onOpenChange } = open();
+    const submit = () => button(dialog(), 'Create and install')!;
+
+    await waitUntil(() => expect(submit().disabled).toBe(false));
+
+    expect(chip('Forge').getAttribute('aria-disabled')).toBeNull();
+    expect(chip('Fabric').getAttribute('aria-description')).toBe(
+      'The mod does not support Fabric',
+    );
+    expect(chip('No mods').getAttribute('aria-description')).toBe(
+      'The mod needs Forge',
+    );
+
+    chip('Fabric').click();
+    flush();
+    submit().click();
+
+    await waitUntil(() => expect(mocks.create).toHaveBeenCalled());
+    expect(mocks.create.mock.calls[0]?.[0]).toMatchObject({
+      name: 'Forge 1.21.4',
+      modLoader: 'forge',
+      gameVersion: '1.21.4',
+    });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('should_close_when_an_instance_is_opened_from_it', async () => {

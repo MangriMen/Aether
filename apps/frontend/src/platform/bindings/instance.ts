@@ -52,6 +52,7 @@ export const commands = {
 	removeContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_contents", { id, contentPaths, requestId }, options),
 	listContentProviders: (options?: InvokeOptions) => __TAURI_INVOKE<CapabilityEntryDto<ContentProviderCapabilityMetadataDto>[]>("plugin:instance|list_content_providers", undefined, options),
 	searchContent: (payload: ContentSearchParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentSearchResultDto>("plugin:instance|search_content", { payload }, options),
+	getSearchCapabilities: (params: ContentSearchCapabilitiesParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentSearchCapabilitiesDto>("plugin:instance|get_search_capabilities", { params }, options),
 	checkCompatibility: (instanceIds: string[], checkParams: ContentCompatibilityCheckParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: ContentCompatibilityResultDto }>("plugin:instance|check_compatibility", { instanceIds, checkParams }, options),
 	getContent: (params: ContentGetParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentItemDto>("plugin:instance|get_content", { params }, options),
 	listContentVersion: (params: ContentListVersionParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentVersionDto[]>("plugin:instance|list_content_version", { params }, options),
@@ -181,6 +182,20 @@ export type CapabilityMetadataDto = {
 export type CauseDto = { type: "io"; kind: IoErrorKindDto } | { type: "network"; kind: NetworkErrorKindDto; url?: string | null } | { type: "http_status"; status: number; url: string } | { type: "parse"; line?: number | null; column?: number | null } | { type: "database" } | 
 /**  The only place raw error text reaches the frontend. */
 { type: "unknown"; details: string };
+
+export type ContentCategoryDto = {
+	/**  What the search takes in `categoryGroups`. */
+	id: string,
+	/**  The name the provider gives, if any. In its own language. */
+	name?: string | null,
+};
+
+export type ContentCategoryGroupDto = {
+	id: string,
+	/**  The name the provider gives, if any. In its own language. */
+	name?: string | null,
+	categories: ContentCategoryDto[],
+};
 
 export type ContentCompatibilityCheckParamsDto = {
 	providerId: ProviderIdDto,
@@ -313,6 +328,9 @@ export type ContentListVersionParamsDto = {
 	providerId: ProviderIdDto,
 };
 
+/**  How many loaders one search can ask for. */
+export type ContentLoaderFilterDto = "none" | "one" | "several";
+
 /**  What a provider says about the project of an installed file. */
 export type ContentMetadataDto = {
 	contentId: string,
@@ -334,6 +352,30 @@ export type ContentProviderCapabilityMetadataDto = {
 	 */
 	platform?: string | null,
 } & CapabilityMetadataDto;
+
+/**
+ *  What the search of a provider can filter by for one type of content. A filter that is not here
+ *  is not to be offered.
+ */
+export type ContentSearchCapabilitiesDto = {
+	gameVersions: boolean,
+	loaders: ContentLoaderFilterDto,
+	/**  What is picked in one group goes to the search as one group of `categoryGroups`. */
+	categoryGroups: ContentCategoryGroupDto[],
+	/**  There are more categories, but they could not be listed now. Worth asking again later. */
+	categoriesUnavailable: boolean,
+	environments: boolean,
+	openSource: boolean,
+	/**  Never empty: `relevance` comes first. */
+	sorts: ContentSearchSortDto[],
+	/**  Whether the search tells `totalCount`. */
+	totalCount: boolean,
+};
+
+export type ContentSearchCapabilitiesParamsDto = {
+	providerId: ProviderIdDto,
+	contentType: ContentTypeDto,
+};
 
 export type ContentSearchParamsDto = {
 	contentType: ContentTypeDto,

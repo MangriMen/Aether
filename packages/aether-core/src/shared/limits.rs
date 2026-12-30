@@ -242,6 +242,25 @@ pub(crate) const MAX_PLUGIN_AUTHOR_REF_LEN: usize = 256;
 /// The most characters of an author name the host keeps from a plugin's content provider.
 pub(crate) const MAX_PLUGIN_AUTHOR_NAME_CHARS: usize = 128;
 
+/// The most groups of categories, and the most categories in all of them together, the host takes
+/// from a plugin's content provider: the UI shows a checkbox for each. Real catalogs have under a
+/// hundred categories for one type of content.
+pub(crate) const MAX_PLUGIN_CATEGORY_GROUPS: usize = 32;
+pub(crate) const MAX_PLUGIN_CATEGORIES: usize = 512;
+
+/// The longest id of a category or of a group of them the host takes from a plugin. A longer one
+/// is dropped, not cut: a search by a part of an id finds nothing.
+pub(crate) const MAX_PLUGIN_CATEGORY_ID_LEN: usize = 256;
+
+/// The most characters of the name of a category or of a group of them the host keeps from a
+/// plugin.
+pub(crate) const MAX_PLUGIN_CATEGORY_NAME_CHARS: usize = 128;
+
+/// How long the filters of the catalog wait for a source to list its categories; after it they are
+/// shown without them. Without the network the retries of a request alone take far longer, and a
+/// plugin may be busy with an install.
+pub(crate) const CATEGORIES_TIMEOUT: Duration = Duration::from_secs(5);
+
 /// The largest image file taken as an icon, to store it or to preview it. The source may be a file
 /// a plugin wrote anywhere it can write, so it is not read whole before its size is known. A
 /// preview is also kept in memory.
