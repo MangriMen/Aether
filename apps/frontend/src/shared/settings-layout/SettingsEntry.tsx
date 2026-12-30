@@ -20,6 +20,8 @@ export type SettingsEntryProps = KobalteDomProps<'div'> & {
   description?: string | JSX.Element;
   /** Id for the title element, when the caller has to provide the label context itself. */
   titleId?: string;
+  /** Keep the control under the title at every width, instead of beside it where there is room. */
+  isStacked?: boolean;
 };
 
 // A default value: controls are also used outside any settings entry.
@@ -44,6 +46,7 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
     'title',
     'description',
     'titleId',
+    'isStacked',
     'class',
     'children',
   );
@@ -56,13 +59,14 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
     <SettingsEntryTitleContext value={labelId}>
       <div
         class={cn(
-          `
-            min-h-15 gap-3 px-4 py-3
-            @md/settings-pane:flex-row @md/settings-pane:flex-wrap
-            @md/settings-pane:content-center @md/settings-pane:items-center
-            @md/settings-pane:justify-start @md/settings-pane:gap-x-6
-            flex w-full flex-col items-start justify-center
-          `,
+          'min-h-15 gap-3 px-4 py-3 flex w-full flex-col items-start justify-center',
+          {
+            [`
+              @md/settings-pane:flex-row @md/settings-pane:flex-wrap
+              @md/settings-pane:content-center @md/settings-pane:items-center
+              @md/settings-pane:justify-start @md/settings-pane:gap-x-6
+            `]: !props.isStacked,
+          },
           props.class,
         )}
         role={labelId() ? 'group' : undefined}
@@ -70,7 +74,12 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
         {...others}
       >
         {/* A floor in a row, so that a wide control wraps below before the words are crushed. */}
-        <div class='min-w-0 text-pretty @md/settings-pane:min-w-40 @md/settings-pane:flex-1'>
+        <div
+          class={cn('min-w-0 text-pretty', {
+            '@md/settings-pane:min-w-40 @md/settings-pane:flex-1':
+              !props.isStacked,
+          })}
+        >
           <Show when={props.title}>
             <FieldLabel id={titleId()} class='text-sm font-medium'>
               {props.title}
