@@ -37,7 +37,7 @@ export const ImportInstanceView: Component<ImportInstanceViewProps> = (
       <For each={tabs()}>
         {(tab) => (
           <TabsContent
-            class='p-0.5 flex-1 overflow-hidden'
+            class='flex-1 overflow-hidden'
             value={tab.value}
             as={tab.component}
             footerButtons={props.footerButtons}

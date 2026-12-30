@@ -42,9 +42,14 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
       )}
       {...others}
     >
+      {/* The link is stretched over the card, so its ring is drawn around the card too. */}
       <a
         href={contentPageHref()}
-        class='after:inset-0 after:absolute after:z-10'
+        class='
+          after:inset-0 after:rounded-md after:absolute after:z-10
+          focus-visible:after:ring-ring focus-visible:outline-none
+          focus-visible:after:ring-2 focus-visible:after:ring-inset
+        '
       >
         <ContentItemInfo item={props.item} />
       </a>

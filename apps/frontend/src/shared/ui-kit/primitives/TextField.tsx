@@ -53,7 +53,7 @@ const TextFieldInput = <T extends ValidComponent = 'input'>(
       type={props.type}
       class={cn(
         `
-          h-9 rounded-md bg-card/card px-3 py-2 text-sm ring-offset-background
+          h-9 rounded-md bg-card/card px-3 py-2 text-sm
           file:text-sm file:font-medium
           placeholder:text-muted-foreground
           focus:bg-background/solid-active
@@ -63,7 +63,7 @@ const TextFieldInput = <T extends ValidComponent = 'input'>(
           data-invalid:border-destructive
           flex w-full border
           file:border-0 file:bg-transparent
-          focus-visible:ring-2 focus-visible:ring-offset-0
+          focus-visible:ring-2 focus-visible:ring-inset
           focus-visible:outline-none
           disabled:cursor-not-allowed disabled:opacity-50
         `,
@@ -87,13 +87,12 @@ const TextFieldTextArea = <T extends ValidComponent = 'textarea'>(
       class={cn(
         `
           min-h-20 rounded-md bg-card/card px-3 py-2 text-sm
-          ring-offset-background
           placeholder:text-muted-foreground
           focus:bg-background/solid-active
           focus-visible:ring-ring
           data-invalid:border-destructive
           flex w-full border
-          focus-visible:ring-2 focus-visible:ring-offset-0
+          focus-visible:ring-2 focus-visible:ring-inset
           focus-visible:outline-none
           disabled:cursor-not-allowed disabled:opacity-50
         `,

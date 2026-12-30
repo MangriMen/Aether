@@ -108,7 +108,7 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
             h-9 rounded-md bg-card/card pr-2
             focus-within:bg-background focus-within:ring-ring
             flex w-min items-center border
-            focus-within:ring-2
+            focus-within:ring-2 focus-within:ring-inset
           '
         >
           <div class='flex'>

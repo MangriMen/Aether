@@ -70,6 +70,8 @@ export const AppCrashScreen: Component<AppCrashScreenProps> = (props) => {
                   rounded-sm bg-destructive px-3 py-1 text-xs font-medium
                   text-destructive-foreground
                   hover:bg-destructive/solid-hover
+                  focus-visible:-outline-offset-4
+                  focus-visible:outline-current
                   transition-colors
                 `,
                 {

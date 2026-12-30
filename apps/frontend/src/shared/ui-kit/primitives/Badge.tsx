@@ -12,18 +12,22 @@ const badgeVariants = cva(
     rounded-md font-semibold
     focus:ring-ring
     inline-flex items-center border transition-colors
-    focus:ring-2 focus:ring-offset-0 focus:outline-none
+    focus:ring-2 focus:outline-none focus:ring-inset
   `,
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground border-transparent',
+        default:
+          'bg-primary text-primary-foreground focus:ring-current border-transparent',
         secondary:
           'bg-secondary/secondary text-secondary-foreground border-transparent',
         outline: 'text-foreground',
-        success: 'bg-success text-success-foreground border-transparent',
-        warning: 'bg-warning text-warning-foreground border-transparent',
-        error: 'bg-error text-error-foreground border-transparent',
+        success:
+          'bg-success text-success-foreground focus:ring-current border-transparent',
+        warning:
+          'bg-warning text-warning-foreground focus:ring-current border-transparent',
+        error:
+          'bg-error text-error-foreground focus:ring-current border-transparent',
       },
       size: {
         sm: 'px-2 py-0 text-xs',

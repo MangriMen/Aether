@@ -42,7 +42,7 @@ export const InstanceGroupHeader: Component<InstanceGroupHeaderProps> = (
       class={cn('col-span-full', props.class)}
       hidden={count() === 0}
     >
-      <h3 class='gap-1.5 px-0.5 text-sm font-semibold flex items-baseline'>
+      <h3 class='gap-1.5 text-sm font-semibold flex items-baseline'>
         {title()}
         <span class='text-muted-foreground font-normal'>{count()}</span>
       </h3>

@@ -48,7 +48,7 @@ export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
 
   return (
     <Tabs
-      class={cn('h-98 p-0.5 flex overflow-hidden', props.class)}
+      class={cn('h-98 flex overflow-hidden', props.class)}
       defaultValue={InstanceSettingsDialogTabs.General}
       orientation='vertical'
       onChange={handleOnTabChange}
@@ -82,7 +82,7 @@ export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
           );
 
           return (
-            <SettingsTabsContent value={tabContent.value} class='pb-6 pr-0.5'>
+            <SettingsTabsContent value={tabContent.value} class='pb-6'>
               {/* Only the tabs that show the inherited values wait for them; their forms take
                   the values once, as they mount. */}
               <Show when={tabContent.readsDefaults} fallback={tab()}>

@@ -59,7 +59,7 @@ export const PluginsPaneAddTitle: Component<PluginsPaneAddTitleProps> = (
 
   return (
     <div
-      class={cn('pt-0.5 flex items-center justify-between', props.class)}
+      class={cn('flex items-center justify-between', props.class)}
       {...others}
     >
       <div class='gap-2 flex'>
