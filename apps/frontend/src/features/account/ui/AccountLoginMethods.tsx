@@ -1,8 +1,8 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import IconMdiCloudOffOutline from '~icons/mdi/cloud-off-outline';
 import IconMdiLoginVariant from '~icons/mdi/login-variant';
+import IconMdiPlus from '~icons/mdi/plus';
 import { omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
@@ -31,33 +31,23 @@ export const AccountLoginMethods: Component<AccountLoginMethodsProps> = (
   };
 
   return (
-    <div class={cn('gap-2 flex whitespace-nowrap', props.class)} {...others}>
+    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
       <CombinedTooltip
         label={t('account.signInMinecraft')}
         as={Button}
-        variant='outline'
-        class='px-2 w-full'
+        variant='ghost'
+        class='px-2 justify-start'
         onClick={onMicrosoft}
         // TODO: implement minecraft login
         disabled
       >
-        <span class='gap-2 flex items-center'>
-          {t('account.signIn')}
-          <IconMdiLoginVariant />
-        </span>
+        <IconMdiLoginVariant aria-hidden='true' />
+        {t('account.signIn')}
       </CombinedTooltip>
-      <CombinedTooltip
-        label={t('account.signInOffline')}
-        as={Button}
-        variant='outline'
-        class='px-2 w-full'
-        onClick={onOffline}
-      >
-        <span class='gap-2 flex items-center'>
-          {t('account.offline')}
-          <IconMdiCloudOffOutline />
-        </span>
-      </CombinedTooltip>
+      <Button variant='ghost' class='px-2 justify-start' onClick={onOffline}>
+        <IconMdiPlus aria-hidden='true' />
+        {t('account.addOffline')}
+      </Button>
     </div>
   );
 };
