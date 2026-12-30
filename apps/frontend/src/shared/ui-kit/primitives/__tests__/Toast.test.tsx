@@ -123,6 +123,26 @@ describe('showToast', () => {
     await expect.poll(shown).toEqual(['one', 'two', 'three', 'four']);
   });
 
+  it('should_fold_the_toasts_back_and_keep_the_focus_on_the_button', async () => {
+    mount();
+
+    for (const description of ['one', 'two', 'three']) {
+      showToast({ description, variant: 'warning' });
+    }
+
+    await expect.poll(() => button('1 more')).toBeDefined();
+    button('1 more')!.click();
+    await expect.poll(() => button('Collapse')).toBeDefined();
+
+    const collapse = button('Collapse')!;
+    collapse.focus();
+    collapse.click();
+
+    await expect.poll(shown).toEqual(['two', 'three']);
+    expect(document.activeElement).toBe(collapse);
+    expect(collapse.textContent).toBe('1 more');
+  });
+
   it('should_drop_an_ordinary_toast_in_time_and_keep_an_error', () => {
     vi.useFakeTimers();
     mount();

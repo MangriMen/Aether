@@ -1551,6 +1551,7 @@
   },
   "toasts": {
     "closeAll": "Закрыть все",
+    "collapse": "Свернуть",
     "more": "Ещё {{count}}"
   },
   "appCrash": {

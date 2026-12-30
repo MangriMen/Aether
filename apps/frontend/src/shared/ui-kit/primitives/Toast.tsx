@@ -71,8 +71,9 @@ const Toaster = <T extends ValidComponent = 'div'>(
           controls={
             stack.overflows() && (
               <ToastOverflowControls
+                isExpanded={stack.expanded()}
                 foldedCount={stack.foldedIds().length}
-                onExpand={toasts.expand}
+                onToggle={toasts.toggle}
                 onCloseAll={toasts.closeAll}
               />
             )

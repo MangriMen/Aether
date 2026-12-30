@@ -84,7 +84,13 @@ export const createToastList = (
     setScroll: (el: HTMLElement) => {
       scroll = el;
     },
-    expand: (event: MouseEvent) => {
+    /** Opens all the toasts, or folds them back. */
+    toggle: (event: MouseEvent) => {
+      if (stack.expanded()) {
+        stack.collapse();
+        return;
+      }
+
       const first = stack.foldedIds()[0];
       stack.expand();
       flush();
