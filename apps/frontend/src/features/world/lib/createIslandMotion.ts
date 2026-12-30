@@ -223,6 +223,11 @@ export const createIslandMotion = (pictures: Pictures) => {
     if (!frame) {
       moving.request = request;
 
+      // Back to the island that is still on the canvas: there is nothing to swap.
+      if (request.seed === moving.previous.seed) {
+        finish();
+      }
+
       return;
     }
 

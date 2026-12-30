@@ -36,7 +36,8 @@ export interface IslandDetail {
 // The canvas itself is not asked to smooth: some Intel drivers turn that off.
 export const FULL_DETAIL: IslandDetail = { samples: 4, shadowSize: 1024 };
 
-// Renderers that work without a GPU: a motion on them takes hundreds of milliseconds a frame.
+// Renderers that work without a GPU. WebKitGTK reports a made-up name instead of the real one,
+// so there only the time of the frames protects.
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render/i;
 
 /** The picture to draw: its size and the room kept clear, in its own pixels. */
