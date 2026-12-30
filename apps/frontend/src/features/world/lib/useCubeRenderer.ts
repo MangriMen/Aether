@@ -1,114 +1,139 @@
-import type { Rgb } from '../model/color';
+import type { PaintNote } from './createPictureRenderer';
 
-import { CUBE_VOLUME } from '../model/cubeGrid';
+import { drawCube, setupCube, SUPERSAMPLING } from '../model/cubeDraw';
 import {
-  buildCube,
-  getCubeDetail,
   getCubeKey,
   getCubePixels,
   type CubeRequest,
 } from '../model/cubePicture';
-import { CUBE_FRAGMENT_SHADER } from '../model/cubeShader';
-import { createFullscreenProgram } from '../model/webgl';
-import { copyPicture, createPictureRenderer } from './createPictureRenderer';
+import { installPace } from '../model/installPace';
+import { toProgressStep } from '../model/world';
+import { createCubeShows } from './createCubeShows';
+import {
+  copyPicture,
+  createPictureRenderer,
+  replacePicture,
+} from './createPictureRenderer';
 
 // 32 MB of pictures: hundreds of the usual size.
 const MAX_CACHED_PIXELS = 8_000_000;
-// The cube is drawn this many times wider and scaled down: its edges come out smooth.
-const SUPERSAMPLING = 2;
 
-const setupCube = (gl: WebGL2RenderingContext) => {
-  const program = createFullscreenProgram(gl, CUBE_FRAGMENT_SHADER);
-  gl.useProgram(program);
-
-  gl.bindTexture(gl.TEXTURE_3D, gl.createTexture());
-
-  for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) {
-    gl.texParameteri(gl.TEXTURE_3D, filter, gl.NEAREST);
-  }
-
-  gl.texStorage3D(
-    gl.TEXTURE_3D,
-    1,
-    gl.RGBA8,
-    CUBE_VOLUME,
-    CUBE_VOLUME,
-    CUBE_VOLUME,
-  );
-
-  return {
-    px: gl.getUniformLocation(program, 'px'),
-    night: gl.getUniformLocation(program, 'night'),
-    tx: gl.getUniformLocation(program, 'tx'),
-    outline: gl.getUniformLocation(program, 'LC'),
-  };
-};
-
-const toShaderColor = ([red, green, blue]: Rgb) =>
-  [red / 255, green / 255, blue / 255] as const;
-
-const renderCube = (
-  gl: WebGL2RenderingContext,
-  source: HTMLCanvasElement,
-  uniforms: ReturnType<typeof setupCube>,
-  request: CubeRequest,
-): HTMLCanvasElement => {
-  const pixels = getCubePixels(request);
-  const width = pixels * SUPERSAMPLING;
-  const { voxels, outline } = buildCube(request);
-  const { texture, outlineWidth } = getCubeDetail(request.size);
-
-  // Only grows: a canvas of another size is a new drawing buffer. A new canvas is wider than
-  // it is high, so both sides are asked.
-  if (source.width < width || source.height < width) {
-    source.width = width;
-    source.height = width;
-  }
-
-  gl.viewport(0, 0, width, width);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.texSubImage3D(
-    gl.TEXTURE_3D,
-    0,
-    0,
-    0,
-    0,
-    CUBE_VOLUME,
-    CUBE_VOLUME,
-    CUBE_VOLUME,
-    gl.RGBA,
-    gl.UNSIGNED_BYTE,
-    voxels,
-  );
-  gl.uniform4f(
-    uniforms.outline,
-    ...toShaderColor(outline ?? [0, 0, 0]),
-    outline ? (width / request.size) * outlineWidth : 0,
-  );
-  gl.uniform1f(uniforms.px, width);
-  gl.uniform1f(uniforms.night, request.isNight ? 1 : 0);
-  gl.uniform1f(uniforms.tx, texture);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-  // The viewport is at the bottom of the canvas.
-  return copyPicture(
-    source,
-    [0, source.height - width, width, width],
-    pixels,
-    pixels,
-  );
-};
-
-const createCubeRenderer = () =>
+const createCubePictures = () =>
   createPictureRenderer({
     maxPixels: MAX_CACHED_PIXELS,
     getKey: getCubeKey,
     // An install changes all the time: its frames would push everything else out.
     isKept: (request: CubeRequest) => request.state !== 'installing',
     setup: setupCube,
-    render: renderCube,
+    render: (gl, source, uniforms, request) => {
+      const width = drawCube(gl, source, uniforms, request);
+      const pixels = getCubePixels(request);
+
+      // The viewport is at the bottom of the canvas.
+      return copyPicture(
+        source,
+        [0, source.height - width, width, width],
+        pixels,
+        pixels,
+      );
+    },
   });
+
+/** A still picture of an install is drawn in steps. */
+const toStillRequest = (request: CubeRequest): CubeRequest => ({
+  ...request,
+  progress: toProgressStep(request.progress),
+  isAnimated: false,
+});
+
+const createCubeRenderer = () => {
+  const pictures = createCubePictures();
+  // The still picture each canvas was last asked for.
+  const stills = new WeakMap<HTMLCanvasElement, string>();
+
+  const showStill = (
+    target: HTMLCanvasElement,
+    request: CubeRequest,
+    onError: (err: unknown) => void,
+    note?: PaintNote,
+  ) => {
+    const still = toStillRequest(request);
+    const key = getCubeKey(still);
+
+    // Without motion an install is asked for far more often than it looks different.
+    if (request.isAnimated && stills.get(target) === key) {
+      return;
+    }
+
+    stills.set(target, key);
+    pictures.paint(target, still, onError, note);
+  };
+
+  const shows = createCubeShows({
+    draw: (target, request, moment, quality) => {
+      pictures.draw((gl, source, uniforms) => {
+        if (uniforms.isSoftware) {
+          installPace.giveUp();
+
+          return;
+        }
+
+        const width = drawCube(
+          gl,
+          source,
+          uniforms,
+          request,
+          moment,
+          quality.scale < 1 ? 1 : SUPERSAMPLING,
+        );
+        const pixels = getCubePixels(request);
+        replacePicture(target, source, pixels, pixels, [
+          0,
+          source.height - width,
+          width,
+          width,
+        ]);
+      });
+    },
+    showStill,
+  });
+
+  /** The canvas is out of sight or gone; true when it has to be painted anew. */
+  const rest = (target: HTMLCanvasElement): boolean => {
+    const isDropped = shows.drop(target);
+
+    if (isDropped) {
+      stills.delete(target);
+      pictures.cancel(target);
+    }
+
+    return isDropped;
+  };
+
+  return {
+    isAvailable: pictures.isAvailable,
+    getKey: pictures.getKey,
+    paint: (
+      target: HTMLCanvasElement,
+      request: CubeRequest,
+      onError: (err: unknown) => void,
+      note?: PaintNote,
+    ) => {
+      if (shows.paint(target, request, onError)) {
+        // A picture that waits for its frame would come over the install.
+        pictures.cancel(target);
+        stills.delete(target);
+      } else {
+        showStill(target, request, onError, note);
+      }
+    },
+    rest,
+    cancel: (target: HTMLCanvasElement) => {
+      shows.drop(target);
+      pictures.cancel(target);
+    },
+  };
+};
 
 let renderer: ReturnType<typeof createCubeRenderer> | undefined;
 

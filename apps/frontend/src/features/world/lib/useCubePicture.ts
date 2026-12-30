@@ -1,8 +1,8 @@
-import type { Accessor } from 'solid-js';
+import { useContext, type Accessor } from 'solid-js';
 
-import type { CubeRequest } from '../model/cubePicture';
-
+import { isCubeAnimatable, type CubeRequest } from '../model/cubePicture';
 import { toProgressStep, type WorldLook } from '../model/world';
+import { WorldInstallContext } from '../model/worldInstall';
 import { useCubeRenderer } from './useCubeRenderer';
 import { usePicture } from './usePicture';
 
@@ -10,19 +10,29 @@ import { usePicture } from './usePicture';
 export const useCubePicture = (
   look: Accessor<WorldLook>,
   onError: () => void,
-) =>
-  usePicture<CubeRequest>({
+) => {
+  const install = useContext(WorldInstallContext);
+
+  return usePicture<CubeRequest>({
     renderer: useCubeRenderer(),
+    isSeen: () => install().isSeen,
     getRequest: ({ width, height, pixelRatio, isNight }) => {
-      const current = look();
+      const { progress, ...current } = look();
+      const { style, isCubeAnimated } = install();
+      const size = Math.min(width, height);
+      const isAnimated = isCubeAnimated && isCubeAnimatable(size);
 
       return {
         ...current,
-        progress: toProgressStep(current.progress),
-        size: Math.min(width, height),
+        progress: isAnimated ? (progress ?? 0) : toProgressStep(progress ?? 0),
+        isKnown: progress !== null,
+        style,
+        isAnimated,
+        size,
         pixelRatio,
         isNight,
       };
     },
     onError,
   });
+};

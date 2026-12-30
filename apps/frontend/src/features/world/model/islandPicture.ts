@@ -1,5 +1,5 @@
 import type { IslandView } from './islandProgram';
-import type { IslandSceneInput } from './islandScene';
+import type { IslandScene, IslandSceneInput } from './islandScene';
 
 import { getBuildLevel } from './world';
 
@@ -9,6 +9,12 @@ export interface IslandRequest extends IslandSceneInput {
   width: number;
   height: number;
   pixelRatio: number;
+  /** An install is seen being built rather than drawn now and then. */
+  isAnimated?: boolean;
+  /** `false` when nothing has counted the install yet. */
+  isKnown?: boolean;
+  /** A moment of an install in motion: the scene to draw instead of a still one. */
+  frame?: { version: number; scene: IslandScene } | undefined;
 }
 
 // Edges stay smooth on a plain screen, and a large block stays cheap.
@@ -78,7 +84,11 @@ export const getIslandKey = (request: IslandRequest): string =>
     request.seed,
     request.state,
     getBuildLevel(request.secondsPlayed),
-    request.state === 'installing' ? request.progress : 0,
+    request.state === 'installing'
+      ? `${request.progress}|${request.isKnown}|${request.style}`
+      : 0,
+    request.isAnimated,
+    request.frame?.version,
     request.isNight,
     request.width,
     request.height,

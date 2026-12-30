@@ -30,7 +30,7 @@ export const createSceneCache = () => {
     const key = getIslandKey(request);
 
     if (last?.key !== key) {
-      last = { key, scene: composeIsland(request) };
+      last = { key, scene: request.frame?.scene ?? composeIsland(request) };
     }
 
     return last.scene;

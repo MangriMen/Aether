@@ -22,7 +22,11 @@ import {
   FLOOR_FRAGMENT_SHADER,
   getFaceVertexShader,
 } from './islandShaders';
-import { createFullscreenProgram, createProgram } from './webgl';
+import {
+  createFullscreenProgram,
+  createProgram,
+  isSoftwareRenderer,
+} from './webgl';
 
 const FLOOR_SIZE = 512;
 
@@ -35,10 +39,6 @@ export interface IslandDetail {
 
 // The canvas itself is not asked to smooth: some Intel drivers turn that off.
 export const FULL_DETAIL: IslandDetail = { samples: 4, shadowSize: 1024 };
-
-// Renderers that work without a GPU. WebKitGTK reports a made-up name instead of the real one,
-// so there only the time of the frames protects.
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render/i;
 
 /** The picture to draw: its size and the room kept clear, in its own pixels. */
 export interface IslandView {
@@ -243,13 +243,8 @@ export const setupIsland = (gl: WebGL2RenderingContext) => {
 
   setupGrid(gl);
 
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  const renderer = String(
-    gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
-  );
-
   return {
-    isSoftware: SOFTWARE_RENDERER.test(renderer),
+    isSoftware: isSoftwareRenderer(gl),
     /** The scene the blocks and shadow maps on the GPU are of, if any was drawn. */
     lit: undefined as LitScene | undefined,
     /** The scene the shadow on the page is of. */

@@ -30,7 +30,7 @@ const createIslandRenderer = () =>
         gl,
         canvas,
         resources,
-        composeIsland(request),
+        request.frame?.scene ?? composeIsland(request),
         getIslandView(request),
       );
 
