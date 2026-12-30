@@ -10,6 +10,8 @@ use crate::core::LocationInfoState;
 
 pub const ASSET_PROTOCOL: &str = "aether-asset";
 
+/// The address the webview loads the asset `path` from. The host is always there: without it the
+/// first segment of `path` would be read as the host, and the handler looks only at the path.
 pub fn format_asset_url(path: &str) -> String {
     #[cfg(target_os = "windows")]
     {
@@ -17,7 +19,7 @@ pub fn format_asset_url(path: &str) -> String {
     }
     #[cfg(not(target_os = "windows"))]
     {
-        format!("{ASSET_PROTOCOL}://{path}")
+        format!("{ASSET_PROTOCOL}://localhost/{path}")
     }
 }
 
@@ -106,6 +108,24 @@ mod tests {
         let resolved = resolve_asset_path(&temp.assets(), "/icon.png").unwrap();
 
         assert!(resolved.ends_with("icon.png"));
+    }
+
+    #[test]
+    fn should_find_the_asset_when_asked_by_the_address_it_was_given() {
+        let temp = TempDir::new();
+        std::fs::create_dir(temp.assets().join("content-icons")).unwrap();
+
+        for asset in ["icon.png", "content-icons/icon.png"] {
+            std::fs::write(temp.assets().join(asset), b"png").unwrap();
+            let url = format_asset_url(asset);
+            let uri: tauri::http::Uri = url.parse().unwrap();
+
+            assert_eq!(uri.path(), format!("/{asset}"), "{url}");
+            assert!(
+                resolve_asset_path(&temp.assets(), uri.path()).is_some(),
+                "{url}"
+            );
+        }
     }
 
     #[test]
