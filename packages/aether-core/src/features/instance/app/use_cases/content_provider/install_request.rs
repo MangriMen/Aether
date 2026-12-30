@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::{
     features::{
         instance::{
-            AtomicInstallParams, ContentId, ContentInstallParams, ContentProvider,
+            AtomicInstallParams, ContentId, ContentIdentity, ContentInstallParams, ContentProvider,
             ContentProviderRejection, ContentSource, ContentType, ContentVersionId,
             InstallFileEntry, InstallPlan, InstallTarget, InstanceError, InstanceId,
             ModpackInstallParams, PackStorage, PlanOrigin, ProviderId, ResolveInstallPlanParams,
@@ -117,7 +117,9 @@ pub(super) fn origin_of(
             }
             None => content_id,
         },
-        InstallTarget::Existing { .. } => own_identity(provider, plan).unwrap_or(content_id),
+        InstallTarget::Existing { .. } => {
+            own_identity(provider, plan).map_or(content_id, |identity| &identity.content_id)
+        }
     };
 
     Ok(PlanOrigin {
@@ -126,13 +128,13 @@ pub(super) fn origin_of(
     })
 }
 
-/// The id `provider` itself gives the content of a plan of one file: the identity of that file,
+/// What `provider` itself calls the content of a plan of one file: the identity of that file,
 /// when it is on the provider's own platform. A plan of several files, or with overrides, is a
 /// pack's, whose files are not the content asked for.
-fn own_identity<'a>(
+pub(super) fn own_identity<'a>(
     provider: &dyn ContentProvider,
     plan: &'a InstallPlan,
-) -> Option<&'a ContentId> {
+) -> Option<&'a ContentIdentity> {
     let platform = provider.metadata().platform.as_ref()?;
 
     match plan.files.as_slice() {
@@ -145,9 +147,7 @@ fn own_identity<'a>(
                     },
                 ..
             },
-        ] if plan.overrides.is_empty() && &identity.platform == platform => {
-            Some(&identity.content_id)
-        }
+        ] if plan.overrides.is_empty() && &identity.platform == platform => Some(identity),
         _ => None,
     }
 }

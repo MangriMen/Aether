@@ -39,7 +39,8 @@ use crate::features::{
         ListContentVersionsUseCase, ListContentVersionsUseCasePort, ListImportersUseCase,
         ListImportersUseCasePort, ListInstancesUseCase, ListInstancesUseCasePort,
         ListPackFilesUseCase, ListPackFilesUseCasePort, ListProvidersUseCase,
-        ListProvidersUseCasePort, PackCopyService, PackStorage, RemoveBrokenInstanceUseCase,
+        ListProvidersUseCasePort, PackCopyService, PackStorage, PreviewContentInstallUseCase,
+        PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCase,
         RemoveBrokenInstanceUseCasePort, RemoveContentUseCase, RemoveContentUseCasePort,
         RemoveInstanceUseCase, RemoveInstanceUseCasePort, SearchContentUseCase,
         SearchContentUseCasePort, StopInstanceUseCase, StopInstanceUseCasePort,
@@ -981,6 +982,13 @@ impl ContentProviderPort for AetherContainer {
             Arc::new(Leased::new(inner, self.activity_gate.clone())),
             self.content_installs.clone(),
             self.event_emitter().clone(),
+        ))
+    }
+    fn preview_content_install_use_case(&self) -> Arc<dyn PreviewContentInstallUseCasePort> {
+        Arc::new(PreviewContentInstallUseCase::new(
+            self.storage().pack_storage.clone(),
+            self.content_provider_registry().clone(),
+            self.content_dependencies(),
         ))
     }
     fn install_plan_executor(&self) -> Arc<dyn InstallPlanExecutorPort> {

@@ -30,6 +30,14 @@ pub struct ContentDependency {
     pub status: ContentDependencyStatus,
 }
 
+/// What installing content would bring into the instance.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ContentInstallPreview {
+    /// The version of the content that would be installed; `None` when the provider does not say.
+    pub version_id: Option<ContentVersionId>,
+    pub dependencies: Vec<ContentDependency>,
+}
+
 /// What an install came to.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ContentInstallOutcome {

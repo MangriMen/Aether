@@ -17,14 +17,16 @@ use crate::{
         instance::{
             AtomicInstallParams, BaseContentParams, CapabilityMetadata,
             ContentCompatibilityCheckParams, ContentCompatibilityResult, ContentDependencies,
-            ContentDependency, ContentId, ContentInstallOutcome, ContentInstallParams, ContentItem,
-            ContentProvider, ContentProviderCapabilityMetadata, ContentProviderRejection,
-            ContentSearchParams, ContentSearchResult, ContentType, ContentVersion,
-            ContentVersionDependency, ContentVersionDependencyType, ContentVersionId,
-            ContentVersionStatus, ContentVersionType, InstallContentUseCase, InstallFileEntry,
-            InstallPlan, InstallPlanExecutor, InstallPlanExecutorPort, Instance, InstanceError,
-            InstanceId, InstanceLocks, PackFile, PendingPack, PlanOrigin, PlatformId, ProviderId,
-            ResolveInstallPlanParams, ResolveTarget, app::PlanProgress,
+            ContentDependency, ContentDependencyStatus, ContentId, ContentInstallOutcome,
+            ContentInstallParams, ContentInstallPreview, ContentItem, ContentPath, ContentProvider,
+            ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
+            ContentSearchResult, ContentType, ContentVersion, ContentVersionDependency,
+            ContentVersionDependencyType, ContentVersionId, ContentVersionStatus,
+            ContentVersionType, InstallContentUseCase, InstallFileEntry, InstallPlan,
+            InstallPlanExecutor, InstallPlanExecutorPort, Instance, InstanceError, InstanceId,
+            InstanceLocks, ModpackInstallParams, PackFile, PendingPack, PlanOrigin, PlatformId,
+            PreviewContentInstallUseCase, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            app::PlanProgress,
         },
         minecraft::{GameVersion, ModLoader},
     },
@@ -77,7 +79,12 @@ impl Catalog {
 
     /// `file` is what the provider picks when asked for `content_id`.
     fn serve(&self, content_id: &str, file: InstallFileEntry) {
-        let key = (content_id.to_owned(), None);
+        self.serve_as(content_id, None, file);
+    }
+
+    /// `file` is the answer for `version` of `content_id`, named or installed.
+    fn serve_as(&self, content_id: &str, version: Option<&str>, file: InstallFileEntry) {
+        let key = (content_id.to_owned(), version.map(ToOwned::to_owned));
         self.files.lock().unwrap().insert(key, file);
     }
 
@@ -89,11 +96,11 @@ impl Catalog {
         game_version: &'static str,
         loaders: &[ModLoader],
     ) {
-        let key = (content_id.to_owned(), Some(version.to_owned()));
-        self.files
-            .lock()
-            .unwrap()
-            .insert(key, mod_file(content_id, version, vec![]));
+        self.serve_as(
+            content_id,
+            Some(version),
+            mod_file(content_id, version, vec![]),
+        );
         self.versions.lock().unwrap().insert(
             version.to_owned(),
             ContentVersion {
@@ -184,10 +191,12 @@ impl ContentProvider for Catalog {
         _: crate::features::instance::app::DownloadReport<'_>,
     ) -> Result<InstallPlan, InstanceError> {
         let content_id = params.content_id.to_string();
-        let key = (
-            content_id.clone(),
-            params.version.as_ref().map(ToString::to_string),
-        );
+        let key_of = |version: Option<&ContentVersionId>| {
+            (content_id.clone(), version.map(ToString::to_string))
+        };
+        let named = key_of(params.version.as_ref());
+        // A provider keeps to the channel of what is installed.
+        let kept = key_of(params.installed_version.as_ref());
         self.asked.lock().unwrap().push(params);
 
         if content_id == "hang" {
@@ -197,7 +206,9 @@ impl ContentProvider for Catalog {
         if let Some(err) = self.failures.lock().unwrap().get(&content_id) {
             return Err(err.clone());
         }
-        let file = self.files.lock().unwrap().get(&key).cloned();
+        let files = self.files.lock().unwrap();
+        let kept = files.get(&kept).filter(|_| named.1.is_none());
+        let file = kept.or_else(|| files.get(&named)).cloned();
         file.map(|file| existing(vec![file])).ok_or_else(|| {
             InstanceError::ContentForGameVersionNotFound {
                 game_version: "1.21.1".to_owned(),
@@ -308,6 +319,7 @@ struct Installer {
     provider_id: ProviderId,
     executor: Arc<NotingExecutor>,
     use_case: InstallContentUseCase,
+    preview: PreviewContentInstallUseCase,
 }
 
 impl Installer {
@@ -327,19 +339,25 @@ impl Installer {
             inner: fixture.executor(),
             planned: Mutex::default(),
         });
+        let dependencies = Arc::new(ContentDependencies::new(
+            fixture.pack_storage.clone(),
+            fixture.registry.clone(),
+            fixture.instance_storage(),
+            fixture.content_file_service(),
+        ));
         Self {
             provider_id: id,
+            preview: PreviewContentInstallUseCase::new(
+                fixture.pack_storage.clone(),
+                fixture.registry.clone(),
+                dependencies.clone(),
+            ),
             use_case: InstallContentUseCase::new(
                 fixture.pack_storage.clone(),
                 fixture.registry.clone(),
                 fixture.instance_storage(),
                 executor.clone(),
-                Arc::new(ContentDependencies::new(
-                    fixture.pack_storage.clone(),
-                    fixture.registry.clone(),
-                    fixture.instance_storage(),
-                    fixture.content_file_service(),
-                )),
+                dependencies,
                 Arc::new(InstanceLocks::new()),
             ),
             executor,
@@ -372,6 +390,13 @@ impl Installer {
         self.use_case
             .execute(ContentInstallParams::Atomic(params))
             .await
+    }
+
+    async fn preview(&self, content_id: &str) -> ContentInstallPreview {
+        self.preview
+            .execute(ContentInstallParams::Atomic(self.params(content_id)))
+            .await
+            .unwrap()
     }
 
     /// The paths of the one plan that was executed.
@@ -878,6 +903,30 @@ async fn should_leave_a_dependency_alone_when_the_user_enabled_the_one_a_pack_sh
     assert_left_alone(&fixture, &catalog, &installer, "mods/fabric-api.jar").await;
 }
 
+/// The path told is the one the file is enabled by, whichever way the pack recorded it.
+#[tokio::test]
+async fn should_tell_a_dependency_is_disabled_when_the_pack_ships_it_disabled() {
+    let (fixture, catalog, installer) = modrinth().await;
+    let shipped_at = "mods/fabric-api.jar.disabled";
+    fixture.put(shipped_at, "installed");
+    let pack = pack_of(&modrinth_id());
+    record_mod(&fixture, shipped_at, FABRIC_API, "f1", pack).await;
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs(FABRIC_API)]));
+
+    let preview = installer.preview(SODIUM).await;
+
+    assert_eq!(
+        preview.dependencies,
+        [ContentDependency {
+            content_id: Some(FABRIC_API.try_into().unwrap()),
+            version_id: Some("f1".try_into().unwrap()),
+            file_name: Some("fabric-api.jar".to_owned()),
+            content_path: Some(ContentPath::parse("mods/fabric-api.jar").unwrap()),
+            status: ContentDependencyStatus::Disabled,
+        }]
+    );
+}
+
 /// A plugin with ids of its own that hands out files of Modrinth.
 #[tokio::test]
 async fn should_leave_a_pack_file_alone_when_a_plugin_answers_with_the_same_project_under_another_id()
@@ -919,6 +968,115 @@ async fn should_leave_a_file_alone_when_it_is_at_the_path_of_a_dependency() {
     );
     assert!(!fixture.records(INSTANCE_ID).await.contains_key(&path));
     assert!(outcome.missing_dependencies.is_empty());
+}
+
+// ─── The preview ───────────────────────────────────────────────
+
+fn statuses(preview: &ContentInstallPreview) -> Vec<(&str, ContentDependencyStatus)> {
+    let dependencies = preview.dependencies.iter();
+    dependencies
+        .map(|dependency| (missing_id(dependency), dependency.status))
+        .collect()
+}
+
+#[tokio::test]
+async fn should_tell_the_status_of_each_dependency_when_previewing_an_install() {
+    let (fixture, catalog, installer) = modrinth().await;
+    for (id, file) in [
+        ("there", "mods/there.jar"),
+        ("newer", "mods/newer.jar"),
+        ("off", "mods/off.jar.disabled"),
+    ] {
+        fixture.put(file, "installed");
+        let recorded_at = format!("mods/{id}.jar");
+        record_mod(&fixture, &recorded_at, id, "v2", modrinth_origin(id)).await;
+    }
+    let named = vec![
+        needs("there"),
+        needs_version("newer", "v1"),
+        needs("off"),
+        needs("new"),
+        needs("nowhere"),
+    ];
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", named));
+    catalog.serve("new", mod_file("new", "n1", vec![]));
+    let records = fixture.records(INSTANCE_ID).await.len();
+
+    let preview = installer.preview(SODIUM).await;
+
+    assert_eq!(preview.version_id.as_deref(), Some("s1"));
+    let mut statuses = statuses(&preview);
+    statuses.sort_by_key(|(id, _)| *id);
+    assert_eq!(
+        statuses,
+        [
+            ("new", ContentDependencyStatus::Install),
+            ("newer", ContentDependencyStatus::OtherVersion),
+            ("nowhere", ContentDependencyStatus::Missing),
+            ("off", ContentDependencyStatus::Disabled),
+            ("there", ContentDependencyStatus::Installed),
+        ]
+    );
+    assert_eq!(fixture.records(INSTANCE_ID).await.len(), records);
+    assert!(fixture.downloaded_urls().is_empty());
+}
+
+#[tokio::test]
+async fn should_report_an_incompatible_mod_when_the_named_version_is_installed() {
+    let (fixture, catalog, installer) = modrinth().await;
+    for id in ["optifabric", "indium"] {
+        let path = path_of(id, "v1");
+        fixture.put(&path, "installed");
+        record_mod(&fixture, &path, id, "v1", modrinth_origin(id)).await;
+    }
+    let clashes = |id, version| {
+        let clash = ContentVersionDependencyType::Incompatible;
+        dependency(clash, Some(id), Some(version))
+    };
+    let named = vec![clashes("optifabric", "v1"), clashes("indium", "v0")];
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", named));
+
+    let preview = installer.preview(SODIUM).await;
+
+    assert_eq!(
+        statuses(&preview),
+        [("optifabric", ContentDependencyStatus::Incompatible)]
+    );
+}
+
+#[tokio::test]
+async fn should_preview_the_dependencies_of_the_beta_when_a_beta_is_installed() {
+    let (fixture, catalog, installer) = modrinth().await;
+    let path = path_of(SODIUM, "beta");
+    fixture.put(&path, "installed");
+    record_mod(&fixture, &path, SODIUM, "beta", modrinth_origin(SODIUM)).await;
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![]));
+    let beta = mod_file(SODIUM, "beta", vec![needs(FABRIC_API)]);
+    catalog.serve_as(SODIUM, Some("beta"), beta);
+    catalog.serve(FABRIC_API, mod_file(FABRIC_API, "f1", vec![]));
+
+    let preview = installer.preview(SODIUM).await;
+
+    assert_eq!(preview.version_id.as_deref(), Some("beta"));
+    assert_eq!(
+        statuses(&preview),
+        [(FABRIC_API, ContentDependencyStatus::Install)]
+    );
+}
+
+#[tokio::test]
+async fn should_ask_the_provider_nothing_when_previewing_a_modpack() {
+    let (_fixture, catalog, installer) = modrinth().await;
+
+    let base = installer.params("pack").base;
+    let preview = installer
+        .preview
+        .execute(ContentInstallParams::Modpack(ModpackInstallParams { base }))
+        .await
+        .unwrap();
+
+    assert_eq!(preview, ContentInstallPreview::default());
+    assert!(catalog.asked().is_empty());
 }
 
 // ─── Failures ──────────────────────────────────────────────────

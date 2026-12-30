@@ -13,6 +13,7 @@ mod list_content_version;
 mod list_pack_files;
 mod list_providers;
 mod plan_overrides;
+mod preview_content_install;
 mod search_content;
 
 pub use check_content_compatibility::*;
@@ -26,4 +27,5 @@ pub use install_plan_executor::*;
 pub use list_content_version::*;
 pub use list_pack_files::*;
 pub use list_providers::*;
+pub use preview_content_install::*;
 pub use search_content::*;

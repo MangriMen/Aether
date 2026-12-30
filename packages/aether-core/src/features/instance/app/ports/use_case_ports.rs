@@ -17,8 +17,8 @@ use crate::features::instance::domain::{
     InstanceId, NewInstance, PendingPack, PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
-    ContentId, ContentInstallOutcome, ContentInstallParams, ContentSearchCapabilities,
-    ContentSearchParams, ContentSearchResult, ContentVersionId,
+    ContentId, ContentInstallOutcome, ContentInstallParams, ContentInstallPreview,
+    ContentSearchCapabilities, ContentSearchParams, ContentSearchResult, ContentVersionId,
 };
 use crate::features::process::MinecraftProcessMetadata;
 use crate::shared::capability::CapabilityEntry;
@@ -224,6 +224,15 @@ pub trait InstallContentUseCasePort: Send + Sync {
         &self,
         install_params: ContentInstallParams,
     ) -> Result<ContentInstallOutcome, InstanceError>;
+}
+
+/// What [`InstallContentUseCasePort`] would do with the same params.
+#[async_trait]
+pub trait PreviewContentInstallUseCasePort: Send + Sync {
+    async fn execute(
+        &self,
+        install_params: ContentInstallParams,
+    ) -> Result<ContentInstallPreview, InstanceError>;
 }
 
 /// Carries out an [`InstallPlan`]: the one path for installing
