@@ -13,7 +13,7 @@ import {
 
 import type { InstallTargetsOptions } from '../lib/useInstallTargets';
 
-import { InstallTargetList } from './InstallTargetList';
+import { InstallTargetTabs } from './InstallTargetTabs';
 
 export type InstallContentDialogProps = DialogRootProps & InstallTargetsOptions;
 
@@ -40,7 +40,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
             )}
           </Show>
         </DialogHeader>
-        <InstallTargetList
+        <InstallTargetTabs
           item={props.item}
           version={props.version}
           filters={props.filters}
