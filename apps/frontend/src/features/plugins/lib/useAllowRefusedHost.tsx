@@ -1,9 +1,12 @@
+import { useQueryClient } from '@tanstack/solid-query';
 import { onCleanup } from 'solid-js';
 
 import { registerErrorAction } from '@/features/errors';
+import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 
 import { useGrantPluginHostAccess } from '../api/pluginAccessQueries';
+import { pluginsCache } from '../api/pluginsCache';
 import { AllowHostButton } from '../ui/AllowHostButton';
 
 /**
@@ -24,12 +27,14 @@ const grantUrlOf = (host: string): string | undefined => {
 
 /**
  * A plugin's call failed because a host it asked for is not among its allowed hosts: every
- * error toast that says so offers to allow that host. The grant takes a URL and keeps only its
- * host, and the plugin reads its hosts on every request, so nothing restarts. Called once,
- * inside the app's providers: the toast that shows the button is outside them.
+ * error toast that says so offers to allow that host. Nothing is given before the user confirms
+ * a question that names the plugin and the host. The grant takes a URL and keeps only its host,
+ * and the plugin reads its hosts on every request, so nothing restarts. Called once, inside the
+ * app's providers: the toast that shows the button is outside them.
  */
 export const useAllowRefusedHost = () => {
   const [{ t }] = useTranslation();
+  const queryClient = useQueryClient();
   const grantHostAccess = useGrantPluginHostAccess();
 
   onCleanup(
@@ -51,10 +56,30 @@ export const useAllowRefusedHost = () => {
         return undefined;
       }
 
+      const allow = async () => {
+        const texts = {
+          name: pluginsCache.getData.label(queryClient, id),
+          host,
+        };
+        const confirmed = await askConfirmation({
+          header: t('pluginSettings.hostAccessConfirmTitle', texts),
+          description: t('pluginSettings.hostAccessConfirmDescription', texts),
+          allow: t('pluginSettings.accessConfirmAllow'),
+          deny: t('pluginSettings.accessConfirmDeny'),
+          grantsAccess: true,
+        });
+
+        if (!confirmed) {
+          throw new Error('The user did not allow the host');
+        }
+
+        return grantHostAccess.mutate({ id, url, dryRun: false });
+      };
+
       return () => (
         <AllowHostButton
           label={t('pluginSettings.allowHost', { host }) ?? host}
-          onAllow={() => grantHostAccess.mutate({ id, url, dryRun: false })}
+          onAllow={allow}
         />
       );
     }),
