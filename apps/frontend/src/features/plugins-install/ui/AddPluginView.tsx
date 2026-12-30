@@ -21,7 +21,7 @@ export const AddPluginView: Component<AddPluginViewProps> = (props) => {
   const [{ t }] = useTranslation();
 
   return (
-    <div class={cn('p-0.5 flex flex-col', props.class)} {...others}>
+    <div class={cn('flex flex-col', props.class)} {...others}>
       <Switch
         fallback={
           <span class='text-sm text-muted-foreground' role='status'>

@@ -64,7 +64,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
     createContentVersionsHref(props.item?.id ?? '', hrefParams());
 
   return (
-    <div class={cn('gap-4 p-0.5 flex flex-col', props.class)} {...others}>
+    <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
       <nav class='gap-1 text-muted-foreground flex items-center'>
         <a href={versionsHref()} class='hover:text-foreground hover:underline'>
           {t('content.item.versions')}

@@ -38,7 +38,7 @@ export const InstanceIconDropdownButton: Component<
         label={t('instance.changeIcon')}
         aria-label={t('instance.changeIcon')}
         class='
-            p-0
+            group p-0
             active:animate-bump-out
             relative size-full max-h-max max-w-max
           '
@@ -47,14 +47,18 @@ export const InstanceIconDropdownButton: Component<
         {...others}
       >
         <InstanceIcon src={props.src} alt={t('instance.icon')} />
+        {/* The picture covers the whole button: its ring is drawn above the picture. */}
         <div
           class='
-              inset-0
+              inset-0 rounded-md
+              group-focus-visible:ring-ring
               hover:bg-popover/50
+              group-focus-visible:bg-popover/50
               absolute flex size-full items-center justify-center opacity-0
               transition-opacity
+              group-focus-visible:opacity-100 group-focus-visible:ring-2
+              group-focus-visible:ring-inset
               hover:opacity-100
-              focus:opacity-100
             '
         >
           <IconMdiImageEditOutline class='text-2xl text-muted-foreground' />

@@ -238,7 +238,8 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
               <Button
                 size='sm'
                 variant='link'
-                class='px-0 h-auto w-fit'
+                // Room between the ring and the letters, the text stays where it was.
+                class='px-1 -mx-1 h-auto w-fit'
                 onClick={() => showPackFiles(props.instance.id)}
               >
                 {t('instance.packFiles.available', { count: count() })}

@@ -92,10 +92,7 @@ export const PluginDetailsBody: Component<PluginDetailsBodyProps> = (props) => {
       </TabsList>
       <For each={tabs()}>
         {(tab) => (
-          <TabsContent
-            class='pl-1 flex flex-col overflow-hidden'
-            value={tab.value}
-          >
+          <TabsContent class='flex flex-col overflow-hidden' value={tab.value}>
             <Dynamic component={tab.component} plugin={props.plugin} />
           </TabsContent>
         )}

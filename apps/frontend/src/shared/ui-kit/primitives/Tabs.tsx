@@ -67,7 +67,6 @@ const TabsTrigger = <T extends ValidComponent = 'button'>(
     <TabsPrimitive.Trigger
       class={cn(
         `
-          ring-offset-background
           focus-visible:ring-ring
           rounded-md px-3 py-1.5 text-sm font-normal text-foreground
           relative inline-flex items-center justify-center whitespace-nowrap
@@ -79,7 +78,7 @@ const TabsTrigger = <T extends ValidComponent = 'button'>(
           data-[orientation=vertical]:enabled:hover:bg-accent/control
           data-[orientation=vertical]:data-selected:not-hover:bg-accent/hover
           data-[orientation=vertical]:not-data-selected:enabled:active:bg-accent/4
-          focus-visible:ring-2 focus-visible:outline-none
+          focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset
           disabled:pointer-events-none disabled:opacity-50
         `,
         props.class,
@@ -102,12 +101,11 @@ const TabsContent = <T extends ValidComponent = 'div'>(
     <TabsPrimitive.Content
       class={cn(
         `
-          ring-offset-background
           focus-visible:ring-ring
           rounded-sm
           data-[orientation=horizontal]:mt-2
           data-[orientation=vertical]:ml-2
-          focus-visible:ring-2 focus-visible:ring-offset-0
+          focus-visible:ring-2 focus-visible:ring-inset
           focus-visible:outline-none
           data-[orientation=vertical]:grow
         `,

@@ -85,10 +85,10 @@ const SliderThumb = <T extends ValidComponent = 'span'>(
     <SliderPrimitive.Thumb
       class={cn(
         `
-          -top-1.5 h-5 w-3 border-primary bg-background ring-offset-background
+          -top-1.5 h-5 w-3 border-primary bg-background
           focus-visible:ring-ring
           block rounded-full border-[3px] transition-colors
-          focus-visible:ring-2 focus-visible:ring-offset-0
+          focus-visible:ring-2 focus-visible:ring-inset
           focus-visible:outline-none
         `,
         props.class,

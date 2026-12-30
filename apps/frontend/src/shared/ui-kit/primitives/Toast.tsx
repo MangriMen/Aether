@@ -116,7 +116,7 @@ const ToastClose = <T extends ValidComponent = 'button'>(
           group-[.warning]:text-warning-foreground
           absolute opacity-0 transition-opacity
           group-hover:opacity-100
-          focus:opacity-100 focus:ring-2 focus:outline-none
+          focus:opacity-100 focus:ring-2 focus:outline-none focus:ring-inset
         `,
         props.class,
       )}

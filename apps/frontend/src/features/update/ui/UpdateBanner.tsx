@@ -29,7 +29,11 @@ export const UpdateBanner: Component<UpdateBannerProps> = (props) => {
       <CombinedTooltip
         label={t('settings.goToUpdatePage')}
         as={Button}
-        class={cn('border-primary bg-primary/40 mt-auto border', props.class)}
+        // A pale fill: the ring of a filled button, in the color of its text, is lost on it.
+        class={cn(
+          'border-primary bg-primary/40 focus-visible:outline-ring mt-auto border',
+          props.class,
+        )}
         onClick={handleGoToUpdate}
         size='sm'
         {...others}
