@@ -10,10 +10,9 @@ use crate::features::{
         ManifestError, PluginConsent, PluginConsentRecords, PluginConsentStorage, PluginError,
         PluginSettings,
     },
-    settings::SettingsError,
 };
 
-use super::{PluginCapabilitiesV1, PluginSettingsV1};
+use super::{PluginCapabilitiesV1, PluginSettingsV1, app_meta};
 
 /// The `app_meta` record that holds the consents, all in one: they are read together, once.
 const PLUGIN_CONSENTS_KEY: &str = "plugin_consents";
@@ -113,39 +112,16 @@ fn write(records: &PluginConsentRecords) -> Result<String, serde_json::Error> {
     serde_json::to_string(&PluginConsentRecordsV1 { agreed })
 }
 
-fn storage_error(err: impl std::fmt::Display) -> PluginError {
-    SettingsError::Storage(err.to_string()).into()
-}
-
 #[async_trait]
 impl PluginConsentStorage for SqlitePluginConsentStorage {
     async fn load(&self) -> Result<Option<PluginConsentRecords>, PluginError> {
-        let row = sqlx::query!(
-            "SELECT value FROM app_meta WHERE key = ?",
-            PLUGIN_CONSENTS_KEY
-        )
-        .fetch_optional(&self.pool)
-        .await
-        .map_err(storage_error)?;
-
-        Ok(row.map(|row| parse(&row.value)))
+        let text = app_meta::read(&self.pool, PLUGIN_CONSENTS_KEY).await?;
+        Ok(text.as_deref().map(parse))
     }
 
     async fn save(&self, records: &PluginConsentRecords) -> Result<(), PluginError> {
-        let value = write(records).map_err(storage_error)?;
-
-        sqlx::query!(
-            r#"INSERT INTO app_meta (key, value) VALUES (?, ?)
-            ON CONFLICT(key) DO UPDATE SET
-                value = excluded.value,
-                updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')"#,
-            PLUGIN_CONSENTS_KEY,
-            value
-        )
-        .execute(&self.pool)
-        .await
-        .map_err(storage_error)?;
-        Ok(())
+        let value = write(records).map_err(app_meta::storage_error)?;
+        app_meta::write(&self.pool, PLUGIN_CONSENTS_KEY, &value).await
     }
 }
 

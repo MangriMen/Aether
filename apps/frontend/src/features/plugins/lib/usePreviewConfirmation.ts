@@ -69,7 +69,7 @@ export const usePreviewConfirmation = <T extends object>(
   // Not `isPending` of the mutation: a second click can come before it is seen.
   let isConfirming = false;
 
-  const confirm = async () => {
+  const confirmWith = async (act: (preview: T) => Promise<void>) => {
     const shown = ready();
 
     if (!shown || !canConfirm() || isConfirming) {
@@ -80,7 +80,7 @@ export const usePreviewConfirmation = <T extends object>(
     setFailure(undefined);
 
     try {
-      await options.onConfirm(shown);
+      await act(shown);
     } catch (error) {
       setFailure(error);
       setHeld(true);
@@ -93,7 +93,9 @@ export const usePreviewConfirmation = <T extends object>(
   return {
     ready,
     canConfirm,
-    confirm,
+    confirm: () => confirmWith(options.onConfirm),
+    /** For a question with more than one way to say yes: all of them wait alike. */
+    confirmWith,
     /** What the last confirmation failed with. */
     failure,
   };

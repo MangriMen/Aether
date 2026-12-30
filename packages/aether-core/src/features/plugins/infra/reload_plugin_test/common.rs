@@ -54,7 +54,7 @@ pub(super) const PLUGIN: &str = r#"(module
         (i32.const 0)))"#;
 
 pub(super) use crate::features::plugins::test_support::{
-    MemorySettings, NoPluginSettings, RegistryStorage, consents_trusting,
+    MemorySettings, NoPluginSettings, RegistryStorage, consents_trusting, no_installs,
 };
 
 /// The long call: `wait` tells the test it has started, then blocks until let go.
@@ -509,6 +509,7 @@ impl Harness {
         let dto = GetPluginDtoUseCase::new(
             Arc::clone(&self.plugins),
             Arc::clone(settings) as Arc<dyn PluginSettingsStorage>,
+            no_installs(&self.location_info),
         )
         .execute(plugin_id())
         .await
@@ -516,6 +517,7 @@ impl Harness {
         let listed = ListPluginsDtoUseCase::new(
             Arc::clone(&self.plugins),
             Arc::clone(settings) as Arc<dyn PluginSettingsStorage>,
+            no_installs(&self.location_info),
         )
         .execute()
         .await

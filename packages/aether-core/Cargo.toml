@@ -79,6 +79,8 @@ sha1_smol = { version = "1.0.1", features = ["alloc", "serde", "std"] }
 # Same crate Extism uses for `Wasm::with_hash`, so the two digests cannot drift apart.
 sha2 = "0.11.3"
 toml = "1.2.3"
+# Changes a file the user may have written by hand without losing their comments.
+toml_edit = "0.25.22"
 
 # Workspace Dependencies
 anyhow.workspace = true
