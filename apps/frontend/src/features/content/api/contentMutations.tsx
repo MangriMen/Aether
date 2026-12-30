@@ -209,11 +209,12 @@ const useShowContentInstalled = () => {
     installedAs: ContentTypeDto | null,
     { payload, name }: ContentInstall,
   ) => {
-    const showInstalled = (description?: string) =>
+    const showInstalled = (description?: string, persistent?: boolean) =>
       showToast({
         title: t('content.installed', { name }),
         description,
         variant: 'success',
+        persistent,
       });
 
     // A modpack makes its own instance, named after it.
@@ -228,10 +229,12 @@ const useShowContentInstalled = () => {
     void instanceName(payload.data.instanceId).then((instance) => {
       const where = t('content.inInstance', { instance });
 
+      // A data pack does nothing until it is added to a world: the words about it wait.
+      const isDataPack = contentType === ContentType.DataPack;
+
       showInstalled(
-        contentType === ContentType.DataPack
-          ? `${where} ${t('content.addDataPackToWorld')}`
-          : where,
+        isDataPack ? `${where} ${t('content.addDataPackToWorld')}` : where,
+        isDataPack,
       );
     });
   };

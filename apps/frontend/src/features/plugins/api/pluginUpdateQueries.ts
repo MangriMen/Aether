@@ -54,6 +54,7 @@ export const useCheckPluginUpdates = () => {
         title: t('plugins.updateCheckError'),
         err,
         t,
+        persistent: false,
       });
     },
   }));

@@ -22,6 +22,14 @@ type Warning = WarningDto;
 // done; a failed ask is reset, so that a later mount tries again.
 let noticesTaken = false;
 
+// The instance is made all the same, and its picture can be set later. A warning that is not
+// here waits to be read: it says that something did not happen.
+const PASSING_WARNINGS = new Set<Warning['code']>([
+  'INSTANCE_ICON_NOT_IMPORTED',
+  'INSTANCE_ICON_TOO_LARGE',
+  'INSTANCE_ICON_NOT_SUPPORTED',
+]);
+
 export const useWarningEventsListener = () => {
   const [{ t }] = useTranslation();
 
@@ -29,15 +37,14 @@ export const useWarningEventsListener = () => {
     const details = getReasonDetails(warning);
 
     showToast({
-      // Accessors: a message that stays until closed follows a change of language.
+      // Accessors: a shown message follows a change of language.
       title: () => t('warnings.title'),
       description: () => getTranslatedWarning(warning, t),
       action: details
         ? () => <ErrorDetails details={details} t={t} />
         : undefined,
       variant: 'warning',
-      // It says that something did not happen: it waits to be read.
-      persistent: true,
+      persistent: !PASSING_WARNINGS.has(warning.code),
     });
   };
 

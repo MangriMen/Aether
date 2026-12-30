@@ -214,6 +214,7 @@ describe('useInstallContent', () => {
       title: 'Installed: Terralith',
       description:
         'Instance “Survival”. To use it, add the data pack to a world.',
+      persistent: true,
     });
   });
 });
