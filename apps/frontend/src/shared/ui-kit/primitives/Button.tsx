@@ -10,11 +10,16 @@ import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-// The ring of a filled button: the color of its text, with the fill on both sides of it. At the
-// edge it would merge with the page, and the common color can be too close to the fill.
+/**
+ * The focus ring of a filled control: a double line at its edge, drawn inside so that a scrolling
+ * box does not cut it. 2 px of the page's text color and, within them, 1 px of the page's
+ * background: the common ring color can be too close to a fill. The inner line is the part of the
+ * 3 px inset ring that the outline leaves uncovered.
+ */
 const FILLED_RING = `
-  focus-visible:ring-0 focus-visible:outline-2 focus-visible:-outline-offset-4
-  focus-visible:outline-current focus-visible:outline-solid
+  focus-visible:ring-0 focus-visible:outline-2 focus-visible:-outline-offset-2
+  focus-visible:outline-foreground focus-visible:outline-solid
+  focus-visible:inset-ring-3 focus-visible:inset-ring-background
 `;
 
 const buttonVariants = cva(
@@ -161,4 +166,4 @@ const Button = <T extends ValidComponent = 'button'>(
 };
 
 export type { ButtonProps };
-export { Button, buttonVariants };
+export { Button, buttonVariants, FILLED_RING };
