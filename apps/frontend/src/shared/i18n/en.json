@@ -13,8 +13,7 @@
     "neededToLaunch": "To launch “{{name}}” you need an account. The game starts right after you add it.",
     "removeAccount": "Remove Account",
     "signIn": "Sign in",
-    "signInMinecraft": "Sign in Minecraft Account",
-    "title": "Account"
+    "signInMinecraft": "Sign in Minecraft Account"
   },
   "errors": {
     "app_settings": {

@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { merge, Show, omit } from 'solid-js';
+import { Show, omit } from 'solid-js';
 
 import { CombinedTooltip, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -9,30 +9,26 @@ import { cn } from '@/shared/utils';
 import type { Instance } from '../model/instance';
 
 import { InstanceGameVersion } from './InstanceGameVersion';
-import { TimePlayed } from './TimePlayed';
 
 export type InstanceHeaderInfoProps = ComponentProps<'div'> & {
   instance: Instance | undefined;
-  showTimePlayed?: boolean;
 };
 
 export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
   props,
 ) => {
-  const merged = merge({ showTimePlayed: true }, props);
-
-  const others = omit(merged, 'instance', 'showTimePlayed', 'class');
+  const others = omit(props, 'instance', 'class');
 
   return (
     <div
       class={cn(
         'text-muted-foreground flex flex-col justify-evenly',
-        merged.class,
+        props.class,
       )}
       {...others}
     >
       <Show
-        when={merged.instance?.name}
+        when={props.instance?.name}
         fallback={<Skeleton class='mb-1' width={96} height={20} radius={4} />}
       >
         {(name) => (
@@ -51,7 +47,7 @@ export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
 
       <div class='gap-4 flex'>
         <Show
-          when={merged.instance}
+          when={props.instance}
           fallback={<Skeleton width={128} height={16} radius={4} />}
         >
           {(instance) => (
@@ -60,20 +56,6 @@ export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
               gameVersion={instance().gameVersion}
             />
           )}
-        </Show>
-
-        <Show when={merged.showTimePlayed}>
-          <Show
-            when={merged.instance}
-            fallback={<Skeleton width={128} height={16} radius={4} />}
-          >
-            {(instance) => (
-              <TimePlayed
-                lastPlayed={instance().lastPlayed ?? undefined}
-                timePlayed={instance().timePlayed ?? undefined}
-              />
-            )}
-          </Show>
         </Show>
       </div>
     </div>

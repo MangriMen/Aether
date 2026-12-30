@@ -110,7 +110,6 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
                 disabled={isDisabled()}
                 defaultWidth={props.defaultValues?.()?.resolution?.width}
                 defaultHeight={props.defaultValues?.()?.resolution?.height}
-                forceDefaultValuesOnDisabled
                 onSubmit={handleResolutionSubmit}
               />
             </OverridableEntry>

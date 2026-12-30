@@ -13,8 +13,7 @@
     "neededToLaunch": "Чтобы запустить «{{name}}», нужен аккаунт. Игра начнётся сразу после добавления.",
     "removeAccount": "Удалить аккаунт",
     "signIn": "Войти",
-    "signInMinecraft": "Войти в аккаунт Minecraft",
-    "title": "Аккаунт"
+    "signInMinecraft": "Войти в аккаунт Minecraft"
   },
   "errors": {
     "app_settings": {
