@@ -35,6 +35,15 @@ describe('migrateThemeContext', () => {
     expect(result.theme).toBe(DEFAULT_THEME_CONTEXT_VALUE.theme);
   });
 
+  it('keeps a known island motion and drops an unknown one', () => {
+    expect(migrateThemeContext({ islandMotion: 'off' }).islandMotion).toBe(
+      'off',
+    );
+    expect(migrateThemeContext({ islandMotion: 'spin' }).islandMotion).toBe(
+      DEFAULT_THEME_CONTEXT_VALUE.islandMotion,
+    );
+  });
+
   it('keeps a known interface font and drops an unknown one', () => {
     expect(
       migrateThemeContext({ uiFont: 'inter', customFontFamily: 'Fira Sans' }),

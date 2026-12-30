@@ -9,6 +9,7 @@ import {
   ShowWindowGate,
   UiKitLabelsFromI18n,
   useBlockContextMenu,
+  WorldMotionFromTheme,
 } from '@/app/runtime';
 import {
   AppLayout,
@@ -56,7 +57,9 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                               <AppLayout titleBar={AppTitleBar}>
                                 {/* Last resort: the page and the sidebar have their own boundaries inside. The title bar stays outside, so the window can be moved and closed while the first data loads. */}
                                 <Loading>
-                                  <MainLayout>{props.children}</MainLayout>
+                                  <WorldMotionFromTheme>
+                                    <MainLayout>{props.children}</MainLayout>
+                                  </WorldMotionFromTheme>
                                 </Loading>
                                 {/* Each dialog has its own boundary, inside the renderer. */}
                                 <GlobalDialogRenderer />
