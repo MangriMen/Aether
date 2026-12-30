@@ -5,14 +5,13 @@ import { Field, setInput, isDirty, validate } from '@formisch/solid/v2';
 import { type Component, omit } from 'solid-js';
 
 import { translateFormError, useTranslation } from '@/shared/i18n';
-import { LabeledField, StandaloneTextFieldErrorMessage } from '@/shared/ui-kit';
+import { StandaloneTextFieldErrorMessage } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import type { WindowSettingsSchema } from '../model/windowSettingsSchema';
 
-import { InheritanceLabel } from './InheritanceLabel';
-import { ResolutionInput } from './ResolutionInput';
 import { ResolutionSelectButton } from './ResolutionSelectButton';
+import { ResolutionSideField } from './ResolutionSideField';
 
 export type ResolutionFieldProps = Omit<
   ComponentProps<'div'>,
@@ -91,98 +90,54 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
   };
 
   return (
-    <LabeledField
-      class={cn('text-lg', props.class)}
-      label={
-        <InheritanceLabel
-          label={t('instanceSettings.resolution')}
-          inheritanceLabel={t('settings.usedFromDefaultSettings')}
-          isInheritance={props.disabled && props.forceDefaultValuesOnDisabled}
+    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
+      <div class='gap-2 flex items-center'>
+        <ResolutionSideField
+          form={props.form}
+          side='width'
+          label={t('instanceSettings.resolutionWidth')}
+          disabled={props.disabled}
+          getDisplayValue={(value) =>
+            getDisplayValue(value, props.defaultWidth)
+          }
+          onBlur={() => void handleResolutionSubmit()}
         />
-      }
-      {...others}
-    >
-      <div class='gap-2 flex flex-col'>
-        <div
-          class='
-            h-9 rounded-md bg-card/card pr-2
-            focus-within:bg-background focus-within:ring-ring
-            flex w-min items-center border
-            focus-within:ring-2 focus-within:ring-inset
-          '
-        >
-          <div class='flex'>
-            <Field of={props.form} path={['resolution', 'width']}>
-              {(field) => (
-                <ResolutionInput
-                  value={getDisplayValue(
-                    field.input as string | undefined,
-                    props.defaultWidth,
-                  )}
-                  disabled={props.disabled}
-                  inputProps={{
-                    'aria-label': t('instanceSettings.resolutionWidth'),
-                    ...field.props,
-                    onBlur: () => {
-                      field.props.onBlur?.();
-                      void handleResolutionSubmit();
-                    },
-                  }}
-                />
-              )}
-            </Field>
 
-            <span class='mt-1 text-xl text-muted-foreground select-none'>
-              &times;
-            </span>
+        <span class='text-sm text-muted-foreground select-none'>&times;</span>
 
-            <Field of={props.form} path={['resolution', 'height']}>
-              {(field) => (
-                <ResolutionInput
-                  value={getDisplayValue(
-                    field.input as string | undefined,
-                    props.defaultHeight,
-                  )}
-                  disabled={props.disabled}
-                  inputProps={{
-                    'aria-label': t('instanceSettings.resolutionHeight'),
-                    ...field.props,
-                    onBlur: () => {
-                      field.props.onBlur?.();
-                      void handleResolutionSubmit();
-                    },
-                  }}
-                />
-              )}
-            </Field>
-          </div>
+        <ResolutionSideField
+          form={props.form}
+          side='height'
+          label={t('instanceSettings.resolutionHeight')}
+          disabled={props.disabled}
+          getDisplayValue={(value) =>
+            getDisplayValue(value, props.defaultHeight)
+          }
+          onBlur={() => void handleResolutionSubmit()}
+        />
 
-          <ResolutionSelectButton
-            disabled={props.disabled}
-            onResolutionChange={handlePredefinedResolutionSubmit}
-          />
-        </div>
-
-        <Field of={props.form} path={['resolution', 'width']}>
-          {(width) => (
-            <Field of={props.form} path={['resolution', 'height']}>
-              {(height) => (
-                <StandaloneTextFieldErrorMessage
-                  showError={
-                    Boolean(width.errors?.length) ||
-                    Boolean(height.errors?.length)
-                  }
-                >
-                  {translateFormError(
-                    t,
-                    width.errors?.[0] || height.errors?.[0],
-                  )}
-                </StandaloneTextFieldErrorMessage>
-              )}
-            </Field>
-          )}
-        </Field>
+        <ResolutionSelectButton
+          disabled={props.disabled}
+          onResolutionChange={handlePredefinedResolutionSubmit}
+        />
       </div>
-    </LabeledField>
+
+      <Field of={props.form} path={['resolution', 'width']}>
+        {(width) => (
+          <Field of={props.form} path={['resolution', 'height']}>
+            {(height) => (
+              <StandaloneTextFieldErrorMessage
+                showError={
+                  Boolean(width.errors?.length) ||
+                  Boolean(height.errors?.length)
+                }
+              >
+                {translateFormError(t, width.errors?.[0] || height.errors?.[0])}
+              </StandaloneTextFieldErrorMessage>
+            )}
+          </Field>
+        )}
+      </Field>
+    </div>
   );
 };

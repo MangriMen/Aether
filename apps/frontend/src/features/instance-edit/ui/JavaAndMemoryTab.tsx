@@ -1,6 +1,7 @@
 import { type Component, omit } from 'solid-js';
 
 import { JavaAndMemorySettingsForm } from '@/features/instance-settings';
+import { SettingsGroup } from '@/shared/settings-layout';
 
 import { useJavaAndMemorySettingsHandler } from '../lib/useJavaAndMemorySettingsHandler';
 import {
@@ -23,12 +24,14 @@ export const JavaAndMemoryTab: Component<JavaAndMemoryTabProps> = (props) => {
     });
 
   return (
-    <JavaAndMemorySettingsForm
-      overridable
-      initialValues={initialValues}
-      defaultValues={defaultValues}
-      onChangePartial={onChange}
-      {...others}
-    />
+    <SettingsGroup>
+      <JavaAndMemorySettingsForm
+        overridable
+        initialValues={initialValues}
+        defaultValues={defaultValues}
+        onChangePartial={onChange}
+        {...others}
+      />
+    </SettingsGroup>
   );
 };

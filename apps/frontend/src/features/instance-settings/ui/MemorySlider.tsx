@@ -59,7 +59,10 @@ export const MemorySlider: Component<MemorySliderProps> = (props) => {
           })}
         />
       </SliderTrack>
-      <div aria-hidden='true' class='flex w-full justify-between'>
+      <div
+        aria-hidden='true'
+        class='text-sm text-muted-foreground flex w-full justify-between'
+      >
         <span>
           {t('instanceSettings.memoryMb', { value: props.minValue ?? 0 })}
         </span>

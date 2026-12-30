@@ -1,14 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { Form, Field } from '@formisch/solid/v2';
-import {
-  For,
-  Show,
-  type Accessor,
-  type Component,
-  omit,
-  onFlush,
-} from 'solid-js';
+import { For, type Accessor, type Component, omit, onFlush } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';
@@ -24,8 +17,7 @@ import {
   type HooksSettingsSchemaOutput,
 } from '../model/hooksSettingsSchema';
 import { HookTextField } from './HookTextField';
-import { InheritanceLabel } from './InheritanceLabel';
-import { OverrideCheckbox } from './OverrideCheckbox';
+import { OverridableEntry } from './OverridableEntry';
 
 const HINT_KEYS = [
   'instanceSettings.hookSettings.hints.syntax',
@@ -79,7 +71,7 @@ export const HooksSettingsForm: Component<HooksSettingsFormProps> = (props) => {
   return (
     <Form
       of={form}
-      class={cn('gap-2 flex flex-col', props.class)}
+      class={cn('flex flex-col divide-y', props.class)}
       onSubmit={noop}
       {...others}
     >
@@ -90,25 +82,20 @@ export const HooksSettingsForm: Component<HooksSettingsFormProps> = (props) => {
 
           return (
             <>
-              <InheritanceLabel
-                label={t('instanceSettings.hookSettings.title')}
-                inheritanceLabel={t('settings.usedFromDefaultSettings')}
-                isInheritance={props.overridable && !isOverridden()}
-              />
-              <Show
-                when={props.overridable && overrideHooks.input !== undefined}
+              <OverridableEntry
+                title={t('instanceSettings.hookSettings.title')}
+                overridable={props.overridable}
+                isInheritance={isDisabled()}
+                overrideLabel={t('instanceSettings.customHooksSettings')}
+                isOverridden={
+                  overrideHooks.input === undefined ? undefined : isOverridden()
+                }
+                onOverrideChange={handleOverrideChange}
               >
-                <OverrideCheckbox
-                  class='mb-1'
-                  label={t('instanceSettings.customHooksSettings')}
-                  checked={isOverridden()}
-                  onOverrideChange={handleOverrideChange}
-                />
-              </Show>
-
-              <ul class='text-xs text-muted-foreground mb-1 list-disc pl-4'>
-                <For each={HINT_KEYS}>{(key) => <li>{t(key)}</li>}</For>
-              </ul>
+                <ul class='text-sm text-muted-foreground list-disc pl-4'>
+                  <For each={HINT_KEYS}>{(key) => <li>{t(key)}</li>}</For>
+                </ul>
+              </OverridableEntry>
 
               <For each={FIELDS_CONFIG}>
                 {(fieldConfig) => (

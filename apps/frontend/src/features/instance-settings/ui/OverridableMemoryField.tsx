@@ -1,24 +1,19 @@
-import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, Show, omit } from 'solid-js';
+import { createMemo } from 'solid-js';
 
 import { useMaxRam } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { cn, isNil } from '@/shared/utils';
+import { isNil } from '@/shared/utils';
 
 import { bytesToMegabytes, MIN_JRE_MEMORY } from '../model/memory';
-import { InheritanceLabel } from './InheritanceLabel';
 import { MemoryInput } from './MemoryInput';
-import { OverrideCheckbox } from './OverrideCheckbox';
+import { OverridableEntry } from './OverridableEntry';
 
 /** Slider range shown while the amount of RAM is unknown. */
 const FALLBACK_SLIDER_MAX = 32_768;
 
-export type OverridableMemoryFieldProps = Omit<
-  ComponentProps<'div'>,
-  'onChange'
-> & {
+export type OverridableMemoryFieldProps = {
   value?: number;
   overridable?: boolean;
   isOverridden?: boolean;
@@ -29,16 +24,6 @@ export type OverridableMemoryFieldProps = Omit<
 export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
   props,
 ) => {
-  const others = omit(
-    props,
-    'value',
-    'overridable',
-    'isOverridden',
-    'onChange',
-    'onOverrideChange',
-    'class',
-  );
-
   const [{ t }] = useTranslation();
 
   const maxRam = useMaxRam();
@@ -85,21 +70,14 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
   );
 
   return (
-    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
-      <InheritanceLabel
-        label={t('instanceSettings.memoryAllocation')}
-        inheritanceLabel={t('settings.usedFromDefaultSettings')}
-        isInheritance={isInheritance()}
-      />
-
-      <Show when={props.overridable && props.isOverridden !== undefined}>
-        <OverrideCheckbox
-          label={t('instanceSettings.customMemorySettings')}
-          checked={props.isOverridden}
-          onOverrideChange={props.onOverrideChange}
-        />
-      </Show>
-
+    <OverridableEntry
+      title={t('instanceSettings.memoryAllocation')}
+      overridable={props.overridable}
+      isInheritance={isInheritance()}
+      overrideLabel={t('instanceSettings.customMemorySettings')}
+      isOverridden={props.isOverridden}
+      onOverrideChange={props.onOverrideChange}
+    >
       <MemoryInput
         disabled={isInheritance()}
         value={value()}
@@ -108,6 +86,6 @@ export const OverridableMemoryField: Component<OverridableMemoryFieldProps> = (
         warningValue={warningMemory()}
         onChange={handleChangeMemory}
       />
-    </div>
+    </OverridableEntry>
   );
 };
