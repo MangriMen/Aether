@@ -179,7 +179,7 @@ describe('installing content that does not fit', () => {
     );
   });
 
-  it('should_judge_by_the_instance_and_offer_by_the_filters_when_the_locks_are_off', async () => {
+  it('should_judge_and_offer_by_the_instance_when_the_locks_are_off', async () => {
     const { installContent, trigger } = mount(provider, {
       unlockedGameVersion: true,
       unlockedLoader: true,
@@ -198,11 +198,11 @@ describe('installing content that does not fit', () => {
     );
     button(dialog()!, 'Install anyway')!.click();
 
-    // The newest passing the filters, though a newer one is for the instance's version.
+    // Not the one passing the filters: it is not for the instance's game version.
     expect(installContent).toHaveBeenCalledExactlyOnceWith(
       { id: 'c1', contentType: 'mod', name: 'Create' },
       'i1',
-      'old',
+      'new',
       provider,
     );
   });

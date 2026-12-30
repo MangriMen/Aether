@@ -1,6 +1,6 @@
 import type { ComponentProps, JSX } from '@solidjs/web';
 
-import { For, type Component, Switch, Match, omit } from 'solid-js';
+import { For, Show, type Component, Switch, Match, omit } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
@@ -20,6 +20,8 @@ export type ContentListProps = ComponentProps<'div'> & {
   isProvidersError?: boolean;
   hasNoProviders?: boolean;
   onRetry?: () => void;
+  /** Set where a query or a filter narrows the list: offered when nothing is found. */
+  onReset?: () => void;
   /** Above and under what the list shows, scrolled with it. */
   header?: JSX.Element;
   footer?: JSX.Element;
@@ -34,6 +36,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
     'isProvidersError',
     'hasNoProviders',
     'onRetry',
+    'onReset',
     'header',
     'footer',
     'class',
@@ -91,7 +94,13 @@ export const ContentList: Component<ContentListProps> = (props) => {
         </Match>
 
         <Match when={!props.items || props.items.length === 0}>
-          <EmptyState title={t('content.noResultsFound')} />
+          <EmptyState title={t('content.noResultsFound')}>
+            <Show when={props.onReset}>
+              <Button variant='secondary' onClick={() => props.onReset?.()}>
+                {t('content.resetSearch')}
+              </Button>
+            </Show>
+          </EmptyState>
         </Match>
 
         <Match when={props.items}>
