@@ -2,6 +2,7 @@ import type { IslandScene } from './islandScene';
 
 import { getCamera, ISLAND_CENTER } from './islandCamera';
 import {
+  FLYING_FLAG,
   getColumn,
   getVoxelIndex,
   ISLAND_HEIGHT,
@@ -34,10 +35,14 @@ const isFilled = (
 
   const level = Math.floor(height);
 
-  return (
-    level < ISLAND_HEIGHT &&
-    (voxels[getVoxelIndex(left, near, level)] as number) > 0
-  );
+  if (level >= ISLAND_HEIGHT) {
+    return false;
+  }
+
+  const block = voxels[getVoxelIndex(left, near, level)] as number;
+
+  // A block in the air is not in its place yet.
+  return block > 0 && (block & FLYING_FLAG) === 0;
 };
 
 /**

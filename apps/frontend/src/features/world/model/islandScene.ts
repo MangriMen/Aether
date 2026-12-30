@@ -1,4 +1,4 @@
-import type { WorldState } from './world';
+import type { InstallStyle, WorldState } from './world';
 
 import { createIsland, type Island } from './island';
 import { BASE_FLAG, BLOCK, ISLAND_COLUMNS, RAW_BLOCK } from './islandGrid';
@@ -23,6 +23,8 @@ export interface IslandSceneInput {
   /** From 0 to 1, while installing. */
   progress: number;
   isNight: boolean;
+  /** The order the blocks of an install come in; they fall unless told otherwise. */
+  style?: InstallStyle;
 }
 
 /**
@@ -67,7 +69,7 @@ const standAt = (island: Island, input: IslandSceneInput) => {
     };
   }
 
-  const order = getIslandInstallOrder(island, 'fall');
+  const order = getIslandInstallOrder(island, input.style ?? 'fall');
   const voxels = island.voxels.map((block, index) => {
     if (block && (order.blocks[index] as number) <= input.progress) {
       return block & ~BASE_FLAG;
@@ -89,7 +91,15 @@ export const composeIsland = (input: IslandSceneInput): IslandScene => {
     secondsPlayed: input.secondsPlayed,
     state: input.state === 'installing' ? 'ready' : input.state,
   });
-  const { voxels, lamps } = standAt(island, input);
+  return toScene(island, standAt(island, input), input);
+};
+
+/** The scene of an island with these of its blocks standing and these lights on. */
+export const toScene = (
+  island: Island,
+  { voxels, lamps }: { voxels: Uint8Array; lamps: Island['lamps'] },
+  input: Pick<IslandSceneInput, 'state' | 'isNight'>,
+): IslandScene => {
   const isBroken = input.state === 'broken';
   const isLit = input.isNight && !isBroken;
 

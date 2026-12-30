@@ -154,8 +154,27 @@ const sprout = (random: Random): number[] => {
   return grow({ slow, starts, getNeighbors }).order;
 };
 
+// The frames of an install ask for the same order over and over.
+const KEPT_ORDERS = 64;
+const orders = new Map<string, readonly number[]>();
+
 /** All the blocks of the cube in the order an install puts them, by their index. */
 export const getCubeInstallOrder = (
   seed: number,
   style: InstallStyle,
-): number[] => (style === 'set' ? sprout : pour)(createShapeRandom(seed));
+): readonly number[] => {
+  const key = `${seed}|${style}`;
+  let order = orders.get(key);
+
+  if (!order) {
+    order = (style === 'set' ? sprout : pour)(createShapeRandom(seed));
+
+    if (orders.size >= KEPT_ORDERS) {
+      orders.clear();
+    }
+
+    orders.set(key, order);
+  }
+
+  return order;
+};

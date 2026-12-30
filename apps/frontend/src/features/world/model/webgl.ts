@@ -42,6 +42,18 @@ export const createProgram = (
   return program;
 };
 
+// Renderers that work without a GPU. WebKitGTK reports a made-up name instead of the real one,
+// so there only the time of the frames protects.
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render/i;
+
+export const isSoftwareRenderer = (gl: WebGL2RenderingContext): boolean => {
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+
+  return SOFTWARE_RENDERER.test(
+    String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)),
+  );
+};
+
 /** A program that runs the fragment shader on every pixel of the viewport. */
 export const createFullscreenProgram = (
   gl: WebGL2RenderingContext,

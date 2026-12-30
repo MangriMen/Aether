@@ -1,6 +1,6 @@
 import { createMemo } from 'solid-js';
 
-import { useInstallFraction } from '@/features/progress';
+import { useBuiltFraction } from '@/features/progress';
 import { getSeedFromId } from '@/features/world';
 
 import type { InstanceInstallStage } from '../model/installStage';
@@ -22,13 +22,34 @@ export const useWorldLook = (source: WorldLookSource) => {
 
   // Reading the bars follows them: only the picture of an install does.
   const getFraction = createMemo(() =>
-    state() === 'installing' ? useInstallFraction() : undefined,
+    state() === 'installing' ? useBuiltFraction() : undefined,
+  );
+
+  // Between two bars, and between the end of the last one and the new stage, what was last
+  // said still holds. Held for its instance: the place may be taken by another one.
+  const held = createMemo<{ id: string; fraction: number } | null>(
+    (previous) => {
+      const getShare = getFraction();
+
+      if (!getShare) {
+        return null;
+      }
+
+      const { id } = source;
+      const fraction = getShare(id);
+
+      if (fraction === null) {
+        return previous?.id === id ? previous : null;
+      }
+
+      return { id, fraction };
+    },
   );
 
   return {
     seed: () => getSeedFromId(source.id),
     state,
     secondsPlayed: () => source.timePlayed ?? 0,
-    progress: () => getFraction()?.(source.id) ?? 0,
+    progress: () => held()?.fraction ?? null,
   };
 };

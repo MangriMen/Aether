@@ -1,6 +1,7 @@
 import type { IslandScene } from './islandScene';
 
 import {
+  FLYING_FLAG,
   getColumnPlace,
   ISLAND_COLUMNS,
   ISLAND_DEPTH,
@@ -32,8 +33,17 @@ const getLift = ({ columns }: IslandScene, column: number) =>
   columns[column * 4] as number;
 const getCut = ({ columns }: IslandScene, column: number) =>
   columns[column * 4 + 1] as number;
-const hasBlock = ({ voxels }: IslandScene, column: number, z: number) =>
-  z < ISLAND_HEIGHT && voxels[z * ISLAND_COLUMNS + column] !== 0;
+const getBlock = ({ voxels }: IslandScene, column: number, z: number) =>
+  z < ISLAND_HEIGHT ? (voxels[z * ISLAND_COLUMNS + column] as number) : 0;
+
+// A block in the air is drawn whole and hides nothing.
+const isFlying = (block: number) => (block & FLYING_FLAG) !== 0;
+
+const hasBlock = (scene: IslandScene, column: number, z: number) => {
+  const block = getBlock(scene, column, z);
+
+  return block !== 0 && !isFlying(block);
+};
 
 /** Adds the faces of one column to the list of their side. */
 const pickColumn = (
@@ -68,12 +78,14 @@ const pickColumn = (
   };
 
   for (let z = 0; z < ISLAND_HEIGHT && z < cut; z++) {
-    if (!hasBlock(scene, column, z)) {
+    const block = getBlock(scene, column, z);
+
+    if (!block) {
       continue;
     }
 
     lists.forEach((list, side) => {
-      if (isOpen(side, z)) {
+      if (isFlying(block) || isOpen(side, z)) {
         list.push(x, y, z, side);
       }
     });

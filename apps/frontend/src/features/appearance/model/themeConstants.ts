@@ -1,3 +1,4 @@
+import { INSTALL_STYLES } from './installStyle';
 import { ISLAND_MOTIONS } from './islandMotion';
 import { type ThemeConfig } from './theme';
 import { type ThemeContextValue } from './themeContext';
@@ -28,4 +29,5 @@ export const DEFAULT_THEME_CONTEXT_VALUE: ThemeContextValue = {
   uiFont: UI_FONTS.System,
   customFontFamily: '',
   islandMotion: ISLAND_MOTIONS.Full,
+  installStyle: INSTALL_STYLES.Fall,
 };

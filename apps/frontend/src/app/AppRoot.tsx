@@ -55,21 +55,22 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                         <DeveloperModeProvider>
                           <AppGlobals>
                             <SidebarProvider>
-                              <AppLayout titleBar={AppTitleBar}>
-                                {/* Last resort: the page and the sidebar have their own boundaries inside. The title bar stays outside, so the window can be moved and closed while the first data loads. */}
-                                <Loading>
-                                  <WorldMotionFromTheme>
+                              {/* Above the pages and the dialogs: both draw cubes. */}
+                              <WorldMotionFromTheme>
+                                <AppLayout titleBar={AppTitleBar}>
+                                  {/* Last resort: the page and the sidebar have their own boundaries inside. The title bar stays outside, so the window can be moved and closed while the first data loads. */}
+                                  <Loading>
                                     <MainLayout>{props.children}</MainLayout>
-                                  </WorldMotionFromTheme>
-                                </Loading>
-                                {/* Each dialog has its own boundary, inside the renderer. */}
-                                <GlobalDialogRenderer />
-                                <Loading>
-                                  <CommandApprovalDialog />
-                                </Loading>
-                                <DialogUrlBridge />
-                                <PageTransitions />
-                              </AppLayout>
+                                  </Loading>
+                                  {/* Each dialog has its own boundary, inside the renderer. */}
+                                  <GlobalDialogRenderer />
+                                  <Loading>
+                                    <CommandApprovalDialog />
+                                  </Loading>
+                                  <DialogUrlBridge />
+                                  <PageTransitions />
+                                </AppLayout>
+                              </WorldMotionFromTheme>
                             </SidebarProvider>
                             <Toaster />
                           </AppGlobals>

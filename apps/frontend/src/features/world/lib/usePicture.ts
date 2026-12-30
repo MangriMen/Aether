@@ -28,7 +28,11 @@ export type PictureOptions<Request> = {
       note?: PaintNote,
     ) => void;
     cancel: (target: HTMLCanvasElement) => void;
+    /** The canvas is out of sight; true when it has to be painted anew. */
+    rest?: (target: HTMLCanvasElement) => boolean;
   };
+  /** `false` while the window is not to be seen; followed. */
+  isSeen?: () => boolean;
   /** Reads what is to be shown, so it is followed. */
   getRequest: (room: PictureRoom) => Request;
   onError: () => void;
@@ -61,10 +65,10 @@ export const usePicture = <Request>(options: PictureOptions<Request>) => {
       const height = boxSize.height ?? 0;
 
       // A box hidden by a filter has no size: it keeps its picture.
-      if (!isVisible() || !width || !height) {
-        isAway = drawnKey !== undefined;
+      if (!isVisible() || !width || !height || options.isSeen?.() === false) {
+        isAway = isAway || drawnKey !== undefined;
 
-        return undefined;
+        return { target: canvas(), isHidden: true as const };
       }
 
       return {
@@ -79,7 +83,16 @@ export const usePicture = <Request>(options: PictureOptions<Request>) => {
       };
     },
     (next) => {
-      if (!next?.target) {
+      if (!next.target) {
+        return;
+      }
+
+      if (next.isHidden) {
+        // An install seen on the canvas is not drawn where nobody looks.
+        if (options.renderer.rest?.(next.target)) {
+          drawnKey = undefined;
+        }
+
         return;
       }
 
