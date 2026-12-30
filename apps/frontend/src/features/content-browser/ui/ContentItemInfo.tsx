@@ -27,9 +27,7 @@ export const ContentItemInfo: Component<ContentItemInfoProps> = (props) => (
       <p class='text-sm text-muted-foreground mt-0.5 line-clamp-2 wrap-anywhere'>
         {props.item.description}
       </p>
-      <div class='mt-auto'>
-        <ContentCardTags item={props.item} />
-      </div>
+      <ContentCardTags item={props.item} />
     </div>
   </>
 );

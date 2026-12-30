@@ -2,14 +2,10 @@ import { createMemo, For, type Component } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
-import { MOD_LOADER_NAMES } from '@/features/minecraft';
 import { useTranslation } from '@/shared/i18n';
 
-import {
-  categoryToKey,
-  humanizeCategory,
-  summarizeGameVersions,
-} from '../model/contentCardFacts';
+import { categoryToKey, humanizeCategory } from '../model/contentCardFacts';
+import { getContentCardTags } from '../model/contentCardTags';
 
 export type ContentCardTagsProps = {
   item: ContentItem;
@@ -24,19 +20,11 @@ export const ContentCardTags: Component<ContentCardTagsProps> = (props) => {
       `content.categories.${categoryToKey(category)}` as 'content.categories.adventure',
     ) ?? humanizeCategory(category);
 
-  const tags = createMemo(() => {
-    const versions = summarizeGameVersions(props.item.gameVersions ?? []);
-
-    return [
-      ...(props.item.loaders ?? []).map((loader) => MOD_LOADER_NAMES[loader]),
-      ...(versions ? [versions] : []),
-      ...(props.item.categories ?? []).map(categoryLabel),
-    ];
-  });
+  const tags = createMemo(() => getContentCardTags(props.item, categoryLabel));
 
   return (
     // One line: a tag that does not fit wraps out of sight whole.
-    <ul class='gap-1.5 flex h-6 flex-wrap overflow-hidden'>
+    <ul class='gap-1.5 mt-auto flex h-6 flex-wrap overflow-hidden'>
       <For each={tags()}>
         {(tag) => (
           <li class='text-sm/6 bg-secondary/secondary text-muted-foreground rounded-sm px-2 whitespace-nowrap'>

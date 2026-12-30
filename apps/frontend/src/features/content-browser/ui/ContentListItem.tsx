@@ -48,13 +48,15 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
       <ContentItemInfo item={props.item} href={contentPageHref()} />
       <div class='flex flex-col items-end justify-between'>
         <ContentCardStats item={props.item} />
-        <ContentInstallButton
-          class='px-3 relative z-20 mt-auto'
-          isInstalling={isInstalling()}
-          isInstalled={isInstalled()}
-          isLoading={isPrefetching()}
-          onClick={handleInstall}
-        />
+        {/* Above the link stretched over the card; the button takes no class of its own. */}
+        <div class='relative z-20'>
+          <ContentInstallButton
+            isInstalling={isInstalling()}
+            isInstalled={isInstalled()}
+            isLoading={isPrefetching()}
+            onClick={handleInstall}
+          />
+        </div>
       </div>
     </div>
   );
