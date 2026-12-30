@@ -34,10 +34,13 @@ export const ContentFacts: Component<ContentFactsProps> = (props) => {
     >
       {/* Two columns while it lies under the description. */}
       <dl class='gap-3 @3xl:grid-cols-1 grid grid-cols-2'>
-        <Show when={props.facts.downloads !== undefined}>
-          <ContentField label={t('content.item.facts.downloads')}>
-            {formatCompactNumber(props.facts.downloads ?? 0, locale())}
-          </ContentField>
+        {/* As a string, so that a count of zero is shown too. */}
+        <Show when={props.facts.downloads?.toString()}>
+          {(downloads) => (
+            <ContentField label={t('content.item.facts.downloads')}>
+              {formatCompactNumber(Number(downloads()), locale())}
+            </ContentField>
+          )}
         </Show>
         <Show when={props.facts.updated}>
           {(date) => (

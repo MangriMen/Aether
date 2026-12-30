@@ -1,7 +1,5 @@
 import type { Component } from 'solid-js';
 
-import MdiOpenInNewIcon from '~icons/mdi/open-in-new';
-
 import type { ContentItem } from '@/features/content';
 
 import {
@@ -9,16 +7,14 @@ import {
   ContentMisfitNote,
   useContentItemActions,
 } from '@/features/content';
-import { useTranslation } from '@/shared/i18n';
-import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
+
+import { ContentOpenInBrowserButton } from './ContentOpenInBrowserButton';
 
 /** Installing the project and opening its page, in the header of the content page. */
 export const ContentItemPageActions: Component<{
   item: ContentItem | undefined;
   isLoading: boolean;
 }> = (props) => {
-  const [{ t }] = useTranslation();
-
   const { isInstalled, isInstalling, isPrefetching, misfit, requestInstall } =
     useContentItemActions(() => props.item);
 
@@ -34,21 +30,10 @@ export const ContentItemPageActions: Component<{
           onClick={requestInstall}
         />
 
-        <CombinedTooltip
-          label={t('content.openInBrowser')}
-          as='div'
-          class='size-min'
-        >
-          <IconButton
-            variant='secondary'
-            as='a'
-            href={props.item?.url}
-            target='_blank'
-            rel='noreferrer'
-            icon={MdiOpenInNewIcon}
-            loading={props.isLoading}
-          />
-        </CombinedTooltip>
+        <ContentOpenInBrowserButton
+          href={props.item?.url}
+          loading={props.isLoading}
+        />
       </div>
       <ContentMisfitNote misfit={misfit()} />
     </div>

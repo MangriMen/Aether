@@ -1,6 +1,6 @@
 import { useTranslation } from '@/shared/i18n';
 
-import { categoryToKey, humanizeCategory } from '../model/contentFacts';
+import { categoryToKey, humanizeCategory } from '../model/contentCardFacts';
 
 export const useCategoryLabel = () => {
   const [{ t }] = useTranslation();
