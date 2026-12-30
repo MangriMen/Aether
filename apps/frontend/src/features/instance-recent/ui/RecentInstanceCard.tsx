@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { InstanceActionButton, type Instance } from '@/features/instance';
+import { MOD_LOADER_NAMES } from '@/features/minecraft';
 import { formatRelativeTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { HoverCardContent } from '@/shared/ui-kit';
@@ -36,8 +37,8 @@ export const RecentInstanceCard: Component<RecentInstanceCardProps> = (
     >
       <div class='min-w-0 max-w-60 flex flex-col'>
         <span class='truncate font-medium'>{props.instance.name}</span>
-        <span class='text-sm text-muted-foreground capitalize'>
-          {props.instance.loader} {props.instance.gameVersion}
+        <span class='text-sm text-muted-foreground'>
+          {MOD_LOADER_NAMES[props.instance.loader]} {props.instance.gameVersion}
         </span>
         <span class='text-sm text-muted-foreground first-letter:uppercase'>
           {props.stateText ?? playedText()}
