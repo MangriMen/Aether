@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { omit } from 'solid-js';
+import { omit, Show } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { TransitionList } from '@/shared/ui-kit';
@@ -16,10 +16,19 @@ export type AccountsListProps = ComponentProps<'ul'> & {
   accounts: Account[];
   onActivate: (id: Account['id']) => void;
   onRemove: (id: Account['id']) => void;
+  /** The menu says something else about the lack of accounts. */
+  hideEmptyText?: boolean;
 };
 
 export const AccountsList: Component<AccountsListProps> = (props) => {
-  const others = omit(props, 'accounts', 'onActivate', 'onRemove', 'class');
+  const others = omit(
+    props,
+    'accounts',
+    'onActivate',
+    'onRemove',
+    'hideEmptyText',
+    'class',
+  );
 
   const [{ t }] = useTranslation();
 
@@ -27,7 +36,7 @@ export const AccountsList: Component<AccountsListProps> = (props) => {
 
   return (
     <ul
-      class={cn('gap-2 relative flex flex-col overflow-x-hidden', props.class)}
+      class={cn('gap-1 relative flex flex-col overflow-x-hidden', props.class)}
       {...others}
     >
       <TransitionList
@@ -35,11 +44,11 @@ export const AccountsList: Component<AccountsListProps> = (props) => {
         getKey={(account) => account.id}
         name='animate-list-item'
         fallback={
-          <span
-            class={cn('h-12 inline-flex w-full items-center justify-center')}
-          >
-            {t('account.notFound')}
-          </span>
+          <Show when={!props.hideEmptyText}>
+            <li class='px-1 text-sm text-muted-foreground'>
+              {t('account.notFound')}
+            </li>
+          </Show>
         }
       >
         {(account) => (

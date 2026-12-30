@@ -27,6 +27,8 @@ const backend = vi.hoisted(() => ({
 }));
 
 vi.mock('@/platform/ipc', () => ({
+  // Play asks for the accounts first.
+  authCommands: { listAccounts: async () => [{ id: 'player' }] },
   instanceCommands: commands,
   instanceEvents: {},
   applicationCommands: {},

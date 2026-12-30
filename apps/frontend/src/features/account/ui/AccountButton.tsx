@@ -1,6 +1,8 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
 
-import { omit } from 'solid-js';
+import IconMdiAccount from '~icons/mdi/account';
+import IconMdiCheck from '~icons/mdi/check';
+import { omit, Show } from 'solid-js';
 
 import type { ButtonProps } from '@/shared/ui-kit';
 
@@ -28,19 +30,26 @@ export const AccountButton = (
       label={t('account.activate')}
       disableTooltip={props.active}
       as={Button}
-      class={cn('px-2 size-full justify-start rounded-r-none', props.class, {
-        'bg-secondary/secondary pointer-events-none': props.active,
-      })}
+      class={cn(
+        'px-2 gap-2 min-w-0 h-full flex-1 justify-start rounded-r-none',
+        props.class,
+        { 'bg-secondary/secondary pointer-events-none': props.active },
+      )}
       variant='ghost'
       aria-current={props.active ? 'true' : undefined}
       {...others}
     >
-      <div class='flex flex-col items-start'>
-        <span class='font-bold'>{props.username}</span>
-        <span class='text-muted-foreground capitalize'>
+      <IconMdiAccount class='text-xl shrink-0' aria-hidden='true' />
+      <span class='min-w-0 flex flex-1 flex-col items-start'>
+        {/* A name is whatever was stored: it stays in its line, and keeps its direction to itself. */}
+        <bdi class='max-w-full truncate'>{props.username}</bdi>
+        <span class='text-xs text-muted-foreground capitalize'>
           {t(`account.${props.accountType}`)}
         </span>
-      </div>
+      </span>
+      <Show when={props.active}>
+        <IconMdiCheck class='shrink-0' aria-hidden='true' />
+      </Show>
     </CombinedTooltip>
   );
 };

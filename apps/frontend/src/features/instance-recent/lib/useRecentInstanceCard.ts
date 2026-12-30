@@ -178,6 +178,11 @@ export const useRecentInstanceCard = (props: CardRow) => {
   return {
     setRow,
     setCard,
+    /** The row, for a focus that comes back from elsewhere without asking for the card. */
+    returnToRow: () => {
+      isHeldBack = true;
+      return row && trigger();
+    },
     isOpen: () => !props.isExpanded && !props.isMenuOpen && props.isCardOpen,
     openDelay: () => (props.isAnyCardOpen ? 0 : OPEN_DELAY),
     closeDelay: CLOSE_DELAY,
