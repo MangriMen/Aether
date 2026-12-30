@@ -177,9 +177,38 @@ impl<'a> InstalledContents<'a> {
         disabled
     }
 
-    /// What is at `path`, where a content that [`Self::find`] does not find is to be written.
-    pub(super) async fn at_path(&self, path: &ContentPath) -> AtPath {
-        let platform = self.platform.as_ref();
+    /// The file of the mod itself that `content`, to be written at `path`, takes the place of,
+    /// when the user has disabled it: the executor writes the new one disabled then.
+    pub(super) async fn own_disabled(
+        &self,
+        path: &ContentPath,
+        content: &ContentKey,
+    ) -> Option<Standing> {
+        let path_key = override_key(path);
+        for recorded in &self.own {
+            let record = &self.records[recorded];
+            if override_key(recorded) != path_key && !self.is_of(record, content) {
+                continue;
+            }
+            let content_path = enabled_path(recorded);
+            if matches!(self.is_disabled(&content_path).await, Ok(Some(true))) {
+                return Some(Standing {
+                    content_path,
+                    content_id: Some(content.content_id.clone()),
+                    version: self
+                        .infos_on(record, content.platform.as_ref())
+                        .find(|info| info.content_id == content.content_id)
+                        .and_then(|info| info.version.clone()),
+                    disabled: true,
+                });
+            }
+        }
+        None
+    }
+
+    /// What is at `path`, where `content`, which [`Self::find`] does not find, is to be written.
+    pub(super) async fn at_path(&self, path: &ContentPath, content: &ContentKey) -> AtPath {
+        let platform = content.platform.as_ref();
         let key = override_key(path);
         let mut own = None;
         let mut names_content = false;

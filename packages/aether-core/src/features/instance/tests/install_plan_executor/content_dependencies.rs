@@ -10,29 +10,32 @@ use std::{
 use async_trait::async_trait;
 use rstest::rstest;
 
-use super::{cancel::Bars, common::*};
+use super::{
+    cancel::{Bars, plan_end},
+    common::*,
+};
 use crate::{
     features::{
-        events::ProgressService,
+        events::{ProgressService, ProgressStatus},
         instance::{
             AtomicInstallParams, BaseContentParams, CapabilityMetadata,
             ContentCompatibilityCheckParams, ContentCompatibilityResult, ContentDependencies,
             ContentDependency, ContentDependencyStatus, ContentId, ContentInstallOutcome,
             ContentInstallParams, ContentInstallPreview, ContentItem, ContentPath, ContentProvider,
             ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
-            ContentSearchResult, ContentType, ContentVersion, ContentVersionDependency,
-            ContentVersionDependencyType, ContentVersionId, ContentVersionStatus,
-            ContentVersionType, InstallContentUseCase, InstallFileEntry, InstallPlan,
-            InstallPlanExecutor, InstallPlanExecutorPort, Instance, InstanceError, InstanceId,
-            InstanceLocks, ModpackInstallParams, PackFile, PendingPack, PlanOrigin, PlatformId,
-            PreviewContentInstallUseCase, ProviderId, ResolveInstallPlanParams, ResolveTarget,
-            app::PlanProgress,
+            ContentSearchResult, ContentSource, ContentType, ContentVersion,
+            ContentVersionDependency, ContentVersionDependencyType, ContentVersionId,
+            ContentVersionStatus, ContentVersionType, InstallContentUseCase, InstallFileEntry,
+            InstallPlan, InstallPlanExecutor, InstallPlanExecutorPort, Instance, InstanceError,
+            InstanceId, InstanceLocks, ModpackInstallParams, PackFile, PendingPack, PlanOrigin,
+            PlatformId, PreviewContentInstallUseCase, ProviderId, ResolveInstallPlanParams,
+            ResolveTarget, ResolvedFile, app::PlanProgress,
         },
         minecraft::{GameVersion, ModLoader},
     },
     shared::{
         capability::CapabilityRegistry, error::shared_source, limits::MAX_INSTALL_DEPENDENCIES,
-        request_client::RequestError,
+        request_client::RequestError, web_url::HttpsUrl,
     },
 };
 
@@ -180,6 +183,24 @@ impl ContentProvider for Catalog {
             .get(version_id.as_str())
             .cloned()
             .ok_or_else(|| status(404))
+    }
+
+    async fn resolve_file(
+        &self,
+        content_id: &ContentId,
+        version: Option<&ContentVersionId>,
+        _: &GameVersion,
+        _: Option<&str>,
+    ) -> Result<ResolvedFile, InstanceError> {
+        let version = version.unwrap();
+        Ok(ResolvedFile {
+            version: version.clone(),
+            url: HttpsUrl::parse(&url_of(content_id, version)).unwrap(),
+            hash: None,
+            file_name: "ignored.jar".to_owned(),
+            size: None,
+            name: None,
+        })
     }
 
     async fn resolve_install_plan(
@@ -456,11 +477,23 @@ fn id_of(dependency: &ContentDependency) -> &str {
 
 // ─── Which files are installed ─────────────────────────────────
 
+#[rstest]
+#[case::with_its_url(mod_file(FABRIC_API, "f1", vec![]))]
+#[case::as_a_ref(InstallFileEntry {
+    source: ContentSource::ProviderRef {
+        platform: PlatformId::try_from("modrinth").unwrap(),
+        content_id: FABRIC_API.try_into().unwrap(),
+        version: Some("f1".try_into().unwrap()),
+    },
+    ..mod_file(FABRIC_API, "f1", vec![])
+})]
 #[tokio::test]
-async fn should_install_required_dependencies_before_the_mod_when_none_is_installed() {
+async fn should_install_required_dependencies_before_the_mod_when_none_is_installed(
+    #[case] library: InstallFileEntry,
+) {
     let (fixture, catalog, installer) = modrinth().await;
     catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs(FABRIC_API)]));
-    catalog.serve(FABRIC_API, mod_file(FABRIC_API, "f1", vec![]));
+    catalog.serve(FABRIC_API, library);
 
     let outcome = installer.install(SODIUM).await.unwrap();
 
@@ -741,23 +774,30 @@ async fn should_take_the_pinned_version_when_it_names_no_loader() {
     let (_fixture, catalog, installer) = modrinth().await;
     serve_pinned(&catalog);
     catalog.serve_version(FABRIC_API, "f1", "1.21.1", &[]);
+    let datapack = InstallFileEntry {
+        content_type: ContentType::DataPack,
+        ..mod_file(FABRIC_API, "f1", vec![])
+    };
+    catalog.serve_as(FABRIC_API, Some("f1"), datapack);
 
     installer.install(SODIUM).await.unwrap();
 
     assert_eq!(installer.planned()[0], path_of(FABRIC_API, "f1"));
 }
 
+/// A loader not known here is not named: the version is a mod, but for a server, say.
 #[rstest]
-#[case::another_game("1.20.1", ModLoader::Fabric)]
-#[case::another_loader("1.21.1", ModLoader::Forge)]
+#[case::another_game("1.20.1", &[ModLoader::Fabric])]
+#[case::another_loader("1.21.1", &[ModLoader::Forge])]
+#[case::an_unknown_loader("1.21.1", &[])]
 #[tokio::test]
 async fn should_pick_a_fitting_version_when_the_pinned_one_does_not_fit(
     #[case] game_version: &'static str,
-    #[case] loader: ModLoader,
+    #[case] loaders: &[ModLoader],
 ) {
     let (_fixture, catalog, installer) = modrinth().await;
     serve_pinned(&catalog);
-    catalog.serve_version(FABRIC_API, "f1", game_version, &[loader]);
+    catalog.serve_version(FABRIC_API, "f1", game_version, loaders);
 
     installer.install(SODIUM).await.unwrap();
 
@@ -822,15 +862,18 @@ async fn should_ask_for_the_game_of_the_instance_when_the_request_names_no_loade
 
 // ─── What is there already ─────────────────────────────────────
 
-/// Installs Sodium, which needs Fabric API, into the instance as it is, and checks that the file
-/// at `installed_at` was left as it was and the provider not asked about it.
+/// Installs Sodium, which needs Fabric API and names it both by itself and by its version `f1`
+/// alone, into the instance as it is. Checks that the file at `installed_at`, of that version, was
+/// left as it was and the provider not asked about it.
 async fn assert_left_alone(
     fixture: &Fixture,
     catalog: &Catalog,
     installer: &Installer,
     installed_at: &str,
 ) {
-    catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs(FABRIC_API)]));
+    let by_version = dependency(ContentVersionDependencyType::Required, None, Some("f1"));
+    let named = vec![needs(FABRIC_API), by_version];
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", named));
     catalog.serve(FABRIC_API, mod_file(FABRIC_API, "f2", vec![]));
 
     let outcome = installer.install(SODIUM).await.unwrap();
@@ -902,15 +945,21 @@ async fn should_leave_a_dependency_alone_when_the_user_enabled_the_one_a_pack_sh
     assert_left_alone(&fixture, &catalog, &installer, "mods/fabric-api.jar").await;
 }
 
-/// The path told is the one the file is enabled by, whichever way the pack recorded it.
+/// The path told is the one the file is enabled by, whichever way the pack recorded it. The one
+/// the mod used to bundle is replaced, and stays disabled all the same.
+#[rstest]
+#[case::by_the_pack("mods/fabric-api.jar.disabled", pack_of(&modrinth_id()))]
+#[case::by_the_user_when_the_mod_bundled_it("mods/fabric-api.jar", modrinth_origin(SODIUM))]
 #[tokio::test]
-async fn should_tell_a_dependency_is_disabled_when_the_pack_ships_it_disabled() {
+async fn should_tell_a_dependency_is_disabled_when_the_pack_ships_it_disabled(
+    #[case] recorded_at: &str,
+    #[case] installed_by: PlanOrigin,
+) {
     let (fixture, catalog, installer) = modrinth().await;
-    let shipped_at = "mods/fabric-api.jar.disabled";
-    fixture.put(shipped_at, "installed");
-    let pack = pack_of(&modrinth_id());
-    record_mod(&fixture, shipped_at, FABRIC_API, "f1", pack).await;
+    fixture.put("mods/fabric-api.jar.disabled", "installed");
+    record_mod(&fixture, recorded_at, FABRIC_API, "f1", installed_by).await;
     catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs(FABRIC_API)]));
+    catalog.serve(FABRIC_API, mod_file(FABRIC_API, "f2", vec![]));
 
     let preview = installer.preview(SODIUM).await;
 
@@ -1112,6 +1161,8 @@ async fn should_install_the_mod_when_the_answer_about_a_dependency_is_not_found_
 
 #[rstest]
 #[case::overloaded(status(503))]
+#[case::rate_limited(status(429))]
+#[case::plugin_stopped(InstanceError::PluginNotRunning { plugin_id: "plugin".to_owned() })]
 #[case::unreachable(
     ContentProviderRejection::Request(shared_source(RequestError::from(anyhow::anyhow!(
         "connection refused"
@@ -1124,14 +1175,11 @@ async fn should_change_nothing_when_the_server_of_a_dependency_is_unavailable(
 ) {
     let (fixture, catalog, installer) = modrinth().await;
     catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs(FABRIC_API)]));
-    catalog.fail(FABRIC_API, err);
+    catalog.fail(FABRIC_API, err.clone());
 
     let result = installer.install(SODIUM).await;
 
-    assert!(
-        matches!(result, Err(InstanceError::ContentProviderError { .. })),
-        "{result:?}"
-    );
+    assert_eq!(result.unwrap_err().to_string(), err.to_string());
     assert!(fixture.instance_files(INSTANCE_ID).is_empty());
     assert!(fixture.records(INSTANCE_ID).await.is_empty());
     assert!(fixture.downloaded_urls().is_empty());
@@ -1140,7 +1188,7 @@ async fn should_change_nothing_when_the_server_of_a_dependency_is_unavailable(
 #[tokio::test]
 async fn should_end_as_cancelled_when_the_user_cancels_while_dependencies_are_resolved() {
     let mut fixture = Fixture::new().await;
-    let bars = Bars::install(&mut fixture);
+    let mut bars = Bars::install(&mut fixture);
     let catalog = Catalog::new(modrinth_id(), Some("modrinth"));
     let installer = Installer::new(&fixture, &catalog).await;
     catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs("hang")]));
@@ -1163,6 +1211,8 @@ async fn should_end_as_cancelled_when_the_user_cancels_while_dependencies_are_re
     assert!(fixture.instance_files(INSTANCE_ID).is_empty());
     assert!(fixture.records(INSTANCE_ID).await.is_empty());
     assert!(fixture.staging_is_clean());
+    let bars = bars.once_all_ended().await;
+    assert_eq!(plan_end(&bars).status, ProgressStatus::Cancelled);
 }
 
 #[tokio::test]

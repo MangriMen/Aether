@@ -73,7 +73,7 @@ impl Bars {
     }
 
     /// The events of every bar, by bar in the order sent, once no bar is left.
-    async fn once_all_ended(&mut self) -> HashMap<Uuid, Vec<ProgressEvent>> {
+    pub(super) async fn once_all_ended(&mut self) -> HashMap<Uuid, Vec<ProgressEvent>> {
         tokio::time::timeout(Duration::from_secs(5), async {
             while !self.storage.list().await.is_empty() {
                 tokio::task::yield_now().await;
@@ -277,7 +277,7 @@ fn new_instance_plan(files: Vec<InstallFileEntry>) -> InstallPlan {
 }
 
 /// The last event of the run's bar.
-fn plan_end(bars: &HashMap<Uuid, Vec<ProgressEvent>>) -> &ProgressEvent {
+pub(super) fn plan_end(bars: &HashMap<Uuid, Vec<ProgressEvent>>) -> &ProgressEvent {
     let roots: Vec<_> = bars
         .values()
         .filter(|events| events[0].parent_id.is_none())

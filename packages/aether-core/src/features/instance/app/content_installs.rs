@@ -145,7 +145,10 @@ mod tests {
     use super::*;
     use crate::features::{
         events::{Event, EventEmitter, EventError},
-        instance::{AtomicInstallParams, BaseContentParams, ContentType},
+        instance::{
+            AtomicInstallParams, BaseContentParams, ContentDependency, ContentDependencyStatus,
+            ContentType,
+        },
         minecraft::GameVersion,
     };
 
@@ -167,8 +170,22 @@ mod tests {
             if self.fail {
                 Err(InstanceError::Cancelled)
             } else {
-                Ok(ContentInstallOutcome::default())
+                Ok(ContentInstallOutcome {
+                    missing_dependencies: vec![missing_library()],
+                    ..ContentInstallOutcome::default()
+                })
             }
+        }
+    }
+
+    /// What every install that does not fail goes without.
+    fn missing_library() -> ContentDependency {
+        ContentDependency {
+            content_id: Some(ContentId::try_from("library").unwrap()),
+            version_id: None,
+            file_name: None,
+            content_path: None,
+            status: ContentDependencyStatus::Missing,
         }
     }
 
@@ -328,7 +345,8 @@ mod tests {
             (ContentInstallEvent::Started(started), at_start),
             (
                 ContentInstallEvent::Finished {
-                    install: finished, ..
+                    install: finished,
+                    missing_dependencies,
                 },
                 at_end,
             ),
@@ -338,6 +356,7 @@ mod tests {
         };
         assert_eq!(at_start, std::slice::from_ref(started));
         assert_eq!(finished, started);
+        assert_eq!(missing_dependencies.as_slice(), [missing_library()]);
         assert!(at_end.is_empty());
     }
 }

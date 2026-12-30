@@ -56,6 +56,10 @@ pub const MAX_MRPACK_FILES: usize = 10_000;
 /// each costs a few requests, and a provider may name them without end.
 pub const MAX_INSTALL_DEPENDENCIES: usize = 64;
 
+/// Most dependencies looked at for one installed mod, over all their levels, those there already
+/// included: the list is a plugin's, and each is looked for among the files of the instance.
+pub const MAX_NAMED_DEPENDENCIES: usize = 1_000;
+
 /// Limits on what a plugin may do through the host.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PluginSandboxLimits {

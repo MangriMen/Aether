@@ -30,6 +30,8 @@ pub(super) struct Wanted {
     pub(super) content_id: ContentId,
     /// `None`: the version the provider picks for the instance.
     pub(super) version: Option<ContentVersionId>,
+    /// `version` is for no loader known here.
+    has_no_loader: bool,
     /// As it was named, with its content filled in.
     pub(super) dependency: ContentVersionDependency,
 }
@@ -55,6 +57,7 @@ impl<'a> DependencyRequests<'a> {
     ) -> Result<Option<Wanted>, InstanceError> {
         let mut content_id = dependency.content_id.clone();
         let mut version = None;
+        let mut has_no_loader = false;
 
         if let Some(version_id) = &dependency.version_id {
             match self.provider.get_version(version_id).await {
@@ -65,6 +68,7 @@ impl<'a> DependencyRequests<'a> {
                 answer => {
                     if let Some(named) = found(answer, "version", version_id)? {
                         version = self.fits(&named).then(|| version_id.clone());
+                        has_no_loader = named.loaders.is_empty();
                         content_id = content_id.or(Some(named.content_id));
                     }
                 }
@@ -78,11 +82,13 @@ impl<'a> DependencyRequests<'a> {
             },
             content_id,
             version,
+            has_no_loader,
         }))
     }
 
     /// Whether the version runs in the instance. Without any loader it is no mod (a datapack, a
-    /// shader), and runs with every one.
+    /// shader), and runs with every one; or a mod for a loader not known here, which only its
+    /// file tells ([`Self::file_of`]).
     fn fits(&self, version: &ContentVersion) -> bool {
         version.game_versions.contains(&self.game.game_version)
             && (version.loaders.is_empty()
@@ -102,6 +108,8 @@ impl<'a> DependencyRequests<'a> {
             && let Some(file) = self
                 .resolve(&wanted.content_id, Some(version.clone()))
                 .await?
+            // A build for a server, say, next to the one for the loader of the instance.
+            && !(wanted.has_no_loader && file.content_type == ContentType::Mod)
         {
             return Ok(Some(file));
         }

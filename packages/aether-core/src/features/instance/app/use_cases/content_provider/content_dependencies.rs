@@ -20,7 +20,10 @@ use crate::{
         InstallFileEntry, InstallPlan, InstallTarget, InstanceError, InstanceStorage, PackStorage,
         PlanOrigin, PlatformId,
     },
-    shared::{capability::CapabilityRegistry, limits::MAX_INSTALL_DEPENDENCIES},
+    shared::{
+        capability::CapabilityRegistry,
+        limits::{MAX_INSTALL_DEPENDENCIES, MAX_NAMED_DEPENDENCIES},
+    },
 };
 
 mod installed_contents;
@@ -124,6 +127,7 @@ impl ContentDependencies {
             platform,
             seen,
             seen_versions: HashSet::new(),
+            named: 0,
             asked: 0,
             incompatible: Vec::new(),
             found: ResolvedDependencies::default(),
@@ -166,7 +170,9 @@ struct DependencySearch<'a> {
     seen_versions: HashSet<ContentVersionId>,
     /// The paths taken by the files of the plan and of the dependencies ([`file_key`]).
     claimed: HashSet<String>,
-    /// How many dependencies the provider was asked about.
+    /// How many dependencies were looked at.
+    named: usize,
+    /// How many of them the provider was asked about.
     asked: usize,
     incompatible: Vec<ContentVersionDependency>,
     found: ResolvedDependencies,
@@ -206,12 +212,21 @@ impl DependencySearch<'_> {
     ) -> Vec<ContentVersionDependency> {
         let mut required = Vec::new();
         for dependency in dependencies {
-            match dependency.dependency_type {
-                ContentVersionDependencyType::Required => required.push(dependency),
-                ContentVersionDependencyType::Incompatible => self.incompatible.push(dependency),
+            let list = match dependency.dependency_type {
+                ContentVersionDependencyType::Required => &mut required,
+                ContentVersionDependencyType::Incompatible => &mut self.incompatible,
                 ContentVersionDependencyType::Optional | ContentVersionDependencyType::Embedded => {
+                    continue;
                 }
+            };
+            if self.named == MAX_NAMED_DEPENDENCIES {
+                tracing::warn!(
+                    "More than {MAX_NAMED_DEPENDENCIES} dependencies named, the rest is not looked at"
+                );
+                break;
             }
+            self.named += 1;
+            list.push(dependency);
         }
         required
     }
@@ -223,6 +238,7 @@ impl DependencySearch<'_> {
         level: Vec<ContentVersionDependency>,
     ) -> Vec<ContentVersionDependency> {
         let mut lacking = Vec::new();
+        let mut left_out = 0_usize;
         for dependency in level {
             match (&dependency.content_id, &dependency.version_id) {
                 (Some(content_id), _) => {
@@ -250,14 +266,17 @@ impl DependencySearch<'_> {
             }
 
             if self.asked == MAX_INSTALL_DEPENDENCIES {
-                tracing::warn!(
-                    "More than {MAX_INSTALL_DEPENDENCIES} dependencies to resolve, {dependency:?} left out"
-                );
+                left_out += 1;
                 self.report_missing(&dependency);
             } else {
                 self.asked += 1;
                 lacking.push(dependency);
             }
+        }
+        if left_out > 0 {
+            tracing::warn!(
+                "More than {MAX_INSTALL_DEPENDENCIES} dependencies to resolve, {left_out} left out"
+            );
         }
         lacking
     }
@@ -312,18 +331,18 @@ impl DependencySearch<'_> {
             return Vec::new();
         };
 
-        let answered = content_key(&file.source);
+        let requested = self.key(&requested);
+        let answered = content_key(&file.source).unwrap_or_else(|| requested.clone());
         // The same content may be asked for by a slug, or be on another platform than the
         // provider's: only then is its id not one of the provider's.
-        let owner = answered
-            .as_ref()
-            .filter(|key| key.platform == self.platform)
-            .map_or(requested.clone(), |key| key.content_id.clone());
+        let owner = if answered.platform == self.platform {
+            answered.content_id.clone()
+        } else {
+            requested.content_id.clone()
+        };
         dependency.content_id = Some(owner.clone());
 
-        if let Some(answered) = answered.filter(|key| *key != self.key(&requested))
-            && !self.is_lacking(answered, &dependency).await
-        {
+        if answered != requested && !self.is_lacking(answered.clone(), &dependency).await {
             return Vec::new();
         }
 
@@ -336,7 +355,7 @@ impl DependencySearch<'_> {
             self.report_missing(&dependency);
             return Vec::new();
         }
-        match self.installed.at_path(&file.relative_path).await {
+        match self.installed.at_path(&file.relative_path, &answered).await {
             AtPath::Free(path) => file.relative_path = path,
             AtPath::Standing(standing) => {
                 self.report_standing(&dependency, standing);
@@ -349,18 +368,25 @@ impl DependencySearch<'_> {
         }
 
         self.claimed.insert(path_key);
-        self.found.dependencies.push(ContentDependency {
-            content_id: Some(owner.clone()),
-            version_id: match &file.source {
-                ContentSource::Direct { identity, .. } => {
-                    identity.as_ref().map(|identity| identity.version.clone())
-                }
-                // `DependencyRequests::file_of` leaves none.
-                ContentSource::ProviderRef { .. } => None,
+        let kept_disabled = self
+            .installed
+            .own_disabled(&file.relative_path, &answered)
+            .await;
+        self.report(match kept_disabled {
+            Some(standing) => standing.described(&dependency, ContentDependencyStatus::Disabled),
+            None => ContentDependency {
+                content_id: Some(owner.clone()),
+                version_id: match &file.source {
+                    ContentSource::Direct { identity, .. } => {
+                        identity.as_ref().map(|identity| identity.version.clone())
+                    }
+                    // `DependencyRequests::file_of` leaves none.
+                    ContentSource::ProviderRef { .. } => None,
+                },
+                file_name: Some(file.relative_path.file_name().to_owned()),
+                content_path: None,
+                status: ContentDependencyStatus::Install,
             },
-            file_name: Some(file.relative_path.file_name().to_owned()),
-            content_path: None,
-            status: ContentDependencyStatus::Install,
         });
         file.owner = Some(owner);
         let needed = std::mem::take(&mut file.dependencies);
