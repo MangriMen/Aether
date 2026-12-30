@@ -140,7 +140,11 @@ export type ProgressEventDto = {
 	cancel?: CancelStateDto | null,
 };
 
-export type ProgressEventTypeDto = { type: "java_download"; version: number } | { type: "pack_file_download"; instancePath: string; packName: string; icon?: string | null; packVersion: string } | { type: "pack_download"; instancePath: string; packName: string; icon?: string | null; packId?: string | null; packVersion?: string | null } | { type: "minecraft_download"; instanceId: string; instanceName: string } | { type: "minecraft_version_download"; version: string } | { type: "minecraft_assets_download"; version: string; fileCount: number } | { type: "file_download"; fileName: string } | { type: "instance_update"; instanceId: string; instanceName: string } | { type: "zip_extract"; instancePath: string; instanceName: string } | { type: "launcher_update"; version: string; currentVersion: string; phase: LauncherUpdatePhaseDto } | { type: "plugin_download"; pluginName: string };
+export type ProgressEventTypeDto = { type: "java_download"; version: number } | { type: "pack_file_download"; instancePath: string; packName: string; icon?: string | null; packVersion: string } | { type: "pack_download"; instancePath: string; 
+/**  The name of the instance, or of the pack a new one is made of. */
+packName: string; 
+/**  The name of the one content installed into an existing instance, when it is known. */
+contentName?: string | null; icon?: string | null; packId?: string | null; packVersion?: string | null } | { type: "minecraft_download"; instanceId: string; instanceName: string } | { type: "minecraft_version_download"; version: string } | { type: "minecraft_assets_download"; version: string; fileCount: number } | { type: "file_download"; fileName: string } | { type: "instance_update"; instanceId: string; instanceName: string } | { type: "zip_extract"; instancePath: string; instanceName: string } | { type: "launcher_update"; version: string; currentVersion: string; phase: LauncherUpdatePhaseDto } | { type: "plugin_download"; pluginName: string };
 
 export type ProgressStageDto = "preparing" | "downloading" | "verifying" | "installing" | "extracting" | "finishing" | "by_plugin";
 

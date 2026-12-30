@@ -7,7 +7,8 @@ use specta::Type;
 use tauri_specta::Event;
 use uuid::Uuid;
 
-use super::{ContentDependencyDto, ProviderIdDto};
+use super::{AtomicInstallParamsDto, ContentDependencyDto, ProviderIdDto};
+use crate::core::FrontendError;
 
 /// A content install in progress.
 #[derive(Debug, Serialize, Clone, Type)]
@@ -51,6 +52,12 @@ pub enum ContentInstallEventKindDto {
         /// What the content needs and is there, but disabled, each with the path it is enabled by;
         /// empty when the install failed.
         disabled_dependencies: Vec<ContentDependencyDto>,
+    },
+    /// An instance made by `create_with_content` is there, and its content is not.
+    NewInstanceWithoutContent {
+        /// What to give `install_content` to try again.
+        params: AtomicInstallParamsDto,
+        error: FrontendError,
     },
 }
 
@@ -114,6 +121,12 @@ impl From<ContentInstallEvent> for ContentInstallEventDto {
                         .into_iter()
                         .map(Into::into)
                         .collect(),
+                }
+            }
+            ContentInstallEvent::NewInstanceWithoutContent { params, error } => {
+                ContentInstallEventKindDto::NewInstanceWithoutContent {
+                    params: params.into(),
+                    error: (&error).into(),
                 }
             }
         };

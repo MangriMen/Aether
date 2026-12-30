@@ -8,7 +8,8 @@ use crate::{
 };
 
 use super::{
-    ContentId, ContentType, ContentVersionId, InstanceId, PageIndex, PageSize, ProviderId,
+    ContentId, ContentInstallOutcome, ContentType, ContentVersionId, InstanceId, PageIndex,
+    PageSize, ProviderId,
 };
 
 /// A result fits every filter, and a filter of several values by any one of them. An empty filter
@@ -79,6 +80,9 @@ pub struct AtomicInstallParams {
     pub game_version: GameVersion,
     pub loader: Option<ModLoader>,
     pub content_type: ContentType,
+    /// What the caller knows the content by, to show the install under. Told and not asked of the
+    /// provider: an install that fails for want of a connection has a name too.
+    pub content_name: Option<String>,
     /// Install the content alone, whatever it needs: the way around a library whose file is
     /// broken where it is downloaded from.
     pub skip_dependencies: bool,
@@ -90,6 +94,24 @@ impl Deref for AtomicInstallParams {
     fn deref(&self) -> &Self::Target {
         &self.base
     }
+}
+
+/// Content for an instance that is about to be created: what the instance runs says the rest of
+/// [`AtomicInstallParams`].
+#[derive(Clone, Debug)]
+pub struct NewInstanceContent {
+    pub base: BaseContentParams,
+    pub content_type: ContentType,
+    /// See [`AtomicInstallParams::content_name`].
+    pub content_name: Option<String>,
+}
+
+/// An instance created for content.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CreatedInstance {
+    pub instance_id: InstanceId,
+    /// `None` when the content was not installed: the instance is there all the same.
+    pub content: Option<ContentInstallOutcome>,
 }
 
 #[derive(Clone, Debug)]

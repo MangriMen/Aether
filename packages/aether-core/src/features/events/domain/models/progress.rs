@@ -102,7 +102,11 @@ pub enum ProgressEventType {
     },
     PackDownload {
         instance_path: String,
+        /// The name of the instance, or of the pack a new one is made of.
         pack_name: String,
+        /// The name of the one content installed into an existing instance, when it is known;
+        /// `None` for a pack.
+        content_name: Option<String>,
         /// Local path of the icon, if any.
         icon: Option<PathBuf>,
         pack_id: Option<String>,

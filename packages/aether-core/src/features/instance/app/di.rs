@@ -3,11 +3,11 @@ use std::sync::Arc;
 use crate::features::instance::app::ports::{
     ChangeContentStateUseCasePort, CheckContentCompatibilityUseCasePort,
     CheckPackUpdateUseCasePort, ChoosePackFilesUseCasePort, ContentFileService,
-    CreateInstanceUseCasePort, EditInstanceIconUseCasePort, EditInstanceUseCasePort,
-    GetContentUseCasePort, GetContentVersionUseCasePort, GetInstanceUseCasePort,
-    GetSearchCapabilitiesUseCasePort, ImportContentUseCasePort, ImportInstanceUseCasePort,
-    InstallContentUseCasePort, InstallPlanExecutorPort, InstanceFileService,
-    InstanceInstallService, InstanceLaunchService, InstanceWatcherService,
+    CreateInstanceUseCasePort, CreateInstanceWithContentUseCasePort, EditInstanceIconUseCasePort,
+    EditInstanceUseCasePort, GetContentUseCasePort, GetContentVersionUseCasePort,
+    GetInstanceUseCasePort, GetSearchCapabilitiesUseCasePort, ImportContentUseCasePort,
+    ImportInstanceUseCasePort, InstallContentUseCasePort, InstallPlanExecutorPort,
+    InstanceFileService, InstanceInstallService, InstanceLaunchService, InstanceWatcherService,
     LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCasePort,
     ListContentUseCasePort, ListContentVersionsUseCasePort, ListImportersUseCasePort,
     ListInstancesUseCasePort, ListPackFilesUseCasePort, ListProvidersUseCasePort,
@@ -19,6 +19,9 @@ use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
 pub trait InstanceCrudPort {
     fn create_instance_use_case(&self) -> Arc<dyn CreateInstanceUseCasePort>;
+    fn create_instance_with_content_use_case(
+        &self,
+    ) -> Arc<dyn CreateInstanceWithContentUseCasePort>;
     fn get_instance_use_case(&self) -> Arc<dyn GetInstanceUseCasePort>;
     fn list_instances_use_case(&self) -> Arc<dyn ListInstancesUseCasePort>;
     fn list_broken_instances_use_case(&self) -> Arc<dyn ListBrokenInstancesUseCasePort>;

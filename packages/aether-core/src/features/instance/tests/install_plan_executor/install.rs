@@ -77,7 +77,11 @@ async fn should_create_the_instance_of_a_pack_when_the_plan_is_for_a_pack() {
     let version = ContentVersionId::try_from("v2").unwrap();
     let executor = fixture.executor();
     let progress = executor
-        .begin(&ResolveTarget::New, &ContentId::try_from("pack").unwrap())
+        .begin(
+            &ResolveTarget::New,
+            &ContentId::try_from("pack").unwrap(),
+            None,
+        )
         .await;
 
     executor

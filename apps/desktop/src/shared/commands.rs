@@ -55,6 +55,7 @@ macro_rules! instance_commands {
     ($($tokens:tt)*) => {
         $($tokens)* [
             create,
+            create_with_content,
             import,
             list_importers,
             list,

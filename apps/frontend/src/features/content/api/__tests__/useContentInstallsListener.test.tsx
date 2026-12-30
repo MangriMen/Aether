@@ -1,12 +1,14 @@
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as Settings from '@/features/settings';
 import type {
   ContentInstallDto,
   ContentInstallEventKindDto,
 } from '@/platform/bindings/instance';
 import type * as Ipc from '@/platform/ipc';
 import type * as Log from '@/shared/log';
+import type * as UiKit from '@/shared/ui-kit';
 
 import { instanceCache } from '@/features/instance';
 import { deferred } from '@/test/deferred';
@@ -24,9 +26,17 @@ const ipc = await vi.hoisted(async () => {
     listContentInstalls: vi.fn<() => Promise<ContentInstallDto[]>>(),
     getContent: vi.fn(),
     list: vi.fn(),
+    get: vi.fn(),
+    installContent: vi.fn(),
+    previewContentInstall: vi.fn(),
   };
 });
 const showToast = vi.hoisted(() => vi.fn());
+
+vi.mock('@/features/settings', async (importOriginal) => ({
+  ...(await importOriginal<typeof Settings>()),
+  useSettingsSearchParams: () => ({ open: vi.fn() }),
+}));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<typeof Ipc>()),
@@ -35,6 +45,9 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
     listContentInstalls: ipc.listContentInstalls,
     getContent: ipc.getContent,
     list: ipc.list,
+    get: ipc.get,
+    installContent: ipc.installContent,
+    previewContentInstall: ipc.previewContentInstall,
   },
 }));
 
@@ -204,6 +217,62 @@ describe('useContentInstallsListener', () => {
       );
     },
   );
+
+  it('tells that a new instance is without its content and installs it again', async () => {
+    ipc.listContentInstalls.mockResolvedValue([]);
+    vi.spyOn(instanceCache.invalidate, 'content').mockResolvedValue();
+    ipc.list.mockResolvedValue([{ id: 'instance', name: 'Fabric 1.21' }]);
+    ipc.previewContentInstall.mockResolvedValue({ dependencies: [] });
+    mount();
+    await register();
+
+    ipc.events.send({
+      type: 'new_instance_without_content',
+      params: {
+        contentId: 'sodium',
+        contentName: 'Sodium',
+        contentType: 'mod',
+        providerId: install.providerId,
+        instanceId: 'instance',
+        gameVersion: '1.21',
+        loader: 'fabric',
+        skipDependencies: false,
+      },
+      error: {
+        type: 'instance',
+        payload: {
+          code: 'CONTENT_FOR_GAME_VERSION_NOT_FOUND',
+          payload: { gameVersion: '1.21' },
+        },
+      },
+    });
+
+    await waitUntil(() => expect(showToast).toHaveBeenCalledOnce());
+    const toast = showToast.mock.lastCall?.[0] as UiKit.ShowToastParams;
+    expect(toast.title).toBe(
+      'Instance “Fabric 1.21” is ready, “Sodium” is not installed',
+    );
+
+    // Updated since: the retry goes by what the instance runs now.
+    ipc.get.mockResolvedValue({ gameVersion: '1.21.1', loader: 'fabric' });
+    ipc.installContent.mockResolvedValue('mod');
+    const action = toast.action as () => HTMLButtonElement;
+    view
+      .mount(() => action())
+      .container.querySelector('button')!
+      .click();
+
+    await waitUntil(() =>
+      expect(ipc.installContent).toHaveBeenCalledExactlyOnceWith({
+        type: 'atomic',
+        data: expect.objectContaining({
+          instanceId: 'instance',
+          contentId: 'sodium',
+          gameVersion: '1.21.1',
+        }),
+      }),
+    );
+  });
 
   it('removes the install when the contents cannot be read again', async () => {
     ipc.listContentInstalls.mockResolvedValue([]);
