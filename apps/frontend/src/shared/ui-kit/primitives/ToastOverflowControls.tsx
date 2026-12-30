@@ -15,7 +15,11 @@ export const ToastOverflowControls: Component<ToastOverflowControlsProps> = (
   const labels = useUiKitLabels();
 
   return (
+    // The buttons take no focus from the mouse: they go away when used, and a focused element
+    // that goes away starts the timers under the pointer.
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
+      onMouseDown={(event) => event.preventDefault()}
       class='
         mr-4 gap-1 rounded-lg bg-popover p-1 text-popover-foreground shadow-lg
         pointer-events-auto flex shrink-0 self-end border

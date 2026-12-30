@@ -64,6 +64,11 @@ export const createToastList = (
     event.stopPropagation();
     event.preventDefault();
 
+    // A held key would go on through the toasts that were not read.
+    if (event.repeat) {
+      return;
+    }
+
     if (entry) {
       closeByUser(entry);
     } else {
@@ -84,9 +89,13 @@ export const createToastList = (
       stack.expand();
       flush();
 
-      // A click from the keyboard only: after a mouse click the focus would stay inside the
-      // list and hold the timers once the pointer is gone.
-      if (first !== undefined && event.detail === 0) {
+      // A mouse click moves no focus: it would hold the timers once the pointer is gone. It
+      // keeps the newest in sight instead.
+      if (event.detail !== 0) {
+        if (scroll) {
+          scroll.scrollTop = scroll.scrollHeight;
+        }
+      } else if (first !== undefined) {
         find(first)?.focus();
       }
     },
