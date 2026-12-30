@@ -49,6 +49,9 @@ export const UiKitLabelsFromI18n = (props: UiKitLabelsFromI18nProps) => {
     get closeAll() {
       return t('toasts.closeAll');
     },
+    get collapse() {
+      return t('toasts.collapse');
+    },
     get dialogContent() {
       return t('common.dialogContent');
     },

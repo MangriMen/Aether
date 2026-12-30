@@ -211,3 +211,22 @@ export const createRunningInstancesStore = () => {
       apply((instances) => applyLaunchChange(instances, id, isLaunching)),
   };
 };
+
+/**
+ * Whether the game or the launch seen earlier still goes on. `processId` is the one it had
+ * then, or none for a launch that had no game yet.
+ */
+export const isSameRun = (
+  processId: string | undefined,
+  current:
+    | {
+        processId?: string;
+        isLoading: boolean;
+        isRunning: boolean;
+        isLaunching?: boolean;
+      }
+    | undefined,
+): boolean =>
+  current !== undefined &&
+  (current.isRunning || current.isLoading || current.isLaunching === true) &&
+  (processId === undefined || current.processId === processId);
