@@ -3,10 +3,12 @@ import type { Accessor } from 'solid-js';
 import type {
   ContentContextActions,
   ContentContextValue,
+  PendingContentInstall,
 } from '@/features/content';
 import type { Instance } from '@/features/instance';
 
 import {
+  getInstallPayload,
   useContentInstallStore,
   useInstallContent,
   usePendingContentInstalls,
@@ -14,8 +16,6 @@ import {
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { showToast } from '@/shared/ui-kit';
-
-import { getInstallPayload } from '../model/getInstallPayload';
 
 /** Installing from a page of content, and what is being installed now. */
 export const useContentInstaller = (
@@ -69,12 +69,12 @@ export const useContentInstaller = (
     },
     isInstalling: (contentId, instanceId) => {
       // The mutation tells at once, the store also of installs begun before a reload.
-      const installs = [
-        ...pendingInstalls().map(({ type, data }) => ({
-          contentId: data.contentId,
-          instanceId: type === 'modpack' ? null : data.instanceId,
+      const installs: PendingContentInstall[] = [
+        ...pendingInstalls(),
+        ...Object.values(runningInstalls.installs).map((install) => ({
+          contentId: install.contentId,
+          instanceId: install.instanceId ?? null,
         })),
-        ...Object.values(runningInstalls.installs),
       ];
 
       return (
@@ -82,10 +82,11 @@ export const useContentInstaller = (
         installs.some(
           (install) =>
             install.contentId === contentId &&
-            // A modpack makes its own instance: it shows as installing in every place.
-            (!install.instanceId ||
-              !instanceId ||
-              install.instanceId === instanceId),
+            (!instanceId ||
+              // A modpack makes its own instance: it shows as installing in every place.
+              (install.instanceId
+                ? install.instanceId === instanceId
+                : !install.notInstanceIds?.includes(instanceId))),
         )
       );
     },

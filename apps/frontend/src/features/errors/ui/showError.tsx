@@ -1,3 +1,5 @@
+import type { JSX } from '@solidjs/web';
+
 import type { TFunction } from '@/shared/i18n';
 import type { ShowToastParams } from '@/shared/ui-kit';
 
@@ -18,6 +20,8 @@ export interface ShowErrorParams extends Omit<ShowToastParams, 'description'> {
   /** Anything thrown: a launcher error is a plain object, a Tauri plugin rejects with a string. */
   err: unknown;
   t: TFunction;
+  /** Buttons of the caller beside the error's own content, which `action` would replace. */
+  buttons?: () => JSX.Element;
 }
 
 // An error from elsewhere has no translation: its own text is all there is to tell why.
@@ -38,6 +42,7 @@ export const showError = ({
   t,
   variant = 'destructive',
   action: callerAction,
+  buttons,
   ...params
 }: ShowErrorParams) => {
   const launcherError = isLauncherError(err) ? err : undefined;
@@ -57,19 +62,21 @@ export const showError = ({
   // A way to fix the error that a feature registered, shown above the raw text.
   const fix = launcherError && findErrorAction(launcherError);
 
-  showToast({
+  const content =
+    buttons || fix
+      ? () => (
+          <div class='gap-2 flex flex-col'>
+            {buttons?.()}
+            {fix?.()}
+            {renderDetails?.()}
+          </div>
+        )
+      : renderDetails;
+
+  return showToast({
     description,
     // The caller's own action wins; `action: undefined` from a caller must not wipe the others.
-    action:
-      callerAction ??
-      (fix
-        ? () => (
-            <div class='gap-2 flex flex-col'>
-              {fix()}
-              {renderDetails?.()}
-            </div>
-          )
-        : renderDetails),
+    action: callerAction ?? content,
     variant,
     ...params,
   });
