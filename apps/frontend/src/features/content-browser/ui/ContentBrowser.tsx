@@ -97,7 +97,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
 
   // The place of Back waits for the results, which may have to be asked for again.
   const scroll = useScrollMemory({
-    isReady: () => !props.isLoading && content.data() !== undefined,
+    content: () => (props.isLoading ? undefined : content.data()),
   });
 
   const found = createMemo(() => {

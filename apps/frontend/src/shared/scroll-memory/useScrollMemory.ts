@@ -7,8 +7,8 @@ import { getKeptTop, keepTop, stampEntry } from './scrollMemory';
 const OWN_MOVES = ['wheel', 'pointerdown', 'keydown'] as const;
 
 export type ScrollMemoryOptions = {
-  /** Whether what was scrolled is there again: the place waits for it. */
-  isReady?: Accessor<boolean>;
+  /** What is scrolled, `undefined` while it is not there: the place waits for it. */
+  content?: Accessor<unknown>;
 };
 
 /**
@@ -16,9 +16,10 @@ export type ScrollMemoryOptions = {
  * element by `ref`; `toTop` is for new content in the same element.
  */
 export const useScrollMemory = ({
-  isReady = () => true,
+  content = () => true,
 }: ScrollMemoryOptions = {}) => {
   const location = useLocation();
+  const isThere = () => content() !== undefined;
 
   let scroller: HTMLElement | undefined;
   // The place to go to once the content is there.
@@ -54,12 +55,6 @@ export const useScrollMemory = ({
     }
   };
 
-  // A scroll of the user's own is not to be undone by a late answer.
-  const handleScroll = () => {
-    giveUp();
-    keep();
-  };
-
   // Before the frame a transition captures: the picture flies to where its card really is.
   onSettled(() => {
     const element = scroller;
@@ -68,21 +63,34 @@ export const useScrollMemory = ({
       return;
     }
 
-    // Only read here: a page opened by a press is up before its own entry is.
-    waiting = getKeptTop(location.pathname);
+    const page = location.pathname;
 
-    if (isReady()) {
+    // Only read here: a page opened by a press is up before its own entry is.
+    waiting = getKeptTop(page);
+
+    if (isThere()) {
       restore();
     }
 
-    element.addEventListener('scroll', handleScroll, { passive: true });
+    // Back and Forward between the entries of one page leave it mounted. What is in it changes
+    // after this, and the place waits for that too.
+    const handleHistoryMove = () => {
+      if (decodeURI(window.location.pathname) === decodeURI(page)) {
+        waiting = getKeptTop(page);
+      }
+    };
 
+    window.addEventListener('popstate', handleHistoryMove);
+    element.addEventListener('scroll', keep, { passive: true });
+
+    // Not `scroll`: content that shrinks for a moment scrolls the list by itself.
     for (const move of OWN_MOVES) {
       element.addEventListener(move, giveUp, { passive: true });
     }
 
     return () => {
-      element.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('popstate', handleHistoryMove);
+      element.removeEventListener('scroll', keep);
 
       for (const move of OWN_MOVES) {
         element.removeEventListener(move, giveUp);
@@ -90,8 +98,8 @@ export const useScrollMemory = ({
     };
   });
 
-  createEffect(isReady, (ready) => {
-    if (ready) {
+  createEffect(content, (current) => {
+    if (current !== undefined) {
       restore();
     }
   });

@@ -29,14 +29,20 @@ export const useEnabledDependencies = (
   });
 
   const markAsEnabled = (contentPath: string) => {
+    const buttons = () => [
+      ...(root?.querySelectorAll<HTMLElement>('[data-enable]') ?? []),
+    ];
     const hadFocus = root?.contains(document.activeElement);
+    const pressed = buttons().indexOf(document.activeElement as HTMLElement);
 
     setEnabled((current) => new Set(current).add(keyOf(contentPath)));
     flush();
 
-    // The pressed button has gone with its row: the focus goes to the next one.
+    // The pressed button has gone with its row: the focus goes to the one that took its place.
     if (hadFocus && !root?.contains(document.activeElement)) {
-      (root?.querySelector<HTMLElement>('[data-enable]') ?? root)?.focus();
+      const left = buttons();
+
+      (left[Math.min(pressed, left.length - 1)] ?? left[0] ?? root)?.focus();
     }
   };
 

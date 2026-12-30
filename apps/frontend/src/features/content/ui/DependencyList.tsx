@@ -38,9 +38,7 @@ export const DependencyList = <
             fileName={item.fileName}
             providerId={props.providerId}
             linkParams={props.linkParams}
-            action={
-              props.action && ((name) => props.action?.(item, name) ?? null)
-            }
+            action={props.action && ((name) => props.action?.(item, name))}
           />
         )}
       </For>

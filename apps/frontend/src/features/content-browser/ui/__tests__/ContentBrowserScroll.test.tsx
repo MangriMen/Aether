@@ -136,7 +136,10 @@ const mount = () => {
     },
     open: async (path: string) => {
       void go(path);
-      await waitUntil(() => expect(!!list()).toBe(path === '/content'));
+      await waitUntil(() => {
+        expect(window.location.pathname + window.location.search).toBe(path);
+        expect(!!list()).toBe(path.startsWith('/content'));
+      });
     },
     back: async () => {
       window.history.back();
@@ -218,6 +221,27 @@ describe('ContentBrowser scroll', () => {
     await waitForText(page.container, 'Again');
 
     expect(page.list().scrollTop).toBe(0);
+  });
+
+  it('should return to the place on Back between pages of results', async () => {
+    const page = mount();
+    await searches.answer(0, results('First'));
+    await waitForText(page.container, 'First');
+    page.scroll(400);
+
+    // As the catalog writes a step: an entry of its own, over the same page.
+    await page.open('/content?page=2');
+    page.showPage(2);
+    await searches.answer(1, results('Second'));
+    await waitForText(page.container, 'Second');
+    page.scroll(300);
+
+    window.history.back();
+    await waitUntil(() => expect(window.location.search).toBe(''));
+    page.showPage(1);
+
+    await waitForText(page.container, 'First');
+    await waitUntil(() => expect(page.list().scrollTop).toBe(400));
   });
 
   it('should start at the top when the catalog is opened anew', async () => {
