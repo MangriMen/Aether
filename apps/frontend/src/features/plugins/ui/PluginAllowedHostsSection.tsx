@@ -1,10 +1,12 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { For, Show, type Component, omit } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
-import { Badge, FieldLabel } from '@/shared/ui-kit';
+import { FieldLabel } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
+
+import { PluginChipList } from './PluginChipList';
 
 export type PluginAllowedHostsSectionProps = ComponentProps<'div'> & {
   allowedHosts: string[];
@@ -25,24 +27,17 @@ export const PluginAllowedHostsSection: Component<
       <span class='text-sm text-muted-foreground'>
         {t('plugin.allowedHostsDescription')}
       </span>
-      <Show
-        when={props.allowedHosts.length > 0}
-        fallback={<span class='text-sm'>{t('plugin.allowedHostsNone')}</span>}
-      >
-        <div class='gap-1.5 flex flex-wrap'>
-          <For each={props.allowedHosts}>
-            {(host) => (
-              <Badge variant='outline' class='font-mono'>
-                {host}
-              </Badge>
-            )}
-          </For>
-        </div>
-      </Show>
+      {/* Before the list: a long one would push the warning out of sight. */}
       <Show when={props.wideHosts.length > 0}>
         <span class='text-sm text-warning-soft-foreground'>
           {t('plugin.allowedHostsWide')}
         </span>
+      </Show>
+      <Show
+        when={props.allowedHosts.length > 0}
+        fallback={<span class='text-sm'>{t('plugin.allowedHostsNone')}</span>}
+      >
+        <PluginChipList items={props.allowedHosts} warn={props.wideHosts} />
       </Show>
     </div>
   );

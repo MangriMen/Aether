@@ -1,6 +1,6 @@
 import { For, Show, type Component } from 'solid-js';
 
-import { PluginUpdateDiffView } from '@/features/plugins';
+import { PluginUpdateDiffView, TechnicalText } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { FieldLabel } from '@/shared/ui-kit';
 
@@ -25,22 +25,22 @@ const PluginReplacementNotice: Component<ReplacementProps> = (props) => {
   const [{ t }] = useTranslation();
 
   /** The access already given to the installed plugin, which the new build gets as it is. */
-  const access = () => [
-    ...(props.replaces.settings?.allowedHosts ?? []),
-    ...(props.replaces.settings?.localHosts ?? []),
-    ...(props.replaces.settings?.allowedPaths ?? []).map(
-      (path) =>
-        `${path.hostPath} (${t(
-          path.readOnly
-            ? 'pluginSettings.readOnly'
-            : 'pluginSettings.readWrite',
-        )})`,
-    ),
+  const access = (): { target: string; mode?: string }[] => [
+    ...[
+      ...(props.replaces.settings?.allowedHosts ?? []),
+      ...(props.replaces.settings?.localHosts ?? []),
+    ].map((target) => ({ target })),
+    ...(props.replaces.settings?.allowedPaths ?? []).map((path) => ({
+      target: path.hostPath,
+      mode: t(
+        path.readOnly ? 'pluginSettings.readOnly' : 'pluginSettings.readWrite',
+      ),
+    })),
   ];
 
   return (
     <div
-      class='gap-3 rounded-md p-3 flex flex-col border border-warning'
+      class='gap-3 rounded-md p-3 flex shrink-0 flex-col border border-warning'
       data-testid='plugin-replacement'
     >
       <span class='text-sm font-medium'>
@@ -78,8 +78,15 @@ const PluginReplacementNotice: Component<ReplacementProps> = (props) => {
       >
         <div class='gap-1.5 flex flex-col'>
           <FieldLabel>{t('plugins.replacement.kept')}</FieldLabel>
-          <ul class='text-sm font-mono break-all'>
-            <For each={access()}>{(entry) => <li>{entry}</li>}</For>
+          <ul class='text-sm'>
+            <For each={access()}>
+              {(entry) => (
+                <li class='wrap-anywhere'>
+                  <TechnicalText value={entry.target} />
+                  <Show when={entry.mode}>{(mode) => ` (${mode()})`}</Show>
+                </li>
+              )}
+            </For>
           </ul>
         </div>
       </Show>
@@ -135,6 +142,8 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
   };
 
   return (
+    // What the install changes comes first: the plugin's own text below it has no bound to
+    // trust, and must not push it out of sight.
     <>
       <Show when={props.preview.replaces}>
         {(replaces) => (

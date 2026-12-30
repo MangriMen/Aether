@@ -2,8 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { For, type Component, omit } from 'solid-js';
 
-import type { CommandApproval } from '@/features/plugins';
-
+import { TechnicalText, type CommandApproval } from '@/features/plugins';
 import { formatTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { Button, FieldLabel } from '@/shared/ui-kit';
@@ -31,20 +30,25 @@ export const PluginCommandApprovalsSection: Component<
       <span class='text-sm text-muted-foreground'>
         {t('pluginSettings.commandApprovals.description')}
       </span>
-      <ul class='gap-2 flex flex-col'>
+      <ul class='rounded-lg bg-surface flex shrink-0 flex-col divide-y border'>
         <For each={props.approvals}>
           {(approval) => (
-            <li class='gap-3 flex items-center justify-between'>
+            <li class='gap-3 px-3 py-2 flex items-center justify-between'>
               <div class='min-w-0 flex flex-col'>
-                <span class='font-mono text-sm break-all'>{approval.jar}</span>
-                <span class='text-xs text-muted-foreground'>
+                <TechnicalText class='text-sm' value={approval.jar} />
+                <span class='text-xs wrap-anywhere text-muted-foreground'>
                   {t('pluginSettings.commandApprovals.details', {
                     hash: approval.jarSha256.slice(0, SHORT_HASH_LENGTH),
                     date: formatTime(approval.approvedAt, locale()),
                   })}
-                  {approval.jvmOptions.length > 0
-                    ? ` · ${approval.jvmOptions.join(' ')}`
-                    : ''}
+                  <For each={approval.jvmOptions}>
+                    {(option) => (
+                      <>
+                        {' · '}
+                        <TechnicalText value={option} />
+                      </>
+                    )}
+                  </For>
                 </span>
               </div>
               <Button
