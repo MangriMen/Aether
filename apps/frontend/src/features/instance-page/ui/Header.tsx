@@ -1,7 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { omit, Show } from 'solid-js';
+import { omit } from 'solid-js';
 
 import {
   getInstanceIconProps,
@@ -34,15 +34,16 @@ export const Header: Component<HeaderProps> = (props) => {
       data-flight-scope={props.instance.id}
       {...others}
     >
-      {/* An own picture stays the picture of the instance, beside its island. */}
-      <Show when={props.instance.iconPath}>
-        <InstanceIcon
-          data-flight='picture'
-          class='size-16'
-          {...getInstanceIconProps(props.instance)}
-          alt=''
-        />
-      </Show>
+      {/* An own picture stays the picture of the instance, beside its island. Without one, the
+          cube stands in for the island where there is no room for it. */}
+      <InstanceIcon
+        data-flight='picture'
+        class={cn('size-16', {
+          'min-[900px]:hidden': !props.instance.iconPath,
+        })}
+        {...getInstanceIconProps(props.instance)}
+        alt=''
+      />
       <div class='min-w-0 gap-1 flex flex-1 flex-col'>
         <HeaderName name={props.instance.name} />
         <InstanceMetaLine instance={props.instance} />
