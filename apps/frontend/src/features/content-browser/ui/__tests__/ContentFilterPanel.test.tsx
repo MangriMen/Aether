@@ -255,6 +255,24 @@ describe('ContentBrowser filters', () => {
     queryTest.expectNothingLeaked();
   });
 
+  it('should_leave_the_value_picked_and_the_page_when_its_lock_is_taken_off', async () => {
+    const { container, writes } = mount(
+      { gameVersions: ['1.20.1'], page: 3 },
+      { gameVersion: { value: '1.20.1', isLocked: true } },
+    );
+
+    await waitForText(container, 'Game version');
+    press(button(panel(container), 'Unlock 1.20.1'));
+
+    expect(writes).toEqual([
+      expect.objectContaining({
+        gameVersions: ['1.20.1'],
+        unlockedGameVersion: true,
+        page: 3,
+      }),
+    ]);
+  });
+
   it('should_keep_a_locked_version_and_loader_under_the_mouse_and_the_keyboard', async () => {
     const { container, writes } = mount(
       { gameVersions: ['1.20.1'], loaders: ['fabric'] },

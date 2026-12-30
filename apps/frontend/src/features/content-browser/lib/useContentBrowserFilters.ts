@@ -58,6 +58,7 @@ export const useContentBrowserFilters = (
       updates,
       DEFAULT_FORM_VALUES,
       defaultContentType(),
+      options?.keepsPage,
     );
 
     if (!final.providerId && current?.providerId) {

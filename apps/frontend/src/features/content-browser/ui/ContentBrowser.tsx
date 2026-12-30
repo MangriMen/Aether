@@ -220,7 +220,9 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
             isRetrying={capabilities.isFetching()}
             onToggle={toggle}
             onLockChange={(group, isLocked) =>
-              actions.update(setGroupLock(group.ref, isLocked))
+              actions.update(setGroupLock(group.ref, isLocked, state.lock()), {
+                keepsPage: !isLocked,
+              })
             }
             onReset={() => actions.update(resetFilters(state.lock()))}
             onRetry={capabilities.refetch}
