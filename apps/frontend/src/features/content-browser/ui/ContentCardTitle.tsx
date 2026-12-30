@@ -30,7 +30,8 @@ export const ContentCardTitle: Component<ContentCardTitleProps> = (props) => {
           label={props.name}
           as='span'
           ref={ref}
-          onPointerEnter={updateOverflow}
+          // Ahead of `pointerenter`, on which the tooltip would still be disabled.
+          onPointerOver={updateOverflow}
           class='
             text-base/6 font-semibold text-foreground relative z-20 block
             truncate group-hover:underline
