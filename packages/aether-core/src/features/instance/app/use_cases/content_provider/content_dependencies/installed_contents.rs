@@ -3,7 +3,6 @@
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
-    sync::atomic::AtomicBool,
 };
 
 use tokio::sync::OnceCell;
@@ -124,12 +123,11 @@ impl<'a> InstalledContents<'a> {
             platform: provider.metadata().platform.clone(),
             platforms,
             content_file_service: services.content_file_service.as_ref(),
-            identifier: FileIdentifier {
+            identifier: FileIdentifier::new(
                 instance_id,
                 provider,
-                content_file_service: services.content_file_service.as_ref(),
-                is_unavailable: AtomicBool::new(false),
-            },
+                services.content_file_service.as_ref(),
+            ),
             identified: OnceCell::new(),
         };
         installed.own = installed
@@ -217,7 +215,7 @@ impl<'a> InstalledContents<'a> {
 
     async fn identified(&self) -> &[IdentifiedFile] {
         let identify = || async {
-            if !self.identifier.provider.identifies_files() {
+            if !self.identifier.is_supported() {
                 return Vec::new();
             }
             self.identifier.identify(self.unnamed_files().await).await

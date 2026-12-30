@@ -26,11 +26,11 @@ use crate::{
 };
 
 pub(super) struct FileIdentifier<'a> {
-    pub(super) instance_id: &'a InstanceId,
-    pub(super) provider: &'a dyn ContentProvider,
-    pub(super) content_file_service: &'a dyn ContentFileService,
+    instance_id: &'a InstanceId,
+    provider: &'a dyn ContentProvider,
+    content_file_service: &'a dyn ContentFileService,
     /// The provider did not answer once: it is not waited for again.
-    pub(super) is_unavailable: AtomicBool,
+    is_unavailable: AtomicBool,
 }
 
 /// A file the provider knows the hash of.
@@ -43,7 +43,25 @@ pub(super) struct IdentifiedFile {
     on_disk: OnceCell<Option<ContentIdentity>>,
 }
 
-impl FileIdentifier<'_> {
+impl<'a> FileIdentifier<'a> {
+    pub(super) fn new(
+        instance_id: &'a InstanceId,
+        provider: &'a dyn ContentProvider,
+        content_file_service: &'a dyn ContentFileService,
+    ) -> Self {
+        Self {
+            instance_id,
+            provider,
+            content_file_service,
+            is_unavailable: AtomicBool::new(false),
+        }
+    }
+
+    /// Whether the provider can tell at all: otherwise there is no use in looking at the files.
+    pub(super) fn is_supported(&self) -> bool {
+        self.provider.identifies_files()
+    }
+
     /// Those of `files` the provider knows. A file comes with the sha1 its record has, which
     /// spares reading it: hundreds of mods weigh gigabytes. The rest are hashed here.
     pub(super) async fn identify(

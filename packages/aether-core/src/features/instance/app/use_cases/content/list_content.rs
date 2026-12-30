@@ -224,7 +224,7 @@ impl ListContentUseCase {
             match content_path_of(content_type.get_folder(), file_name) {
                 Ok(content_path) => content_path,
                 Err(err) => {
-                    tracing::warn!("Skipping \"{file_name}\" of \"{instance_id}\": {err}");
+                    tracing::warn!("Skipping a content file of \"{instance_id}\": {err}");
                     return Ok(None);
                 }
             };

@@ -20,12 +20,26 @@ pub(crate) fn enabled_path(path: &ContentPath) -> ContentPath {
         .unwrap_or_else(|| path.clone())
 }
 
-/// The content path of the file called `file_name` in the content folder `folder`, and whether the
-/// file is disabled.
+/// The content path of `name` right in the content folder `folder`.
 ///
 /// An error for a name that can never be in a content path (a trailing dot or space, a `:` where
 /// the platform refuses it, a `\` that parsing would turn into a separator): such a file cannot
 /// be tracked or changed.
+pub(crate) fn path_in_folder(folder: &str, name: &str) -> Result<ContentPath, InvalidRelativePath> {
+    let spelled = format!("{folder}/{name}");
+    let path = ContentPath::parse(&spelled)?;
+    if path.as_str() == spelled {
+        Ok(path)
+    } else {
+        Err(InvalidRelativePath {
+            path: spelled,
+            reason: PathRejection::NotSingleSegment,
+        })
+    }
+}
+
+/// The content path of the file called `file_name` on disk in the content folder `folder`, as
+/// [`path_in_folder`], and whether the file is disabled.
 pub(crate) fn content_path_of(
     folder: &str,
     file_name: &str,
@@ -35,16 +49,7 @@ pub(crate) fn content_path_of(
         Some(enabled) => (enabled, true),
         None => (file_name, false),
     };
-    let spelled = format!("{folder}/{name}");
-    let path = ContentPath::parse(&spelled)?;
-    if path.as_str() == spelled {
-        Ok((path, disabled))
-    } else {
-        Err(InvalidRelativePath {
-            path: spelled,
-            reason: PathRejection::NotSingleSegment,
-        })
-    }
+    Ok((path_in_folder(folder, name)?, disabled))
 }
 
 /// Where the file of `path` is on disk: at it, or at its `.disabled` variant.

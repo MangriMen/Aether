@@ -150,9 +150,9 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
             hashes: sha1s,
             algorithm: HashAlgorithm::Sha1.name(),
         };
-        let mut request = self.prepare_request("version_files", None);
+        let body = serde_json::to_vec(&body).map_err(invalid_request)?;
+        let mut request = self.prepare_request("version_files", None).with_body(body);
         request.method = Method::Post;
-        request.body = Some(serde_json::to_vec(&body).map_err(invalid_request)?);
         request
             .headers
             .get_or_insert_default()
