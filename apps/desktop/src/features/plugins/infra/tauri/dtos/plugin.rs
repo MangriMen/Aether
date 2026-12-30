@@ -61,6 +61,31 @@ pub enum PluginStateReasonDto {
     PermissionsNotConfirmed,
 }
 
+/// Where a plugin came from, as far as the launcher can answer for it.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum PluginOriginDto {
+    /// The launcher installed these very files from a release of `identifier`, such as
+    /// `owner/repo`, and checks the `.wasm` on every load.
+    Release { identifier: String },
+    /// The plugin's folder says it was installed from a release, and the launcher does not
+    /// remember it. The `.wasm` is checked against what the folder says it should be.
+    Unconfirmed,
+    /// From an archive on this computer, or copied into the folder. The `.wasm` is not checked.
+    Local,
+}
+
+impl From<aether_core::features::plugins::PluginOrigin> for PluginOriginDto {
+    fn from(value: aether_core::features::plugins::PluginOrigin) -> Self {
+        use aether_core::features::plugins::PluginOrigin;
+        match value {
+            PluginOrigin::Release { identifier } => Self::Release { identifier },
+            PluginOrigin::Unconfirmed => Self::Unconfirmed,
+            PluginOrigin::Local => Self::Local,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginDto {
@@ -71,7 +96,7 @@ pub struct PluginDto {
     /// The plugin runs with other folders than its settings give it now: they take effect once
     /// it restarts.
     pub restart_needed: bool,
-    pub verified: bool,
+    pub origin: PluginOriginDto,
     /// What the declared host functions let the plugin do that the user should be warned about.
     pub host_function_risks: Vec<HostFunctionRiskDto>,
 }
@@ -84,7 +109,7 @@ impl From<aether_core::features::plugins::PluginDto> for PluginDto {
             state: value.state.into(),
             state_reason: value.state_reason.map(Into::into),
             restart_needed: value.restart_needed,
-            verified: value.verified,
+            origin: value.origin.into(),
             host_function_risks: value
                 .host_function_risks
                 .into_iter()

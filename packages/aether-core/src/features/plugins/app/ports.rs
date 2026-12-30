@@ -6,7 +6,9 @@ use semver;
 use uuid::Uuid;
 
 use crate::features::instance::PluginId;
-use crate::features::plugins::app::{EditPluginSettings, FolderAccess, HostAccess, PluginDto};
+use crate::features::plugins::app::{
+    EditPluginSettings, FolderAccess, HostAccess, PluginDto, PluginInstallRecords,
+};
 use crate::features::plugins::domain::PluginHandle;
 use crate::features::plugins::{
     ArchiveMetadata, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,
@@ -42,6 +44,13 @@ pub trait PluginConsentStorage: Send + Sync {
     /// `None` when nothing was ever saved: this launcher has only now begun to remember.
     async fn load(&self) -> Result<Option<PluginConsentRecords>, PluginError>;
     async fn save(&self, records: &PluginConsentRecords) -> Result<(), PluginError>;
+}
+
+/// Keeps which releases the launcher installed, outside the plugins folder.
+#[async_trait]
+pub trait PluginInstallStorage: Send + Sync {
+    async fn load(&self) -> Result<PluginInstallRecords, PluginError>;
+    async fn save(&self, records: &PluginInstallRecords) -> Result<(), PluginError>;
 }
 
 #[async_trait]
@@ -135,6 +144,20 @@ pub trait PluginSettingsStorage: Send + Sync {
         &self,
         plugin_id: &PluginId,
         settings: &PluginSettings,
+    ) -> Result<(), PluginError>;
+}
+
+/// Changes a plugin's settings file in place, where [`PluginSettingsStorage::upsert`] writes it
+/// anew: what the user wrote around the entries stays.
+#[async_trait]
+pub trait PluginSettingsEditor: Send + Sync {
+    /// Takes the access in `withdrawn` out of the file. A folder `agreed` lets the plugin read
+    /// stays, to be read only.
+    async fn withdraw_access(
+        &self,
+        plugin_id: &PluginId,
+        withdrawn: &PluginSettings,
+        agreed: &PluginSettings,
     ) -> Result<(), PluginError>;
 }
 
@@ -311,6 +334,15 @@ pub trait PreviewPluginPermissionsUseCasePort: Send + Sync {
 pub trait ConfirmPluginPermissionsUseCasePort: Send + Sync {
     /// Remembers that the user agreed to what the preview showed. Fails with
     /// `ReplacedPluginChanged` if the plugin's files are no longer the ones `token` stands for.
+    async fn execute(&self, plugin_id: &PluginId, token: &str) -> Result<(), PluginError>;
+}
+
+#[async_trait]
+pub trait DeclineNewPluginAccessUseCasePort: Send + Sync {
+    /// Takes the access the preview showed as new out of the plugin's settings, which leaves the
+    /// plugin with what the user has agreed to. Fails with `ReplacedPluginChanged` as
+    /// [`ConfirmPluginPermissionsUseCasePort`] does, and with `PermissionsNotConfirmed` when the
+    /// plugin itself asks for more: that is not in the settings to be taken out.
     async fn execute(&self, plugin_id: &PluginId, token: &str) -> Result<(), PluginError>;
 }
 

@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use crate::features::plugins::app::ports::{
     CheckForPluginUpdatesUseCasePort, CommandApprover, ConfirmPluginPermissionsUseCasePort,
-    EditPluginSettingsUseCasePort, EnablePluginUseCasePort, ForceEnablePluginUseCasePort,
-    GetPluginApiVersionUseCasePort, GetPluginDtoUseCasePort, GetPluginReadmeUseCasePort,
-    GetPluginSettingsUseCasePort, GrantPluginFolderAccessUseCasePort,
+    DeclineNewPluginAccessUseCasePort, EditPluginSettingsUseCasePort, EnablePluginUseCasePort,
+    ForceEnablePluginUseCasePort, GetPluginApiVersionUseCasePort, GetPluginDtoUseCasePort,
+    GetPluginReadmeUseCasePort, GetPluginSettingsUseCasePort, GrantPluginFolderAccessUseCasePort,
     GrantPluginHostAccessUseCasePort, GrantPluginLocalHostAccessUseCasePort,
     ImportPluginUseCasePort, InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCasePort,
     ListPluginsDtoUseCasePort, ListSkippedPluginDirsUseCasePort, PluginDisableService,
@@ -45,6 +45,7 @@ pub trait PluginsFeature {
     fn preview_plugin_update_use_case(&self) -> Arc<dyn PreviewPluginUpdateUseCasePort>;
     fn preview_plugin_permissions_use_case(&self) -> Arc<dyn PreviewPluginPermissionsUseCasePort>;
     fn confirm_plugin_permissions_use_case(&self) -> Arc<dyn ConfirmPluginPermissionsUseCasePort>;
+    fn decline_new_plugin_access_use_case(&self) -> Arc<dyn DeclineNewPluginAccessUseCasePort>;
     fn list_plugin_releases_use_case(&self) -> Arc<dyn ListPluginReleasesUseCasePort>;
     fn list_plugins_dto_use_case(&self) -> Arc<dyn ListPluginsDtoUseCasePort>;
     fn list_skipped_plugin_dirs_use_case(&self) -> Arc<dyn ListSkippedPluginDirsUseCasePort>;

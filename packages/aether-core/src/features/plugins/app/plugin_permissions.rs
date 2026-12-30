@@ -9,13 +9,17 @@ use crate::features::{
     instance::PluginId,
     plugins::{
         Plugin, PluginError, PluginManifestPreview, PluginPermissionsPreview, PluginRegistry,
-        PluginSettings, PluginSettingsStorage, PluginStorage, wide_allowed_hosts,
+        PluginSettings, PluginSettingsEditor, PluginSettingsStorage, PluginStorage,
+        wide_allowed_hosts,
     },
 };
 
 use super::{
     plugin_consents::{PluginConsents, installed_plugin},
-    ports::{ConfirmPluginPermissionsUseCasePort, PreviewPluginPermissionsUseCasePort},
+    ports::{
+        ConfirmPluginPermissionsUseCasePort, DeclineNewPluginAccessUseCasePort,
+        PreviewPluginPermissionsUseCasePort,
+    },
 };
 
 /// A plugin on disk with the access its settings give it, and what stands for both.
@@ -47,6 +51,22 @@ impl OnDisk {
             settings,
             token,
         })
+    }
+
+    /// As [`Self::read`], and refused unless it is what the preview that gave `token` showed.
+    async fn read_shown(
+        storage: &dyn PluginStorage,
+        settings_storage: &dyn PluginSettingsStorage,
+        plugin_id: &PluginId,
+        token: &str,
+    ) -> Result<Self, PluginError> {
+        let on_disk = Self::read(storage, settings_storage, plugin_id).await?;
+        if on_disk.token != token {
+            return Err(PluginError::ReplacedPluginChanged {
+                plugin_id: plugin_id.clone(),
+            });
+        }
+        Ok(on_disk)
     }
 }
 
@@ -109,6 +129,11 @@ impl PreviewPluginPermissionsUseCasePort for PreviewPluginPermissionsUseCase {
             wide_settings_hosts: wide_allowed_hosts(&access.allowed_hosts),
             settings,
             diff: self.consents.diff(&plugin).await?,
+            can_decline_new_access: self
+                .consents
+                .agreed_but_for_access(&plugin, &access)
+                .await?
+                .is_some(),
             new_access: self.consents.beyond(plugin_id, access).await?,
             capabilities: plugin.capabilities,
             token,
@@ -146,20 +171,80 @@ impl ConfirmPluginPermissionsUseCasePort for ConfirmPluginPermissionsUseCase {
         let _files_lock = self.registry.lock_files(plugin_id).await;
         let _settings_lock = self.registry.lock_settings(plugin_id).await;
 
-        let shown = OnDisk::read(
+        let shown = OnDisk::read_shown(
             self.storage.as_ref(),
             self.settings_storage.as_ref(),
             plugin_id,
+            token,
         )
         .await?;
-        if shown.token != token {
-            return Err(PluginError::ReplacedPluginChanged {
-                plugin_id: plugin_id.clone(),
-            });
-        }
 
         self.consents
             .agree(&shown.plugin, shown.settings.unwrap_or_default())
             .await
+    }
+}
+
+pub(crate) struct DeclineNewPluginAccessUseCase {
+    registry: Arc<PluginRegistry>,
+    storage: Arc<dyn PluginStorage>,
+    /// As it is on disk, as for the preview.
+    settings_storage: Arc<dyn PluginSettingsStorage>,
+    settings_editor: Arc<dyn PluginSettingsEditor>,
+    consents: Arc<PluginConsents>,
+}
+
+impl DeclineNewPluginAccessUseCase {
+    pub(crate) fn new(
+        registry: Arc<PluginRegistry>,
+        storage: Arc<dyn PluginStorage>,
+        settings_storage: Arc<dyn PluginSettingsStorage>,
+        settings_editor: Arc<dyn PluginSettingsEditor>,
+        consents: Arc<PluginConsents>,
+    ) -> Self {
+        Self {
+            registry,
+            storage,
+            settings_storage,
+            settings_editor,
+            consents,
+        }
+    }
+}
+
+#[async_trait]
+impl DeclineNewPluginAccessUseCasePort for DeclineNewPluginAccessUseCase {
+    async fn execute(&self, plugin_id: &PluginId, token: &str) -> Result<(), PluginError> {
+        let _files_lock = self.registry.lock_files(plugin_id).await;
+        let _settings_lock = self.registry.lock_settings(plugin_id).await;
+
+        let shown = OnDisk::read_shown(
+            self.storage.as_ref(),
+            self.settings_storage.as_ref(),
+            plugin_id,
+            token,
+        )
+        .await?;
+        let access = shown.settings.unwrap_or_default();
+
+        let Some(agreed) = self
+            .consents
+            .agreed_but_for_access(&shown.plugin, &access)
+            .await?
+        else {
+            // Nothing to take out, or it would not be enough.
+            return self.consents.check(&shown.plugin).await;
+        };
+        self.settings_editor
+            .withdraw_access(plugin_id, &access.beyond(&agreed), &agreed)
+            .await?;
+
+        // Only what was shown is taken out, so access written there meanwhile is still in the way.
+        match self.consents.check(&shown.plugin).await {
+            Err(PluginError::PermissionsNotConfirmed { plugin_id }) => {
+                Err(PluginError::ReplacedPluginChanged { plugin_id })
+            }
+            checked => checked,
+        }
     }
 }

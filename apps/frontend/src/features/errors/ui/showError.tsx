@@ -13,6 +13,7 @@ import {
   isInternalError,
   isLauncherError,
 } from '../model/launcherError';
+import { shortenUrls } from '../model/shortenUrls';
 import { getTranslatedError } from '../model/translateError';
 import { ErrorDetails } from './ErrorDetails';
 
@@ -22,6 +23,8 @@ export interface ShowErrorParams extends Omit<ShowToastParams, 'description'> {
   t: TFunction;
   /** Buttons of the caller beside the error's own content, which `action` would replace. */
   buttons?: () => JSX.Element;
+  /** For a toast of a task: its addresses make it tall, and the task keeps them whole. */
+  shortUrls?: boolean;
 }
 
 // An error from elsewhere has no translation: its own text is all there is to tell why.
@@ -43,11 +46,13 @@ export const showError = ({
   variant = 'destructive',
   action: callerAction,
   buttons,
+  shortUrls,
   ...params
 }: ShowErrorParams) => {
   const launcherError = isLauncherError(err) ? err : undefined;
 
-  const description = launcherError && getTranslatedError(launcherError, t);
+  const message = launcherError && getTranslatedError(launcherError, t);
+  const description = message && shortUrls ? shortenUrls(message) : message;
 
   const details = getToastDetails(err, t);
   const renderDetails = details

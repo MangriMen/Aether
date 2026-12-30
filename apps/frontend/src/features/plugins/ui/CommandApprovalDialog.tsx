@@ -2,6 +2,7 @@ import type { Component } from 'solid-js';
 
 import { Show } from 'solid-js';
 
+import { InlineError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -21,6 +22,7 @@ import type {
 } from '../model/commandApproval';
 
 import {
+  isQuestionGone,
   useAnswerCommandApproval,
   useCommandApprovals,
 } from '../api/commandApprovalQueries';
@@ -46,6 +48,8 @@ const CommandApprovalBody: Component<{
   queued: number;
   /** An answer is on its way. */
   busy: boolean;
+  /** Why the last answer was not taken. */
+  failure: Error | null;
   onAnswer: (answer: CommandAnswer) => void;
 }> = (props) => {
   const [{ t, locale }] = useTranslation();
@@ -118,6 +122,16 @@ const CommandApprovalBody: Component<{
       </DialogScrollArea>
 
       <div class='gap-3 flex flex-col'>
+        <Show when={props.failure}>
+          {(error) => (
+            <InlineError
+              role='alert'
+              error={error()}
+              fallback={t('plugin.commandApproval.answerError')}
+            />
+          )}
+        </Show>
+
         <p class='text-xs text-muted-foreground'>
           {timeLeft()}
           <Show when={props.queued > 0}>
@@ -168,33 +182,43 @@ export const CommandApprovalDialog: Component = () => {
     void answer.mutate({ requestId, answer: value });
   };
 
-  // Keyed by id, not by the object: the object may change, and a refetch with the same first
-  // request must not remount the dialog (which would restart its arming timer).
+  /** Why the last answer to this very question was not taken. */
+  const failure = (requestId: string) =>
+    answer.variables?.requestId === requestId && !isQuestionGone(answer.error)
+      ? answer.error
+      : null;
+
+  // One dialog for the whole queue, so that after the last question the focus goes back to where
+  // it was before the first.
   return (
-    <Show when={current()?.requestId} keyed>
-      {(requestId) => (
-        <Show when={current()}>
-          {(approval) => (
-            <Dialog
-              open
-              // Closing the dialog any way but a button (Esc, the backdrop) is a denial.
-              onOpenChange={(open) => {
-                if (!open) {
-                  send(requestId, 'deny');
-                }
-              }}
-            >
-              <DialogContent class={PLUGIN_DIALOG_CLASS}>
+    <Show when={current()}>
+      {(approval) => (
+        <Dialog
+          open
+          coversToasts
+          // Closing the dialog any way but a button (Esc, the backdrop) is a denial.
+          onOpenChange={(open) => {
+            if (!open) {
+              send(approval().requestId, 'deny');
+            }
+          }}
+        >
+          <DialogContent class={PLUGIN_DIALOG_CLASS}>
+            {/* Keyed by id, not by the object: the object may change, and a refetch with the same
+                first request must not restart the arming timer. */}
+            <Show when={approval().requestId} keyed>
+              {(requestId) => (
                 <CommandApprovalBody
                   approval={approval()}
                   queued={pending().length - 1}
                   busy={answer.isPending}
+                  failure={failure(requestId)}
                   onAnswer={(value) => send(requestId, value)}
                 />
-              </DialogContent>
-            </Dialog>
-          )}
-        </Show>
+              )}
+            </Show>
+          </DialogContent>
+        </Dialog>
       )}
     </Show>
   );

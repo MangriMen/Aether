@@ -1,3 +1,4 @@
+mod app_meta;
 mod extism;
 mod fs_plugin_settings_storage;
 mod fs_plugin_source_storage;
@@ -10,6 +11,7 @@ mod plugin_content_provider_proxy;
 mod plugin_dtos_v1;
 mod plugin_importer_proxy;
 mod plugin_infrastructure_listener;
+mod plugin_settings_text;
 mod plugin_updater_proxy;
 pub(crate) mod plugin_utils;
 mod provider_failure;
@@ -17,6 +19,7 @@ mod refusal;
 #[cfg(test)]
 mod reload_plugin_test;
 mod sqlite_plugin_consent_storage;
+mod sqlite_plugin_install_storage;
 #[cfg(test)]
 mod wasm_content_provider_test;
 mod zip_plugin_extractor;
@@ -38,4 +41,5 @@ pub use plugin_importer_proxy::PluginImporterProxy;
 pub use plugin_infrastructure_listener::PluginInfrastructureListener;
 pub use plugin_updater_proxy::PluginUpdaterProxy;
 pub use sqlite_plugin_consent_storage::SqlitePluginConsentStorage;
+pub use sqlite_plugin_install_storage::SqlitePluginInstallStorage;
 pub use zip_plugin_extractor::ZipPluginExtractor;

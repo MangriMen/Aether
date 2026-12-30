@@ -18,7 +18,7 @@ export type ContentSearchProps = CombinedTextFieldProps &
 export const ContentSearch: Component<ContentSearchProps> = (props) => {
   const others = omit(props, 'contentType', 'onSearch', 'inputProps', 'class');
 
-  const [{ t }] = useTranslation();
+  const [{ t, locale }] = useTranslation();
 
   const searchPlaceholder = createMemo(() => {
     const searchText = t('common.search');
@@ -26,7 +26,8 @@ export const ContentSearch: Component<ContentSearchProps> = (props) => {
       ? t(`content.${CONTENT_TYPE_TO_TITLE[props.contentType]}`)
       : t('content.title');
 
-    return `${searchText} ${contentTypeText}`;
+    // A title of its own elsewhere, so it is lowered in the middle of the phrase.
+    return `${searchText} ${contentTypeText?.toLocaleLowerCase(locale())}`;
   });
 
   return (

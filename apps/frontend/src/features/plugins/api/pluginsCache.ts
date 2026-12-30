@@ -299,6 +299,21 @@ export const pluginsCache = {
       await pluginsCache.invalidate.importers(queryClient);
     },
   },
+  load: {
+    /**
+     * As `getData.label`, but asks for a plugin the cache does not hold: a question about access
+     * has to name it before the plugin list was ever shown. The id alone when that fails.
+     */
+    label: async (queryClient: QueryClient, id: PluginId) => {
+      if (!pluginsCache.getData.detail(queryClient, id)) {
+        await queryClient
+          .ensureQueryData(pluginsQueries.detail(id))
+          .catch(() => undefined);
+      }
+
+      return pluginsCache.getData.label(queryClient, id);
+    },
+  },
   prefetch: {
     settings: (queryClient: QueryClient, id: PluginId) =>
       queryClient.prefetchQuery(pluginsQueries.settings(id)),

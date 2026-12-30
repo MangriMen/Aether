@@ -1,4 +1,4 @@
-import { flush } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Plugin, PluginSettings } from '@/features/plugins';
@@ -38,6 +38,18 @@ vi.mock('@/features/appearance', async (importOriginal) => ({
   useThemeContext: () => [{ disableAnimations: true }, {}],
 }));
 
+// jsdom has no layout: the width the view measures, none unless a test sets it.
+const view = vi.hoisted(() => ({ width: (): number | null => null }));
+
+vi.mock('@solid-primitives/resize-observer', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  createElementSize: () => ({
+    get clientWidth() {
+      return view.width();
+    },
+  }),
+}));
+
 import { pluginsCache } from '@/features/plugins';
 
 import { PluginsPane } from '../PluginsPane';
@@ -59,6 +71,7 @@ beforeEach(() => {
   commands.listPluginReleases.mockReturnValue(new Promise(() => {}));
   commands.editSettings.mockResolvedValue(undefined);
   commands.get.mockImplementation((id: string) => Promise.resolve(plugin(id)));
+  view.width = () => null;
 });
 
 const plugin = (id: string): Plugin => ({
@@ -79,7 +92,7 @@ const plugin = (id: string): Plugin => ({
   state: 'loaded',
   stateReason: null,
   restartNeeded: false,
-  verified: true,
+  origin: { type: 'local' },
   hostFunctionRisks: [],
 });
 
@@ -289,6 +302,50 @@ describe('PluginsPane', () => {
     await waitUntil(() => expect(cards(container)).toHaveLength(2));
 
     expect(container.textContent).toContain('1.0.0-c');
+    expect(container.textContent).not.toContain('1.0.0-b');
+    queryTest.expectNothingLeaked();
+  });
+
+  it('gives a narrow view to the picked plugin, with a way back to the list', async () => {
+    const [width, setWidth] = createSignal(352);
+    view.width = width;
+    const { container } = mount();
+
+    const resize = (next: number) => {
+      setWidth(next);
+      flush();
+    };
+
+    const back = () =>
+      [...container.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Back to plugins',
+      ) ?? null;
+
+    await list.answer(0, [plugin('a'), plugin('b')]);
+    await waitUntil(() => expect(cards(container)).toHaveLength(2));
+    expect(back()).toBeNull();
+
+    select(container, 'Name b');
+
+    await waitUntil(() => expect(document.activeElement).toBe(back()));
+    expect(container.textContent).toContain('1.0.0-b');
+
+    // What stays on screen through a resize keeps the focus.
+    const tab = container.querySelector<HTMLElement>('[role="tab"]')!;
+    tab.focus();
+    resize(700);
+    expect(back()).toBeNull();
+    expect(document.activeElement).toBe(tab);
+    resize(352);
+    expect(document.activeElement).toBe(tab);
+    back()!.focus();
+
+    press(back()!);
+
+    await waitUntil(() =>
+      expect(document.activeElement).toBe(cardButtons(container)[1]),
+    );
+    expect(back()).toBeNull();
     expect(container.textContent).not.toContain('1.0.0-b');
     queryTest.expectNothingLeaked();
   });

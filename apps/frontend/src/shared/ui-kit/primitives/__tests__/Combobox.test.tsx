@@ -13,6 +13,7 @@ import {
   ComboboxItem,
   ComboboxTrigger,
 } from '../Combobox';
+import { UiKitLabelsProvider } from '../UiKitLabels';
 
 const makeOptions = (count: number): string[] =>
   Array.from({ length: count }, (_, i) => `v${i}`);
@@ -118,6 +119,41 @@ describe('Combobox', () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(onMouseDown).toHaveBeenCalled();
+  });
+});
+
+describe('Combobox words for a screen reader', () => {
+  it('should_name_the_button_and_the_list_with_the_labels_of_the_app', async () => {
+    dispose = render(
+      () => (
+        <UiKitLabelsProvider
+          labels={{ showSuggestions: 'Показать', suggestions: 'Варианты' }}
+        >
+          <Combobox<string>
+            open
+            options={['a']}
+            itemComponent={(props) => (
+              <ComboboxItem item={props.item}>
+                {props.item.rawValue}
+              </ComboboxItem>
+            )}
+          >
+            <ComboboxControl aria-label='Version'>
+              <ComboboxInput />
+              <ComboboxTrigger />
+            </ComboboxControl>
+            <ComboboxContent<string> />
+          </Combobox>
+        </UiKitLabelsProvider>
+      ),
+      document.body,
+    );
+    await tick();
+
+    expect(document.querySelector('button')!.getAttribute('aria-label')).toBe(
+      'Показать',
+    );
+    expect(listbox()!.getAttribute('aria-label')).toBe('Варианты');
   });
 });
 

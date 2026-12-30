@@ -101,6 +101,24 @@ impl PluginConsents {
             .map(|consent| consent.diff(plugin)))
     }
 
+    /// The access agreed to, when more of it in `access` is all that keeps `plugin` from running.
+    /// `None` when there is no more, or the plugin itself asks for something nobody agreed to.
+    pub(super) async fn agreed_but_for_access(
+        &self,
+        plugin: &Plugin,
+        access: &PluginSettings,
+    ) -> Result<Option<PluginSettings>, PluginError> {
+        Ok(self
+            .records()
+            .await?
+            .get(&plugin.manifest.metadata.id)
+            .filter(|consent| {
+                consent.covers(plugin, &PluginSettings::default())
+                    && !access.is_within(&consent.access)
+            })
+            .map(|consent| consent.access.clone()))
+    }
+
     /// `settings` with only the access the user agreed to. Those of a plugin nothing was agreed
     /// to about are as they are: it does not run.
     pub(super) async fn limit(

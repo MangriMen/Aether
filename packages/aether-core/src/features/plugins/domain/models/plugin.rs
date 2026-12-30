@@ -77,9 +77,13 @@ impl std::fmt::Display for PluginStateReason {
 pub struct Plugin {
     pub manifest: PluginManifest,
     pub capabilities: Option<PluginCapabilities>,
+    /// Of the files that make up the build; empty when they could not be read.
     pub hash: String,
-    /// Whether a trust-on-first-use record exists for this plugin, i.e. it was
-    /// installed through a remote provider and its `.wasm` is checked on load.
+    /// Whether a trust-on-first-use record lies beside the plugin, so that its `.wasm` is
+    /// checked on load. The record may have come with the folder: [`PluginOrigin`] tells who
+    /// put it there.
+    ///
+    /// [`PluginOrigin`]: super::PluginOrigin
     pub verified: bool,
     pub state: PluginState,
 }
