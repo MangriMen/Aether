@@ -1,10 +1,10 @@
 use crate::features::{
     instance::{
-        ContentId, ContentItem, ContentMetadata, ContentProviderRejection, ContentSearchParams,
-        ContentSearchResult, ContentType, ContentVersion, ContentVersionDependency,
-        ContentVersionDependencyType, ContentVersionFile, ContentVersionId, ContentVersionMetadata,
-        ContentVersionStatus, ContentVersionType, PageIndex, PageSize, ProviderId,
-        RequestedContentVersionStatus,
+        ContentId, ContentItem, ContentLicense, ContentLinks, ContentMetadata,
+        ContentProviderRejection, ContentSearchParams, ContentSearchResult, ContentSideSupport,
+        ContentType, ContentVersion, ContentVersionDependency, ContentVersionDependencyType,
+        ContentVersionFile, ContentVersionId, ContentVersionMetadata, ContentVersionStatus,
+        ContentVersionType, PageIndex, PageSize, ProviderId, RequestedContentVersionStatus,
         infra::content_providers::modrinth::api_client::{
             Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse, ModrinthDependencyType,
             ModrinthRequestedStatus, ModrinthVersionStatus, ModrinthVersionType,
@@ -62,6 +62,80 @@ pub(super) fn author_ref(organization: Option<&str>, team: Option<&str>) -> Opti
         .filter(named)
         .map(organization_ref)
         .or_else(|| team.filter(named).map(team_ref))
+}
+
+/// The tags that name a loader, which a search lists among the categories: those of
+/// `GET /tag/loader`, and `mrpack`, which it leaves out.
+const LOADER_TAGS: &[&str] = &[
+    "mrpack",
+    "babric",
+    "bta-babric",
+    "bukkit",
+    "bungeecord",
+    "canvas",
+    "datapack",
+    "fabric",
+    "folia",
+    "forge",
+    "geyser",
+    "iris",
+    "java-agent",
+    "legacy-fabric",
+    "liteloader",
+    "minecraft",
+    "modloader",
+    "neoforge",
+    "nilloader",
+    "optifine",
+    "ornithe",
+    "paper",
+    "purpur",
+    "quilt",
+    "rift",
+    "spigot",
+    "sponge",
+    "vanilla",
+    "velocity",
+    "waterfall",
+];
+
+/// The loaders of ours among `tags`, none for a project that also comes as a datapack: a
+/// datapack installs with any loader, so the others would say it runs on less than it does.
+///
+/// Modrinth's `vanilla` is the shaders that need no shader mod, not a game without a loader.
+fn mod_loaders(tags: &[String]) -> Vec<ModLoader> {
+    if tags.iter().any(|tag| tag == "datapack") {
+        return Vec::new();
+    }
+    tags.iter()
+        .filter_map(|tag| tag.parse().ok())
+        .filter(|loader| *loader != ModLoader::Vanilla)
+        .collect()
+}
+
+/// `None` for `unknown`, which Modrinth says of projects that have not told, and for any value
+/// added later.
+fn side_support(value: Option<&str>) -> Option<ContentSideSupport> {
+    match value? {
+        "required" => Some(ContentSideSupport::Required),
+        "optional" => Some(ContentSideSupport::Optional),
+        "unsupported" => Some(ContentSideSupport::Unsupported),
+        _ => None,
+    }
+}
+
+/// `None` for the empty string Modrinth writes where it has no value.
+fn non_empty(value: Option<String>) -> Option<String> {
+    value.filter(|value| !value.is_empty())
+}
+
+/// A license by its id, `None` without one.
+fn license(id: String, name: Option<String>, url: Option<String>) -> Option<ContentLicense> {
+    (!id.is_empty()).then(|| ContentLicense {
+        id,
+        name: non_empty(name),
+        url: display_url("license of a Modrinth project", url),
+    })
 }
 
 /// The page of a project or version on Modrinth's site. Only linked to, as the icons are only
@@ -168,6 +242,12 @@ impl TryFrom<Hit> for ContentItem {
             author,
             icon_url,
             versions,
+            categories,
+            downloads,
+            date_modified,
+            license: license_id,
+            client_side,
+            server_side,
             ..
         } = value;
 
@@ -182,6 +262,10 @@ impl TryFrom<Hit> for ContentItem {
             &format!("{project_type}/{slug}"),
         );
 
+        let (loader_tags, categories): (Vec<_>, Vec<_>) = categories
+            .into_iter()
+            .partition(|tag| LOADER_TAGS.contains(&tag.as_str()));
+
         Ok(Self {
             id: project_id,
             slug,
@@ -192,7 +276,16 @@ impl TryFrom<Hit> for ContentItem {
             url,
             author,
             icon_url: display_url("icon of a Modrinth project", Some(icon_url)),
+            game_versions: GameVersion::parse_list(versions.clone(), "Modrinth search hit"),
             versions,
+            downloads: downloads.and_then(|count| u64::try_from(count).ok()),
+            date_updated: non_empty(date_modified),
+            categories,
+            loaders: mod_loaders(&loader_tags),
+            license: license_id.and_then(|id| license(id, None, None)),
+            client_side: side_support(client_side.as_deref()),
+            server_side: side_support(server_side.as_deref()),
+            links: ContentLinks::default(),
         })
     }
 }
@@ -211,8 +304,22 @@ impl TryFrom<ProjectResponse> for ContentItem {
             icon_url,
             versions,
             body,
+            mut categories,
+            additional_categories,
+            downloads,
+            updated,
+            license: project_license,
+            client_side,
+            server_side,
+            loaders,
+            game_versions,
+            issues_url,
+            source_url,
+            wiki_url,
+            discord_url,
             ..
         } = value;
+        categories.extend(additional_categories);
 
         let content_type = ContentType::from_string(&project_type).ok_or(
             ContentProviderRejection::UnknownContentType {
@@ -236,6 +343,20 @@ impl TryFrom<ProjectResponse> for ContentItem {
             icon_url: display_url("icon of a Modrinth project", icon_url),
             versions,
             content_type,
+            downloads: downloads.and_then(|count| u64::try_from(count).ok()),
+            date_updated: non_empty(updated),
+            categories,
+            loaders: mod_loaders(&loaders),
+            game_versions: GameVersion::parse_list(game_versions, "Modrinth project"),
+            license: project_license.and_then(|l| license(l.id, l.name, l.url)),
+            client_side: side_support(client_side.as_deref()),
+            server_side: side_support(server_side.as_deref()),
+            links: ContentLinks {
+                issues: display_url("issue tracker of a Modrinth project", issues_url),
+                source: display_url("source of a Modrinth project", source_url),
+                wiki: display_url("wiki of a Modrinth project", wiki_url),
+                discord: display_url("Discord invite of a Modrinth project", discord_url),
+            },
         })
     }
 }
@@ -465,6 +586,114 @@ mod tests {
             version.dependencies[0].dependency_type,
             ModrinthDependencyType::Unknown
         ));
+    }
+
+    fn search_hit(fields: serde_json::Value) -> ContentItem {
+        let mut hit = serde_json::json!({
+            "project_id": "AANobbMI", "project_type": "mod", "slug": "sodium", "author": "a",
+            "title": "Sodium", "description": "d", "display_categories": [],
+            "versions": [], "follows": 0, "icon_url": "", "date_created": "",
+            "latest_version": "", "gallery": [], "featured_gallery": null, "color": null
+        });
+        merge(&mut hit, fields);
+        ContentItem::try_from(serde_json::from_value::<Hit>(hit).unwrap()).unwrap()
+    }
+
+    fn project(fields: serde_json::Value) -> ContentItem {
+        let mut project = serde_json::json!({
+            "id": "AANobbMI", "slug": "sodium", "title": "Sodium", "description": "d",
+            "body": "", "status": "approved", "donation_urls": [], "project_type": "mod",
+            "icon_url": null, "thread_id": "t", "monetization_status": "monetized",
+            "team": "team", "published": "", "followers": 0, "versions": [], "gallery": []
+        });
+        merge(&mut project, fields);
+        ContentItem::try_from(serde_json::from_value::<ProjectResponse>(project).unwrap()).unwrap()
+    }
+
+    fn merge(into: &mut serde_json::Value, fields: serde_json::Value) {
+        let serde_json::Value::Object(fields) = fields else {
+            panic!("fields are an object");
+        };
+        into.as_object_mut().unwrap().extend(fields);
+    }
+
+    #[test]
+    fn should_read_the_catalog_fields_and_split_off_the_loaders_when_a_search_answers() {
+        let item = search_hit(serde_json::json!({
+            "categories": ["fabric", "optimization", "vanilla", "mrpack", "neoforge"],
+            "versions": ["1.21.1"], "downloads": 42, "date_modified": "2024-05-01T00:00:00Z",
+            "license": "MIT", "client_side": "required", "server_side": "unsupported"
+        }));
+        let datapack = search_hit(serde_json::json!({ "categories": ["datapack", "fabric"] }));
+
+        assert_eq!(item.downloads, Some(42));
+        assert_eq!(item.date_updated.as_deref(), Some("2024-05-01T00:00:00Z"));
+        assert_eq!(item.categories, ["optimization"]);
+        assert_eq!(item.loaders, [ModLoader::Fabric, ModLoader::NeoForge]);
+        assert_eq!(item.game_versions, ["1.21.1"]);
+        assert_eq!(item.versions, ["1.21.1"]);
+        assert_eq!(item.license.map(|l| l.id).as_deref(), Some("MIT"));
+        assert_eq!(item.client_side, Some(ContentSideSupport::Required));
+        assert_eq!(item.server_side, Some(ContentSideSupport::Unsupported));
+        assert_eq!(datapack.loaders, []);
+        assert_eq!(datapack.categories, Vec::<String>::new());
+    }
+
+    #[test]
+    fn should_read_the_catalog_fields_when_a_project_answers() {
+        let item = project(serde_json::json!({
+            "categories": ["optimization"], "additional_categories": ["utility"],
+            "loaders": ["fabric", "iris", "quilt"], "versions": ["v1"],
+            "game_versions": ["1.21.1"], "downloads": 42, "updated": "2024-05-01T00:00:00Z",
+            "license": { "id": "LicenseRef-Own", "name": "", "url": "https://example.com/l" },
+            "client_side": "optional", "server_side": "unknown",
+            "issues_url": "https://example.com/issues", "source_url": "",
+            "wiki_url": "javascript:alert(1)", "discord_url": null
+        }));
+
+        assert_eq!(item.downloads, Some(42));
+        assert_eq!(item.date_updated.as_deref(), Some("2024-05-01T00:00:00Z"));
+        assert_eq!(item.categories, ["optimization", "utility"]);
+        assert_eq!(item.loaders, [ModLoader::Fabric, ModLoader::Quilt]);
+        assert_eq!(item.game_versions, ["1.21.1"]);
+        assert_eq!(item.versions, ["v1"]);
+        let license = item.license.unwrap();
+        assert_eq!(
+            (license.id.as_str(), license.name),
+            ("LicenseRef-Own", None)
+        );
+        assert_eq!(
+            license.url.as_ref().map(HttpUrl::as_str),
+            Some("https://example.com/l")
+        );
+        assert_eq!(item.client_side, Some(ContentSideSupport::Optional));
+        assert_eq!(item.server_side, None);
+        assert_eq!(
+            item.links.issues.as_ref().map(HttpUrl::as_str),
+            Some("https://example.com/issues")
+        );
+        assert_eq!(
+            (item.links.source, item.links.wiki, item.links.discord),
+            (None, None, None)
+        );
+    }
+
+    #[test]
+    fn should_leave_the_catalog_fields_empty_when_modrinth_leaves_them_out() {
+        for item in [
+            search_hit(serde_json::json!({})),
+            project(serde_json::json!({})),
+        ] {
+            assert_eq!(item.downloads, None);
+            assert_eq!(item.date_updated, None);
+            assert_eq!(item.categories, Vec::<String>::new());
+            assert_eq!(item.loaders, []);
+            assert_eq!(item.game_versions, Vec::<GameVersion>::new());
+            assert_eq!(item.license, None);
+            assert_eq!(item.client_side, None);
+            assert_eq!(item.server_side, None);
+            assert_eq!(item.links, ContentLinks::default());
+        }
     }
 
     #[test]

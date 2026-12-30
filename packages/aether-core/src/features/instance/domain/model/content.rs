@@ -105,6 +105,45 @@ pub struct ContentItem {
     /// The content's page, to link to.
     pub url: Option<HttpUrl>,
     pub icon_url: Option<HttpsUrl>,
+    /// The provider's own list, whose meaning differs by where the item came from. See
+    /// [`Self::game_versions`] for game versions.
     pub versions: Vec<String>,
     pub content_type: ContentType,
+    pub downloads: Option<u64>,
+    /// As the provider writes it, RFC 3339 for Modrinth.
+    pub date_updated: Option<String>,
+    /// Without the loaders, which are in [`Self::loaders`].
+    pub categories: Vec<String>,
+    /// Empty when the provider does not say, or names none the launcher knows: not "runs on
+    /// nothing".
+    pub loaders: Vec<ModLoader>,
+    pub game_versions: Vec<GameVersion>,
+    pub license: Option<ContentLicense>,
+    pub client_side: Option<ContentSideSupport>,
+    pub server_side: Option<ContentSideSupport>,
+    pub links: ContentLinks,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContentLicense {
+    /// An SPDX identifier or the provider's own.
+    pub id: String,
+    pub name: Option<String>,
+    pub url: Option<HttpUrl>,
+}
+
+/// Whether content is needed on one side of the game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContentSideSupport {
+    Required,
+    Optional,
+    Unsupported,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ContentLinks {
+    pub issues: Option<HttpUrl>,
+    pub source: Option<HttpUrl>,
+    pub wiki: Option<HttpUrl>,
+    pub discord: Option<HttpUrl>,
 }
