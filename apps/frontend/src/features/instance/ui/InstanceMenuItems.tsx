@@ -18,6 +18,8 @@ export type InstanceMenuItemsProps = {
   isLoading?: boolean;
   /** Tells the two apart: during a launch the folder and the settings stay at hand. */
   isLaunching?: boolean;
+  /** Where Play and Stop stand as a button beside the menu. */
+  hasNoLaunch?: boolean;
 };
 
 export type InstanceMenuContentProps = InstanceMenuItemsProps & {
@@ -37,6 +39,7 @@ export const INSTANCE_MENU_KEYS = [
   'onRemove',
   'isLoading',
   'isLaunching',
+  'hasNoLaunch',
   'onClosed',
   'closeKey',
 ] as const satisfies readonly (keyof InstanceMenuContentProps)[];
@@ -52,27 +55,29 @@ export const InstanceMenuItems: Component<InstanceMenuItemsProps> = (props) => {
 
   return (
     <>
-      <Show
-        when={props.launchControl !== 'stop'}
-        fallback={
-          <ContextMenuItem
-            class='w-full'
-            variant='destructive'
-            onSelect={props.onStop}
-          >
-            {t('instance.stop')}
-          </ContextMenuItem>
-        }
-      >
-        <ContextMenuItem
-          class='hover:bg-success! hover:text-success-foreground w-full'
-          onSelect={props.onPlay}
-          disabled={props.launchControl === 'blocked'}
+      <Show when={!props.hasNoLaunch}>
+        <Show
+          when={props.launchControl !== 'stop'}
+          fallback={
+            <ContextMenuItem
+              class='w-full'
+              variant='destructive'
+              onSelect={props.onStop}
+            >
+              {t('instance.stop')}
+            </ContextMenuItem>
+          }
         >
-          {t('instance.launch')}
-        </ContextMenuItem>
+          <ContextMenuItem
+            class='hover:bg-success! hover:text-success-foreground w-full'
+            onSelect={props.onPlay}
+            disabled={props.launchControl === 'blocked'}
+          >
+            {t('instance.launch')}
+          </ContextMenuItem>
+        </Show>
+        <ContextMenuSeparator />
       </Show>
-      <ContextMenuSeparator />
       <ContextMenuItem
         class='w-full'
         onSelect={props.onOpenFolder}

@@ -5,18 +5,15 @@ import { omit, Show } from 'solid-js';
 
 import {
   getInstanceIconProps,
-  INSTANCE_ROUTES,
   InstanceIcon,
   InstanceIsland,
-  InstanceLaunchTextButton,
   InstanceMetaLine,
-  InstanceMoreButton,
   useRunningInstancesContext,
   type Instance,
 } from '@/features/instance';
-import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
+import { HeaderButtons } from './HeaderButtons';
 import { HeaderName } from './HeaderName';
 
 export type HeaderProps = ComponentProps<'div'> & {
@@ -26,7 +23,6 @@ export type HeaderProps = ComponentProps<'div'> & {
 export const Header: Component<HeaderProps> = (props) => {
   const others = omit(props, 'instance', 'class');
 
-  const [{ t }] = useTranslation();
   const [, { get }] = useRunningInstancesContext();
 
   return (
@@ -60,15 +56,7 @@ export const Header: Component<HeaderProps> = (props) => {
         timePlayed={props.instance.timePlayed}
         isPlaying={get(props.instance.id)?.isRunning}
       />
-      <div class='gap-2 flex shrink-0 items-center'>
-        <InstanceLaunchTextButton class='h-10 px-4' instance={props.instance} />
-        <InstanceMoreButton
-          instance={props.instance}
-          label={t('common.moreActions')}
-          settingsHref={INSTANCE_ROUTES.INSTANCE_SETTINGS(props.instance.id)}
-          buttonProps={{ variant: 'secondary', size: 'lg' }}
-        />
-      </div>
+      <HeaderButtons instance={props.instance} />
     </div>
   );
 };
