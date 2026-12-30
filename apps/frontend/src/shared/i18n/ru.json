@@ -612,7 +612,9 @@
           "issues": "Сообщить об ошибке",
           "wiki": "Вики",
           "discord": "Discord"
-        }
+        },
+        "support": "Поддержать автора",
+        "otherSite": "Другое"
       }
     },
     "filters": {
@@ -955,6 +957,13 @@
     "removeContentsDescription": "Файлы будут безвозвратно удалены из папки инстанса. Вы не сможете их восстановить.",
     "removeContentsTitle": "Удалить выбранный контент ({{count}})?",
     "removeContentTitle": "Удалить {{name}}?",
+    "removeNeededBy": "Нужен для:",
+    "removeNeededByHint": "Без него они могут не запуститься.",
+    "removeSelectionNeededBy": "Удаляемое нужно для:",
+    "removeSelectionNeededByHint": "Без удаляемого они могут не запуститься.",
+    "removeNeededByIncomplete": "Список может быть неполным.",
+    "removeNeededByList": "Кому нужно удаляемое",
+    "dependentDisabled": "выключен",
     "selectAllContents": "Выбрать все ({{total}})",
     "selectedContents": "Выбрано: {{selected}} из {{total}}",
     "clearSelection": "Снять выделение",

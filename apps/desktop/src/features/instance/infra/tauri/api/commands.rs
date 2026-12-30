@@ -19,10 +19,10 @@ use crate::{
     features::{
         instance::infra::{
             BrokenInstanceDto, CapabilityEntryDto, ContentCompatibilityCheckParamsDto,
-            ContentCompatibilityResultDto, ContentFileDto, ContentGetParamsDto,
-            ContentGetVersionParamsDto, ContentInstallDto, ContentInstallEventDto,
-            ContentInstallParamsDto, ContentInstallPreviewDto, ContentItemDto,
-            ContentListVersionParamsDto, ContentProviderCapabilityMetadataDto,
+            ContentCompatibilityResultDto, ContentDependentsDto, ContentFileDto,
+            ContentGetParamsDto, ContentGetVersionParamsDto, ContentInstallDto,
+            ContentInstallEventDto, ContentInstallParamsDto, ContentInstallPreviewDto,
+            ContentItemDto, ContentListVersionParamsDto, ContentProviderCapabilityMetadataDto,
             ContentSearchCapabilitiesDto, ContentSearchCapabilitiesParamsDto,
             ContentSearchParamsDto, ContentSearchResultDto, ContentTypeDto, ContentVersionDto,
             CreatedInstanceDto, EditInstanceDto, EditInstanceIconDto, ImportInstanceDto,
@@ -617,6 +617,26 @@ async fn disable_contents(
         ))
         .await
         .map_err(aether_core::Error::from)?)
+}
+
+/// Which contents of the instance need the files at `content_paths`, to tell before they are
+/// removed. Asks the sources, so it may take a while.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn find_content_dependents(
+    id: String,
+    content_paths: Vec<String>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<ContentDependentsDto> {
+    let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let content_paths = parse_content_paths(&content_paths)?;
+    let container = container.0.clone();
+    Ok(container
+        .find_content_dependents_use_case()
+        .execute(id, content_paths)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
 }
 
 #[tauri::command]

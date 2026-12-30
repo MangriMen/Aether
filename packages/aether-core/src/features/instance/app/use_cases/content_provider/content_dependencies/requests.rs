@@ -228,7 +228,7 @@ fn found<T>(
 
 /// Whether a dependency that could not be looked up ends the install: when trying again may help,
 /// or the user has something to change. Anything else would keep the mod from ever installing.
-fn stops_install(err: &InstanceError) -> bool {
+pub(super) fn stops_install(err: &InstanceError) -> bool {
     match err {
         InstanceError::PluginNotRunning { .. }
         | InstanceError::PluginHostNotAllowed { .. }
@@ -250,7 +250,8 @@ fn is_unavailable(err: &(dyn std::error::Error + 'static)) -> bool {
         .is_some_and(|err| match err {
             RequestError::Acquire(_)
             | RequestError::RequestSend(_)
-            | RequestError::Middleware(_) => true,
+            | RequestError::Middleware(_)
+            | RequestError::Unanswered { .. } => true,
             RequestError::Status { status, .. } => {
                 matches!(status, 408 | 429 | 500..=599)
             }

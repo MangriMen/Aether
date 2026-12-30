@@ -154,6 +154,37 @@ describe('ContentItemPage', () => {
     expect(container.querySelector('aside')?.textContent).toContain(
       'Source code',
     );
+    expect(container.textContent).not.toContain('Support the author');
+    expect(container.textContent).not.toContain('Data Pack');
+  });
+
+  it('should_list_data_pack_beside_the_loaders_of_a_project_that_is_one_too', async () => {
+    const { container } = mount(() => <ContentItemPage />);
+
+    await items.answer(0, { ...itemWithFacts('First'), alsoDatapack: true });
+    await waitForText(container, 'Data Pack');
+
+    expect(container.querySelector('aside')?.textContent).toContain('Fabric');
+  });
+
+  it('should_offer_the_secure_donation_pages_by_the_names_of_their_sites', async () => {
+    const { container } = mount(() => <ContentItemPage />);
+
+    await items.answer(0, {
+      ...item('First'),
+      links: {
+        donations: [
+          { platform: 'ko-fi', url: 'https://example.com/kofi' },
+          { platform: 'constructor', url: 'https://example.com/own' },
+          { platform: 'paypal', url: 'http://example.com/plain' },
+        ],
+      },
+    });
+    await waitForText(container, 'Support the author');
+
+    const links = [...container.querySelectorAll('aside a')];
+
+    expect(links.map((link) => link.textContent)).toEqual(['Ko-fi', 'Other']);
   });
 
   it.each([

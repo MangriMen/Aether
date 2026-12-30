@@ -165,6 +165,7 @@ fn jei_item() -> ContentItem {
         date_updated: None,
         categories: Vec::new(),
         loaders: Vec::new(),
+        also_datapack: false,
         game_versions: Vec::new(),
         license: None,
         client_side: None,
@@ -709,6 +710,7 @@ async fn should_send_the_content_id_as_a_struct_when_asking_for_content() {
                 date_updated: None,
                 categories: Vec::new(),
                 loaders: Vec::new(),
+                also_datapack: false,
                 game_versions: Vec::new(),
                 license: None,
                 client_side: None,
@@ -792,7 +794,7 @@ async fn should_read_the_results_of_a_compatibility_answer_by_instance() {
 }
 
 #[tokio::test]
-async fn should_send_the_version_to_the_plugin_only_when_the_check_names_one() {
+async fn should_send_the_version_of_a_check_as_nil_when_it_names_none() {
     let fixture = Fixture::new(
         HANDLERS_BY_CONTENT,
         vec![(
@@ -822,14 +824,8 @@ async fn should_send_the_version_to_the_plugin_only_when_the_check_names_one() {
 
         let arguments = fixture.arguments_of_last_call::<serde_json::Value>();
         assert_eq!(
-            arguments["checkParams"]
-                .get("versionId")
-                .and_then(serde_json::Value::as_str),
-            sent
-        );
-        assert_eq!(
-            arguments["checkParams"].get("versionId").is_some(),
-            sent.is_some()
+            arguments["checkParams"].get("versionId"),
+            Some(&serde_json::json!(sent))
         );
     }
 }

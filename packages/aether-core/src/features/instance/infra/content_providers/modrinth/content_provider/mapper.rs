@@ -1,19 +1,20 @@
 use crate::features::{
     instance::{
-        ContentEnvironment, ContentId, ContentIdentity, ContentItem, ContentLicense, ContentLinks,
-        ContentMetadata, ContentProviderRejection, ContentSearchParams, ContentSearchResult,
-        ContentSearchSort, ContentSideSupport, ContentType, ContentVersion,
-        ContentVersionDependency, ContentVersionDependencyType, ContentVersionFile,
-        ContentVersionId, ContentVersionMetadata, ContentVersionStatus, ContentVersionType,
-        PageIndex, PageSize, PlatformId, ProviderId, RequestedContentVersionStatus,
+        ContentDonationLink, ContentEnvironment, ContentId, ContentIdentity, ContentItem,
+        ContentLicense, ContentLinks, ContentMetadata, ContentProviderRejection,
+        ContentSearchParams, ContentSearchResult, ContentSearchSort, ContentSideSupport,
+        ContentType, ContentVersion, ContentVersionDependency, ContentVersionDependencyType,
+        ContentVersionFile, ContentVersionId, ContentVersionMetadata, ContentVersionStatus,
+        ContentVersionType, PageIndex, PageSize, PlatformId, ProviderId,
+        RequestedContentVersionStatus, VersionRequirements,
         app::PublishedFile,
         infra::ModrinthContentProvider,
         infra::content_providers::modrinth::api_client::{
             FileVersionResponse, Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse,
-            ModrinthDependencyType, ModrinthRequestedStatus, ModrinthVersionStatus,
-            ModrinthVersionType, ProjectMetadataResponse, ProjectResponse, ProjectSearchParams,
-            ProjectSearchResponse, ProjectVersionResponse, SearchIndex, VersionFileKindResponse,
-            VersionMetadataResponse,
+            ModrinthDependencyType, ModrinthDonationResponse, ModrinthRequestedStatus,
+            ModrinthVersionStatus, ModrinthVersionType, ProjectMetadataResponse, ProjectResponse,
+            ProjectSearchParams, ProjectSearchResponse, ProjectVersionResponse, SearchIndex,
+            VersionDependenciesResponse, VersionFileKindResponse, VersionMetadataResponse,
         },
     },
     minecraft::{GameVersion, ModLoader},
@@ -106,18 +107,29 @@ const LOADER_TAGS: &[&str] = &[
     "waterfall",
 ];
 
-/// The loaders of ours among `tags`, none for a project that also comes as a datapack: a
-/// datapack installs with any loader, so the others would say it runs on less than it does.
+/// The loaders of ours among `tags`.
 ///
 /// Modrinth's `vanilla` is the shaders that need no shader mod, not a game without a loader.
 fn mod_loaders(tags: &[String]) -> Vec<ModLoader> {
-    if tags.iter().any(|tag| tag == "datapack") {
-        return Vec::new();
-    }
     tags.iter()
         .filter_map(|tag| tag.parse().ok())
         .filter(|loader| *loader != ModLoader::Vanilla)
         .collect()
+}
+
+/// See [`ContentItem::also_datapack`].
+fn also_datapack(tags: &[String], loaders: &[ModLoader]) -> bool {
+    !loaders.is_empty() && tags.iter().any(|tag| tag == "datapack")
+}
+
+/// `None` for an entry of a shape not expected, or one without an `https` address.
+fn donation_link(entry: serde_json::Value) -> Option<ContentDonationLink> {
+    let ModrinthDonationResponse { id, url } = serde_json::from_value(entry).ok()?;
+
+    Some(ContentDonationLink {
+        platform: id,
+        url: display_url("donation page of a Modrinth project", Some(url))?,
+    })
 }
 
 /// `None` for `unknown`, which Modrinth says of projects that have not told, and for any value
@@ -352,6 +364,7 @@ impl TryFrom<Hit> for ContentItem {
         let (loader_tags, categories): (Vec<_>, Vec<_>) = categories
             .into_iter()
             .partition(|tag| LOADER_TAGS.contains(&tag.as_str()));
+        let loaders = mod_loaders(&loader_tags);
 
         Ok(Self {
             id: project_id,
@@ -368,7 +381,8 @@ impl TryFrom<Hit> for ContentItem {
             downloads: downloads.and_then(|count| u64::try_from(count).ok()),
             date_updated: non_empty(date_modified),
             categories,
-            loaders: mod_loaders(&loader_tags),
+            also_datapack: also_datapack(&loader_tags, &loaders),
+            loaders,
             license: license_id.and_then(|id| license(id, None, None)),
             client_side: side_support(client_side.as_deref()),
             server_side: side_support(server_side.as_deref()),
@@ -404,6 +418,7 @@ impl TryFrom<ProjectResponse> for ContentItem {
             source_url,
             wiki_url,
             discord_url,
+            donation_urls,
             ..
         } = value;
         categories.extend(additional_categories);
@@ -418,6 +433,7 @@ impl TryFrom<ProjectResponse> for ContentItem {
             "page of a Modrinth project",
             &format!("{project_type}/{slug}"),
         );
+        let mod_loaders = mod_loaders(&loaders);
 
         Ok(Self {
             id,
@@ -433,7 +449,8 @@ impl TryFrom<ProjectResponse> for ContentItem {
             downloads: downloads.and_then(|count| u64::try_from(count).ok()),
             date_updated: non_empty(updated),
             categories,
-            loaders: mod_loaders(&loaders),
+            also_datapack: also_datapack(&loaders, &mod_loaders),
+            loaders: mod_loaders,
             game_versions: GameVersion::parse_list(game_versions, "Modrinth project"),
             license: project_license.and_then(|l| license(l.id, l.name, l.url)),
             client_side: side_support(client_side.as_deref()),
@@ -443,6 +460,11 @@ impl TryFrom<ProjectResponse> for ContentItem {
                 source: display_url("source of a Modrinth project", source_url),
                 wiki: display_url("wiki of a Modrinth project", wiki_url),
                 discord: display_url("Discord invite of a Modrinth project", discord_url),
+                donations: donation_urls
+                    .into_iter()
+                    .flatten()
+                    .filter_map(donation_link)
+                    .collect(),
             },
         })
     }
@@ -492,6 +514,28 @@ impl TryFrom<VersionMetadataResponse> for ContentVersionMetadata {
             version_id: ContentVersionId::try_from(value.id)?,
             version_number: value.version_number,
             name: value.name.filter(|name| !name.is_empty()),
+        })
+    }
+}
+
+impl TryFrom<VersionDependenciesResponse> for VersionRequirements {
+    type Error = ContentProviderRejection;
+
+    fn try_from(value: VersionDependenciesResponse) -> Result<Self, Self::Error> {
+        let dependencies: Vec<_> = value
+            .dependencies
+            .into_iter()
+            .map(ContentVersionDependency::try_from)
+            .collect::<Result<_, _>>()?;
+        Ok(Self {
+            version_id: ContentVersionId::try_from(value.id)?,
+            content_id: ContentId::try_from(value.project_id)?,
+            required: dependencies
+                .into_iter()
+                .filter(|dependency| {
+                    dependency.dependency_type == ContentVersionDependencyType::Required
+                })
+                .collect(),
         })
     }
 }
@@ -741,7 +785,8 @@ mod tests {
             "versions": ["1.21.1"], "downloads": 42, "date_modified": "2024-05-01T00:00:00Z",
             "license": "MIT", "client_side": "required", "server_side": "unsupported"
         }));
-        let datapack = search_hit(serde_json::json!({ "categories": ["datapack", "fabric"] }));
+        let both = search_hit(serde_json::json!({ "categories": ["datapack", "fabric"] }));
+        let datapack = search_hit(serde_json::json!({ "categories": ["datapack"] }));
 
         assert_eq!(item.downloads, Some(42));
         assert_eq!(item.date_updated.as_deref(), Some("2024-05-01T00:00:00Z"));
@@ -752,8 +797,12 @@ mod tests {
         assert_eq!(item.license.map(|l| l.id).as_deref(), Some("MIT"));
         assert_eq!(item.client_side, Some(ContentSideSupport::Required));
         assert_eq!(item.server_side, Some(ContentSideSupport::Unsupported));
+        assert_eq!(both.loaders, [ModLoader::Fabric]);
+        assert_eq!(both.categories, Vec::<String>::new());
+        assert!(both.also_datapack);
         assert_eq!(datapack.loaders, []);
-        assert_eq!(datapack.categories, Vec::<String>::new());
+        assert!(!datapack.also_datapack);
+        assert!(!item.also_datapack);
     }
 
     #[test]
@@ -765,7 +814,13 @@ mod tests {
             "license": { "id": "LicenseRef-Own", "name": "", "url": "https://example.com/l" },
             "client_side": "optional", "server_side": "unknown",
             "issues_url": "https://example.com/issues", "source_url": "",
-            "wiki_url": "javascript:alert(1)", "discord_url": null
+            "wiki_url": "javascript:alert(1)", "discord_url": null,
+            "donation_urls": [
+                { "id": "patreon", "platform": "Patreon", "url": "https://patreon.com/sodium" },
+                { "id": "paypal", "url": "http://example.com/plain" },
+                { "id": "other", "url": "javascript:alert(1)" },
+                null
+            ]
         }));
 
         assert_eq!(item.downloads, Some(42));
@@ -793,6 +848,13 @@ mod tests {
             (item.links.source, item.links.wiki, item.links.discord),
             (None, None, None)
         );
+        let donations: Vec<_> = item
+            .links
+            .donations
+            .iter()
+            .map(|link| (link.platform.as_str(), link.url.as_str()))
+            .collect();
+        assert_eq!(donations, [("patreon", "https://patreon.com/sodium")]);
     }
 
     #[test]

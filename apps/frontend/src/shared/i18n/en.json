@@ -612,7 +612,9 @@
           "issues": "Report a problem",
           "wiki": "Wiki",
           "discord": "Discord"
-        }
+        },
+        "support": "Support the author",
+        "otherSite": "Other"
       }
     },
     "unsuitable": {
@@ -955,6 +957,13 @@
     "removeContentsDescription": "The files will be permanently deleted from the instance folder. You will not be able to recover them.",
     "removeContentsTitle": "Remove the selected content ({{count}})?",
     "removeContentTitle": "Remove {{name}}?",
+    "removeNeededBy": "Needed by:",
+    "removeNeededByHint": "Without it they may not start.",
+    "removeSelectionNeededBy": "What you remove is needed by:",
+    "removeSelectionNeededByHint": "Without it they may not start.",
+    "removeNeededByIncomplete": "The list may be incomplete.",
+    "removeNeededByList": "What needs the removed content",
+    "dependentDisabled": "disabled",
     "selectAllContents": "Select all ({{total}})",
     "selectedContents": "Selected: {{selected}} of {{total}}",
     "clearSelection": "Clear selection",

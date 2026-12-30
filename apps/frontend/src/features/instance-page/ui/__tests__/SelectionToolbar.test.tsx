@@ -1,6 +1,7 @@
 import type { RowModel } from '@tanstack/table-core';
 
 import { render } from '@solidjs/web';
+import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,13 +13,26 @@ import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { button } from '@/test/dom';
 import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
-const mocks = vi.hoisted(() => ({ remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({ remove: vi.fn(), dependents: vi.fn() }));
+
+vi.mock('@/platform/ipc', async (importOriginal) => {
+  const actual = await importOriginal<{ instanceCommands: object }>();
+
+  return {
+    ...actual,
+    instanceCommands: {
+      ...actual.instanceCommands,
+      findContentDependents: mocks.dependents,
+    },
+  };
+});
 
 vi.mock('@/features/content', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useRemoveContents: () => ({ mutate: mocks.remove }),
   useEnableContents: () => ({ mutate: vi.fn() }),
   useDisableContents: () => ({ mutate: vi.fn() }),
+  useInstanceContents: () => ({ data: () => undefined }),
 }));
 
 import { SelectionToolbar } from '../SelectionToolbar';
@@ -44,16 +58,18 @@ const mount = (paths: string[], total: number) => {
   const onClear = vi.fn();
   dispose = render(
     () => (
-      <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        <SelectionToolbar
-          instanceId='inst'
-          selectedRows={rowsOf(paths)}
-          totalCount={total}
-          onSelectAll={onSelectAll}
-          onClear={onClear}
-        />
-        <GlobalDialogRenderer />
-      </I18nProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <SelectionToolbar
+            instanceId='inst'
+            selectedRows={rowsOf(paths)}
+            totalCount={total}
+            onSelectAll={onSelectAll}
+            onClear={onClear}
+          />
+          <GlobalDialogRenderer />
+        </I18nProvider>
+      </QueryClientProvider>
     ),
     document.body,
   );
@@ -67,6 +83,9 @@ const buttonByText = (text: string) =>
 
 beforeEach(() => {
   mocks.remove.mockReset().mockResolvedValue(undefined);
+  mocks.dependents
+    .mockReset()
+    .mockResolvedValue({ contentPaths: [], isComplete: true });
 });
 
 afterEach(() => {
@@ -126,6 +145,26 @@ describe('SelectionToolbar', () => {
       paths: ['mods/a.jar', 'mods/b.jar'],
     });
     expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('names what needs any of several removed files', async () => {
+    mocks.dependents.mockResolvedValue({
+      contentPaths: ['mods/c.jar'],
+      isComplete: false,
+    });
+    mount(['mods/a.jar', 'mods/b.jar'], 3);
+
+    pressDelete();
+
+    await waitUntil(() =>
+      expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+        'What you remove is needed by:c.jarWithout it they may not start. The list may be incomplete.',
+      ),
+    );
+    expect(mocks.dependents).toHaveBeenCalledWith('inst', [
+      'mods/a.jar',
+      'mods/b.jar',
+    ]);
   });
 
   it('removes nothing and keeps the selection when the removal is refused', async () => {

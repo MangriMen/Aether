@@ -1,6 +1,9 @@
-use crate::features::minecraft::{
-    GameVersion, LoaderVersionPreference, LoaderVersionService, MinecraftDomainError, ModLoader,
-    modded,
+use crate::{
+    features::minecraft::{
+        GameVersion, LoaderVersionPreference, LoaderVersionService, MinecraftDomainError,
+        ModLoader, modded,
+    },
+    shared::request_client::Retries,
 };
 
 use super::super::ports::MetadataStorage;
@@ -29,7 +32,7 @@ impl LoaderVersionService for LoaderVersionResolver {
 
         let loader_version_manifest = self
             .metadata_storage
-            .get_loader_version_manifest(*loader)
+            .get_loader_version_manifest(*loader, Retries::Full)
             .await?;
 
         resolve_loader_version(
@@ -52,7 +55,7 @@ impl LoaderVersionService for LoaderVersionResolver {
 
         let loader_version_manifest = self
             .metadata_storage
-            .get_loader_version_manifest(*loader)
+            .get_loader_version_manifest(*loader, Retries::Full)
             .await?;
 
         let default_preferences = [

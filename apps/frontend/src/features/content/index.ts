@@ -1,4 +1,5 @@
 export * from './api/contentCache';
+export * from './api/contentDependentsQueries';
 export * from './api/contentFileMutations';
 export * from './api/contentMutations';
 export * from './api/contentQueries';

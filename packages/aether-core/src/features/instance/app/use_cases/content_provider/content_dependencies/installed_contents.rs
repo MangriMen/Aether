@@ -83,7 +83,7 @@ fn type_by_folder(path: &ContentPath) -> Option<ContentType> {
 
 /// Whether the game would load a file of this name: a library kept as `lib.jar.old` is not there
 /// for the mods that need it.
-fn is_loaded_by_game(path: &ContentPath) -> bool {
+pub(super) fn is_loaded_by_game(path: &ContentPath) -> bool {
     let is_mod = type_by_folder(path) == Some(ContentType::Mod);
     let loaded = if is_mod { "jar" } else { "zip" };
     Path::new(path.file_name())

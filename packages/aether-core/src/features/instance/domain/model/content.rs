@@ -176,6 +176,9 @@ pub struct ContentItem {
     /// Empty when the provider does not say, or names none the launcher knows: not "runs on
     /// nothing".
     pub loaders: Vec<ModLoader>,
+    /// The content runs on [`Self::loaders`] and also comes as a datapack, which needs none of
+    /// them.
+    pub also_datapack: bool,
     pub game_versions: Vec<GameVersion>,
     pub license: Option<ContentLicense>,
     pub client_side: Option<ContentSideSupport>,
@@ -205,4 +208,13 @@ pub struct ContentLinks {
     pub source: Option<HttpUrl>,
     pub wiki: Option<HttpUrl>,
     pub discord: Option<HttpUrl>,
+    /// Where the authors take support.
+    pub donations: Vec<ContentDonationLink>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContentDonationLink {
+    /// The provider's id of the site, such as `patreon`.
+    pub platform: String,
+    pub url: HttpsUrl,
 }
