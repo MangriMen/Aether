@@ -104,7 +104,8 @@ export const PluginInfoHeader: Component<PluginInfoHeaderProps> = (props) => {
       </Show>
       {/* Description */}
       <Show when={props.description}>
-        <span class='my-1 wrap-anywhere overflow-hidden'>
+        {/* The height is limited: a long one would push the tabs under it out of reach. */}
+        <span class='my-1 max-h-24 text-sm wrap-anywhere overflow-y-auto'>
           {props.description}
         </span>
       </Show>

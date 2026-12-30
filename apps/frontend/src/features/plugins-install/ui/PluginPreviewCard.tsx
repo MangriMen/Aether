@@ -70,7 +70,7 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
       <div
         class='
           -bottom-6 -mx-4 -mb-4 gap-2 rounded-b-lg bg-background/hard px-4 py-3
-          sticky flex justify-end border-t
+          backdrop-blur-lg sticky flex justify-end border-t
         '
       >
         <Button variant='secondary' onClick={props.onClear}>
