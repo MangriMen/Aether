@@ -7,6 +7,7 @@ import type {
 import type { Instance } from '@/features/instance';
 
 import {
+  getInstallPayload,
   useContentInstallStore,
   useInstallContent,
   usePendingContentInstalls,
@@ -14,8 +15,6 @@ import {
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import { showToast } from '@/shared/ui-kit';
-
-import { getInstallPayload } from '../model/getInstallPayload';
 
 /** Installing from a page of content, and what is being installed now. */
 export const useContentInstaller = (

@@ -1,7 +1,8 @@
 import type { ModLoader } from '@/features/minecraft';
 
-import { ContentType } from '@/features/content';
 import { isModLoader } from '@/features/minecraft';
+
+import { ContentType } from './contentType';
 
 /**
  * The loader an install is pinned to: only mods depend on one, the instance's own loader wins
