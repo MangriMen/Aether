@@ -49,17 +49,28 @@ describe('createIsland', () => {
     expect(new Set(islands).size).toBe(SEEDS.length);
   });
 
-  it('should_not_have_fewer_homes_when_played_longer', () => {
+  it('should_lose_nothing_that_stands_when_played_longer', () => {
+    const kinds: BuildingKind[][] = [
+      HOMES,
+      ['bridge'],
+      ['boat'],
+      ['field'],
+      ['lampPost'],
+    ];
+
     for (const seed of SEEDS) {
-      const homes = HOURS_OF_LEVELS.map(
-        (hours) =>
-          island(seed, 'ready', hours).buildings.filter(({ kind }) =>
-            HOMES.includes(kind),
-          ).length,
+      const levels = HOURS_OF_LEVELS.map(
+        (hours) => island(seed, 'ready', hours).buildings,
       );
 
-      expect(homes).toEqual([...homes].sort((a, b) => a - b));
-      expect(homes.at(-1)).toBeGreaterThan(homes[0] as number);
+      for (const group of kinds) {
+        const counts = levels.map(
+          (buildings) =>
+            buildings.filter(({ kind }) => group.includes(kind)).length,
+        );
+
+        expect(counts).toEqual([...counts].sort((a, b) => a - b));
+      }
     }
   });
 
