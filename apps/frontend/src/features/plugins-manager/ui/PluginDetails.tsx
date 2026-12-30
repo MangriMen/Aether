@@ -28,8 +28,8 @@ export const PluginDetails: Component<PluginDetailsProps> = (props) => {
 
   return (
     <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
-      <div class='ml-4 gap-4 flex items-center'>
-        <Image class='h-31 w-max' />
+      <div class='ml-4 gap-3 flex items-start'>
+        <Image class='size-16 shrink-0' />
         <div class='min-w-0 gap-2 flex flex-col'>
           <PluginDetailsInfo plugin={props.plugin} />
           <PluginDetailsActions plugin={props.plugin} />

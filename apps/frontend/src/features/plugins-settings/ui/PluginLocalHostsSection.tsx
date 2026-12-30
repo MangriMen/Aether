@@ -2,6 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { For, type Component, omit } from 'solid-js';
 
+import { TechnicalText } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { Button, FieldLabel } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -30,13 +31,11 @@ export const PluginLocalHostsSection: Component<
       <span class='text-sm text-muted-foreground'>
         {t('pluginSettings.localHosts.description')}
       </span>
-      <ul class='gap-2 flex flex-col'>
+      <ul class='rounded-lg bg-surface flex shrink-0 flex-col divide-y border'>
         <For each={props.localHosts}>
           {(localHost) => (
-            <li class='gap-3 flex items-center justify-between'>
-              <span class='min-w-0 font-mono text-sm break-all'>
-                {localHost}
-              </span>
+            <li class='gap-3 px-3 py-2 flex items-center justify-between'>
+              <TechnicalText class='min-w-0 text-sm' value={localHost} />
               <Button
                 size='sm'
                 variant='outline'

@@ -9,6 +9,7 @@ import { cn } from '@/shared/utils';
 import type { Plugin } from '../model/plugin';
 
 import { isPluginDisabled } from '../model/pluginState';
+import { cleanPluginText } from '../model/pluginText';
 import { PluginApiCompatibilityBadge } from './PluginApiCompatibilityBadge';
 import { PluginSourceBadge } from './PluginSourceBadge';
 import { PluginStateBadge } from './PluginStateBadge';
@@ -31,12 +32,11 @@ export const PluginCard: Component<PluginCardProps> = (props) => {
     <div
       class={cn(
         `
-          gap-2 rounded-md px-2 py-1 text-sm
-          hover:bg-card/hover
-          data-active:bg-secondary/secondary
-          data-active:hover:bg-secondary/hover
+          gap-3 px-3 py-2 text-sm
+          hover:bg-secondary/hover
+          data-active:bg-selected
           data-disabled:text-muted-foreground
-          flex w-full items-center
+          duration-color flex w-full items-center transition-colors
         `,
         props.class,
       )}
@@ -44,10 +44,10 @@ export const PluginCard: Component<PluginCardProps> = (props) => {
       data-active={props.isSelected ? '' : undefined}
       {...others}
     >
-      <Image class='h-14 min-h-14 w-max min-w-max' />
-      <div class='font-normal flex flex-col truncate'>
-        <span class='gap-1 text-base font-medium flex items-center'>
-          {metadata().name}
+      <Image class='size-12 shrink-0' />
+      <div class='min-w-0 font-normal flex flex-col'>
+        <span class='min-w-0 gap-1 text-sm font-medium flex items-center'>
+          <bdi class='truncate'>{cleanPluginText(metadata().name)}</bdi>
           <PluginApiCompatibilityBadge
             class='text-sm'
             apiVersion={props.plugin.manifest.api.version}
@@ -56,8 +56,12 @@ export const PluginCard: Component<PluginCardProps> = (props) => {
           <PluginStateBadge plugin={props.plugin} />
           <PluginSourceBadge class='text-sm' verified={props.plugin.verified} />
         </span>
-        <span class='w-full truncate'>{metadata().description}</span>
-        <span class='font-medium w-full truncate'>{authors()}</span>
+        <span class='w-full truncate text-muted-foreground'>
+          <bdi>{metadata().description}</bdi>
+        </span>
+        <span class='w-full truncate text-muted-foreground'>
+          <bdi>{cleanPluginText(authors() ?? '')}</bdi>
+        </span>
       </div>
     </div>
   );
