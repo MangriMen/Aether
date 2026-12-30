@@ -187,6 +187,19 @@ describe('plugins cache', () => {
       true,
     );
   });
+
+  it('should_name_a_plugin_the_cache_does_not_hold_and_fall_back_to_its_id', async () => {
+    commands.get.mockResolvedValueOnce({
+      ...plugin('a'),
+      manifest: { metadata: { id: 'a', name: 'Alpha' } },
+    });
+    commands.get.mockRejectedValueOnce(new Error('unreadable'));
+
+    await expect(pluginsCache.load.label(queryClient, 'a')).resolves.toBe(
+      'Alpha (a)',
+    );
+    await expect(pluginsCache.load.label(queryClient, 'b')).resolves.toBe('b');
+  });
 });
 
 describe('plugin release queries', () => {

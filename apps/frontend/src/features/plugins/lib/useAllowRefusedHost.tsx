@@ -58,7 +58,7 @@ export const useAllowRefusedHost = () => {
 
       const allow = async () => {
         const texts = {
-          name: pluginsCache.getData.label(queryClient, id),
+          name: await pluginsCache.load.label(queryClient, id),
           host,
         };
         const confirmed = await askConfirmation({
