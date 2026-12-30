@@ -46,9 +46,11 @@ export const ContentDescriptionTab: Component<ContentDescriptionTabProps> = (
                     </p>
                   }
                 >
-                  {(description) => (
-                    <MarkdownRenderer class='p-4' children={description()} />
-                  )}
+                  {/* Untrimmed: a leading indent makes a code block. */}
+                  <MarkdownRenderer
+                    class='p-4'
+                    children={item().longDescription ?? ''}
+                  />
                 </Show>
               </article>
               <Show when={facts()}>
