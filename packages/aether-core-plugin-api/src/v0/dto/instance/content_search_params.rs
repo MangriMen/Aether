@@ -24,7 +24,8 @@ pub struct ContentSearchParamsDto {
     /// The names are the provider's.
     #[serde(default)]
     pub category_groups: Vec<Vec<String>>,
-    /// The sides the content runs on, whether it is needed there or only may be there.
+    /// The sides asked for. One alone: content that runs there with nothing installed on the
+    /// other. Both: content with a use on the two together.
     #[serde(default)]
     pub environments: Vec<ContentEnvironmentDto>,
     /// Only content under an open source license.
