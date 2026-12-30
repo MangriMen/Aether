@@ -1488,8 +1488,6 @@
       "incompatible": "Incompatible",
       "embedded": "Embedded"
     },
-    "installNumber": "Install {{number}}",
-    "swapNumber": "Switch to {{number}}",
     "unsupported": "This provider does not offer a page for a version",
     "loadFailed": "Failed to load the version"
   },

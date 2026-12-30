@@ -62,20 +62,16 @@ export const ContentVersionHeader: Component<{
 
       <div class='gap-1 ml-auto flex flex-col items-end'>
         <div class='gap-2 flex'>
+          {/* The number is not on the button, but its name still tells which version. */}
           <Button
-            class='max-w-80'
+            aria-label={`${installLabel()}, ${props.version.versionNumber}`}
             variant={misfit() ? 'warning' : 'default'}
             onClick={install}
             loading={isInstalling()}
             disabled={isCurrentVersionInstalled() || !props.item}
           >
-            <Dynamic
-              class='shrink-0'
-              component={misfit() ? IconMdiAlert : icon()}
-            />
-            <span class='truncate'>
-              {installLabel(props.version.versionNumber)}
-            </span>
+            <Dynamic component={misfit() ? IconMdiAlert : icon()} />
+            {installLabel()}
           </Button>
           <Show when={props.version.webUrl}>
             {(href) => <ContentOpenInBrowserButton href={href()} />}

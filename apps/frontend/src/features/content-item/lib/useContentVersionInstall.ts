@@ -108,19 +108,12 @@ export const useContentVersionInstall = (
     return isSwap() ? IconMdiSwapVertical : IconMdiDownload;
   });
 
-  /** With a number, for a button that stands apart from the version's name. */
-  const installLabel = (number?: string) => {
+  const installLabel = () => {
     if (isCurrentVersionInstalled()) {
       return t('common.installed');
     }
 
-    if (number === undefined) {
-      return isSwap() ? t('common.swapVersion') : t('common.install');
-    }
-
-    return isSwap()
-      ? t('contentVersion.swapNumber', { number })
-      : t('contentVersion.installNumber', { number });
+    return isSwap() ? t('common.swapVersion') : t('common.install');
   };
 
   const isInstalling = createMemo(() =>
