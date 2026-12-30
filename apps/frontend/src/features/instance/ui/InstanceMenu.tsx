@@ -71,11 +71,33 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     void revealInstanceDir(props.instance.id);
   };
 
-  const handleOpenSettings = () => {
+  const openSettings = () => {
     navigate(
       props.settingsHref ?? INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id),
       { state: OPENED_IN_APP_STATE },
     );
+  };
+
+  // A dropdown gives the focus to its button as it goes, and would take it out of a dialog that
+  // is already open: under one the settings wait for it.
+  let isSettingsAsked = false;
+
+  const handleOpenSettings = () => {
+    if (props.isDropdown) {
+      isSettingsAsked = true;
+    } else {
+      openSettings();
+    }
+  };
+
+  const handleMenuClosed = () => {
+    removal.onMenuClosed();
+
+    if (isSettingsAsked) {
+      isSettingsAsked = false;
+      // After the button has the focus: the dialog gives it back there.
+      setTimeout(openSettings);
+    }
   };
 
   const [, { get }] = useRunningInstancesContext();
@@ -90,7 +112,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     <>
       <Menu
         onOpenChange={props.onOpenChange}
-        onClosed={removal.onMenuClosed}
+        onClosed={handleMenuClosed}
         closeKey={props.instance.id}
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
