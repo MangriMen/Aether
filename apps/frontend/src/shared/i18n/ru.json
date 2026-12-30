@@ -501,7 +501,7 @@
     "backToInstance": "Вернуться к инстансу",
     "byAuthor": "от {{author}}",
     "datapack": "Дата пак",
-    "dataPacks": "Дата паки",
+    "dataPacks": "Датапаки",
     "imported": "{{contentType}} успешно импортирован",
     "installed": "Установлено: {{name}}",
     "inInstance": "Инстанс «{{instance}}».",
@@ -531,7 +531,7 @@
     "provider": "Провайдер",
     "providerErrorOrNotFound": "Провайдер не найден или возникла ошибка получения контента",
     "resourcepack": "Ресурс пак",
-    "resourcePacks": "Ресурс паки",
+    "resourcePacks": "Ресурспаки",
     "searchCount": "Искать контент ({{count}})",
     "shaderpack": "Шейдер",
     "shaders": "Шейдеры",
@@ -576,6 +576,45 @@
           "wiki": "Вики",
           "discord": "Discord"
         }
+      }
+    },
+    "filters": {
+      "title": "Фильтры",
+      "reset": "Сбросить",
+      "close": "Закрыть фильтры",
+      "found": "Найдено: {{count}}",
+      "selected": "Выбрано: {{count}}",
+      "remove": "Убрать фильтр: {{name}}",
+      "locked": "Задано инстансом",
+      "more": "Ещё {{count}}",
+      "less": "Свернуть",
+      "search": "Найти",
+      "searchIn": "Найти: {{group}}",
+      "openSource": "Открытый код",
+      "unavailable": "Не удалось загрузить фильтры",
+      "categoriesUnavailable": "Не все категории загрузились",
+      "valuesUnavailable": "Не удалось загрузить список",
+      "groups": {
+        "gameVersions": "Версия игры",
+        "loaders": "Загрузчик",
+        "categories": "Категория",
+        "resolutions": "Разрешение",
+        "features": "Особенности",
+        "performanceImpact": "Нагрузка на видеокарту",
+        "environments": "Где работает",
+        "license": "Лицензия"
+      },
+      "environment": {
+        "client": "На компьютере игрока",
+        "server": "На сервере"
+      },
+      "sort": {
+        "label": "Порядок",
+        "relevance": "По совпадению",
+        "downloads": "Сначала популярные",
+        "follows": "По числу подписчиков",
+        "newest": "Сначала новые",
+        "updated": "Сначала обновлённые"
       }
     },
     "providersError": "Не удалось загрузить источники контента",

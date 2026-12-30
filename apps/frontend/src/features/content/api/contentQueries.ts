@@ -16,6 +16,7 @@ import {
   type ContentGetParams,
   type ContentGetVersionParams,
   type ContentListVersionParams,
+  type ContentSearchCapabilitiesParams,
   type ProviderId,
 } from '../model/contentItem';
 import {
@@ -49,6 +50,34 @@ export const useSearchContent = (
     };
   });
 };
+
+/** What the search of the provider can filter by. The search does not wait for it. */
+export const useSearchCapabilities = (
+  params: Accessor<ContentSearchCapabilitiesParams | undefined>,
+) =>
+  useAnsweredQuery(() => {
+    const params_ = params();
+
+    // `queryOptions` keeps `skipToken` from widening to `symbol`.
+    return queryOptions({
+      queryKey: params_
+        ? contentKeys.capabilities(params_)
+        : contentKeys.idle(),
+      queryFn: params_
+        ? async () => {
+            // Asked after the search of the same moment: a plugin answers one call at a time,
+            // and this one must not stand in its way.
+            await new Promise((resolve) => setTimeout(resolve));
+
+            return instanceCommands.getSearchCapabilities(params_);
+          }
+        : skipToken,
+      enabled: Boolean(params_),
+      // A list with categories missing is asked for again when it is next needed.
+      staleTime: (query) =>
+        query.state.data?.categoriesUnavailable ? 0 : 5 * 60 * 1000,
+    });
+  });
 
 const instanceContentsQuery = (id: string | undefined) => ({
   queryKey: contentKeys.byInstance(id ?? ''),
