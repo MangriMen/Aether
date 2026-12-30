@@ -7,6 +7,7 @@ import {
   getTranslatedError,
 } from '@/features/errors';
 import {
+  TechnicalText,
   useSkippedPluginDirs,
   type SkippedPluginDir,
 } from '@/features/plugins';
@@ -45,13 +46,14 @@ export const SkippedPluginDirsNotice: Component = () => {
           `}
         >
           <IconMdiAlertOutline class='mt-0.5 shrink-0 text-warning-soft-foreground' />
-          <div class='gap-1 flex flex-col'>
+          <div class='min-w-0 gap-1 flex flex-col'>
             <span>{t('plugins.skippedDirs.title')}</span>
             <ul class='list-disc pl-4'>
               <For each={skipped()}>
                 {(dir) => (
-                  <li>
-                    <b>{dir.dirName}</b>: {reason(dir)}
+                  <li class='wrap-anywhere'>
+                    <TechnicalText class='font-bold' value={dir.dirName} />:{' '}
+                    {reason(dir)}
                     <Show when={details(dir)}>
                       {(text) => <ErrorDetails details={text()} />}
                     </Show>

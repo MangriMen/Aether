@@ -27,18 +27,22 @@ export const PluginDetails: Component<PluginDetailsProps> = (props) => {
   });
 
   return (
-    <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
-      <div class='ml-4 gap-4 flex items-center'>
-        <Image class='h-31 w-max' />
+    // Scrolls as a whole when the header leaves the tabs under it too little room.
+    <div
+      class={cn('gap-4 flex flex-col overflow-y-auto', props.class)}
+      {...others}
+    >
+      <div class='ml-4 gap-3 flex shrink-0 items-start'>
+        <Image class='size-16 shrink-0' />
         <div class='min-w-0 gap-2 flex flex-col'>
           <PluginDetailsInfo plugin={props.plugin} />
           <PluginDetailsActions plugin={props.plugin} />
         </div>
       </div>
 
-      <Separator />
+      <Separator class='shrink-0' />
 
-      <PluginDetailsBody class='ml-4' plugin={props.plugin} />
+      <PluginDetailsBody class='ml-4 min-h-64' plugin={props.plugin} />
     </div>
   );
 };

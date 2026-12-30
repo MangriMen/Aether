@@ -149,6 +149,14 @@ describe('PluginUpdateDialog', () => {
     expect(state.mutate).toHaveBeenCalledTimes(1);
   });
 
+  it('should_focus_cancel_when_the_dialog_opens', async () => {
+    mountDialog();
+
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent).toBe('Cancel'),
+    );
+  });
+
   it('should_keep_the_update_out_of_reach_when_the_preview_has_not_answered', () => {
     mountDialog();
 
