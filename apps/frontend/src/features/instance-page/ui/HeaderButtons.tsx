@@ -7,6 +7,7 @@ import IconMdiFolderOpenOutline from '~icons/mdi/folder-open-outline';
 import {
   INSTANCE_ROUTES,
   InstanceLaunchTextButton,
+  isBeingRemoved,
   useRevealInstanceDir,
   useRunningInstancesContext,
   type Instance,
@@ -25,11 +26,7 @@ export const HeaderButtons: Component<HeaderButtonsProps> = (props) => {
   const { mutate: revealInstanceDir } = useRevealInstanceDir();
 
   // As in the menus: a launch leaves the folder and the settings at hand.
-  const isRemoving = () => {
-    const running = get(props.instance.id);
-
-    return running?.isLoading === true && !running.isLaunching;
-  };
+  const isRemoving = () => isBeingRemoved(get(props.instance.id));
 
   return (
     <div class='gap-2 flex shrink-0 items-center'>

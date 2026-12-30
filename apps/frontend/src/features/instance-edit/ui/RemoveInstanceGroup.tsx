@@ -7,7 +7,6 @@ import { InstanceRemoveDialog, type Instance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry, SettingsGroup } from '@/shared/settings-layout';
 import { Button } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
 
 import { useInstanceRemoval } from '../lib/useInstanceRemoval';
 
@@ -37,7 +36,7 @@ export const RemoveInstanceGroup: Component<RemoveInstanceGroupProps> = (
   };
 
   return (
-    <SettingsGroup class={cn('shrink-0', props.class)}>
+    <SettingsGroup class={props.class}>
       <SettingsEntry
         title={t('instance.instanceSettings.removeTitle')}
         description={

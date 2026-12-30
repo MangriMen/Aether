@@ -42,6 +42,11 @@ export const useInstanceSettingsDialogUrlBridge = () => {
         // A deleted instance leaves the home page. Over its own page the window closes as
         // usual, and that page, with nothing to show, goes there itself.
         onRemoved: () => {
+          // A window closed a moment ago stays mounted while it leaves, and can still say so.
+          if (!overHome() && !overPage()) {
+            return;
+          }
+
           if (overHome()) {
             void navigate(APP_ROUTES.HOME, { replace: true });
           } else {

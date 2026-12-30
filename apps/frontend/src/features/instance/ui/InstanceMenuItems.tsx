@@ -5,7 +5,7 @@ import { Show } from 'solid-js';
 import { useTranslation } from '@/shared/i18n';
 import { ContextMenuItem, ContextMenuSeparator } from '@/shared/ui-kit';
 
-import type { LaunchControl } from '../model/runningInstances';
+import { isBeingRemoved, type LaunchControl } from '../model/runningInstances';
 
 export type InstanceMenuItemsProps = {
   launchControl: LaunchControl;
@@ -51,7 +51,7 @@ export const INSTANCE_MENU_KEYS = [
 export const InstanceMenuItems: Component<InstanceMenuItemsProps> = (props) => {
   const [{ t }] = useTranslation();
 
-  const isRemoving = () => props.isLoading && !props.isLaunching;
+  const isRemoving = () => isBeingRemoved(props);
 
   return (
     <>

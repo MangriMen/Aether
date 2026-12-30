@@ -26,7 +26,7 @@ export * from './model/instanceIconProps';
 export * from './model/instanceRecency';
 export * from './model/instanceRoutes';
 export * from './model/instanceState';
-export { getLaunchControl } from './model/runningInstances';
+export { getLaunchControl, isBeingRemoved } from './model/runningInstances';
 export * from './model/runningInstancesContext';
 export * from './ui/BrokenInstanceExplanation';
 export * from './ui/BrokenInstanceRemoveDialog';
