@@ -1,0 +1,115 @@
+import { flush } from 'solid-js';
+
+import { logError } from '@/shared/log';
+
+import { carryIsland, findPlaceOnPage } from './flightElements';
+import { pairFlights, type FlightPlace } from './flightPairs';
+
+// A window that is not being drawn never asks for the update: the navigation does not wait.
+const UPDATE_WAIT_MS = 100;
+
+export type FlightStart = {
+  instanceId: string;
+  from: FlightPlace<HTMLElement>;
+  /** Performs the navigation. */
+  navigate: () => void;
+  /** Runs right after the new page is in place. */
+  onArrived: () => void;
+};
+
+/**
+ * Flies the picture of an instance from one page to the next with a view transition. Only the
+ * flying elements are captured: the rest of the window stays alive and takes presses.
+ */
+export const createFlightTransition = () => {
+  let named: HTMLElement[] = [];
+  let current: ViewTransition | undefined;
+  // The navigation that has not been performed yet: only the last one asked for is.
+  let waiting: (() => void) | undefined;
+
+  const name = (element: HTMLElement, value: string) => {
+    element.style.viewTransitionName = value;
+    named.push(element);
+  };
+
+  const unname = () => {
+    for (const element of named) {
+      element.style.viewTransitionName = '';
+    }
+
+    named = [];
+  };
+
+  /** Drops the flight going on and the navigation waiting for it. */
+  const cancel = () => {
+    waiting = undefined;
+    current?.skipTransition();
+    current = undefined;
+    unname();
+  };
+
+  const start = ({ instanceId, from, navigate, onArrived }: FlightStart) => {
+    cancel();
+
+    for (const [part, element] of Object.entries(from)) {
+      name(element, `flight-${part}`);
+    }
+
+    // The page itself is not captured, or it would take no presses until the end.
+    name(document.documentElement, 'none');
+
+    const update = () => {
+      clearTimeout(timer);
+
+      if (waiting !== update) {
+        return;
+      }
+
+      waiting = undefined;
+      // The old state is captured by now, and an element kept on screen must not keep a name
+      // that is about to be given to another.
+      unname();
+      name(document.documentElement, 'none');
+      navigate();
+      flush();
+      onArrived();
+
+      const flights = pairFlights(from, findPlaceOnPage(instanceId));
+
+      if (!flights.length) {
+        transition.skipTransition();
+        return;
+      }
+
+      for (const flight of flights) {
+        name(flight.to, flight.name);
+        carryIsland(flight);
+      }
+    };
+
+    waiting = update;
+    const timer = setTimeout(() => {
+      update();
+      transition.skipTransition();
+    }, UPDATE_WAIT_MS);
+    const transition = document.startViewTransition(update);
+    current = transition;
+
+    // Skipped by the next one, or by the browser: nothing to report.
+    transition.ready.catch(() => {});
+    transition.updateCallbackDone.catch((err: unknown) => {
+      logError('Could not change the page', err);
+    });
+
+    void transition.finished
+      .catch(() => {})
+      .then(() => {
+        if (current === transition) {
+          current = undefined;
+          unname();
+        }
+      });
+  };
+
+  return { start, cancel };
+};

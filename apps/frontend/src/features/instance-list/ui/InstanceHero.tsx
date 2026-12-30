@@ -49,6 +49,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
         props.ref?.(element);
       }}
       aria-label={t('home.hero.label')}
+      data-flight-scope={props.instance.id}
       class={cn('gap-4 mb-3 flex shrink-0', {
         'h-33 [@media(min-height:600px)]:h-39 [@media(min-height:900px)]:h-59':
           isUsual(),
@@ -61,6 +62,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
         <div class='gap-3 flex items-center'>
           <Show when={props.instance.iconPath}>
             <InstanceIcon
+              data-flight='picture'
               class='size-14'
               {...getInstanceIconProps(props.instance)}
               alt=''
@@ -77,6 +79,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
         </div>
       </div>
       <InstanceIsland
+        data-flight='island'
         class='h-full max-w-[45%]'
         id={props.instance.id}
         installStage={props.instance.installStage}

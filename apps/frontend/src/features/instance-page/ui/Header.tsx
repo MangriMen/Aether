@@ -33,11 +33,13 @@ export const Header: Component<HeaderProps> = (props) => {
         'h-18 [@media(min-height:600px)]:h-21 gap-4 flex shrink-0 items-center',
         props.class,
       )}
+      data-flight-scope={props.instance.id}
       {...others}
     >
       {/* An own picture stays the picture of the instance, beside its island. */}
       <Show when={props.instance.iconPath}>
         <InstanceIcon
+          data-flight='picture'
           class='size-16'
           {...getInstanceIconProps(props.instance)}
           alt=''
@@ -49,13 +51,18 @@ export const Header: Component<HeaderProps> = (props) => {
       </div>
       {/* Not on a narrow window, where the name needs the room. */}
       <InstanceIsland
+        data-flight='island'
         class='h-full max-w-[30%] max-[900px]:hidden'
         id={props.instance.id}
         installStage={props.instance.installStage}
         timePlayed={props.instance.timePlayed}
       />
       <div class='gap-2 flex shrink-0 items-center'>
-        <InstanceLaunchTextButton class='h-10 px-4' instance={props.instance} />
+        <InstanceLaunchTextButton
+          data-flight='action'
+          class='h-10 px-4'
+          instance={props.instance}
+        />
         <InstanceMoreButton
           instance={props.instance}
           label={t('common.moreActions')}
