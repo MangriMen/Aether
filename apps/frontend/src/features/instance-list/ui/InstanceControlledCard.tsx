@@ -70,7 +70,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
             `
               p-0 pointer-events-auto z-50 opacity-0 transition-opacity
               group-hover:opacity-100
-              focus-within:opacity-100
+              focus-within:opacity-100 focus-visible:transition-none
             `,
             {
               'disabled:opacity-90': !isHiddenTillHover(),
