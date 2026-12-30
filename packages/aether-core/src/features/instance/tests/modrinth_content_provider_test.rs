@@ -326,6 +326,7 @@ fn sodium_item() -> ContentItem {
         date_updated: None,
         categories: vec![],
         loaders: vec![],
+        also_datapack: false,
         game_versions: vec![],
         license: None,
         client_side: None,

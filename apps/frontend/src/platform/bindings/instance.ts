@@ -352,6 +352,7 @@ export type ContentItemDto = {
 	dateUpdated?: string | null,
 	categories: string[],
 	loaders: ModLoaderDto[],
+	alsoDatapack: boolean,
 	gameVersions: string[],
 	license?: ContentLicenseDto | null,
 	clientSide?: ContentSideSupportDto | null,

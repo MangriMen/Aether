@@ -22,19 +22,20 @@ export type ContentSupport = ReadonlyMap<
 
 /**
  * The versions that tell which pairs of loader and game version exist. None where the list says
- * nothing about it, as a mod whose versions name no loader the launcher knows.
+ * nothing about it, as a mod whose versions name no loader the launcher knows. The datapack
+ * versions of a mod that is one too count for every loader.
  */
 const tellingVersions = (
-  contentType: ContentType,
+  { contentType, alsoDatapack }: ContentFitFacts & { contentType: ContentType },
   versions: readonly ContentVersion[],
 ): readonly ContentVersion[] => {
   const offered = offeredVersions(versions, contentType);
 
   return contentType === ContentType.Mod
-    ? offered.filter(
-        (version) =>
-          dependsOnLoader(contentType, version) &&
-          version.loaders.some(isModLoader),
+    ? offered.filter((version) =>
+        dependsOnLoader(contentType, version)
+          ? version.loaders.some(isModLoader)
+          : alsoDatapack,
       )
     : offered;
 };
@@ -60,7 +61,7 @@ export const getContentSupport = ({
   versions: readonly ContentVersion[] | undefined;
 }): ContentSupport => {
   const { contentType } = item;
-  const listed = tellingVersions(contentType, versions ?? []);
+  const listed = tellingVersions(item, versions ?? []);
   const projectFacts = listed.length > 0 ? listed : [item];
   const support = new Map<ModLoader, Set<string> | undefined>();
 

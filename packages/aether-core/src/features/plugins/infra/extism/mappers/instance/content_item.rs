@@ -110,6 +110,7 @@ impl From<ContentItem> for ContentItemDto {
             date_updated: value.date_updated,
             categories: value.categories,
             loaders: value.loaders.into_iter().map(ModLoaderDto::from).collect(),
+            also_datapack: value.also_datapack,
             game_versions: value.game_versions.into_iter().map(String::from).collect(),
             license: value.license.map(Into::into),
             client_side: value.client_side.map(Into::into),
@@ -143,6 +144,7 @@ impl TryFrom<ContentItemDto> for ContentItem {
                 .into_iter()
                 .filter_map(|loader| ModLoader::try_from(loader).ok())
                 .collect(),
+            also_datapack: value.also_datapack,
             game_versions: GameVersion::parse_list(value.game_versions, "plugin content item"),
             license: value.license.map(Into::into),
             client_side: side_support(value.client_side),
@@ -175,6 +177,7 @@ mod tests {
             date_updated: None,
             categories: Vec::new(),
             loaders: Vec::new(),
+            also_datapack: false,
             game_versions: Vec::new(),
             license: None,
             client_side: None,
@@ -255,6 +258,7 @@ mod tests {
             date_updated: Some("2024-05-01T00:00:00Z".into()),
             categories: vec!["utility".into()],
             loaders: vec![ModLoaderDto::Fabric],
+            also_datapack: true,
             game_versions: vec!["1.21.1".into()],
             license: Some(ContentLicenseDto {
                 id: "MIT".into(),
@@ -289,6 +293,7 @@ mod tests {
         assert_eq!(item.date_updated.as_deref(), Some("2024-05-01T00:00:00Z"));
         assert_eq!(item.categories, ["utility"]);
         assert_eq!(item.loaders, [ModLoader::Fabric]);
+        assert!(item.also_datapack);
         assert_eq!(item.game_versions, ["1.21.1"]);
         let license = item.license.unwrap();
         assert_eq!(license.id, "MIT");

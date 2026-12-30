@@ -19,6 +19,8 @@ export type ContentFitTarget = Pick<Instance, 'gameVersion' | 'loader'>;
 export type ContentFitFacts = {
   gameVersions?: readonly string[] | null;
   loaders?: readonly string[] | null;
+  /** Of a project: it also comes as a datapack, which needs none of the loaders. */
+  alsoDatapack?: boolean;
   /** Of a version: says whether it is a mod or a datapack. */
   files?: readonly { fileName: string; primary: boolean }[];
 };
@@ -44,7 +46,10 @@ export const dependsOnLoader = (
   contentType: ContentType,
   facts: ContentFitFacts,
 ): boolean => {
-  if (contentType !== ContentType.Mod && contentType !== ContentType.DataPack) {
+  if (
+    facts.alsoDatapack ||
+    (contentType !== ContentType.Mod && contentType !== ContentType.DataPack)
+  ) {
     return false;
   }
 

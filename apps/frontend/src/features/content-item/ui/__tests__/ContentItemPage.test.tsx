@@ -155,6 +155,16 @@ describe('ContentItemPage', () => {
       'Source code',
     );
     expect(container.textContent).not.toContain('Support the author');
+    expect(container.textContent).not.toContain('Data Pack');
+  });
+
+  it('should_list_data_pack_beside_the_loaders_of_a_project_that_is_one_too', async () => {
+    const { container } = mount(() => <ContentItemPage />);
+
+    await items.answer(0, { ...itemWithFacts('First'), alsoDatapack: true });
+    await waitForText(container, 'Data Pack');
+
+    expect(container.querySelector('aside')?.textContent).toContain('Fabric');
   });
 
   it('should_offer_the_secure_donation_pages_by_the_names_of_their_sites', async () => {

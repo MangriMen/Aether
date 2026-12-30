@@ -87,6 +87,10 @@ pub struct ContentItemDto {
     /// does not know is dropped.
     #[serde(default)]
     pub loaders: Vec<ModLoaderDto>,
+    /// The content runs on `loaders` and also comes as a datapack, which needs none of them, so
+    /// the launcher does not call it unfit for another loader.
+    #[serde(default)]
+    pub also_datapack: bool,
     /// The game versions any version of the content runs on. Absent when unknown.
     #[serde(default)]
     pub game_versions: Vec<String>,

@@ -79,6 +79,7 @@ export const getContentFacts = (item: ContentItem) => {
     downloads: Number.isFinite(downloads) ? downloads : undefined,
     updated: toKnownDate(item.dateUpdated),
     loaders: (item.loaders ?? []).map((loader) => MOD_LOADER_NAMES[loader]),
+    alsoDatapack: item.alsoDatapack,
     gameVersions: item.gameVersions ?? [],
     categories: item.categories ?? [],
     sides: toSides(item.clientSide, item.serverSide),

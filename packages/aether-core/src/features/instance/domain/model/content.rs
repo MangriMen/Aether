@@ -154,6 +154,9 @@ pub struct ContentItem {
     /// Empty when the provider does not say, or names none the launcher knows: not "runs on
     /// nothing".
     pub loaders: Vec<ModLoader>,
+    /// The content runs on [`Self::loaders`] and also comes as a datapack, which needs none of
+    /// them.
+    pub also_datapack: bool,
     pub game_versions: Vec<GameVersion>,
     pub license: Option<ContentLicense>,
     pub client_side: Option<ContentSideSupport>,

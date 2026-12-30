@@ -2,6 +2,7 @@ import IconMdiAlert from '~icons/mdi/alert';
 import { createMemo, For, Show, type Component } from 'solid-js';
 
 import { type ContentItem, useCategoryLabel } from '@/features/content';
+import { useTranslation } from '@/shared/i18n';
 
 import { getContentCardTags } from '../model/contentCardTags';
 
@@ -12,9 +13,12 @@ export type ContentCardTagsProps = {
 };
 
 export const ContentCardTags: Component<ContentCardTagsProps> = (props) => {
+  const [{ t }] = useTranslation();
   const categoryLabel = useCategoryLabel();
 
-  const tags = createMemo(() => getContentCardTags(props.item, categoryLabel));
+  const tags = createMemo(() =>
+    getContentCardTags(props.item, categoryLabel, t('content.datapack') ?? ''),
+  );
 
   return (
     // One line: a tag that does not fit wraps out of sight whole.

@@ -52,7 +52,13 @@ export const ContentFacts: Component<ContentFactsProps> = (props) => {
         </Show>
         <Show when={props.facts.loaders.length > 0}>
           <ContentField label={t('content.item.facts.loaders')}>
-            <ContentVersionBadgeList items={props.facts.loaders} />
+            <ContentVersionBadgeList
+              items={
+                props.facts.alsoDatapack
+                  ? [...props.facts.loaders, t('content.datapack') ?? '']
+                  : props.facts.loaders
+              }
+            />
           </ContentField>
         </Show>
         <Show when={summarizeGameVersions(props.facts.gameVersions)}>

@@ -92,6 +92,19 @@ describe('findMisfit', () => {
     ).toEqual({ kind: 'gameVersion' });
   });
 
+  it('should_not_name_the_loader_of_a_mod_that_is_a_datapack_too', () => {
+    const project = {
+      loaders: ['forge'],
+      gameVersions: ['1.21.4'],
+      alsoDatapack: true,
+    };
+
+    expect(findMisfit('mod', project, instance)).toBeUndefined();
+    expect(
+      findMisfit('mod', { ...project, gameVersions: ['1.20.1'] }, instance),
+    ).toEqual({ kind: 'gameVersion' });
+  });
+
   it('should_call_nothing_unsuitable_that_is_not_known', () => {
     expect(
       findMisfit('mod', { loaders: [], gameVersions: [] }, instance),
