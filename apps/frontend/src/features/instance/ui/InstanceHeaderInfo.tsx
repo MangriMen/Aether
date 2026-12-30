@@ -45,7 +45,7 @@ export const InstanceHeaderInfo: Component<InstanceHeaderInfoProps> = (
         )}
       </Show>
 
-      <div class='gap-4 flex'>
+      <div class='flex'>
         <Show
           when={props.instance}
           fallback={<Skeleton width={128} height={16} radius={4} />}

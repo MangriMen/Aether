@@ -5,20 +5,10 @@ import { Show, omit } from 'solid-js';
 
 import { Checkbox, type CheckboxRootProps } from '@/shared/ui-kit';
 
-export type OverrideCheckboxProps<T extends ValidComponent = 'div'> =
-  CheckboxRootProps<T> & {
-    onOverrideChange?: (value: boolean) => void;
-  };
-
 export const OverrideCheckbox = <T extends ValidComponent = 'div'>(
-  props: PolymorphicProps<T, OverrideCheckboxProps<T>>,
+  props: PolymorphicProps<T, CheckboxRootProps<T>>,
 ) => {
-  const others = omit(props, 'onOverrideChange', 'label', 'onChange');
-
-  const handleChange = (isChecked: boolean) => {
-    props.onChange?.(isChecked);
-    props.onOverrideChange?.(isChecked);
-  };
+  const others = omit(props, 'label');
 
   return (
     <Checkbox
@@ -27,7 +17,6 @@ export const OverrideCheckbox = <T extends ValidComponent = 'div'>(
           <span class='text-muted-foreground'>{props.label}</span>
         </Show>
       }
-      onChange={handleChange}
       {...(others as PolymorphicProps<T, CheckboxRootProps<T>>)}
     />
   );

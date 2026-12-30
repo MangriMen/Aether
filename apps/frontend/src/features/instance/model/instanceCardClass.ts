@@ -8,7 +8,7 @@ const SHELL_CLASS = `
   text-left outline-none
   hover:bg-linear-to-b hover:from-secondary/hover hover:to-secondary/hover
   focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset
-  active:from-secondary/active active:to-secondary/active
+  active:bg-linear-to-b active:from-secondary/active active:to-secondary/active
 `;
 
 const GRID_CLASS = `
