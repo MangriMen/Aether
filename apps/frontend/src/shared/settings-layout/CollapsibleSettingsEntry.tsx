@@ -43,7 +43,7 @@ export const CollapsibleSettingsEntry: Component<
       onOpenChange={setIsOpened}
     >
       <CollapsibleTrigger
-        class='duration-color cursor-pointer transition-colors hover:bg-card/hover'
+        class='duration-color cursor-pointer transition-colors hover:bg-secondary/hover'
         as={SettingsEntry}
         tabindex={-1}
         titleId={titleId}

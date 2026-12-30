@@ -42,10 +42,10 @@ const SelectTrigger = <T extends ValidComponent = 'button'>(
     <SelectPrimitive.Trigger
       class={cn(
         `
-          h-9 rounded-md bg-card/card px-3 py-2 text-sm
+          h-9 rounded-md bg-secondary/card px-3 py-2 text-sm
           placeholder:text-muted-foreground
           focus:ring-ring
-          enabled:hover:bg-card/hover
+          enabled:hover:bg-secondary/hover
           data-invalid:border-destructive
           flex w-full items-center justify-between border
           focus:ring-2 focus:outline-none focus:ring-inset

@@ -19,6 +19,8 @@ export type UiKitLabels = {
   loadFailed: string;
   retry: string;
   closeAll: string;
+  dialogContent: string;
+  moreBelow: string;
   moreNotifications: (count: number) => string;
 };
 
@@ -35,6 +37,8 @@ const DEFAULT_UI_KIT_LABELS: UiKitLabels = {
   loadFailed: 'Failed to load the data',
   retry: 'Retry',
   closeAll: 'Close all',
+  dialogContent: 'Details of the request',
+  moreBelow: 'More below',
   moreNotifications: (count) => `${count} more`,
 };
 

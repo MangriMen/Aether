@@ -8,8 +8,10 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogDisclosure,
   DialogFooter,
   DialogHeader,
+  DialogScrollArea,
   DialogTitle,
 } from '@/shared/ui-kit';
 
@@ -27,8 +29,6 @@ import {
   PLUGIN_DIALOG_TITLE_CLASS,
 } from '../model/dialogLayout';
 import { getPluginLabel } from '../model/plugin';
-import { DialogDisclosure } from './DialogDisclosure';
-import { DialogScrollArea } from './DialogScrollArea';
 import { PluginPermissionSections } from './PluginPermissionSections';
 import { PluginUpdateDiffView } from './PluginUpdateDiffView';
 

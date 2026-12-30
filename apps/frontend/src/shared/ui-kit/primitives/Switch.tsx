@@ -44,7 +44,7 @@ const SwitchControl = <T extends ValidComponent = 'input'>(
       <SwitchPrimitive.Control
         class={cn(
           `
-            h-6 w-11 bg-card/card
+            h-6 w-11 bg-secondary/card
             data-checked:bg-primary
             inline-flex shrink-0 cursor-pointer items-center rounded-full
             border-2 border-transparent
