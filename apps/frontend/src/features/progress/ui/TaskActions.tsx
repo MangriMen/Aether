@@ -10,7 +10,6 @@ import type { ProgressEvent } from '../model/progressEvent';
 
 import { cancelProgress } from '../api/cancelProgress';
 import { getCancelLabel } from '../model/progressCard';
-import { removeProgressTask } from '../model/progressStore';
 import { findTaskRetry } from '../model/taskRetry';
 
 /** What can be done with a task: run it again, where the interface can, or call it off. */
@@ -26,9 +25,8 @@ export const TaskActions: Component<{ payload: ProgressEvent }> = (props) => {
   const cancelLabel = createMemo(() => getCancelLabel(cancelState(), t));
 
   const runAgain = (button: HTMLElement, run: () => void) => {
-    // The button goes with its row: the focus stays in the list or the window.
+    // The button goes once the install runs: the focus stays in the list or the window.
     button.closest<HTMLElement>('[role="dialog"]')?.focus();
-    removeProgressTask(props.payload.progressBarId);
     run();
   };
 

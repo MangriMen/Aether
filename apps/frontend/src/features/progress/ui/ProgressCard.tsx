@@ -120,7 +120,7 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
       </Show>
 
       <Show when={showMessage() || bytes()}>
-        <div class='gap-4 pr-10 text-sm flex items-start justify-between'>
+        <div class='gap-2 pr-10 text-sm flex items-start justify-between'>
           <span
             class={cn('min-w-0', {
               'text-destructive-soft-foreground wrap-anywhere': isFailed(),

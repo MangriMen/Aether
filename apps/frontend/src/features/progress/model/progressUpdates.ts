@@ -26,6 +26,30 @@ export const toProgressEvent = (bar: ProgressBar): ProgressEvent => ({
   cancel: bar.cancel,
 });
 
+/**
+ * A new run of the same content into the same instance takes the place of the failed one. What
+ * was under the old bar goes out of the tree with it.
+ */
+const dropFailedRuns = (
+  payloads: Record<string, ProgressEvent>,
+  { event }: ProgressEvent,
+) => {
+  if (event.type !== 'pack_download' || !event.instancePath || !event.packId) {
+    return;
+  }
+
+  for (const [id, bar] of Object.entries(payloads)) {
+    if (
+      bar.status.type === 'failed' &&
+      bar.event.type === 'pack_download' &&
+      bar.event.instancePath === event.instancePath &&
+      bar.event.packId === event.packId
+    ) {
+      delete payloads[id];
+    }
+  }
+};
+
 /** Writes events into the store, one at a time and in the order they came. */
 export const createProgressWriter = (setProgressStore: SetProgressStore) => {
   // Bars that have ended, kept after the user clears them: a running event must not bring one
@@ -67,6 +91,7 @@ export const createProgressWriter = (setProgressStore: SetProgressStore) => {
       const current = store.payloads[id];
 
       if (!current) {
+        dropFailedRuns(store.payloads, payload);
         store.payloads[id] = payload;
         return;
       }

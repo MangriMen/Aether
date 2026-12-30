@@ -38,7 +38,7 @@ export const ProgressDetailsDialog = (props: ProgressDetailsDialogProps) => {
           <DialogTitle>{t('progress.dialogTitle')}</DialogTitle>
         </DialogHeader>
         <DialogScrollArea
-          class='flex-1'
+          class='flex-1 pl-1'
           label={t('progress.dialogTitle') ?? ''}
         >
           <ProgressDetails index={index} />

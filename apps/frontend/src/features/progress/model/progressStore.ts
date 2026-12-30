@@ -62,23 +62,6 @@ export const useProgressIndex = (): Accessor<ProgressIndex> => {
   return progressIndex;
 };
 
-/** Removes a bar with its whole subtree: the run of it that comes instead has a new one. */
-export const removeProgressTask = (id: string) => {
-  const [, setStore] = getOrCreateProgressStore();
-  const ids = [
-    id,
-    ...useProgressIndex()()
-      .descendantsOf(id)
-      .map((p) => p.progressBarId),
-  ];
-
-  setStore((store) => {
-    for (const each of ids) {
-      delete store.payloads[each];
-    }
-  });
-};
-
 /** Removes every finished root with its whole subtree. */
 export const clearFinishedProgress = () => {
   const [, setStore] = getOrCreateProgressStore();

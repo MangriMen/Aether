@@ -8,6 +8,7 @@ import { waitUntil } from '@/test/waitUntil';
 import type { ProgressEvent } from '../../model/progressEvent';
 
 import { useProgressStore } from '../../model/progressStore';
+import { createProgressWriter } from '../../model/progressUpdates';
 import { offerTaskRetry } from '../../model/taskRetry';
 import { ProgressDetailsDialog } from '../ProgressDetailsDialog';
 import { ProgressPopover } from '../ProgressPopover';
@@ -118,6 +119,13 @@ describe('the list and the window of the tasks', () => {
     flush();
 
     expect(run).toHaveBeenCalledOnce();
-    await waitUntil(() => expect(rows(document.body)).toHaveLength(1));
+
+    // The bar of the new run takes the place of the failed one.
+    const [, setStore] = useProgressStore();
+    createProgressWriter(setStore)(bar('again', install('Fabric', 'lithium')));
+    flush();
+
+    await waitUntil(() => expect(rows(document.body)).toHaveLength(2));
+    expect(rows(document.body).join()).not.toContain('Retry');
   });
 });
