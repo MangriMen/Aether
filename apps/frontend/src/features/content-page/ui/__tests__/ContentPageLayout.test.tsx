@@ -112,6 +112,16 @@ describe('ContentPageLayout', () => {
     await waitUntil(() => expect(page.filters()).toBe('1.21.4,fabric,map'));
   });
 
+  it('should_keep_the_locked_version_and_loader_whatever_the_url_says', async () => {
+    commands.list.mockResolvedValue([instance('1.20.1', 'forge')]);
+
+    const page = mount(
+      '/content?instance=i1&gameVersions=1.16.5&loaders=fabric',
+    );
+
+    await waitUntil(() => expect(page.filters()).toBe('1.20.1,forge,'));
+  });
+
   it('should_say_the_instance_is_not_found_instead_of_loading_forever', async () => {
     commands.list.mockResolvedValue([]);
     commands.get.mockRejectedValue({

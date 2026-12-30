@@ -13,6 +13,11 @@ export const contentCache = {
 
       await queryClient.cancelQueries(filters);
       await queryClient.invalidateQueries(filters);
+      // A changed plugin may also filter by something else.
+      await queryClient.invalidateQueries({
+        queryKey: contentKeys.providers(),
+        predicate: (query) => contentKeys.isCapabilities(query.queryKey),
+      });
     },
   },
 } as const;

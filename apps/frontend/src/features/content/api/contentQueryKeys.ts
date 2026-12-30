@@ -8,6 +8,7 @@ import type {
   ContentGetParams,
   ContentGetVersionParams,
   ContentListVersionParams,
+  ContentSearchCapabilitiesParams,
   ProviderId,
 } from '../model/contentItem';
 
@@ -26,6 +27,17 @@ export const contentKeys = {
   search: (params: ContentSearchParamsDto) =>
     // Whole: a filter left out here would show the results of another search.
     [...contentKeys.byProvider(params.providerId), 'search', params] as const,
+  capabilities: ({
+    providerId,
+    contentType,
+  }: ContentSearchCapabilitiesParams) =>
+    [
+      ...contentKeys.byProvider(providerId),
+      'capabilities',
+      contentType,
+    ] as const,
+  // By its place in `capabilities`: after the provider.
+  isCapabilities: (key: readonly unknown[]) => key[4] === 'capabilities',
   compatibility: (
     ids: Instance['id'][],
     params: ContentCompatibilityCheckParams,
