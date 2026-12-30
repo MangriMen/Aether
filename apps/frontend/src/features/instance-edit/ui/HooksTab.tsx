@@ -1,6 +1,7 @@
 import { type Component, omit } from 'solid-js';
 
 import { HooksSettingsForm } from '@/features/instance-settings';
+import { SettingsGroup } from '@/shared/settings-layout';
 
 import { useHooksSettingsHandler } from '../lib/useHooksSettingsHandler';
 import {
@@ -20,12 +21,14 @@ export const HooksTab: Component<HooksTabProps> = (props) => {
   });
 
   return (
-    <HooksSettingsForm
-      overridable
-      initialValues={initialValues}
-      defaultValues={defaultValues}
-      onChangePartial={onChange}
-      {...others}
-    />
+    <SettingsGroup>
+      <HooksSettingsForm
+        overridable
+        initialValues={initialValues}
+        defaultValues={defaultValues}
+        onChangePartial={onChange}
+        {...others}
+      />
+    </SettingsGroup>
   );
 };

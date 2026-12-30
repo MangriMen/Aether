@@ -1,12 +1,10 @@
-import { createMemo, Show, type Component } from 'solid-js';
+import { createMemo, type Component } from 'solid-js';
 
 import type { CombinedTextFieldProps } from '@/shared/ui-kit';
 
-import { useTranslation } from '@/shared/i18n';
 import { CombinedTextField } from '@/shared/ui-kit';
 
-import { InheritanceLabel } from './InheritanceLabel';
-import { OverrideCheckbox } from './OverrideCheckbox';
+import { OverridableEntry } from './OverridableEntry';
 
 export type OverridableTextFieldProps = {
   label: string | undefined;
@@ -23,29 +21,19 @@ export type OverridableTextFieldProps = {
 export const OverridableTextField: Component<OverridableTextFieldProps> = (
   props,
 ) => {
-  const [{ t }] = useTranslation();
-
   const isInheritance = createMemo(
     () => props.overridable && !props.isOverridden,
   );
 
   return (
-    <div class='gap-1 flex flex-col'>
-      <InheritanceLabel
-        label={props.label}
-        inheritanceLabel={t('settings.usedFromDefaultSettings')}
-        isInheritance={isInheritance()}
-      />
-
-      <Show when={props.overridable && props.isOverridden !== undefined}>
-        <OverrideCheckbox
-          class='mb-1'
-          label={props.overrideLabel}
-          checked={props.isOverridden}
-          onOverrideChange={props.onOverrideChange}
-        />
-      </Show>
-
+    <OverridableEntry
+      title={props.label}
+      overridable={props.overridable}
+      isInheritance={isInheritance()}
+      overrideLabel={props.overrideLabel}
+      isOverridden={props.isOverridden}
+      onOverrideChange={props.onOverrideChange}
+    >
       <CombinedTextField
         disabled={isInheritance()}
         value={props.value ?? ''}
@@ -57,6 +45,6 @@ export const OverridableTextField: Component<OverridableTextFieldProps> = (
           ...props.inputProps,
         }}
       />
-    </div>
+    </OverridableEntry>
   );
 };
