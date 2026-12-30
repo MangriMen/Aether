@@ -43,30 +43,35 @@ export const ContentTypeTabs: Component<ContentTypeTabsProps> = (props) => {
   };
 
   return (
-    <Tabs
-      value={props.value}
-      defaultValue={props.defaultValue}
-      onChange={handleChange}
-      {...others}
+    // Built anew for other types: a tab added to a living one registers after the value is
+    // set, and Kobalte then reports another tab as picked.
+    <Show
+      when={!props.isLoading && props.items}
+      keyed
+      fallback={
+        <div class='flex'>
+          <Skeleton width={360} height={40} radius={8} />
+        </div>
+      }
     >
-      <Show
-        when={!props.isLoading}
-        fallback={
-          <div class='flex'>
-            <Skeleton width={360} height={40} radius={8} />
-          </div>
-        }
-      >
-        <TabsList>
-          <For each={props.items}>
-            {(contentType) => (
-              <TabsTrigger value={contentType}>
-                {t(`content.${CONTENT_TYPE_TO_TITLE[contentType]}`)}
-              </TabsTrigger>
-            )}
-          </For>
-        </TabsList>
-      </Show>
-    </Tabs>
+      {(items) => (
+        <Tabs
+          value={props.value}
+          defaultValue={props.defaultValue}
+          onChange={handleChange}
+          {...others}
+        >
+          <TabsList>
+            <For each={items}>
+              {(contentType) => (
+                <TabsTrigger value={contentType}>
+                  {t(`content.${CONTENT_TYPE_TO_TITLE[contentType]}`)}
+                </TabsTrigger>
+              )}
+            </For>
+          </TabsList>
+        </Tabs>
+      )}
+    </Show>
   );
 };

@@ -26,12 +26,16 @@ export const ATOMIC_CONTENT_TYPES: readonly AtomicContentType[] = [
   ContentType.ShaderPack,
 ];
 
+// One array for every call: the tabs are built anew when it changes.
+const VANILLA_CONTENT_TYPES: readonly AtomicContentType[] = [
+  ContentType.ResourcePack,
+  ContentType.DataPack,
+];
+
 export const getLoaderContentTypes = (
   loader: ModLoader,
 ): readonly AtomicContentType[] =>
-  loader === 'vanilla'
-    ? [ContentType.ResourcePack, ContentType.DataPack]
-    : ATOMIC_CONTENT_TYPES;
+  loader === 'vanilla' ? VANILLA_CONTENT_TYPES : ATOMIC_CONTENT_TYPES;
 
 export const CONTENT_TYPE_TO_TITLE = {
   [ContentType.Mod]: 'mods',

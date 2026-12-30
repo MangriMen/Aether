@@ -17,6 +17,9 @@ const commands = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
   listContents: vi.fn(),
+  listContentProviders: vi.fn(),
+  searchContent: vi.fn(),
+  getSearchCapabilities: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
@@ -30,6 +33,7 @@ import {
   useContentContext,
   useContentHrefParams,
 } from '@/features/content';
+import { ContentBrowserWrapper } from '@/features/content-browser';
 
 import { ContentPageLayout } from '../ContentPageLayout';
 
@@ -116,6 +120,57 @@ const mount = (path: string) => {
 };
 
 describe('ContentPageLayout', () => {
+  it('should_choose_a_provider_in_the_general_catalog_opened_from_the_one_of_an_instance', async () => {
+    commands.list.mockResolvedValue([instance('1.20.1', 'forge')]);
+    commands.listContentProviders.mockResolvedValue([
+      { pluginId: 'plugin', capability: { id: 'mods', name: 'Mods' } },
+    ]);
+    commands.getSearchCapabilities.mockResolvedValue(null);
+    commands.searchContent.mockResolvedValue({
+      items: [],
+      page: '1',
+      pageSize: '20',
+      pageCount: '0',
+      totalCount: 0,
+    });
+    let navigate!: ReturnType<typeof useNavigate>;
+    let address!: () => string;
+
+    const page = (props: RouteSectionProps) => {
+      navigate = useNavigate();
+      const location = useLocation();
+      address = () => location.search;
+
+      return (
+        <ContentPageLayout {...props}>
+          <ContentBrowserWrapper {...props} />
+        </ContentPageLayout>
+      );
+    };
+
+    const Router = createRouter({
+      history: memoryHistory('/content?instance=i1'),
+      routes: [{ path: '/content', component: page }],
+    });
+    queryTest.mount(() => <Router />);
+    await waitUntil(() =>
+      expect(commands.searchContent).toHaveBeenCalledOnce(),
+    );
+    commands.searchContent.mockClear();
+
+    navigate('/content');
+
+    await waitUntil(() =>
+      expect(commands.searchContent).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          providerId: { pluginId: 'plugin', capabilityId: 'mods' },
+          contentType: 'modpack',
+        }),
+      ),
+    );
+    expect(address()).toBe('?plugin=plugin&capability=mods');
+  });
+
   it('should_filter_by_the_version_and_loader_of_the_instance_when_they_changed_after_a_search', async () => {
     commands.list.mockResolvedValue([instance('1.20.1', 'forge')]);
 
