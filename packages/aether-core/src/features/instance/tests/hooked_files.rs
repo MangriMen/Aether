@@ -16,6 +16,9 @@ pub(super) trait MoveInHook: Send + Sync {
 
     /// The file is in.
     async fn after(&self, _content_path: &str) {}
+
+    /// The files are about to be listed.
+    fn on_list(&self) {}
 }
 
 pub(super) struct HookedFiles<H> {
@@ -63,6 +66,11 @@ impl<H: MoveInHook> ContentFileService for HookedFiles<H> {
         self.real
             .locate_content_file(instance_id, content_path)
             .await
+    }
+
+    async fn list_content_files(&self, instance_id: &InstanceId) -> Vec<ContentPath> {
+        self.hook.on_list();
+        self.real.list_content_files(instance_id).await
     }
 
     async fn move_content_file_out(

@@ -18,7 +18,9 @@ mod use_case_ports;
 
 pub use content_downloader::ContentDownloader;
 pub use content_file_service::{ContentFileService, LocatedContentFile};
-pub(crate) use content_file_service::{DISABLED_SUFFIX, enabled_path, install_path};
+pub(crate) use content_file_service::{
+    DISABLED_SUFFIX, content_path_of, enabled_path, install_path,
+};
 pub use content_icon_cache::{CachedContentIcon, ContentIconCache, ContentIconError};
 #[cfg(test)]
 pub use content_metadata_cache::{CONTENT_AUTHOR_TTL, CONTENT_VERSION_METADATA_TTL};

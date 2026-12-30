@@ -7,14 +7,13 @@ use std::{
 use async_trait::async_trait;
 use dashmap::DashMap;
 use futures::TryStreamExt;
-use path_slash::PathBufExt;
 
 use crate::{
     features::{
         instance::{
             ContentFile, ContentFileView, ContentMetadataService, ContentPath, ContentType,
             InstanceError, InstanceId, InstanceLocks, PackFile, PackStorage,
-            app::{DISABLED_SUFFIX, ports::ListContentUseCasePort},
+            app::{DISABLED_SUFFIX, content_path_of, ports::ListContentUseCasePort},
         },
         settings::LocationInfo,
     },
@@ -221,35 +220,14 @@ impl ListContentUseCase {
         let file_size = metadata.len();
         let modified = metadata.modified().ok();
 
-        let original_path = PathBuf::from(content_type.get_folder())
-            .join(file_name)
-            .to_slash_lossy()
-            .to_string();
-
-        // Only one suffix: `a.jar.disabled.disabled` is the disabled `a.jar.disabled`.
-        let (content_path, is_disabled) = match original_path.strip_suffix(DISABLED_SUFFIX) {
-            Some(enabled) => (enabled, true),
-            None => (original_path.as_str(), false),
-        };
-
-        // A file whose name can never be a content path (a trailing dot or space, a `:` where
-        // the platform refuses it, a `\` that parsing would turn into a separator) cannot be
-        // tracked or changed: it is left out of the list.
-        let content_path = match ContentPath::parse(content_path) {
-            Ok(parsed) if parsed.as_str() == content_path => parsed,
-            Ok(_) => {
-                tracing::warn!(
-                    "Skipping \"{original_path}\" of \"{instance_id}\": its name is not a single path segment"
-                );
-                return Ok(None);
-            }
-            Err(err) => {
-                tracing::warn!(
-                    "Skipping \"{original_path}\" of \"{instance_id}\": not a valid content path: {err}"
-                );
-                return Ok(None);
-            }
-        };
+        let (content_path, is_disabled) =
+            match content_path_of(content_type.get_folder(), file_name) {
+                Ok(content_path) => content_path,
+                Err(err) => {
+                    tracing::warn!("Skipping \"{file_name}\" of \"{instance_id}\": {err}");
+                    return Ok(None);
+                }
+            };
 
         let (pack_file, record) = if let Some(pack_file) = snapshot.records.get(&content_path) {
             (pack_file.clone(), Record::Stored)

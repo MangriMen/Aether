@@ -2,7 +2,10 @@ use std::path::{Path, PathBuf};
 
 use async_trait::async_trait;
 
-use crate::features::instance::domain::{ContentPath, InstanceError, InstanceId};
+use crate::{
+    features::instance::domain::{ContentPath, InstanceError, InstanceId, InvalidRelativePath},
+    shared::safe_path::PathRejection,
+};
 
 /// The suffix a disabled content file carries on disk: `mods/a.jar` is kept as
 /// `mods/a.jar.disabled`, its content path staying `mods/a.jar`.
@@ -15,6 +18,33 @@ pub(crate) fn enabled_path(path: &ContentPath) -> ContentPath {
         .strip_suffix(DISABLED_SUFFIX)
         .and_then(|enabled| ContentPath::parse(enabled).ok())
         .unwrap_or_else(|| path.clone())
+}
+
+/// The content path of the file called `file_name` in the content folder `folder`, and whether the
+/// file is disabled.
+///
+/// An error for a name that can never be in a content path (a trailing dot or space, a `:` where
+/// the platform refuses it, a `\` that parsing would turn into a separator): such a file cannot
+/// be tracked or changed.
+pub(crate) fn content_path_of(
+    folder: &str,
+    file_name: &str,
+) -> Result<(ContentPath, bool), InvalidRelativePath> {
+    // Only one suffix: `a.jar.disabled.disabled` is the disabled `a.jar.disabled`.
+    let (name, disabled) = match file_name.strip_suffix(DISABLED_SUFFIX) {
+        Some(enabled) => (enabled, true),
+        None => (file_name, false),
+    };
+    let spelled = format!("{folder}/{name}");
+    let path = ContentPath::parse(&spelled)?;
+    if path.as_str() == spelled {
+        Ok((path, disabled))
+    } else {
+        Err(InvalidRelativePath {
+            path: spelled,
+            reason: PathRejection::NotSingleSegment,
+        })
+    }
 }
 
 /// Where the file of `path` is on disk: at it, or at its `.disabled` variant.
@@ -82,6 +112,13 @@ pub trait ContentFileService: Send + Sync {
         instance_id: &InstanceId,
         content_path: &ContentPath,
     ) -> Result<Option<LocatedContentFile>, InstanceError>;
+
+    /// The content paths of the files right in the content folders (`mods/x.jar`, not deeper),
+    /// recorded or not, sorted: of a disabled file the path it is enabled under. Whether one is a
+    /// file to read is for [`Self::locate_content_file`] to tell: it may be a link.
+    ///
+    /// A folder that cannot be read, or leads out of the instance, counts as empty.
+    async fn list_content_files(&self, instance_id: &InstanceId) -> Vec<ContentPath>;
 
     /// Moves the file at exactly `content_path` (no [`DISABLED_SUFFIX`] variant is looked for)
     /// out of the instance to `destination`, so that [`Self::install_content_file`] can put it

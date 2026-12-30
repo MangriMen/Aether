@@ -1,13 +1,18 @@
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use tokio::task::spawn_blocking;
 
 use crate::{
     features::{
         instance::{
-            app::{ContentFileService, DISABLED_SUFFIX, LocatedContentFile},
-            domain::{ContentFileFailure, ContentPath, InstanceError, InstanceId},
+            app::{ContentFileService, DISABLED_SUFFIX, LocatedContentFile, content_path_of},
+            domain::{
+                ContentFileFailure, ContentPath, ContentType, InstanceError, InstanceId,
+                InstanceRelativePath,
+            },
         },
         settings::LocationInfo,
     },
@@ -40,6 +45,28 @@ fn resolve_disabled(
         instance_dir,
         &content_path.with_suffix(DISABLED_SUFFIX)?,
     )
+}
+
+/// The names of what is in a content folder and is not a directory. None for a folder the instance
+/// has not made yet.
+fn file_names(
+    instance_id: &InstanceId,
+    instance_dir: &Path,
+    folder: &str,
+) -> Result<Vec<String>, InstanceError> {
+    let folder = InstanceRelativePath::parse(folder)?;
+    let folder = resolve_instance_file_path(instance_id, instance_dir, &folder)?;
+    let entries = match std::fs::read_dir(&folder) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => return Err(InstanceError::storage(IoError::with_path(err, &folder))),
+    };
+
+    Ok(entries
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| !kind.is_dir()))
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect())
 }
 
 /// Whether `path` is there; a path that cannot be looked at is taken as not.
@@ -222,6 +249,33 @@ impl ContentFileService for FsContentFileService {
         }
 
         Ok(None)
+    }
+
+    async fn list_content_files(&self, instance_id: &InstanceId) -> Vec<ContentPath> {
+        let instance_dir = self.location_info.instance_dir(instance_id);
+        let instance_id = instance_id.clone();
+
+        let listed = spawn_blocking(move || {
+            let mut paths = BTreeSet::new();
+            for folder in ContentType::iterator().map(|content_type| content_type.get_folder()) {
+                match file_names(&instance_id, &instance_dir, folder) {
+                    Ok(names) => paths.extend(
+                        names
+                            .iter()
+                            .filter_map(|name| content_path_of(folder, name).ok())
+                            .map(|(path, _)| path),
+                    ),
+                    Err(err) => {
+                        tracing::warn!("Could not list \"{folder}\" of \"{instance_id}\": {err}");
+                    }
+                }
+            }
+            paths.into_iter().collect()
+        });
+        listed.await.unwrap_or_else(|err| {
+            tracing::warn!("Could not list the content files: {err}");
+            Vec::new()
+        })
     }
 
     async fn move_content_file_out(
