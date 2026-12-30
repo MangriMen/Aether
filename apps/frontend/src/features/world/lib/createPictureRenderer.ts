@@ -2,6 +2,14 @@ import { createDrawQueue } from '../model/drawQueue';
 import { createPictureCache } from '../model/pictureCache';
 import { createWebglContext } from './createWebglContext';
 
+/** What comes with a picture to paint besides what it shows. */
+export type PaintNote = {
+  /** The box has been away, so what it showed was not seen to change. */
+  isAfresh?: boolean;
+  /** Told once the picture is on the canvas. */
+  onShown?: () => void;
+};
+
 export type PictureRendererOptions<Request, Resources> = {
   /** How many pixels of drawn pictures are kept. */
   maxPixels: number;
@@ -60,6 +68,36 @@ export const copyPicture = (
 };
 
 /**
+ * Puts `source`, scaled to this size, in place of what the canvas shows. For the frames of
+ * a motion: the size of the canvas is not set anew each time.
+ */
+export const replacePicture = (
+  target: HTMLCanvasElement,
+  source: HTMLCanvasElement,
+  width: number,
+  height: number,
+): void => {
+  if (target.width !== width || target.height !== height) {
+    target.width = width;
+    target.height = height;
+  }
+
+  const context = getContext2d(target);
+  context.globalCompositeOperation = 'copy';
+  context.drawImage(
+    source,
+    0,
+    0,
+    source.width,
+    source.height,
+    0,
+    0,
+    width,
+    height,
+  );
+};
+
+/**
  * One WebGL context that draws pictures and puts copies of them on the canvases of the page.
  * Draws are spread over frames, and a picture once drawn is kept.
  */
@@ -87,6 +125,7 @@ export const createPictureRenderer = <Request, Resources>(
     target: HTMLCanvasElement,
     request: Request,
     onError: (err: unknown) => void,
+    { onShown }: PaintNote = {},
   ): void => {
     const key = options.getKey(request);
     const kept = cache.get(key);
@@ -95,6 +134,7 @@ export const createPictureRenderer = <Request, Resources>(
       if (kept) {
         queue.remove(target);
         show(target, kept);
+        onShown?.();
 
         return;
       }
@@ -119,6 +159,7 @@ export const createPictureRenderer = <Request, Resources>(
           }
 
           show(target, picture);
+          onShown?.();
         }
       } catch (err: unknown) {
         onError(err);
@@ -128,6 +169,8 @@ export const createPictureRenderer = <Request, Resources>(
 
   return {
     isAvailable: context.isAvailable,
+    /** For what draws on the context by itself, see createWebglContext. */
+    draw: context.draw,
     getKey: options.getKey,
     paint,
     cancel: queue.remove,

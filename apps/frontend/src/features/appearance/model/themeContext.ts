@@ -2,6 +2,7 @@ import type { ColorMode } from '@kobalte/core/color-mode';
 
 import { createRequiredContext } from '@/shared/utils';
 
+import type { IslandMotion } from './islandMotion';
 import type { Theme, ThemeConfig } from './theme';
 import type { UiFont } from './uiFont';
 
@@ -16,6 +17,7 @@ export type ThemeContextValue = {
   prefersReducedMotion: boolean;
   uiFont: UiFont;
   customFontFamily: string;
+  islandMotion: IslandMotion;
 };
 
 export type ThemeContextActions = {
@@ -26,6 +28,7 @@ export type ThemeContextActions = {
   setDisableAnimations: (disableAnimations: boolean) => void;
   setUiFont: (uiFont: UiFont) => void;
   setCustomFontFamily: (customFontFamily: string) => void;
+  setIslandMotion: (islandMotion: IslandMotion) => void;
 };
 
 export type ThemeContextType = [ThemeContextValue, ThemeContextActions];
