@@ -41,6 +41,7 @@ export const PluginsList: Component<PluginsListProps> = (props) => {
         {(plugin) => (
           <button
             class='group w-full shrink-0 text-left focus-visible:outline-none'
+            data-plugin-id={plugin.manifest.metadata.id}
             aria-pressed={
               props.selectedPluginId === plugin.manifest.metadata.id
                 ? 'true'

@@ -76,18 +76,18 @@ export const useAllowBlockedAddress = () => {
         return undefined;
       }
 
-      const texts = {
-        name: pluginsCache.getData.label(queryClient, id),
-        address: `${host}:${port}`,
-      };
-
-      // A name is not tied to the address it has now: its owner can point it at another
-      // address of the user's network later, so the user is told before allowing it.
-      const nameNote = isAddressOrLocalhost(host)
-        ? ''
-        : ` ${t('pluginSettings.localHostAccessConfirmNameNote', texts)}`;
+      const address = `${host}:${port}`;
 
       const allow = async () => {
+        const texts = {
+          name: await pluginsCache.load.label(queryClient, id),
+          address,
+        };
+        // A name is not tied to the address it has now: its owner can point it at another
+        // address of the user's network later, so the user is told before allowing it.
+        const nameNote = isAddressOrLocalhost(host)
+          ? ''
+          : ` ${t('pluginSettings.localHostAccessConfirmNameNote', texts)}`;
         const confirmed = await askConfirmation({
           header: t('pluginSettings.localHostAccessConfirmTitle', texts),
           description: `${t(
@@ -108,7 +108,7 @@ export const useAllowBlockedAddress = () => {
 
       return () => (
         <AllowHostButton
-          label={t('pluginSettings.allowLocalAddress') ?? texts.address}
+          label={t('pluginSettings.allowLocalAddress') ?? address}
           onAllow={allow}
         />
       );

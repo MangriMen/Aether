@@ -51,7 +51,7 @@ export const useEnsurePluginAccess = () => {
     }
 
     const texts = {
-      name: pluginsCache.getData.label(queryClient, id),
+      name: await pluginsCache.load.label(queryClient, id),
       ...subjectOf(access as Extract<Access, { type: 'needed' }>),
     };
     const allowed = await askConfirmation({
