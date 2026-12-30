@@ -11,7 +11,7 @@ impl From<IoError> for MinecraftDomainError {
 
 impl From<RequestError> for MinecraftDomainError {
     fn from(value: RequestError) -> Self {
-        if value.is_transport_failure() {
+        if value.is_server_unavailable() {
             return Self::Network(value);
         }
         Self::StorageFailure(IoError::from(std::io::Error::new(

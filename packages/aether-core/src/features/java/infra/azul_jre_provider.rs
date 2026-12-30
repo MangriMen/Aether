@@ -322,9 +322,9 @@ fn get_version_not_available_error(version: u32) -> JavaDomainError {
     }
 }
 
-/// `fallback`, unless the request failed on the way to the server: that is the user's to know.
+/// `fallback`, unless the server is out of reach: that is the user's to know.
 fn network_or(err: RequestError, fallback: JavaDomainError) -> JavaDomainError {
-    if err.is_transport_failure() {
+    if err.is_server_unavailable() {
         JavaDomainError::Network(err)
     } else {
         fallback

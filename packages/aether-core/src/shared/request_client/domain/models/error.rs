@@ -41,12 +41,13 @@ pub enum RequestError {
 }
 
 impl RequestError {
-    /// Whether the server could not be reached, or its answer did not arrive whole: a failure
-    /// of the way there, not an answer of the server or a fault of the disk.
-    pub fn is_transport_failure(&self) -> bool {
+    /// Whether the server could not be reached, its answer did not arrive whole, or it would
+    /// not answer now: nothing wrong with what was asked for or with the disk.
+    pub fn is_server_unavailable(&self) -> bool {
         let error = match self {
             Self::RequestSend(error) => Some(error.as_ref()),
             Self::Middleware(error) => find_reqwest_error(error.inner()),
+            Self::Status { status, .. } => return matches!(status, 408 | 429 | 500..=599),
             _ => None,
         };
         error.is_some_and(|error| {
