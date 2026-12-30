@@ -192,6 +192,8 @@ export type ContentCompatibilityResultDto = {
 	isCompatible: boolean,
 };
 
+export type ContentEnvironmentDto = "client" | "server";
+
 export type ContentFileDto = {
 	contentPath: string,
 	contentType: ContentTypeDto,
@@ -340,7 +342,12 @@ export type ContentSearchParamsDto = {
 	pageSize: string,
 	query?: string | null,
 	gameVersions?: string[] | null,
-	loader?: ModLoaderDto | null,
+	loaders?: ModLoaderDto[] | null,
+	/**  A result fits every group, by any name in it. */
+	categoryGroups?: string[][] | null,
+	environments?: ContentEnvironmentDto[] | null,
+	openSource?: boolean | null,
+	sort?: ContentSearchSortDto | null,
 };
 
 export type ContentSearchResultDto = {
@@ -350,6 +357,8 @@ export type ContentSearchResultDto = {
 	providerId: ProviderIdDto,
 	items: ContentItemDto[],
 };
+
+export type ContentSearchSortDto = "relevance" | "downloads" | "follows" | "newest" | "updated";
 
 export type ContentSideSupportDto = "required" | "optional" | "unsupported";
 

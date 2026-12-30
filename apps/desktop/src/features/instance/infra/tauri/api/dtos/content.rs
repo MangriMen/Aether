@@ -1,8 +1,9 @@
 use aether_core::features::{
     instance::{
-        AtomicInstallParams, BaseContentParams, ContentInstallParams, ContentItem, ContentLicense,
-        ContentLinks, ContentSearchParams, ContentSearchResult, ContentSideSupport, InstanceError,
-        InstanceId, ModpackInstallParams, PageIndex, PageSize, ProviderId,
+        AtomicInstallParams, BaseContentParams, ContentEnvironment, ContentInstallParams,
+        ContentItem, ContentLicense, ContentLinks, ContentSearchParams, ContentSearchResult,
+        ContentSearchSort, ContentSideSupport, InstanceError, InstanceId, ModpackInstallParams,
+        PageIndex, PageSize, ProviderId,
     },
     minecraft::GameVersion,
 };
@@ -36,7 +37,37 @@ pub struct ContentSearchParamsDto {
     pub game_versions: Option<Vec<String>>,
 
     #[specta(optional)]
-    pub loader: Option<ModLoaderDto>,
+    pub loaders: Option<Vec<ModLoaderDto>>,
+
+    /// A result fits every group, by any name in it.
+    #[specta(optional)]
+    pub category_groups: Option<Vec<Vec<String>>>,
+
+    #[specta(optional)]
+    pub environments: Option<Vec<ContentEnvironmentDto>>,
+
+    #[specta(optional)]
+    pub open_source: Option<bool>,
+
+    #[specta(optional)]
+    pub sort: Option<ContentSearchSortDto>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentEnvironmentDto {
+    Client,
+    Server,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentSearchSortDto {
+    Relevance,
+    Downloads,
+    Follows,
+    Newest,
+    Updated,
 }
 
 #[serde_as]
@@ -238,8 +269,47 @@ impl TryFrom<ContentSearchParamsDto> for ContentSearchParams {
                         .collect::<Result<_, _>>()
                 })
                 .transpose()?,
-            loader: value.loader.map(Into::into),
+            loaders: into_list(value.loaders),
+            // An empty group asks for nothing, but a plugin could read it as "none fits".
+            category_groups: value
+                .category_groups
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|group| !group.is_empty())
+                .collect(),
+            environments: into_list(value.environments),
+            open_source: value.open_source.unwrap_or_default(),
+            sort: value.sort.map_or_default(Into::into),
         })
+    }
+}
+
+fn into_list<T, U: From<T>>(values: Option<Vec<T>>) -> Vec<U> {
+    values
+        .unwrap_or_default()
+        .into_iter()
+        .map(U::from)
+        .collect()
+}
+
+impl From<ContentEnvironmentDto> for ContentEnvironment {
+    fn from(value: ContentEnvironmentDto) -> Self {
+        match value {
+            ContentEnvironmentDto::Client => Self::Client,
+            ContentEnvironmentDto::Server => Self::Server,
+        }
+    }
+}
+
+impl From<ContentSearchSortDto> for ContentSearchSort {
+    fn from(value: ContentSearchSortDto) -> Self {
+        match value {
+            ContentSearchSortDto::Relevance => Self::Relevance,
+            ContentSearchSortDto::Downloads => Self::Downloads,
+            ContentSearchSortDto::Follows => Self::Follows,
+            ContentSearchSortDto::Newest => Self::Newest,
+            ContentSearchSortDto::Updated => Self::Updated,
+        }
     }
 }
 
@@ -434,7 +504,11 @@ mod tests {
             page_size: 20,
             query: None,
             game_versions: Some(game_versions.iter().map(|v| (*v).to_owned()).collect()),
-            loader: None,
+            loaders: None,
+            category_groups: None,
+            environments: None,
+            open_source: None,
+            sort: None,
         }
     }
 

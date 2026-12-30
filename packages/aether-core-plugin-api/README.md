@@ -173,10 +173,11 @@ compatibility check, which the launcher leaves out when it asks about no particu
 field that is not optional always has a value: an empty string there is that empty string, not
 "none".
 
-Only four plain enums the launcher sends have a fallback: `ModLoaderDto`, `ContentTypeDto`,
-`CommandRefusalDto` and `InstanceInstallStageDto`. A value a plugin built for an older API does
+Only six plain enums the launcher sends have a fallback: `ModLoaderDto`, `ContentTypeDto`,
+`CommandRefusalDto`, `InstanceInstallStageDto`, `ContentEnvironmentDto` and
+`ContentSearchSortDto`. A value a plugin built for an older API does
 not know reads as `unknown` there, so the call still decodes; a plugin must not write the
-`unknown` of these four, the launcher refuses it, except in the `loaders` of a content item, where
+`unknown` of these six, the launcher refuses it, except in the `loaders` of a content item, where
 it drops the entry. (`unknown` of `ContentVersionStatusDto`, the
 `status` of a content version, is not a fallback but an ordinary value a provider may write and
 the launcher accepts; that enum has no fallback.) `ContentSideSupportDto`, the `clientSide` and
@@ -240,6 +241,23 @@ test checks that what the codec writes is listed in it.
 
 **With Rust**, `aether_core_plugin_api::v0::wire` is the codec and `aether-core-plugin-pdk` has
 `Wire<T>` for Extism in place of `Msgpack<T>` (and re-exports this crate as its `api`).
+
+## Search filters
+
+A result of `search` fits every filter of `contentSearchParams`, and a filter of several values by
+any one of them. A filter that is empty, `nil` or absent asks for nothing.
+
+* **`loaders`** is every loader asked for. `loader`, for plugins that do not read `loaders`, is set
+  only when there is exactly one, so its `nil` means "any" or "one of several". When `loaders` is
+  absent or empty, go by `loader`: a launcher older than `loaders` sends only that.
+* **`categoryGroups`** is a list of filters, not of names: `[["realistic", "themed"], ["16x"]]` is
+  "realistic or themed, and 16x". The names are the provider's own.
+* **`environments`** (`client`, `server`) keeps what runs on that side, whether it is needed there or
+  only may be there. Skip an `unknown`.
+* **`openSource`**: when `true`, only content under an open source license.
+* **`sort`** is the order of the results; read an `unknown` as `relevance`.
+
+A plugin that cannot apply a filter ignores it: too many results are better than a failed search.
 
 ## When a host function fails
 

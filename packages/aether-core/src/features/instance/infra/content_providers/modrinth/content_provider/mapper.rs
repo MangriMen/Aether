@@ -1,10 +1,11 @@
 use crate::features::{
     instance::{
-        ContentId, ContentItem, ContentLicense, ContentLinks, ContentMetadata,
-        ContentProviderRejection, ContentSearchParams, ContentSearchResult, ContentSideSupport,
-        ContentType, ContentVersion, ContentVersionDependency, ContentVersionDependencyType,
-        ContentVersionFile, ContentVersionId, ContentVersionMetadata, ContentVersionStatus,
-        ContentVersionType, PageIndex, PageSize, ProviderId, RequestedContentVersionStatus,
+        ContentEnvironment, ContentId, ContentItem, ContentLicense, ContentLinks, ContentMetadata,
+        ContentProviderRejection, ContentSearchParams, ContentSearchResult, ContentSearchSort,
+        ContentSideSupport, ContentType, ContentVersion, ContentVersionDependency,
+        ContentVersionDependencyType, ContentVersionFile, ContentVersionId, ContentVersionMetadata,
+        ContentVersionStatus, ContentVersionType, PageIndex, PageSize, ProviderId,
+        RequestedContentVersionStatus,
         infra::content_providers::modrinth::api_client::{
             Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse, ModrinthDependencyType,
             ModrinthRequestedStatus, ModrinthVersionStatus, ModrinthVersionType,
@@ -171,29 +172,70 @@ fn get_facet_vector<T: AsRef<str>>(field: &str, values: &[T]) -> Vec<String> {
         .collect()
 }
 
+/// The search field that says whether a project runs on that side: the values are those
+/// [`side_support`] reads.
+fn side_field(environment: ContentEnvironment) -> &'static str {
+    match environment {
+        ContentEnvironment::Client => "client_side",
+        ContentEnvironment::Server => "server_side",
+    }
+}
+
+impl From<ContentSearchSort> for SearchIndex {
+    fn from(value: ContentSearchSort) -> Self {
+        match value {
+            ContentSearchSort::Relevance => Self::Relevance,
+            ContentSearchSort::Downloads => Self::Downloads,
+            ContentSearchSort::Follows => Self::Follows,
+            ContentSearchSort::Newest => Self::Newest,
+            ContentSearchSort::Updated => Self::Updated,
+        }
+    }
+}
+
 impl TryFrom<ContentSearchParams> for ProjectSearchParams {
     type Error = ContentProviderRejection;
 
     fn try_from(value: ContentSearchParams) -> Result<Self, Self::Error> {
-        let mut facets = Vec::with_capacity(3);
-
-        facets.push(get_facet_vector(
+        let mut facets = vec![get_facet_vector(
             "project_type",
             &[value.content_type.get_name()],
+        )];
+
+        // The other types run with any loader, and few of them are tagged with one.
+        if matches!(value.content_type, ContentType::Mod | ContentType::Modpack) {
+            let loaders: Vec<_> = value
+                .loaders
+                .iter()
+                .filter(|loader| **loader != ModLoader::Vanilla)
+                .map(ModLoader::as_str)
+                .collect();
+            facets.push(get_facet_vector("categories", &loaders));
+        }
+
+        facets.push(get_facet_vector(
+            "versions",
+            &value.game_versions.unwrap_or_default(),
         ));
-
-        if value.content_type == ContentType::Mod
-            && let Some(loader) = value.loader
-            && loader != ModLoader::Vanilla
-        {
-            facets.push(get_facet_vector("categories", &[loader.as_str()]));
+        facets.extend(
+            value
+                .category_groups
+                .iter()
+                .map(|group| get_facet_vector("categories", group)),
+        );
+        facets.push(
+            value
+                .environments
+                .into_iter()
+                .flat_map(|environment| {
+                    get_facet_vector(side_field(environment), &["required", "optional"])
+                })
+                .collect(),
+        );
+        if value.open_source {
+            facets.push(vec!["open_source:true".to_owned()]);
         }
-
-        if let Some(game_versions) = value.game_versions
-            && !game_versions.is_empty()
-        {
-            facets.push(get_facet_vector("versions", &game_versions));
-        }
+        facets.retain(|group| !group.is_empty());
 
         // Modrinth refuses a larger `limit`; the offset follows the size actually asked for, so the
         // pages stay adjacent.
@@ -202,7 +244,7 @@ impl TryFrom<ContentSearchParams> for ProjectSearchParams {
             .map_err(|err| ContentProviderRejection::InvalidRequest(std::sync::Arc::new(err)))?;
 
         Ok(Self {
-            index: SearchIndex::Relevance,
+            index: value.sort.into(),
             offset,
             limit: page_size.into(),
             facets,
@@ -783,7 +825,11 @@ mod tests {
             page_size: PageSize::parse(page_size).unwrap(),
             query: None,
             game_versions: None,
-            loader: None,
+            loaders: Vec::new(),
+            category_groups: Vec::new(),
+            environments: Vec::new(),
+            open_source: false,
+            sort: ContentSearchSort::Relevance,
         }
     }
 
@@ -808,7 +854,7 @@ mod tests {
     fn should_ask_by_type_loader_and_version_alone_when_no_other_filter_is_set() {
         let search = ProjectSearchParams::try_from(ContentSearchParams {
             game_versions: Some(vec![GameVersion::from_static("1.21.1")]),
-            loader: Some(ModLoader::Fabric),
+            loaders: vec![ModLoader::Fabric],
             ..params(1, 20)
         })
         .unwrap();
@@ -820,6 +866,144 @@ mod tests {
                 "facets": r#"[["project_type:mod"],["categories:fabric"],["versions:1.21.1"]]"#
             })
         );
+    }
+
+    /// The facets of a search after its `project_type`, as Modrinth is sent them.
+    fn filters(search: ContentSearchParams) -> String {
+        let facets = ProjectSearchParams::try_from(search).unwrap().facets;
+        serde_json::to_string(&facets[1..]).unwrap()
+    }
+
+    fn groups(groups: &[&[&str]]) -> Vec<Vec<String>> {
+        groups
+            .iter()
+            .map(|group| group.iter().map(|&name| name.to_owned()).collect())
+            .collect()
+    }
+
+    #[rstest::rstest]
+    #[case::mods(
+        ContentType::Mod,
+        vec![ModLoader::Fabric, ModLoader::NeoForge],
+        r#"[["categories:fabric","categories:neoforge"]]"#
+    )]
+    #[case::modpacks(
+        ContentType::Modpack,
+        vec![ModLoader::Fabric, ModLoader::NeoForge],
+        r#"[["categories:fabric","categories:neoforge"]]"#
+    )]
+    #[case::type_without_a_loader(ContentType::ResourcePack, vec![ModLoader::Fabric], "[]")]
+    #[case::vanilla_beside_another(
+        ContentType::Mod,
+        vec![ModLoader::Vanilla, ModLoader::Quilt],
+        r#"[["categories:quilt"]]"#
+    )]
+    #[case::vanilla_alone(ContentType::Mod, vec![ModLoader::Vanilla], "[]")]
+    fn should_accept_any_of_the_loaders_when_the_type_has_them(
+        #[case] content_type: ContentType,
+        #[case] loaders: Vec<ModLoader>,
+        #[case] expected: &str,
+    ) {
+        let search = ContentSearchParams {
+            content_type,
+            loaders,
+            ..params(1, 20)
+        };
+
+        assert_eq!(filters(search), expected);
+    }
+
+    #[test]
+    fn should_require_every_category_group_when_there_are_several() {
+        let search = ContentSearchParams {
+            category_groups: groups(&[&["realistic", "themed"], &[], &["16x"]]),
+            ..params(1, 20)
+        };
+
+        assert_eq!(
+            filters(search),
+            r#"[["categories:realistic","categories:themed"],["categories:16x"]]"#
+        );
+    }
+
+    #[rstest::rstest]
+    #[case::client(
+        vec![ContentEnvironment::Client],
+        r#"[["client_side:required","client_side:optional"]]"#
+    )]
+    #[case::server(
+        vec![ContentEnvironment::Server],
+        r#"[["server_side:required","server_side:optional"]]"#
+    )]
+    #[case::either(
+        vec![ContentEnvironment::Client, ContentEnvironment::Server],
+        r#"[["client_side:required","client_side:optional","server_side:required","server_side:optional"]]"#
+    )]
+    fn should_accept_what_may_run_on_a_side_when_the_side_is_asked_for(
+        #[case] environments: Vec<ContentEnvironment>,
+        #[case] expected: &str,
+    ) {
+        let search = ContentSearchParams {
+            environments,
+            ..params(1, 20)
+        };
+
+        assert_eq!(filters(search), expected);
+    }
+
+    #[test]
+    fn should_ask_for_open_source_when_only_it_is_wanted() {
+        let search = ContentSearchParams {
+            open_source: true,
+            ..params(1, 20)
+        };
+
+        assert_eq!(filters(search), r#"[["open_source:true"]]"#);
+    }
+
+    #[test]
+    fn should_require_every_filter_when_all_are_set() {
+        let search = ContentSearchParams {
+            game_versions: Some(vec![
+                GameVersion::from_static("1.21.1"),
+                GameVersion::from_static("1.20"),
+            ]),
+            loaders: vec![ModLoader::Fabric, ModLoader::Quilt],
+            category_groups: groups(&[&["magic"]]),
+            environments: vec![ContentEnvironment::Client],
+            open_source: true,
+            ..params(1, 20)
+        };
+
+        assert_eq!(
+            filters(search),
+            concat!(
+                r#"[["categories:fabric","categories:quilt"],"#,
+                r#"["versions:1.21.1","versions = \"1.20\""],"#,
+                r#"["categories:magic"],"#,
+                r#"["client_side:required","client_side:optional"],"#,
+                r#"["open_source:true"]]"#
+            )
+        );
+    }
+
+    #[rstest::rstest]
+    #[case::relevance(ContentSearchSort::Relevance, "relevance")]
+    #[case::downloads(ContentSearchSort::Downloads, "downloads")]
+    #[case::follows(ContentSearchSort::Follows, "follows")]
+    #[case::newest(ContentSearchSort::Newest, "newest")]
+    #[case::updated(ContentSearchSort::Updated, "updated")]
+    fn should_name_the_order_as_modrinth_does_when_one_is_asked_for(
+        #[case] sort: ContentSearchSort,
+        #[case] expected: &str,
+    ) {
+        let search = ProjectSearchParams::try_from(ContentSearchParams {
+            sort,
+            ..params(1, 20)
+        })
+        .unwrap();
+
+        assert_eq!(serde_json::to_value(search.index).unwrap(), expected);
     }
 
     #[rstest::rstest]

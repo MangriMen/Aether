@@ -11,6 +11,8 @@ use super::{
     ContentId, ContentType, ContentVersionId, InstanceId, PageIndex, PageSize, ProviderId,
 };
 
+/// A result fits every filter, and a filter of several values by any one of them. An empty filter
+/// asks for nothing.
 #[derive(Clone, Debug)]
 pub struct ContentSearchParams {
     pub content_type: ContentType,
@@ -19,7 +21,35 @@ pub struct ContentSearchParams {
     pub page_size: PageSize,
     pub query: Option<String>,
     pub game_versions: Option<Vec<GameVersion>>,
-    pub loader: Option<ModLoader>,
+    pub loaders: Vec<ModLoader>,
+    /// Each group is a filter of its own, such as the theme and the resolution of a resource pack.
+    /// The names are the provider's.
+    pub category_groups: Vec<Vec<String>>,
+    pub environments: Vec<ContentEnvironment>,
+    /// Only content under an open source license.
+    pub open_source: bool,
+    pub sort: ContentSearchSort,
+}
+
+/// A side of the game that content runs on, whether it is needed there or only may be there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContentEnvironment {
+    Client,
+    Server,
+}
+
+/// What comes first in the results of a search.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ContentSearchSort {
+    /// The best match of the query.
+    #[default]
+    Relevance,
+    Downloads,
+    Follows,
+    /// The latest published.
+    Newest,
+    /// The latest updated.
+    Updated,
 }
 
 #[derive(Clone, Debug)]

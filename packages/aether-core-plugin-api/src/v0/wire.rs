@@ -123,7 +123,8 @@ mod absent_value_tests {
 
     use super::*;
     use crate::v0::{
-        ContentFileUpdateInfoDto, ContentItemDto, ContentTypeDto, ContentVersionDto, ProviderIdDto,
+        ContentFileUpdateInfoDto, ContentItemDto, ContentSearchParamsDto, ContentSearchSortDto,
+        ContentTypeDto, ContentVersionDto, ModLoaderDto, ProviderIdDto,
     };
 
     fn item() -> ContentItemDto {
@@ -209,14 +210,35 @@ mod absent_value_tests {
         assert_eq!((item.url, item.icon_url), (None, None));
         assert_eq!(version.web_url, None);
     }
+
+    /// The same plugin may run on a launcher that does not send the filters yet.
+    #[test]
+    fn a_search_without_the_filters_reads_as_one_that_asks_for_none() {
+        let search: ContentSearchParamsDto = decode(
+            &encode(&json!({
+                "contentType": "mod", "page": 1, "pageSize": 20, "query": null,
+                "providerId": { "pluginId": "curseforge", "capabilityId": "curseforge" },
+                "gameVersions": null, "loader": "fabric"
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
+        assert_eq!(search.loader, Some(ModLoaderDto::Fabric));
+        assert_eq!(search.loaders, []);
+        assert_eq!(search.category_groups, Vec::<Vec<String>>::new());
+        assert_eq!(search.environments, []);
+        assert!(!search.open_source);
+        assert_eq!(search.sort, ContentSearchSortDto::Relevance);
+    }
 }
 
 #[cfg(test)]
 mod forward_compatibility_tests {
     use super::*;
     use crate::v0::{
-        CommandRefusalDto, ContentSideSupportDto, ContentTypeDto, InstanceInstallStageDto,
-        ModLoaderDto,
+        CommandRefusalDto, ContentEnvironmentDto, ContentSearchSortDto, ContentSideSupportDto,
+        ContentTypeDto, InstanceInstallStageDto, ModLoaderDto,
     };
 
     /// A name a newer launcher has and this version does not: the value is read as `Unknown`, not
@@ -240,6 +262,14 @@ mod forward_compatibility_tests {
         assert_eq!(
             read_unknown::<ContentSideSupportDto>(),
             ContentSideSupportDto::Unknown
+        );
+        assert_eq!(
+            read_unknown::<ContentEnvironmentDto>(),
+            ContentEnvironmentDto::Unknown
+        );
+        assert_eq!(
+            read_unknown::<ContentSearchSortDto>(),
+            ContentSearchSortDto::Unknown
         );
     }
 

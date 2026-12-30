@@ -31,8 +31,9 @@ use crate::{
     features::{
         events::PluginEvent,
         instance::{
-            ContentProvider, ContentProviderRejection, ContentSearchParams, ContentType, Importer,
-            InstanceError, InstanceId, PackSource, PageIndex, PageSize, ProviderId, Updater,
+            ContentProvider, ContentProviderRejection, ContentSearchParams, ContentSearchSort,
+            ContentType, Importer, InstanceError, InstanceId, PackSource, PageIndex, PageSize,
+            ProviderId, Updater,
         },
         plugins::{
             ApiConfig, CommandApprovalRefusal, LoadConfig, Plugin, PluginCapabilities,
@@ -299,7 +300,11 @@ fn search_params(plugin_id: &PluginId) -> ContentSearchParams {
         page_size: PageSize::parse(20).unwrap(),
         query: Some("jei".into()),
         game_versions: None,
-        loader: None,
+        loaders: Vec::new(),
+        category_groups: Vec::new(),
+        environments: Vec::new(),
+        open_source: false,
+        sort: ContentSearchSort::Relevance,
     }
 }
 
