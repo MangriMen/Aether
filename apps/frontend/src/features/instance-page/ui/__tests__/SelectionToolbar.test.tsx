@@ -158,7 +158,7 @@ describe('SelectionToolbar', () => {
 
     await waitUntil(() =>
       expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-        'What you remove is needed by:c.jarWithout it they may not start. The list may be incomplete.',
+        'What you remove is needed by:c.jarStartup may fail after the removal. The list may be incomplete.',
       ),
     );
     expect(mocks.dependents).toHaveBeenCalledWith('inst', [

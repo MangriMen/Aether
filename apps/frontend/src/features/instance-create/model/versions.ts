@@ -19,9 +19,33 @@ export const filterGameVersions = (
     (version) => version.type === 'release' || shouldIncludeSnapshots,
   );
 
+const normalize = (text: string) => text.trim().toLowerCase();
+
 /** A search of the version list: «1.20» keeps «1.20.4» too. */
 export const matchesVersion = (id: string, query: string) =>
-  id.toLowerCase().includes(query.trim().toLowerCase());
+  id.toLowerCase().includes(normalize(query));
+
+/** The exact match first, then the ids that start with the query, then the rest. */
+export const sortVersionsByQuery = (versions: Version[], query: string) => {
+  const wanted = normalize(query);
+
+  if (!wanted) {
+    return versions;
+  }
+
+  const rank = ({ id }: Version) => {
+    const name = id.toLowerCase();
+
+    if (name === wanted) {
+      return 0;
+    }
+
+    return name.startsWith(wanted) ? 1 : 2;
+  };
+
+  // A stable sort: within a rank the versions keep the order they came in.
+  return [...versions].sort((a, b) => rank(a) - rank(b));
+};
 
 export const filterGameVersionsForLoader = (
   loader: ModLoader,

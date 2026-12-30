@@ -27,6 +27,7 @@ export const showInstallFailed = ({
     title,
     err,
     t,
+    shortUrls: true,
     // Takes the place of the details: only for an error that a choice of provider fixes.
     action: onChooseProvider ? (
       <ChooseProviderButton onClick={() => onChooseProvider()} />

@@ -178,7 +178,7 @@ describe('ContentBrowser', () => {
     await refetch;
     await waitForText(container, 'First');
 
-    expect(container.textContent).not.toContain('error getting content');
+    expect(container.textContent).not.toContain('Failed to load the content');
     queryTest.expectNothingLeaked();
   });
 
@@ -269,7 +269,7 @@ describe('ContentBrowser', () => {
     const { container } = mount({ providers: PROVIDERS });
 
     await searches.fail(0);
-    await waitForText(container, 'error getting content');
+    await waitForText(container, 'Failed to load the content');
 
     expect(hasSkeleton(container)).toBe(false);
 
@@ -288,7 +288,7 @@ describe('ContentBrowser', () => {
 
     openPage(2);
     await searches.fail(1);
-    await waitForText(container, 'error getting content');
+    await waitForText(container, 'Failed to load the content');
 
     expect(pagination(container)).not.toBeNull();
 
