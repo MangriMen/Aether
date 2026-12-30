@@ -35,7 +35,6 @@ const Checkbox = <T extends ValidComponent = 'div'>(
         class='
           size-4 rounded-sm border-border-dynamic/15 bg-secondary/control
           peer-focus-visible:ring-ring
-          data-checked:peer-focus-visible:ring-primary-foreground
           not-data-disabled:hover:border-border-dynamic/25
           not-data-disabled:hover:bg-secondary/hover
           data-checked:bg-primary data-checked:text-primary-foreground

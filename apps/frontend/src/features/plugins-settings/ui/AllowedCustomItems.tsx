@@ -73,7 +73,7 @@ export const AllowedCustomItems = <TValue extends string | AllowedPathValue>(
 
   return (
     <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
-      <ul class='rounded-sm bg-inset flex flex-col'>
+      <ul class='rounded-sm bg-sunken flex flex-col'>
         <FieldArrayFor of={props.form} name={props.name}>
           {({ index }) => (
             <li>

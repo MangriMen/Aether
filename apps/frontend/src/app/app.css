@@ -59,7 +59,8 @@
   --color-beta-foreground: oklch(var(--beta-foreground));
   --color-alpha: oklch(var(--alpha));
   --color-alpha-foreground: oklch(var(--alpha-foreground));
-  --color-inset: oklch(var(--inset) / 20%);
+  /* A color named `inset` would be taken by `ring-inset` as the color of the ring */
+  --color-sunken: oklch(var(--sunken) / 20%);
   --color-link: oklch(var(--link));
 
   --radius-xl: calc(var(--radius) + 4px);
@@ -299,7 +300,7 @@
     --error: 55% 0.2 25;
     --error-foreground: 100% 0 0;
     --ring: 21.78% 0 0;
-    --inset: 0% 0 0;
+    --sunken: 0% 0 0;
     --link: 51% 0.14 251.813;
 
     --opacity-border-base: 0.09;
@@ -357,7 +358,7 @@
     --error: 55% 0.2 25;
     --error-foreground: 98% 0.01 25;
     --ring: 85% 0.01 231;
-    --inset: 0% 0 0;
+    --sunken: 0% 0 0;
     --link: 80.9% 0.105 251.813;
 
     --opacity-border-base: 0.075;
@@ -393,6 +394,14 @@
 
   * {
     border-color: var(--color-border);
+  }
+
+  /* For what has no ring of its own (a text link, a summary): the ring of the browser is
+     hard to see in the dark theme, and lies outside, where a scrolling box cuts it. One pixel
+     out, so that it does not cross the letters. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -1px;
   }
 
   html {

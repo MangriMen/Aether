@@ -10,6 +10,13 @@ import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
+// The ring of a filled button: the color of its text, with the fill on both sides of it. At the
+// edge it would merge with the page, and the common color can be too close to the fill.
+const FILLED_RING = `
+  focus-visible:ring-0 focus-visible:outline-2 focus-visible:-outline-offset-4
+  focus-visible:outline-current focus-visible:outline-solid
+`;
+
 const buttonVariants = cva(
   `
     gap-1 rounded-md text-sm font-medium whitespace-nowrap
@@ -21,11 +28,10 @@ const buttonVariants = cva(
   `,
   {
     variants: {
-      // A filled variant draws its ring in the color of its text: the ring lies on the fill,
-      // where the common color of the ring can be too close to it.
       variant: {
         default: `
-          bg-primary text-primary-foreground focus-visible:ring-current
+          ${FILLED_RING}
+          bg-primary text-primary-foreground
           enabled:hover:bg-primary/solid-hover
           enabled:active:bg-primary/solid-active
           enabled:active:text-primary-foreground/solid-text-active
@@ -53,7 +59,8 @@ const buttonVariants = cva(
         `,
 
         success: `
-          bg-success text-success-foreground focus-visible:ring-current
+          ${FILLED_RING}
+          bg-success text-success-foreground
           enabled:hover:bg-success/solid-hover
           enabled:active:bg-success/solid-active
           enabled:active:text-success-foreground/solid-text-active
@@ -61,7 +68,8 @@ const buttonVariants = cva(
         `,
 
         destructive: `
-          bg-destructive text-destructive-foreground focus-visible:ring-current
+          ${FILLED_RING}
+          bg-destructive text-destructive-foreground
           enabled:hover:bg-destructive/solid-hover
           enabled:active:bg-destructive/solid-active
           enabled:active:text-destructive-foreground/solid-text-active
@@ -76,7 +84,8 @@ const buttonVariants = cva(
         // Amber: allowed, but think first. The text does not fade on press, or it would be
         // hard to read on the light theme.
         warning: `
-          bg-warning-soft text-warning-soft-foreground focus-visible:ring-current
+          ${FILLED_RING}
+          bg-warning-soft text-warning-soft-foreground
           enabled:hover:bg-warning-soft/solid-hover
           enabled:active:bg-warning-soft/solid-active
         `,
