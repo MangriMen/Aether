@@ -1,9 +1,14 @@
-use std::{path::Path, sync::Arc};
+use std::{
+    path::Path,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use async_trait::async_trait;
 use bytes::Bytes;
 use reqwest::Response;
 use tokio::io::AsyncWriteExt;
+use tracing::warn;
 
 use crate::{
     features::events::{ProgressBarId, ProgressService, ProgressServiceExt},
@@ -13,7 +18,10 @@ use crate::{
             FileHash,
             infra::{FileHasher, hash_hex_async},
         },
-        limits::{HTTP_CLIENT_CONNECT_TIMEOUT, HTTP_CLIENT_READ_TIMEOUT, MAX_FETCHED_BODY_BYTES},
+        limits::{
+            DOWNLOAD_TIMEOUT, HTTP_CLIENT_BODY_RETRIES, HTTP_CLIENT_CONNECT_TIMEOUT,
+            HTTP_CLIENT_READ_TIMEOUT, MAX_FETCHED_BODY_BYTES,
+        },
         request_client::{
             BytesProgress, FileDownload, Method, Request, RequestClient, RequestError,
             SavedDownload,
@@ -94,29 +102,24 @@ impl<PS: ProgressService + ?Sized> ReqwestClient<PS> {
         }
     }
 
-    async fn send(
-        &self,
-        method: Method,
-        url: &str,
-        headers: Option<reqwest::header::HeaderMap>,
-        body: Option<Vec<u8>>,
-        timeout: Option<std::time::Duration>,
-    ) -> Result<Response, RequestError> {
-        let mut request = self.client.request(method.into(), url);
+    async fn send(&self, request: &Request) -> Result<Response, RequestError> {
+        let mut builder = self
+            .client
+            .request(request.method.clone().into(), &request.url);
 
-        if let Some(timeout) = timeout {
-            request = request.timeout(timeout);
+        if let Some(timeout) = request.timeout {
+            builder = builder.timeout(timeout);
         }
 
-        if let Some(body) = body {
-            request = request.body(body);
+        if let Some(body) = &request.body {
+            builder = builder.body(body.clone());
         }
 
-        if let Some(headers) = headers {
-            request = request.headers(headers);
+        if let Some(headers) = &request.headers {
+            builder = builder.headers(headers.clone());
         }
 
-        request.send().await.map_err(|e| match e {
+        builder.send().await.map_err(|e| match e {
             reqwest_middleware::Error::Middleware(error) => error.into(),
             reqwest_middleware::Error::Reqwest(error) => error.into(),
         })
@@ -128,6 +131,7 @@ impl<PS: ProgressService + ?Sized> ReqwestClient<PS> {
         &self,
         response: Response,
         progress_bar: Option<(&ProgressBarId, f64)>,
+        reported: &mut Reported,
     ) -> Result<Bytes, RequestError> {
         use futures::StreamExt;
 
@@ -141,11 +145,14 @@ impl<PS: ProgressService + ?Sized> ReqwestClient<PS> {
         let mut bytes = Vec::new();
         let tracked = progress_bar.zip(declared);
 
-        if let Some(((progress_bar_id, _), total_size)) = tracked {
+        if let Some(((progress_bar_id, _), total_size)) = tracked
+            && !reported.total
+        {
             // Added, not set: fetches sharing a bar each bring their own size.
             self.progress_service
                 .add_progress_bytes_total_safe(progress_bar_id, total_size)
                 .await;
+            reported.total = true;
         }
         while let Some(chunk) = stream.next().await {
             let chunk = chunk.map_err(RequestError::from)?;
@@ -155,12 +162,16 @@ impl<PS: ProgressService + ?Sized> ReqwestClient<PS> {
             bytes.extend_from_slice(&chunk);
 
             if let Some(((progress_bar_id, total), total_size)) = tracked {
+                let fresh = reported.advance(bytes.len() as u64);
+                if fresh == 0 {
+                    continue;
+                }
                 self.progress_service
-                    .add_progress_bytes_safe(progress_bar_id, chunk.len() as u64)
+                    .add_progress_bytes_safe(progress_bar_id, fresh)
                     .await;
 
                 #[expect(clippy::cast_precision_loss, reason = "a progress fraction")]
-                let progress = (chunk.len() as f64 / total_size as f64) * total;
+                let progress = (fresh as f64 / total_size as f64) * total;
 
                 self.progress_service
                     .emit_progress_safe(progress_bar_id, progress, None)
@@ -177,6 +188,50 @@ impl<PS: ProgressService + ?Sized> ReqwestClient<PS> {
             .map_err(|err| RequestError::from(anyhow::Error::new(err)))?;
         check_hash(expected, actual)
     }
+}
+
+/// What the attempts at one body have told its progress, so that a file asked for again
+/// counts none of its bytes twice.
+#[derive(Default)]
+struct Reported {
+    total: bool,
+    bytes: u64,
+}
+
+impl Reported {
+    /// How many of the first `received` bytes of this attempt are not counted yet.
+    fn advance(&mut self, received: u64) -> u64 {
+        let fresh = received.saturating_sub(self.bytes);
+        self.bytes += fresh;
+        fresh
+    }
+}
+
+/// Wait before asking again for a body cut off midway, unless `error` is no such thing or
+/// the retries are spent. The request itself is retried by the client's middleware; its
+/// answer's body is not, as it is read here. `started` is when the first attempt was made.
+async fn wait_to_retry_body(
+    retries: &mut u32,
+    started: Instant,
+    url: &str,
+    error: &RequestError,
+) -> bool {
+    // The only error the body stream gives; a status, size, hash or disk failure is final.
+    // So is one that took as long as a whole download may: a link too slow, not cut.
+    if !matches!(error, RequestError::RequestSend(_))
+        || *retries >= HTTP_CLIENT_BODY_RETRIES
+        || started.elapsed() >= DOWNLOAD_TIMEOUT
+    {
+        return false;
+    }
+    let pause = Duration::from_secs(1 << *retries);
+    *retries += 1;
+    warn!(
+        "Download of {} was cut off, asking again in {pause:?}: {error}",
+        url.split('?').next().unwrap_or_default()
+    );
+    tokio::time::sleep(pause).await;
+    true
 }
 
 fn check_hash(expected: &FileHash, actual: String) -> Result<(), RequestError> {
@@ -221,24 +276,24 @@ impl<PS: ProgressService + ?Sized> RequestClient for ReqwestClient<PS> {
         request: Request,
         progress_bar: Option<(&ProgressBarId, f64)>,
     ) -> Result<Bytes, RequestError> {
-        let Request {
-            method,
-            url,
-            headers,
-            hash,
-            body,
-            timeout,
-        } = request;
-
         let _permit = self.permits.acquire().await?;
 
-        let response = self.send(method, &url, headers, body, timeout).await?;
-        ensure_success(&response, &url)?;
+        let mut reported = Reported::default();
+        let mut retries = 0;
+        let started = Instant::now();
+        let bytes = loop {
+            let response = self.send(&request).await?;
+            ensure_success(&response, &request.url)?;
 
-        let bytes = self.read_body(response, progress_bar).await?;
+            match self.read_body(response, progress_bar, &mut reported).await {
+                Err(err) if wait_to_retry_body(&mut retries, started, &request.url, &err).await => {
+                }
+                result => break result?,
+            }
+        };
 
-        if let Some(expected) = hash {
-            self.verify_hash(bytes.clone(), &expected).await?;
+        if let Some(expected) = &request.hash {
+            self.verify_hash(bytes.clone(), expected).await?;
         }
 
         Ok(bytes)
@@ -251,21 +306,31 @@ impl<PS: ProgressService + ?Sized> RequestClient for ReqwestClient<PS> {
         max_size: u64,
         on_bytes: Option<BytesProgress<'_>>,
     ) -> Result<u64, RequestError> {
-        let Request {
-            method,
-            url,
-            headers,
-            hash,
-            body,
-            timeout,
-        } = request;
-
         let _permit = self.permits.acquire().await?;
 
-        let response = self.send(method, &url, headers, body, timeout).await?;
-        ensure_success(&response, &url)?;
+        let mut reported = Reported::default();
+        let mut retries = 0;
+        let started = Instant::now();
+        loop {
+            let response = self.send(&request).await?;
+            ensure_success(&response, &request.url)?;
 
-        save_body(response, destination, max_size, hash.as_ref(), on_bytes).await
+            // Each attempt writes a temporary file of its own, so it starts from nothing.
+            let saved = save_body(
+                response,
+                destination,
+                max_size,
+                request.hash.as_ref(),
+                on_bytes,
+                &mut reported,
+            )
+            .await;
+            match saved {
+                Err(err) if wait_to_retry_body(&mut retries, started, &request.url, &err).await => {
+                }
+                result => return result,
+            }
+        }
     }
 
     async fn download_to_file_conditional(
@@ -274,22 +339,13 @@ impl<PS: ProgressService + ?Sized> RequestClient for ReqwestClient<PS> {
         destination: &Path,
         max_size: u64,
     ) -> Result<FileDownload, RequestError> {
-        let Request {
-            method,
-            url,
-            headers,
-            hash,
-            body,
-            timeout,
-        } = request;
-
         let _permit = self.permits.acquire().await?;
 
-        let response = self.send(method, &url, headers, body, timeout).await?;
+        let response = self.send(&request).await?;
         if response.status() == reqwest::StatusCode::NOT_MODIFIED {
             return Ok(FileDownload::NotModified);
         }
-        ensure_success(&response, &url)?;
+        ensure_success(&response, &request.url)?;
 
         let header = |name: reqwest::header::HeaderName| {
             response
@@ -302,7 +358,15 @@ impl<PS: ProgressService + ?Sized> RequestClient for ReqwestClient<PS> {
         let etag = header(reqwest::header::ETAG);
         let last_modified = header(reqwest::header::LAST_MODIFIED);
 
-        let size = save_body(response, destination, max_size, hash.as_ref(), None).await?;
+        let size = save_body(
+            response,
+            destination,
+            max_size,
+            request.hash.as_ref(),
+            None,
+            &mut Reported::default(),
+        )
+        .await?;
 
         Ok(FileDownload::Saved(SavedDownload {
             size,
@@ -321,6 +385,7 @@ async fn save_body(
     max_size: u64,
     hash: Option<&FileHash>,
     on_bytes: Option<BytesProgress<'_>>,
+    reported: &mut Reported,
 ) -> Result<u64, RequestError> {
     use futures::StreamExt;
 
@@ -366,8 +431,11 @@ async fn save_body(
         }
         file.write_all(&chunk).await.map_err(io_error(&temp_path))?;
 
-        if let Some(on_bytes) = on_bytes {
-            on_bytes(chunk.len() as u64);
+        let fresh = reported.advance(size);
+        if let Some(on_bytes) = on_bytes
+            && fresh > 0
+        {
+            on_bytes(fresh);
         }
     }
 
@@ -628,6 +696,61 @@ mod tests {
 
     fn plain_http() -> Arc<reqwest_middleware::ClientWithMiddleware> {
         Arc::new(reqwest_middleware::ClientBuilder::new(reqwest::Client::new()).build())
+    }
+
+    #[tokio::test]
+    async fn should_fetch_the_file_whole_when_the_connection_drops_midway_once() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            // Half of the announced body first, then all of it: once for each way of fetching.
+            for body in [&b"payl"[..], b"payload!", b"payl", b"payload!"] {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut buf = [0_u8; 1024];
+                let _ = stream.read(&mut buf).await;
+                let head = "HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\n";
+                let _ = stream.write_all(head.as_bytes()).await;
+                let _ = stream.write_all(body).await;
+                let _ = stream.shutdown().await;
+            }
+        });
+        let progress = Arc::new(RecordingBytes::default());
+        let client = ReqwestClient::for_downloads(
+            progress.clone(),
+            plain_http(),
+            Arc::new(FetchSemaphore(tokio::sync::Semaphore::new(1))),
+        );
+
+        let bytes = client
+            .fetch_bytes_with_progress(Request::get(url(addr)), Some((&bar(), 1.0)))
+            .await
+            .unwrap();
+
+        assert_eq!(&bytes[..], b"payload!");
+        assert_eq!(*progress.total.lock().unwrap(), 8);
+        assert_eq!(progress.bytes.lock().unwrap().iter().sum::<u64>(), 8);
+
+        let dir = tempfile::tempdir().unwrap();
+        let destination = dir.path().join("file");
+        let counted = std::sync::atomic::AtomicU64::new(0);
+        let on_bytes = |bytes| {
+            counted.fetch_add(bytes, std::sync::atomic::Ordering::Relaxed);
+        };
+
+        let size = client
+            .download_to_file(
+                Request::get(url(addr)),
+                &destination,
+                1 << 20,
+                Some(&on_bytes),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(size, 8);
+        assert_eq!(counted.into_inner(), 8);
+        assert_eq!(std::fs::read(&destination).unwrap(), b"payload!");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[tokio::test]

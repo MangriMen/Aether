@@ -1,9 +1,8 @@
 import type { JSX } from '@solidjs/web';
 
 import {
+  isFullMotionAllowed,
   isIslandMotionAllowed,
-  isIslandTurnAllowed,
-  isMotionForbidden,
   useThemeContext,
 } from '@/features/appearance';
 import {
@@ -29,14 +28,13 @@ export const WorldMotionFromTheme = (props: WorldMotionFromThemeProps) => {
       value={() => !isMinimized() && isIslandMotionAllowed(themeContext)}
     >
       <WorldTurnContext
-        value={() => !isMinimized() && isIslandTurnAllowed(themeContext)}
+        value={() => !isMinimized() && isFullMotionAllowed(themeContext)}
       >
         <WorldInstallContext
           value={() => ({
             style: themeContext.installStyle,
-            isCubeAnimated: !isMotionForbidden(themeContext),
-            // The island is built in motion only where all of its motion was asked for.
-            isIslandAnimated: isIslandTurnAllowed(themeContext),
+            // Cubes and islands are built in motion only where all of it was asked for.
+            isAnimated: isFullMotionAllowed(themeContext),
             isSeen: isSeen(),
           })}
         >

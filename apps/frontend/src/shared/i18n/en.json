@@ -261,6 +261,7 @@
       "FAILED_TO_INSTALL": "Java installation failed",
       "REMOVE_OLD_INSTALLATION_ERROR": "Failed to remove old Java version",
       "STORAGE_ERROR": "Java storage failure",
+      "NETWORK": "Could not download Java: no internet connection, or the server is unavailable",
       "CANCELLED": "Java installation cancelled"
     },
     "minecraft": {
@@ -275,6 +276,7 @@
       "PATH_NOT_FOUND": "Not found: {{entityType}} {{path}}",
       "PARSE_FAILED": "Failed to parse Minecraft configuration",
       "STORAGE_FAILURE": "Minecraft storage failure",
+      "NETWORK": "No internet connection, or the download server is unavailable",
       "INVALID_LOG_CONFIG_NAME": "The game log config has an unsafe name: {{name}}",
       "UNSAFE_METADATA_PATH": "Unsafe {{entityType}} name in the version metadata: {{value}}",
       "STORAGE": "General storage error",
@@ -1235,8 +1237,8 @@
     "installStyleDescription": "How the cube and the island are built while an instance installs",
     "installStyleFall": "Fall from above",
     "installStyleSet": "Appear in place",
-    "islandMotionDescription": "The mouse turns the island, it changes with the instance and is built during an install",
-    "islandMotionForbidden": "The island stands still while animations are disabled in the app or in the system",
+    "islandMotionDescription": "The mouse turns the island and it changes with the instance. During an install the island and the cubes are built before your eyes",
+    "islandMotionForbidden": "The island and the cubes stand still while animations are disabled in the app or in the system",
     "islandMotionFull": "Full",
     "islandMotionOff": "Off",
     "islandMotionSwap": "Only on instance change",
@@ -1492,8 +1494,6 @@
       "incompatible": "Incompatible",
       "embedded": "Embedded"
     },
-    "installNumber": "Install {{number}}",
-    "swapNumber": "Switch to {{number}}",
     "unsupported": "This provider does not offer a page for a version",
     "loadFailed": "Failed to load the version"
   },

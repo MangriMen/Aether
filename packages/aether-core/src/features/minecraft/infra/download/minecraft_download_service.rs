@@ -18,7 +18,6 @@ use crate::{
     shared::{
         cache::domain::{Cache, FileStore},
         cache::infra::InfinityCachedResource,
-        io::domain::IoError,
         keyed_locks::{KeyedLockGuard, KeyedLocks},
     },
 };
@@ -67,16 +66,8 @@ impl<RC: RequestClient, PS: ProgressService, C: Cache, FS: FileStore>
         }
     }
 
-    async fn fetch_json<T: DeserializeOwned>(&self, url: &str) -> Result<T, IoError> {
-        self.request_client
-            .fetch_json(Request::get(url))
-            .await
-            .map_err(|err| {
-                IoError::from(std::io::Error::new(
-                    std::io::ErrorKind::NetworkUnreachable,
-                    err,
-                ))
-            })
+    async fn fetch_json<T: DeserializeOwned>(&self, url: &str) -> Result<T, MinecraftDomainError> {
+        Ok(self.request_client.fetch_json(Request::get(url)).await?)
     }
 
     async fn fetch_version_info(

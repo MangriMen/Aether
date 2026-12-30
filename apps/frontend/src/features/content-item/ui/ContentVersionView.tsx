@@ -7,9 +7,7 @@ import type { ContentItem } from '@/features/content';
 
 import {
   createContentVersionsHref,
-  useContentContext,
   useContentHrefParams,
-  useContentVersion,
 } from '@/features/content';
 import { isUnsupportedOperationError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
@@ -17,6 +15,7 @@ import { MarkdownRenderer } from '@/shared/markdown';
 import { LoadError, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
+import { useOpenVersion } from '../lib/useOpenVersion';
 import { ContentVersionDetails } from './ContentVersionDetails';
 import { ContentVersionHeader } from './ContentVersionHeader';
 
@@ -32,12 +31,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
   const others = omit(props, 'class', 'versionId', 'item');
 
   const [{ t }] = useTranslation();
-  const [context] = useContentContext();
-  const version = useContentVersion(() =>
-    context.providerId
-      ? { versionId: props.versionId, providerId: context.providerId }
-      : undefined,
-  );
+  const version = useOpenVersion(() => props.versionId);
   const versionData = version.data;
   // A failed background refresh keeps the version that is already shown.
   const loadError = () => (version.isFailed() ? version.error() : null);

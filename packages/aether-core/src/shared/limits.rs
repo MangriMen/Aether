@@ -140,9 +140,10 @@ const _: () = assert!(
     "a download must not outlast the plugin call it runs in"
 );
 
-/// Retries of transient failures (connection errors, 5xx, 429). Fewer than the application
-/// client's five: the plugin waits on this call for the whole time.
-pub(crate) const DOWNLOAD_MAX_RETRIES: u32 = 3;
+/// Retries of transient failures (connection errors, names that do not resolve, 5xx, 429),
+/// after pauses doubling from one second, not jittered: 31 s together, as for the
+/// application's client, so that an install does not fail on a short outage.
+pub(crate) const DOWNLOAD_MAX_RETRIES: u32 = 5;
 
 /// Total time budget for one `http_get`, including connect and body download.
 pub(crate) const PLUGIN_HTTP_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
@@ -221,8 +222,13 @@ pub(crate) const MAX_ARCHIVE_ENTRIES: usize = 200_000;
 pub(crate) const MAX_FETCHED_BODY_BYTES: u64 = 256 * 1024 * 1024;
 
 /// Retries of transient failures (connection errors, 5xx, 429) by the application's HTTP
-/// client. The plugins' downloads retry less: see [`DOWNLOAD_MAX_RETRIES`].
+/// client; the plugins' downloads have their own [`DOWNLOAD_MAX_RETRIES`]. The pauses double
+/// from one second and are not jittered, so together they always outlast an outage of 30 s.
 pub const HTTP_CLIENT_MAX_RETRIES: u32 = 5;
+
+/// How many times a body cut off midway is asked for again, after 1, 2 and 4 s. Each time the
+/// request has its own retries, so a download also survives an outage it is in the middle of.
+pub(crate) const HTTP_CLIENT_BODY_RETRIES: u32 = 3;
 
 /// Upper bound for a downloaded plugin archive. The body goes to disk as it arrives, so this
 /// stops an endless stream rather than limiting what a plugin may weigh.

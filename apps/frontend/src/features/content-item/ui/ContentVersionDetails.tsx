@@ -5,7 +5,7 @@ import { For, Show, type Component, omit } from 'solid-js';
 import type { ContentVersion } from '@/features/content';
 
 import { MOD_LOADER_NAMES } from '@/features/minecraft';
-import { formatBytes, formatTime } from '@/shared/format';
+import { formatBytes, formatCompactNumber, formatTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { Badge } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -51,6 +51,10 @@ export const ContentVersionDetails: Component<ContentVersionDetailsProps> = (
         <dl class='gap-3 flex flex-col'>
           <ContentField label={t('contentVersion.published')}>
             {formatTime(props.version.datePublished, locale())}
+          </ContentField>
+
+          <ContentField label={t('contentVersion.downloads')}>
+            {formatCompactNumber(props.version.downloads, locale())}
           </ContentField>
 
           <Show when={props.version.gameVersions.length > 0}>

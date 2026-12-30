@@ -51,7 +51,7 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
         misfit={misfit()}
       />
       <div class='flex flex-col items-end justify-between'>
-        <ContentCardStats item={props.item} />
+        <ContentCardStats item={props.item} href={contentPageHref()} />
         {/* Above the link stretched over the card; the button takes no class of its own. */}
         <div class='relative z-20'>
           <ContentInstallButton

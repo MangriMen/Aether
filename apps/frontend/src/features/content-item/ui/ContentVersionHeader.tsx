@@ -50,35 +50,28 @@ export const ContentVersionHeader: Component<{
           isCurrentVersionInstalled() || isOnItsWay() || Boolean(misfit())
         }
       />
-      <div class='gap-1 flex min-w-0 flex-col wrap-anywhere'>
-        <div class='gap-2 flex flex-wrap items-center'>
-          <h2 class='text-xl font-semibold text-foreground'>
-            {props.version.name || props.version.versionNumber}
-          </h2>
-          <ContentVersionTypeBadge
-            type={props.version.versionType}
-            label={t(`contentVersion.channels.${props.version.versionType}`)}
-          />
-        </div>
-        <span class='text-muted-foreground'>{props.version.versionNumber}</span>
+      <div class='gap-2 flex min-w-0 flex-wrap items-center wrap-anywhere'>
+        <h2 class='text-xl font-semibold text-foreground'>
+          {props.version.name || props.version.versionNumber}
+        </h2>
+        <ContentVersionTypeBadge
+          type={props.version.versionType}
+          label={t(`contentVersion.channels.${props.version.versionType}`)}
+        />
       </div>
 
       <div class='gap-1 ml-auto flex flex-col items-end'>
         <div class='gap-2 flex'>
+          {/* The number is not on the button, but its name still tells which version. */}
           <Button
-            class='max-w-80'
+            aria-label={`${installLabel()}, ${props.version.versionNumber}`}
             variant={misfit() ? 'warning' : 'default'}
             onClick={install}
             loading={isInstalling()}
             disabled={isCurrentVersionInstalled() || !props.item}
           >
-            <Dynamic
-              class='shrink-0'
-              component={misfit() ? IconMdiAlert : icon()}
-            />
-            <span class='truncate'>
-              {installLabel(props.version.versionNumber)}
-            </span>
+            <Dynamic component={misfit() ? IconMdiAlert : icon()} />
+            {installLabel()}
           </Button>
           <Show when={props.version.webUrl}>
             {(href) => <ContentOpenInBrowserButton href={href()} />}

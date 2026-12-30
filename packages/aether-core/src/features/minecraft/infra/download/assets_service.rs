@@ -102,25 +102,22 @@ impl<RC: RequestClient, C: Cache> AssetsService<RC, C> {
         )
     }
 
-    async fn fetch_json<T: DeserializeOwned>(&self, url: &str) -> Result<T, IoError> {
-        self.metadata_client
-            .fetch_json(Request::get(url))
-            .await
-            .map_err(get_network_error)
+    async fn fetch_json<T: DeserializeOwned>(&self, url: &str) -> Result<T, MinecraftDomainError> {
+        Ok(self.metadata_client.fetch_json(Request::get(url)).await?)
     }
 
-    async fn fetch_bytes(&self, url: &str, sha1: &str) -> Result<Bytes, IoError> {
-        self.download_client
+    async fn fetch_bytes(&self, url: &str, sha1: &str) -> Result<Bytes, MinecraftDomainError> {
+        Ok(self
+            .download_client
             .fetch_bytes(checked_get(url, sha1)?)
-            .await
-            .map_err(get_network_error)
+            .await?)
     }
 
     async fn fetch_assets_index(
         &self,
         version_info: &vanilla::VersionInfo,
     ) -> Result<vanilla::AssetsIndex, MinecraftDomainError> {
-        Ok(self.fetch_json(&version_info.asset_index.url).await?)
+        self.fetch_json(&version_info.asset_index.url).await
     }
 
     pub async fn get_assets_index(
@@ -283,14 +280,4 @@ impl<RC: RequestClient, C: Cache> AssetsService<RC, C> {
 
         Ok(size)
     }
-}
-
-fn get_network_error<E>(error: E) -> IoError
-where
-    E: Into<Box<dyn std::error::Error + Send + Sync>>,
-{
-    IoError::from(std::io::Error::new(
-        std::io::ErrorKind::NetworkUnreachable,
-        error,
-    ))
 }

@@ -271,6 +271,7 @@ fn java(value: &JavaApplicationError) -> HostError {
         | JavaDomainError::VersionGetFailed { .. }
         | JavaDomainError::FailedToInstall { .. }
         | JavaDomainError::RemoveOldInstallationError { .. }
+        | JavaDomainError::Network(_)
         | JavaDomainError::Storage(_) => Kind::Internal,
     };
 
@@ -295,6 +296,7 @@ fn minecraft(value: &MinecraftApplicationError) -> HostError {
         | MinecraftDomainError::PathNotFound { .. }
         | MinecraftDomainError::ParseFailed { .. }
         | MinecraftDomainError::StorageFailure(_)
+        | MinecraftDomainError::Network(_)
         | MinecraftDomainError::UnsafeMetadataPath { .. }
         | MinecraftDomainError::InvalidLogConfigName { .. } => Kind::Internal,
     };

@@ -76,6 +76,9 @@
   --transition-duration-small: 180ms;
   --transition-duration-move: 420ms;
 
+  /* A turning icon redraws the window as often as the screen does: tens of percent of a
+     processor core on a fast screen. In steps it asks for 24 frames a second. */
+  --animate-spin: spin 1s steps(24) infinite;
   --animate-content-show: content-show 0.2s ease-out;
   --animate-content-hide: content-hide 0.2s ease-out;
   --animate-slide-down: slide-down 0.2s ease-out;

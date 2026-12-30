@@ -45,6 +45,9 @@ pub enum MinecraftErrorDto {
     StorageFailure {
         cause: CauseDto,
     },
+    Network {
+        cause: CauseDto,
+    },
     InvalidLogConfigName {
         name: String,
     },
@@ -208,6 +211,7 @@ impl From<&MinecraftDomainError> for MinecraftErrorDto {
                 cause: CauseDto::unknown(reason),
             },
             MinecraftDomainError::StorageFailure(err) => Self::StorageFailure { cause: err.into() },
+            MinecraftDomainError::Network(err) => Self::Network { cause: err.into() },
             MinecraftDomainError::InvalidLogConfigName { name } => {
                 Self::InvalidLogConfigName { name: name.clone() }
             }
@@ -377,6 +381,35 @@ mod tests {
                 "payload": {"cause": {"type": "io", "kind": "permission_denied"}}
             })
         );
+    }
+
+    #[tokio::test]
+    async fn should_report_a_network_failure_with_its_own_code_when_the_server_is_unreachable() {
+        // A port nobody listens on, behind the retry middleware: it wraps the error it gives up on.
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/file", closed.local_addr().unwrap());
+        drop(closed);
+        let client = reqwest_middleware::ClientBuilder::new(
+            reqwest::Client::builder().no_proxy().build().unwrap(),
+        )
+        .with(reqwest_retry::RetryTransientMiddleware::new_with_policy(
+            reqwest_retry::policies::ExponentialBackoff::builder()
+                .retry_bounds(
+                    std::time::Duration::from_millis(1),
+                    std::time::Duration::from_millis(1),
+                )
+                .build_with_max_retries(1),
+        ))
+        .build();
+        let Err(reqwest_middleware::Error::Middleware(err)) = client.get(&url).send().await else {
+            panic!("the retries should be spent");
+        };
+
+        let out = domain(&MinecraftDomainError::from(RequestError::from(err)));
+
+        assert_eq!(out["code"], "NETWORK");
+        assert_eq!(out["payload"]["cause"]["type"], "network");
+        assert_eq!(out["payload"]["cause"]["kind"], "connect");
     }
 
     #[test]

@@ -294,8 +294,7 @@ impl<RC: RequestClient> LibrariesService<RC> {
 
         let bytes = self
             .fetch_bytes(&url, sha1, bar.map(|bar| (bar, 1.0)))
-            .await
-            .map_err(get_network_error)?;
+            .await?;
         write_replacing_async(library_path, bytes).await?;
 
         Ok(())
@@ -344,7 +343,7 @@ impl<RC: RequestClient> LibrariesService<RC> {
                         "Library {} from its artifact does not match its digest: {:?}",
                         library.name, err
                     );
-                    return Err(get_network_error(err).into());
+                    return Err(err.into());
                 }
                 Err(err) => warn!(
                     "Failed to download {} from artifact, trying fallback: {:?}",
@@ -445,7 +444,7 @@ impl<RC: RequestClient> LibrariesService<RC> {
         let bytes = self
             .fetch_bytes(&native.url, Some(&native.sha1), bar.map(|bar| (bar, 0.0)))
             .await
-            .map_err(get_network_error)
+            .map_err(MinecraftDomainError::from)
             .map_err(|e| {
                 error!("Failed to fetch native library {}: {:?}", library.name, e);
                 e
@@ -520,14 +519,13 @@ enum ArtifactError {
     Io(#[from] IoError),
 }
 
-fn get_network_error<E>(error: E) -> IoError
-where
-    E: Into<Box<dyn std::error::Error + Send + Sync>>,
-{
-    IoError::from(std::io::Error::new(
-        std::io::ErrorKind::NetworkUnreachable,
-        error,
-    ))
+impl From<ArtifactError> for MinecraftDomainError {
+    fn from(value: ArtifactError) -> Self {
+        match value {
+            ArtifactError::Request(err) => err.into(),
+            ArtifactError::Io(err) => err.into(),
+        }
+    }
 }
 
 #[cfg(test)]

@@ -6,17 +6,15 @@ import type { InstallStyle } from './world';
 export interface WorldInstall {
   /** The order the blocks come in. */
   style: InstallStyle;
-  /** Whether the cubes, and apart from them the islands, are seen being built. */
-  isCubeAnimated: boolean;
-  isIslandAnimated: boolean;
+  /** Whether the cubes and the islands are seen being built. */
+  isAnimated: boolean;
   /** `false` while the window is not to be seen: nothing is drawn then. */
   isSeen: boolean;
 }
 
 const STILL_INSTALL: WorldInstall = {
   style: 'fall',
-  isCubeAnimated: false,
-  isIslandAnimated: false,
+  isAnimated: false,
   isSeen: true,
 };
 

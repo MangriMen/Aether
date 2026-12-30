@@ -90,6 +90,7 @@ export const getIslandKey = (request: IslandRequest): string =>
     request.isAnimated,
     request.frame?.version,
     request.isNight,
+    request.isPlaying,
     request.width,
     request.height,
     request.pixelRatio,
