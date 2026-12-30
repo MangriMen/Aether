@@ -330,6 +330,13 @@ pub struct ProjectVersionResponse {
     pub files: Vec<File>,
 }
 
+/// One of a project's `donation_urls`; `id` names the site.
+#[derive(Deserialize, Debug, Clone)]
+pub struct ModrinthDonationResponse {
+    pub id: String,
+    pub url: String,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct ModrinthDependencyResponse {
     pub version_id: Option<String>,

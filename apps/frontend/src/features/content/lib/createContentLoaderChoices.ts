@@ -82,12 +82,15 @@ export const createContentLoaderChoices = (
 
   // The project names its main loader first.
   const defaultLoader = () => {
-    const named: readonly string[] =
-      (options.version ?? options.item).loaders ?? [];
     const { contentType } = options.item;
+    // A datapack needs no loader, whatever else its project runs on.
+    const named: readonly string[] =
+      contentType === ContentType.DataPack
+        ? []
+        : ((options.version ?? options.item).loaders ?? []);
 
     // A shader needs a mod to draw it: without one the instance does not even list shaders.
-    // It names no loader the launcher knows, and neither does a mod that is a datapack too.
+    // It names no loader the launcher knows.
     const preferred: readonly ModLoader[] =
       contentType === ContentType.Mod || contentType === ContentType.ShaderPack
         ? ['fabric']

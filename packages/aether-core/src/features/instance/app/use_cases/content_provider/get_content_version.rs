@@ -36,7 +36,7 @@ impl GetContentVersionUseCase {
 
         provider
             .capability
-            .get_version(&get_params.version_id)
+            .browse_version(&get_params.version_id)
             .await
     }
 }

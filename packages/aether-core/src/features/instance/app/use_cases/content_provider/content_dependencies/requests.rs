@@ -250,7 +250,8 @@ fn is_unavailable(err: &(dyn std::error::Error + 'static)) -> bool {
         .is_some_and(|err| match err {
             RequestError::Acquire(_)
             | RequestError::RequestSend(_)
-            | RequestError::Middleware(_) => true,
+            | RequestError::Middleware(_)
+            | RequestError::Unanswered { .. } => true,
             RequestError::Status { status, .. } => {
                 matches!(status, 408 | 429 | 500..=599)
             }

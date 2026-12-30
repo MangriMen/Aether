@@ -14,6 +14,9 @@ pub enum RequestError {
     #[error("Failed to process request with middleware: {0}")]
     Middleware(#[source] AnyhowSource),
 
+    #[error("No answer from `{url}` in time")]
+    Unanswered { url: String },
+
     #[error("Failed to verify hash: {actual} != {expected}")]
     Hash { actual: String, expected: String },
 
@@ -48,6 +51,7 @@ impl RequestError {
             Self::RequestSend(error) => Some(error.as_ref()),
             Self::Middleware(error) => find_reqwest_error(error.inner()),
             Self::Status { status, .. } => return matches!(status, 408 | 429 | 500..=599),
+            Self::Unanswered { .. } => return true,
             _ => None,
         };
         error.is_some_and(|error| {
