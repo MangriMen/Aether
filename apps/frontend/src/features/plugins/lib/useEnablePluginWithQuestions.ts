@@ -38,12 +38,15 @@ const showPermissionsDialog = (
   pluginLabel: string,
   onConfirmed: () => void,
 ) => {
-  showDialog(PERMISSIONS_DIALOG_ID, PluginPermissionsDialog, {
+  // One per plugin: a question must not turn into one about another plugin.
+  const dialogId = `${PERMISSIONS_DIALOG_ID}:${pluginId}`;
+
+  showDialog(dialogId, PluginPermissionsDialog, {
     pluginId,
     pluginLabel,
     onConfirmed: () => {
       // As above: the enabling that follows would hold the close.
-      onFlush(() => closeDialog(PERMISSIONS_DIALOG_ID));
+      onFlush(() => closeDialog(dialogId));
       onConfirmed();
     },
   });

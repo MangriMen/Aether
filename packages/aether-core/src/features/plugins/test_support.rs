@@ -81,31 +81,51 @@ impl PluginConsentStorage for MemoryConsentStorage {
     }
 }
 
-/// The consents of a user who agrees to what each of `trusted` may do when it is first checked,
-/// for tests of something else. The plugins' own settings give no access here.
-pub(crate) fn consents_trusting(trusted: &[PluginId]) -> Arc<PluginConsents> {
-    struct NoAccess;
+/// Settings no plugin has.
+pub(crate) struct NoPluginSettings;
 
-    #[async_trait]
-    impl PluginSettingsStorage for NoAccess {
-        async fn get(&self, _: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
-            Ok(None)
-        }
-        async fn upsert(&self, _: &PluginId, _: &PluginSettings) -> Result<(), PluginError> {
-            unimplemented!("the consents only read")
-        }
+#[async_trait]
+impl PluginSettingsStorage for NoPluginSettings {
+    async fn get(&self, _: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
+        Ok(None)
     }
 
+    async fn upsert(&self, _: &PluginId, _: &PluginSettings) -> Result<(), PluginError> {
+        Ok(())
+    }
+}
+
+/// The consents of a user who agreed to all the plugins of `registry` may do when one is first
+/// checked, for tests of something else. The plugins' own settings give no access here.
+pub(crate) fn consents_trusting(registry: &Arc<PluginRegistry>) -> Arc<PluginConsents> {
+    // As at the first launch that remembers: what was enabled until then is agreed to.
+    let settings = MemorySettings::default();
+    for plugin_id in registry.get_ids() {
+        settings.enable(&plugin_id);
+    }
+
+    consents_over(MemoryConsentStorage::default(), registry, settings)
+}
+
+/// The consents of a user who agreed to nothing.
+pub(crate) fn consents_trusting_none() -> Arc<PluginConsents> {
+    consents_over(
+        MemoryConsentStorage(Mutex::new(Some(PluginConsentRecords::default()))),
+        &Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
+        MemorySettings::default(),
+    )
+}
+
+fn consents_over(
+    consents: MemoryConsentStorage,
+    registry: &Arc<PluginRegistry>,
+    settings: MemorySettings,
+) -> Arc<PluginConsents> {
     Arc::new(PluginConsents::new(
-        Arc::new(MemoryConsentStorage(Mutex::new(Some(
-            PluginConsentRecords {
-                unread: trusted.iter().cloned().collect(),
-                ..Default::default()
-            },
-        )))),
-        RegistryStorage::mirroring(Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter)))),
-        Arc::new(NoAccess),
-        Arc::new(MemorySettings::default()),
+        Arc::new(consents),
+        RegistryStorage::mirroring(Arc::clone(registry)),
+        Arc::new(NoPluginSettings),
+        Arc::new(settings),
     ))
 }
 

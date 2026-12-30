@@ -63,6 +63,9 @@ pub struct PluginPermissionsPreview {
     pub settings: Option<PluginSettings>,
     /// The hosts of `settings` that admit far more than one site.
     pub wide_settings_hosts: Vec<String>,
+    /// What of the access in `settings` the user has not agreed to; `None` when nothing was
+    /// agreed to, and so all of it is new.
+    pub new_access: Option<PluginSettings>,
     /// Against what the user agreed to before; `None` when nothing was agreed to.
     pub diff: Option<PluginUpdateDiff>,
     /// Stands for the files shown here. The agreement is given it back and is refused for a

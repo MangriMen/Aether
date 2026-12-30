@@ -1355,6 +1355,7 @@ impl PluginsFeature for AetherContainer {
         Arc::new(ConfirmPluginPermissionsUseCase::new(
             self.plugins().registry.clone(),
             self.plugins().storage.clone(),
+            self.plugins().settings_on_disk.clone(),
             self.plugin_consents(),
         ))
     }

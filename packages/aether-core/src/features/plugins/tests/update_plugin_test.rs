@@ -14,7 +14,9 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::{CountingSync, SlowPluginSettings, consents_trusting};
+use crate::features::plugins::test_support::{
+    CountingSync, SlowPluginSettings, consents_trusting, consents_trusting_none,
+};
 use crate::features::{
     plugins::{
         AllowedHostChange, AllowedPath, ExtractedPlugin, GrantPluginFolderAccessUseCase,
@@ -212,12 +214,12 @@ impl Fixture {
             },
         );
         let fixture = Self {
+            consents: consents_trusting(&registry),
             registry,
             settings: Arc::new(FsPluginSettingsStorage::new(location_info.clone())),
             source: Arc::new(FsPluginSourceStorage::new(location_info.clone())),
             verification: Arc::new(FsPluginVerificationStorage::new(location_info.clone())),
             sync: Arc::default(),
-            consents: consents_trusting(&[plugin_id()]),
             location_info,
             _temp: temp,
         };
@@ -873,7 +875,7 @@ async fn should_hold_the_new_version_agreed_to_when_the_installed_one_was() {
 #[tokio::test]
 async fn should_still_ask_about_the_plugin_when_it_is_updated_before_the_user_agreed_to_it() {
     let mut fixture = Fixture::installed().await;
-    fixture.consents = consents_trusting(&[]);
+    fixture.consents = consents_trusting_none();
 
     fixture.update_to_v2(plugin_zip(b"\0asm v2")).await.unwrap();
 

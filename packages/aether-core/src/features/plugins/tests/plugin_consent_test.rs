@@ -275,6 +275,7 @@ impl Launcher {
         ConfirmPluginPermissionsUseCase::new(
             self.registry.clone(),
             self.files.clone(),
+            self.settings_on_disk.clone(),
             self.consents.clone(),
         )
         .execute(&plugin_id(), token)
@@ -536,21 +537,43 @@ async fn should_give_a_running_plugin_no_access_from_settings_copied_over_its_ow
     assert!(launcher.is_running());
 }
 
-/// Entries are compared without regard to case: one written differently is no way around.
+/// The form shows the access the user agreed to, and sends all of it back.
 #[tokio::test]
-async fn should_not_take_up_foreign_access_when_the_user_changes_something_else() {
+async fn should_neither_take_up_nor_lose_access_written_by_hand_when_something_else_changes() {
     let disk = Disk::new();
     disk.copy_in(&manifest(&[HOST]));
     let launcher = disk.launch().await;
     launcher.agree().await;
-    disk.copy_in_settings("allowedHosts = [\"Evil.example.com\"]\nallowedPaths = []\n");
+    launcher
+        .save_hosts(&["kept.example.com", "taken-back.example.com"])
+        .await;
+    disk.copy_in_settings(
+        "allowedHosts = [\"kept.example.com\", \"taken-back.example.com\", \"by-hand.example.com\"]\n\
+         allowedPaths = []\n",
+    );
 
-    let shown_in_the_form = launcher.given_hosts().await;
-    let sent_back: Vec<&str> = shown_in_the_form.iter().map(String::as_str).collect();
-    launcher.save_hosts(&sent_back).await;
+    launcher
+        .save_hosts(&["kept.example.com", "new.example.com"])
+        .await;
 
-    assert!(launcher.given_hosts().await.is_empty());
+    assert_eq!(
+        launcher.given_hosts().await,
+        ["kept.example.com", "new.example.com"]
+    );
+    assert!(is_unconfirmed(&launcher.enable().await));
+    let preview = launcher.preview().await;
+    assert_eq!(
+        preview.settings.unwrap().allowed_hosts,
+        ["kept.example.com", "new.example.com", "by-hand.example.com"]
+    );
+    assert_eq!(
+        preview.new_access.unwrap().allowed_hosts,
+        ["by-hand.example.com"]
+    );
+
+    launcher.agree().await;
     launcher.enable().await.unwrap();
+    assert_eq!(launcher.given_hosts().await.len(), 3);
 }
 
 #[tokio::test]
@@ -634,18 +657,21 @@ async fn should_ask_about_a_plugin_that_was_not_enabled_before_consents_were_rem
     assert!(is_unconfirmed(&disk.launch().await.enable().await));
 }
 
+/// It did not run, and anything may be put in its place until it can be read.
 #[tokio::test]
-async fn should_keep_an_enabled_plugin_that_could_not_be_read_at_the_first_start() {
+async fn should_ask_about_an_enabled_plugin_that_could_not_be_read_at_the_first_start() {
     let disk = Disk::before_consents();
     disk.copy_in("not json");
     disk.settings.enable(&plugin_id());
     disk.launch().await;
 
     disk.copy_in(&manifest(&[HOST]));
-    assert!(disk.launch().await.is_running());
+    let launcher = disk.launch().await;
+    assert!(!launcher.is_running());
 
-    disk.copy_in(&manifest(&["*"]));
-    assert!(!disk.launch().await.is_running(), "trusted so only once");
+    launcher.agree().await;
+    launcher.enable().await.unwrap();
+    assert!(disk.launch().await.is_running());
 }
 
 /// The id stayed enabled after the plugin was deleted; what comes under it is another plugin.

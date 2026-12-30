@@ -13,7 +13,7 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    CountingSync, MemorySettings, consents_trusting, replacement_reader,
+    CountingSync, MemorySettings, consents_trusting_none, replacement_reader,
 };
 use crate::features::{
     plugins::{
@@ -321,7 +321,7 @@ impl Fixture {
             self.sync.clone(),
             cache,
             self.app_settings.clone(),
-            consents_trusting(&[]),
+            consents_trusting_none(),
         )
     }
 

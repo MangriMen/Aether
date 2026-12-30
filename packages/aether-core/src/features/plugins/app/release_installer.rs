@@ -233,7 +233,10 @@ impl ReleaseInstaller {
 
         if is_agreed {
             let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
-            self.consents.agree(&installed).await?;
+            let access = self.settings_storage.get(plugin_id).await?;
+            self.consents
+                .agree(&installed, access.unwrap_or_default())
+                .await?;
         }
         Ok(())
     }

@@ -259,6 +259,19 @@ mod tests {
     }
 
     #[test]
+    fn should_keep_the_own_folder_when_another_is_mounted_in_the_same_place() {
+        let own = folder("C:/a", true);
+
+        let both = own
+            .clone()
+            .with_access_of(folder("C:/b", false))
+            .with_access_of(command("one"));
+
+        assert_eq!(both.allowed_paths, own.allowed_paths);
+        assert_eq!(both.command_approvals.len(), 1);
+    }
+
+    #[test]
     fn should_tell_command_approvals_apart_by_the_build_they_trust() {
         let build = plugin(&[], &[]);
         let consent = agreed(&build, command("one"));

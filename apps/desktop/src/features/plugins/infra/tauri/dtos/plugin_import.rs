@@ -76,6 +76,9 @@ pub struct PluginPermissionsPreviewDto {
     pub settings: Option<PluginSettingsDto>,
     /// The entries of `settings.allowed_hosts` that admit far more than one site.
     pub wide_settings_hosts: Vec<String>,
+    /// What of the access in `settings` the user has not agreed to; absent when nothing was
+    /// agreed to, and so all of it is new.
+    pub new_access: Option<PluginSettingsDto>,
     /// Against what the user agreed to before; absent when nothing was.
     pub diff: Option<PluginUpdateDiffDto>,
     pub token: String,
@@ -88,6 +91,7 @@ impl From<PluginPermissionsPreview> for PluginPermissionsPreviewDto {
             capabilities: value.capabilities.map(Into::into),
             settings: value.settings.map(Into::into),
             wide_settings_hosts: value.wide_settings_hosts,
+            new_access: value.new_access.map(Into::into),
             diff: value.diff.map(Into::into),
             token: value.token,
         }

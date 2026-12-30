@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -23,8 +23,6 @@ const PLUGIN_CONSENTS_KEY: &str = "plugin_consents";
 struct PluginConsentRecordsV1 {
     /// By plugin id. Read one by one: an entry that does not parse takes no other with it.
     agreed: BTreeMap<String, serde_json::Value>,
-    #[serde(default)]
-    unread: BTreeSet<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -97,23 +95,14 @@ fn parse(text: &str) -> PluginConsentRecords {
         PluginConsentRecordsV1::default()
     });
 
-    PluginConsentRecords {
-        agreed: v1
-            .agreed
-            .into_iter()
-            .filter_map(|(id, value)| read_entry(&id, value))
-            .collect(),
-        unread: v1
-            .unread
-            .into_iter()
-            .filter_map(|id| PluginId::try_from(id).ok())
-            .collect(),
-    }
+    v1.agreed
+        .into_iter()
+        .filter_map(|(id, value)| read_entry(&id, value))
+        .collect()
 }
 
 fn write(records: &PluginConsentRecords) -> Result<String, serde_json::Error> {
     let agreed = records
-        .agreed
         .iter()
         .map(|(id, consent)| {
             let v1 = PluginConsentV1::from(consent.clone());
@@ -121,10 +110,7 @@ fn write(records: &PluginConsentRecords) -> Result<String, serde_json::Error> {
         })
         .collect::<Result<_, serde_json::Error>>()?;
 
-    serde_json::to_string(&PluginConsentRecordsV1 {
-        agreed,
-        unread: records.unread.iter().map(ToString::to_string).collect(),
-    })
+    serde_json::to_string(&PluginConsentRecordsV1 { agreed })
 }
 
 fn storage_error(err: impl std::fmt::Display) -> PluginError {
@@ -234,30 +220,25 @@ mod tests {
             .unwrap();
 
         let records = storage.load().await.unwrap().unwrap();
-        assert!(records.agreed.is_empty() && records.unread.is_empty());
+        assert!(records.is_empty());
     }
 
     #[tokio::test]
     async fn should_read_back_all_that_was_agreed_to() {
         let storage = storage().await;
         let id = PluginId::from_static("test-plugin");
-        let unread = PluginId::from_static("unread");
         let saved = consent();
-        let records = PluginConsentRecords {
-            agreed: [(id.clone(), saved.clone())].into(),
-            unread: [unread.clone()].into(),
-        };
+        let records = PluginConsentRecords::from([(id.clone(), saved.clone())]);
 
         storage.save(&records).await.unwrap();
         let read = storage.load().await.unwrap().unwrap();
 
-        let consent = &read.agreed[&id];
+        let consent = &read[&id];
         assert_eq!(consent.host_functions, saved.host_functions);
         assert_eq!(consent.allowed_hosts, saved.allowed_hosts);
         assert_eq!(consent.capabilities, saved.capabilities);
         assert!(saved.access.is_within(&consent.access));
         assert!(consent.access.is_within(&saved.access));
-        assert!(read.unread.contains(&unread));
     }
 
     #[tokio::test]
@@ -273,7 +254,7 @@ mod tests {
         let records = storage.load().await.unwrap().unwrap();
 
         assert_eq!(
-            records.agreed.keys().collect::<Vec<_>>(),
+            records.keys().collect::<Vec<_>>(),
             [&PluginId::from_static("good")]
         );
     }
@@ -285,6 +266,6 @@ mod tests {
 
         let records = storage.load().await.unwrap().unwrap();
 
-        assert!(records.agreed.is_empty() && records.unread.is_empty());
+        assert!(records.is_empty());
     }
 }

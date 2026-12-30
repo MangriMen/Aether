@@ -17,7 +17,7 @@ use crate::features::events::{
     test_support::{ChannelEmitter, NoOpEmitter},
 };
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::consents_trusting;
+use crate::features::plugins::test_support::consents_trusting_none;
 use crate::features::plugins::{
     ExtractedPlugin, Plugin, PluginError, PluginLoadFailure, PluginState, PluginStateReason,
     PluginStorage, PluginSyncService, SyncPluginsUseCase,
@@ -107,7 +107,7 @@ impl Harness {
             Arc::new(self.enable()),
             self.settings.clone(),
             Arc::new(NoOpEmitter),
-            consents_trusting(&[]),
+            consents_trusting_none(),
         )
     }
 
@@ -335,7 +335,7 @@ async fn should_announce_the_sync_even_when_it_failed() {
         Arc::new(harness.enable()),
         harness.settings.clone(),
         Arc::new(ChannelEmitter(tx)),
-        consents_trusting(&[]),
+        consents_trusting_none(),
     );
 
     assert!(sync.execute().await.is_err());

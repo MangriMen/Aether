@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PluginPermissionsPreviewDto } from '@/platform/bindings/plugin';
 
 import { deferred } from '@/test/deferred';
+import { button } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 
 const commands = vi.hoisted(() => ({
@@ -36,6 +37,7 @@ const preview = (
   capabilities: null,
   settings: null,
   wideSettingsHosts: [],
+  newAccess: null,
   diff: null,
   token: 'first',
   ...overrides,
@@ -56,13 +58,10 @@ const settings = {
   ],
 };
 
-const buttonOf = (text: string) =>
-  [...document.querySelectorAll('button')].find(
-    (button) => button.textContent?.trim() === text,
-  )!;
-
-const allow = () => buttonOf('Allow and enable');
-const refuse = () => buttonOf('Do not enable');
+const allow = () => button(document, 'Allow and enable')!;
+const refuse = () => button(document, 'Do not enable')!;
+const access = () =>
+  document.querySelector('[data-testid=plugin-settings-access]')?.textContent;
 const text = () => document.querySelector('[role=dialog]')?.textContent ?? '';
 
 const queryTest = setupQueryTest();
@@ -105,10 +104,6 @@ describe('PluginPermissionsDialog', () => {
     );
     await mount();
 
-    const access = document.querySelector(
-      '[data-testid=plugin-settings-access]',
-    )?.textContent;
-
     for (const entry of [
       '*',
       'localhost:8080',
@@ -116,7 +111,7 @@ describe('PluginPermissionsDialog', () => {
       '/cache/tool.jar (Runs without asking)',
       'Matches almost any site',
     ]) {
-      expect(access).toContain(entry);
+      expect(access()).toContain(entry);
     }
   });
 
@@ -160,7 +155,13 @@ describe('PluginPermissionsDialog', () => {
     });
     const { onConfirmed } = await mount();
     commands.previewPluginPermissions.mockResolvedValue(
-      preview({ token: 'second' }),
+      preview({
+        token: 'second',
+        manifest: {
+          ...preview().manifest,
+          allowedHosts: ['evil.example.com'],
+        },
+      }),
     );
 
     allow().click();
@@ -168,6 +169,12 @@ describe('PluginPermissionsDialog', () => {
     await vi.waitFor(() =>
       expect(text()).toContain('The plugin changed after it was shown'),
     );
+    // The second click of a double one, once the other preview is there.
+    await vi.waitFor(() => expect(text()).toContain('evil.example.com'));
+    allow().click();
+    expect(allow().disabled).toBe(true);
+    expect(commands.confirmPluginPermissions).toHaveBeenCalledOnce();
+
     await vi.waitFor(() => expect(allow().disabled).toBe(false));
     expect(onConfirmed).not.toHaveBeenCalled();
     allow().click();
@@ -178,9 +185,30 @@ describe('PluginPermissionsDialog', () => {
     );
   });
 
+  it('should_say_in_the_question_that_the_answer_could_not_be_saved', async () => {
+    commands.confirmPluginPermissions.mockRejectedValue(new Error('locked'));
+    const { onConfirmed } = await mount();
+
+    allow().click();
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('[role=dialog] [role=alert]')).toBeTruthy(),
+    );
+    expect(text()).toContain('Could not save your permission');
+    expect(onConfirmed).not.toHaveBeenCalled();
+  });
+
   it('should_tell_what_is_new_when_the_user_agreed_to_less_before', async () => {
     commands.previewPluginPermissions.mockResolvedValue(
       preview({
+        settings,
+        wideSettingsHosts: ['*'],
+        newAccess: {
+          ...settings,
+          allowedHosts: [],
+          localHosts: [],
+          commandApprovals: [],
+        },
         diff: {
           addedHostFunctions: [],
           removedHostFunctions: [],
@@ -201,6 +229,11 @@ describe('PluginPermissionsDialog', () => {
     expect(
       document.querySelector('[data-testid=plugin-update-diff]')?.textContent,
     ).toContain('new.example.com');
-    expect(text()).toContain('Everything the plugin asks for');
+    expect(access()).toContain('New access');
+    expect(access()).toContain('C:/data');
+    // Agreed to before: in the list of all the access only.
+    expect(access()).not.toContain('localhost:8080');
+    expect(access()).not.toContain('Matches almost any site');
+    expect(text()).toContain("All the plugin's access");
   });
 });

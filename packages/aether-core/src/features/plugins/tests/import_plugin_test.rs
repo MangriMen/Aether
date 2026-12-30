@@ -12,7 +12,7 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    MemorySettings, consents_trusting, replacement_reader,
+    MemorySettings, consents_trusting_none, replacement_reader,
 };
 use crate::features::{
     plugins::{
@@ -193,7 +193,7 @@ impl Harness {
             sync,
             self.app_settings.clone(),
             self.location_info.clone(),
-            consents_trusting(&[]),
+            consents_trusting_none(),
         )
     }
 
@@ -609,7 +609,7 @@ async fn should_put_the_old_plugin_back_when_the_import_fails_after_the_replacem
         Arc::new(NoSync),
         harness.app_settings.clone(),
         harness.location_info.clone(),
-        consents_trusting(&[]),
+        consents_trusting_none(),
     )
     .execute(
         &archive,

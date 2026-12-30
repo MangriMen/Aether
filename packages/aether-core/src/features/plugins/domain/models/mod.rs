@@ -28,7 +28,9 @@ mod plugin_update_diff;
 mod plugin_verification;
 mod skipped_plugin_dir;
 
-pub use allowed_host::{AllowedHostEntryRejection, AllowedHostRejection, is_wide_allowed_host};
+pub use allowed_host::{
+    AllowedHostEntryRejection, AllowedHostRejection, is_wide_allowed_host, wide_allowed_hosts,
+};
 pub(crate) use allowed_host::{
     GrantableHost, PluginHosts, effective_allowed_hosts, is_blocked_ip, is_host_allowed,
     validate_allowed_host_entry,

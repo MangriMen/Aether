@@ -7,7 +7,7 @@ use crate::features::{
     plugins::{PluginError, PluginSettings, PluginSettingsStorage},
 };
 
-use super::PluginConsents;
+use super::{PluginConsents, edit_plugin_settings::settings_to_edit};
 
 /// The plugin settings everything that acts on them reads and writes: what the user agreed to
 /// ([`PluginConsents`]) limits the access they give, and what the user gives in the launcher is
@@ -43,9 +43,21 @@ impl PluginSettingsStorage for ConsentedPluginSettings {
         plugin_id: &PluginId,
         settings: &PluginSettings,
     ) -> Result<(), PluginError> {
+        // `settings` were read here, without the access nobody agreed to. It stays in the file, so
+        // that the user is asked about it when the plugin is enabled next, and what they wrote
+        // there by hand is not lost to an unrelated change.
+        let saved = settings_to_edit(self.inner.as_ref(), plugin_id)
+            .await?
+            .unwrap_or_default();
+        let unagreed = self.consents.beyond(plugin_id, saved).await?;
+
         // First, so that a failure in between leaves the plugin with less than was agreed to, or
         // agreed to what it does not have, and never with access nobody agreed to.
         self.consents.set_access(plugin_id, settings).await?;
-        self.inner.upsert(plugin_id, settings).await
+
+        let settings = settings
+            .clone()
+            .with_access_of(unagreed.unwrap_or_default());
+        self.inner.upsert(plugin_id, &settings).await
     }
 }

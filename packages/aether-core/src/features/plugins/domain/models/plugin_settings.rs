@@ -27,18 +27,30 @@ impl PluginSettings {
     /// These settings with only the access `agreed` gives too. What gives nothing stays: the
     /// folders that were not read, and the force-enable.
     #[must_use]
-    pub fn within(mut self, agreed: &Self) -> Self {
+    pub fn within(self, agreed: &Self) -> Self {
+        self.with_access_agreed(agreed, true)
+    }
+
+    /// These settings with only the access `agreed` does not give: what [`Self::within`] leaves
+    /// out.
+    #[must_use]
+    pub fn beyond(self, agreed: &Self) -> Self {
+        self.with_access_agreed(agreed, false)
+    }
+
+    fn with_access_agreed(mut self, agreed: &Self, is_agreed: bool) -> Self {
         self.allowed_hosts
-            .retain(|host| agreed.allowed_hosts.contains(host));
+            .retain(|host| agreed.allowed_hosts.contains(host) == is_agreed);
         self.local_hosts
-            .retain(|host| agreed.local_hosts.contains(host));
+            .retain(|host| agreed.local_hosts.contains(host) == is_agreed);
         self.allowed_paths
-            .retain(|path| agreed.allowed_paths.iter().any(|had| had.covers(path)));
+            .retain(|path| agreed.allowed_paths.iter().any(|had| had.covers(path)) == is_agreed);
         self.command_approvals.retain(|approval| {
             agreed
                 .command_approvals
                 .iter()
                 .any(|had| had.covers(&approval.identity, &approval.plugin_sha256))
+                == is_agreed
         });
         self
     }
@@ -46,11 +58,32 @@ impl PluginSettings {
     /// Whether every access these settings give is in `agreed` too.
     #[must_use]
     pub fn is_within(&self, agreed: &Self) -> bool {
-        let kept = self.clone().within(agreed);
+        let beyond = self.clone().beyond(agreed);
 
-        kept.allowed_hosts.len() == self.allowed_hosts.len()
-            && kept.local_hosts.len() == self.local_hosts.len()
-            && kept.allowed_paths.len() == self.allowed_paths.len()
-            && kept.command_approvals.len() == self.command_approvals.len()
+        beyond.allowed_hosts.is_empty()
+            && beyond.local_hosts.is_empty()
+            && beyond.allowed_paths.is_empty()
+            && beyond.command_approvals.is_empty()
+    }
+
+    /// These settings with the access of `other` too. A folder of `other` mounted where one of
+    /// these is goes: the plugin can see only one of them there.
+    #[must_use]
+    pub fn with_access_of(mut self, other: Self) -> Self {
+        let added = other.beyond(&self);
+
+        self.allowed_hosts.extend(added.allowed_hosts);
+        self.local_hosts.extend(added.local_hosts);
+        self.command_approvals.extend(added.command_approvals);
+        for path in added.allowed_paths {
+            if self
+                .allowed_paths
+                .iter()
+                .all(|had| had.plugin != path.plugin)
+            {
+                self.allowed_paths.push(path);
+            }
+        }
+        self
     }
 }

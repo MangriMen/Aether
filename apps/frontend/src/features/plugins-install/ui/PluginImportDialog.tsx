@@ -1,4 +1,4 @@
-import { createSignal, Show, type Component } from 'solid-js';
+import { Show, type Component } from 'solid-js';
 
 import {
   isStalePreviewError,
@@ -36,14 +36,12 @@ const PluginImportBody: Component<{
   const [{ t }] = useTranslation();
 
   const preview = usePluginImportPreview(() => props.path);
-  const [isStale, setStale] = createSignal(false);
   const { isFetching } = preview;
 
-  const { ready, confirm } = usePreviewConfirmation(preview, {
-    onConfirm: async (shown) => {
-      setStale(false);
-
-      try {
+  const { ready, canConfirm, confirm, failure } = usePreviewConfirmation(
+    preview,
+    {
+      onConfirm: async (shown) => {
         await props.importPlugin.mutate({
           id: shown.manifest.id,
           name: shown.manifest.name,
@@ -51,14 +49,10 @@ const PluginImportBody: Component<{
           archiveSha256: shown.archiveSha256,
           replacesToken: shown.replaces?.token ?? null,
         });
-      } catch (error) {
-        setStale(isStalePreviewError(error));
-        throw error;
-      }
-
-      props.onClose();
+        props.onClose();
+      },
     },
-  });
+  );
 
   return (
     <>
@@ -71,7 +65,7 @@ const PluginImportBody: Component<{
       </DialogHeader>
 
       <DialogScrollArea class='gap-4'>
-        <Show when={isStale()}>
+        <Show when={isStalePreviewError(failure())}>
           <p role='alert' class='text-sm text-warning-soft-foreground'>
             {t('plugins.importDialog.changed')}
           </p>
@@ -108,7 +102,7 @@ const PluginImportBody: Component<{
           {t('common.cancel')}
         </Button>
         <Button
-          disabled={!ready() || props.importPlugin.isPending}
+          disabled={!canConfirm() || props.importPlugin.isPending}
           loading={props.importPlugin.isPending}
           onClick={() => void confirm()}
         >

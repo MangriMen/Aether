@@ -497,6 +497,11 @@ export type PluginPermissionsPreviewDto = {
 	settings?: PluginSettingsDto | null,
 	/**  The entries of `settings.allowed_hosts` that admit far more than one site. */
 	wideSettingsHosts: string[],
+	/**
+	 *  What of the access in `settings` the user has not agreed to; absent when nothing was
+	 *  agreed to, and so all of it is new.
+	 */
+	newAccess?: PluginSettingsDto | null,
 	/**  Against what the user agreed to before; absent when nothing was. */
 	diff?: PluginUpdateDiffDto | null,
 	token: string,

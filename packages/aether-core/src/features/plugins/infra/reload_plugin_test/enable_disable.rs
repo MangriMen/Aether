@@ -59,7 +59,7 @@ async fn should_build_one_instance_when_two_enables_check_the_state_at_once() {
             Arc::clone(&settings) as Arc<dyn PluginSettingsStorage>,
             harness.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&harness.plugins)),
-            trusting(),
+            consents_trusting(&harness.plugins),
         )
     };
     let (first, second) = (enable(), enable());
@@ -144,7 +144,7 @@ async fn should_leave_the_plugin_as_it_was_when_enabling_fails_before_the_load()
         Arc::new(NoPluginSettings),
         harness.settings.clone(),
         RegistryStorage::mirroring(Arc::clone(&harness.plugins)),
-        trusting(),
+        consents_trusting(&harness.plugins),
     );
 
     let result = no_loaders.execute(plugin_id()).await;

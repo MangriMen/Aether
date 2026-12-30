@@ -11,7 +11,7 @@ use crate::features::plugins::test_support::{
 use crate::features::plugins::{
     ApiConfig, EnablePluginUseCase, ForceEnablePluginUseCase, GrantPluginHostAccessUseCase,
     LoadConfig, LoadConfigType, ManifestError, PLUGIN_API_VERSION, PathMapping, Plugin,
-    PluginConsents, PluginError, PluginHandle, PluginInstance, PluginInternalEvent, PluginLoader,
+    PluginError, PluginHandle, PluginInstance, PluginInternalEvent, PluginLoader,
     PluginLoaderRegistry, PluginManifest, PluginMetadata, PluginRegistry, PluginSettings,
     PluginSettingsStorage, PluginState, PluginStateReason, RuntimeConfig,
 };
@@ -131,11 +131,6 @@ fn absolute_path_mapping() -> PathMapping {
     PathMapping(host_path, "virtual".into())
 }
 
-/// The user agreed to what the plugin may do.
-fn trusting() -> Arc<PluginConsents> {
-    consents_trusting(&[PluginId::from_static("test-plugin")])
-}
-
 struct Harness {
     plugin_registry: Arc<PluginRegistry>,
     plugin_loader_registry: Arc<PluginLoaderRegistry>,
@@ -178,7 +173,7 @@ impl Harness {
             self.plugin_settings_storage.clone(),
             self.settings_storage.clone(),
             RegistryStorage::mirroring(self.plugin_registry.clone()),
-            trusting(),
+            consents_trusting(&self.plugin_registry),
         )
     }
 
@@ -189,7 +184,7 @@ impl Harness {
             self.plugin_settings_storage.clone(),
             self.settings_storage.clone(),
             RegistryStorage::mirroring(self.plugin_registry.clone()),
-            trusting(),
+            consents_trusting(&self.plugin_registry),
         )
     }
 }
@@ -510,7 +505,7 @@ async fn should_check_the_build_on_disk_when_the_registry_holds_an_older_one() {
         harness.plugin_settings_storage.clone(),
         harness.settings_storage.clone(),
         storage,
-        trusting(),
+        consents_trusting(&harness.plugin_registry),
     )
     .execute(plugin_id.clone())
     .await;
@@ -542,7 +537,7 @@ async fn should_keep_a_host_granted_when_it_is_granted_during_a_force_enable() {
         settings.clone(),
         harness.settings_storage.clone(),
         RegistryStorage::mirroring(harness.plugin_registry.clone()),
-        trusting(),
+        consents_trusting(&harness.plugin_registry),
     );
     let grant =
         GrantPluginHostAccessUseCase::new(harness.plugin_registry.clone(), settings.clone());

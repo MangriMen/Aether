@@ -1,7 +1,8 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import { createSignal, omit, Show, type Component } from 'solid-js';
+import { omit, Show, type Component } from 'solid-js';
 
+import { InlineError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -49,24 +50,18 @@ const PluginPermissionsBody: Component<
   const [{ t }] = useTranslation();
 
   const preview = usePluginPermissionsPreview(() => props.pluginId);
-  const [isStale, setStale] = createSignal(false);
   const { isFetching } = preview;
 
   // The core is given back what stands for the files shown, and takes the agreement for them alone.
-  const { ready, confirm } = usePreviewConfirmation(preview, {
-    onConfirm: async ({ token }) => {
-      setStale(false);
-
-      try {
+  const { ready, canConfirm, confirm, failure } = usePreviewConfirmation(
+    preview,
+    {
+      onConfirm: async ({ token }) => {
         await props.confirmPermissions.mutate({ id: props.pluginId, token });
-      } catch (error) {
-        setStale(isStalePreviewError(error));
-        throw error;
-      }
-
-      props.onConfirmed();
+        props.onConfirmed();
+      },
     },
-  });
+  );
 
   return (
     <>
@@ -84,10 +79,24 @@ const PluginPermissionsBody: Component<
       </DialogHeader>
 
       <DialogScrollArea class='gap-4'>
-        <Show when={isStale()}>
-          <p role='alert' class='text-sm text-warning-soft-foreground'>
-            {t('plugins.permissionsDialog.stale')}
-          </p>
+        {/* Here and not in a toast: those are out of reach under this question. */}
+        <Show when={failure()}>
+          {(error) => (
+            <Show
+              when={isStalePreviewError(error())}
+              fallback={
+                <InlineError
+                  role='alert'
+                  error={error()}
+                  fallback={t('plugins.permissionsDialog.saveError')}
+                />
+              }
+            >
+              <p role='alert' class='text-sm text-warning-soft-foreground'>
+                {t('plugins.permissionsDialog.stale')}
+              </p>
+            </Show>
+          )}
         </Show>
 
         {/* keyed: the preview goes away while its sections still read it */}
@@ -116,7 +125,7 @@ const PluginPermissionsBody: Component<
           {t('plugins.permissionsDialog.cancel')}
         </Button>
         <Button
-          disabled={!ready() || props.confirmPermissions.isPending}
+          disabled={!canConfirm() || props.confirmPermissions.isPending}
           loading={props.confirmPermissions.isPending}
           onClick={() => void confirm()}
         >
