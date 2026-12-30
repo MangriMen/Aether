@@ -86,8 +86,10 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
                 size='lg'
                 class={cn(
                   props.class,
-                  props.isExpanded &&
-                    'group-hover:pr-10 group-focus-within:pr-10',
+                  {
+                    'group-hover:pr-10 group-focus-within:pr-10':
+                      props.isExpanded,
+                  },
                   props.isCurrent && props.currentClass,
                 )}
                 // The trigger of a card is a link by default, and this one is no link.
@@ -108,7 +110,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
                 <span
                   class={cn(
                     'min-w-0 duration-small truncate text-sm transition-[visibility]',
-                    !props.isExpanded && 'invisible',
+                    { invisible: !props.isExpanded },
                   )}
                 >
                   {props.instance.name}

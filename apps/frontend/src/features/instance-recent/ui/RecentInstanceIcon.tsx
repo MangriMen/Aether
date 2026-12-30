@@ -18,19 +18,18 @@ export const RecentInstanceIcon: Component<RecentInstanceIconProps> = (
 ) => (
   <span class='relative shrink-0'>
     <InstanceIcon
-      class={cn(
-        'size-6 rounded-sm',
-        props.state === 'notInstalled' && 'opacity-50 grayscale',
-      )}
+      class={cn('size-6 rounded-sm', {
+        'opacity-50 grayscale': props.state === 'notInstalled',
+      })}
       src={props.iconPath ?? undefined}
       alt=''
     />
     <Show when={props.state === 'launching' || props.state === 'running'}>
       <span
-        class={cn(
-          '-top-1 -right-1 size-2.5 absolute rounded-full',
-          props.state === 'running' ? 'bg-success' : 'animate-pulse bg-warning',
-        )}
+        class={cn('-top-1 -right-1 size-2.5 absolute rounded-full', {
+          'bg-success': props.state === 'running',
+          'animate-pulse bg-warning': props.state !== 'running',
+        })}
       />
     </Show>
     <Show when={props.state === 'installing'}>

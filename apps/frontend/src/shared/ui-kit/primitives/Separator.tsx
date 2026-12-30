@@ -18,7 +18,10 @@ const Separator = <T extends ValidComponent = 'hr'>(
       orientation={props.orientation ?? 'horizontal'}
       class={cn(
         'bg-border shrink-0',
-        props.orientation === 'vertical' ? 'h-full w-px' : 'h-px w-full',
+        {
+          'h-full w-px': props.orientation === 'vertical',
+          'h-px w-full': props.orientation !== 'vertical',
+        },
         props.class,
       )}
       {...others}

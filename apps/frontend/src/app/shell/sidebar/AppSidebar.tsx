@@ -56,7 +56,7 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
       onKeyDown={onKeyDown}
       class={cn(
         'duration-small relative shrink-0 transition-[width]',
-        isBeside() ? 'w-60' : 'w-15',
+        { 'w-60': isBeside(), 'w-15': !isBeside() },
         props.class,
       )}
       {...others}
@@ -69,7 +69,10 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
           // No clipping: the focus ring of the first button reaches over the top.
           'inset-y-0 left-0 pt-px pr-1 pb-4 pl-4 z-40 absolute flex flex-col justify-between',
           'duration-small transition-[width,padding]',
-          sidebar.isExpanded() ? 'w-60 pr-3' : 'w-15',
+          {
+            'w-60 pr-3': sidebar.isExpanded(),
+            'w-15': !sidebar.isExpanded(),
+          },
         )}
       >
         {/* Fixed, to reach the top of the window, under the title bar: the
@@ -80,8 +83,11 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
           aria-hidden='true'
           class={cn(
             'inset-y-0 left-0 bg-background rounded-r-xl duration-small shadow-lg -z-10 fixed border border-l-0 transition-[width,visibility]',
-            sidebar.isExpanded() ? 'w-60' : 'w-15',
-            !sidebar.isOverlay() && 'invisible',
+            {
+              'w-60': sidebar.isExpanded(),
+              'w-15': !sidebar.isExpanded(),
+              invisible: !sidebar.isOverlay(),
+            },
           )}
         />
         <div class='gap-2 flex flex-col'>

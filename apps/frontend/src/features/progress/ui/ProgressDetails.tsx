@@ -40,7 +40,10 @@ type ProgressNodeProps = {
 
 /** The column of the chevron; leaves keep it empty so siblings line up. */
 const toggleColumn = (isSmall: boolean) =>
-  cn('flex w-4 shrink-0 items-center justify-center', isSmall ? 'h-5' : 'h-6');
+  cn('flex w-4 shrink-0 items-center justify-center', {
+    'h-5': isSmall,
+    'h-6': !isSmall,
+  });
 
 const Chevron: Component<{ isOpen: boolean }> = (props) => (
   <IconChevronDown

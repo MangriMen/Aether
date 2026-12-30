@@ -53,16 +53,17 @@ export const ContentVersionTypeBadge: Component<
   return (
     <div
       class={cn(
-        props.label
-          ? `
+        {
+          [`
             h-6 px-2.5 text-sm font-medium text-muted-foreground flex w-fit
             items-center rounded-full bg-muted
-          `
-          : `
+          `]: Boolean(props.label),
+          [`
             size-9 rounded-sm bg-muted text-base font-medium
             text-muted-foreground
             flex items-center justify-center
-          `,
+          `]: !props.label,
+        },
         props.class,
         {
           [variantClass() ?? '']: Boolean(variantClass()),

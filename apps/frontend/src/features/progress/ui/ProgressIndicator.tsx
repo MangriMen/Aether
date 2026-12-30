@@ -40,7 +40,7 @@ export const ProgressIndicator: Component<ProgressIndicatorProps> = (props) => (
           gap-2 duration-small relative flex min-w-0 flex-1 items-center
           overflow-hidden transition-opacity
         `,
-        props.isCollapsed && 'opacity-0',
+        { 'opacity-0': props.isCollapsed },
       )}
     >
       <span class='gap-1.5 flex min-w-0 flex-1 items-center'>
