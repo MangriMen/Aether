@@ -43,6 +43,7 @@ export const useNewInstanceCard = () => {
         );
 
         if (found) {
+          clearTimeout(timer);
           unsubscribe();
           setTimeout(() => done(found.id), DRAW_MS);
         }

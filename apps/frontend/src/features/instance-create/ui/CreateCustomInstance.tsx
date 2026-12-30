@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { flush, onFlush } from 'solid-js';
+import { onFlush } from 'solid-js';
 
 import type { NewInstance } from '@/features/instance';
 
@@ -12,7 +12,7 @@ import { Button, DialogFooter } from '@/shared/ui-kit';
 import type { TabContentProps } from '../model/tabs';
 
 import { createLoaderChoices } from '../lib/createLoaderChoices';
-import { useNewInstanceCard } from '../lib/useNewInstanceCard';
+import { useNewInstanceFlight } from '../lib/useNewInstanceFlight';
 import { CreateInstanceForm } from './CreateInstanceForm';
 import { ModpackCatalogLink } from './ModpackCatalogLink';
 
@@ -21,7 +21,7 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
 
   const choices = createLoaderChoices();
   const createInstance = useCreateInstance();
-  const waitForCard = useNewInstanceCard();
+  const flyToNewInstance = useNewInstanceFlight();
   let footer: HTMLElement | undefined;
 
   /** Whether it went well; the mutation shows the error. */
@@ -45,33 +45,23 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
       return;
     }
 
-    // With a card to fly to, the dialog stays until it is there.
-    const card = waitForCard(instance.name);
-    const created = create(instance);
-    // A refusal closes at once; an install over before the card is drawn still waits for it.
-    const id = await Promise.race([
-      card,
-      created.then((isCreated) => (isCreated ? card : undefined)),
-    ]);
-    const source = footer
-      ?.closest('form')
-      ?.querySelector<HTMLElement>('[data-flight="picture"]');
-
-    const close = () => {
-      // A second close would step back a second time, off the page.
-      if (!props.isDismissed?.()) {
-        props.onOpenChange?.(false);
-      }
-    };
-
-    // The list draws the new card.
-    flush();
-
-    if (!(id && source && fly({ subjectId: id, source, close }))) {
-      close();
-    }
-
-    await created;
+    await flyToNewInstance({
+      fly,
+      name: instance.name,
+      create: () => create(instance),
+      form: () => footer?.closest('form'),
+      close: () => {
+        // A second close would step back a second time, off the page. Back closes the dialog
+        // without telling it.
+        if (
+          !props.isDismissed?.() &&
+          footer?.isConnected &&
+          !footer.closest('[data-closed]')
+        ) {
+          props.onOpenChange?.(false);
+        }
+      },
+    });
   };
 
   return (
