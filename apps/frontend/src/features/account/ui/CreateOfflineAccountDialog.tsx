@@ -16,7 +16,10 @@ import { useCreateOfflineAccount } from '../api/accountQueries';
 import { isAuthValidationError } from '../model/accountError';
 import { CreateOfflineAccountForm } from './CreateOfflineAccountForm';
 
-export type CreateOfflineAccountDialogProps = DialogRootProps;
+export type CreateOfflineAccountDialogProps = DialogRootProps & {
+  /** Not called for a dialog the user has closed: what waited for the account is off. */
+  onCreated?: () => void;
+};
 
 export const CreateOfflineAccountDialog: Component<
   CreateOfflineAccountDialogProps
@@ -32,8 +35,9 @@ export const CreateOfflineAccountDialog: Component<
     try {
       await createOfflineAccount.mutate(username);
 
-      if (!isRemoved()) {
+      if (!isRemoved() && props.open !== false) {
         closeDialog();
+        props.onCreated?.();
       }
     } catch (err) {
       if (isAuthValidationError(err)) {

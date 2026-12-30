@@ -178,6 +178,7 @@ export const useRecentInstanceCard = (props: CardRow) => {
   return {
     setRow,
     setCard,
+    trigger: () => row?.querySelector<HTMLElement>('button') ?? undefined,
     isOpen: () => !props.isExpanded && !props.isMenuOpen && props.isCardOpen,
     openDelay: () => (props.isAnyCardOpen ? 0 : OPEN_DELAY),
     closeDelay: CLOSE_DELAY,

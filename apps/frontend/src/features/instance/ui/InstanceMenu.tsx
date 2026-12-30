@@ -72,7 +72,15 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     void revealInstanceDir(props.instance.id);
   };
 
-  const settings = useAfterMenuClosed();
+  const afterMenu = useAfterMenuClosed();
+
+  const handlePlay = () => {
+    // Only then is the focus on what the menu was opened from, for the accounts menu to return to.
+    afterMenu.defer(() => {
+      const focused = document.activeElement as HTMLElement | null;
+      launch(() => focused ?? undefined);
+    });
+  };
 
   const handleOpenSettings = () => {
     // Of the instance as chosen: the menu may be another one's by the time it has gone.
@@ -81,7 +89,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     const open = () => navigate(href, { state: OPENED_IN_APP_STATE });
 
     if (props.isDropdown) {
-      settings.defer(open);
+      afterMenu.defer(open);
     } else {
       open();
     }
@@ -89,7 +97,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const handleMenuClosed = () => {
     removal.onMenuClosed();
-    settings.onMenuClosed();
+    afterMenu.onMenuClosed();
   };
 
   const [, { get }] = useRunningInstancesContext();
@@ -109,7 +117,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
         launchControl={control()}
-        onPlay={launch}
+        onPlay={handlePlay}
         onStop={stop}
         onOpenFolder={handleOpenFolder}
         onOpenSettings={handleOpenSettings}
