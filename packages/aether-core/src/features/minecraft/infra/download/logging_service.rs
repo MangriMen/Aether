@@ -9,10 +9,7 @@ use crate::{
         settings::LocationInfo,
     },
     shared::{
-        io::{
-            domain::IoError,
-            infra::{create_dir_all, write_replacing_async},
-        },
+        io::infra::{create_dir_all, write_replacing_async},
         request_client::RequestClient,
     },
 };
@@ -80,13 +77,7 @@ impl<RC: RequestClient> LoggingService<RC> {
                     checked_get(&file.url, &file.sha1)?,
                     bar.bar().map(|bar| (bar, 1.0)),
                 )
-                .await
-                .map_err(|err| {
-                    IoError::from(std::io::Error::new(
-                        std::io::ErrorKind::NetworkUnreachable,
-                        err,
-                    ))
-                })?;
+                .await?;
             write_replacing_async(&path, bytes).await?;
             Ok::<(), MinecraftDomainError>(())
         }

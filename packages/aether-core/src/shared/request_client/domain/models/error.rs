@@ -40,6 +40,38 @@ pub enum RequestError {
     },
 }
 
+impl RequestError {
+    /// Whether the server could not be reached, or its answer did not arrive whole: a failure
+    /// of the way there, not an answer of the server or a fault of the disk.
+    pub fn is_transport_failure(&self) -> bool {
+        let error = match self {
+            Self::RequestSend(error) => Some(error.as_ref()),
+            Self::Middleware(error) => find_reqwest_error(error.inner()),
+            _ => None,
+        };
+        error.is_some_and(|error| {
+            error.is_connect()
+                || error.is_timeout()
+                || error.is_request()
+                || error.is_body()
+                || error.is_decode()
+        })
+    }
+}
+
+/// The `reqwest` error a middleware error wraps. Looked for under `reqwest_middleware::Error`
+/// too: that one is transparent, so its source chain skips the `reqwest` error itself.
+pub fn find_reqwest_error(error: &anyhow::Error) -> Option<&reqwest::Error> {
+    error.chain().find_map(|source| {
+        source.downcast_ref::<reqwest::Error>().or_else(|| {
+            match source.downcast_ref::<reqwest_middleware::Error>() {
+                Some(reqwest_middleware::Error::Reqwest(error)) => Some(error),
+                _ => None,
+            }
+        })
+    })
+}
+
 impl From<tokio::sync::AcquireError> for RequestError {
     fn from(err: tokio::sync::AcquireError) -> Self {
         Self::Acquire(Arc::new(err))

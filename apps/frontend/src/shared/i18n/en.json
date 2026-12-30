@@ -257,6 +257,7 @@
       "FAILED_TO_INSTALL": "Java installation failed",
       "REMOVE_OLD_INSTALLATION_ERROR": "Failed to remove old Java version",
       "STORAGE_ERROR": "Java storage failure",
+      "NETWORK": "Could not download Java: no internet connection, or the server is unavailable",
       "CANCELLED": "Java installation cancelled"
     },
     "minecraft": {
@@ -271,6 +272,7 @@
       "PATH_NOT_FOUND": "Not found: {{entityType}} {{path}}",
       "PARSE_FAILED": "Failed to parse Minecraft configuration",
       "STORAGE_FAILURE": "Minecraft storage failure",
+      "NETWORK": "No internet connection, or the download server is unavailable",
       "INVALID_LOG_CONFIG_NAME": "The game log config has an unsafe name: {{name}}",
       "UNSAFE_METADATA_PATH": "Unsafe {{entityType}} name in the version metadata: {{value}}",
       "STORAGE": "General storage error",

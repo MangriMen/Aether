@@ -257,6 +257,7 @@
       "FAILED_TO_INSTALL": "Ошибка установки Java",
       "REMOVE_OLD_INSTALLATION_ERROR": "Не удалось удалить старую версию Java",
       "STORAGE_ERROR": "Ошибка хранилища Java",
+      "NETWORK": "Не удалось скачать Java: нет соединения с интернетом или сервер недоступен",
       "CANCELLED": "Установка Java отменена"
     },
     "minecraft": {
@@ -271,6 +272,7 @@
       "PATH_NOT_FOUND": "Не найдено: {{entityType}} {{path}}",
       "PARSE_FAILED": "Не удалось прочитать конфигурацию Minecraft",
       "STORAGE_FAILURE": "Ошибка хранилища Minecraft",
+      "NETWORK": "Нет соединения с интернетом или сервер загрузки недоступен",
       "INVALID_LOG_CONFIG_NAME": "Недопустимое имя конфигурации логов игры: {{name}}",
       "UNSAFE_METADATA_PATH": "Небезопасное имя ({{entityType}}) в метаданных версии: {{value}}",
       "STORAGE": "Общая ошибка хранилища",

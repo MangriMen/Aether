@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::shared::error::DatabaseError;
+use crate::shared::{error::DatabaseError, request_client::RequestError};
 
 #[derive(Clone, Debug, thiserror::Error)]
 pub enum JavaDomainError {
@@ -45,6 +45,10 @@ pub enum JavaDomainError {
         os: String,
         arch: String,
     },
+
+    /// The server of the JRE could not be reached, or its answer was cut off.
+    #[error("Could not reach the download server: {0}")]
+    Network(#[source] RequestError),
 
     #[error("Failed to install JRE: version {version}, os {os}, architecture {arch}")]
     FailedToInstall {
