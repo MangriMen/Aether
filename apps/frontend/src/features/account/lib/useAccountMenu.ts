@@ -1,12 +1,21 @@
 import { createEffect, createSignal, onCleanup } from 'solid-js';
 
 import { showDialog } from '@/shared/dialogs';
+import { hasOpenDialog } from '@/shared/ui-kit';
 
 import type { Account, AccountType } from '../model/account';
 
 import { useChangeAccount, useLogout } from '../api/accountQueries';
-import { accountRequest, clearAccountRequest } from '../model/accountRequest';
+import {
+  accountRequest,
+  clearAccountRequest,
+  registerAccountMenu,
+  type AccountRequest,
+} from '../model/accountRequest';
 import { CreateOfflineAccountDialog } from '../ui/CreateOfflineAccountDialog';
+
+/** How often to look whether the menu that asked for an account has gone. */
+const MENU_CLOSE_POLL_MS = 50;
 
 /**
  * The state of the accounts menu. It opens from its button, or for what asked for an account,
@@ -17,25 +26,63 @@ export const useAccountMenu = () => {
 
   // Plain variables: read by the handlers alone, and they outlive the request.
   let returnTo: (() => HTMLElement | undefined) | undefined;
+  let isShown = false;
   let isDismissedOutside = false;
   let afterClose: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const show = (value: boolean) => {
+    isShown = value;
+
+    if (value) {
+      isDismissedOutside = false;
+    }
+
+    setIsOpen(value);
+  };
+
+  const openFor = (request: AccountRequest) => {
+    // A menu it was asked from takes the focus back as it goes, and that would close this one.
+    if (document.querySelector('[role=menu]')) {
+      timer = setTimeout(() => openFor(request), MENU_CLOSE_POLL_MS);
+      return;
+    }
+
+    // The answer may come late, over a dialog opened meanwhile.
+    if (hasOpenDialog()) {
+      clearAccountRequest();
+      return;
+    }
+
+    const focused = document.activeElement;
+    const fallback =
+      focused instanceof HTMLElement && focused !== document.body
+        ? focused
+        : undefined;
+
+    returnTo = () => request.returnTo() ?? fallback;
+    show(true);
+  };
+
+  const unregister = registerAccountMenu();
+
   onCleanup(() => {
     clearTimeout(timer);
+    unregister();
     // The request outlives the component: a menu mounted anew must not open for an old one.
     clearAccountRequest();
   });
 
   createEffect(accountRequest, (request) => {
+    clearTimeout(timer);
+
     if (request) {
-      returnTo = request.returnTo;
-      setIsOpen(true);
+      openFor(request);
     }
   });
 
   const onOpenChange = (value: boolean) => {
-    setIsOpen(value);
+    show(value);
 
     if (value) {
       returnTo = undefined;
@@ -45,20 +92,22 @@ export const useAccountMenu = () => {
   };
 
   const onInteractOutside = () => {
-    isDismissedOutside = true;
+    // The closing content still hears the focus move back.
+    if (isShown) {
+      isDismissedOutside = true;
+    }
   };
 
   const onCloseAutoFocus = (event: Event) => {
-    const target = returnTo?.();
+    // A press or a move of the focus elsewhere keeps it there: nothing is asked to take it back.
+    const target = isDismissedOutside ? undefined : returnTo?.();
     const action = afterClose;
-    const isLeft = isDismissedOutside;
 
     returnTo = undefined;
     afterClose = undefined;
     isDismissedOutside = false;
 
-    // A press or a move of the focus elsewhere keeps it there.
-    if (!isLeft && target?.isConnected) {
+    if (target?.isConnected) {
       event.preventDefault();
       target.focus();
     }
@@ -87,6 +136,12 @@ export const useAccountMenu = () => {
   const { mutate: changeAccount } = useChangeAccount();
   const { mutate: logout } = useLogout();
 
+  const remove = (id: Account['id']) => {
+    // The pressed button leaves with its row: the menu keeps the focus.
+    document.activeElement?.closest<HTMLElement>('[role=dialog]')?.focus();
+    void logout(id);
+  };
+
   return {
     isOpen,
     onOpenChange,
@@ -94,6 +149,6 @@ export const useAccountMenu = () => {
     onCloseAutoFocus,
     create,
     activate: (id: Account['id']) => void changeAccount(id),
-    remove: (id: Account['id']) => void logout(id),
+    remove,
   };
 };

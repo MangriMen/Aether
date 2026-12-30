@@ -53,9 +53,8 @@ export const useRequireAccount = () => {
       // A list that cannot be read stops nothing: the backend tells what is wrong.
     }
 
-    if (accounts?.length === 0) {
-      requestAccount(request);
-    } else {
+    // With nowhere to ask, the launch goes on and the backend tells why it cannot.
+    if (accounts?.length !== 0 || !requestAccount(request)) {
       request.onAccount();
     }
   };

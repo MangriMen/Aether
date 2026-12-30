@@ -16,8 +16,25 @@ const [accountRequest, setAccountRequest] = createRoot(() =>
 
 export { accountRequest };
 
+let menuCount = 0;
+
+/** Returns what takes the menu off again. */
+export const registerAccountMenu = () => {
+  menuCount += 1;
+
+  return () => {
+    menuCount -= 1;
+  };
+};
+
+/** `false` when there is no menu to ask in. */
 export const requestAccount = (request: AccountRequest) => {
+  if (menuCount === 0) {
+    return false;
+  }
+
   setAccountRequest(() => request);
+  return true;
 };
 
 export const clearAccountRequest = () => {

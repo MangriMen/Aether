@@ -129,7 +129,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
             onFocusOut={card.handleCardFocusOut}
             onPlayKeyDown={card.handlePlayKeyDown}
             // The card closes as the accounts menu takes the focus: its row gets it back.
-            returnFocusTo={card.trigger}
+            returnFocusTo={card.returnToRow}
           />
         </HoverCard>
       </InstanceMenu>

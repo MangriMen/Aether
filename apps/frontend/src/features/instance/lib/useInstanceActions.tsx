@@ -16,6 +16,9 @@ import {
 } from '../model/runningInstances';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 
+/** Of all the buttons: a card and its menu must not both go on from one look at the accounts. */
+const askingForAccount = new Set<string>();
+
 export const useInstanceActions = () => {
   const [, { get: getRunningInstance, setIsLoading, refresh }] =
     useRunningInstancesContext();
@@ -25,7 +28,6 @@ export const useInstanceActions = () => {
   const { mutate: removeInstance } = useRemoveInstance();
 
   const requireAccount = useRequireAccount();
-  let isAskingForAccount = false;
 
   const [{ t }] = useTranslation();
 
@@ -39,11 +41,11 @@ export const useInstanceActions = () => {
     returnTo: () => HTMLElement | undefined,
   ) => {
     // Until the backend tells that this launch began, a second click must not start one more.
-    if (!canLaunch(instance) || isAskingForAccount) {
+    if (!canLaunch(instance) || askingForAccount.has(instance.id)) {
       return;
     }
 
-    isAskingForAccount = true;
+    askingForAccount.add(instance.id);
 
     try {
       await requireAccount({
@@ -58,7 +60,7 @@ export const useInstanceActions = () => {
         },
       });
     } finally {
-      isAskingForAccount = false;
+      askingForAccount.delete(instance.id);
     }
   };
 

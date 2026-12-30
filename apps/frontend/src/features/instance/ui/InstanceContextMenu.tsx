@@ -22,7 +22,7 @@ export const InstanceContextMenu: Component<InstanceContextMenuProps> = (
   return (
     <ContextMenu {...others}>
       {props.children}
-      <ContextMenuContent onCloseAutoFocus={() => props.onClosed?.()}>
+      <ContextMenuContent>
         <InstanceMenuItems {...props} />
       </ContextMenuContent>
     </ContextMenu>

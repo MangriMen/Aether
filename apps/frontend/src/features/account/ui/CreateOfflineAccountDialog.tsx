@@ -1,6 +1,6 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import { type Component } from 'solid-js';
+import { onFlush, type Component } from 'solid-js';
 
 import { getTranslatedError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
@@ -36,8 +36,13 @@ export const CreateOfflineAccountDialog: Component<
       await createOfflineAccount.mutate(username);
 
       if (!isRemoved() && props.open !== false) {
+        const onCreated = props.onCreated;
         closeDialog();
-        props.onCreated?.();
+
+        // A mutation holds the writes before it: the dialog would stay until the launch ends.
+        if (onCreated) {
+          onFlush(onCreated);
+        }
       }
     } catch (err) {
       if (isAuthValidationError(err)) {
