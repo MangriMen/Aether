@@ -548,7 +548,35 @@
     "openInBrowser": "Открыть в браузере",
     "item": {
       "description": "Описание",
-      "versions": "Версии"
+      "versions": "Версии",
+      "noDescription": "Описания нет",
+      "facts": {
+        "title": "Сведения о проекте",
+        "downloads": "Загрузок",
+        "updated": "Обновлено",
+        "loaders": "Загрузчики",
+        "gameVersions": "Версии игры",
+        "categories": "Категории",
+        "environment": "Где работает",
+        "client": {
+          "required": "Нужен у игрока",
+          "optional": "У игрока по желанию",
+          "unsupported": "Игроку не нужен"
+        },
+        "server": {
+          "required": "Нужен на сервере",
+          "optional": "На сервере по желанию",
+          "unsupported": "Серверу не нужен"
+        },
+        "license": "Лицензия",
+        "links": "Ссылки",
+        "link": {
+          "source": "Исходный код",
+          "issues": "Сообщить об ошибке",
+          "wiki": "Вики",
+          "discord": "Discord"
+        }
+      }
     },
     "providersError": "Не удалось загрузить источники контента",
     "noProviders": "Нет ни одного источника контента",
