@@ -1,4 +1,7 @@
-use aether_core::features::{events::ContentInstallEvent, instance::ContentInstall};
+use aether_core::features::{
+    events::ContentInstallEvent,
+    instance::{ContentDependency, ContentInstall},
+};
 use serde::Serialize;
 use specta::Type;
 use tauri_specta::Event;
@@ -40,8 +43,31 @@ pub enum ContentInstallEventKindDto {
     Started(ContentInstallDto),
     Finished {
         install_id: Uuid,
+        provider_id: ProviderIdDto,
+        content_id: String,
         instance_id: Option<String>,
+        /// What the content needs and was installed without; empty when the install failed.
+        missing_dependencies: Vec<MissingDependencyDto>,
     },
+}
+
+/// Something installed content needs that could not be found. At least one of the names is there.
+#[derive(Debug, Serialize, Clone, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MissingDependencyDto {
+    pub content_id: Option<String>,
+    pub version_id: Option<String>,
+    pub file_name: Option<String>,
+}
+
+impl From<ContentDependency> for MissingDependencyDto {
+    fn from(value: ContentDependency) -> Self {
+        Self {
+            content_id: value.content_id.map(|id| id.to_string()),
+            version_id: value.version_id.map(|id| id.to_string()),
+            file_name: value.file_name,
+        }
+    }
 }
 
 impl From<ContentInstall> for ContentInstallDto {
@@ -62,12 +88,26 @@ impl From<ContentInstallEvent> for ContentInstallEventDto {
                 ContentInstallEventKindDto::Started(install.into())
             }
             ContentInstallEvent::Finished {
-                install_id,
-                instance_id,
-            } => ContentInstallEventKindDto::Finished {
-                install_id,
-                instance_id: instance_id.map(|id| id.to_string()),
-            },
+                install,
+                missing_dependencies,
+            } => {
+                let ContentInstallDto {
+                    install_id,
+                    provider_id,
+                    content_id,
+                    instance_id,
+                } = install.into();
+                ContentInstallEventKindDto::Finished {
+                    install_id,
+                    provider_id,
+                    content_id,
+                    instance_id,
+                    missing_dependencies: missing_dependencies
+                        .into_iter()
+                        .map(Into::into)
+                        .collect(),
+                }
+            }
         };
         Self { seq: 0, kind }
     }

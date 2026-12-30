@@ -1,6 +1,7 @@
 mod broken_instance;
 mod capabilities;
 mod content;
+mod content_dependency;
 mod content_file;
 mod content_id;
 mod content_metadata;
@@ -26,6 +27,7 @@ mod resolve;
 pub use broken_instance::*;
 pub use capabilities::*;
 pub use content::*;
+pub use content_dependency::*;
 pub use content_file::*;
 pub use content_id::*;
 pub use content_metadata::*;

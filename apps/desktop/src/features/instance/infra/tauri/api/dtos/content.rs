@@ -177,6 +177,9 @@ pub struct AtomicInstallParamsDto {
     #[specta(optional)]
     pub loader: Option<ModLoaderDto>,
     pub content_type: ContentTypeDto,
+    /// `true` installs the content alone; without it, what the content needs is installed too.
+    #[specta(optional)]
+    pub skip_dependencies: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Type)]
@@ -494,6 +497,7 @@ impl TryFrom<AtomicInstallParamsDto> for AtomicInstallParams {
             game_version: GameVersion::try_from(value.game_version)?,
             loader: value.loader.map(Into::into),
             content_type: value.content_type.into(),
+            skip_dependencies: value.skip_dependencies.unwrap_or_default(),
         })
     }
 }
@@ -745,6 +749,7 @@ mod tests {
             game_version: String::new(),
             loader: None,
             content_type: ContentTypeDto::Mod,
+            skip_dependencies: None,
         });
 
         assert!(matches!(
