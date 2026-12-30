@@ -18,7 +18,23 @@ const searchContent = vi.hoisted(() =>
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  instanceCommands: { searchContent },
+  instanceCommands: {
+    searchContent,
+    // A source that filters by nothing: the panel is not what these tests are about.
+    getSearchCapabilities: async () => ({
+      gameVersions: false,
+      loaders: 'none',
+      categoryGroups: [],
+      categoriesUnavailable: false,
+      environments: false,
+      openSource: false,
+      sorts: ['relevance'],
+      totalCount: false,
+    }),
+  },
+  minecraftCommands: {
+    getMinecraftVersionManifest: async () => ({ versions: [] }),
+  },
 }));
 
 vi.mock('@/features/settings', () => ({

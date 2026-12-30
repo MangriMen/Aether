@@ -578,6 +578,45 @@
         }
       }
     },
+    "filters": {
+      "title": "Фильтры",
+      "reset": "Сбросить",
+      "close": "Закрыть фильтры",
+      "found": "Найдено: {{count}}",
+      "selected": "Выбрано: {{count}}",
+      "remove": "Убрать фильтр: {{name}}",
+      "locked": "Задано инстансом",
+      "more": "Ещё {{count}}",
+      "less": "Свернуть",
+      "search": "Найти",
+      "searchIn": "Найти: {{group}}",
+      "openSource": "Открытый код",
+      "unavailable": "Не удалось загрузить фильтры",
+      "categoriesUnavailable": "Не все категории загрузились",
+      "valuesUnavailable": "Не удалось загрузить список",
+      "groups": {
+        "gameVersions": "Версия игры",
+        "loaders": "Загрузчик",
+        "categories": "Категория",
+        "resolutions": "Разрешение",
+        "features": "Особенности",
+        "performanceImpact": "Нагрузка на видеокарту",
+        "environments": "Где работает",
+        "license": "Лицензия"
+      },
+      "environment": {
+        "client": "На компьютере игрока",
+        "server": "На сервере"
+      },
+      "sort": {
+        "label": "Порядок",
+        "relevance": "По совпадению",
+        "downloads": "Сначала популярные",
+        "follows": "По числу подписчиков",
+        "newest": "Сначала новые",
+        "updated": "Сначала обновлённые"
+      }
+    },
     "providersError": "Не удалось загрузить источники контента",
     "noProviders": "Нет ни одного источника контента",
     "openPluginSettings": "Открыть настройки плагинов",

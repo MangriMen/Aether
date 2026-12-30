@@ -20,6 +20,7 @@ import {
   isSameProvider,
   useContentContext,
 } from '@/features/content';
+import { isFiltersEqual } from '@/features/content-filters';
 import { debounce } from '@/shared/utils';
 
 import type { ContentProviderEntry } from '../model/contentProviderMapper';
@@ -29,7 +30,6 @@ import {
   SEARCH_QUERY_DEBOUNCE_DELAY,
 } from '../model/contentBrowserConstants';
 import { toProviderId } from '../model/contentProviderMapper';
-import { isFiltersEqual } from '../model/isFiltersEqual';
 import { resolveContentFilters } from '../model/resolveContentFilters';
 
 export const useContentBrowserFilters = (
@@ -179,10 +179,11 @@ export const useContentBrowserFilters = (
       pageSize: () => context.filters?.pageSize ?? DEFAULT_FORM_VALUES.pageSize,
       query,
       typedQuery,
-      gameVersions: () => context.filters?.gameVersions,
-      loader: () => context.filters?.loaders?.[0],
+      filters: () => context.filters,
+      lock: () => context.filtersLock,
     },
     actions: {
+      update: takeStep,
       setContentType: (contentType: ContentType) => {
         const current = context.filters?.contentType ?? defaultContentType();
 

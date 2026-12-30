@@ -30,8 +30,8 @@ export const isFiltersEqual = (
       continue;
     }
 
-    // Standard shallow comparison for other fields
-    if (valA !== valB) {
+    // By content: a list read from the address is a new one every time.
+    if (valA !== valB && JSON.stringify(valA) !== JSON.stringify(valB)) {
       return false;
     }
   }

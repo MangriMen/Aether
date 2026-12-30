@@ -1,88 +1,39 @@
-import type { ComponentProps } from '@solidjs/web';
+import type { ComponentProps, JSX } from '@solidjs/web';
 
-import { createMemo, For, Show, type Component, omit } from 'solid-js';
+import { type Component, omit } from 'solid-js';
 
 import { type ContentType } from '@/features/content';
-import { useTranslation } from '@/shared/i18n';
-import { CombinedPagination, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { ContentSearch } from './ContentSearch';
-import { ItemsPerPageSelect } from './ItemsPerPageSelect';
 
-export type ContentFiltersProps = ComponentProps<'div'> & {
-  page: number;
-  pageSize: number;
-  pageCount: number | undefined;
+export type ContentSearchCardProps = Omit<ComponentProps<'div'>, 'children'> & {
   searchQuery?: string;
   onSearch: (query: string) => void;
-  onPageChange: (page: number) => void;
-  onPageSizeChange: (pageSize: number) => void;
   contentType?: ContentType;
-  isLoading?: boolean;
+  /** What stands beside the search: the order, the pages, the filters. */
+  children?: JSX.Element;
 };
 
-const DEFAULT_PAGINATION_COUNT_ARRAY = Array.from({ length: 6 });
-
-export const ContentSearchCard: Component<ContentFiltersProps> = (props) => {
-  const [{ t }] = useTranslation();
+export const ContentSearchCard: Component<ContentSearchCardProps> = (props) => {
   const others = omit(
     props,
-    'page',
-    'pageCount',
-    'pageSize',
     'searchQuery',
     'onSearch',
-    'onPageChange',
-    'onPageSizeChange',
     'contentType',
-    'isLoading',
+    'children',
     'class',
   );
 
-  const fixedPageCount = createMemo(() =>
-    !props.pageCount || props.pageCount < 1 ? 1 : props.pageCount,
-  );
-  const isPaginationDisabled = createMemo(
-    () => !!props.isLoading || !props.pageCount || props.pageCount < 1,
-  );
-
   return (
-    <div class={cn('gap-2 flex justify-between', props.class)} {...others}>
+    <div class={cn('gap-2 flex flex-wrap', props.class)} {...others}>
       <ContentSearch
+        class='w-auto min-w-48 flex-1'
         value={props.searchQuery ?? ''}
         contentType={props.contentType}
         onSearch={props.onSearch}
       />
-      <div class='gap-2 flex justify-between'>
-        <ItemsPerPageSelect
-          value={props.pageSize}
-          onChange={props.onPageSizeChange}
-        />
-
-        <Show
-          when={props.pageCount !== undefined}
-          fallback={
-            // A search that failed has no pages to wait for.
-            <Show when={props.isLoading}>
-              <div class='gap-1 flex h-full'>
-                <For each={DEFAULT_PAGINATION_COUNT_ARRAY}>
-                  {() => <Skeleton width={40} radius={6} />}
-                </For>
-              </div>
-            </Show>
-          }
-        >
-          <CombinedPagination
-            siblingCount={1}
-            count={fixedPageCount()}
-            page={props.page}
-            onPageChange={props.onPageChange}
-            disabled={isPaginationDisabled()}
-            aria-label={t('pagination.label')}
-          />
-        </Show>
-      </div>
+      <div class='gap-2 flex flex-wrap justify-end'>{props.children}</div>
     </div>
   );
 };

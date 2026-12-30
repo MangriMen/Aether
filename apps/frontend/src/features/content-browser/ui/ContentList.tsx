@@ -1,4 +1,4 @@
-import type { ComponentProps } from '@solidjs/web';
+import type { ComponentProps, JSX } from '@solidjs/web';
 
 import { For, type Component, Switch, Match, omit } from 'solid-js';
 
@@ -20,6 +20,9 @@ export type ContentListProps = ComponentProps<'div'> & {
   isProvidersError?: boolean;
   hasNoProviders?: boolean;
   onRetry?: () => void;
+  /** Above and under what the list shows, scrolled with it. */
+  header?: JSX.Element;
+  footer?: JSX.Element;
 };
 
 export const ContentList: Component<ContentListProps> = (props) => {
@@ -31,6 +34,8 @@ export const ContentList: Component<ContentListProps> = (props) => {
     'isProvidersError',
     'hasNoProviders',
     'onRetry',
+    'header',
+    'footer',
     'class',
   );
 
@@ -42,6 +47,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
       class={cn('gap-3 flex grow flex-col overflow-y-auto', props.class)}
       {...others}
     >
+      {props.header}
       <Switch>
         <Match when={props.isLoading}>
           <div class={CONTENT_GRID_CLASS}>
@@ -93,6 +99,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
           )}
         </Match>
       </Switch>
+      {props.footer}
     </div>
   );
 };
