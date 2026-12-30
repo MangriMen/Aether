@@ -26,6 +26,7 @@ const commands = vi.hoisted(() => ({
 
 const route = vi.hoisted(() => ({
   params: {} as { contentId?: string; versionId?: string },
+  onVersions: false,
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
@@ -36,7 +37,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
 vi.mock('@solidjs/router', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useParams: () => route.params,
-  useMatch: () => () => route.params.versionId,
+  useMatch: () => () => route.onVersions || route.params.versionId,
   useNavigate: () => vi.fn(),
 }));
 
@@ -86,8 +87,17 @@ const mount = (ui: () => JSX.Element) => {
   ));
 };
 
+const itemWithFacts = (name: string) =>
+  ({
+    ...item(name),
+    downloads: '1000',
+    loaders: ['fabric'],
+    links: { source: 'https://example.com/source' },
+  }) as unknown as ContentItemDto;
+
 beforeEach(() => {
   route.params = { contentId: 'c1' };
+  route.onVersions = false;
 });
 
 describe('ContentItemPage', () => {
@@ -133,6 +143,61 @@ describe('ContentItemPage', () => {
 
     expect(items.count).toBe(1);
     queryTest.expectNothingLeaked();
+  });
+
+  it('should_list_the_facts_beside_the_description', async () => {
+    const { container } = mount(() => <ContentItemPage />);
+
+    await items.answer(0, itemWithFacts('First'));
+    await waitForText(container, 'Fabric');
+
+    expect(container.querySelector('aside')?.textContent).toContain(
+      'Source code',
+    );
+  });
+
+  it.each([
+    ['the versions tab', undefined],
+    ['the screen of a version', 'v1'],
+  ])('should_leave_the_facts_out_of_%s', async (_, versionId) => {
+    route.params = { contentId: 'c1', versionId };
+    route.onVersions = true;
+
+    const { container } = mount(() => <ContentItemPage />);
+
+    await items.answer(0, itemWithFacts('First'));
+    await waitForText(container, 'First');
+
+    expect(container.querySelector('aside')).toBeNull();
+  });
+
+  it('should_draw_no_facts_for_a_source_without_them', async () => {
+    const { container } = mount(() => <ContentItemPage />);
+
+    await items.answer(0, item('First'));
+    await waitForText(container, 'No description');
+
+    expect(container.querySelector('aside')).toBeNull();
+    expect(container.querySelector('dt')).toBeNull();
+    queryTest.expectNothingLeaked();
+  });
+
+  it('should_offer_one_numbered_install_on_the_screen_of_a_version', async () => {
+    route.params = { contentId: 'c1', versionId: 'v1' };
+
+    const { container } = mount(() => <ContentItemPage />);
+
+    await items.answer(0, item('First'));
+    await versions.answer(0, version('v1', 'Version one'));
+    await waitForText(container, 'Version one');
+
+    const installs = [...container.querySelectorAll('button')].filter(
+      (button) => button.textContent?.includes('Install'),
+    );
+
+    expect(installs.map((button) => button.textContent?.trim())).toEqual([
+      'Install v1',
+    ]);
   });
 });
 
