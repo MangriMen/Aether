@@ -38,7 +38,12 @@ export const getIslandMotion = (
     : theme.islandMotion;
 
 /** The line under the setting where there is no GPU; `undefined` where it has nothing to add. */
-export const getNoGpuNoteKey = (theme: MotionState, isGpuMissing: boolean) => {
+export const getNoGpuNoteKey = (
+  theme: MotionState,
+  isGpuMissing: boolean,
+  /** Stopped as too slow to draw. */
+  isStopped: boolean,
+) => {
   if (!isGpuMissing || isMotionForbidden(theme)) {
     return undefined;
   }
@@ -48,8 +53,12 @@ export const getNoGpuNoteKey = (theme: MotionState, isGpuMissing: boolean) => {
   }
 
   // Turned off by the user, there is no animation to load anything.
-  return theme.islandMotion === ISLAND_MOTIONS.Off
-    ? undefined
+  if (theme.islandMotion === ISLAND_MOTIONS.Off) {
+    return undefined;
+  }
+
+  return isStopped
+    ? ('settings.islandMotionStopped' as const)
     : ('settings.islandMotionNoGpu' as const);
 };
 
