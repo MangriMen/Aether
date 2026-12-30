@@ -8,10 +8,7 @@ import { useTranslation } from '@/shared/i18n';
 import { CombinedTooltip } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import {
-  getBrokenReasonText,
-  type BrokenInstance,
-} from '../model/brokenInstance';
+import { getBrokenMessage, type BrokenInstance } from '../model/brokenInstance';
 import {
   getInstanceCardClass,
   getInstanceCardIconClass,
@@ -27,8 +24,8 @@ export type BrokenInstanceTileProps = {
 
 /**
  * The card of an instance the launcher cannot read: the size and the look of an instance's card,
- * with a mark where the state of a running one goes. The reason is in the tooltip, and in full
- * in the details the click opens.
+ * with a mark where the state of a running one goes. What happened is in the tooltip, and the
+ * technical cause in the details the click opens.
  */
 export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, BrokenInstanceTileProps>,
@@ -50,7 +47,7 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
         <div class='max-w-64 gap-0.5 flex flex-col'>
           <span class='font-medium break-all'>{props.instance.id}</span>
           <span class='wrap-break-word line-clamp-4'>
-            {getBrokenReasonText(props.instance.reason, t)}
+            {getBrokenMessage(props.instance.reason, t)}
           </span>
         </div>
       }

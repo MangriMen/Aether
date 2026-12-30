@@ -896,7 +896,7 @@
       "title": "Damaged instance",
       "removeTitle": "Delete the damaged instance {{id}}?",
       "removeFolder": "The launcher cannot read this instance. Its folder will be deleted from the disk with everything in it, worlds included. You will not be able to recover it.",
-      "removeRecord": "The launcher cannot read this instance, and its id names no folder. Only its record in the launcher database is deleted; no files are touched.",
+      "removeRecord": "The launcher cannot read this instance and does not know where its folder is. Only the launcher's record of it is deleted; no files are touched.",
       "removeError": "Failed to delete the damaged instance {{id}}",
       "listError": "Failed to load the damaged instances",
       "reasons": {
@@ -910,9 +910,22 @@
         "NOT_MIGRATED": "The launcher does not use its old file: the instance was not moved into the launcher database"
       },
       "label": "Damaged",
-      "description": "The launcher cannot read this instance, so it cannot be launched or edited. You can look at its folder or delete it.",
+      "messages": {
+        "INVALID_ID": "The record of this instance is damaged: its folder cannot be found from it.",
+        "INVALID_GAME_VERSION": "The launcher cannot tell which game version this instance is for.",
+        "INVALID_LOADER": "The launcher cannot tell which mod loader this instance needs.",
+        "INVALID_INSTALL_STAGE": "The launcher cannot tell whether this instance is installed.",
+        "INVALID_COLUMN": "The settings of this instance are damaged, and the launcher cannot read them.",
+        "UNREADABLE_FILE": "The settings of this instance are damaged, and the launcher cannot read them.",
+        "LEGACY_ID_MISMATCH": "The folder of this instance holds the settings of the instance \"{{fileId}}\". This happens when a folder is renamed or copied.",
+        "NOT_MIGRATED": "This instance is left from an older version of the launcher and was not carried over to this one."
+      },
+      "noAccess": "The launcher could not open the settings of this instance: access is denied, or another program is using them.",
+      "advice": {
+        "folder": "It cannot be launched. You can open its folder to save your worlds and other files, or delete the instance. The files stay where they are until you delete it.",
+        "record": "It cannot be launched. You can delete this record; no files on the disk are touched."
+      },
       "id": "Id",
-      "reason": "Reason",
       "folder": "Folder",
       "noFolder": "None: its id names no folder"
     },
