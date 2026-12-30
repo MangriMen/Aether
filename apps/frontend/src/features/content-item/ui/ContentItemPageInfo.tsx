@@ -58,7 +58,7 @@ export const ContentItemPageInfo: Component<
 
   return (
     <div
-      class={cn('max-w-6xl gap-3 flex', props.class)}
+      class={cn('gap-3 flex', props.class)}
       data-flight-scope={props.contentId}
       {...others}
     >

@@ -41,10 +41,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
     createContentVersionsHref(props.item?.id ?? '', hrefParams());
 
   return (
-    <div
-      class={cn('max-w-6xl gap-4 @container flex flex-col', props.class)}
-      {...others}
-    >
+    <div class={cn('gap-4 @container flex flex-col', props.class)} {...others}>
       <nav class='gap-1 text-muted-foreground flex items-center'>
         <a href={versionsHref()} class='hover:text-foreground hover:underline'>
           {t('content.item.versions')}
@@ -82,21 +79,21 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
             <>
               <ContentVersionHeader version={data()} item={props.item} />
 
-              <div class='gap-4 @3xl:grid-cols-[minmax(0,1fr)_16rem] grid grid-cols-1 items-start'>
-                <section class='min-w-0 rounded-md border bg-surface'>
-                  <h2 class='px-4 pt-4 text-base font-semibold'>
+              <div class='gap-6 @3xl:grid-cols-[minmax(0,1fr)_16rem] grid grid-cols-1 items-start'>
+                <section class='min-w-0 max-w-200 gap-3 flex flex-col'>
+                  <h2 class='text-base font-semibold'>
                     {t('contentVersion.changelog')}
                   </h2>
                   <Show
                     when={data().changelog?.trim()}
                     fallback={
-                      <p class='p-4 text-muted-foreground'>
+                      <p class='text-muted-foreground'>
                         {t('contentVersion.noChangelog')}
                       </p>
                     }
                   >
                     {(changelog) => (
-                      <MarkdownRenderer class='p-4' children={changelog()} />
+                      <MarkdownRenderer class='px-0.5' children={changelog()} />
                     )}
                   </Show>
                 </section>

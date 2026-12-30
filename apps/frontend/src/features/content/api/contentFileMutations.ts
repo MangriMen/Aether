@@ -1,4 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/solid-query';
+import {
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/solid-query';
 
 import { showError } from '@/features/errors';
 import { instanceCache } from '@/features/instance';
@@ -6,6 +10,14 @@ import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
 import type { ContentType } from '../model/contentType';
+
+import { contentKeys } from './contentQueryKeys';
+
+const refreshAfterToggle = (queryClient: QueryClient, id: string) => {
+  void instanceCache.invalidate.content(queryClient, id);
+  // What would come along with an install depends on what is enabled.
+  void queryClient.invalidateQueries({ queryKey: contentKeys.previews(id) });
+};
 
 export const useDisableContents = () => {
   const queryClient = useQueryClient();
@@ -16,7 +28,7 @@ export const useDisableContents = () => {
       instanceCommands.disableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      void instanceCache.invalidate.content(queryClient, id);
+      refreshAfterToggle(queryClient, id);
     },
     onError: (err) => {
       // The list shows what did and did not switch.
@@ -39,7 +51,7 @@ export const useEnableContents = () => {
       instanceCommands.enableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      void instanceCache.invalidate.content(queryClient, id);
+      refreshAfterToggle(queryClient, id);
     },
     onError: (err) => {
       showError({
