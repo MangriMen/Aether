@@ -10,12 +10,13 @@ import {
   LoadError,
   SkeletonList,
 } from '@/shared/ui-kit';
-import { createDelayedFlag } from '@/shared/utils';
+import { cn, createDelayedFlag } from '@/shared/utils';
 
 import {
   useInstallTargets,
   type InstallTargetsOptions,
 } from '../lib/useInstallTargets';
+import { DIALOG_BLEED_CLASS } from '../model/dialogBleed';
 import { InstallContentDialogListItem } from './InstallContentDialogListItem';
 import { InstallTargetSection } from './InstallTargetSection';
 
@@ -63,10 +64,10 @@ export const InstallTargetList: Component<InstallTargetListProps> = (props) => {
       </Show>
       {/* The padding of the scroll keeps a focused row from under a section heading. */}
       <div
-        class='
-          -mx-4 px-4 [@media(min-height:600px)]:-mx-6 [@media(min-height:600px)]:px-6 flex min-h-0
-          flex-1 scroll-pt-8 flex-col overflow-y-auto
-        '
+        class={cn(
+          'flex min-h-0 flex-1 scroll-pt-8 flex-col overflow-y-auto',
+          DIALOG_BLEED_CLASS,
+        )}
       >
         <Switch>
           <Match when={targets.isLoading()}>

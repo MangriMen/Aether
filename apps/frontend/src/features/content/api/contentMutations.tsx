@@ -22,14 +22,15 @@ import {
 import { instanceCache, useInstanceName } from '@/features/instance';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
-import { useTranslation } from '@/shared/i18n';
-import { Button, showToast } from '@/shared/ui-kit';
+import { useTranslation, type TFunction } from '@/shared/i18n';
+import { showToast } from '@/shared/ui-kit';
 import { noop } from '@/shared/utils';
 
 import type { ContentItem, ProviderId } from '../model/contentItem';
 
 import { ContentType } from '../model/contentType';
 import { getInstallPayload } from '../model/getInstallPayload';
+import { ChooseProviderButton } from '../ui/ChooseProviderButton';
 import { showContentNotInstalled } from '../ui/showContentNotInstalled';
 import { contentKeys } from './contentQueryKeys';
 
@@ -97,6 +98,17 @@ export const useRemoveContents = () => {
 
 const isInstanceError = (err: unknown, code: string): err is LauncherError =>
   isLauncherError(err) && err.type === 'instance' && err.payload.code === code;
+
+/** Nothing failed where the install asked for is already running: says so. */
+const reportedAsRunning = (err: unknown, t: TFunction): boolean => {
+  if (!isInstanceError(err, 'CONTENT_ALREADY_INSTALLING')) {
+    return false;
+  }
+
+  showToast({ title: getTranslatedError(err, t) });
+
+  return true;
+};
 
 interface ContentInstall {
   payload: ContentInstallParamsDto;
@@ -279,8 +291,7 @@ export const useCreateAndInstallContent = () => {
         return;
       }
 
-      if (isInstanceError(err, 'CONTENT_ALREADY_INSTALLING')) {
-        showToast({ title: getTranslatedError(err, t) });
+      if (reportedAsRunning(err, t)) {
         return;
       }
 
@@ -333,9 +344,7 @@ export const useInstallContent = () => {
         return;
       }
 
-      // Nothing failed: the install asked for is running.
-      if (isInstanceError(err, 'CONTENT_ALREADY_INSTALLING')) {
-        showToast({ title: getTranslatedError(err, t) });
+      if (reportedAsRunning(err, t)) {
         return;
       }
 
@@ -345,12 +354,9 @@ export const useInstallContent = () => {
           err,
           t,
           action: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN') ? (
-            <Button
-              size='sm'
+            <ChooseProviderButton
               onClick={() => settingsParams.open(SettingsTab.ContentProviders)}
-            >
-              {t('settings.contentProviders.choose')}
-            </Button>
+            />
           ) : undefined,
         });
 

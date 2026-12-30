@@ -1,4 +1,4 @@
-import { createMemo, snapshot, type Accessor } from 'solid-js';
+import { createMemo, snapshot } from 'solid-js';
 
 import type { ModLoader } from '@/features/minecraft';
 
@@ -24,7 +24,7 @@ export type ContentLoaderChoicesOptions = {
   item: ContentItem;
   /** Only what this version runs on can be chosen. */
   version?: AskedVersion;
-  providerId: Accessor<ProviderId | undefined>;
+  providerId: ProviderId | undefined;
 };
 
 /** What an instance made for the content may run: the rest is shown, and says why not. */
@@ -36,7 +36,7 @@ export const createContentLoaderChoices = (
 
   // A provider that lists no versions, or has not yet, leaves what the search said.
   const versions = useContentVersions(() => {
-    const providerId = options.providerId();
+    const { providerId } = options;
 
     return providerId && !options.version
       ? { contentId: options.item.id, providerId: snapshot(providerId) }
@@ -45,7 +45,6 @@ export const createContentLoaderChoices = (
 
   const support = createMemo(() =>
     getContentSupport({
-      contentType: options.item.contentType,
       item: options.item,
       version: options.version,
       versions: versions.data(),
@@ -102,21 +101,18 @@ export const createContentLoaderChoices = (
         (loader) => !unavailableReason(loader),
       );
     },
-    allGameVersions: () =>
-      all
+    allGameVersions: () => {
+      const sets = [...support().values()];
+
+      return all
         .allGameVersions()
-        .filter(({ id }) =>
-          [...support().keys()].some((loader) =>
-            supportsGameVersion(support(), loader, id),
-          ),
-        ),
+        .filter(({ id }) => sets.some((versions) => versions?.has(id) ?? true));
+    },
     gameVersions,
     missingVersionText: (loader, version, taken) =>
       t('content.target.versionMissing', {
         loader:
-          loader === 'vanilla'
-            ? (t('createInstance.noMods') ?? '')
-            : MOD_LOADER_NAMES[loader],
+          all.loaders().find(({ value }) => value === loader)?.name ?? loader,
         version,
         taken,
       }) ?? '',

@@ -16,7 +16,11 @@ const version = (
     files: [{ fileName, primary: true }],
   }) as unknown as ContentVersion;
 
-const item = { loaders: ['fabric', 'forge'], gameVersions: ['1.21', '1.20'] };
+const item = {
+  contentType: 'mod' as const,
+  loaders: ['fabric', 'forge'],
+  gameVersions: ['1.21', '1.20'],
+};
 
 const read = (support: ContentSupport) =>
   Object.fromEntries(
@@ -29,7 +33,6 @@ const read = (support: ContentSupport) =>
 describe('getContentSupport', () => {
   it('takes for a mod only the pairs its versions have', () => {
     const support = getContentSupport({
-      contentType: 'mod',
       item,
       version: undefined,
       versions: [
@@ -45,7 +48,6 @@ describe('getContentSupport', () => {
 
   it('takes what the search said of a mod until its versions are listed', () => {
     const support = getContentSupport({
-      contentType: 'mod',
       item,
       version: undefined,
       versions: undefined,
@@ -59,8 +61,11 @@ describe('getContentSupport', () => {
 
   it('limits a resource pack to its game versions only', () => {
     const support = getContentSupport({
-      contentType: 'resourcepack',
-      item: { loaders: [], gameVersions: ['1.21'] },
+      item: {
+        contentType: 'resourcepack',
+        loaders: [],
+        gameVersions: ['1.21'],
+      },
       version: undefined,
       versions: undefined,
     });
@@ -76,7 +81,6 @@ describe('getContentSupport', () => {
 
   it('takes only what the version asked for runs on', () => {
     const support = getContentSupport({
-      contentType: 'mod',
       item,
       version: version(['quilt'], ['1.19']),
       versions: [version(['fabric'], ['1.21'])],

@@ -4,6 +4,8 @@ import { showError } from '@/features/errors';
 import { type TFunction } from '@/shared/i18n';
 import { Button, closeToast } from '@/shared/ui-kit';
 
+import { ChooseProviderButton } from './ChooseProviderButton';
+
 /** The instance is there and the content is not: says so, and offers to try again. */
 export const showContentNotInstalled = ({
   title,
@@ -36,13 +38,10 @@ export const showContentNotInstalled = ({
           {t('common.retry')}
         </Button>
         <Show when={onChooseProvider}>
-          <Button
-            size='sm'
+          <ChooseProviderButton
             variant='secondary'
             onClick={() => onChooseProvider?.()}
-          >
-            {t('settings.contentProviders.choose')}
-          </Button>
+          />
         </Show>
       </div>
     ),

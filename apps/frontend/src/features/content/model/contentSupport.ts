@@ -49,18 +49,17 @@ const supportedLoaders = (
     : MOD_LOADERS;
 
 export const getContentSupport = ({
-  contentType,
   item,
   version,
   versions,
 }: {
-  contentType: ContentType;
   /** The project as the search has it: all there is until the versions are listed. */
-  item: ContentFitFacts;
+  item: ContentFitFacts & { contentType: ContentType };
   /** The version asked for, if one was. */
   version: ContentFitFacts | undefined;
   versions: readonly ContentVersion[] | undefined;
 }): ContentSupport => {
+  const { contentType } = item;
   const listed = tellingVersions(contentType, versions ?? []);
   const projectFacts = listed.length > 0 ? listed : [item];
   const support = new Map<ModLoader, Set<string> | undefined>();

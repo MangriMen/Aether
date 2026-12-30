@@ -23,15 +23,7 @@ export type NewInstanceInstallTabProps = {
 export const NewInstanceInstallTab: Component<NewInstanceInstallTabProps> = (
   props,
 ) => {
-  const choices = createContentLoaderChoices({
-    get item() {
-      return props.item;
-    },
-    get version() {
-      return props.version;
-    },
-    providerId: () => props.providerId,
-  });
+  const choices = createContentLoaderChoices(props);
   const createAndInstall = useCreateAndInstallContent();
 
   const handleSubmit = async (instance: NewInstance) => {
