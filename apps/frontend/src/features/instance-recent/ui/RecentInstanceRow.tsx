@@ -56,7 +56,11 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
   };
 
   return (
-    <div ref={card.setRow} class='group relative'>
+    <div
+      ref={card.setRow}
+      data-flight-scope={props.instance.id}
+      class='group relative'
+    >
       <InstanceMenu
         instance={props.instance}
         onOpenChange={props.onMenuOpenChange}

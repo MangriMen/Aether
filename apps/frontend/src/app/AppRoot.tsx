@@ -16,6 +16,7 @@ import {
   AppTitleBar,
   DialogUrlBridge,
   MainLayout,
+  PageTransitions,
   RootErrorBoundary,
   SidebarProvider,
 } from '@/app/shell';
@@ -67,6 +68,7 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                                   <CommandApprovalDialog />
                                 </Loading>
                                 <DialogUrlBridge />
+                                <PageTransitions />
                               </AppLayout>
                             </SidebarProvider>
                             <Toaster />

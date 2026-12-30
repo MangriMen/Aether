@@ -56,6 +56,7 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
       {...others}
     >
       <InstanceIcon
+        data-flight='picture'
         class={cn(getInstanceCardIconClass(props.view), '[&>img]:min-h-0')}
         {...getInstanceIconProps(props.instance)}
       />

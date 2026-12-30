@@ -1,6 +1,11 @@
-import { createRouter, type RouteDefinition } from '@solidjs/router';
+import {
+  browserHistory,
+  createRouter,
+  type RouteDefinition,
+} from '@solidjs/router';
 import { type Component } from 'solid-js';
 
+import { withPageTransitions } from '@/app/shell';
 import { ContentBrowserWrapper } from '@/features/content-browser';
 import { ContentItemPage } from '@/features/content-item';
 import { ContentPageLayout } from '@/features/content-page';
@@ -39,7 +44,12 @@ const routes: RouteDefinition[] = [
   },
 ];
 
-const Router = createRouter({ routes });
+const Router = createRouter({
+  routes,
+  history: withPageTransitions(browserHistory()),
+  // A router given its history leaves scroll restoration off; keep it as by default.
+  scrollRestoration: true,
+});
 
 export const AppRouter: Component = () => (
   <Router>{(props) => <AppRoot {...props} />}</Router>

@@ -6,7 +6,7 @@ The frontend is organised by domain: each feature keeps its UI, state and API ca
 src/
   index.tsx   entry point
   app/        composition: shell/ (titlebar, sidebar, layouts, settings screen, URL
-              dialogs), runtime/ (bootstrap, window gate, global listeners), and at the top
+              dialogs, page transitions), runtime/ (bootstrap, window gate, global listeners), and at the top
               App, AppRoot, AppRouter, routePatterns.ts and app.css
   platform/   the Tauri side: bindings/ (generated), ipc/ (commands, events), window/
   features/   one folder per domain: instance, content, plugins, settings, java, errors, ...
@@ -76,6 +76,13 @@ A dialog the URL opens and closes is added in four places:
 - for a `?modal=` dialog, the constant lives in its feature (`CREATE_INSTANCE_MODAL`); a
   dialog with a route of its own has the route patterns there instead;
 - the bridge is called from `DialogUrlBridge`.
+
+## Page transitions
+
+`app/shell/transitions` flies the picture of an instance between pages. No import shows what it
+takes from the DOM: a place of an instance is marked `data-flight-scope={id}` and what flies in
+it `data-flight="picture|island|title"`; `data-flight-cover` marks a sticky bar the pictures go
+under, `data-page` the area of the page.
 
 ## Inside a feature
 
