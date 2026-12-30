@@ -242,8 +242,9 @@ pub(crate) const MAX_PLUGIN_AUTHOR_REF_LEN: usize = 256;
 /// The most characters of an author name the host keeps from a plugin's content provider.
 pub(crate) const MAX_PLUGIN_AUTHOR_NAME_CHARS: usize = 128;
 
-/// The largest file `import_file` takes. The source may be a file a plugin wrote anywhere it can
-/// write, so it is not read whole before its size is known.
+/// The largest image file taken as an icon, to store it or to preview it. The source may be a file
+/// a plugin wrote anywhere it can write, so it is not read whole before its size is known. A
+/// preview is also kept in memory.
 pub(crate) const MAX_ASSET_BYTES: u64 = 4 * 1024 * 1024;
 
 /// How long a pre-launch hook may run. The instance stays locked meanwhile, and a hook that
