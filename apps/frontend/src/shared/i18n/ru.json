@@ -511,7 +511,6 @@
     "byAuthor": "от {{author}}",
     "datapack": "Датапак",
     "dataPacks": "Датапаки",
-    "imported": "{{contentType}} успешно импортирован",
     "installed": "Установлено: {{name}}",
     "inInstance": "Инстанс «{{instance}}».",
     "target": {

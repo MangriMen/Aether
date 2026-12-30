@@ -127,6 +127,7 @@ export const useOpenPluginFolder = () => {
         title: t('plugins.openPluginsFolderError'),
         err,
         t,
+        persistent: false,
       });
     },
   }));

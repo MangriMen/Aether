@@ -511,7 +511,6 @@
     "byAuthor": "by {{author}}",
     "datapack": "Data Pack",
     "dataPacks": "Data Packs",
-    "imported": "{{contentType}} imported successfully",
     "installed": "Installed: {{name}}",
     "inInstance": "Instance “{{instance}}”.",
     "target": {
