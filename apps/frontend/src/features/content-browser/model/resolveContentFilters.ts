@@ -7,15 +7,19 @@ export const resolveContentFilters = (
   updates: Partial<ContentFilters>,
   defaults: typeof DEFAULT_FORM_VALUES,
   defaultContentType: ContentType,
+  /** The updates ask for the same results. */
+  keepsPage?: boolean,
 ): ContentFilters => {
   const isPaginationOnly =
     updates.page !== undefined && Object.keys(updates).length === 1;
+  // A new search starts from page 1; a new query is one, whatever comes with it.
+  const isSameSearch = keepsPage && updates.query === undefined;
+  const otherPage = (isSameSearch && current?.page) || defaults.page;
 
-  // Reset page to 1 if any filter other than page itself is changed
   const next: ContentFilters = {
     ...current,
     ...updates,
-    page: isPaginationOnly ? updates.page : defaults.page,
+    page: isPaginationOnly ? updates.page : otherPage,
   };
 
   return {
