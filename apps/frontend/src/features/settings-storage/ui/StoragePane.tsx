@@ -4,7 +4,7 @@ import type { SettingsPaneProps } from '@/shared/settings-layout';
 
 import { useStorageUsage } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { SettingsPane } from '@/shared/settings-layout';
+import { SettingsGroup, SettingsPane } from '@/shared/settings-layout';
 import { QueryBoundary, Skeleton } from '@/shared/ui-kit';
 
 import { ClearCacheEntry } from './ClearCacheEntry';
@@ -19,15 +19,18 @@ export const StoragePane: Component<StoragePaneProps> = (props) => {
 
   return (
     <SettingsPane label={t('settings.tab.storage')} {...props}>
-      <QueryBoundary
-        query={disk}
-        fallback={<Skeleton class='h-24 w-full rounded-lg' />}
-        errorVariant='inline'
-        errorMessage={t('settings.storage.diskLoadFailed')}
-      >
-        {(data) => <DiskUsage usage={data()} />}
-      </QueryBoundary>
-      <ClearCacheEntry variant='card' />
+      <SettingsGroup>
+        <QueryBoundary
+          query={disk}
+          fallback={<Skeleton class='m-4 h-24 rounded-lg' />}
+          errorVariant='inline'
+          errorClass='px-4 py-3'
+          errorMessage={t('settings.storage.diskLoadFailed')}
+        >
+          {(data) => <DiskUsage usage={data()} />}
+        </QueryBoundary>
+        <ClearCacheEntry />
+      </SettingsGroup>
     </SettingsPane>
   );
 };

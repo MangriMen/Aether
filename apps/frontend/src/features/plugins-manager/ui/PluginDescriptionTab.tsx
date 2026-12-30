@@ -26,7 +26,7 @@ export const PluginDescriptionTab: Component<PluginDescriptionTabProps> = (
     <div class={cn('overflow-y-auto', props.class)} {...others}>
       <Show when={readme.data()}>
         {(text) => (
-          <div class='rounded-md bg-card/card max-w-full overflow-auto border'>
+          <div class='rounded-lg bg-surface max-w-full overflow-auto border'>
             <MarkdownRenderer class='p-4' children={text()} />
           </div>
         )}
