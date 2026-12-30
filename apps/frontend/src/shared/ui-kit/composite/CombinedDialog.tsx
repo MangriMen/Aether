@@ -59,37 +59,54 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
     'onCloseAutoFocus',
   );
 
+  const [okButton, setOkButton] = createSignal<HTMLButtonElement>();
   const [cancelButton, setCancelButton] = createSignal<HTMLButtonElement>();
 
-  // The first button is the one that confirms. Where that loses something, Enter must not do it.
-  const focusCancelIfDestructive = (e: Event) => {
-    if (mergedProps.buttonOkVariant !== 'destructive') {
-      return;
-    }
+  // A button takes the focus, not the description before it: the one that confirms, unless that
+  // loses something, where Enter must not do it.
+  const focusButton = (e: Event) => {
+    const button =
+      mergedProps.buttonOkVariant === 'destructive'
+        ? cancelButton()
+        : okButton();
 
     e.preventDefault();
-    cancelButton()?.focus();
+    button?.focus();
   };
 
   return (
     <Dialog {...others}>
+      {/* Only the description scrolls: in a low window a long one must not take the buttons
+          with it. */}
       <DialogContent
+        class='flex flex-col overflow-hidden'
         variant={mergedProps.variant}
         onCloseAutoFocus={mergedProps.onCloseAutoFocus}
-        onOpenAutoFocus={focusCancelIfDestructive}
+        onOpenAutoFocus={focusButton}
       >
         <Show when={mergedProps.header}>
-          <DialogHeader class='text-lg'>
-            <DialogTitle class='text-lg'>{mergedProps.header}</DialogTitle>
+          <DialogHeader class='pr-8 shrink-0 text-lg'>
+            <DialogTitle class='text-lg/snug wrap-anywhere'>
+              {mergedProps.header}
+            </DialogTitle>
           </DialogHeader>
         </Show>
         <Show when={mergedProps.description}>
-          <DialogDescription class='text-base'>
+          <DialogDescription
+            // A scroller has to be focusable to be scrolled by the keyboard.
+            tabindex={0}
+            class='
+              min-h-0 rounded-sm text-base wrap-anywhere overflow-y-auto
+              focus-visible:ring-ring focus-visible:ring-2
+              focus-visible:outline-none focus-visible:ring-inset
+            '
+          >
             {mergedProps.description}
           </DialogDescription>
         </Show>
-        <DialogFooter>
+        <DialogFooter class='shrink-0'>
           <Button
+            ref={setOkButton}
             variant={mergedProps.buttonOkVariant}
             onClick={mergedProps.onOk}
           >
