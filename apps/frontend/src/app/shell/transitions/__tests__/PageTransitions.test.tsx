@@ -120,7 +120,7 @@ const expectPage = (path: string) =>
 const transitionNames = () =>
   [...document.querySelectorAll<HTMLElement>('*')]
     .map((element) => element.style.viewTransitionName)
-    .filter((name) => name && name !== 'none');
+    .filter(Boolean);
 
 beforeEach(() => {
   isMotionReduced = false;
@@ -144,7 +144,6 @@ afterEach(() => {
   dispose = undefined;
   document.body.innerHTML = '';
   document.documentElement.removeAttribute(DISABLE_ANIMATIONS_ATTRIBUTE);
-  document.documentElement.style.viewTransitionName = '';
   Reflect.deleteProperty(document, 'startViewTransition');
   vi.restoreAllMocks();
   vi.unstubAllGlobals();

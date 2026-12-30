@@ -437,7 +437,12 @@
   }
 
   /* The flights between pages; `app/shell/transitions` decides whether there is one at all,
-     the rule above does not reach these. Presses go to the page under them. */
+     the rule above does not reach these. Only what flies is captured, as a captured element
+     takes no presses: they go to the page under the flight. */
+  :root {
+    view-transition-name: none;
+  }
+
   ::view-transition {
     pointer-events: none;
   }

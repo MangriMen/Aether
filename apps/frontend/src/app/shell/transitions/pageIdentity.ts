@@ -43,16 +43,11 @@ export const getPageIdentity = (path: string): PageIdentity => {
 };
 
 /**
- * The instance whose picture may fly between two pages: the one whose page is opened, else the
- * one whose page is left for the home page.
+ * The instance whose picture may fly between two different pages: the one whose page is opened,
+ * else the one whose page is left for the home page.
  */
 export const getFlyingInstance = (
   from: PageIdentity,
   to: PageIdentity,
-): string | undefined => {
-  if (from.key === to.key) {
-    return undefined;
-  }
-
-  return to.instanceId ?? (to.key === 'home' ? from.instanceId : undefined);
-};
+): string | undefined =>
+  to.instanceId ?? (to.key === 'home' ? from.instanceId : undefined);

@@ -27,8 +27,7 @@ export const createFlightTransition = () => {
   let named: HTMLElement[] = [];
   let current: ViewTransition | undefined;
   // The navigation that has not been performed yet: only the last one asked for is.
-  let waiting: (() => void) | undefined;
-  let waitingPop: (() => void) | undefined;
+  let waiting: { update: () => void; pop?: () => void } | undefined;
 
   const name = (element: HTMLElement, value: string) => {
     element.style.viewTransitionName = value;
@@ -48,9 +47,8 @@ export const createFlightTransition = () => {
    * performed at once, unless `isToldAnyway`: a later one tells the router where it is.
    */
   const cancel = (isToldAnyway = false) => {
-    const pop = waitingPop;
+    const pop = waiting?.pop;
     waiting = undefined;
-    waitingPop = undefined;
     current?.skipTransition();
     current = undefined;
     unname();
@@ -74,22 +72,17 @@ export const createFlightTransition = () => {
       name(element, `flight-${part}`);
     }
 
-    // The page itself is not captured, or it would take no presses until the end.
-    name(document.documentElement, 'none');
-
     const update = () => {
       clearTimeout(timer);
 
-      if (waiting !== update) {
+      if (waiting?.update !== update) {
         return;
       }
 
       waiting = undefined;
-      waitingPop = undefined;
       // The old state is captured by now, and an element kept on screen must not keep a name
       // that is about to be given to another.
       unname();
-      name(document.documentElement, 'none');
       navigate();
       flush();
       onArrived();
@@ -107,8 +100,7 @@ export const createFlightTransition = () => {
       }
     };
 
-    waiting = update;
-    waitingPop = isPop ? navigate : undefined;
+    waiting = { update, pop: isPop ? navigate : undefined };
     const timer = setTimeout(() => {
       update();
       transition.skipTransition();
