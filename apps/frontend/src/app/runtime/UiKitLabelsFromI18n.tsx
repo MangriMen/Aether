@@ -46,6 +46,11 @@ export const UiKitLabelsFromI18n = (props: UiKitLabelsFromI18nProps) => {
     get retry() {
       return t('common.retry');
     },
+    get closeAll() {
+      return t('toasts.closeAll');
+    },
+    moreNotifications: (count: number) =>
+      t('toasts.more', { count }) ?? `+${count}`,
   };
 
   return (
