@@ -168,10 +168,8 @@ side.
 A value that may be missing (an id, a version, a link, a description, a hash) has one spelling
 for "none": it is optional in the schema, and none is `nil` (`null` in JSON). Never an empty
 string, `0` or another stand-in. The launcher writes none as `nil` with the key present; a plugin
-may write `nil` or leave the key out, both read as none. The one exception is `versionId` of a
-compatibility check, which the launcher leaves out when it asks about no particular version. A
-field that is not optional always has a value: an empty string there is that empty string, not
-"none".
+may write `nil` or leave the key out, both read as none. A field that is not optional always has
+a value: an empty string there is that empty string, not "none".
 
 Only six plain enums the launcher sends have a fallback: `ModLoaderDto`, `ContentTypeDto`,
 `CommandRefusalDto`, `InstanceInstallStageDto`, `ContentEnvironmentDto` and

@@ -78,6 +78,15 @@ pub trait ContentProvider: Send + Sync {
         Err(self.unsupported("get_version"))
     }
 
+    /// [`Self::get_version`] for a screen, which a person waits on: a provider may give up
+    /// sooner without the network, as no install fails for it.
+    async fn browse_version(
+        &self,
+        version_id: &ContentVersionId,
+    ) -> Result<ContentVersion, InstanceError> {
+        self.get_version(version_id).await
+    }
+
     /// Which file a [`ContentSource::ProviderRef`] of this provider's platform stands for.
     ///
     /// `version: None` asks for the newest file that runs on `game_version` with `loader`

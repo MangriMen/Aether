@@ -1,4 +1,4 @@
-use aether_core::features::minecraft::MinecraftFeature;
+use aether_core::{features::minecraft::MinecraftFeature, shared::request_client::Retries};
 use tauri::State;
 
 use crate::{
@@ -27,7 +27,7 @@ pub async fn get_minecraft_version_manifest(
     let container = container.0.clone();
     Ok(container
         .get_version_manifest_use_case()
-        .execute()
+        .execute(Retries::Brief)
         .await
         .map_err(aether_core::Error::from)?
         .into())

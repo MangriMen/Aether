@@ -1,11 +1,11 @@
 use aether_core::features::{
     instance::{
         AtomicInstallParams, BaseContentParams, ContentCategory, ContentCategoryGroup,
-        ContentEnvironment, ContentInstallParams, ContentItem, ContentLicense, ContentLinks,
-        ContentLoaderFilter, ContentSearchCapabilities, ContentSearchCapabilitiesParams,
-        ContentSearchParams, ContentSearchResult, ContentSearchSort, ContentSideSupport,
-        CreatedInstance, InstanceError, InstanceId, ModpackInstallParams, NewInstanceContent,
-        PageIndex, PageSize, ProviderId,
+        ContentDonationLink, ContentEnvironment, ContentInstallParams, ContentItem, ContentLicense,
+        ContentLinks, ContentLoaderFilter, ContentSearchCapabilities,
+        ContentSearchCapabilitiesParams, ContentSearchParams, ContentSearchResult,
+        ContentSearchSort, ContentSideSupport, CreatedInstance, InstanceError, InstanceId,
+        ModpackInstallParams, NewInstanceContent, PageIndex, PageSize, ProviderId,
     },
     minecraft::GameVersion,
 };
@@ -242,6 +242,7 @@ pub struct ContentItemDto {
     pub date_updated: Option<String>,
     pub categories: Vec<String>,
     pub loaders: Vec<ModLoaderDto>,
+    pub also_datapack: bool,
     pub game_versions: Vec<String>,
     pub license: Option<ContentLicenseDto>,
     pub client_side: Option<ContentSideSupportDto>,
@@ -272,6 +273,14 @@ pub struct ContentLinksDto {
     pub source: Option<String>,
     pub wiki: Option<String>,
     pub discord: Option<String>,
+    pub donations: Vec<ContentDonationLinkDto>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentDonationLinkDto {
+    pub platform: String,
+    pub url: String,
 }
 
 impl From<ContentLicense> for ContentLicenseDto {
@@ -321,6 +330,14 @@ impl From<ContentLinks> for ContentLinksDto {
             source: value.source.map(String::from),
             wiki: value.wiki.map(String::from),
             discord: value.discord.map(String::from),
+            donations: value
+                .donations
+                .into_iter()
+                .map(|link| ContentDonationLinkDto {
+                    platform: link.platform,
+                    url: link.url.into(),
+                })
+                .collect(),
         }
     }
 }
@@ -335,6 +352,19 @@ impl From<ContentLinksDto> for ContentLinks {
                 "Discord invite of a content item from the UI",
                 value.discord,
             ),
+            donations: value
+                .donations
+                .into_iter()
+                .filter_map(|link| {
+                    Some(ContentDonationLink {
+                        platform: link.platform,
+                        url: display_url(
+                            "donation page of a content item from the UI",
+                            Some(link.url),
+                        )?,
+                    })
+                })
+                .collect(),
         }
     }
 }
@@ -610,6 +640,7 @@ impl From<ContentItem> for ContentItemDto {
             date_updated: value.date_updated,
             categories: value.categories,
             loaders: value.loaders.into_iter().map(Into::into).collect(),
+            also_datapack: value.also_datapack,
             game_versions: value.game_versions.into_iter().map(String::from).collect(),
             license: value.license.map(Into::into),
             client_side: value.client_side.map(Into::into),
@@ -637,6 +668,7 @@ impl From<ContentItemDto> for ContentItem {
             date_updated: value.date_updated,
             categories: value.categories,
             loaders: value.loaders.into_iter().map(Into::into).collect(),
+            also_datapack: value.also_datapack,
             game_versions: GameVersion::parse_list(value.game_versions, "content item from the UI"),
             license: value.license.map(Into::into),
             client_side: value.client_side.map(Into::into),
@@ -770,6 +802,7 @@ mod tests {
             date_updated: Some("2024-05-01T00:00:00Z".into()),
             categories: vec!["utility".into()],
             loaders: vec![ModLoader::Fabric],
+            also_datapack: true,
             game_versions: vec![GameVersion::from_static("1.21.1")],
             license: Some(ContentLicense {
                 id: "MIT".into(),
@@ -783,6 +816,7 @@ mod tests {
                 source: url("source"),
                 wiki: url("wiki"),
                 discord: url("discord"),
+                donations: Vec::new(),
             },
         });
         let page = |name: &str| Some(format!("https://example.com/{name}"));
@@ -792,6 +826,7 @@ mod tests {
         assert_eq!(dto.date_updated.as_deref(), Some("2024-05-01T00:00:00Z"));
         assert_eq!(dto.categories, ["utility"]);
         assert_eq!(dto.loaders, [ModLoaderDto::Fabric]);
+        assert!(dto.also_datapack);
         assert_eq!(dto.game_versions, ["1.21.1"]);
         let license = dto.license.unwrap();
         assert_eq!(license.id, "MIT");

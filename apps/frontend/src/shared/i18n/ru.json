@@ -612,7 +612,9 @@
           "issues": "Сообщить об ошибке",
           "wiki": "Вики",
           "discord": "Discord"
-        }
+        },
+        "support": "Поддержать автора",
+        "otherSite": "Другое"
       }
     },
     "filters": {
