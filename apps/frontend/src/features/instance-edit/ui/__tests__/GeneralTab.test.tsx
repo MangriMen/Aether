@@ -5,6 +5,9 @@ import type { Instance } from '@/features/instance';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
+// It has a test of its own, and needs the running instances.
+vi.mock('../RemoveInstanceGroup', () => ({ RemoveInstanceGroup: () => null }));
+
 import { GeneralTab } from '../GeneralTab';
 
 const queryTest = setupQueryTest();

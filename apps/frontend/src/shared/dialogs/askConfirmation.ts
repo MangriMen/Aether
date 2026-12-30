@@ -16,6 +16,11 @@ export const askConfirmation = (texts: {
   deny?: string;
   /** The answer "yes" loses something for good. */
   destructive?: boolean;
+  /**
+   * The answer "yes" lets a plugin reach something. The refusal holds the focus, and neither
+   * answer is made to look like the expected one.
+   */
+  grantsAccess?: boolean;
 }) =>
   new Promise<boolean>((resolve) => {
     const dialogId = `askConfirmation-${++dialogCounter}`;
@@ -35,7 +40,8 @@ export const askConfirmation = (texts: {
 
     showDialog(dialogId, CombinedDialog, {
       variant,
-      buttonOkVariant: variant,
+      buttonOkVariant: texts.grantsAccess ? 'secondary' : variant,
+      safeDefault: texts.grantsAccess,
       header: texts.header,
       description: texts.description,
       buttonOkText: texts.allow,

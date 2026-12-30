@@ -134,7 +134,7 @@ describe('content mutations', () => {
     );
   });
 
-  it('imports files of a type, says so and reads the contents again', async () => {
+  it('imports files of a type, shows no toast and reads the contents again', async () => {
     const view = setup();
 
     await view.actions.import.mutate({ ...ARGS, type: 'mod' });
@@ -145,9 +145,8 @@ describe('content mutations', () => {
       ARGS.paths,
     );
     await waitUntil(() => expect(view.isReadAgain()).toBe(true));
-    expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ variant: 'success' }),
-    );
+    expect(mocks.showToast).not.toHaveBeenCalled();
+    expect(mocks.showError).not.toHaveBeenCalled();
   });
 
   it('reports a failed import without claiming success', async () => {

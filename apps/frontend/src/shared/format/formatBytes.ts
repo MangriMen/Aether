@@ -26,7 +26,8 @@ export const formatBytes = (
   return new Intl.NumberFormat(locale, {
     style: 'unit',
     unit: UNITS[unit],
-    unitDisplay: 'short',
+    // The short English form of a byte has no plural: "53 byte".
+    unitDisplay: unit === 0 && locale.startsWith('en') ? 'long' : 'short',
     ...(options?.fractionDigits === undefined
       ? { maximumFractionDigits: unit === 0 || value >= 100 ? 0 : 1 }
       : {

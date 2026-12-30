@@ -25,6 +25,8 @@ export type CombinedDialogProps = DialogRootProps &
     buttonOkText?: string;
     buttonCancelText?: string;
     buttonOkVariant?: ButtonProps['variant'];
+    /** Enter must not say yes: the refusal comes first and holds the focus. */
+    safeDefault?: boolean;
     onOk?: ComponentProps<'button'>['onClick'];
     onCancel?: ComponentProps<'button'>['onClick'];
     onCloseAutoFocus?: DialogContentProps['onCloseAutoFocus'];
@@ -52,6 +54,7 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
     'header',
     'description',
     'buttonOkVariant',
+    'safeDefault',
     'buttonOkText',
     'buttonCancelText',
     'onOk',
@@ -63,16 +66,36 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
   const [cancelButton, setCancelButton] = createSignal<HTMLButtonElement>();
 
   // A button takes the focus, not the description before it: the one that confirms, unless that
-  // loses something, where Enter must not do it.
+  // loses something or gives something away, where Enter must not do it.
   const focusButton = (e: Event) => {
     const button =
-      mergedProps.buttonOkVariant === 'destructive'
+      mergedProps.safeDefault || mergedProps.buttonOkVariant === 'destructive'
         ? cancelButton()
         : okButton();
 
     e.preventDefault();
     button?.focus();
   };
+
+  const confirmButton = () => (
+    <Button
+      ref={setOkButton}
+      variant={mergedProps.buttonOkVariant}
+      onClick={mergedProps.onOk}
+    >
+      {mergedProps.buttonOkText}
+    </Button>
+  );
+
+  const refuseButton = () => (
+    <Button
+      ref={setCancelButton}
+      variant='secondary'
+      onClick={mergedProps.onCancel}
+    >
+      {mergedProps.buttonCancelText}
+    </Button>
+  );
 
   return (
     <Dialog {...others}>
@@ -107,20 +130,18 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
           </DialogDescription>
         </Show>
         <DialogFooter class='shrink-0'>
-          <Button
-            ref={setOkButton}
-            variant={mergedProps.buttonOkVariant}
-            onClick={mergedProps.onOk}
+          <Show
+            when={mergedProps.safeDefault}
+            fallback={
+              <>
+                {confirmButton()}
+                {refuseButton()}
+              </>
+            }
           >
-            {mergedProps.buttonOkText}
-          </Button>
-          <Button
-            ref={setCancelButton}
-            variant='secondary'
-            onClick={mergedProps.onCancel}
-          >
-            {mergedProps.buttonCancelText}
-          </Button>
+            {refuseButton()}
+            {confirmButton()}
+          </Show>
         </DialogFooter>
       </DialogContent>
     </Dialog>

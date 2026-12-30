@@ -34,7 +34,12 @@ export const UpdateAppEntry: Component<UpdateAppEntryProps> = (props) => {
 
     if (result.isError) {
       logError('Failed to check for updates:', result.error);
-      showError({ title: t('update.fetchError'), err: result.error, t });
+      showError({
+        title: t('update.fetchError'),
+        err: result.error,
+        t,
+        persistent: false,
+      });
     }
   };
 

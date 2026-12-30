@@ -337,7 +337,7 @@ describe('PluginUpdateDialog', () => {
     expect(document.body.textContent).toContain(
       'Capabilities that work differently now',
     );
-    expect(document.body.textContent).toContain('Mods (content provider)');
+    expect(document.body.textContent).toContain('Mods (content source)');
     expect(document.body.textContent).toMatch(/Mrpack files\s*\(mrpack\)/);
     expect(document.body.textContent).toMatch(/Mods catalogue\s*\(mods\)/);
   });

@@ -62,6 +62,7 @@ export const useEnsurePluginAccess = () => {
       ),
       allow: t('pluginSettings.accessConfirmAllow'),
       deny: t('pluginSettings.accessConfirmDeny'),
+      grantsAccess: true,
     });
 
     if (!allowed) {
