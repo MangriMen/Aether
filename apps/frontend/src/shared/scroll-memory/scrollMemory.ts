@@ -1,5 +1,5 @@
-/** Where the list was left, by the entry of the history it was left in. */
-const keptTops = new Map<string, number>();
+/** Where a list was left, by the entry of the history it was left in. */
+const keptPlaces = new Map<string, { page: string; top: number }>();
 
 /**
  * The key of an entry, kept in its state. A pushed entry comes without one, so only Back and
@@ -29,22 +29,18 @@ export const stampEntry = (): string => {
   return key;
 };
 
-export const keepTop = (key: string, top: number): void => {
-  keptTops.set(key, top);
+export const keepTop = (key: string, page: string, top: number): void => {
+  keptPlaces.set(key, { page, top });
 };
 
 /**
- * Where to scroll to on coming to the entry shown now: no further than the content goes by now.
- * `undefined` for a new one.
+ * Where the list of `page` was left in the entry shown now; `undefined` for a new one. The page
+ * is asked for: a page opened by a press is up before its own entry is, and the one still shown
+ * may be of another list.
  */
-export const getKeptTop = ({
-  scrollHeight,
-  clientHeight,
-}: HTMLElement): number | undefined => {
+export const getKeptTop = (page: string): number | undefined => {
   const key = readKey();
-  const top = key ? keptTops.get(key) : undefined;
+  const kept = key ? keptPlaces.get(key) : undefined;
 
-  return top === undefined
-    ? undefined
-    : Math.max(0, Math.min(top, scrollHeight - clientHeight));
+  return kept?.page === page ? kept.top : undefined;
 };

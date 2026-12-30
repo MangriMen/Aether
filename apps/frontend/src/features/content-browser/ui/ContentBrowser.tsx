@@ -28,6 +28,7 @@ import {
 } from '@/features/content-filters';
 import { formatNumber } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
+import { useScrollMemory } from '@/shared/scroll-memory';
 import { cn } from '@/shared/utils';
 
 import { useCatalogSearch } from '../lib/useCatalogSearch';
@@ -68,6 +69,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
   const { state, actions } = useContentBrowserFilters(
     () => props.providers,
     types,
+    () => scroll.toTop(),
   );
 
   const source = createMemo(() => {
@@ -91,6 +93,11 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
     pageSize: state.pageSize,
     query: state.query,
     update: actions.update,
+  });
+
+  // The place of Back waits for the results, which may have to be asked for again.
+  const scroll = useScrollMemory({
+    content: () => (props.isLoading ? undefined : content.data()),
   });
 
   const found = createMemo(() => {
@@ -124,7 +131,6 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
     ]),
   ];
 
-  let list: HTMLDivElement | undefined;
   let searchInput: HTMLInputElement | undefined;
 
   const isNarrowed = () => selectedCount() > 0 || state.query() !== '';
@@ -135,22 +141,13 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
     searchInput?.focus();
   };
 
-  // The pages may stand under the list: a new one is read from its start.
-  const setPage = (page: number) => {
-    actions.setPage(page);
-
-    if (list) {
-      list.scrollTop = 0;
-    }
-  };
-
   const pager = () => (
     <ContentPager
       page={state.page()}
       pageSize={state.pageSize()}
       pageCount={pageCount()}
       isLoading={content.isLoading() || props.isLoading}
-      onPageChange={setPage}
+      onPageChange={actions.setPage}
       onPageSizeChange={actions.setPageSize}
     />
   );
@@ -243,9 +240,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
         </Show>
 
         <ContentList
-          ref={(element: HTMLDivElement) => {
-            list = element;
-          }}
+          ref={scroll.ref}
           class='min-w-0 isolate'
           header={
             <Show when={hasProviders()}>

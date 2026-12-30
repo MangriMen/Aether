@@ -14,6 +14,12 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   instanceCommands: { searchContent: () => new Promise(() => {}) },
 }));
+// The browser is mounted with no router around it.
+vi.mock('@solidjs/router', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useLocation: () => ({ pathname: '/' }),
+  useBeforeLeave: () => {},
+}));
 vi.mock('@/features/settings', () => ({
   SettingsTab: { Plugins: 'plugins' },
   useSettingsSearchParams: () => ({ open: vi.fn() }),
