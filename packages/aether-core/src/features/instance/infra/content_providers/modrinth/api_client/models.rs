@@ -125,18 +125,25 @@ pub struct Hit {
     pub author: String,
     pub title: String,
     pub description: String,
+    #[serde(default)]
     pub categories: Vec<String>,
     pub display_categories: Vec<String>,
     pub versions: Vec<String>,
-    pub downloads: i64,
+    #[serde(default)]
+    pub downloads: Option<i64>,
     pub follows: i64,
     pub icon_url: String,
     pub date_created: String,
-    pub date_modified: String,
+    #[serde(default)]
+    pub date_modified: Option<String>,
     pub latest_version: String,
-    pub license: String,
-    pub client_side: String,
-    pub server_side: String,
+    /// The license's SPDX identifier alone.
+    #[serde(default)]
+    pub license: Option<String>,
+    #[serde(default)]
+    pub client_side: Option<String>,
+    #[serde(default)]
+    pub server_side: Option<String>,
     pub gallery: Vec<String>,
     pub featured_gallery: Option<String>,
     pub color: Option<i64>,
@@ -191,12 +198,16 @@ pub struct ProjectResponse {
     pub slug: String,
     pub title: String,
     pub description: String,
+    #[serde(default)]
     pub categories: Vec<String>,
-    pub client_side: String,
-    pub server_side: String,
+    #[serde(default)]
+    pub client_side: Option<String>,
+    #[serde(default)]
+    pub server_side: Option<String>,
     pub body: String,
     pub status: String,
     pub requested_status: Option<serde_json::Value>,
+    #[serde(default)]
     pub additional_categories: Vec<String>,
     pub issues_url: Option<String>,
     pub source_url: Option<String>,
@@ -205,7 +216,8 @@ pub struct ProjectResponse {
     pub donation_urls: Vec<Option<serde_json::Value>>,
     pub organization: Option<serde_json::Value>,
     pub project_type: String,
-    pub downloads: i64,
+    #[serde(default)]
+    pub downloads: Option<i64>,
     pub icon_url: Option<String>,
     pub color: Option<i64>,
     pub thread_id: String,
@@ -214,13 +226,17 @@ pub struct ProjectResponse {
     pub body_url: Option<String>,
     pub moderator_message: Option<serde_json::Value>,
     pub published: String,
-    pub updated: String,
+    #[serde(default)]
+    pub updated: Option<String>,
     pub approved: Option<String>,
     pub queued: Option<String>,
     pub followers: i64,
-    pub license: License,
+    #[serde(default)]
+    pub license: Option<License>,
     pub versions: Vec<String>,
+    #[serde(default)]
     pub game_versions: Vec<String>,
+    #[serde(default)]
     pub loaders: Vec<String>,
     pub gallery: Vec<Option<serde_json::Value>>,
 }
@@ -228,7 +244,8 @@ pub struct ProjectResponse {
 #[derive(Serialize, Deserialize, Debug)]
 pub struct License {
     pub id: String,
-    pub name: String,
+    #[serde(default)]
+    pub name: Option<String>,
     pub url: Option<String>,
 }
 

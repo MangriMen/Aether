@@ -1,8 +1,73 @@
-use aether_core_plugin_api::v0::ContentItemDto;
+use aether_core_plugin_api::v0::{
+    ContentItemDto, ContentLicenseDto, ContentLinksDto, ContentSideSupportDto, ModLoaderDto,
+};
 
 use super::UnknownValue;
-use crate::features::instance::ContentItem;
+use crate::features::instance::{ContentItem, ContentLicense, ContentLinks, ContentSideSupport};
+use crate::features::minecraft::{GameVersion, ModLoader};
 use crate::shared::web_url::{display_icon_url, display_url};
+
+impl From<ContentLicense> for ContentLicenseDto {
+    fn from(value: ContentLicense) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            url: value.url.map(String::from),
+        }
+    }
+}
+
+impl From<ContentLicenseDto> for ContentLicense {
+    fn from(value: ContentLicenseDto) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            url: display_url("license of a plugin's content item", value.url),
+        }
+    }
+}
+
+impl From<ContentSideSupport> for ContentSideSupportDto {
+    fn from(value: ContentSideSupport) -> Self {
+        match value {
+            ContentSideSupport::Required => Self::Required,
+            ContentSideSupport::Optional => Self::Optional,
+            ContentSideSupport::Unsupported => Self::Unsupported,
+        }
+    }
+}
+
+/// A side the launcher does not know is as good as not told.
+fn side_support(value: Option<ContentSideSupportDto>) -> Option<ContentSideSupport> {
+    match value? {
+        ContentSideSupportDto::Required => Some(ContentSideSupport::Required),
+        ContentSideSupportDto::Optional => Some(ContentSideSupport::Optional),
+        ContentSideSupportDto::Unsupported => Some(ContentSideSupport::Unsupported),
+        ContentSideSupportDto::Unknown => None,
+    }
+}
+
+impl From<ContentLinks> for ContentLinksDto {
+    fn from(value: ContentLinks) -> Self {
+        Self {
+            issues: value.issues.map(String::from),
+            source: value.source.map(String::from),
+            wiki: value.wiki.map(String::from),
+            discord: value.discord.map(String::from),
+        }
+    }
+}
+
+impl From<ContentLinksDto> for ContentLinks {
+    fn from(value: ContentLinksDto) -> Self {
+        Self {
+            issues: display_url("issue tracker of a plugin's content item", value.issues),
+            source: display_url("source of a plugin's content item", value.source),
+            wiki: display_url("wiki of a plugin's content item", value.wiki),
+            discord: display_url("Discord invite of a plugin's content item", value.discord),
+        }
+    }
+}
 
 impl From<ContentItem> for ContentItemDto {
     fn from(value: ContentItem) -> Self {
@@ -17,6 +82,15 @@ impl From<ContentItem> for ContentItemDto {
             icon_url: value.icon_url.map(String::from),
             versions: value.versions,
             content_type: value.content_type.into(),
+            downloads: value.downloads,
+            date_updated: value.date_updated,
+            categories: value.categories,
+            loaders: value.loaders.into_iter().map(ModLoaderDto::from).collect(),
+            game_versions: value.game_versions.into_iter().map(String::from).collect(),
+            license: value.license.map(Into::into),
+            client_side: value.client_side.map(Into::into),
+            server_side: value.server_side.map(Into::into),
+            links: (value.links != ContentLinks::default()).then(|| value.links.into()),
         }
     }
 }
@@ -36,13 +110,27 @@ impl TryFrom<ContentItemDto> for ContentItem {
             author: value.author,
             versions: value.versions,
             content_type: value.content_type.try_into()?,
+            downloads: value.downloads,
+            date_updated: value.date_updated,
+            categories: value.categories,
+            // A loader the launcher does not know costs the item only that entry.
+            loaders: value
+                .loaders
+                .into_iter()
+                .filter_map(|loader| ModLoader::try_from(loader).ok())
+                .collect(),
+            game_versions: GameVersion::parse_list(value.game_versions, "plugin content item"),
+            license: value.license.map(Into::into),
+            client_side: side_support(value.client_side),
+            server_side: side_support(value.server_side),
+            links: value.links.map_or_default(Into::into),
         })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use aether_core_plugin_api::v0::ContentTypeDto;
+    use aether_core_plugin_api::v0::{ContentTypeDto, wire};
 
     use super::*;
     use crate::shared::web_url::{HttpUrl, HttpsUrl};
@@ -59,7 +147,38 @@ mod tests {
             icon_url: icon_url.map(Into::into),
             versions: Vec::new(),
             content_type: ContentTypeDto::Mod,
+            downloads: None,
+            date_updated: None,
+            categories: Vec::new(),
+            loaders: Vec::new(),
+            game_versions: Vec::new(),
+            license: None,
+            client_side: None,
+            server_side: None,
+            links: None,
         }
+    }
+
+    /// An answer as a plugin built before the catalog fields writes it, without their keys.
+    #[test]
+    fn should_read_an_item_with_no_catalog_fields_when_the_plugin_sends_none_of_them() {
+        let bytes = wire::encode(&serde_json::json!({
+            "id": "238222", "slug": "jei", "name": "JEI", "description": null,
+            "longDescription": null, "author": "mezz", "versions": [], "contentType": "mod"
+        }))
+        .unwrap();
+
+        let item = ContentItem::try_from(wire::decode::<ContentItemDto>(&bytes).unwrap()).unwrap();
+
+        assert_eq!(item.downloads, None);
+        assert_eq!(item.date_updated, None);
+        assert_eq!(item.categories, Vec::<String>::new());
+        assert_eq!(item.loaders, Vec::new());
+        assert_eq!(item.game_versions, Vec::<GameVersion>::new());
+        assert_eq!(item.license, None);
+        assert_eq!(item.client_side, None);
+        assert_eq!(item.server_side, None);
+        assert_eq!(item.links, ContentLinks::default());
     }
 
     #[test]

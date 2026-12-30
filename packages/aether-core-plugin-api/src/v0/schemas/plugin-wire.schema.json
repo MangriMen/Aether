@@ -325,6 +325,13 @@
         },
         "providerId": {
           "$ref": "#/$defs/ProviderIdDto"
+        },
+        "versionId": {
+          "description": "Answer for this version alone instead of any version of the item. A provider that cannot\ntell versions apart answers for the item.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -452,14 +459,58 @@
         "author": {
           "type": "string"
         },
+        "categories": {
+          "description": "Without the mod loaders, which go in `loaders`.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "clientSide": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentSideSupportDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "contentType": {
           "$ref": "#/$defs/ContentTypeDto"
+        },
+        "dateUpdated": {
+          "description": "When the content was last updated, RFC 3339.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
         },
         "description": {
           "type": [
             "string",
             "null"
           ]
+        },
+        "downloads": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "default": null,
+          "minimum": 0
+        },
+        "gameVersions": {
+          "description": "The game versions any version of the content runs on. Absent when unknown.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
         },
         "iconUrl": {
           "description": "An `https` URL of the icon on a public host; absent when it has none. Any other value, or\none naming `localhost` or a private address, is dropped by the host.",
@@ -472,6 +523,36 @@
         "id": {
           "type": "string"
         },
+        "license": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentLicenseDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "links": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentLinksDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "loaders": {
+          "description": "The mod loaders any version of the content runs on. Absent when unknown.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ModLoaderDto"
+          }
+        },
         "longDescription": {
           "type": [
             "string",
@@ -480,6 +561,17 @@
         },
         "name": {
           "type": "string"
+        },
+        "serverSide": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContentSideSupportDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "slug": {
           "type": "string"
@@ -507,6 +599,68 @@
         "versions",
         "contentType"
       ]
+    },
+    "ContentLicenseDto": {
+      "description": "The license of a content item.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "An SPDX identifier or the provider's own.",
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "url": {
+          "description": "An `http` or `https` URL. Any other value is dropped by the host.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ContentLinksDto": {
+      "description": "Where the project of a content item lives. Each link is an `http` or `https` URL; any other\nvalue is dropped by the host.",
+      "type": "object",
+      "properties": {
+        "discord": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "issues": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "wiki": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
     },
     "ContentMetadataDto": {
       "description": "One item of the answer of `getContentsMetadata`: what the provider says about a project, to\nshow installed content by.\n\nThe answer, `GetContentsMetadataResultDto`, is a list of these, for the ids of\n`GetContentsMetadataParamsDto`. An id the\nprovider does not know is left out of the answer, not an error.\n\nThe host keeps only items that answer an asked id by their `contentId` or by their `slug`\n(compared without regard to case), and only the first of items with one `contentId`. An item\nis kept under its `contentId`, so do not give an item the `slug` of one asked project and the\n`contentId` of another. An item\nwithout a `contentId` or a non-blank `name` is dropped; the rest of the answer is kept.",
@@ -644,6 +798,24 @@
         "pageCount",
         "providerId",
         "items"
+      ]
+    },
+    "ContentSideSupportDto": {
+      "description": "Whether content is needed on one side of the game.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "required",
+            "optional",
+            "unsupported"
+          ]
+        },
+        {
+          "description": "A value this version of the API does not know. Read as absent, never write it.",
+          "type": "string",
+          "const": "unknown"
+        }
       ]
     },
     "ContentSourceDto": {

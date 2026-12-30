@@ -29,11 +29,11 @@ use crate::{
     features::{
         events::PluginEvent,
         instance::{
-            AnchoredPath, ContentCompatibilityCheckParams, ContentItem, ContentProvider,
-            ContentProviderRejection, ContentSource, ContentType, FileSide, Importer,
-            InstallTarget, InstanceError, InstanceGame, InstanceId, NewInstance, OverrideLocation,
-            OverrideSource, PackSource, ProviderId, ResolveInstallPlanParams, ResolveTarget,
-            Updater,
+            AnchoredPath, ContentCompatibilityCheckParams, ContentItem, ContentLinks,
+            ContentProvider, ContentProviderRejection, ContentSource, ContentType, FileSide,
+            Importer, InstallTarget, InstanceError, InstanceGame, InstanceId, NewInstance,
+            OverrideLocation, OverrideSource, PackSource, ProviderId, ResolveInstallPlanParams,
+            ResolveTarget, Updater,
         },
         minecraft::ModLoader,
         plugins::{
@@ -629,6 +629,15 @@ async fn should_send_the_content_id_as_a_struct_when_asking_for_content() {
                 icon_url: None,
                 versions: Vec::new(),
                 content_type: ContentTypeDto::Mod,
+                downloads: None,
+                date_updated: None,
+                categories: Vec::new(),
+                loaders: Vec::new(),
+                game_versions: Vec::new(),
+                license: None,
+                client_side: None,
+                server_side: None,
+                links: None,
             }),
         )],
     );
@@ -704,6 +713,15 @@ async fn should_read_the_results_of_a_compatibility_answer_by_instance() {
             icon_url: None,
             versions: Vec::new(),
             content_type: ContentType::Mod,
+            downloads: None,
+            date_updated: None,
+            categories: Vec::new(),
+            loaders: Vec::new(),
+            game_versions: Vec::new(),
+            license: None,
+            client_side: None,
+            server_side: None,
+            links: ContentLinks::default(),
         },
         version_id: None,
     };
@@ -715,6 +733,69 @@ async fn should_read_the_results_of_a_compatibility_answer_by_instance() {
         .unwrap();
 
     assert!(results[&InstanceId::try_from("instance").unwrap()].is_compatible);
+}
+
+#[tokio::test]
+async fn should_send_the_version_to_the_plugin_only_when_the_check_names_one() {
+    let fixture = Fixture::new(
+        HANDLERS_BY_CONTENT,
+        vec![(
+            "cf_check_compatibility",
+            encode(CheckCompatibilityResultDto {
+                results: HashMap::new(),
+            }),
+        )],
+    );
+    let mut check_params = ContentCompatibilityCheckParams {
+        provider_id: ProviderId::from_parts(PLUGIN_ID, "curseforge").unwrap(),
+        content_item: ContentItem {
+            id: "238222".to_owned(),
+            slug: "jei".to_owned(),
+            name: "JEI".to_owned(),
+            description: None,
+            long_description: None,
+            author: "mezz".to_owned(),
+            url: None,
+            icon_url: None,
+            versions: Vec::new(),
+            content_type: ContentType::Mod,
+            downloads: None,
+            date_updated: None,
+            categories: Vec::new(),
+            loaders: Vec::new(),
+            game_versions: Vec::new(),
+            license: None,
+            client_side: None,
+            server_side: None,
+            links: ContentLinks::default(),
+        },
+        version_id: Some(ContentVersionId::try_from("4593548").unwrap()),
+    };
+
+    for (version_id, sent) in [
+        (check_params.version_id.clone(), Some("4593548")),
+        (None, None),
+    ] {
+        check_params.version_id = version_id;
+
+        fixture
+            .proxy
+            .check_compatibility(&[], &check_params)
+            .await
+            .unwrap();
+
+        let arguments = fixture.arguments_of_last_call::<serde_json::Value>();
+        assert_eq!(
+            arguments["checkParams"]
+                .get("versionId")
+                .and_then(serde_json::Value::as_str),
+            sent
+        );
+        assert_eq!(
+            arguments["checkParams"].get("versionId").is_some(),
+            sent.is_some()
+        );
+    }
 }
 
 #[tokio::test]
@@ -1460,6 +1541,15 @@ async fn should_refuse_a_compatibility_answer_when_a_key_is_not_a_plain_name() {
             icon_url: None,
             versions: Vec::new(),
             content_type: ContentType::Mod,
+            downloads: None,
+            date_updated: None,
+            categories: Vec::new(),
+            loaders: Vec::new(),
+            game_versions: Vec::new(),
+            license: None,
+            client_side: None,
+            server_side: None,
+            links: ContentLinks::default(),
         },
         version_id: None,
     };

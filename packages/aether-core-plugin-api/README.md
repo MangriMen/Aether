@@ -168,15 +168,19 @@ side.
 A value that may be missing (an id, a version, a link, a description, a hash) has one spelling
 for "none": it is optional in the schema, and none is `nil` (`null` in JSON). Never an empty
 string, `0` or another stand-in. The launcher writes none as `nil` with the key present; a plugin
-may write `nil` or leave the key out, both read as none. A field that is not optional always has
-a value: an empty string there is that empty string, not "none".
+may write `nil` or leave the key out, both read as none. The one exception is `versionId` of a
+compatibility check, which the launcher leaves out when it asks about no particular version. A
+field that is not optional always has a value: an empty string there is that empty string, not
+"none".
 
 Only four plain enums the launcher sends have a fallback: `ModLoaderDto`, `ContentTypeDto`,
 `CommandRefusalDto` and `InstanceInstallStageDto`. A value a plugin built for an older API does
 not know reads as `unknown` there, so the call still decodes; a plugin must not write the
 `unknown` of these four, the launcher refuses it. (`unknown` of `ContentVersionStatusDto`, the
 `status` of a content version, is not a fallback but an ordinary value a provider may write and
-the launcher accepts; that enum has no fallback.) `HostError` and the `error` of its `http` kind
+the launcher accepts; that enum has no fallback.) `ContentSideSupportDto`, the `clientSide` and
+`serverSide` of a content item, has a fallback for the other direction too: the launcher reads a
+value it does not know as none. `HostError` and the `error` of its `http` kind
 (`HttpErrorDto`) have one too: a kind a plugin does not know reads as `unknown`, whatever its `data` (see "When a host
 function fails"). Every other enum is strict
 (`HashAlgorithmDto` and the other enums with data, `{"type", "data"}`, have none): a new

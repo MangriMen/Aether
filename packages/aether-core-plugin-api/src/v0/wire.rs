@@ -138,6 +138,15 @@ mod absent_value_tests {
             icon_url: None,
             versions: Vec::new(),
             content_type: ContentTypeDto::Mod,
+            downloads: None,
+            date_updated: None,
+            categories: Vec::new(),
+            loaders: Vec::new(),
+            game_versions: Vec::new(),
+            license: None,
+            client_side: None,
+            server_side: None,
+            links: None,
         }
     }
 
