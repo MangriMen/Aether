@@ -84,6 +84,8 @@ export const contentKeys = {
       data.gameVersion,
       data.loader,
     ] as const,
+  dependents: (instanceId: string, contentPaths: string[]) =>
+    [...contentKeys.all, 'dependents', instanceId, contentPaths] as const,
   /**
    * The key of a query with no parameters yet (`skipToken`). Never fetch it: an error stored on it
    * would be seen by every disabled query.

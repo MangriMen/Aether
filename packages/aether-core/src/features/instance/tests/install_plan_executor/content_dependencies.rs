@@ -35,12 +35,12 @@ use crate::{
             ContentType, ContentVersion, ContentVersionDependency, ContentVersionDependencyType,
             ContentVersionId, ContentVersionStatus, ContentVersionType, CreateInstanceUseCasePort,
             CreateInstanceWithContentUseCase, CreateInstanceWithContentUseCasePort,
-            CreatedInstance, InstallContentUseCase, InstallFileEntry, InstallPlan,
-            InstallPlanExecutor, InstallPlanExecutorPort, InstallReason, InstallTarget, Instance,
-            InstanceError, InstanceId, InstanceLocks, InstanceName, ModpackInstallParams,
-            NewInstance, NewInstanceContent, PackFile, PendingPack, PlanOrigin, PlatformId,
-            PreviewContentInstallUseCase, ProviderId, PublishedFile, ResolveInstallPlanParams,
-            ResolveTarget, ResolvedFile,
+            CreatedInstance, FindContentDependentsUseCase, InstallContentUseCase, InstallFileEntry,
+            InstallPlan, InstallPlanExecutor, InstallPlanExecutorPort, InstallReason,
+            InstallTarget, Instance, InstanceError, InstanceId, InstanceLocks, InstanceName,
+            ModpackInstallParams, NewInstance, NewInstanceContent, PackFile, PendingPack,
+            PlanOrigin, PlatformId, PreviewContentInstallUseCase, ProviderId, PublishedFile,
+            ResolveInstallPlanParams, ResolveTarget, ResolvedFile,
             app::PlanProgress,
             infra::FsContentFileService,
             tests::hooked_files::{HookedFiles, MoveInHook},
@@ -239,6 +239,9 @@ impl ContentProvider for Catalog {
         &self,
         version_id: &ContentVersionId,
     ) -> Result<ContentVersion, InstanceError> {
+        if let Some(err) = self.failures.lock().unwrap().get(version_id.as_str()) {
+            return Err(err.clone());
+        }
         let versions = self.versions.lock().unwrap();
         versions
             .get(version_id.as_str())
@@ -2030,4 +2033,128 @@ async fn should_keep_the_instance_and_tell_of_the_mod_when_the_mod_is_not_instal
     assert_eq!(params.content_id.as_str(), SODIUM);
     assert_eq!(params.content_name.as_deref(), Some("Sodium"));
     assert_eq!(error.to_string(), status(503).to_string());
+}
+
+// ─── What needs the files being removed ────────────────────────
+
+/// A mod of Modrinth in the instance, whose installed version has `dependencies`.
+async fn standing_mod(
+    fixture: &Fixture,
+    catalog: &Catalog,
+    content_id: &str,
+    dependencies: Vec<ContentVersionDependency>,
+) {
+    let version = format!("{content_id}1");
+    catalog.serve_version(content_id, &version, "1.21.1", &[ModLoader::Fabric]);
+    catalog
+        .versions
+        .lock()
+        .unwrap()
+        .get_mut(&version)
+        .unwrap()
+        .dependencies = dependencies;
+
+    let path = path_of(content_id, &version);
+    fixture.put(&path, content_id);
+    fixture
+        .record(
+            &path,
+            PackFile {
+                update_provider_id: Some(modrinth_id()),
+                update: Some(modrinth_update(content_id, &version)),
+                ..PackFile::from_hash(file_name(&path), sha1_hash(content_id))
+            },
+        )
+        .await;
+}
+
+/// The path of [`standing_mod`].
+fn standing_path(content_id: &str) -> String {
+    path_of(content_id, &format!("{content_id}1"))
+}
+
+/// Who needs the files at `removed`, and whether that is all of them.
+async fn dependents_of(fixture: &Fixture, removed: &[String]) -> (Vec<String>, bool) {
+    let use_case = FindContentDependentsUseCase::new(
+        fixture.pack_storage.clone(),
+        fixture.registry.clone(),
+        fixture.content_file_service(),
+        fixture.metadata_cache.clone(),
+    );
+    let removed = removed
+        .iter()
+        .map(|path| ContentPath::parse(path).unwrap())
+        .collect();
+    let found = use_case
+        .execute(InstanceId::try_from(INSTANCE_ID).unwrap(), removed)
+        .await
+        .unwrap();
+    let paths = found.content_paths.iter().map(ToString::to_string);
+    (paths.collect(), found.is_complete)
+}
+
+#[rstest]
+#[case::one(&["sodium"])]
+#[case::several(&["modmenu", "sodium"])]
+#[tokio::test]
+async fn should_name_every_mod_that_needs_the_removed_one(#[case] needing: &[&str]) {
+    let (fixture, catalog, _installer) = modrinth().await;
+    standing_mod(&fixture, &catalog, "api", vec![]).await;
+    standing_mod(&fixture, &catalog, "lithium", vec![]).await;
+    for content_id in needing {
+        standing_mod(&fixture, &catalog, content_id, vec![needs("api")]).await;
+    }
+
+    let found = dependents_of(&fixture, &[standing_path("api")]).await;
+
+    let expected: Vec<_> = needing.iter().map(|id| standing_path(id)).collect();
+    assert_eq!(found, (expected, true));
+}
+
+#[tokio::test]
+async fn should_not_name_a_mod_that_is_removed_along_with_what_it_needs() {
+    let (fixture, catalog, _installer) = modrinth().await;
+    standing_mod(&fixture, &catalog, "api", vec![]).await;
+    standing_mod(&fixture, &catalog, "modmenu", vec![needs("api")]).await;
+    standing_mod(&fixture, &catalog, "sodium", vec![needs("api")]).await;
+
+    let removed = [standing_path("api"), standing_path("sodium")];
+    let found = dependents_of(&fixture, &removed).await;
+
+    assert_eq!(found, (vec![standing_path("modmenu")], true));
+}
+
+#[tokio::test]
+async fn should_not_name_a_mod_that_can_do_without_the_removed_one() {
+    let (fixture, catalog, _installer) = modrinth().await;
+    standing_mod(&fixture, &catalog, "api", vec![]).await;
+    let optional = dependency(ContentVersionDependencyType::Optional, Some("api"), None);
+    standing_mod(&fixture, &catalog, "sodium", vec![optional]).await;
+
+    let found = dependents_of(&fixture, &[standing_path("api")]).await;
+
+    assert_eq!(found, (vec![], true));
+}
+
+#[tokio::test]
+async fn should_say_it_does_not_know_when_the_source_does_not_answer() {
+    let (fixture, catalog, _installer) = modrinth().await;
+    standing_mod(&fixture, &catalog, "api", vec![]).await;
+    standing_mod(&fixture, &catalog, "sodium", vec![needs("api")]).await;
+    catalog.fail("sodium1", status(503));
+
+    let found = dependents_of(&fixture, &[standing_path("api")]).await;
+
+    assert_eq!(found, (vec![], false));
+}
+
+#[tokio::test]
+async fn should_say_it_does_not_know_when_nothing_tells_what_the_removed_file_is() {
+    let (fixture, catalog, _installer) = modrinth().await;
+    standing_mod(&fixture, &catalog, "sodium", vec![needs("api")]).await;
+    fixture.put("mods/by-hand.jar", "by hand");
+
+    let found = dependents_of(&fixture, &["mods/by-hand.jar".to_owned()]).await;
+
+    assert_eq!(found, (vec![], false));
 }

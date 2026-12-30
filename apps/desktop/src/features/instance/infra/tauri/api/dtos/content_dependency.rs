@@ -1,5 +1,5 @@
 use aether_core::features::instance::{
-    ContentDependency, ContentDependencyStatus, ContentInstallPreview,
+    ContentDependency, ContentDependencyStatus, ContentDependents, ContentInstallPreview,
 };
 use serde::Serialize;
 use specta::Type;
@@ -31,6 +31,29 @@ pub struct ContentDependencyDto {
     /// The installed file, as `enable_contents` takes it; `null` for what is not installed.
     pub content_path: Option<String>,
     pub status: ContentDependencyStatusDto,
+}
+
+/// Which contents of an instance need the files asked about.
+#[derive(Debug, Serialize, Clone, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentDependentsDto {
+    /// The files that stay and need one of those asked about.
+    pub content_paths: Vec<String>,
+    /// Whether every file could be checked: without it an empty list says nothing.
+    pub is_complete: bool,
+}
+
+impl From<ContentDependents> for ContentDependentsDto {
+    fn from(value: ContentDependents) -> Self {
+        Self {
+            content_paths: value
+                .content_paths
+                .into_iter()
+                .map(|path| path.to_string())
+                .collect(),
+            is_complete: value.is_complete,
+        }
+    }
 }
 
 /// What `install_content` would bring into the instance. For a modpack it is empty.

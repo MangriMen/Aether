@@ -2,6 +2,7 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { ComponentProps, JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
+import { Dynamic } from '@solidjs/web';
 import { createSignal, merge, Show, omit } from 'solid-js';
 
 import type { ButtonProps } from '../primitives/Button';
@@ -22,6 +23,11 @@ export type CombinedDialogProps = DialogRootProps &
   Pick<DialogContentProps, 'variant'> & {
     header?: JSX.Element;
     description?: JSX.Element;
+    /**
+     * More about what is asked, below the description and not a part of it: it may arrive while
+     * the dialog is open, and it brings its own scrolling.
+     */
+    details?: Component;
     buttonOkText?: string;
     buttonCancelText?: string;
     buttonOkVariant?: ButtonProps['variant'];
@@ -53,6 +59,7 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
     'variant',
     'header',
     'description',
+    'details',
     'buttonOkVariant',
     'safeDefault',
     'buttonOkText',
@@ -116,19 +123,25 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
             </DialogTitle>
           </DialogHeader>
         </Show>
-        <Show when={mergedProps.description}>
-          <DialogDescription
-            // A scroller has to be focusable to be scrolled by the keyboard.
-            tabindex={0}
-            class='
-              min-h-0 rounded-sm text-base wrap-anywhere overflow-y-auto
-              focus-visible:ring-ring focus-visible:ring-2
-              focus-visible:outline-none focus-visible:ring-inset
-            '
-          >
-            {mergedProps.description}
-          </DialogDescription>
-        </Show>
+        {/* One block, so that details with nothing to show take no room of their own. */}
+        <div class='min-h-0 flex flex-col'>
+          <Show when={mergedProps.description}>
+            <DialogDescription
+              // A scroller has to be focusable to be scrolled by the keyboard.
+              tabindex={0}
+              class='
+                min-h-0 rounded-sm text-base wrap-anywhere overflow-y-auto
+                focus-visible:ring-ring focus-visible:ring-2
+                focus-visible:outline-none focus-visible:ring-inset
+              '
+            >
+              {mergedProps.description}
+            </DialogDescription>
+          </Show>
+          <Show when={mergedProps.details}>
+            {(Details) => <Dynamic component={Details()} />}
+          </Show>
+        </div>
         <DialogFooter class='shrink-0'>
           <Show
             when={mergedProps.safeDefault}
