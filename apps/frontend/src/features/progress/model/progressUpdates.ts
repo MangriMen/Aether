@@ -7,6 +7,8 @@ import type { ProgressBar } from './progressBar';
 import type { ProgressEvent } from './progressEvent';
 import type { useProgressStore } from './progressStore';
 
+import { getRetryTarget, isSameTarget } from './taskRetry';
+
 type SetProgressStore = ReturnType<typeof useProgressStore>[1];
 
 /** A bar of the snapshot as the event that would have shown it. */
@@ -25,6 +27,30 @@ export const toProgressEvent = (bar: ProgressBar): ProgressEvent => ({
   speed: bar.speed,
   cancel: bar.cancel,
 });
+
+/**
+ * A new run of the same content into the same instance takes the place of the failed one. What
+ * was under the old bar goes out of the tree with it.
+ */
+const dropFailedRuns = (
+  payloads: Record<string, ProgressEvent>,
+  run: ProgressEvent,
+) => {
+  const target = getRetryTarget(run);
+
+  if (!target) {
+    return;
+  }
+
+  for (const [id, bar] of Object.entries(payloads)) {
+    const failed =
+      bar.status.type === 'failed' ? getRetryTarget(bar) : undefined;
+
+    if (failed && isSameTarget(failed, target)) {
+      delete payloads[id];
+    }
+  }
+};
 
 /** Writes events into the store, one at a time and in the order they came. */
 export const createProgressWriter = (setProgressStore: SetProgressStore) => {
@@ -67,6 +93,7 @@ export const createProgressWriter = (setProgressStore: SetProgressStore) => {
       const current = store.payloads[id];
 
       if (!current) {
+        dropFailedRuns(store.payloads, payload);
         store.payloads[id] = payload;
         return;
       }

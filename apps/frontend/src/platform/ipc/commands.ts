@@ -143,6 +143,7 @@ export const instanceCommands = {
   removeContents: withIdempotency(instanceRawCommands.removeContents),
   listContentProviders: instanceRawCommands.listContentProviders,
   searchContent: instanceRawCommands.searchContent,
+  getSearchCapabilities: instanceRawCommands.getSearchCapabilities,
   checkCompatibility: instanceRawCommands.checkCompatibility,
   getContent: instanceRawCommands.getContent,
   listContentVersion: instanceRawCommands.listContentVersion,

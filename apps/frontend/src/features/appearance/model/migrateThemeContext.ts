@@ -3,6 +3,7 @@ import { isNil } from '@/shared/utils';
 
 import type { ThemeContextValue } from './themeContext';
 
+import { isIslandMotion } from './islandMotion';
 import { DEFAULT_THEME_CONTEXT_VALUE } from './themeConstants';
 import { isUiFont } from './uiFont';
 
@@ -35,6 +36,9 @@ export const migrateThemeContext = (value: unknown): ThemeContextValue => {
     prefersReducedMotion: pick('prefersReducedMotion'),
     uiFont: isUiFont(stored.uiFont) ? stored.uiFont : defaults.uiFont,
     customFontFamily: pick('customFontFamily'),
+    islandMotion: isIslandMotion(stored.islandMotion)
+      ? stored.islandMotion
+      : defaults.islandMotion,
   };
 };
 

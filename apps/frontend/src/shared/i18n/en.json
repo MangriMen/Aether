@@ -595,6 +595,45 @@
       "versionsFailed": "Failed to load the versions",
       "installAnyway": "Install anyway"
     },
+    "filters": {
+      "title": "Filters",
+      "reset": "Reset",
+      "close": "Close filters",
+      "found": "Found: {{count}}",
+      "selected": "Selected: {{count}}",
+      "remove": "Remove filter: {{name}}",
+      "locked": "Set by the instance",
+      "more": "{{count}} more",
+      "less": "Show less",
+      "search": "Find",
+      "searchIn": "Find: {{group}}",
+      "openSource": "Open source",
+      "unavailable": "Failed to load the filters",
+      "categoriesUnavailable": "Not all categories could be loaded",
+      "valuesUnavailable": "Failed to load the list",
+      "groups": {
+        "gameVersions": "Game version",
+        "loaders": "Loader",
+        "categories": "Category",
+        "resolutions": "Resolution",
+        "features": "Features",
+        "performanceImpact": "Performance impact",
+        "environments": "Environment",
+        "license": "License"
+      },
+      "environment": {
+        "client": "Client",
+        "server": "Server"
+      },
+      "sort": {
+        "label": "Sort by",
+        "relevance": "Relevance",
+        "downloads": "Most downloaded",
+        "follows": "Most followed",
+        "newest": "Newest",
+        "updated": "Recently updated"
+      }
+    },
     "providersError": "Failed to load content providers",
     "noProviders": "No content providers are installed",
     "openPluginSettings": "Open plugin settings",
@@ -1115,11 +1154,12 @@
     }
   },
   "progress": {
-    "seeDetails": "See details",
+    "seeDetails": "Details: every file and speed",
     "ongoingTasks": "Ongoing tasks",
     "errorsCount": "Errors: {{count}}",
     "done": "Done",
-    "dialogTitle": "Progress details"
+    "dialogTitle": "Tasks",
+    "retry": "Retry"
   },
   "settings": {
     "noFlags": "There are no experimental flags right now",
@@ -1158,6 +1198,11 @@
     "doNothing": "Do nothing",
     "hide": "Hide",
     "installAndRestart": "Update and restart",
+    "islandMotion": "Island animation",
+    "islandMotionDescription": "The island moves when another instance takes its place",
+    "islandMotionForbidden": "The island stands still while animations are disabled in the app or in the system",
+    "islandMotionOff": "Off",
+    "islandMotionSwap": "Only on instance change",
     "uiFont": "Interface font",
     "uiFontDescription": "Choose System or Inter, or type the name of a font installed in your OS and press Enter. If there is no such font, the system one is used",
     "uiFontSystem": "System",

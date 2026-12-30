@@ -8,7 +8,7 @@ import {
   type ParentComponent,
 } from 'solid-js';
 
-import { hasOpenDialog } from '@/shared/ui-kit';
+import { hasOpenDialog, isInPopper, POPPER_SELECTOR } from '@/shared/ui-kit';
 import { createMediaQuery, createRequiredContext } from '@/shared/utils';
 
 export const SIDEBAR_EXPANDED_KEY = 'sidebar.expanded';
@@ -21,9 +21,6 @@ const TOGGLE_SELECTOR = '[data-sidebar-toggle]';
 const WIDE_QUERY = '(min-width: 1500px)';
 /** Too narrow to give the names their own column: they go over the page. */
 const NARROW_QUERY = '(max-width: 900px)';
-
-/** What opens out of the sidebar, a menu of its own: a press or Escape there is not one outside. */
-const POPPER_SELECTOR = '[data-popper-positioner]';
 
 type SidebarState = {
   isExpanded: Accessor<boolean>;
@@ -107,11 +104,7 @@ export const SidebarProvider: ParentComponent = (props) => {
         return;
       }
 
-      const isInPopper =
-        event.target instanceof Element &&
-        event.target.closest(POPPER_SELECTOR);
-
-      if (event.key === 'Escape' && isOverlay() && !isInPopper) {
+      if (event.key === 'Escape' && isOverlay() && !isInPopper(event.target)) {
         event.preventDefault();
         closeOverlay();
       }
