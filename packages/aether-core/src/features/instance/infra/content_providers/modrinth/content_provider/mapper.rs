@@ -144,10 +144,30 @@ fn page_url(what: &str, path: &str) -> Option<HttpUrl> {
     display_url(what, Some(format!("{MODRINTH_WEB_URL}/{path}")))
 }
 
-fn get_facet_vector<T: AsRef<str>>(facet: &str, values: &[T]) -> Vec<String> {
+/// Modrinth reads a facet as an expression: an unquoted value may carry operators of its own
+/// (`x OR categories IN [y]`), and one that looks like a number or a boolean is read as such, so
+/// `1.20` asks for `1.2`. Such a value goes in quotes, which only the `=` form takes whole: a `:`
+/// is not an operator once the value has an `=` in it.
+fn facet(field: &str, value: &str) -> String {
+    let is_plain_text = !value.is_empty()
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._+-".contains(c))
+        && value.parse::<f64>().is_err()
+        && !["true", "false"].contains(&value.to_ascii_lowercase().as_str());
+
+    if is_plain_text {
+        format!("{field}:{value}")
+    } else {
+        let escaped = value.replace('\\', r"\\").replace('"', "\\\"");
+        format!("{field} = \"{escaped}\"")
+    }
+}
+
+fn get_facet_vector<T: AsRef<str>>(field: &str, values: &[T]) -> Vec<String> {
     values
         .iter()
-        .map(|value| format!("{}:{}", facet, value.as_ref()))
+        .map(|value| facet(field, value.as_ref()))
         .collect()
 }
 
@@ -782,5 +802,42 @@ mod tests {
 
         assert_eq!(search.limit, 100);
         assert_eq!(search.offset, 200);
+    }
+
+    #[test]
+    fn should_ask_by_type_loader_and_version_alone_when_no_other_filter_is_set() {
+        let search = ProjectSearchParams::try_from(ContentSearchParams {
+            game_versions: Some(vec![GameVersion::from_static("1.21.1")]),
+            loader: Some(ModLoader::Fabric),
+            ..params(1, 20)
+        })
+        .unwrap();
+
+        assert_eq!(
+            serde_json::to_value(search).unwrap(),
+            serde_json::json!({
+                "index": "relevance", "offset": 0, "limit": 20,
+                "facets": r#"[["project_type:mod"],["categories:fabric"],["versions:1.21.1"]]"#
+            })
+        );
+    }
+
+    #[rstest::rstest]
+    #[case::tag("512x+", "f:512x+")]
+    #[case::version("1.21.1", "f:1.21.1")]
+    #[case::number("1.20", r#"f = "1.20""#)]
+    #[case::infinity("inf", r#"f = "inf""#)]
+    #[case::boolean("True", r#"f = "True""#)]
+    #[case::empty("", r#"f = """#)]
+    #[case::space("1.14 Pre-Release 1", r#"f = "1.14 Pre-Release 1""#)]
+    #[case::operator("a=b", r#"f = "a=b""#)]
+    #[case::expression("x OR f IN [y]", r#"f = "x OR f IN [y]""#)]
+    #[case::quote(r#"x" OR f = "y"#, r#"f = "x\" OR f = \"y""#)]
+    #[case::backslash(r"x\", r#"f = "x\\""#)]
+    fn should_keep_the_value_of_a_facet_whole_when_it_is_not_plain_text(
+        #[case] value: &str,
+        #[case] expected: &str,
+    ) {
+        assert_eq!(facet("f", value), expected);
     }
 }
