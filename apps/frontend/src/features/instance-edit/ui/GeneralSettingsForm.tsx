@@ -7,6 +7,7 @@ import { createSignal, type Component, omit, onFlush } from 'solid-js';
 import {
   InstanceIconDropdownButton,
   pickInstanceIcon,
+  type InstanceCubeSource,
 } from '@/features/instance';
 import { revertOnFailure } from '@/features/instance-settings';
 import { translateFormError, useTranslation } from '@/shared/i18n';
@@ -26,6 +27,8 @@ export type GeneralSettingsFormProps = Omit<
   'onSubmit' | 'children'
 > & {
   realIconSrc?: string;
+  /** What the cube shows while the instance has no picture of its own. */
+  cube?: InstanceCubeSource;
   initialValues: Accessor<Partial<GeneralSettingsSchemaInput> | undefined>;
   /** A returned promise that rejects puts the stored name back into the field. */
   onRename?: (name: string) => Promise<unknown> | void;
@@ -38,6 +41,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
   const others = omit(
     props,
     'realIconSrc',
+    'cube',
     'initialValues',
     'onRename',
     'onIconChange',
@@ -98,6 +102,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
       <div class='gap-4 flex'>
         <InstanceIconDropdownButton
           src={props.realIconSrc}
+          cube={props.cube}
           onSelectIcon={handleSelectIcon}
           onRemoveIcon={handleRemoveIcon}
         />

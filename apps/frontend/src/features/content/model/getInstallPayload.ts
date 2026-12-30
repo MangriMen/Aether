@@ -1,13 +1,13 @@
+import type { Instance } from '@/features/instance';
+
 import type {
   ContentFilters,
   ContentItem,
   InstallContentParams,
   ProviderId,
-} from '@/features/content';
-import type { Instance } from '@/features/instance';
+} from './contentItem';
 
-import { ContentType, isAtomicContentType } from '@/features/content';
-
+import { ContentType, isAtomicContentType } from './contentType';
 import { getInstallLoader } from './getInstallLoader';
 
 export type InstallRequest = {

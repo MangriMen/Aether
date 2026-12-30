@@ -20,6 +20,7 @@ export {
   INSTANCE_VIEWS,
   type InstanceView,
 } from './model/instanceCardClass';
+export * from './model/instanceIconProps';
 export * from './model/instanceRecency';
 export * from './model/instanceRoutes';
 export * from './model/instanceState';

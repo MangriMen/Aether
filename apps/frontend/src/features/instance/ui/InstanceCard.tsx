@@ -13,6 +13,7 @@ import {
   getInstanceCardIconClass,
   type InstanceView,
 } from '../model/instanceCardClass';
+import { getInstanceIconProps } from '../model/instanceIconProps';
 import { InstanceIcon } from './InstanceIcon';
 import { InstanceNotInstalledBadge } from './InstanceNotInstalledBadge';
 import { InstanceRowActivity } from './InstanceRowActivity';
@@ -56,7 +57,7 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
     >
       <InstanceIcon
         class={cn(getInstanceCardIconClass(props.view), '[&>img]:min-h-0')}
-        src={props.instance.iconPath ?? undefined}
+        {...getInstanceIconProps(props.instance)}
       />
       <InstanceTitle
         class='select-none'
