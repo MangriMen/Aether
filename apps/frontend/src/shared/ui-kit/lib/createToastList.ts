@@ -1,4 +1,4 @@
-import { createEffect, flush } from 'solid-js';
+import { createEffect, flush, untrack } from 'solid-js';
 
 import { createMediaQuery } from '@/shared/utils';
 
@@ -29,12 +29,12 @@ export const createToastList = (
     }
   });
 
-  // What is new is at the bottom: an expanded list scrolls there.
+  // What is new is at the bottom: an expanded list scrolls there. A held one stays put.
   createEffect(
     () => Math.max(-1, ...stack.entries().map((entry) => entry.id)),
     () => {
       queueMicrotask(() => {
-        if (scroll) {
+        if (scroll && !untrack(stack.isHeld)) {
           scroll.scrollTop = scroll.scrollHeight;
         }
       });
