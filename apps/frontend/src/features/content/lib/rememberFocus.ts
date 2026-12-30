@@ -10,7 +10,8 @@ export const rememberFocus = () => {
       : undefined;
 
   return (event: Event) => {
-    if (opener?.isConnected) {
+    // After a confirmed install the button is disabled again: the dialog's own fallback stays.
+    if (opener?.isConnected && !opener.matches(':disabled')) {
       event.preventDefault();
       opener.focus();
     }
