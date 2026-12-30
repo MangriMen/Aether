@@ -23,12 +23,13 @@ use crate::features::{
         CheckPackUpdateUseCase, CheckPackUpdateUseCasePort, ChoosePackFilesUseCase,
         ChoosePackFilesUseCasePort, ContentDependencies, ContentFileService, ContentIconCache,
         ContentInstalls, ContentMetadataCache, ContentMetadataService, ContentProvider,
-        CreateInstanceUseCase, CreateInstanceUseCasePort, DeliveredFileStorage,
-        EditInstanceIconUseCase, EditInstanceIconUseCasePort, EditInstanceUseCase,
-        EditInstanceUseCasePort, GetContentUseCase, GetContentUseCasePort,
-        GetContentVersionUseCase, GetContentVersionUseCasePort, GetInstanceUseCase,
-        GetInstanceUseCasePort, GetSearchCapabilitiesUseCase, GetSearchCapabilitiesUseCasePort,
-        IconAssetReaper, ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
+        CreateInstanceUseCase, CreateInstanceUseCasePort, CreateInstanceWithContentUseCase,
+        CreateInstanceWithContentUseCasePort, DeliveredFileStorage, EditInstanceIconUseCase,
+        EditInstanceIconUseCasePort, EditInstanceUseCase, EditInstanceUseCasePort,
+        GetContentUseCase, GetContentUseCasePort, GetContentVersionUseCase,
+        GetContentVersionUseCasePort, GetInstanceUseCase, GetInstanceUseCasePort,
+        GetSearchCapabilitiesUseCase, GetSearchCapabilitiesUseCasePort, IconAssetReaper,
+        ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
         ImportInstanceUseCasePort, Importer, InstallCancellations, InstallContentUseCase,
         InstallContentUseCasePort, InstallInstanceUseCase, InstallPlanExecutor,
         InstallPlanExecutorPort, InstanceFileService, InstanceInstallService,
@@ -767,6 +768,15 @@ impl InstanceCrudPort for AetherContainer {
             self.event_emitter().clone(),
             self.instance_watcher_service().clone(),
             self.icon_asset_reaper(),
+        ))
+    }
+    fn create_instance_with_content_use_case(
+        &self,
+    ) -> Arc<dyn CreateInstanceWithContentUseCasePort> {
+        Arc::new(CreateInstanceWithContentUseCase::new(
+            self.create_instance_use_case(),
+            self.install_content_use_case(),
+            self.event_emitter().clone(),
         ))
     }
     fn get_instance_use_case(&self) -> Arc<dyn GetInstanceUseCasePort> {

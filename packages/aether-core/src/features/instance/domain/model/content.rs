@@ -8,7 +8,8 @@ use crate::{
 };
 
 use super::{
-    ContentId, ContentType, ContentVersionId, InstanceId, PageIndex, PageSize, ProviderId,
+    ContentId, ContentInstallOutcome, ContentType, ContentVersionId, InstanceId, PageIndex,
+    PageSize, ProviderId,
 };
 
 /// A result fits every filter, and a filter of several values by any one of them. An empty filter
@@ -93,6 +94,24 @@ impl Deref for AtomicInstallParams {
     fn deref(&self) -> &Self::Target {
         &self.base
     }
+}
+
+/// Content for an instance that is about to be created: what the instance runs says the rest of
+/// [`AtomicInstallParams`].
+#[derive(Clone, Debug)]
+pub struct NewInstanceContent {
+    pub base: BaseContentParams,
+    pub content_type: ContentType,
+    /// See [`AtomicInstallParams::content_name`].
+    pub content_name: Option<String>,
+}
+
+/// An instance created for content.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CreatedInstance {
+    pub instance_id: InstanceId,
+    /// `None` when the content was not installed: the instance is there all the same.
+    pub content: Option<ContentInstallOutcome>,
 }
 
 #[derive(Clone, Debug)]

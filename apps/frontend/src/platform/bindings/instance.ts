@@ -7,6 +7,11 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	create: (newInstance: NewInstanceDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<string>("plugin:instance|create", { newInstance, requestId }, options),
+	/**
+	 * Creates an instance and installs `content` with what it needs into it. Answers once both are
+	 * over; an error means the instance was not created.
+	 */
+	createWithContent: (newInstance: NewInstanceDto, content: NewInstanceContentDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<CreatedInstanceDto>("plugin:instance|create_with_content", { newInstance, content, requestId }, options),
 	import: (importInstance: ImportInstanceDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|import", { importInstance, requestId }, options),
 	listImporters: (options?: InvokeOptions) => __TAURI_INVOKE<CapabilityEntryDto<ImporterCapabilityMetadataDto>[]>("plugin:instance|list_importers", undefined, options),
 	list: (options?: InvokeOptions) => __TAURI_INVOKE<InstanceDto[]>("plugin:instance|list", undefined, options),
@@ -316,14 +321,18 @@ export type ContentInstallEventDto = {
 
 export type ContentInstallEventKindDto = {
 	type: "started",
-} & ContentInstallDto | { type: "finished"; installId: string; providerId: ProviderIdDto; contentId: string; instanceId?: string | null; 
+} & ContentInstallDto | ({ type: "finished"; installId: string; providerId: ProviderIdDto; contentId: string; instanceId?: string | null; 
 /**  What the content needs and was installed without; empty when the install failed. */
 missingDependencies: MissingDependencyDto[]; 
 /**
  *  What the content needs and is there, but disabled, each with the path it is enabled by;
  *  empty when the install failed.
  */
-disabledDependencies: ContentDependencyDto[] };
+disabledDependencies: ContentDependencyDto[] }) & { error?: never; params?: never } | 
+/**  An instance made by `create_with_content` is there, and its content is not. */
+({ type: "new_instance_without_content"; 
+/**  What to give `install_content` to try again. */
+params: AtomicInstallParamsDto; error: FrontendError }) & { contentId?: never; disabledDependencies?: never; installId?: never; instanceId?: never; missingDependencies?: never; providerId?: never };
 
 export type ContentInstallParamsDto = { type: "atomic"; data: AtomicInstallParamsDto } | { type: "modpack"; data: ModpackInstallParamsDto };
 
@@ -503,6 +512,14 @@ export type ContentVersionStatusDto = "listed" | "archived" | "draft" | "unliste
 
 export type ContentVersionTypeDto = "release" | "beta" | "alpha";
 
+export type CreatedInstanceDto = {
+	instanceId: string,
+	/**  `false` when the install failed, which an event has told of, or was called off. */
+	contentInstalled: boolean,
+	/**  See `install_content`. */
+	installedAs?: ContentTypeDto | null,
+};
+
 export type EditHooksDto = {
 	preLaunch?: string | null,
 	wrapper?: string | null,
@@ -631,6 +648,13 @@ export type ModLoaderDto = "vanilla" | "forge" | "fabric" | "quilt" | "neoforge"
 export type ModpackInstallParamsDto = BaseContentParamsDto;
 
 export type NetworkErrorKindDto = "timeout" | "connect" | "redirect" | "body";
+
+/**  Content for an instance that is about to be created. Not a modpack: it makes its own. */
+export type NewInstanceContentDto = {
+	contentType: ContentTypeDto,
+	/**  The name of the content, for the bar of the install. */
+	contentName?: string | null,
+} & BaseContentParamsDto;
 
 export type NewInstanceDto = {
 	name: string,

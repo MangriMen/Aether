@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   checkCompatibility: vi.fn(),
   listContentVersion: vi.fn(),
-  create: vi.fn(),
+  createWithContent: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -34,7 +34,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
       list: mocks.list,
       checkCompatibility: mocks.checkCompatibility,
       listContentVersion: mocks.listContentVersion,
-      create: mocks.create,
+      createWithContent: mocks.createWithContent,
     },
     minecraftCommands: {
       ...original.minecraftCommands,
@@ -80,7 +80,7 @@ beforeEach(() => {
   });
   mocks.listContentVersion.mockReset().mockResolvedValue([]);
   // The creation is not answered: what it was asked for is all these tests look at.
-  mocks.create.mockReset().mockReturnValue(new Promise(() => {}));
+  mocks.createWithContent.mockReset().mockReturnValue(new Promise(() => {}));
 });
 
 // The dialogs are a store of the module: one left open would be drawn by the next test.
@@ -226,12 +226,16 @@ describe('InstallContentDialog', () => {
     flush();
     submit().click();
 
-    await waitUntil(() => expect(mocks.create).toHaveBeenCalled());
-    expect(mocks.create.mock.calls[0]?.[0]).toMatchObject({
-      name: 'Forge 1.21.4',
-      modLoader: 'forge',
-      gameVersion: '1.21.4',
-    });
+    await waitUntil(() =>
+      expect(mocks.createWithContent).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          name: 'Forge 1.21.4',
+          modLoader: 'forge',
+          gameVersion: '1.21.4',
+        }),
+        expect.objectContaining({ contentId: 'c1', contentName: 'Sodium' }),
+      ),
+    );
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

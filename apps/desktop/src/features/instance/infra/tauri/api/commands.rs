@@ -3,7 +3,8 @@ use aether_core::features::instance::{
     ContentInstallParams, ContentListVersionsParams, ContentManagementPort, ContentPath,
     ContentProviderPort, ContentSearchParams, ContentStateAction, ContentVersionId,
     EditInstanceIcon, ImportContent, ImportInstance, InstanceCrudPort, InstanceError, InstanceId,
-    InstanceLifecyclePort, InstanceServicesPort, NewInstance, PackCopy, RemoveContent,
+    InstanceLifecyclePort, InstanceServicesPort, NewInstance, NewInstanceContent, PackCopy,
+    RemoveContent,
 };
 use aether_core::shared::cache::infra::AssetPreview;
 use std::{
@@ -24,9 +25,9 @@ use crate::{
             ContentListVersionParamsDto, ContentProviderCapabilityMetadataDto,
             ContentSearchCapabilitiesDto, ContentSearchCapabilitiesParamsDto,
             ContentSearchParamsDto, ContentSearchResultDto, ContentTypeDto, ContentVersionDto,
-            EditInstanceDto, EditInstanceIconDto, ImportInstanceDto, ImporterCapabilityMetadataDto,
-            InstanceDto, InstanceEventDto, NewInstanceDto, PackCopyDto, PackFileChoiceDto,
-            PackUpdateDto,
+            CreatedInstanceDto, EditInstanceDto, EditInstanceIconDto, ImportInstanceDto,
+            ImporterCapabilityMetadataDto, InstanceDto, InstanceEventDto, NewInstanceContentDto,
+            NewInstanceDto, PackCopyDto, PackFileChoiceDto, PackUpdateDto,
         },
         process::MinecraftProcessMetadataDto,
     },
@@ -73,6 +74,31 @@ async fn create(
         .await
         .map_err(aether_core::Error::from)?
         .to_string())
+}
+
+/// Creates an instance and installs `content` with what it needs into it. Answers once both are
+/// over; an error means the instance was not created.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn create_with_content(
+    new_instance: NewInstanceDto,
+    content: NewInstanceContentDto,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<CreatedInstanceDto> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let container = container.0.clone();
+    Ok(container
+        .create_instance_with_content_use_case()
+        .execute(
+            NewInstance::try_from(new_instance).map_err(aether_core::Error::from)?,
+            NewInstanceContent::try_from(content).map_err(aether_core::Error::from)?,
+        )
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
 }
 
 #[tauri::command]

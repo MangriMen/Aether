@@ -13,6 +13,7 @@ use std::{
 
 use async_trait::async_trait;
 use rstest::rstest;
+use tokio::sync::mpsc;
 
 use super::{
     cancel::{Bars, plan_end},
@@ -20,7 +21,10 @@ use super::{
 };
 use crate::{
     features::{
-        events::{ProgressEventType, ProgressService, ProgressStatus},
+        events::{
+            ContentInstallEvent, Event, ProgressBarId, ProgressEventType, ProgressService,
+            ProgressStatus, test_support::ChannelEmitter,
+        },
         instance::{
             AtomicInstallParams, BaseContentParams, CapabilityMetadata,
             ContentCompatibilityCheckParams, ContentCompatibilityResult, ContentDependencies,
@@ -29,10 +33,12 @@ use crate::{
             ContentPath, ContentProvider, ContentProviderCapabilityMetadata,
             ContentProviderRejection, ContentSearchParams, ContentSearchResult, ContentSource,
             ContentType, ContentVersion, ContentVersionDependency, ContentVersionDependencyType,
-            ContentVersionId, ContentVersionStatus, ContentVersionType, InstallContentUseCase,
-            InstallFileEntry, InstallPlan, InstallPlanExecutor, InstallPlanExecutorPort,
-            InstallReason, Instance, InstanceError, InstanceId, InstanceLocks,
-            ModpackInstallParams, PackFile, PendingPack, PlanOrigin, PlatformId,
+            ContentVersionId, ContentVersionStatus, ContentVersionType, CreateInstanceUseCasePort,
+            CreateInstanceWithContentUseCase, CreateInstanceWithContentUseCasePort,
+            CreatedInstance, InstallContentUseCase, InstallFileEntry, InstallPlan,
+            InstallPlanExecutor, InstallPlanExecutorPort, InstallReason, InstallTarget, Instance,
+            InstanceError, InstanceId, InstanceLocks, InstanceName, ModpackInstallParams,
+            NewInstance, NewInstanceContent, PackFile, PendingPack, PlanOrigin, PlatformId,
             PreviewContentInstallUseCase, ProviderId, PublishedFile, ResolveInstallPlanParams,
             ResolveTarget, ResolvedFile,
             app::PlanProgress,
@@ -270,6 +276,10 @@ impl ContentProvider for Catalog {
         let named = key_of(params.version.as_ref());
         // A provider keeps to the channel of what is installed.
         let kept = key_of(params.installed_version.as_ref());
+        let ResolveTarget::Existing { instance_id, .. } = &params.target else {
+            panic!("a mod goes into an instance: {params:?}");
+        };
+        let target = InstallTarget::existing(instance_id.clone());
         self.asked.lock().unwrap().push(params);
 
         if content_id == "hang" {
@@ -282,10 +292,13 @@ impl ContentProvider for Catalog {
         let files = self.files.lock().unwrap();
         let kept = files.get(&kept).filter(|_| named.1.is_none());
         let file = kept.or_else(|| files.get(&named)).cloned();
-        file.map(|file| existing(vec![file])).ok_or_else(|| {
-            InstanceError::ContentForGameVersionNotFound {
-                game_version: "1.21.1".to_owned(),
-            }
+        let file = file.ok_or_else(|| InstanceError::ContentForGameVersionNotFound {
+            game_version: "1.21.1".to_owned(),
+        })?;
+
+        Ok(InstallPlan {
+            target,
+            ..existing(vec![file])
         })
     }
 
@@ -437,7 +450,7 @@ struct Installer {
     provider_id: ProviderId,
     listings: Arc<Listings>,
     executor: Arc<NotingExecutor>,
-    use_case: InstallContentUseCase,
+    use_case: Arc<InstallContentUseCase>,
     preview: PreviewContentInstallUseCase,
 }
 
@@ -476,7 +489,7 @@ impl Installer {
                 fixture.registry.clone(),
                 dependencies.clone(),
             ),
-            use_case: InstallContentUseCase::new(
+            use_case: Arc::new(InstallContentUseCase::new(
                 fixture.pack_storage.clone(),
                 fixture.registry.clone(),
                 fixture.instance_storage(),
@@ -484,7 +497,7 @@ impl Installer {
                 dependencies,
                 Arc::new(FsContentFileService::new(fixture.location_info.clone())),
                 Arc::new(InstanceLocks::new()),
-            ),
+            )),
             executor,
         }
     }
@@ -1891,4 +1904,130 @@ async fn should_install_a_shared_dependency_once_when_two_mods_are_installed_at_
             .count(),
         1
     );
+}
+
+// ─── Into an instance made for it ──────────────────────────────
+
+/// Creates nothing: there is no room for the game.
+struct FailingCreation;
+
+#[async_trait]
+impl CreateInstanceUseCasePort for FailingCreation {
+    async fn execute(
+        &self,
+        _: NewInstance,
+        _: Option<&ProgressBarId>,
+    ) -> Result<InstanceId, InstanceError> {
+        Err(status(507))
+    }
+
+    async fn execute_for_pack(
+        &self,
+        _: NewInstance,
+        _: Option<ContentVersionId>,
+        _: Option<&ProgressBarId>,
+    ) -> Result<InstanceId, InstanceError> {
+        unimplemented!()
+    }
+}
+
+/// Creates an instance with `SODIUM` through `creation`, and gives the events sent meanwhile.
+async fn create_with_sodium(
+    creation: Arc<dyn CreateInstanceUseCasePort>,
+    installer: &Installer,
+) -> (Result<CreatedInstance, InstanceError>, Vec<Event>) {
+    let (tx, mut events) = mpsc::unbounded_channel();
+    let use_case = CreateInstanceWithContentUseCase::new(
+        creation,
+        installer.use_case.clone(),
+        Arc::new(ChannelEmitter(tx)),
+    );
+    let result = use_case
+        .execute(
+            NewInstance {
+                name: InstanceName::parse("Fabric").unwrap(),
+                game_version: GameVersion::from_static("1.21.1"),
+                mod_loader: ModLoader::Fabric,
+                loader_version: None,
+                icon_path: None,
+                skip_install_instance: None,
+                pack_info: None,
+            },
+            NewInstanceContent {
+                base: installer.params(SODIUM).base,
+                content_type: ContentType::Mod,
+                content_name: Some("Sodium".to_owned()),
+            },
+        )
+        .await;
+
+    let mut sent = Vec::new();
+    while let Ok(event) = events.try_recv() {
+        sent.push(event);
+    }
+    (result, sent)
+}
+
+#[tokio::test]
+async fn should_install_the_mod_with_what_it_needs_when_its_instance_is_created() {
+    let (fixture, catalog, installer) = modrinth().await;
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs(FABRIC_API)]));
+    catalog.serve(FABRIC_API, mod_file(FABRIC_API, "f1", vec![]));
+
+    let (result, events) = create_with_sodium(fixture.create_instance.clone(), &installer).await;
+
+    assert!(events.is_empty(), "{events:?}");
+    let created = result.unwrap();
+    assert_eq!(created.instance_id.as_str(), NEW_INSTANCE_ID);
+    assert_eq!(
+        created.content.unwrap().installed_as,
+        Some(ContentType::Mod)
+    );
+    assert_eq!(
+        fixture.instance_files(NEW_INSTANCE_ID),
+        [path_of(SODIUM, "s1"), path_of(FABRIC_API, "f1")]
+    );
+    let records = fixture.records(NEW_INSTANCE_ID).await;
+    assert_eq!(
+        records[&path_of(SODIUM, "s1")].install_reason,
+        Some(InstallReason::Requested)
+    );
+    assert_eq!(
+        records[&path_of(FABRIC_API, "f1")].install_reason,
+        Some(InstallReason::Dependency)
+    );
+}
+
+#[tokio::test]
+async fn should_not_install_the_mod_when_its_instance_is_not_created() {
+    let (_fixture, catalog, installer) = modrinth().await;
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![]));
+
+    let (result, events) = create_with_sodium(Arc::new(FailingCreation), &installer).await;
+
+    assert_eq!(result.unwrap_err().to_string(), status(507).to_string());
+    assert!(catalog.asked().is_empty());
+    assert!(events.is_empty(), "{events:?}");
+}
+
+#[tokio::test]
+async fn should_keep_the_instance_and_tell_of_the_mod_when_the_mod_is_not_installed() {
+    let (fixture, catalog, installer) = modrinth().await;
+    catalog.fail(SODIUM, status(503));
+
+    let (result, events) = create_with_sodium(fixture.create_instance.clone(), &installer).await;
+
+    let created = result.unwrap();
+    assert_eq!(created.instance_id.as_str(), NEW_INSTANCE_ID);
+    assert_eq!(created.content, None);
+    assert!(fixture.instance_files(NEW_INSTANCE_ID).is_empty());
+    let [Event::ContentInstall(ContentInstallEvent::NewInstanceWithoutContent { params, error })] =
+        events.as_slice()
+    else {
+        panic!("{events:?}");
+    };
+    assert_eq!(params.instance_id.as_str(), NEW_INSTANCE_ID);
+    assert_eq!(params.content_id.as_str(), SODIUM);
+    assert_eq!(params.content_name.as_deref(), Some("Sodium"));
+    assert_eq!(error.to_string(), status(503).to_string());
 }

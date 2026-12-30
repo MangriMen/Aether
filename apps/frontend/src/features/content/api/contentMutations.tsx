@@ -6,65 +6,27 @@ import {
 } from '@tanstack/solid-query';
 import { onFlush } from 'solid-js';
 
-import type { Instance, NewInstance } from '@/features/instance';
-import type {
-  ContentInstallParamsDto,
-  ContentTypeDto,
-} from '@/platform/bindings/instance';
+import type { NewInstance } from '@/features/instance';
+import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 
-import {
-  getTranslatedError,
-  isCancelledError,
-  isLauncherError,
-  type LauncherError,
-  showError,
-} from '@/features/errors';
+import { isCancelledError, showError } from '@/features/errors';
 import { instanceCache, useInstanceName } from '@/features/instance';
-import { offerTaskRetry, withdrawTaskRetry } from '@/features/progress';
-import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
+import { withdrawTaskRetry } from '@/features/progress';
 import { instanceCommands } from '@/platform/ipc';
-import { useTranslation, type TFunction } from '@/shared/i18n';
+import { useTranslation } from '@/shared/i18n';
 import { showToast } from '@/shared/ui-kit';
 import { noop } from '@/shared/utils';
 
 import type { ContentItem, ProviderId } from '../model/contentItem';
 
+import { useContentInstallStore } from '../model/contentInstallStore';
 import { ContentType } from '../model/contentType';
 import { getInstallLoader } from '../model/getInstallLoader';
-import {
-  getInstallPayload,
-  withoutDependencies,
-} from '../model/getInstallPayload';
-import {
-  bringsDependencies,
-  previewsDependencies,
-} from '../model/installPreview';
-import { showContentNotInstalled } from '../ui/showContentNotInstalled';
-import { showInstallFailed } from '../ui/showInstallFailed';
 import { contentKeys } from './contentQueryKeys';
-import { useFetchInstallPreview } from './installPreviewQueries';
-
-const isInstanceError = (err: unknown, code: string): err is LauncherError =>
-  isLauncherError(err) && err.type === 'instance' && err.payload.code === code;
-
-/** Nothing failed where the install asked for is already running: says so. */
-const reportedAsRunning = (err: unknown, t: TFunction): boolean => {
-  if (!isInstanceError(err, 'CONTENT_ALREADY_INSTALLING')) {
-    return false;
-  }
-
-  showToast({ title: getTranslatedError(err, t) });
-
-  return true;
-};
-
-interface ContentInstall {
-  payload: ContentInstallParamsDto;
-  /** Of the project, for the messages: the payload has its id only. */
-  name: string;
-  /** Run again after a failure: the instance is asked anew what it runs. */
-  isRetry?: boolean;
-}
+import {
+  useReportInstallFailure,
+  type ContentInstall,
+} from './useReportInstallFailure';
 
 /** A content install into an instance that is made for it first. */
 export interface NewInstanceInstall {
@@ -73,12 +35,6 @@ export interface NewInstanceInstall {
   providerId: ProviderId;
   /** The version the user named; the provider picks one without it. */
   contentVersion?: string;
-  /** Set once the instance exists: a retry installs into it and creates nothing. */
-  createdId?: string;
-  /** What was asked of the backend last, set with it. */
-  payload?: ContentInstallParamsDto;
-  /** The content alone, without what it needs. */
-  skipDependencies?: boolean;
   /** The instances there were before this one, set as the mutation starts. */
   earlierIds?: string[];
 }
@@ -93,6 +49,8 @@ export interface PendingContentInstall {
 
 /** What is being installed now, from whichever page started it. */
 export const usePendingContentInstalls = () => {
+  const [running] = useContentInstallStore();
+
   const installs = useMutationState(() => ({
     filters: { mutationKey: contentKeys.install(), status: 'pending' },
     select: (mutation): PendingContentInstall => {
@@ -106,20 +64,35 @@ export const usePendingContentInstalls = () => {
     },
   }));
 
-  // The backend hears of these only once the instance is made, which takes the game install.
+  // The backend tells of these installs only once the instance is made, which takes the game
+  // install.
   const forNewInstances = useMutationState(() => ({
     filters: { mutationKey: contentKeys.createAndInstall(), status: 'pending' },
     select: (mutation): PendingContentInstall => {
-      const { item, createdId, earlierIds } = mutation.state
+      const { item, earlierIds } = mutation.state
         .variables as NewInstanceInstall;
 
-      return createdId
-        ? { contentId: item.id, instanceId: createdId }
-        : { contentId: item.id, instanceId: null, notInstanceIds: earlierIds };
+      return {
+        contentId: item.id,
+        instanceId: null,
+        notInstanceIds: earlierIds,
+      };
     },
   }));
 
-  return () => [...installs(), ...forNewInstances()];
+  // From then on it is told of by the name of the instance.
+  const isTold = ({ contentId, notInstanceIds }: PendingContentInstall) =>
+    Object.values(running.installs).some(
+      (install) =>
+        install.contentId === contentId &&
+        install.instanceId &&
+        !notInstanceIds?.includes(install.instanceId),
+    );
+
+  return () => [
+    ...installs(),
+    ...forNewInstances().filter((install) => !isTold(install)),
+  ];
 };
 
 const installAndRefresh = async (
@@ -167,47 +140,14 @@ const forInstanceNow = async (
   };
 };
 
-/**
- * After a failed install: whether trying without what the content needs makes sense. The failure
- * does not name the file, so any content that brings something gets the way round.
- */
-const useCanInstallAlone = () => {
-  const fetchPreview = useFetchInstallPreview();
-
-  return async (payload: ContentInstallParamsDto, err: unknown) => {
-    if (
-      payload.type !== 'atomic' ||
-      payload.data.skipDependencies ||
-      !previewsDependencies(payload.data.contentType) ||
-      isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN') ||
-      isInstanceError(err, 'NOT_FOUND')
-    ) {
-      return false;
-    }
-
-    const preview = await fetchPreview(payload);
-
-    return Boolean(preview && bringsDependencies(preview));
-  };
-};
-
-/** The offer to pick a provider, for the errors that only a choice of one gets past. */
-const useProviderChoiceOffer = () => {
-  const settingsParams = useSettingsSearchParams();
-
-  return (err: unknown) =>
-    isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
-      ? () => settingsParams.open(SettingsTab.ContentProviders)
-      : undefined;
-};
-
 const useShowContentInstalled = () => {
   const [{ t }] = useTranslation();
   const instanceName = useInstanceName();
 
   return (
-    installedAs: ContentTypeDto | null,
-    { payload, name }: ContentInstall,
+    name: string,
+    /** Nothing for a modpack: it makes its own instance, named after it. */
+    installed?: { instanceId: string; contentType: ContentType },
   ) => {
     const showInstalled = (description?: string, persistent?: boolean) =>
       showToast({
@@ -217,20 +157,16 @@ const useShowContentInstalled = () => {
         persistent,
       });
 
-    // A modpack makes its own instance, named after it.
-    if (payload.type === 'modpack') {
+    if (!installed) {
       showInstalled();
       return;
     }
 
-    // The backend says what was installed: a datapack may stand in for a mod.
-    const contentType = installedAs ?? payload.data.contentType;
-
-    void instanceName(payload.data.instanceId).then((instance) => {
+    void instanceName(installed.instanceId).then((instance) => {
       const where = t('content.inInstance', { instance });
 
       // A data pack does nothing until it is added to a world: the words about it wait.
-      const isDataPack = contentType === ContentType.DataPack;
+      const isDataPack = installed.contentType === ContentType.DataPack;
 
       showInstalled(
         isDataPack ? `${where} ${t('content.addDataPackToWorld')}` : where,
@@ -240,151 +176,73 @@ const useShowContentInstalled = () => {
   };
 };
 
-const getNewInstancePayload = (
-  {
-    item,
-    providerId,
-    contentVersion,
-    createdId,
-    skipDependencies,
-  }: NewInstanceInstall,
-  target: Pick<Instance, 'gameVersion' | 'loader'>,
-) => {
-  const payload = getInstallPayload({
-    item,
-    contentVersion,
-    providerId,
-    instanceId: createdId,
-    instance: target,
-    filters: undefined,
-  });
-
-  if (!payload) {
-    throw new Error('Content install data is missing');
-  }
-
-  return skipDependencies ? withoutDependencies(payload) : payload;
-};
-
 /**
- * Creates an instance and installs content into it, one thing to the user. A failed creation
- * leaves nothing to install into; a failed install leaves the instance, and can be tried again.
+ * Creates an instance and installs content into it, one thing to the user and to the backend,
+ * which sees it through whatever becomes of the page. Only a failed creation fails here: that
+ * the content was not installed is told by an event, see `useContentInstallsListener`.
  */
 export const useCreateAndInstallContent = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
-  const providerChoiceOffer = useProviderChoiceOffer();
   const showContentInstalled = useShowContentInstalled();
-  const canInstallAlone = useCanInstallAlone();
 
-  const mutation = useMutation(() => ({
+  return useMutation(() => ({
     mutationKey: contentKeys.createAndInstall(),
-    mutationFn: async (request: NewInstanceInstall) => {
-      let target: Pick<Instance, 'gameVersion' | 'loader'>;
-
-      if (request.createdId) {
-        // A retry: the instance may have been changed or removed since.
-        target = await instanceCommands.get(request.createdId);
-      } else {
-        const { gameVersion, modLoader } = request.instance;
-
-        // The create command answers only once the game is installed. The list of instances
-        // may not have the new one yet, so the form says what it runs.
-        request.createdId = await instanceCommands.create(request.instance);
-        target = { gameVersion, loader: modLoader };
-      }
-
-      const payload = getNewInstancePayload(request, target);
-      request.payload = payload;
-      const installedAs = await installAndRefresh(queryClient, payload);
-
-      return { installedAs, payload };
-    },
+    mutationFn: ({
+      instance,
+      item,
+      providerId,
+      contentVersion,
+    }: NewInstanceInstall) =>
+      instanceCommands.createWithContent(instance, {
+        contentId: item.id,
+        contentVersion,
+        providerId,
+        contentType: item.contentType,
+        contentName: item.name,
+      }),
     onMutate: (request) => {
-      const { createdId, instance, item } = request;
+      const { instance, item } = request;
 
-      if (createdId) {
-        onFlush(() =>
-          withdrawTaskRetry({ instanceId: createdId, contentId: item.id }),
-        );
-      } else {
-        // The new one is listed while its game installs, before its id is answered.
-        request.earlierIds = instanceCache.getData.ids(queryClient);
+      // The new one is listed while its game installs, before its id is answered.
+      request.earlierIds = instanceCache.getData.ids(queryClient);
 
-        // A mutation holds its writes until it ends, the toast among them.
-        onFlush(() => {
-          showToast({
-            title: t('content.target.creating', { instance: instance.name }),
-            description: t('content.target.installNext', { name: item.name }),
-          });
+      // A mutation holds its writes until it ends, the toast among them.
+      onFlush(() => {
+        showToast({
+          title: t('content.target.creating', { instance: instance.name }),
+          description: t('content.target.installNext', { name: item.name }),
         });
-      }
-    },
-    onSuccess: ({ installedAs, payload }, request) => {
-      showContentInstalled(installedAs, { payload, name: request.item.name });
-    },
-    onError: (err, request) => {
-      // Called off by the user: nothing to report, and nothing more to install.
-      if (isCancelledError(err)) {
-        return;
-      }
-
-      if (!request.createdId) {
-        showError({ title: t('instance.createError'), err, t });
-        return;
-      }
-
-      if (reportedAsRunning(err, t)) {
-        return;
-      }
-
-      // Removed since: there is nothing to try again into.
-      if (isInstanceError(err, 'NOT_FOUND')) {
-        showError({
-          title: t('content.failedToInstall', { name: request.item.name }),
-          err,
-          t,
-        });
-        return;
-      }
-
-      // A failure is reported by this same handler.
-      const retry = () => void mutation.mutate({ ...request }).catch(noop);
-
-      offerTaskRetry(
-        { instanceId: request.createdId, contentId: request.item.id },
-        retry,
-      );
-      showContentNotInstalled({
-        title: t('content.target.notInstalled', {
-          instance: request.instance.name,
-          name: request.item.name,
-        }),
-        err,
-        t,
-        onRetry: retry,
-        onChooseProvider: providerChoiceOffer(err),
-        installAlone: request.payload && {
-          offered: canInstallAlone(request.payload, err),
-          onClick: () =>
-            void mutation
-              .mutate({ ...request, skipDependencies: true })
-              .catch(noop),
-        },
       });
     },
-  }));
+    onSuccess: ({ instanceId, contentInstalled, installedAs }, { item }) => {
+      if (!contentInstalled) {
+        return;
+      }
 
-  return mutation;
+      // What is there has changed, so what would come along has too.
+      void queryClient.invalidateQueries({
+        queryKey: contentKeys.previews(instanceId),
+      });
+      showContentInstalled(item.name, {
+        instanceId,
+        // The backend says what was installed: a datapack may stand in for a mod.
+        contentType: installedAs ?? item.contentType,
+      });
+    },
+    onError: (err) => {
+      // Called off by the user: nothing to report.
+      if (!isCancelledError(err)) {
+        showError({ title: t('instance.createError'), err, t });
+      }
+    },
+  }));
 };
 
 export const useInstallContent = () => {
   const queryClient = useQueryClient();
-  const [{ t }] = useTranslation();
-  const providerChoiceOffer = useProviderChoiceOffer();
-  const instanceName = useInstanceName();
   const showContentInstalled = useShowContentInstalled();
-  const canInstallAlone = useCanInstallAlone();
+  const reportFailure = useReportInstallFailure();
 
   const mutation = useMutation(() => ({
     mutationKey: contentKeys.install(),
@@ -401,60 +259,23 @@ export const useInstallContent = () => {
         onFlush(() => withdrawTaskRetry(payload.data));
       }
     },
-    onSuccess: showContentInstalled,
-    onError: (err, { payload, name }) => {
-      // Called off by the user: nothing to report.
-      if (isCancelledError(err)) {
-        return;
-      }
-
-      if (reportedAsRunning(err, t)) {
-        return;
-      }
-
-      // A modpack makes its own instance: there is nothing to run again into.
-      if (payload.type === 'atomic' && !isInstanceError(err, 'NOT_FOUND')) {
-        offerTaskRetry(
-          payload.data,
-          () =>
-            void mutation.mutate({ payload, name, isRetry: true }).catch(noop),
-        );
-      }
-
-      const showFailed = (
-        title: string | undefined,
-        offered?: Promise<boolean>,
-      ) =>
-        showInstallFailed({
-          title,
-          err,
-          t,
-          onChooseProvider: providerChoiceOffer(err),
-          installAlone: offered && {
-            offered,
-            onClick: () =>
-              void mutation
-                .mutate({
-                  payload: withoutDependencies(payload),
-                  name,
-                  isRetry: true,
-                })
-                .catch(noop),
-          },
-        });
-
-      if (payload.type === 'modpack') {
-        showFailed(t('content.failedToInstall', { name }));
-        return;
-      }
-
-      const offered = canInstallAlone(payload, err);
-
-      void instanceName(payload.data.instanceId).then((instance) =>
-        showFailed(
-          t('content.failedToInstallIntoInstance', { name, instance }),
-          offered,
-        ),
+    onSuccess: (installedAs, { payload, name }) => {
+      showContentInstalled(
+        name,
+        payload.type === 'atomic'
+          ? {
+              instanceId: payload.data.instanceId,
+              // The backend says what was installed: a datapack may stand in for a mod.
+              contentType: installedAs ?? payload.data.contentType,
+            }
+          : undefined,
+      );
+    },
+    onError: (err, install) => {
+      reportFailure(
+        err,
+        install,
+        (again) => void mutation.mutate(again).catch(noop),
       );
     },
   }));
