@@ -5,8 +5,7 @@ import { createEffect, createSignal } from 'solid-js';
 import {
   BrokenInstanceRemoveDialog,
   BrokenInstanceTile,
-  useRemoveBrokenInstance,
-  useRevealInExplorer,
+  useBrokenInstanceActions,
   type BrokenInstance,
   type InstanceView,
 } from '@/features/instance';
@@ -33,26 +32,15 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
   props,
 ) => {
   const [showDetails, setShowDetails] = createSignal(false);
-  const [showRemoveModal, setShowRemoveModal] = createSignal(false);
+  const actions = useBrokenInstanceActions(() => props.instance);
 
   createEffect(
-    () => showDetails() || showRemoveModal(),
+    () => showDetails() || actions.isAsking(),
     (isOpen) => props.onDialogOpenChange?.(isOpen),
     { defer: true },
   );
 
   let wrapper: HTMLDivElement | undefined;
-
-  const { mutate: removeBroken } = useRemoveBrokenInstance();
-  const { mutate: revealInExplorer } = useRevealInExplorer();
-
-  const handleOpenFolder = () => {
-    const dir = props.instance.dir;
-
-    if (!isNil(dir)) {
-      void revealInExplorer({ path: dir });
-    }
-  };
 
   // Neither dialog has a trigger, so the focus would fall to the page and the arrow keys would stop.
   const returnFocusToCard = (event: Event) => {
@@ -62,22 +50,15 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
 
   const askToRemove = () => {
     setShowDetails(false);
-    setShowRemoveModal(true);
+    actions.setIsAsking(true);
   };
-
-  const handleRemove = () =>
-    removeBroken(props.instance.id).then(
-      () => setShowRemoveModal(false),
-      // The dialog stays open; the mutation shows the error.
-      () => {},
-    );
 
   return (
     <>
       <div class='group relative' ref={(element) => (wrapper = element)}>
         <BrokenInstanceContextMenu
           onOpenChange={props.onMenuOpenChange}
-          onOpenFolder={handleOpenFolder}
+          onOpenFolder={actions.openFolder}
           onRemove={askToRemove}
           disableOpenFolder={isNil(props.instance.dir)}
         >
@@ -97,16 +78,16 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
         instance={props.instance}
         open={showDetails()}
         onOpenChange={setShowDetails}
-        onOpenFolder={handleOpenFolder}
+        onOpenFolder={actions.openFolder}
         onRemove={askToRemove}
         onCloseAutoFocus={returnFocusToCard}
       />
 
       <BrokenInstanceRemoveDialog
         instance={props.instance}
-        open={showRemoveModal()}
-        onOpenChange={setShowRemoveModal}
-        onConfirm={handleRemove}
+        open={actions.isAsking()}
+        onOpenChange={actions.setIsAsking}
+        onConfirm={actions.remove}
         onCloseAutoFocus={returnFocusToCard}
       />
     </>

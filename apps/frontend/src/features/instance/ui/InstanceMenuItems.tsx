@@ -56,9 +56,8 @@ export const InstanceMenuItems: Component<InstanceMenuItemsProps> = (props) => {
         when={props.launchControl !== 'stop'}
         fallback={
           <ContextMenuItem
-            class='
-              hover:bg-destructive! hover:text-destructive-foreground w-full
-            '
+            class='w-full'
+            variant='destructive'
             onSelect={props.onStop}
           >
             {t('instance.stop')}
@@ -90,9 +89,8 @@ export const InstanceMenuItems: Component<InstanceMenuItemsProps> = (props) => {
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem
-        class='
-          hover:bg-destructive! hover:text-destructive-foreground w-full
-        '
+        class='w-full'
+        variant='destructive'
         onSelect={props.onRemove}
         disabled={props.isLoading}
       >

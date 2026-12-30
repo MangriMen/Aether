@@ -11,9 +11,14 @@ const mocks = vi.hoisted(() => ({
   revealInExplorer: vi.fn(),
 }));
 
-vi.mock('@/features/instance', async (importOriginal) => ({
+// The modules themselves: the hook that calls these lives in the feature and skips its index.
+vi.mock('@/features/instance/api/instanceQueries', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useRemoveBrokenInstance: () => ({ mutate: mocks.removeBroken }),
+}));
+
+vi.mock('@/features/instance/api/revealInExplorer', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   useRevealInExplorer: () => ({ mutate: mocks.revealInExplorer }),
 }));
 

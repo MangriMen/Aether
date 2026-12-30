@@ -1,10 +1,10 @@
 import { createSignal, Show, type Component } from 'solid-js';
 
-import { InlineError } from '@/features/errors';
 import {
   isStalePreviewError,
   PLUGIN_DIALOG_CLASS,
   PLUGIN_DIALOG_TITLE_CLASS,
+  PreviewPending,
   showInvisible,
   useCancelFocus,
   useImportPlugin,
@@ -82,21 +82,11 @@ const PluginImportBody: Component<{
           when={ready()}
           keyed
           fallback={
-            <Show
-              when={!isFetching() && preview.error()}
-              fallback={
-                <p class='text-sm text-muted-foreground'>
-                  {t('common.loading')}
-                </p>
-              }
-            >
-              {(err) => (
-                <InlineError
-                  error={err()}
-                  fallback={t('plugins.importDialog.previewError')}
-                />
-              )}
-            </Show>
+            <PreviewPending
+              isFetching={isFetching()}
+              error={preview.error()}
+              errorText={t('plugins.importDialog.previewError')}
+            />
           }
         >
           {(data) => (

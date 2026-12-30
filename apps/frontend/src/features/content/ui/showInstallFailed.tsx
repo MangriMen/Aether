@@ -1,11 +1,12 @@
-import { onFlush } from 'solid-js';
-
 import { showError } from '@/features/errors';
 import { type TFunction } from '@/shared/i18n';
 import { closeToast } from '@/shared/ui-kit';
 
 import { ChooseProviderButton } from './ChooseProviderButton';
-import { InstallAloneButton, type InstallAlone } from './InstallAloneButton';
+import {
+  ToastInstallAloneButton,
+  type InstallAlone,
+} from './InstallAloneButton';
 
 /** A failed install, with what can be done about it. */
 export const showInstallFailed = ({
@@ -32,13 +33,9 @@ export const showInstallFailed = ({
     ) : undefined,
     buttons: installAlone
       ? () => (
-          <InstallAloneButton
-            offered={installAlone.offered}
-            onClick={() => {
-              closeToast(toast);
-              // A mutation holds the writes queued before it, the closing among them.
-              onFlush(() => installAlone.onClick());
-            }}
+          <ToastInstallAloneButton
+            installAlone={installAlone}
+            onClose={() => closeToast(toast)}
           />
         )
       : undefined,

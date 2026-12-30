@@ -34,5 +34,6 @@ export * from './ui/PluginPermissionSections';
 export * from './ui/PluginUpdateButton';
 export * from './ui/PluginUpdateDialog';
 export * from './ui/PluginUpdateDiffView';
+export * from './ui/PreviewPending';
 export * from './ui/TechnicalText';
 export * from './ui/TogglePluginButton';

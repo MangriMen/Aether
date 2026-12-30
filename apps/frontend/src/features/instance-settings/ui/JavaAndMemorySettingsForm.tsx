@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Accessor, Component } from 'solid-js';
 
 import { Form } from '@formisch/solid/v2';
-import { omit, onFlush } from 'solid-js';
+import { omit } from 'solid-js';
 
 import { cn, noop } from '@/shared/utils';
 
@@ -11,7 +11,7 @@ import type {
   JavaAndMemorySettingsSchemaOutput,
 } from '../model/javaAndMemorySettingsSchema';
 
-import { revertOnFailure } from '../lib/createFieldSync';
+import { createRevertingSave } from '../lib/createFieldSync';
 import {
   useJavaAndMemorySettingsForm,
   useResetJavaAndMemorySettingsForm,
@@ -52,12 +52,10 @@ export const JavaAndMemorySettingsForm: Component<
   const form = useJavaAndMemorySettingsForm();
   const revert = useResetJavaAndMemorySettingsForm(form, props.initialValues);
 
-  // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
-  // the field's own write show before the save ends.
-  const save = (values: Partial<JavaAndMemorySettingsSchemaOutput>) =>
-    onFlush(() =>
-      revertOnFailure(props.onChangePartial(values), () => revert(values)),
-    );
+  const save = createRevertingSave<Partial<JavaAndMemorySettingsSchemaOutput>>(
+    () => props.onChangePartial,
+    revert,
+  );
 
   return (
     <Form

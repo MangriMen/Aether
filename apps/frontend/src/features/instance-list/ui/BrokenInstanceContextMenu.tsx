@@ -44,10 +44,8 @@ export const BrokenInstanceContextMenu: Component<
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem
-          class='
-            hover:bg-destructive! hover:text-destructive-foreground
-            w-full
-          '
+          class='w-full'
+          variant='destructive'
           onSelect={props.onRemove}
         >
           {t('common.remove')}

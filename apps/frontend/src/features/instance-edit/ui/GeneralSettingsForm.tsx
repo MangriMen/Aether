@@ -2,14 +2,14 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
 
 import { getInput, Form, Field } from '@formisch/solid/v2';
-import { createSignal, type Component, omit, onFlush } from 'solid-js';
+import { createSignal, type Component, omit } from 'solid-js';
 
 import {
   InstanceIconDropdownButton,
   pickInstanceIcon,
   type InstanceCubeSource,
 } from '@/features/instance';
-import { revertOnFailure } from '@/features/instance-settings';
+import { createRevertingSave } from '@/features/instance-settings';
 import { translateFormError, useTranslation } from '@/shared/i18n';
 import { CombinedTextField } from '@/shared/ui-kit';
 import { cn, noop } from '@/shared/utils';
@@ -57,6 +57,11 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
 
   const [nameError, setNameError] = createSignal<string>();
 
+  const saveName = createRevertingSave<string>(
+    () => props.onRename,
+    revertName,
+  );
+
   // The name is saved as the field loses focus: only a valid, changed one is sent.
   const handleNameBlur = () => {
     const input = getInput(form, { path: ['name'] }) ?? '';
@@ -72,9 +77,8 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     setNameError(undefined);
 
     if (result.name !== props.initialValues()?.name) {
-      // The save is a mutation, which holds writes queued before it in the same tick: onFlush
-      // lets the cleared error show before the save ends.
-      onFlush(() => revertOnFailure(props.onRename?.(result.name), revertName));
+      // Deferred by it, so that the cleared error shows before the save ends.
+      saveName(result.name);
     }
   };
 
