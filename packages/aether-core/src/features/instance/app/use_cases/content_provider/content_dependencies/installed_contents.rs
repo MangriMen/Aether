@@ -210,29 +210,32 @@ impl<'a> InstalledContents<'a> {
     pub(super) async fn at_path(&self, path: &ContentPath, content: &ContentKey) -> AtPath {
         let platform = content.platform.as_ref();
         let key = override_key(path);
-        let mut own = None;
+        let mut is_own = false;
         let mut names_content = false;
+        let mut spelled = path;
         for (recorded, record) in &self.records {
             if override_key(recorded) != key {
                 continue;
             }
             if is_installed_by(record, self.origin) {
-                own = Some(recorded);
+                is_own = true;
             } else {
                 names_content |= self.infos_on(record, platform).next().is_some();
             }
+            // As a record spells it, one without its file included: otherwise the old record would
+            // stay next to the new one, and whoever installed it would remove the file by it.
+            if recorded.file_system_key() == path.file_system_key() {
+                spelled = recorded;
+            }
         }
 
-        if let Some(recorded) = own {
-            // As the record spells it, or the old record would stay next to the new one and the
-            // next version of the mod would remove the file by it.
-            let same_file = recorded.file_system_key() == path.file_system_key();
-            return AtPath::Free(if same_file { recorded } else { path }.clone());
+        if is_own {
+            return AtPath::Free(spelled.clone());
         }
 
         let content_path = enabled_path(path);
         match self.is_disabled(&content_path).await {
-            Ok(None) => AtPath::Free(path.clone()),
+            Ok(None) => AtPath::Free(spelled.clone()),
             Ok(Some(_)) if names_content => {
                 tracing::warn!("\"{content_path}\" is taken by another content");
                 AtPath::OtherContent

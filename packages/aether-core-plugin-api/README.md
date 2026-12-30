@@ -305,7 +305,8 @@ them; a plan without them installs its files only, as before.
 The plan of a dependency has to be one file, without a `game` or `overrides`: a `direct` source, or a
 `providerRef` to the provider's own platform with a `version`. Any other answer, or an error, means
 "not found": the mod is installed without it, and the user is told. Up to 64 dependencies are
-resolved for one install. The `dependencies` of the files of a modpack are not read.
+resolved for one install, and of more than 1000 named the rest is not looked at. The `dependencies`
+of the files of a modpack are not read.
 
 ## When a host function fails
 
