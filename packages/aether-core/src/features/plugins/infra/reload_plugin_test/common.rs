@@ -53,24 +53,9 @@ pub(super) const PLUGIN: &str = r#"(module
     (func (export "import") (result i32)
         (i32.const 0)))"#;
 
-pub(super) struct NoPluginSettings;
-
-#[async_trait]
-impl PluginSettingsStorage for NoPluginSettings {
-    async fn get(&self, _plugin_id: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
-        Ok(None)
-    }
-
-    async fn upsert(
-        &self,
-        _plugin_id: &PluginId,
-        _settings: &PluginSettings,
-    ) -> Result<(), PluginError> {
-        Ok(())
-    }
-}
-
-pub(super) use crate::features::plugins::test_support::{MemorySettings, RegistryStorage};
+pub(super) use crate::features::plugins::test_support::{
+    MemorySettings, NoPluginSettings, RegistryStorage, consents_trusting,
+};
 
 /// The long call: `wait` tells the test it has started, then blocks until let go.
 pub(super) struct Gate {
@@ -290,6 +275,7 @@ impl Harness {
             Arc::new(NoPluginSettings),
             harness.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&harness.plugins)),
+            consents_trusting(&harness.plugins),
         )
         .execute(plugin_id())
         .await
@@ -305,6 +291,7 @@ impl Harness {
             Arc::new(NoPluginSettings),
             self.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&self.plugins)),
+            consents_trusting(&self.plugins),
         )
     }
 
@@ -393,6 +380,7 @@ impl Harness {
             Arc::new(NoPluginSettings),
             self.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&self.plugins)),
+            consents_trusting(&self.plugins),
         )
     }
 
@@ -403,6 +391,7 @@ impl Harness {
             Arc::new(NoPluginSettings),
             self.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&self.plugins)),
+            consents_trusting(&self.plugins),
         )
     }
 }
@@ -504,6 +493,7 @@ impl Harness {
             Arc::clone(settings) as Arc<dyn PluginSettingsStorage>,
             self.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&self.plugins)),
+            consents_trusting(&self.plugins),
         )
     }
 

@@ -47,7 +47,7 @@ const PluginUpdateBody: Component<{
   const { isFetching } = preview;
 
   // The update is given the hash of the archive shown and installs that archive or nothing.
-  const { ready, confirm } = usePreviewConfirmation(preview, {
+  const { ready, canConfirm, confirm } = usePreviewConfirmation(preview, {
     isCurrent: ({ release }) => release.tag === props.tag,
     onConfirm: async ({ release }) => {
       await updatePlugin.mutate({
@@ -125,7 +125,7 @@ const PluginUpdateBody: Component<{
         <Button
           variant={ready()?.diff.addsRisk ? 'warning' : 'default'}
           leadingIcon={ready()?.diff.addsRisk ? IconMdiAlertOutline : undefined}
-          disabled={!ready() || updatePlugin.isPending}
+          disabled={!canConfirm() || updatePlugin.isPending}
           loading={updatePlugin.isPending}
           onClick={() => void confirm()}
         >

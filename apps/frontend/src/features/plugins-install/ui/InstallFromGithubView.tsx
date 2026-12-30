@@ -70,6 +70,7 @@ export const InstallFromGithubView: Component<InstallFromGithubViewProps> = (
             repo={data().repo}
             preview={github.readyPreview()}
             isPreviewLoading={github.isPreviewLoading()}
+            canInstall={github.canInstall()}
             releaseOptions={releaseOptions()}
             selectedTag={github.selectedTag()}
             onReleaseChange={handleReleaseChange}

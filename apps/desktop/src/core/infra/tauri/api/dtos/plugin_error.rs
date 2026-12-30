@@ -288,6 +288,11 @@ pub enum PluginErrorDto {
     ReplacedPluginChanged {
         plugin_id: String,
     },
+    /// The user has yet to agree to what the plugin may do: they are shown it
+    /// (`preview_plugin_permissions`) and asked, and the plugin is enabled again.
+    PermissionsNotConfirmed {
+        plugin_id: String,
+    },
     LoadFailed {
         plugin_id: String,
         reason: PluginLoadFailureDto,
@@ -479,6 +484,9 @@ impl PluginErrorDto {
                 archive_id: archive_id.to_string(),
             },
             PluginError::ReplacedPluginChanged { plugin_id } => Self::ReplacedPluginChanged {
+                plugin_id: plugin_id.to_string(),
+            },
+            PluginError::PermissionsNotConfirmed { plugin_id } => Self::PermissionsNotConfirmed {
                 plugin_id: plugin_id.to_string(),
             },
             PluginError::LoadFailed { plugin_id, reason } => Self::LoadFailed {

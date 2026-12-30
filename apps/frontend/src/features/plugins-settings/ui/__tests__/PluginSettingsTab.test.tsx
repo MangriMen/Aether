@@ -1,5 +1,5 @@
 import { flush } from 'solid-js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Plugin, PluginSettings } from '@/features/plugins';
 
@@ -28,6 +28,12 @@ vi.mock('@/features/errors', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   showError: vi.fn(),
 }));
+
+import { showError } from '@/features/errors';
+import {
+  dismissDialogsWithoutUrl,
+  GlobalDialogRenderer,
+} from '@/shared/dialogs';
 
 import { PluginSettingsTab } from '../PluginSettingsTab';
 
@@ -76,9 +82,17 @@ beforeEach(() => {
   commands.isWideAllowedHost.mockResolvedValue(false);
 });
 
+// The dialogs outlive the screen that asked.
+afterEach(() => dismissDialogsWithoutUrl());
+
 const mountScreen = async (client = newQueryClient()) => {
   const { container } = queryTest.mount(
-    () => <PluginSettingsTab plugin={plugin} />,
+    () => (
+      <>
+        <PluginSettingsTab plugin={plugin} />
+        <GlobalDialogRenderer />
+      </>
+    ),
     client,
   );
   await waitForText(container, 'good.com');
@@ -129,6 +143,14 @@ const addHost = (container: HTMLElement, host: string) => {
   type(hosts.querySelector('input')!, host);
   click(button(hosts, 'Ok'));
 };
+
+const question = () => document.querySelector('[role="dialog"]');
+
+const waitForQuestion = () =>
+  waitUntil(() => {
+    expect(question()?.textContent).toContain('almost any site');
+    expect(question()!.contains(document.activeElement)).toBe(true);
+  });
 
 const sentHosts = (call: number) =>
   commands.editSettings.mock.calls[call]![1].allowedHosts;
@@ -265,6 +287,73 @@ describe('PluginSettingsTab', () => {
     await waitUntil(() =>
       expect(container.textContent).not.toContain('Enter a host name'),
     );
+  });
+
+  it('should_ask_before_a_wide_host_is_saved', async () => {
+    commands.isWideAllowedHost.mockResolvedValue(true);
+    const container = await mount();
+
+    addHost(container, ' * ');
+    await waitForQuestion();
+
+    expect(commands.isWideAllowedHost).toHaveBeenCalledWith('*');
+    expect(document.activeElement).toBe(button(question()!, "Don't allow"));
+    expect(commands.editSettings).not.toHaveBeenCalled();
+
+    click(button(question()!, 'Allow'));
+    await vi.waitFor(() => expect(edits.count).toBe(1));
+
+    expect(sentHosts(0)).toEqual(['good.com', '*']);
+  });
+
+  it('should_keep_a_refused_wide_host_in_the_editor', async () => {
+    commands.isWideAllowedHost.mockResolvedValue(true);
+    const container = await mount();
+
+    addHost(container, '*.com');
+    await waitForQuestion();
+    click(button(question()!, "Don't allow"));
+    await waitUntil(() => expect(question()).toBeNull());
+
+    const input = list(container, 'hosts').querySelector('input')!;
+    expect(input.value).toBe('*.com');
+    await waitUntil(() => expect(document.activeElement).toBe(input));
+    expect(commands.editSettings).not.toHaveBeenCalled();
+  });
+
+  it('should_ask_when_a_saved_host_is_made_wide', async () => {
+    commands.isWideAllowedHost.mockImplementation((host: string) =>
+      Promise.resolve(host === '*.com'),
+    );
+    const container = await mount();
+
+    click(button(list(container, 'hosts'), 'Edit'));
+    type(list(container, 'hosts').querySelector('input')!, '*.com');
+    click(button(list(container, 'hosts'), 'Ok'));
+    await waitForQuestion();
+
+    expect(commands.editSettings).not.toHaveBeenCalled();
+  });
+
+  it('should_save_an_ordinary_host_without_asking', async () => {
+    const container = await mount();
+
+    addHost(container, 'example.com');
+    await vi.waitFor(() => expect(edits.count).toBe(1));
+
+    expect(question()).toBeNull();
+    expect(sentHosts(0)).toEqual(['good.com', 'example.com']);
+  });
+
+  it('should_not_save_a_host_the_core_could_not_check', async () => {
+    const container = await mount();
+    commands.isWideAllowedHost.mockRejectedValue(new Error('no answer'));
+
+    addHost(container, '*');
+    await vi.waitFor(() => expect(showError).toHaveBeenCalled());
+
+    expect(commands.editSettings).not.toHaveBeenCalled();
+    expect(list(container, 'hosts').querySelector('input')!.value).toBe('*');
   });
 
   it('should_keep_a_folder_with_an_empty_path_in_the_editor', async () => {

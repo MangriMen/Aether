@@ -8,8 +8,14 @@ import type { PluginUpdateDiff } from '../model/plugin';
 import { cleanPluginText } from '../model/pluginText';
 import { PluginChangeList } from './PluginChangeList';
 
-/** What the new version asks for against the installed one, as the core compared it. */
-export const PluginUpdateDiffView: Component<{ diff: PluginUpdateDiff }> = (
+export type PluginUpdateDiffViewProps = {
+  diff: PluginUpdateDiff;
+  /** Said when the plugin asks for more that can harm; by default, that a new version does. */
+  riskText?: string | undefined;
+};
+
+/** What a build asks for against the one the user knows, as the core compared them. */
+export const PluginUpdateDiffView: Component<PluginUpdateDiffViewProps> = (
   props,
 ) => {
   const [{ t }] = useTranslation();
@@ -42,7 +48,7 @@ export const PluginUpdateDiffView: Component<{ diff: PluginUpdateDiff }> = (
             class='gap-1 rounded-md p-3 flex flex-col border border-warning'
           >
             <span class='text-sm font-medium text-warning-soft-foreground'>
-              {t('plugins.updateDialog.addsRisk')}
+              {props.riskText ?? t('plugins.updateDialog.addsRisk')}
             </span>
             <For each={warnings()}>
               {(text) => (

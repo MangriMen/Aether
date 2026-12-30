@@ -10,6 +10,7 @@ mod plugin;
 mod plugin_call_error;
 mod plugin_capabilities;
 mod plugin_command_error;
+mod plugin_consent;
 mod plugin_dtos;
 mod plugin_error;
 mod plugin_file_path;
@@ -27,7 +28,9 @@ mod plugin_update_diff;
 mod plugin_verification;
 mod skipped_plugin_dir;
 
-pub use allowed_host::{AllowedHostEntryRejection, AllowedHostRejection, is_wide_allowed_host};
+pub use allowed_host::{
+    AllowedHostEntryRejection, AllowedHostRejection, is_wide_allowed_host, wide_allowed_hosts,
+};
 pub(crate) use allowed_host::{
     GrantableHost, PluginHosts, effective_allowed_hosts, is_blocked_ip, is_host_allowed,
     validate_allowed_host_entry,
@@ -59,12 +62,13 @@ pub use plugin_capabilities::{
     PluginUpdaterCapability, ProviderHandlers,
 };
 pub use plugin_command_error::PluginCommandError;
+pub use plugin_consent::PluginConsent;
 pub use plugin_dtos::PluginCheckCompatibilityParams;
 pub use plugin_error::PluginError;
 pub use plugin_file_path::PluginFilePath;
 pub use plugin_import::{
-    PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginReplacement,
-    ReplacedPlugin,
+    PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginPermissionsPreview,
+    PluginReplacement, ReplacedPlugin,
 };
 pub use plugin_internal_event::PluginInternalEvent;
 pub use plugin_load_failure::PluginLoadFailure;

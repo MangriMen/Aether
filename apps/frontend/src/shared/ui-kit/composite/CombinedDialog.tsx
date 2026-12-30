@@ -20,6 +20,7 @@ import {
 import { useUiKitLabels } from '../primitives/UiKitLabels';
 
 export type CombinedDialogProps = DialogRootProps &
+  Pick<ComponentProps<typeof Dialog>, 'coversToasts'> &
   Pick<DialogContentProps, 'variant'> & {
     header?: JSX.Element;
     description?: JSX.Element;

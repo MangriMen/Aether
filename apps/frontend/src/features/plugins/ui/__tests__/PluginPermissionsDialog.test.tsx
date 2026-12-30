@@ -1,0 +1,244 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { PluginPermissionsPreviewDto } from '@/platform/bindings/plugin';
+
+import { deferred } from '@/test/deferred';
+import { button } from '@/test/dom';
+import { setupQueryTest } from '@/test/queryTest';
+
+const commands = vi.hoisted(() => ({
+  previewPluginPermissions: vi.fn(),
+  confirmPluginPermissions: vi.fn(),
+}));
+
+vi.mock('@/platform/ipc', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  pluginsCommands: commands,
+}));
+
+import { PluginPermissionsDialog } from '../PluginPermissionsDialog';
+
+const preview = (
+  overrides: Partial<PluginPermissionsPreviewDto> = {},
+): PluginPermissionsPreviewDto => ({
+  manifest: {
+    id: 'packwiz',
+    name: 'Packwiz',
+    version: '1.0.0',
+    description: null,
+    authors: [],
+    license: null,
+    apiVersion: null,
+    allowedHosts: ['api.example.com'],
+    wideAllowedHosts: [],
+    hostFunctions: ['run_command'],
+    hostFunctionRisks: ['runs_programs'],
+  },
+  capabilities: null,
+  settings: null,
+  wideSettingsHosts: [],
+  newAccess: null,
+  diff: null,
+  token: 'first',
+  ...overrides,
+});
+
+const settings = {
+  allowedHosts: ['*'],
+  localHosts: ['localhost:8080'],
+  allowedPaths: [{ hostPath: 'C:/data', pluginPath: '/data', readOnly: false }],
+  ignoredPaths: [],
+  commandApprovals: [
+    {
+      jar: '/cache/tool.jar',
+      approvedAt: '2026-01-01T00:00:00Z',
+      jarSha256: 'sha',
+      jvmOptions: [],
+    },
+  ],
+};
+
+const allow = () => button(document, 'Allow and enable')!;
+const refuse = () => button(document, 'Do not enable')!;
+const access = () =>
+  document.querySelector('[data-testid=plugin-settings-access]')?.textContent;
+const text = () => document.querySelector('[role=dialog]')?.textContent ?? '';
+
+const queryTest = setupQueryTest();
+
+const mount = async () => {
+  const onConfirmed = vi.fn();
+  const onOpenChange = vi.fn();
+  queryTest.mount(() => (
+    <PluginPermissionsDialog
+      open
+      pluginId='packwiz'
+      pluginLabel='Packwiz (packwiz)'
+      onConfirmed={onConfirmed}
+      onOpenChange={onOpenChange}
+    />
+  ));
+  // Not under a click meant for what was there before.
+  await vi.waitFor(() => expect(text()).toContain('run_command'));
+  allow().click();
+  expect(allow().disabled).toBe(true);
+  expect(commands.confirmPluginPermissions).not.toHaveBeenCalled();
+  await vi.waitFor(() => expect(allow().disabled).toBe(false));
+
+  return { onConfirmed, onOpenChange };
+};
+
+describe('PluginPermissionsDialog', () => {
+  beforeEach(() => {
+    commands.previewPluginPermissions.mockReset().mockResolvedValue(preview());
+    commands.confirmPluginPermissions.mockReset().mockResolvedValue(null);
+  });
+
+  it('should_show_what_the_plugin_asks_for_with_the_focus_on_the_refusal', async () => {
+    await mount();
+
+    expect(text()).toContain('Enable Packwiz (packwiz)?');
+    expect(text()).toContain('run_command');
+    expect(text()).toContain('api.example.com');
+    await vi.waitFor(() => expect(document.activeElement).toBe(refuse()));
+  });
+
+  it('should_show_the_access_that_came_with_the_settings', async () => {
+    commands.previewPluginPermissions.mockResolvedValue(
+      preview({ settings, wideSettingsHosts: ['*'] }),
+    );
+    await mount();
+
+    for (const entry of [
+      '*',
+      'localhost:8080',
+      'C:/data (Read and write)',
+      '/cache/tool.jar (Runs without asking)',
+      'Matches almost any site',
+    ]) {
+      expect(access()).toContain(entry);
+    }
+  });
+
+  it('should_tell_the_core_nothing_when_the_user_refuses', async () => {
+    const { onConfirmed, onOpenChange } = await mount();
+
+    refuse().click();
+
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(commands.confirmPluginPermissions).not.toHaveBeenCalled();
+    expect(onConfirmed).not.toHaveBeenCalled();
+  });
+
+  it('should_confirm_once_exactly_what_was_shown_when_the_user_agrees', async () => {
+    const saved = deferred<null>();
+    commands.confirmPluginPermissions.mockReturnValue(saved.promise);
+    const { onConfirmed } = await mount();
+
+    allow().click();
+    allow().click();
+    await vi.waitFor(() =>
+      expect(commands.confirmPluginPermissions).toHaveBeenCalled(),
+    );
+    expect(onConfirmed).not.toHaveBeenCalled();
+    saved.resolve(null);
+
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce());
+    expect(commands.confirmPluginPermissions).toHaveBeenCalledOnce();
+    expect(
+      commands.confirmPluginPermissions.mock.calls[0]?.slice(0, 2),
+    ).toEqual(['packwiz', 'first']);
+  });
+
+  it('should_show_the_plugin_again_when_it_changed_since_it_was_shown', async () => {
+    commands.confirmPluginPermissions.mockRejectedValue({
+      type: 'plugin',
+      payload: {
+        code: 'REPLACED_PLUGIN_CHANGED',
+        payload: { pluginId: 'packwiz' },
+      },
+    });
+    const { onConfirmed } = await mount();
+    commands.previewPluginPermissions.mockResolvedValue(
+      preview({
+        token: 'second',
+        manifest: {
+          ...preview().manifest,
+          allowedHosts: ['evil.example.com'],
+        },
+      }),
+    );
+
+    allow().click();
+
+    await vi.waitFor(() =>
+      expect(text()).toContain('The plugin changed after it was shown'),
+    );
+    // The second click of a double one, once the other preview is there.
+    await vi.waitFor(() => expect(text()).toContain('evil.example.com'));
+    allow().click();
+    expect(allow().disabled).toBe(true);
+    expect(commands.confirmPluginPermissions).toHaveBeenCalledOnce();
+
+    await vi.waitFor(() => expect(allow().disabled).toBe(false));
+    expect(onConfirmed).not.toHaveBeenCalled();
+    allow().click();
+    await vi.waitFor(() =>
+      expect(commands.confirmPluginPermissions.mock.calls[1]?.[1]).toBe(
+        'second',
+      ),
+    );
+  });
+
+  it('should_say_in_the_question_that_the_answer_could_not_be_saved', async () => {
+    commands.confirmPluginPermissions.mockRejectedValue(new Error('locked'));
+    const { onConfirmed } = await mount();
+
+    allow().click();
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('[role=dialog] [role=alert]')).toBeTruthy(),
+    );
+    expect(text()).toContain('Could not save your permission');
+    expect(onConfirmed).not.toHaveBeenCalled();
+  });
+
+  it('should_tell_what_is_new_when_the_user_agreed_to_less_before', async () => {
+    commands.previewPluginPermissions.mockResolvedValue(
+      preview({
+        settings,
+        wideSettingsHosts: ['*'],
+        newAccess: {
+          ...settings,
+          allowedHosts: [],
+          localHosts: [],
+          commandApprovals: [],
+        },
+        diff: {
+          addedHostFunctions: [],
+          removedHostFunctions: [],
+          addedRisks: [],
+          addedAllowedHosts: [{ entry: 'new.example.com', wide: false }],
+          removedAllowedHosts: [],
+          addedCapabilities: [],
+          removedCapabilities: [],
+          changedCapabilities: [],
+          addsRisk: false,
+          isEmpty: false,
+        },
+      }),
+    );
+    await mount();
+
+    expect(text()).toContain('more than you allowed');
+    expect(
+      document.querySelector('[data-testid=plugin-update-diff]')?.textContent,
+    ).toContain('new.example.com');
+    expect(access()).toContain('New access');
+    expect(access()).toContain('C:/data');
+    // Agreed to before: in the list of all the access only.
+    expect(access()).not.toContain('localhost:8080');
+    expect(access()).not.toContain('Matches almost any site');
+    expect(text()).toContain("All the plugin's access");
+  });
+});

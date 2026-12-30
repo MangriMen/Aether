@@ -10,10 +10,11 @@ use crate::features::plugins::app::{EditPluginSettings, FolderAccess, HostAccess
 use crate::features::plugins::domain::PluginHandle;
 use crate::features::plugins::{
     ArchiveMetadata, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,
-    CommandGrant, ExtractedPlugin, PendingCommandApproval, Plugin, PluginError,
-    PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginManifest,
-    PluginProviderError, PluginReleaseListing, PluginSettings, PluginSource, PluginSourceType,
-    PluginUpdatePreview, PluginVerification, ProviderUpdateInfo, SkippedPluginDir,
+    CommandGrant, ExtractedPlugin, PendingCommandApproval, Plugin, PluginConsentRecords,
+    PluginError, PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginManifest,
+    PluginPermissionsPreview, PluginProviderError, PluginReleaseListing, PluginSettings,
+    PluginSource, PluginSourceType, PluginUpdatePreview, PluginVerification, ProviderUpdateInfo,
+    SkippedPluginDir,
 };
 
 #[async_trait]
@@ -33,6 +34,14 @@ pub trait PluginVerificationStorage: Send + Sync {
         verification: &PluginVerification,
     ) -> Result<(), PluginError>;
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginVerification>, PluginError>;
+}
+
+/// Keeps what the user agreed to about plugins, outside the plugins folder.
+#[async_trait]
+pub trait PluginConsentStorage: Send + Sync {
+    /// `None` when nothing was ever saved: this launcher has only now begun to remember.
+    async fn load(&self) -> Result<Option<PluginConsentRecords>, PluginError>;
+    async fn save(&self, records: &PluginConsentRecords) -> Result<(), PluginError>;
 }
 
 #[async_trait]
@@ -290,6 +299,19 @@ pub trait PreviewPluginUpdateUseCasePort: Send + Sync {
         plugin_id: &PluginId,
         tag: &str,
     ) -> Result<PluginUpdatePreview, PluginError>;
+}
+
+#[async_trait]
+pub trait PreviewPluginPermissionsUseCasePort: Send + Sync {
+    /// What an installed plugin may do, to be shown before the user agrees to it.
+    async fn execute(&self, plugin_id: &PluginId) -> Result<PluginPermissionsPreview, PluginError>;
+}
+
+#[async_trait]
+pub trait ConfirmPluginPermissionsUseCasePort: Send + Sync {
+    /// Remembers that the user agreed to what the preview showed. Fails with
+    /// `ReplacedPluginChanged` if the plugin's files are no longer the ones `token` stands for.
+    async fn execute(&self, plugin_id: &PluginId, token: &str) -> Result<(), PluginError>;
 }
 
 #[async_trait]

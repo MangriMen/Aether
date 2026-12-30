@@ -21,14 +21,20 @@ export const isIncompatibleApiVersionError = (err: unknown): boolean =>
   err.type === 'plugin' &&
   err.payload.code === 'INCOMPATIBLE_API_VERSION';
 
+/** The user has yet to agree to what the plugin may do. */
+export const isUnconfirmedPermissionsError = (err: unknown): boolean =>
+  isLauncherError(err) &&
+  err.type === 'plugin' &&
+  err.payload.code === 'PERMISSIONS_NOT_CONFIRMED';
+
 /**
  * The core refuses to enable a plugin with a reason (hash mismatch, missing host function, id
- * clash...); it is shown here. A caller that offers to force-enable on an incompatible API
- * version says so with `offersForceEnable`, and that refusal is left to its dialog for as long as
- * the answer is true.
+ * clash...); it is shown here. A caller that asks the user about the refusals they can lift
+ * (unconfirmed permissions, an incompatible API version) says so with `asksAboutRefusal`, and
+ * those are left to its dialogs for as long as the answer is true.
  */
 export const useEnablePlugin = (options?: {
-  offersForceEnable?: () => boolean;
+  asksAboutRefusal?: () => boolean;
 }) => {
   const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
@@ -39,8 +45,9 @@ export const useEnablePlugin = (options?: {
     onSuccess: (_, id) => pluginsCache.invalidate.full(queryClient, id),
     onError: (err) => {
       if (
-        options?.offersForceEnable?.() &&
-        isIncompatibleApiVersionError(err)
+        options?.asksAboutRefusal?.() &&
+        (isIncompatibleApiVersionError(err) ||
+          isUnconfirmedPermissionsError(err))
       ) {
         return;
       }

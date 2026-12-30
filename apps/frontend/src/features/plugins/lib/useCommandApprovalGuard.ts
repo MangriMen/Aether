@@ -1,7 +1,7 @@
 import { createSignal, onSettled } from 'solid-js';
 
 /** How long an allow stays out of reach once a question shows. */
-const ARM_DELAY_MS = 700;
+export const ARM_DELAY_MS = 700;
 
 /**
  * What keeps a question about a command from being answered by accident, together with the clock

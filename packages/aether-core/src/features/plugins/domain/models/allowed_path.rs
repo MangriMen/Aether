@@ -222,6 +222,13 @@ impl AllowedPath {
     pub fn exposes(&self, file: &Path) -> bool {
         exposes(&self.host, &self.plugin, file)
     }
+
+    /// Whether `other` is this folder under this name with no more rights than here.
+    pub fn covers(&self, other: &Self) -> bool {
+        self.host == other.host
+            && self.plugin == other.plugin
+            && (other.read_only || !self.read_only)
+    }
 }
 
 fn exposes(host: &str, plugin: &PluginMountPoint, file: &Path) -> bool {

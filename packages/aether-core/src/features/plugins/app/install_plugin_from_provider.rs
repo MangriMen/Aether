@@ -13,7 +13,7 @@ use super::release_archive::{ReleaseSource, download_release_archive, ensure_pre
 use super::release_installer::{Previewed, ReleaseInstaller, forget_leftover_enabled};
 use crate::features::settings::SettingsStorage;
 
-use super::{PluginProviderFactory, ReleaseArchiveCache};
+use super::{PluginConsents, PluginProviderFactory, ReleaseArchiveCache};
 
 /// Installs the release a user picked, provided its archive hashes to what the preview showed.
 ///
@@ -51,6 +51,7 @@ impl InstallPluginFromProviderUseCase {
         sync_plugins_service: Arc<dyn PluginSyncService>,
         archive_cache: Arc<ReleaseArchiveCache>,
         app_settings_storage: Arc<dyn SettingsStorage>,
+        consents: Arc<PluginConsents>,
     ) -> Self {
         Self {
             plugin_extractor,
@@ -60,6 +61,7 @@ impl InstallPluginFromProviderUseCase {
                 source_storage: plugin_source_storage,
                 verification_storage: plugin_verification_storage,
                 settings_storage: plugin_settings_storage,
+                consents,
             },
             provider_factory,
             sync_plugins_service,

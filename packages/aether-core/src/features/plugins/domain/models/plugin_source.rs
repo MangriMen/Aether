@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::{HostFunctionRisk, PluginManifest, PluginSourceType, is_wide_allowed_host};
+use super::{HostFunctionRisk, PluginManifest, PluginSourceType, wide_allowed_hosts};
 
 /// Describes where a plugin was originally installed from,
 /// enabling update checks and version switching.
@@ -78,13 +78,7 @@ impl From<&PluginManifest> for PluginManifestPreview {
             license: manifest.metadata.license.clone(),
             api_version: Some(manifest.api.version.to_string()),
             allowed_hosts: manifest.runtime.allowed_hosts.clone(),
-            wide_allowed_hosts: manifest
-                .runtime
-                .allowed_hosts
-                .iter()
-                .filter(|entry| is_wide_allowed_host(entry))
-                .cloned()
-                .collect(),
+            wide_allowed_hosts: wide_allowed_hosts(&manifest.runtime.allowed_hosts),
             host_functions: manifest.api.host_functions.clone(),
             host_function_risks: manifest.api.host_function_risks(),
         }

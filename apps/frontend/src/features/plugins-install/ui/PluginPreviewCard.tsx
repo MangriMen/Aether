@@ -18,6 +18,7 @@ export type PluginPreviewCardProps = {
   /** The preview of the selected tag; undefined while it loads or when it failed. */
   preview: ProviderPluginPreview | undefined;
   isPreviewLoading: boolean;
+  canInstall: boolean;
   releaseOptions: ReleaseOption[];
   selectedTag: string;
   onReleaseChange: (option: ReleaseOption | null) => void;
@@ -74,7 +75,7 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
         <Button
           variant='default'
           onClick={props.onInstall}
-          disabled={!props.preview || props.isInstalling}
+          disabled={!props.canInstall || props.isInstalling}
         >
           {props.isInstalling ? t('common.installing') : t('plugins.install')}
         </Button>

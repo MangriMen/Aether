@@ -49,6 +49,8 @@ pub enum PluginStateReason {
     LoadFailed {
         reason: PluginLoadFailure,
     },
+    /// The user has not agreed to all it may do; enabling it asks them.
+    PermissionsNotConfirmed,
 }
 
 impl std::fmt::Display for PluginStateReason {
@@ -64,6 +66,9 @@ impl std::fmt::Display for PluginStateReason {
                 write!(f, "Plugin manifest failed validation: {error}")
             }
             Self::LoadFailed { reason } => write!(f, "Plugin failed to load: {reason}"),
+            Self::PermissionsNotConfirmed => {
+                f.write_str("Plugin has permissions the user has not agreed to")
+            }
         }
     }
 }

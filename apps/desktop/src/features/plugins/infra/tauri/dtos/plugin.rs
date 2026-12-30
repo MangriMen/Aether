@@ -58,6 +58,7 @@ pub enum PluginStateReasonDto {
     LoadFailed {
         reason: PluginLoadFailureDto,
     },
+    PermissionsNotConfirmed,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -241,6 +242,7 @@ impl From<aether_core::features::plugins::PluginStateReasonDto> for PluginStateR
             Core::LoadFailed { reason } => Self::LoadFailed {
                 reason: (&reason).into(),
             },
+            Core::PermissionsNotConfirmed => Self::PermissionsNotConfirmed,
         }
     }
 }

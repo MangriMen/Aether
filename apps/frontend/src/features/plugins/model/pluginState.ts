@@ -39,6 +39,8 @@ export const getTranslatedStateReason = (
       return `${t('plugin.stateReason.INVALID_MANIFEST')}: ${getTranslatedManifestError(reason.payload.error, t)}`;
     case 'LOAD_FAILED':
       return `${t('plugin.stateReason.LOAD_FAILED')}: ${getTranslatedLoadFailure(reason.payload.reason, t)}`;
+    case 'PERMISSIONS_NOT_CONFIRMED':
+      return t('plugin.stateReason.PERMISSIONS_NOT_CONFIRMED') ?? reason.code;
   }
 };
 

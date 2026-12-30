@@ -19,8 +19,8 @@ export const askConfirmation = (texts: {
   /** The answer "yes" loses something for good. */
   destructive?: boolean;
   /**
-   * The answer "yes" lets a plugin reach something. The refusal holds the focus, and neither
-   * answer is made to look like the expected one.
+   * The answer "yes" lets a plugin reach something. The refusal holds the focus, neither answer
+   * is made to look like the expected one, and no toast covers them.
    */
   grantsAccess?: boolean;
   /** More about what is asked, which may arrive while the question is on screen. */
@@ -46,6 +46,7 @@ export const askConfirmation = (texts: {
       variant,
       buttonOkVariant: texts.grantsAccess ? 'secondary' : variant,
       safeDefault: texts.grantsAccess,
+      coversToasts: texts.grantsAccess,
       header: texts.header,
       description: texts.description,
       details: texts.details,
