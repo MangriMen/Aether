@@ -177,6 +177,7 @@ export const CommandApprovalDialog: Component = () => {
           {(approval) => (
             <Dialog
               open
+              coversToasts
               // Closing the dialog any way but a button (Esc, the backdrop) is a denial.
               onOpenChange={(open) => {
                 if (!open) {
