@@ -1,3 +1,5 @@
+import { platform } from '@tauri-apps/plugin-os';
+
 import { hasOpenDialog } from '@/shared/ui-kit';
 import { areAnimationsDisabled } from '@/shared/utils';
 
@@ -7,9 +9,11 @@ import { getFlyingInstance, getPageIdentity } from './pageIdentity';
 
 const FADE_MS = 160;
 
-// Without view transitions the pages change at once, the quiet fade included.
+// Without view transitions the pages change at once, the quiet fade included. WebKitGTK has
+// them, but even an empty one hangs the page and takes the app down with it.
 const canAnimate = (): boolean =>
   typeof document.startViewTransition === 'function' &&
+  platform() !== 'linux' &&
   !document.hidden &&
   !areAnimationsDisabled() &&
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,7 +53,8 @@ export const createPageTurn = (options: PageTurnOptions) => {
     // Whatever was on the way gives way to the last one asked for.
     flight.cancel(isPop);
 
-    const press = pressed;
+    // Back and Forward are not what was last pressed on the page.
+    const press = isPop ? undefined : pressed;
     pressed = undefined;
 
     const from = getPageIdentity(options.getPath());

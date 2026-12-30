@@ -12,6 +12,10 @@ import { DISABLE_ANIMATIONS_ATTRIBUTE } from '@/shared/utils';
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
+const os = vi.hoisted(() => ({ platform: 'windows' }));
+
+vi.mock('@tauri-apps/plugin-os', () => ({ platform: () => os.platform }));
+
 import { SidebarProvider } from '../../sidebar/SidebarProvider';
 import { PageTransitions } from '../PageTransitions';
 import { withPageTransitions } from '../withPageTransitions';
@@ -124,6 +128,7 @@ const transitionNames = () =>
 
 beforeEach(() => {
   isMotionReduced = false;
+  os.platform = 'windows';
   updates = [];
   startViewTransition.mockClear();
   document.startViewTransition =
@@ -170,6 +175,7 @@ describe('PageTransitions', () => {
         ),
     ],
     ['the system asks for less motion', () => (isMotionReduced = true)],
+    ['they hang the webview, as on Linux', () => (os.platform = 'linux')],
   ])('should start no transition when %s', async (_, forbid) => {
     const press = mount();
     forbid();

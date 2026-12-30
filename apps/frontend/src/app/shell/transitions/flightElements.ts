@@ -121,8 +121,9 @@ export const findSource = (
  * The island of the new page is drawn a few frames later. Until then it shows the picture of
  * the island that flies to it, so that there is no empty canvas in between.
  */
-export const carryIsland = ({ name, from, to }: Flight<HTMLElement>): void => {
-  if (name !== 'flight-island') {
+export const carryIsland = ({ from, to }: Flight<HTMLElement>): void => {
+  // Only island to island: a cube in place of an island, or the other way, would jump.
+  if (from.dataset.flight !== 'island' || to.dataset.flight !== 'island') {
     return;
   }
 
