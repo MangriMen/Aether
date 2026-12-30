@@ -10,7 +10,8 @@ import {
 // replaces the URL of an open dialog has to pass the entry's state on, or the mark is lost.
 export const OPENED_IN_APP_STATE = { openedInApp: true };
 
-// A step back made to close a dialog that is closed already: it must not close another one.
+// A step the app makes itself, to close a dialog that is closed already or to pass entries of a
+// deleted instance: it must not close another one.
 let isSteppingBack = false;
 
 export const takeUrlDialogStepBack = () => {
@@ -20,8 +21,8 @@ export const takeUrlDialogStepBack = () => {
   return value;
 };
 
-/** Goes `delta` entries back without the dialog on top taking the step for itself. */
-export const useStepBack = () => {
+/** Goes `delta` entries through the history without the dialog on top taking the step. */
+export const useHistoryStep = () => {
   const navigate = useNavigate();
 
   return (delta: number) => {
@@ -33,11 +34,11 @@ export const useStepBack = () => {
 export const useCloseUrlDialog = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const stepBack = useStepBack();
+  const step = useHistoryStep();
 
   return (underlyingPath: string) => {
     if ((location.state as typeof OPENED_IN_APP_STATE | null)?.openedInApp) {
-      stepBack(-1);
+      step(-1);
     } else {
       navigate(underlyingPath, { replace: true });
     }

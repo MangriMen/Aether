@@ -29,15 +29,21 @@ export const isHomeAddress = (url: URL): boolean =>
   url.pathname === '/' && !url.searchParams.has('modal');
 
 /**
- * The entry to step back to from the address of a deleted instance, past all of such addresses:
- * entries cannot be taken out of the history. With `toHome` only a home page will do, and none
- * means that the current entry is to be replaced instead. Without it the step was a Back, so a
- * home page it was made from is passed too.
+ * Why the address is left: its instance was deleted while on screen, or Back or Forward has come
+ * to the address of a deleted one.
  */
-export const findEntryToStepBackTo = (
+export type Leaving = 'home' | 'back' | 'forward';
+
+/**
+ * The entry to step to from the address of a deleted instance, past all of such addresses:
+ * entries cannot be taken out of the history. For `home` only a home page behind will do, and
+ * none means that the current entry is to be replaced instead. Otherwise the step goes on the
+ * way it was going, so a home page it was made from is passed too.
+ */
+export const findEntryToStepTo = (
   entries: readonly URL[],
   index: number,
-  toHome: boolean,
+  leaving: Leaving,
 ): number | undefined => {
   const leftId = instanceIdOf(entries[index]!);
 
@@ -47,22 +53,26 @@ export const findEntryToStepBackTo = (
     return id !== undefined && (id === leftId || wasInstanceRemoved(id));
   };
 
-  const kept = [...entries.keys()]
-    .slice(0, index)
-    .filter((entry) => !isGone(entries[entry]!))
-    .reverse();
+  const kept = [...entries.keys()].filter((entry) => !isGone(entries[entry]!));
+  const behind = kept.filter((entry) => entry < index).reverse();
 
-  if (toHome) {
-    return kept.length && isHomeAddress(entries[kept[0]!]!)
-      ? kept[0]
+  if (leaving === 'home') {
+    const nearest = behind[0];
+
+    return nearest !== undefined && isHomeAddress(entries[nearest]!)
+      ? nearest
       : undefined;
   }
 
-  const above = entries[index + 1];
+  const further =
+    leaving === 'forward' ? kept.filter((entry) => entry > index) : [];
+  // With nothing further on, Forward goes back to where it can.
+  const ahead = further.length ? further : behind;
+  const origin = entries[leaving === 'forward' ? index - 1 : index + 1];
   const elsewhere =
-    above && isHomeAddress(above)
-      ? kept.find((entry) => !isHomeAddress(entries[entry]!))
+    origin && isHomeAddress(origin)
+      ? ahead.find((entry) => !isHomeAddress(entries[entry]!))
       : undefined;
 
-  return elsewhere ?? kept[0];
+  return elsewhere ?? ahead[0];
 };

@@ -5,6 +5,7 @@ import {
   INSTANCE_ROUTE_PATTERNS,
   INSTANCE_ROUTES,
   useLeaveRemovedInstance,
+  wasInstanceRemoved,
 } from '@/features/instance';
 import { InstanceSettingsDialog } from '@/features/instance-edit';
 import {
@@ -28,6 +29,13 @@ export const useInstanceSettingsDialogUrlBridge = () => {
     (instanceId) => {
       if (!instanceId) {
         closeDialog(dialogId);
+        return;
+      }
+
+      // Back or Forward to the settings of one deleted since.
+      if (wasInstanceRemoved(instanceId)) {
+        closeDialog(dialogId);
+        leave(false);
         return;
       }
 

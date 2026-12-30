@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { settle } from '@/test/settle';
 
 import {
+  findEntryToStepTo,
   markInstanceRemoved,
   unmarkInstanceRemoved,
 } from '../../model/removedInstances';
@@ -121,6 +122,15 @@ describe('useLeaveRemovedInstance', () => {
       await vi.waitFor(() => expect(window.location.pathname).toBe('/'));
     },
   );
+
+  it('should_pass_the_page_of_a_removed_one_on_the_way_forward', () => {
+    markInstanceRemoved('a');
+    const entries = ['/', '/instances/a', '/content'].map(
+      (path) => new URL(path, window.location.origin),
+    );
+
+    expect(findEntryToStepTo(entries, 1, 'forward')).toBe(2);
+  });
 
   it('should_pass_the_page_of_a_removed_one_on_the_way_back', async () => {
     const app = mount(['/content', '/', '/instances/a', '/']);

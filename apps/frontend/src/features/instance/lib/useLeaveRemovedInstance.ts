@@ -1,14 +1,27 @@
 import { useNavigate } from '@solidjs/router';
 
-import { dismissDialogsWithoutUrl, useStepBack } from '@/shared/dialogs';
+import { dismissDialogsWithoutUrl, useHistoryStep } from '@/shared/dialogs';
 
 import {
-  findEntryToStepBackTo,
+  findEntryToStepTo,
   isHomeAddress,
+  type Leaving,
 } from '../model/removedInstances';
 
-// A step back takes a while, and a second call during it would step once more.
+// A step takes a while, and a second call during it would step once more.
 let isStepping = false;
+
+// Which way the last move through the history went.
+let lastMove: Exclude<Leaving, 'home'> = 'back';
+
+window.navigation?.addEventListener('currententrychange', (event) => {
+  const { from, navigationType } = event as NavigationCurrentEntryChangeEvent;
+  const isForward =
+    navigationType === 'traverse' &&
+    window.navigation!.currentEntry!.index > from.index;
+
+  lastMove = isForward ? 'forward' : 'back';
+});
 
 /**
  * Leaves the address of a deleted instance: `toHome` for one deleted while on screen, otherwise
@@ -16,19 +29,22 @@ let isStepping = false;
  */
 export const useLeaveRemovedInstance = () => {
   const navigate = useNavigate();
-  const stepBack = useStepBack();
+  const step = useHistoryStep();
 
   return (toHome: boolean) => {
-    const history = window.navigation;
-    const index = history?.currentEntry?.index;
+    const navigationApi = window.navigation;
+    const index = navigationApi?.currentEntry?.index;
     // Without the Navigation API the entries are not known: only the current one is replaced.
-    const entries = history?.entries().map((entry) => new URL(entry.url!));
+    const entries = navigationApi
+      ?.entries()
+      .map((entry) => new URL(entry.url!));
 
     if (isStepping || (entries && isHomeAddress(entries[index!]!))) {
       return;
     }
 
-    const target = entries && findEntryToStepBackTo(entries, index!, toHome);
+    const target =
+      entries && findEntryToStepTo(entries, index!, toHome ? 'home' : lastMove);
 
     if (target === undefined) {
       void navigate('/', { replace: true });
@@ -40,6 +56,6 @@ export const useLeaveRemovedInstance = () => {
       once: true,
     });
     dismissDialogsWithoutUrl();
-    stepBack(target - index!);
+    step(target - index!);
   };
 };
