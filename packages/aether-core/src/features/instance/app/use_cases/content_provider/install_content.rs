@@ -86,23 +86,32 @@ impl InstallContentUseCase {
         )
         .await?;
         let requested = params.target.clone();
-        let options = match install_params {
-            ContentInstallParams::Modpack(params) => RunOptions {
-                delivers: Some(PendingPack {
-                    version: params.base.content_version,
-                }),
-                named_version: None,
-                skip_dependencies: true,
-            },
-            ContentInstallParams::Atomic(params) => RunOptions {
-                delivers: None,
-                named_version: params.base.content_version,
-                skip_dependencies: params.skip_dependencies,
-            },
+        let (options, content_name) = match install_params {
+            ContentInstallParams::Modpack(params) => (
+                RunOptions {
+                    delivers: Some(PendingPack {
+                        version: params.base.content_version,
+                    }),
+                    named_version: None,
+                    skip_dependencies: true,
+                },
+                None,
+            ),
+            ContentInstallParams::Atomic(params) => (
+                RunOptions {
+                    delivers: None,
+                    named_version: params.base.content_version,
+                    skip_dependencies: params.skip_dependencies,
+                },
+                params.content_name,
+            ),
         };
 
         // Started before the plan is resolved: a pack's archive is downloaded then.
-        let progress = self.plan_executor.begin(&requested, &content_id).await;
+        let progress = self
+            .plan_executor
+            .begin(&requested, &content_id, content_name)
+            .await;
         let result = async {
             let plan = progress.resolve_plan(provider.as_ref(), params).await?;
             self.execute_plan(

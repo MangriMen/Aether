@@ -128,6 +128,8 @@ export type AtomicInstallParamsDto = {
 	gameVersion: string,
 	loader?: ModLoaderDto | null,
 	contentType: ContentTypeDto,
+	/**  The name of the content, for the bar of the install. */
+	contentName?: string | null,
 	/**  `true` installs the content alone; without it, what the content needs is installed too. */
 	skipDependencies?: boolean | null,
 } & BaseContentParamsDto;

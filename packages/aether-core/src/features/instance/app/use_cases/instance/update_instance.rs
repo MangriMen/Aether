@@ -204,7 +204,7 @@ impl UpdateInstanceUseCase {
         // Started before the plan is resolved: the pack's archive is downloaded then.
         let progress = self
             .plan_executor
-            .begin(&requested, &pack_info.modpack_id)
+            .begin(&requested, &pack_info.modpack_id, None)
             .await;
         let result = self
             .update_by_plan(

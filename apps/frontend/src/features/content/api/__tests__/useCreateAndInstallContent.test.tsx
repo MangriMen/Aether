@@ -119,6 +119,7 @@ describe('useCreateAndInstallContent', () => {
         loader: 'fabric',
         contentId: 'sodium',
         contentType: 'mod',
+        contentName: 'Sodium',
         contentVersion: undefined,
         providerId: { pluginId: 'aether', capabilityId: 'modrinth' },
       },

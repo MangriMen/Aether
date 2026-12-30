@@ -79,6 +79,9 @@ pub struct AtomicInstallParams {
     pub game_version: GameVersion,
     pub loader: Option<ModLoader>,
     pub content_type: ContentType,
+    /// What the caller knows the content by, to show the install under. Told and not asked of the
+    /// provider: an install that fails for want of a connection has a name too.
+    pub content_name: Option<String>,
     /// Install the content alone, whatever it needs: the way around a library whose file is
     /// broken where it is downloaded from.
     pub skip_dependencies: bool,

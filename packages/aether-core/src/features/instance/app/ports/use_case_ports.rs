@@ -256,7 +256,14 @@ pub trait InstallPlanExecutorPort: Send + Sync {
     /// download of a pack's archive in the resolving shows, and may be called off. Meant for
     /// [`Self::execute_in`]; a bar never executed is ended by [`PlanProgress::end`], or
     /// completes when dropped.
-    async fn begin(&self, target: &ResolveTarget, content_id: &ContentId) -> PlanProgress;
+    ///
+    /// `content_name` — what the bar calls the content, when it is not the pack of the instance.
+    async fn begin(
+        &self,
+        target: &ResolveTarget,
+        content_id: &ContentId,
+        content_name: Option<String>,
+    ) -> PlanProgress;
 
     /// As [`Self::execute`], under a bar started by [`Self::begin`]: ended by this call,
     /// whichever way it goes.

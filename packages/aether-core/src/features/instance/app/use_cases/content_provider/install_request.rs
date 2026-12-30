@@ -163,6 +163,7 @@ fn resolve_params_of(params: &ContentInstallParams) -> ResolveInstallPlanParams 
             game_version,
             loader,
             content_type,
+            content_name: _,
             skip_dependencies: _,
         }) => ResolveInstallPlanParams {
             content_id: base.content_id.clone(),

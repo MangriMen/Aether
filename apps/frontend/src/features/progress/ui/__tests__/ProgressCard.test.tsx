@@ -107,6 +107,26 @@ describe('ProgressCard', () => {
     expect(button(over)).toBeNull();
   });
 
+  it('goes by the content being installed, with its instance under it', async () => {
+    const container = mount(
+      make({
+        event: {
+          type: 'pack_download',
+          instancePath: 'fabric',
+          packName: 'Fabric 1.21',
+          contentName: 'Sodium',
+        },
+      }),
+    );
+
+    await expect
+      .poll(() =>
+        container.querySelector('[role=group]')?.getAttribute('aria-label'),
+      )
+      .toBe('Sodium');
+    expect(container.textContent).toContain('Fabric 1.21 · Downloading');
+  });
+
   it('shows a failure in the language of the interface, not its raw text', async () => {
     const container = mount(
       make({

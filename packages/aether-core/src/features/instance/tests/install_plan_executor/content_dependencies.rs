@@ -20,7 +20,7 @@ use super::{
 };
 use crate::{
     features::{
-        events::{ProgressService, ProgressStatus},
+        events::{ProgressEventType, ProgressService, ProgressStatus},
         instance::{
             AtomicInstallParams, BaseContentParams, CapabilityMetadata,
             ContentCompatibilityCheckParams, ContentCompatibilityResult, ContentDependencies,
@@ -392,8 +392,13 @@ impl InstallPlanExecutorPort for NotingExecutor {
         unimplemented!()
     }
 
-    async fn begin(&self, target: &ResolveTarget, content_id: &ContentId) -> PlanProgress {
-        self.inner.begin(target, content_id).await
+    async fn begin(
+        &self,
+        target: &ResolveTarget,
+        content_id: &ContentId,
+        content_name: Option<String>,
+    ) -> PlanProgress {
+        self.inner.begin(target, content_id, content_name).await
     }
 
     async fn execute_in(
@@ -495,6 +500,7 @@ impl Installer {
             game_version: GameVersion::from_static("1.21.1"),
             loader: Some(ModLoader::Fabric),
             content_type: ContentType::Mod,
+            content_name: None,
             skip_dependencies: false,
         }
     }
@@ -1815,6 +1821,44 @@ async fn should_end_as_cancelled_when_the_user_cancels_while_dependencies_are_re
     assert!(fixture.staging_is_clean());
     let bars = bars.once_all_ended().await;
     assert_eq!(plan_end(&bars).status, ProgressStatus::Cancelled);
+}
+
+#[tokio::test]
+async fn should_name_the_content_and_its_instance_on_the_bar_when_the_name_is_told() {
+    let mut fixture = Fixture::new().await;
+    let mut bars = Bars::install(&mut fixture);
+    let catalog = Catalog::new(modrinth_id(), Some("modrinth"));
+    let installer = Installer::new(&fixture, &catalog).await;
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![]));
+
+    installer
+        .install_with(AtomicInstallParams {
+            content_name: Some("Sodium".to_owned()),
+            ..installer.params(SODIUM)
+        })
+        .await
+        .unwrap();
+
+    let bars = bars.once_all_ended().await;
+    let names: Vec<_> = bars
+        .values()
+        .flatten()
+        .filter_map(|event| match &event.event {
+            ProgressEventType::PackDownload {
+                pack_name,
+                content_name,
+                ..
+            } => Some((pack_name.as_str(), content_name.as_deref())),
+            _ => None,
+        })
+        .collect();
+    assert!(!names.is_empty());
+    assert!(
+        names
+            .iter()
+            .all(|names| *names == ("Instance", Some("Sodium"))),
+        "{names:?}"
+    );
 }
 
 #[tokio::test]
