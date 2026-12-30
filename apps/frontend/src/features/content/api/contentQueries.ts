@@ -150,7 +150,12 @@ export const useCheckCompatibility = (
   checkParams: Accessor<
     PartialBy<ContentCompatibilityCheckParams, 'providerId'>
   >,
-) => useAnsweredQuery(() => compatibilityQuery(instanceIds(), checkParams()));
+) =>
+  useAnsweredQuery(() => ({
+    ...compatibilityQuery(instanceIds(), checkParams()),
+    // A check that has just failed before the dialog opened is not run again on opening.
+    retryOnMount: false,
+  }));
 
 export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
   return useAnsweredQuery(() => {

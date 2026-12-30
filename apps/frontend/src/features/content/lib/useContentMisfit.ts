@@ -1,8 +1,6 @@
 import { createMemo, type Accessor } from 'solid-js';
 
 import { useInstance } from '@/features/instance';
-import { MOD_LOADER_NAMES } from '@/features/minecraft';
-import { formatAlternatives } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 
 import type { ContentType } from '../model/contentType';
@@ -11,6 +9,7 @@ import { useChecksCompatibility } from '../api/contentQueries';
 import { useContentContext } from '../model/contentContext';
 import { findMisfit, type ContentFitFacts } from '../model/contentFit';
 import { ContentType as ContentTypes } from '../model/contentType';
+import { getMisfitText } from '../model/misfitText';
 
 export type MisfitSubject = ContentFitFacts & {
   contentType: ContentType;
@@ -51,16 +50,11 @@ export const useContentMisfit = (
       return undefined;
     }
 
-    if (misfit.kind === 'loader') {
-      const names = misfit.loaders.map((loader) => MOD_LOADER_NAMES[loader]);
-
-      return t('content.unsuitable.needs', {
-        loaders: formatAlternatives(names, locale()),
-      });
-    }
-
-    return current.isVersion
-      ? t('content.unsuitable.notFor', { version: target.gameVersion })
-      : t('content.unsuitable.noGameVersion', { version: target.gameVersion });
+    return getMisfitText(t, locale(), {
+      misfit,
+      contentType: current.contentType,
+      isVersion: Boolean(current.isVersion),
+      target,
+    });
   });
 };
