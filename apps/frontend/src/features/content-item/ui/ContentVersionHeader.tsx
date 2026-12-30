@@ -50,17 +50,14 @@ export const ContentVersionHeader: Component<{
           isCurrentVersionInstalled() || isOnItsWay() || Boolean(misfit())
         }
       />
-      <div class='gap-1 flex min-w-0 flex-col wrap-anywhere'>
-        <div class='gap-2 flex flex-wrap items-center'>
-          <h2 class='text-xl font-semibold text-foreground'>
-            {props.version.name || props.version.versionNumber}
-          </h2>
-          <ContentVersionTypeBadge
-            type={props.version.versionType}
-            label={t(`contentVersion.channels.${props.version.versionType}`)}
-          />
-        </div>
-        <span class='text-muted-foreground'>{props.version.versionNumber}</span>
+      <div class='gap-2 flex min-w-0 flex-wrap items-center wrap-anywhere'>
+        <h2 class='text-xl font-semibold text-foreground'>
+          {props.version.name || props.version.versionNumber}
+        </h2>
+        <ContentVersionTypeBadge
+          type={props.version.versionType}
+          label={t(`contentVersion.channels.${props.version.versionType}`)}
+        />
       </div>
 
       <div class='gap-1 ml-auto flex flex-col items-end'>
