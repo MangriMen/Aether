@@ -23,6 +23,7 @@ export const useInstallInstance = () => {
           title: t('instance.installError', { name }),
           err,
           t,
+          shortUrls: true,
         });
       });
     },

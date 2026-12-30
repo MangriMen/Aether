@@ -88,7 +88,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
         <Match when={props.isError}>
           <LoadError
             class='m-auto'
-            message={t('content.providerErrorOrNotFound')}
+            message={t('content.catalogLoadFailed')}
             onRetry={() => props.onRetry?.()}
           />
         </Match>
