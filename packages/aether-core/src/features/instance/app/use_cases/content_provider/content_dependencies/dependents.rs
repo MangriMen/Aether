@@ -13,7 +13,7 @@ use std::{
 };
 
 use async_trait::async_trait;
-use futures::{StreamExt, stream};
+use futures::{StreamExt, future::join_all, stream};
 use tokio::time::{Instant, timeout_at};
 
 use super::{
@@ -34,7 +34,7 @@ use crate::{
     shared::{
         capability::CapabilityRegistry,
         hash::{FileHash, HashAlgorithm},
-        limits::{DEPENDENTS_TIMEOUT, MAX_FAILED_VERSIONS_IN_ROW},
+        limits::DEPENDENTS_TIMEOUT,
     },
 };
 
@@ -66,6 +66,8 @@ struct Installed {
     versions: HashSet<VersionRef>,
     /// Whom to ask what it requires, and by which version.
     version: Option<(ProviderId, ContentVersionId)>,
+    /// Whether a record names a source of it, one that cannot be asked included.
+    is_recorded: bool,
 }
 
 type Providers = HashMap<ProviderId, Arc<dyn ContentProvider>>;
@@ -118,10 +120,24 @@ impl FindContentDependentsUseCase {
         let mut files = self
             .installed(&instance_id, &providers, &removed, &mut is_complete)
             .await?;
-        // One for all the sources: the question is on screen meanwhile.
-        let deadline = Instant::now() + DEPENDENTS_TIMEOUT;
-        self.identify(&instance_id, &providers, &mut files, deadline)
-            .await;
+        // Nothing stays to need anything, whatever the removed files are.
+        if files.iter().all(|file| file.removed) {
+            return Ok(ContentDependents {
+                content_paths: Vec::new(),
+                is_complete,
+            });
+        }
+        // One for all the sources: the question is on screen meanwhile. Telling what the files
+        // are has a half of it, so that there is time left to ask what they require.
+        let start = Instant::now();
+        let deadline = start + DEPENDENTS_TIMEOUT;
+        self.identify(
+            &instance_id,
+            &providers,
+            &mut files,
+            start + DEPENDENTS_TIMEOUT / 2,
+        )
+        .await;
 
         let lost = lost_by_removal(&providers, &files, &mut is_complete);
         if lost.contents.is_empty() {
@@ -194,6 +210,7 @@ impl FindContentDependentsUseCase {
                 contents: HashSet::new(),
                 versions: HashSet::new(),
                 version: None,
+                is_recorded: false,
                 path,
             };
             let of_file = records.remove(&key).unwrap_or_default();
@@ -202,16 +219,11 @@ impl FindContentDependentsUseCase {
             {
                 file.sha1 = Some(record.hash.clone());
             }
+            // Not by `installed_by`: that is what was installed, the pack for each of its files,
+            // and not what a file is.
             for record in &of_file {
-                // A plugin may name what it installed and not say it in an update record.
-                if record.update.as_ref().is_none_or(HashMap::is_empty)
-                    && let Some(owner) = &record.installed_by
-                    && let Some(provider) = providers.get(&owner.provider_id)
-                {
-                    file.contents
-                        .insert((namespace(provider.as_ref()), owner.content_id.clone()));
-                }
                 for (provider_id, info) in record.update.iter().flatten() {
+                    file.is_recorded = true;
                     let Some(provider) = providers.get(provider_id) else {
                         continue;
                     };
@@ -306,72 +318,96 @@ impl FindContentDependentsUseCase {
                 Some((provider_id, version)) => {
                     asked.entry(provider_id).or_default().push((file, version));
                 }
-                // What a resource pack or a shader nobody knows needs is not guessed at.
-                None => *is_complete &= !file.is_mod(),
+                // What a resource pack or a shader nobody knows needs is not guessed at. One
+                // with a source is known to declare it, and could not be asked.
+                None => *is_complete &= !file.is_mod() && !file.is_recorded,
             }
         }
 
+        // At once: a source that keeps silent must not take the time of the others.
+        let searches: Vec<_> = asked
+            .into_iter()
+            .map(|(provider_id, files)| {
+                let provider = providers[provider_id].as_ref();
+                self.dependents_of_provider(provider, files, lost, deadline)
+            })
+            .collect();
         let mut dependents = BTreeSet::new();
-        for (provider_id, files) in asked {
-            let provider = providers[provider_id].as_ref();
-            let namespace = namespace(provider);
-            let versions = files.iter().map(|(_, version)| (*version).clone());
-            let requirements = self
-                .requirements(provider, versions, deadline, is_complete)
-                .await;
-            // Dependencies that name a version and not its content.
-            let mut by_version = Vec::new();
-            for (file, version) in files {
-                let Some(requirements) = requirements.get(version) else {
-                    *is_complete = false;
-                    continue;
-                };
-                for dependency in &requirements.required {
-                    let is_lost = match (&dependency.content_id, &dependency.version_id) {
-                        (Some(content), _) => lost
-                            .contents
-                            .contains(&(namespace.clone(), content.clone())),
-                        (None, Some(version)) => {
-                            let named = (namespace.clone(), version.clone());
-                            let is_lost = lost.versions.contains(&named);
-                            if !is_lost {
-                                by_version.push((file, named.1));
-                            }
-                            is_lost
-                        }
-                        (None, None) => {
-                            *is_complete = false;
-                            false
-                        }
-                    };
-                    if is_lost {
-                        dependents.insert(file.path.clone());
-                    }
-                }
-            }
+        for (found, is_all) in join_all(searches).await {
+            dependents.extend(found);
+            *is_complete &= is_all;
+        }
+        dependents
+    }
 
-            by_version.retain(|(file, _)| !dependents.contains(&file.path));
-            if by_version.is_empty() {
+    /// [`Self::dependents`] among the files of one provider, and whether all of them were
+    /// checked.
+    async fn dependents_of_provider(
+        &self,
+        provider: &dyn ContentProvider,
+        files: Vec<(&Installed, &ContentVersionId)>,
+        lost: &Lost,
+        deadline: Instant,
+    ) -> (BTreeSet<ContentPath>, bool) {
+        let mut is_complete = true;
+        let mut dependents = BTreeSet::new();
+        let namespace = namespace(provider);
+        let versions = files.iter().map(|(_, version)| (*version).clone());
+        let requirements = self
+            .requirements(provider, versions, deadline, &mut is_complete)
+            .await;
+        // Dependencies that name a version and not its content.
+        let mut by_version = Vec::new();
+        for (file, version) in files {
+            let Some(requirements) = requirements.get(version) else {
+                is_complete = false;
                 continue;
-            }
-            let versions = by_version.iter().map(|(_, version)| version.clone());
-            let named = self
-                .requirements(provider, versions, deadline, is_complete)
-                .await;
-            for (file, version) in by_version {
-                let Some(named) = named.get(&version) else {
-                    *is_complete = false;
-                    continue;
+            };
+            for dependency in &requirements.required {
+                let is_lost = match (&dependency.content_id, &dependency.version_id) {
+                    (Some(content), _) => lost
+                        .contents
+                        .contains(&(namespace.clone(), content.clone())),
+                    (None, Some(version)) => {
+                        let named = (namespace.clone(), version.clone());
+                        let is_lost = lost.versions.contains(&named);
+                        if !is_lost {
+                            by_version.push((file, named.1));
+                        }
+                        is_lost
+                    }
+                    (None, None) => {
+                        is_complete = false;
+                        false
+                    }
                 };
-                if lost
-                    .contents
-                    .contains(&(namespace.clone(), named.content_id.clone()))
-                {
+                if is_lost {
                     dependents.insert(file.path.clone());
                 }
             }
         }
-        dependents
+
+        by_version.retain(|(file, _)| !dependents.contains(&file.path));
+        if by_version.is_empty() {
+            return (dependents, is_complete);
+        }
+        let versions = by_version.iter().map(|(_, version)| version.clone());
+        let named = self
+            .requirements(provider, versions, deadline, &mut is_complete)
+            .await;
+        for (file, version) in by_version {
+            let Some(named) = named.get(&version) else {
+                is_complete = false;
+                continue;
+            };
+            if lost
+                .contents
+                .contains(&(namespace.clone(), named.content_id.clone()))
+            {
+                dependents.insert(file.path.clone());
+            }
+        }
+        (dependents, is_complete)
     }
 
     /// What each of `versions` requires, from the cache while it is fresh, and when the provider
@@ -398,7 +434,7 @@ impl FindContentDependentsUseCase {
             .collect();
         let mut requirements = HashMap::new();
         if !wanted.is_empty() {
-            // Outside the future: what was told before the deadline is kept.
+            // Outside the future: what was told one by one before the deadline is kept.
             let mut answered = Vec::new();
             let fetch = fetch_requirements(provider, &wanted, &mut answered);
             if timeout_at(deadline, fetch).await.is_err() {
@@ -450,12 +486,10 @@ async fn fetch_requirements(
         .map(|id| async move { (id, provider.get_version(id).await) })
         .collect();
     let mut answers = stream::iter(requests).buffered(CONCURRENT_REQUESTS);
-    let mut failed_in_row = 0;
     while let Some((asked, answer)) = answers.next().await {
         match answer {
             // One of another version is not this one's word.
             Ok(version) if version.id == *asked => {
-                failed_in_row = 0;
                 answered.push(VersionRequirements {
                     version_id: version.id,
                     content_id: version.content_id,
@@ -471,10 +505,7 @@ async fn fetch_requirements(
             Ok(_) => tracing::warn!("Asked about version {asked}, told about another"),
             Err(err) => {
                 tracing::warn!("Could not ask what version {asked} requires: {err}");
-                failed_in_row += 1;
-                if failed_in_row == MAX_FAILED_VERSIONS_IN_ROW
-                    || stops_install(&err)
-                    || matches!(err, InstanceError::UnsupportedOperation { .. })
+                if stops_install(&err) || matches!(err, InstanceError::UnsupportedOperation { .. })
                 {
                     break;
                 }

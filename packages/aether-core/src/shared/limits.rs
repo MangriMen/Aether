@@ -285,10 +285,6 @@ pub(crate) const CATEGORIES_TIMEOUT: Duration = Duration::from_secs(5);
 /// shown meanwhile.
 pub(crate) const DEPENDENTS_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// How many versions in a row a source without a request for many of them may fail to tell
-/// before it is taken not to answer: a plugin does not say why it failed.
-pub(crate) const MAX_FAILED_VERSIONS_IN_ROW: usize = 3;
-
 /// The largest image file taken as an icon, to store it or to preview it. The source may be a file
 /// a plugin wrote anywhere it can write, so it is not read whole before its size is known. A
 /// preview is also kept in memory.

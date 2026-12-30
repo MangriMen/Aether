@@ -849,10 +849,30 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
         version_ids: &[ContentVersionId],
     ) -> Result<Vec<VersionRequirements>, InstanceError> {
         let version_ids = unique(version_ids.iter().map(ToString::to_string));
-        let versions = fetch_batched(&version_ids, |batch| {
-            self.api.get_versions_dependencies(batch)
-        })
-        .await?;
+        // Not `fetch_batched`: what one request told is good whatever became of another. The
+        // versions of the failed one are missing from the answer, as unknown ones are.
+        let requests: Vec<_> = version_ids
+            .chunks(METADATA_BATCH_SIZE)
+            .map(|batch| self.api.get_versions_dependencies(batch))
+            .collect();
+        let batches: Vec<_> = stream::iter(requests)
+            .buffer_unordered(METADATA_CONCURRENCY)
+            .collect()
+            .await;
+
+        let mut versions = Vec::new();
+        let mut failure = None;
+        for batch in batches {
+            match batch {
+                Ok(batch) => versions.extend(batch),
+                Err(err) => failure = Some(err),
+            }
+        }
+        match failure {
+            Some(err) if versions.is_empty() => return Err(api_failure(err)),
+            Some(err) => tracing::warn!("Could not ask about some installed versions: {err}"),
+            None => {}
+        }
         Ok(versions
             .into_iter()
             .filter_map(|version| map_or_skip("version", &version.id.clone(), version))
