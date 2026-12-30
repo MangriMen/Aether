@@ -44,6 +44,9 @@ const Progress = <T extends ValidComponent = 'div'>(
           class={cn(
             progressVariants({ variant: props.variant }),
             'h-full w-(--kb-progress-fill-width) flex-1 rounded-full transition-all',
+            // An unknown size: stripes, not a length that would say how far it is. They stay
+            // when the animations are off.
+            'data-indeterminate:w-full data-indeterminate:animate-pulse data-indeterminate:mask-[repeating-linear-gradient(-45deg,black_0_6px,transparent_6px_12px)]',
           )}
         />
       </ProgressPrimitive.Track>
