@@ -45,6 +45,7 @@ vi.mock('@/features/errors', async (importOriginal) => ({
 vi.mock('@tauri-apps/api/window', () => ({
   currentMonitor: () => Promise.resolve(null),
 }));
+vi.mock('@tauri-apps/plugin-os', () => ({ platform: () => 'windows' }));
 
 import { defaultInstanceSettingsKeys } from '../../api/defaultInstanceSettingsQueryKeys';
 import { DefaultInstanceSettingsPane } from '../DefaultInstanceSettingsPane';
