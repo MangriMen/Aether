@@ -1154,11 +1154,12 @@
     }
   },
   "progress": {
-    "seeDetails": "See details",
+    "seeDetails": "Details: every file and speed",
     "ongoingTasks": "Ongoing tasks",
     "errorsCount": "Errors: {{count}}",
     "done": "Done",
-    "dialogTitle": "Progress details"
+    "dialogTitle": "Tasks",
+    "retry": "Retry"
   },
   "settings": {
     "noFlags": "There are no experimental flags right now",

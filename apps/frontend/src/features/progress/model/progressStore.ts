@@ -16,6 +16,8 @@ import {
 
 interface ProgressStore {
   payloads: Record<string, ProgressEvent>;
+  /** How to run a failed install again, by what it installs where. */
+  retries: Record<string, (() => void) | undefined>;
 }
 
 let progressStore: StoreReturn<ProgressStore> | undefined;
@@ -28,6 +30,7 @@ const getOrCreateProgressStore = () => {
     progressStore = createStore<ProgressStore>(
       {
         payloads: {},
+        retries: {},
       },
       { name: 'progressStore' },
     );

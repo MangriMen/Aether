@@ -20,6 +20,7 @@ import {
   showError,
 } from '@/features/errors';
 import { instanceCache, useInstanceName } from '@/features/instance';
+import { offerTaskRetry, withdrawTaskRetry } from '@/features/progress';
 import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation, type TFunction } from '@/shared/i18n';
@@ -29,6 +30,7 @@ import { noop } from '@/shared/utils';
 import type { ContentItem, ProviderId } from '../model/contentItem';
 
 import { ContentType } from '../model/contentType';
+import { getInstallLoader } from '../model/getInstallLoader';
 import { getInstallPayload } from '../model/getInstallPayload';
 import { ChooseProviderButton } from '../ui/ChooseProviderButton';
 import { showContentNotInstalled } from '../ui/showContentNotInstalled';
@@ -114,6 +116,8 @@ interface ContentInstall {
   payload: ContentInstallParamsDto;
   /** Of the project, for the messages: the payload has its id only. */
   name: string;
+  /** Run again after a failure: the instance is asked anew what it runs. */
+  isRetry?: boolean;
 }
 
 /** A content install into an instance that is made for it first. */
@@ -182,6 +186,31 @@ const installAndRefresh = async (
   }
 
   return installedAs;
+};
+
+/** The payload for the version and loader the instance runs now, not at the first attempt. */
+const forInstanceNow = async (
+  payload: ContentInstallParamsDto,
+): Promise<ContentInstallParamsDto> => {
+  if (payload.type !== 'atomic') {
+    return payload;
+  }
+
+  const { instanceId, contentType, loader } = payload.data;
+  const instance = await instanceCommands.get(instanceId);
+
+  return {
+    type: 'atomic',
+    data: {
+      ...payload.data,
+      gameVersion: instance.gameVersion,
+      loader: getInstallLoader(
+        contentType,
+        instance.loader,
+        loader ?? undefined,
+      ),
+    },
+  };
 };
 
 const useShowContentInstalled = () => {
@@ -275,7 +304,11 @@ export const useCreateAndInstallContent = () => {
     onMutate: (request) => {
       const { createdId, instance, item } = request;
 
-      if (!createdId) {
+      if (createdId) {
+        onFlush(() =>
+          withdrawTaskRetry({ instanceId: createdId, contentId: item.id }),
+        );
+      } else {
         // The new one is listed while its game installs, before its id is answered.
         request.earlierIds = instanceCache.getData.ids(queryClient);
 
@@ -316,6 +349,13 @@ export const useCreateAndInstallContent = () => {
         return;
       }
 
+      // A failure is reported by this same handler.
+      const retry = () => void mutation.mutate({ ...request }).catch(noop);
+
+      offerTaskRetry(
+        { instanceId: request.createdId, contentId: request.item.id },
+        retry,
+      );
       showContentNotInstalled({
         title: t('content.target.notInstalled', {
           instance: request.instance.name,
@@ -323,8 +363,7 @@ export const useCreateAndInstallContent = () => {
         }),
         err,
         t,
-        // A failure is reported by this same handler.
-        onRetry: () => void mutation.mutate({ ...request }).catch(noop),
+        onRetry: retry,
         onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
           ? () => settingsParams.open(SettingsTab.ContentProviders)
           : undefined,
@@ -342,12 +381,21 @@ export const useInstallContent = () => {
   const instanceName = useInstanceName();
   const showContentInstalled = useShowContentInstalled();
 
-  return useMutation(() => ({
+  const mutation = useMutation(() => ({
     mutationKey: contentKeys.install(),
     // The contents are read again inside the mutation: `usePendingContentInstalls` reads the
     // cache, where it is over as soon as this resolves, before `onSuccess` runs.
-    mutationFn: ({ payload }: ContentInstall) =>
-      installAndRefresh(queryClient, payload),
+    mutationFn: async ({ payload, isRetry }: ContentInstall) =>
+      installAndRefresh(
+        queryClient,
+        isRetry ? await forInstanceNow(payload) : payload,
+      ),
+    onMutate: ({ payload }) => {
+      if (payload.type === 'atomic') {
+        // A mutation holds its writes until it ends.
+        onFlush(() => withdrawTaskRetry(payload.data));
+      }
+    },
     onSuccess: showContentInstalled,
     onError: (err, { payload, name }) => {
       // Called off by the user: nothing to report.
@@ -357,6 +405,15 @@ export const useInstallContent = () => {
 
       if (reportedAsRunning(err, t)) {
         return;
+      }
+
+      // A modpack makes its own instance: there is nothing to run again into.
+      if (payload.type === 'atomic' && !isInstanceError(err, 'NOT_FOUND')) {
+        offerTaskRetry(
+          payload.data,
+          () =>
+            void mutation.mutate({ payload, name, isRetry: true }).catch(noop),
+        );
       }
 
       const showFailed = (title: string | undefined) =>
@@ -383,6 +440,8 @@ export const useInstallContent = () => {
       );
     },
   }));
+
+  return mutation;
 };
 
 export const useImportContents = () => {
