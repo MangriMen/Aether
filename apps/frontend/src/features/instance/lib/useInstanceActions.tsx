@@ -86,6 +86,8 @@ export const useInstanceActions = () => {
         />
       ),
       variant: 'destructive',
+      // It tells about this moment: left up, its button would stop a later game.
+      persistent: false,
     });
   };
 

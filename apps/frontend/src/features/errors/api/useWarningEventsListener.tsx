@@ -17,10 +17,6 @@ import { ErrorDetails } from '../ui/ErrorDetails';
 
 type Warning = WarningDto;
 
-/** Warnings the user has to read and close: they say that something did not happen. */
-const isPersistent = (warning: Warning) =>
-  warning.code === 'POST_EXIT_HOOK_SKIPPED';
-
 // The backend hands the held notices out once, and a repeated ask returns none. Kept per module,
 // not per mount, so that a remount of the listener does not ask while an ask is on its way or
 // done; a failed ask is reset, so that a later mount tries again.
@@ -40,7 +36,8 @@ export const useWarningEventsListener = () => {
         ? () => <ErrorDetails details={details} t={t} />
         : undefined,
       variant: 'warning',
-      persistent: isPersistent(warning),
+      // It says that something did not happen: it waits to be read.
+      persistent: true,
     });
   };
 
