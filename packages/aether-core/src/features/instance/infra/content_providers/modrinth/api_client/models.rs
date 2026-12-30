@@ -34,29 +34,11 @@ pub(crate) struct ProjectSearchParams {
 #[serde(rename_all = "lowercase")]
 pub(crate) enum SearchIndex {
     Relevance,
-    // Downloads,
-    // Follows,
-    // Newest,
-    // Updated,
+    Downloads,
+    Follows,
+    Newest,
+    Updated,
 }
-
-// pub enum Facet {
-//     ProjectType(String),
-//     Categories(String),
-//     Versions(String),
-//     License(String),
-// }
-
-// impl Facet {
-//     pub fn to_string(&self) -> String {
-//         match self {
-//             Self::ProjectType(v) => format!("project_type:{}", v),
-//             Self::Categories(v) => format!("categories:{}", v),
-//             Self::Versions(v) => format!("versions:{}", v),
-//             Self::License(v) => format!("license:{}", v),
-//         }
-//     }
-// }
 
 fn serialize_modrinth_facets<S>(facets: &[Vec<String>], s: S) -> Result<S::Ok, S::Error>
 where
