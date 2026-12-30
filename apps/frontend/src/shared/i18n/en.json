@@ -551,6 +551,7 @@
     "failedToImport": "Failed to import content",
     "failedToRemove": "Failed to remove content",
     "failedToEnable": "Failed to enable content",
+    "failedToCheckEnabled": "Could not check that the files are enabled",
     "failedToDisable": "Failed to disable content",
     "noResultsFound": "No results found",
     "resetSearch": "Reset search and filters",
@@ -572,6 +573,10 @@
       "checkTitle": "Check before installing",
       "into": "“{{name}}” into instance “{{instance}}”",
       "installAlone": "Install without the needed mods",
+      "enableName": "Enable {{name}}",
+      "enableAll": "Enable all",
+      "enabled": "Enabled",
+      "notFound": "Files not found: {{count}}",
       "missingTitle": "Not everything was found for “{{name}}”",
       "missingText": "Instance “{{instance}}”. Not found: {{names}}. It may not work without them.",
       "disabledTitle": "Not everything is enabled for “{{name}}”",
@@ -1003,7 +1008,6 @@
       "removeBlocked": {
         "running": "Stop the game first.",
         "launching": "The game is launching.",
-        "installing": "The instance is being installed.",
         "removing": "The instance is being removed."
       },
       "repairTitle": "Repair this instance?",

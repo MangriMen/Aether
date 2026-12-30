@@ -147,6 +147,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
           // As tall as the row and rounded as it is: the end of the row.
           class='
             top-0 right-0 absolute opacity-0 disabled:opacity-0
+            focus-visible:transition-none
             group-focus-within:opacity-100 group-hover:opacity-100
             group-focus-within:disabled:opacity-50
             group-hover:disabled:opacity-50

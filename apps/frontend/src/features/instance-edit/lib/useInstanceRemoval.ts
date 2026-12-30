@@ -15,8 +15,7 @@ export const useInstanceRemoval = (instance: () => Instance) => {
   const { remove } = useInstanceActions();
   const [isAsking, setIsAsking] = createSignal(false);
 
-  const reason = () =>
-    getRemovalReason(instance().installStage, get(instance().id));
+  const reason = () => getRemovalReason(get(instance().id));
 
   return {
     reason,

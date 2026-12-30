@@ -40,6 +40,8 @@ export const InstanceLaunchTextButton: Component<
       class={cn('gap-1.5', props.class)}
       disabled={!isStop() && (isBusy() || control() === 'blocked')}
       aria-busy={!isStop() && isBusy() ? 'true' : undefined}
+      // Flies between the home page and the page of the instance, when it can be pressed.
+      data-flight={control() === 'blocked' ? undefined : 'action'}
       onClick={(e: MouseEvent) => {
         const pressed = e.currentTarget as HTMLElement;
 

@@ -13,6 +13,7 @@ import { useTranslation } from '@/shared/i18n';
 import { useAnsweredQuery } from '@/shared/query';
 
 import { instanceDtoToInstance } from '../model/instanceMappers';
+import { markInstanceRemoved } from '../model/removedInstances';
 import { instanceCache, instanceQueries } from './instanceCache';
 import { instanceKeys } from './instanceQueryKeys';
 import { useInstanceName } from './useInstanceName';
@@ -86,6 +87,9 @@ export const useRemoveBrokenInstance = () => {
 
   return useMutation(() => ({
     mutationFn: (id: string) => instanceCommands.removeBroken(id),
+    onSuccess: (_, id) => {
+      markInstanceRemoved(id);
+    },
     // A record with no folder to name sends no event, so the lists are refreshed here.
     onSettled: () => {
       instanceCache.invalidate.list(queryClient);
@@ -206,6 +210,7 @@ export const useRemoveInstance = () => {
   return useMutation(() => ({
     mutationFn: (id: string) => instanceCommands.remove(id),
     onSuccess: (_, id) => {
+      markInstanceRemoved(id);
       instanceCache.invalidate.data(queryClient, id);
     },
     onError: (err, id) => {

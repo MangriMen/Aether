@@ -4,12 +4,14 @@ import { logError } from '@/shared/log';
 
 import { carryIsland, findPlaceOnPage } from './flightElements';
 import { pairFlights, type FlightPlace } from './flightPairs';
+import { passPress } from './passPress';
 
 // A window that is not being drawn never asks for the update: the navigation does not wait.
 const UPDATE_WAIT_MS = 100;
 
 export type FlightStart = {
-  instanceId: string;
+  /** The id of the instance or the mod that flies. */
+  subjectId: string;
   from: FlightPlace<HTMLElement>;
   /** Performs the navigation. */
   navigate: () => void;
@@ -17,6 +19,8 @@ export type FlightStart = {
   isPop: boolean;
   /** Runs right after the new page is in place. */
   onArrived: () => void;
+  /** Runs when the flight is over, or has given way before it began. */
+  onEnd?: () => void;
 };
 
 /**
@@ -34,12 +38,16 @@ export const createFlightTransition = () => {
     named.push(element);
   };
 
+  let stopPassingPress: (() => void) | undefined;
+
   const unname = () => {
     for (const element of named) {
       element.style.viewTransitionName = '';
     }
 
     named = [];
+    stopPassingPress?.();
+    stopPassingPress = undefined;
   };
 
   /**
@@ -60,11 +68,12 @@ export const createFlightTransition = () => {
   };
 
   const start = ({
-    instanceId,
+    subjectId,
     from,
     navigate,
     isPop,
     onArrived,
+    onEnd,
   }: FlightStart) => {
     cancel();
 
@@ -87,7 +96,7 @@ export const createFlightTransition = () => {
       flush();
       onArrived();
 
-      const flights = pairFlights(from, findPlaceOnPage(instanceId));
+      const flights = pairFlights(from, findPlaceOnPage(subjectId));
 
       if (!flights.length) {
         transition.skipTransition();
@@ -97,6 +106,12 @@ export const createFlightTransition = () => {
       for (const flight of flights) {
         name(flight.to, flight.name);
         carryIsland(flight);
+
+        if (flight.name === 'flight-action') {
+          stopPassingPress = passPress(flight.to, () =>
+            transition.skipTransition(),
+          );
+        }
       }
     };
 
@@ -121,8 +136,13 @@ export const createFlightTransition = () => {
           current = undefined;
           unname();
         }
+
+        onEnd?.();
       });
   };
 
-  return { start, cancel };
+  /** Whether a navigation asked for has not been performed yet. */
+  const isWaiting = () => waiting !== undefined;
+
+  return { start, cancel, isWaiting };
 };

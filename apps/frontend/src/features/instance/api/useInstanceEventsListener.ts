@@ -3,6 +3,10 @@ import { useQueryClient } from '@tanstack/solid-query';
 import { instanceEvents, useEventListener } from '@/platform/ipc';
 import { logDebug } from '@/shared/log';
 
+import {
+  markInstanceRemoved,
+  unmarkInstanceRemoved,
+} from '../model/removedInstances';
 import { instanceCache } from './instanceCache';
 
 export const useInstanceEventsListener = () => {
@@ -23,6 +27,12 @@ export const useInstanceEventsListener = () => {
       // Only the content's metadata and icons changed.
       void instanceCache.invalidate.content(queryClient, e.payload.instanceId);
       return;
+    }
+
+    if (e.payload.event === 'removed') {
+      markInstanceRemoved(e.payload.instanceId);
+    } else if (e.payload.event === 'created') {
+      unmarkInstanceRemoved(e.payload.instanceId);
     }
 
     instanceCache.invalidate.data(queryClient, e.payload.instanceId);

@@ -23,7 +23,9 @@ const getOwnTitle = ({ event }: ProgressEvent, t: TFunction) => {
     case 'zip_extract':
       return event.instanceName;
     case 'pack_download':
-      return t('events.installing', { name: event.packName });
+      return t('events.installing', {
+        name: event.contentName ?? event.packName,
+      });
     case 'pack_file_download':
       return event.packName;
     case 'plugin_download':
@@ -42,7 +44,7 @@ export const getProgressTitle = (payload: ProgressEvent, t: TFunction) => {
     : t('events.waitingFor', { name: title ?? '' });
 };
 
-/** The instance by its name where the title of the bar says what is being done with it. */
+/** What is being installed by its name, where the title of the bar says what is done with it. */
 export const getProgressName = (payload: ProgressEvent, t: TFunction) => {
   const { event } = payload;
 
@@ -50,11 +52,17 @@ export const getProgressName = (payload: ProgressEvent, t: TFunction) => {
     case 'minecraft_download':
       return event.instanceName;
     case 'pack_download':
-      return event.packName;
+      return event.contentName ?? event.packName;
     default:
       return getProgressTitle(payload, t) ?? '';
   }
 };
+
+/** The instance the content goes into, where the task goes by the name of the content. */
+export const getProgressPlace = ({ event }: ProgressEvent) =>
+  event.type === 'pack_download' && event.contentName
+    ? event.packName
+    : undefined;
 
 export const getProgressMessage = (payload: ProgressEvent, t: TFunction) => {
   const { status, stage, event } = payload;

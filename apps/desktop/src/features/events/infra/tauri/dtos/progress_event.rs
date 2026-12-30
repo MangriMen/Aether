@@ -100,7 +100,10 @@ pub enum ProgressEventTypeDto {
     },
     PackDownload {
         instance_path: String,
+        /// The name of the instance, or of the pack a new one is made of.
         pack_name: String,
+        /// The name of the one content installed into an existing instance, when it is known.
+        content_name: Option<String>,
         icon: Option<PathBuf>,
         pack_id: Option<String>,
         pack_version: Option<String>,
@@ -221,12 +224,14 @@ impl From<ProgressEventType> for ProgressEventTypeDto {
             ProgressEventType::PackDownload {
                 instance_path,
                 pack_name,
+                content_name,
                 icon,
                 pack_id,
                 pack_version,
             } => Self::PackDownload {
                 instance_path,
                 pack_name,
+                content_name,
                 icon,
                 pack_id,
                 pack_version,

@@ -269,6 +269,7 @@ mod tests {
             game_version: GameVersion::from_static("1.21.1"),
             loader: None,
             content_type: ContentType::Mod,
+            content_name: None,
             skip_dependencies: false,
         })
     }

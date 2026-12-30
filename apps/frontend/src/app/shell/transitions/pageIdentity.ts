@@ -1,8 +1,12 @@
+import { CONTENT_ROUTES } from '@/features/content';
+
 export type PageIdentity = {
   /** Tells pages apart: two addresses with one key show the same page. */
   key: string;
   /** The instance whose page it is. */
   instanceId?: string;
+  /** The mod whose page it is, or whatever else of the catalog. */
+  contentId?: string;
 };
 
 const INSTANCE_PATH = /^\/instances\/([^/]+)/;
@@ -39,15 +43,28 @@ export const getPageIdentity = (path: string): PageIdentity => {
 
   const item = CONTENT_ITEM_PATH.exec(pathname)?.[1];
 
-  return { key: item ? `content:${item}` : pathname };
+  if (item) {
+    return { key: `content:${item}`, contentId: decode(item) };
+  }
+
+  return { key: pathname };
 };
 
 /**
- * The instance whose picture may fly between two different pages: the one whose page is opened,
- * else the one whose page is left for the home page.
+ * What may fly between two different pages: the instance or the mod whose page is opened, else
+ * the one whose page is left for where its card is, the home page or the catalog.
  */
-export const getFlyingInstance = (
+export const getFlyingSubject = (
   from: PageIdentity,
   to: PageIdentity,
-): string | undefined =>
-  to.instanceId ?? (to.key === 'home' ? from.instanceId : undefined);
+): string | undefined => {
+  if (to.instanceId || to.contentId) {
+    return to.instanceId ?? to.contentId;
+  }
+
+  if (to.key === 'home') {
+    return from.instanceId;
+  }
+
+  return to.key === CONTENT_ROUTES.CONTENT ? from.contentId : undefined;
+};

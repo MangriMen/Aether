@@ -512,6 +512,9 @@ export const createIslandMotion = (pictures: Pictures) => {
     paint,
     canTurn,
     cancel,
+    /** A swap or a turn goes on: more than the frames of an install, now and then. */
+    isBusy: (): boolean =>
+      motion !== undefined && !(isInstallOnly(motion) && !motion.onHalt),
     /** The canvas is out of sight; true when it has to be painted anew. */
     rest: (target: HTMLCanvasElement): boolean => {
       const isInstalling = Boolean(getMotion(target)?.install);

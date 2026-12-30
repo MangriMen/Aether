@@ -120,6 +120,7 @@ export const settingsCommands = {
 
 export const instanceCommands = {
   create: withIdempotency(instanceRawCommands.create),
+  createWithContent: withIdempotency(instanceRawCommands.createWithContent),
   import: withIdempotency(instanceRawCommands.import),
   listImporters: instanceRawCommands.listImporters,
   list: instanceRawCommands.list,

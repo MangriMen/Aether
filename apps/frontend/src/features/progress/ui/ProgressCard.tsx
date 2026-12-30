@@ -14,12 +14,14 @@ import { formatProgressBytes } from '../model/progressBytes';
 import {
   getProgressMessage,
   getProgressName,
+  getProgressPlace,
   getProgressTitle,
   hasProgressPercent,
   isProgressError,
 } from '../model/progressCard';
 import { useProgressIndex } from '../model/progressStore';
 import { getShownFraction } from '../model/progressTask';
+import { ProgressNote } from './ProgressNote';
 import { TaskActions } from './TaskActions';
 
 export type ProgressCardProps = ComponentProps<'div'> & {
@@ -121,14 +123,11 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
 
       <Show when={showMessage() || bytes()}>
         <div class='gap-2 pr-10 text-sm flex items-start justify-between'>
-          <span
-            class={cn('min-w-0', {
-              'text-destructive-soft-foreground wrap-anywhere': isFailed(),
-              'text-muted-foreground truncate': !isFailed(),
-            })}
-          >
-            <Show when={showMessage()}>{message()}</Show>
-          </span>
+          <ProgressNote
+            message={showMessage() ? message() : undefined}
+            place={isSmall() ? undefined : getProgressPlace(props.payload)}
+            isFailed={isFailed()}
+          />
           <Show when={bytes()}>
             <span class='text-muted-foreground shrink-0 tabular-nums'>
               {bytes()}

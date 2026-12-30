@@ -1,13 +1,13 @@
 import type { Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
+import { useScrollMemory } from '@/shared/scroll-memory';
 
-import { useScrollMemory } from '../lib/useScrollMemory';
 import { InstancesPanel } from './InstancesPanel';
 
 export const InstanceListPage: Component = () => {
   const [{ t }] = useTranslation();
-  const scrollerRef = useScrollMemory();
+  const { ref: scrollerRef } = useScrollMemory();
 
   return (
     <div class='p-page flex size-full flex-col overflow-hidden'>

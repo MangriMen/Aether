@@ -65,6 +65,7 @@ export const usePreviewedInstall = () => {
       if (!dialogs.dialogs[INSTALL_PREVIEW_DIALOG]?.open) {
         showInstallPreview({
           ...about,
+          instanceId: target.instanceId,
           preview,
           onInstall: install,
           onCloseAutoFocus: returnFocus,
