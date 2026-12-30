@@ -19,6 +19,10 @@ export const filterGameVersions = (
     (version) => version.type === 'release' || shouldIncludeSnapshots,
   );
 
+/** A search of the version list: «1.20» keeps «1.20.4» too. */
+export const matchesVersion = (id: string, query: string) =>
+  id.toLowerCase().includes(query.trim().toLowerCase());
+
 export const filterGameVersionsForLoader = (
   loader: ModLoader,
   versions: Version[],
