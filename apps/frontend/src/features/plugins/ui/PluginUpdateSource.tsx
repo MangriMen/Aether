@@ -12,12 +12,14 @@ import { TechnicalText } from './TechnicalText';
 
 /**
  * Where an update is downloaded from: whoever confirms the update confirms that too. A source
- * other than the one the plugin was installed from is a warning, with the access the code from
- * there would get.
+ * other than the one the plugin was installed from is a warning. Unless the launcher knows the
+ * source, it may be another one than the user gave access to: that access is shown.
  */
 export const PluginUpdateSource: Component<{
   source: PluginUpdatePreview['source'];
   settings: PluginUpdatePreview['settings'];
+  /** Another alert beside it is read out: a second at the same moment would cut it off. */
+  isQuiet?: boolean;
 }> = (props) => {
   const [{ t }] = useTranslation();
 
@@ -28,6 +30,10 @@ export const PluginUpdateSource: Component<{
       <FieldLabel>{t('plugins.updateDialog.source')}</FieldLabel>
       <TechnicalText class='font-bold' value={props.source.identifier} />
     </div>
+  );
+
+  const inheritedAccess = () => (
+    <PluginAccessList label={t('plugins.replacement.kept')} access={access()} />
   );
 
   return (
@@ -44,13 +50,16 @@ export const PluginUpdateSource: Component<{
               <p class='mt-1 text-muted-foreground'>
                 {t('plugins.updateDialog.sourceUnconfirmed')}
               </p>
+              <Show when={access().length > 0}>
+                <div class='mt-3'>{inheritedAccess()}</div>
+              </Show>
             </Show>
           </>
         }
       >
         {(previous) => (
           <div
-            role='alert'
+            role={props.isQuiet ? undefined : 'alert'}
             class='gap-3 rounded-md p-3 flex flex-col border border-warning'
           >
             <span class='font-medium text-warning-soft-foreground'>
@@ -64,11 +73,11 @@ export const PluginUpdateSource: Component<{
               </FieldLabel>
               <TechnicalText class='font-bold' value={previous()} />
             </div>
-            <Show when={access().length > 0}>
-              <PluginAccessList
-                label={t('plugins.replacement.kept')}
-                access={access()}
-              />
+            <Show
+              when={access().length > 0}
+              fallback={<span>{t('plugins.replacement.keptCache')}</span>}
+            >
+              {inheritedAccess()}
             </Show>
           </div>
         )}

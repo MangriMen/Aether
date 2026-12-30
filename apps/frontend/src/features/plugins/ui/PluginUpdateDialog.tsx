@@ -73,6 +73,9 @@ const PluginUpdateBody: Component<{
     },
   );
 
+  // Asks to check again, which takes something to check.
+  const isStale = () => isStalePreviewError(failure()) && !preview.error();
+
   const isRisky = () => {
     const shown = ready();
 
@@ -108,7 +111,7 @@ const PluginUpdateBody: Component<{
       </DialogHeader>
 
       <DialogScrollArea class='gap-4'>
-        <Show when={isStalePreviewError(failure())}>
+        <Show when={isStale()}>
           <p role='alert' class='text-sm text-warning-soft-foreground'>
             {t('plugins.updateDialog.stale')}
           </p>
@@ -129,6 +132,7 @@ const PluginUpdateBody: Component<{
               <PluginUpdateSource
                 source={data().source}
                 settings={data().settings}
+                isQuiet={isStale()}
               />
               <PluginUpdateDiffView diff={data().diff} />
               <DialogDisclosure

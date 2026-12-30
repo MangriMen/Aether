@@ -101,6 +101,17 @@ const previewFrom = (
   return { ...shown, source: { ...shown.source, ...source } };
 };
 
+const changedSource = () =>
+  previewFrom({
+    identifier: 'evil/repo',
+    status: { type: 'changed', installedFrom: 'owner/repo' },
+  });
+
+const accessTo = (host: string) =>
+  ({ allowedHosts: [host] }) as PluginUpdatePreview['settings'];
+
+const alerts = () => document.querySelectorAll('[role="alert"]');
+
 const sourceText = () =>
   document.querySelector('[data-testid="plugin-update-source"]')?.textContent;
 
@@ -174,25 +185,66 @@ describe('PluginUpdateDialog', () => {
 
     expect(sourceText()).toContain('owner/repo');
     expect(sourceText()).toContain('the launcher has not confirmed it');
-    expect(document.querySelector('[role="alert"]')).toBeNull();
+    expect(sourceText()).not.toContain('keeps the access');
+    expect(alerts()).toHaveLength(0);
+  });
+
+  it('should_list_the_access_the_new_version_gets_when_the_source_is_not_confirmed', async () => {
+    await mountReady({
+      ...previewFrom({ status: { type: 'unconfirmed' } }),
+      settings: accessTo('example.com'),
+    });
+
+    expect(sourceText()).toContain('example.com');
   });
 
   it('should_warn_and_show_both_repositories_and_the_inherited_access_when_the_source_changed', async () => {
     await mountReady({
-      ...previewFrom({
-        identifier: 'evil/repo',
-        status: { type: 'changed', installedFrom: 'owner/repo' },
-      }),
-      settings: {
-        allowedHosts: ['example.com'],
-      } as PluginUpdatePreview['settings'],
+      ...changedSource(),
+      settings: accessTo('example.com'),
     });
 
-    const alert = document.querySelector('[role="alert"]')?.textContent;
+    expect(confirmButton()?.className).toContain('warning');
+    const alert = alerts()[0]?.textContent;
     expect(alert).toContain('The repository has changed');
     expect(alert).toContain('evil/repo');
     expect(alert).toContain('Installed before fromowner/repo');
     expect(alert).toContain('example.com');
+  });
+
+  it('should_say_that_the_cache_goes_to_the_new_source_when_no_access_was_given', async () => {
+    await mountReady(changedSource());
+
+    expect(alerts()[0]?.textContent).toContain('cache');
+  });
+
+  it('should_read_out_one_warning_when_the_source_found_after_a_refusal_has_changed', async () => {
+    state.mutate.mockRejectedValueOnce(staleError);
+    await mountReady();
+
+    confirmButton()?.click();
+    await calls.answer(1, changedSource());
+    await waitUntil(() =>
+      expect(sourceText()).toContain('The repository has changed'),
+    );
+
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]?.textContent).toContain(STALE_TEXT);
+  });
+
+  it('should_not_ask_to_check_again_when_there_is_nothing_to_check', async () => {
+    state.mutate.mockRejectedValueOnce(staleError);
+    await mountReady();
+
+    confirmButton()?.click();
+    await calls.fail(1, new Error('network'));
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain(
+        'Could not read the new version',
+      ),
+    );
+
+    expect(document.body.textContent).not.toContain(STALE_TEXT);
   });
 
   it('should_write_out_what_is_not_seen_when_the_repository_name_has_it', async () => {
