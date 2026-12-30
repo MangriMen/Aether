@@ -13,6 +13,13 @@ export { toKnownDate } from './model/contentCardFacts';
 export * from './model/contentContext';
 export * from './model/contentFile';
 export * from './model/contentFiltersLock';
+export {
+  CONTENT_ENVIRONMENTS,
+  isContentEnvironment,
+  isContentSearchSort,
+  sortCategories,
+  sortFilterValues,
+} from './model/contentFilterValues';
 export * from './model/contentInstallStore';
 export * from './model/contentItem';
 export * from './model/contentItemMappers';

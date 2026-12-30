@@ -1,5 +1,6 @@
 import type { SearchParams } from '@solidjs/router';
 
+import { isModLoader } from '@/features/minecraft';
 import {
   parseSearchParamToNumber,
   parseSearchParamToString,
@@ -9,8 +10,18 @@ import {
 
 import type { ContentPageSearchParams } from './contentPageSearchParams';
 
+import {
+  decodeCategories,
+  encodeCategories,
+  isContentEnvironment,
+  isContentSearchSort,
+  sortFilterValues,
+} from './contentFilterValues';
 import { CONTENT_ROUTES } from './contentRoutes';
 import { isContentType } from './contentType';
+
+const nonEmpty = <T>(list: T[]): T[] | undefined =>
+  list.length > 0 ? list : undefined;
 
 /** The page sizes the page offers; the backend refuses any other. */
 export const CONTENT_PAGE_SIZES = [5, 10, 20, 30, 40, 50];
@@ -42,7 +53,13 @@ export const decodeContentSearchParams = (
     capability,
     gameVersions,
     loaders,
+    categories,
+    environments,
+    openSource,
+    sort: sort_,
   } = searchParams;
+
+  const sort = parseSearchParamToString(sort_);
 
   const contentTypeString = parseSearchParamToString(contentType_);
 
@@ -63,7 +80,20 @@ export const decodeContentSearchParams = (
     providerId: provider,
     contentType,
     gameVersions: parseSearchParamToStringArray(gameVersions),
-    loaders: parseSearchParamToStringArray(loaders),
+    loaders: parseSearchParamToStringArray(loaders)?.filter(isModLoader),
+    categories: nonEmpty(
+      decodeCategories(parseSearchParamToStringArray(categories) ?? []),
+    ),
+    environments: nonEmpty(
+      sortFilterValues(
+        (parseSearchParamToStringArray(environments) ?? []).filter(
+          isContentEnvironment,
+        ),
+      ),
+    ),
+    openSource:
+      parseSearchParamToString(openSource) === 'true' ? true : undefined,
+    sort: isContentSearchSort(sort) && sort !== 'relevance' ? sort : undefined,
   };
 };
 
@@ -82,6 +112,11 @@ export const encodeContentSearchParams = (
       ? filters.gameVersions
       : undefined,
     loaders: filters.loaders?.length ? filters.loaders : undefined,
+    categories: nonEmpty(encodeCategories(filters.categories ?? [])),
+    environments: nonEmpty(sortFilterValues(filters.environments ?? [])),
+    openSource: filters.openSource ? 'true' : undefined,
+    // Relevance is the search without a choice.
+    sort: filters.sort === 'relevance' ? undefined : filters.sort,
   };
 };
 
