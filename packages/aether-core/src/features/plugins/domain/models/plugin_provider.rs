@@ -3,7 +3,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
-use super::{PluginCapabilities, PluginManifestPreview, PluginUpdateDiff};
+use super::{PluginCapabilities, PluginManifestPreview, PluginSettings, PluginUpdateDiff};
 
 /// Identifies the source type for a plugin provider.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -71,9 +71,47 @@ pub struct PluginReleasePreview {
 #[derive(Debug, Clone)]
 pub struct PluginUpdatePreview {
     pub release: PluginReleasePreview,
+    pub source: PluginUpdateSource,
     /// The version installed now, which `diff` is taken against.
     pub installed_version: String,
     pub diff: PluginUpdateDiff,
+    /// The access the user gave the installed version, which the release inherits.
+    pub settings: Option<PluginSettings>,
+    /// Stands for the installed state shown here. The update is given it back and refuses a
+    /// plugin that is no longer in that state.
+    pub token: String,
+}
+
+/// Where an update comes from. The plugin's folder says so, and so anyone who can write there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PluginUpdateSource {
+    pub source_type: PluginSourceType,
+    /// As the provider names the plugin, such as `owner/repo`.
+    pub identifier: String,
+    pub status: UpdateSourceStatus,
+}
+
+/// What the launcher itself knows of an update's source.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UpdateSourceStatus {
+    /// The launcher installed the plugin from there.
+    Confirmed,
+    /// The launcher does not remember where the installed files came from.
+    Unconfirmed,
+    /// The launcher installed the plugin from another place.
+    Changed { installed_from: String },
+}
+
+/// The update a user agreed to, every part of it as [`PluginUpdatePreview`] showed it. Nothing
+/// else is installed, and nothing at all if any part no longer holds.
+#[derive(Debug, Clone)]
+pub struct ConfirmedPluginUpdate {
+    pub source_type: PluginSourceType,
+    pub identifier: String,
+    pub tag: String,
+    /// Hex, in any case.
+    pub archive_sha256: String,
+    pub token: String,
 }
 
 /// Information about a single release from a provider.

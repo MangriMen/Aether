@@ -16,6 +16,7 @@ import {
 
 import type { Plugin } from '../model/plugin';
 
+import { isStalePreviewError } from '../api/pluginImportQueries';
 import {
   useIsUpdatingPlugin,
   usePluginUpdatePreview,
@@ -28,8 +29,10 @@ import {
   PLUGIN_DIALOG_TITLE_CLASS,
 } from '../model/dialogLayout';
 import { getPluginLabel } from '../model/plugin';
+import { getPreviousSource } from '../model/pluginUpdateSource';
 import { PluginPermissionSections } from './PluginPermissionSections';
 import { PluginUpdateDiffView } from './PluginUpdateDiffView';
+import { PluginUpdateSource } from './PluginUpdateSource';
 import { PreviewPending } from './PreviewPending';
 
 const PluginUpdateBody: Component<{
@@ -46,18 +49,38 @@ const PluginUpdateBody: Component<{
 
   const { isFetching } = preview;
 
-  // The update is given the hash of the archive shown and installs that archive or nothing.
-  const { ready, canConfirm, confirm } = usePreviewConfirmation(preview, {
-    isCurrent: ({ release }) => release.tag === props.tag,
-    onConfirm: async ({ release }) => {
-      await updatePlugin.mutate({
-        id: pluginId(),
-        tag: release.tag,
-        archiveSha256: release.archiveSha256,
-      });
-      props.onClose();
+  // The core is given back what was shown and installs that or nothing.
+  const { ready, canConfirm, confirm, failure } = usePreviewConfirmation(
+    preview,
+    {
+      // To update is to trust the source shown: a double click on the button that opened the
+      // dialog must not do it.
+      isHeldAtFirst: true,
+      isCurrent: ({ release }) => release.tag === props.tag,
+      onConfirm: async ({ release, source, token }) => {
+        await updatePlugin.mutate({
+          id: pluginId(),
+          update: {
+            sourceType: source.sourceType,
+            identifier: source.identifier,
+            tag: release.tag,
+            archiveSha256: release.archiveSha256,
+            token,
+          },
+        });
+        props.onClose();
+      },
     },
-  });
+  );
+
+  const isRisky = () => {
+    const shown = ready();
+
+    return (
+      shown !== undefined &&
+      (shown.diff.addsRisk || getPreviousSource(shown.source) !== undefined)
+    );
+  };
 
   return (
     <>
@@ -84,7 +107,13 @@ const PluginUpdateBody: Component<{
         </Show>
       </DialogHeader>
 
-      <DialogScrollArea>
+      <DialogScrollArea class='gap-4'>
+        <Show when={isStalePreviewError(failure())}>
+          <p role='alert' class='text-sm text-warning-soft-foreground'>
+            {t('plugins.updateDialog.stale')}
+          </p>
+        </Show>
+
         <Show
           when={ready()}
           fallback={
@@ -97,6 +126,10 @@ const PluginUpdateBody: Component<{
         >
           {(data) => (
             <>
+              <PluginUpdateSource
+                source={data().source}
+                settings={data().settings}
+              />
               <PluginUpdateDiffView diff={data().diff} />
               <DialogDisclosure
                 label={t('plugins.updateDialog.allPermissions')}
@@ -123,8 +156,8 @@ const PluginUpdateBody: Component<{
           {t('common.cancel')}
         </Button>
         <Button
-          variant={ready()?.diff.addsRisk ? 'warning' : 'default'}
-          leadingIcon={ready()?.diff.addsRisk ? IconMdiAlertOutline : undefined}
+          variant={isRisky() ? 'warning' : 'default'}
+          leadingIcon={isRisky() ? IconMdiAlertOutline : undefined}
           disabled={!canConfirm() || updatePlugin.isPending}
           loading={updatePlugin.isPending}
           onClick={() => void confirm()}
@@ -144,8 +177,9 @@ export type PluginUpdateDialogProps = {
 };
 
 /**
- * Shows what a release of the plugin asks for against the installed version and updates to it
- * once the user confirms. The update installs exactly the archive shown, or nothing.
+ * Shows where a release of the plugin comes from and what it asks for against the installed
+ * version, and updates to it once the user confirms. The update installs exactly what is shown,
+ * or nothing.
  */
 export const PluginUpdateDialog: Component<PluginUpdateDialogProps> = (
   props,

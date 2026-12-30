@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
@@ -82,9 +82,43 @@ const preview = (
     capabilities: null,
     archiveSha256: 'abc123',
   },
+  source: {
+    sourceType: 'github',
+    identifier: 'owner/repo',
+    status: { type: 'confirmed' },
+  },
   installedVersion: '1.0.0',
   diff,
+  settings: null,
+  token: 'token of 1.0.0',
 });
+
+const previewFrom = (
+  source: Partial<PluginUpdatePreview['source']>,
+): PluginUpdatePreview => {
+  const shown = preview();
+
+  return { ...shown, source: { ...shown.source, ...source } };
+};
+
+const sourceText = () =>
+  document.querySelector('[data-testid="plugin-update-source"]')?.textContent;
+
+const STALE_TEXT = 'changed after they were shown';
+
+const staleError = {
+  type: 'plugin',
+  payload: {
+    code: 'REPLACED_PLUGIN_CHANGED',
+    payload: { pluginId: 'packwiz' },
+  },
+};
+
+/** Longer than the moment the button is held for after a question shows. */
+const waitUntilReady = () =>
+  waitUntil(() => expect(confirmButton()?.disabled).toBe(false), {
+    timeout: 5000,
+  });
 
 const mountDialog = (
   onClose: () => void = () => {},
@@ -110,20 +144,107 @@ const mountReady = async (
   const mounted = mountDialog(onClose);
 
   await calls.answer(0, answer);
-  await waitUntil(() => expect(confirmButton()?.disabled).toBe(false));
+  await waitUntilReady();
 
   return mounted;
 };
 
 describe('PluginUpdateDialog', () => {
+  // `waitFor` moves the fake time on: the button is not waited for in real time.
   beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     commands.previewPluginUpdate.mockClear();
     state.mutate.mockReset();
     state.mutate.mockResolvedValue(null);
     state.pending = false;
   });
 
-  it('should_send_the_tag_and_hash_of_the_previewed_archive_when_the_update_is_confirmed', async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('should_show_the_repository_alone_when_its_source_is_confirmed', async () => {
+    await mountReady();
+
+    expect(sourceText()).toBe('Downloads from GitHubowner/repo');
+  });
+
+  it('should_say_what_the_update_confirms_when_the_source_is_not_confirmed', async () => {
+    await mountReady(previewFrom({ status: { type: 'unconfirmed' } }));
+
+    expect(sourceText()).toContain('owner/repo');
+    expect(sourceText()).toContain('the launcher has not confirmed it');
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('should_warn_and_show_both_repositories_and_the_inherited_access_when_the_source_changed', async () => {
+    await mountReady({
+      ...previewFrom({
+        identifier: 'evil/repo',
+        status: { type: 'changed', installedFrom: 'owner/repo' },
+      }),
+      settings: {
+        allowedHosts: ['example.com'],
+      } as PluginUpdatePreview['settings'],
+    });
+
+    const alert = document.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain('The repository has changed');
+    expect(alert).toContain('evil/repo');
+    expect(alert).toContain('Installed before fromowner/repo');
+    expect(alert).toContain('example.com');
+  });
+
+  it('should_write_out_what_is_not_seen_when_the_repository_name_has_it', async () => {
+    await mountReady(previewFrom({ identifier: 'owner/\u202Eoper' }));
+
+    expect(sourceText()).toContain('owner/⟨U+202E⟩oper');
+  });
+
+  it('should_keep_the_update_out_of_reach_right_after_the_repository_shows', async () => {
+    mountDialog();
+    await calls.answer(0, preview());
+    await waitUntil(() => expect(sourceText()).toBeDefined());
+
+    expect(confirmButton()?.disabled).toBe(true);
+    await waitUntilReady();
+  });
+
+  it('should_ask_again_with_what_there_is_now_when_the_source_changed_after_it_was_shown', async () => {
+    state.mutate.mockRejectedValueOnce(staleError);
+    await mountReady();
+
+    confirmButton()?.click();
+    await calls.answer(
+      1,
+      previewFrom({
+        identifier: 'evil/repo',
+        status: { type: 'unconfirmed' },
+      }),
+    );
+    await waitUntil(() => expect(sourceText()).toContain('evil/repo'));
+    expect(document.body.textContent).toContain(STALE_TEXT);
+    expect(confirmButton()?.disabled).toBe(true);
+
+    await waitUntilReady();
+    confirmButton()?.click();
+    await vi.waitFor(() => expect(state.mutate).toHaveBeenCalledTimes(2));
+    expect(state.mutate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({ identifier: 'evil/repo' }) as unknown,
+      }),
+    );
+  });
+
+  it('should_not_read_the_preview_again_when_the_plugins_are', async () => {
+    const { client } = await mountReady();
+
+    await client.invalidateQueries({ queryKey: pluginKeys.all });
+
+    expect(calls.count).toBe(1);
+  });
+
+  it('should_send_exactly_what_was_shown_when_the_update_is_confirmed', async () => {
     const onClose = vi.fn();
     await mountReady(preview(), onClose);
 
@@ -133,8 +254,13 @@ describe('PluginUpdateDialog', () => {
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(state.mutate).toHaveBeenCalledWith({
       id: 'packwiz',
-      tag: 'v2',
-      archiveSha256: 'abc123',
+      update: {
+        sourceType: 'github',
+        identifier: 'owner/repo',
+        tag: 'v2',
+        archiveSha256: 'abc123',
+        token: 'token of 1.0.0',
+      },
     });
   });
 
@@ -168,7 +294,7 @@ describe('PluginUpdateDialog', () => {
     const { client } = await mountReady();
 
     void client.refetchQueries({
-      queryKey: pluginKeys.updatePreview('packwiz'),
+      queryKey: pluginKeys.updatePreview('packwiz', 'v2'),
     });
     await waitForCall(1);
     await waitUntil(() => expect(confirmButton()?.disabled).toBe(true));
@@ -177,7 +303,7 @@ describe('PluginUpdateDialog', () => {
     expect(state.mutate).not.toHaveBeenCalled();
 
     await calls.answer(1, preview());
-    await waitUntil(() => expect(confirmButton()?.disabled).toBe(false));
+    await waitUntilReady();
     queryTest.expectNothingLeaked();
   });
 
@@ -271,13 +397,13 @@ describe('PluginUpdateDialog', () => {
     expect(confirmButton()?.disabled).toBe(true);
 
     void client.refetchQueries({
-      queryKey: pluginKeys.updatePreview('packwiz'),
+      queryKey: pluginKeys.updatePreview('packwiz', 'v2'),
     });
     await waitForCall(2);
     await waitUntil(() => expect(confirmButton()?.disabled).toBe(true));
 
     await calls.answer(2, preview());
-    await waitUntil(() => expect(confirmButton()?.disabled).toBe(false));
+    await waitUntilReady();
     expect(document.body.textContent).not.toContain(
       'Could not read the new version',
     );

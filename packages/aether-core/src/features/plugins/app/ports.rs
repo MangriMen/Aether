@@ -12,11 +12,11 @@ use crate::features::plugins::app::{
 use crate::features::plugins::domain::PluginHandle;
 use crate::features::plugins::{
     ArchiveMetadata, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,
-    CommandGrant, ExtractedPlugin, PendingCommandApproval, Plugin, PluginConsentRecords,
-    PluginError, PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginManifest,
-    PluginPermissionsPreview, PluginProviderError, PluginReleaseListing, PluginSettings,
-    PluginSource, PluginSourceType, PluginUpdatePreview, PluginVerification, ProviderUpdateInfo,
-    SkippedPluginDir,
+    CommandGrant, ConfirmedPluginUpdate, ExtractedPlugin, PendingCommandApproval, Plugin,
+    PluginConsentRecords, PluginError, PluginImportPreview, PluginInstallOutcome,
+    PluginInstallPreview, PluginManifest, PluginPermissionsPreview, PluginProviderError,
+    PluginReleaseListing, PluginSettings, PluginSource, PluginSourceType, PluginUpdatePreview,
+    PluginVerification, ProviderUpdateInfo, SkippedPluginDir,
 };
 
 #[async_trait]
@@ -302,21 +302,22 @@ pub trait RemovePluginUseCasePort: Send + Sync {
 
 #[async_trait]
 pub trait UpdatePluginUseCasePort: Send + Sync {
-    /// Installs release `tag` over the plugin. Fails with `ArchiveChangedSincePreview` if the
-    /// archive does not hash to `expected_sha256`, the hash `PreviewPluginUpdateUseCasePort` gave
-    /// (hex, case-insensitive).
+    /// Installs over the plugin the release `PreviewPluginUpdateUseCasePort` showed, and remembers
+    /// its source as where the plugin came from. Fails with `ArchiveChangedSincePreview` or
+    /// `ReplacedPluginChanged` if the archive, or the installed plugin and the source it records,
+    /// are not as they were shown.
     async fn execute(
         &self,
         plugin_id: &PluginId,
-        tag: &str,
-        expected_sha256: &str,
+        update: &ConfirmedPluginUpdate,
     ) -> Result<PluginInstallOutcome, PluginError>;
 }
 
 #[async_trait]
 pub trait PreviewPluginUpdateUseCasePort: Send + Sync {
     /// Reads the archive of release `tag` from the plugin's recorded source and compares what it
-    /// asks for with the installed version. An archive of another plugin is `IdMismatch`.
+    /// asks for with the installed version. An archive of another plugin is `IdMismatch`; an
+    /// installed plugin that changes meanwhile is `ReplacedPluginChanged`.
     async fn execute(
         &self,
         plugin_id: &PluginId,

@@ -1374,6 +1374,7 @@ impl PluginsFeature for AetherContainer {
             self.release_archive_cache(),
             self.plugin_consents(),
             self.plugin_installs(),
+            self.storage().settings_storage.clone(),
         ))
     }
     fn preview_plugin_permissions_use_case(&self) -> Arc<dyn PreviewPluginPermissionsUseCasePort> {
@@ -1408,6 +1409,8 @@ impl PluginsFeature for AetherContainer {
             self.plugins().source_storage.clone(),
             self.plugins().provider_factory.clone(),
             self.release_archive_cache(),
+            self.replacement_reader(),
+            self.plugin_installs(),
         ))
     }
     fn plugin_registry(&self) -> Arc<PluginRegistry> {

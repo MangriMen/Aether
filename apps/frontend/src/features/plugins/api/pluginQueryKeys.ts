@@ -9,11 +9,6 @@ export const pluginKeys = {
     [...pluginKeys.all, 'readme', id, version] as const,
   source: (id: string) => [...pluginKeys.all, 'source', id] as const,
   updates: (id: string) => [...pluginKeys.all, 'updates', id] as const,
-  /** What release `tag` asks for against the installed version; all of a plugin without `tag`. */
-  updatePreview: (id: string, tag?: string) =>
-    tag === undefined
-      ? ([...pluginKeys.all, 'updatePreview', id] as const)
-      : ([...pluginKeys.all, 'updatePreview', id, tag] as const),
   releases: (provider: string, identifier: string) =>
     [...pluginKeys.all, 'releases', provider, identifier] as const,
   preview: (provider: string, identifier: string, tag: string) =>
@@ -22,6 +17,8 @@ export const pluginKeys = {
   importPreview: (path: string) => ['pluginImportPreview', path] as const,
   // Outside `all` too: a question on screen must not change when the plugins are read again.
   permissionsPreview: (id: string) => ['pluginPermissionsPreview', id] as const,
+  updatePreview: (id: string, tag: string) =>
+    ['pluginUpdatePreview', id, tag] as const,
   /** Whether the core finds an `allowedHosts` entry wide; a pure function of the text. */
   wideHost: (entry: string) => [...pluginKeys.all, 'wideHost', entry] as const,
   providers: () => [...pluginKeys.all, 'providers'] as const,

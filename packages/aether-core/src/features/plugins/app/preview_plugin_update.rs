@@ -4,24 +4,27 @@ use async_trait::async_trait;
 
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
-    PluginError, PluginExtractor, PluginSourceStorage, PluginStorage, PluginUpdateDiff,
-    PluginUpdatePreview,
+    PluginError, PluginExtractor, PluginReplacement, PluginSourceStorage, PluginStorage,
+    PluginUpdatePreview, PluginUpdateSource,
 };
 
+use super::plugin_consents::installed_plugin;
 use super::ports::PreviewPluginUpdateUseCasePort;
 use super::preview_plugin_release::{ReadRelease, read_release};
 use super::release_archive::{ReleaseSource, recorded_source};
-use super::{PluginProviderFactory, ReleaseArchiveCache};
+use super::{PluginInstalls, PluginProviderFactory, ReleaseArchiveCache, ReplacementReader};
 
-/// Shows a release of an installed plugin before the update to it: what its archive asks for, and
-/// how that differs from the version installed now. The update is then given the archive's hash,
-/// so what it installs is the archive shown here.
+/// Shows a release of an installed plugin before the update to it: where it comes from, what its
+/// archive asks for, and how that differs from the version installed now. The update is then
+/// given what was shown, and installs that or nothing.
 pub(crate) struct PreviewPluginUpdateUseCase {
     plugin_extractor: Arc<dyn PluginExtractor>,
     plugin_storage: Arc<dyn PluginStorage>,
     plugin_source_storage: Arc<dyn PluginSourceStorage>,
     provider_factory: Arc<PluginProviderFactory>,
     archive_cache: Arc<ReleaseArchiveCache>,
+    replacement_reader: ReplacementReader,
+    installs: Arc<PluginInstalls>,
 }
 
 impl PreviewPluginUpdateUseCase {
@@ -31,6 +34,8 @@ impl PreviewPluginUpdateUseCase {
         plugin_source_storage: Arc<dyn PluginSourceStorage>,
         provider_factory: Arc<PluginProviderFactory>,
         archive_cache: Arc<ReleaseArchiveCache>,
+        replacement_reader: ReplacementReader,
+        installs: Arc<PluginInstalls>,
     ) -> Self {
         Self {
             plugin_extractor,
@@ -38,6 +43,8 @@ impl PreviewPluginUpdateUseCase {
             plugin_source_storage,
             provider_factory,
             archive_cache,
+            replacement_reader,
+            installs,
         }
     }
 
@@ -48,7 +55,6 @@ impl PreviewPluginUpdateUseCase {
     ) -> Result<PluginUpdatePreview, PluginError> {
         let (source_type, identifier) =
             recorded_source(self.plugin_source_storage.as_ref(), plugin_id).await?;
-        let installed = self.plugin_storage.get(plugin_id).await?;
 
         let ReadRelease {
             preview: release,
@@ -72,17 +78,52 @@ impl PreviewPluginUpdateUseCase {
             });
         }
 
-        let diff = PluginUpdateDiff::between(
-            &installed.manifest,
-            installed.capabilities.as_ref(),
-            &manifest,
-            release.capabilities.as_ref(),
-        );
+        // Read once the release is there: a download can take long, and what is shown is the
+        // plugin as it is now.
+        let installed = installed_plugin(self.plugin_storage.as_ref(), plugin_id).await?;
+        let status = self
+            .installs
+            .source_status(
+                &installed,
+                (&source_type, &identifier),
+                &self.provider_factory,
+            )
+            .await;
+        let replacement = self
+            .replacement_reader
+            .replacement(plugin_id, &manifest, release.capabilities.as_ref())
+            .await?;
+
+        let Some(PluginReplacement {
+            token,
+            installed: Some(current),
+            source: Some(source),
+            settings,
+            ..
+        }) = replacement
+        else {
+            return Err(PluginError::ReplacedPluginChanged {
+                plugin_id: plugin_id.clone(),
+            });
+        };
+        // The folder names another source by now than the release was read from.
+        if !source.is_remote(&source_type, &identifier) {
+            return Err(PluginError::ReplacedPluginChanged {
+                plugin_id: plugin_id.clone(),
+            });
+        }
 
         Ok(PluginUpdatePreview {
             release,
-            installed_version: installed.manifest.metadata.version.to_string(),
-            diff,
+            source: PluginUpdateSource {
+                source_type,
+                identifier,
+                status,
+            },
+            installed_version: current.version,
+            diff: current.diff,
+            settings,
+            token,
         })
     }
 }

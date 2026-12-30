@@ -16,9 +16,10 @@ use crate::features::{
     events::test_support::NoOpEmitter,
     instance::PluginId,
     plugins::{
-        ExtractedPlugin, Plugin, PluginConsentRecords, PluginConsentStorage, PluginConsents,
-        PluginError, PluginInstallRecords, PluginInstallStorage, PluginInstalls, PluginRegistry,
-        PluginSettings, PluginSettingsStorage, PluginStorage, PluginSyncService, ReplacementReader,
+        ConfirmedPluginUpdate, ExtractedPlugin, Plugin, PluginConsentRecords, PluginConsentStorage,
+        PluginConsents, PluginError, PluginInstallRecords, PluginInstallStorage, PluginInstalls,
+        PluginRegistry, PluginSettings, PluginSettingsStorage, PluginStorage, PluginSyncService,
+        PluginUpdatePreview, ReplacementReader,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage,
@@ -65,6 +66,17 @@ pub(crate) fn replacement_reader(
     )
 }
 
+/// The user agrees to the update as `preview` shows it.
+pub(crate) fn confirming(preview: PluginUpdatePreview) -> ConfirmedPluginUpdate {
+    ConfirmedPluginUpdate {
+        source_type: preview.source.source_type,
+        identifier: preview.source.identifier,
+        tag: preview.release.tag,
+        archive_sha256: preview.release.archive_sha256,
+        token: preview.token,
+    }
+}
+
 /// What the user agreed to, held in memory.
 #[derive(Default)]
 pub(crate) struct MemoryConsentStorage(pub(crate) Mutex<Option<PluginConsentRecords>>);
@@ -99,8 +111,15 @@ impl PluginInstallStorage for MemoryInstallStorage {
 
 /// The installs of a launcher that remembers none yet.
 pub(crate) fn no_installs(location_info: &Arc<LocationInfo>) -> Arc<PluginInstalls> {
+    installs_in(Arc::new(MemoryInstallStorage::default()), location_info)
+}
+
+pub(crate) fn installs_in(
+    storage: Arc<dyn PluginInstallStorage>,
+    location_info: &Arc<LocationInfo>,
+) -> Arc<PluginInstalls> {
     Arc::new(PluginInstalls::new(
-        Arc::new(MemoryInstallStorage::default()),
+        storage,
         Arc::new(FsPluginStorage::new(
             Arc::clone(location_info),
             Arc::new(FsPluginVerificationStorage::new(Arc::clone(location_info))),

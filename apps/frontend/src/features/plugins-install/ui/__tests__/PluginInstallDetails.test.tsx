@@ -128,6 +128,18 @@ describe('PluginInstallDetails', () => {
     );
   });
 
+  it('should_write_out_what_is_not_seen_when_the_folder_names_the_source', () => {
+    const text = textOf(
+      fromProvider({
+        replaces: replaces({
+          source: { ...remote, identifier: 'old/\u202Eoper' },
+        }),
+      }),
+    );
+
+    expect(text).toContain('Its updates come from old/⟨U+202E⟩oper now.');
+  });
+
   it.each([
     [
       'another repository',

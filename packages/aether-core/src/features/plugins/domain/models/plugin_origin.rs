@@ -1,4 +1,4 @@
-use super::{PluginSource, PluginSourceType};
+use super::PluginSourceType;
 
 /// A release the launcher put in place itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -8,17 +8,6 @@ pub struct PluginInstall {
     pub source_type: PluginSourceType,
     /// As the provider names the plugin, such as `owner/repo`.
     pub identifier: String,
-}
-
-impl PluginInstall {
-    /// Whether `source` names the place this release came from.
-    pub(crate) fn is_from(&self, source: &PluginSource) -> bool {
-        matches!(
-            source,
-            PluginSource::Remote { source_type, identifier, .. }
-                if *source_type == self.source_type && *identifier == self.identifier
-        )
-    }
 }
 
 /// Where a plugin came from, as far as the launcher can answer for it. What the plugin's folder

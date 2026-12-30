@@ -5,7 +5,10 @@ use tokio::sync::{Mutex, MutexGuard, OnceCell};
 use crate::{
     features::{
         instance::PluginId,
-        plugins::{Plugin, PluginError, PluginInstall, PluginOrigin, PluginSource},
+        plugins::{
+            Plugin, PluginError, PluginInstall, PluginOrigin, PluginProviderFactory, PluginSource,
+            PluginSourceType, UpdateSourceStatus,
+        },
     },
     shared::hash::infra::sha256_hex,
 };
@@ -85,7 +88,7 @@ impl PluginInstalls {
         // Updates come from where the folder says, which must not be another place than is shown.
         let source = self.source_storage.get(plugin_id).await?;
         Ok(source
-            .is_some_and(|source| install.is_from(&source))
+            .is_some_and(|source| source.is_remote(&install.source_type, &install.identifier))
             .then_some(install))
     }
 
@@ -102,20 +105,45 @@ impl PluginInstalls {
         Ok(sha256_hex(format!("{};{readme}", plugin.hash).as_bytes()))
     }
 
-    /// Remembers that the launcher put `plugin` in place from `source`.
-    ///
-    /// `is_source_chosen` is whether the user named the source. An update takes it from the
-    /// plugin's folder: it is remembered only where the release before came from there too, or a
-    /// folder copied in would get itself confirmed by its first update.
+    /// What the launcher knows of `source`, which `plugin` is about to be updated from.
+    pub(super) async fn source_status(
+        &self,
+        plugin: &Plugin,
+        source: (&PluginSourceType, &str),
+        provider_factory: &PluginProviderFactory,
+    ) -> UpdateSourceStatus {
+        // The last install, whatever is in the plugin's folder now. Records that cannot be read
+        // are reported by `origin`, which then confirms nothing.
+        let last = match self.records().await {
+            Ok(records) => records.get(&plugin.manifest.metadata.id).cloned(),
+            Err(_) => None,
+        };
+        if let Some(last) = last
+            && !provider_factory.is_same_source((&last.source_type, &last.identifier), source)
+        {
+            return UpdateSourceStatus::Changed {
+                installed_from: last.identifier,
+            };
+        }
+
+        match self.origin(plugin).await {
+            PluginOrigin::Release { .. } => UpdateSourceStatus::Confirmed,
+            PluginOrigin::Unconfirmed | PluginOrigin::Local => UpdateSourceStatus::Unconfirmed,
+        }
+    }
+
+    /// Remembers that the launcher put `plugin` in place from `source`. The user must have named
+    /// that source or been shown it: one only read from the plugin's folder would let a folder
+    /// copied in confirm itself.
     pub(super) async fn remember(
         &self,
         plugin: &Plugin,
         source: &PluginSource,
-        is_source_chosen: bool,
     ) -> Result<(), PluginError> {
         let plugin_id = &plugin.manifest.metadata.id;
         let files = self.files_of(plugin).await?;
         let mut records = self.records().await?;
+        let mut next = records.clone();
 
         match source {
             PluginSource::Remote {
@@ -123,13 +151,7 @@ impl PluginInstalls {
                 identifier,
                 ..
             } => {
-                let is_known = records
-                    .get(plugin_id)
-                    .is_some_and(|install| install.is_from(source));
-                if !is_source_chosen && !is_known {
-                    return Ok(());
-                }
-                records.insert(
+                next.insert(
                     plugin_id.clone(),
                     PluginInstall {
                         files,
@@ -139,13 +161,16 @@ impl PluginInstalls {
                 );
             }
             PluginSource::Local => {
-                if records.remove(plugin_id).is_none() {
+                if next.remove(plugin_id).is_none() {
                     return Ok(());
                 }
             }
         }
 
-        self.install_storage.save(&records).await
+        // Changes nothing unless it could be saved: a mark must not vanish with a restart.
+        self.install_storage.save(&next).await?;
+        *records = next;
+        Ok(())
     }
 
     async fn records(&self) -> Result<MutexGuard<'_, PluginInstallRecords>, PluginError> {

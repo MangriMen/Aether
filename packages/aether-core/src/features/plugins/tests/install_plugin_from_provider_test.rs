@@ -13,16 +13,19 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    CountingSync, MemorySettings, consents_trusting_none, no_installs, replacement_reader,
+    CountingSync, MemorySettings, confirming, consents_trusting_none, installs_in, no_installs,
+    replacement_reader,
 };
 use crate::features::{
     plugins::{
-        InstallPluginFromProviderUseCase, PluginError, PluginInstallOutcome, PluginInstallPreview,
-        PluginInstalls, PluginOrigin, PluginProvider, PluginProviderError, PluginProviderFactory,
-        PluginRegistry, PluginSettings, PluginSettingsStorage, PluginSource, PluginSourceStorage,
-        PluginSourceType, PluginStorage, PluginVerification, PluginVerificationStorage,
-        PreviewPluginReleaseUseCase, ProviderPluginPreview, ProviderReleaseInfo,
-        ProviderUpdateInfo, ReleaseArchiveCache, UpdatePluginUseCase,
+        ConfirmedPluginUpdate, InstallPluginFromProviderUseCase, PluginError, PluginInstallOutcome,
+        PluginInstallPreview, PluginInstallRecords, PluginInstallStorage, PluginInstalls,
+        PluginOrigin, PluginProvider, PluginProviderError, PluginProviderFactory, PluginRegistry,
+        PluginSettings, PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginSourceType,
+        PluginStorage, PluginUpdatePreview, PluginUpdateSource, PluginVerification,
+        PluginVerificationStorage, PreviewPluginReleaseUseCase, PreviewPluginUpdateUseCase,
+        ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo, ReleaseArchiveCache,
+        UpdatePluginUseCase, UpdateSourceStatus,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage, ZipPluginExtractor,
@@ -157,6 +160,18 @@ impl PluginVerificationStorage for FailingVerificationSave {
     }
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginVerification>, PluginError> {
         self.0.get(plugin_id).await
+    }
+}
+
+struct FailingInstallSave;
+
+#[async_trait]
+impl PluginInstallStorage for FailingInstallSave {
+    async fn load(&self) -> Result<PluginInstallRecords, PluginError> {
+        Ok(PluginInstallRecords::default())
+    }
+    async fn save(&self, _: &PluginInstallRecords) -> Result<(), PluginError> {
+        Err(disk_full())
     }
 }
 
@@ -333,9 +348,39 @@ impl Fixture {
         ))
     }
 
-    /// Updates to `archive`, from wherever the plugin's folder says it came from.
+    /// Shows the update to `archive`, from wherever the plugin's folder says it came from.
+    async fn preview_update(&self, archive: Vec<u8>) -> PluginUpdatePreview {
+        PreviewPluginUpdateUseCase::new(
+            Arc::new(ZipPluginExtractor::default()),
+            self.storage(),
+            self.source.clone(),
+            Arc::new(PluginProviderFactory::new(vec![Box::new(Download::new(
+                archive,
+            ))])),
+            Arc::new(ReleaseArchiveCache::new()),
+            replacement_reader(
+                self.registry.clone(),
+                self.location_info.clone(),
+                self.app_settings.clone(),
+            ),
+            self.installs.clone(),
+        )
+        .execute(&plugin_id(), "v2")
+        .await
+        .unwrap()
+    }
+
+    /// Updates to `archive` once the user agreed to it as it is shown.
     async fn update(&self, archive: Vec<u8>) {
-        let sha256 = sha256_hex(&archive);
+        let confirmed = confirming(self.preview_update(archive.clone()).await);
+        self.update_confirmed(archive, &confirmed).await.unwrap();
+    }
+
+    async fn update_confirmed(
+        &self,
+        archive: Vec<u8>,
+        confirmed: &ConfirmedPluginUpdate,
+    ) -> Result<PluginInstallOutcome, PluginError> {
         UpdatePluginUseCase::new(
             self.registry.clone(),
             Arc::new(ZipPluginExtractor::default()),
@@ -350,10 +395,19 @@ impl Fixture {
             Arc::new(ReleaseArchiveCache::new()),
             consents_trusting_none(),
             self.installs.clone(),
+            self.app_settings.clone(),
         )
-        .execute(&plugin_id(), "v2", &sha256)
+        .execute(&plugin_id(), confirmed)
         .await
-        .unwrap();
+    }
+
+    /// The plugin's folder with all the launcher writes there, copied in or left by a launcher
+    /// that did not remember installs: the two look the same.
+    async fn plant_plugin(&self, identifier: &str) {
+        std::fs::create_dir_all(self.plugin_dir()).unwrap();
+        std::fs::write(self.plugin_dir().join("manifest.json"), MANIFEST).unwrap();
+        std::fs::write(self.plugin_dir().join("plugin.wasm"), b"\0asm v1").unwrap();
+        self.plant_records(identifier).await;
     }
 
     /// Writes the core's files into the plugin's folder, as whoever made the folder could.
@@ -441,27 +495,91 @@ async fn should_confirm_the_origin_when_the_launcher_installed_and_updated_the_p
     assert_eq!(fixture.origin().await, release());
 }
 
-/// A folder copied in with all the launcher writes there, and one a launcher installed before
-/// it began to remember, look the same: neither is confirmed, nor by an update from where the
-/// folder says. Updates work, and an install by link confirms the origin.
 #[tokio::test]
-async fn should_not_confirm_the_origin_when_only_the_folder_tells_of_it() {
+async fn should_confirm_the_origin_when_the_user_agreed_to_an_update_from_the_shown_source() {
     let fixture = Fixture::empty();
-    std::fs::create_dir_all(fixture.plugin_dir()).unwrap();
-    std::fs::write(fixture.plugin_dir().join("manifest.json"), MANIFEST).unwrap();
-    std::fs::write(fixture.plugin_dir().join("plugin.wasm"), b"\0asm v1").unwrap();
-    fixture.plant_records("owner/repo").await;
+    fixture.plant_plugin("owner/repo").await;
     assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
 
+    let shown = fixture.preview_update(plugin_zip(b"\0asm v2")).await;
+    assert_eq!(
+        shown.source,
+        PluginUpdateSource {
+            source_type: PluginSourceType::GitHub,
+            identifier: "owner/repo".to_owned(),
+            status: UpdateSourceStatus::Unconfirmed,
+        }
+    );
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+
+    fixture
+        .update_confirmed(plugin_zip(b"\0asm v2"), &confirming(shown))
+        .await
+        .unwrap();
+    assert_eq!(fixture.origin().await, release());
+
+    let next = fixture.preview_update(plugin_zip(b"\0asm v3")).await;
+    assert_eq!(next.source.status, UpdateSourceStatus::Confirmed);
+}
+
+/// The user agreed to the source they were shown, not to the one the folder names by now, and
+/// not to the update from there. Nothing is even downloaded from it.
+#[tokio::test]
+async fn should_refuse_the_update_when_the_folder_names_another_source_after_the_preview() {
+    let fixture = Fixture::empty();
+    fixture.plant_plugin("owner/repo").await;
+    let confirmed = confirming(fixture.preview_update(plugin_zip(b"\0asm v2")).await);
+
+    fixture.plant_records("evil/repo").await;
+    let result = fixture
+        .update_confirmed(plugin_zip(b"\0asm v2"), &confirmed)
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::ReplacedPluginChanged { .. })
+    ));
+    assert_eq!(
+        std::fs::read(fixture.plugin_dir().join("plugin.wasm")).unwrap(),
+        b"\0asm v1"
+    );
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+}
+
+/// A caller that names the source now in the folder, though the preview showed another one.
+#[tokio::test]
+async fn should_refuse_the_update_when_it_names_a_source_the_preview_did_not_show() {
+    let fixture = Fixture::empty();
+    fixture.plant_plugin("owner/repo").await;
+    let mut confirmed = confirming(fixture.preview_update(plugin_zip(b"\0asm v2")).await);
+
+    fixture.plant_records("evil/repo").await;
+    confirmed.identifier = "evil/repo".to_owned();
+    let result = fixture
+        .update_confirmed(plugin_zip(b"\0asm v2"), &confirmed)
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::ReplacedPluginChanged { .. })
+    ));
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+}
+
+/// The mark would vanish with a restart. The update itself is done.
+#[tokio::test]
+async fn should_not_confirm_the_origin_when_the_install_cannot_be_remembered() {
+    let mut fixture = Fixture::empty();
+    fixture.installs = installs_in(Arc::new(FailingInstallSave), &fixture.location_info);
+    fixture.plant_plugin("owner/repo").await;
+
     fixture.update(plugin_zip(b"\0asm v2")).await;
+
     assert_eq!(
         std::fs::read(fixture.plugin_dir().join("plugin.wasm")).unwrap(),
         b"\0asm v2"
     );
     assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
-
-    fixture.install(plugin_zip(b"\0asm v2")).await.unwrap();
-    assert_eq!(fixture.origin().await, release());
 }
 
 #[rstest::rstest]
@@ -484,15 +602,34 @@ async fn should_not_confirm_the_origin_when_the_installed_files_were_replaced(
 }
 
 #[tokio::test]
-async fn should_not_confirm_the_origin_when_the_folder_names_another_source() {
+async fn should_show_where_the_plugin_was_installed_from_when_the_folder_names_another_source() {
     let fixture = Fixture::empty();
     fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
 
     fixture.plant_records("evil/repo").await;
     assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
 
-    fixture.update(plugin_zip(b"\0asm evil")).await;
-    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+    let shown = fixture.preview_update(plugin_zip(b"\0asm evil")).await;
+    assert_eq!(shown.source.identifier, "evil/repo");
+    assert_eq!(
+        shown.source.status,
+        UpdateSourceStatus::Changed {
+            installed_from: "owner/repo".to_owned()
+        }
+    );
+}
+
+/// The files of the install are gone, though where it came from is still known.
+#[tokio::test]
+async fn should_show_the_source_as_unconfirmed_when_the_files_were_replaced_by_hand() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+
+    std::fs::write(fixture.plugin_dir().join("plugin.wasm"), b"\0asm evil").unwrap();
+    fixture.plant_records("owner/repo").await;
+
+    let shown = fixture.preview_update(plugin_zip(b"\0asm v2")).await;
+    assert_eq!(shown.source.status, UpdateSourceStatus::Unconfirmed);
 }
 
 #[tokio::test]

@@ -1,29 +1,107 @@
 use aether_core::features::plugins::{
-    AllowedHostChange, CapabilityChange, CapabilityKind, HostFunctionChange, PluginUpdateDiff,
-    PluginUpdatePreview,
+    AllowedHostChange, CapabilityChange, CapabilityKind, ConfirmedPluginUpdate, HostFunctionChange,
+    PluginUpdateDiff, PluginUpdatePreview, PluginUpdateSource, UpdateSourceStatus,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::{HostFunctionRiskDto, ProviderPluginPreviewDto};
+use super::{
+    HostFunctionRiskDto, PluginSettingsDto, PluginSourceTypeDto, ProviderPluginPreviewDto,
+};
 
-/// A release of an installed plugin as shown before the update to it. The update is given
-/// `release.archive_sha256` back, so it installs the archive shown here or nothing.
+/// A release of an installed plugin as shown before the update to it. The update is given the
+/// parts [`ConfirmedPluginUpdateDto`] lists back, so it installs what is shown here or nothing.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginUpdatePreviewDto {
     pub release: ProviderPluginPreviewDto,
+    pub source: PluginUpdateSourceDto,
     /// The version installed now, which `diff` is taken against.
     pub installed_version: String,
     pub diff: PluginUpdateDiffDto,
+    /// The access the user gave the installed version, which the release inherits.
+    pub settings: Option<PluginSettingsDto>,
+    pub token: String,
 }
 
 impl From<PluginUpdatePreview> for PluginUpdatePreviewDto {
     fn from(value: PluginUpdatePreview) -> Self {
         Self {
             release: value.release.into(),
+            source: value.source.into(),
             installed_version: value.installed_version,
             diff: value.diff.into(),
+            settings: value.settings.map(Into::into),
+            token: value.token,
+        }
+    }
+}
+
+/// Where the update comes from. `identifier` is what the plugin's folder says, for the provider
+/// to have accepted as a name of its own.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginUpdateSourceDto {
+    pub source_type: PluginSourceTypeDto,
+    pub identifier: String,
+    pub status: UpdateSourceStatusDto,
+}
+
+impl From<PluginUpdateSource> for PluginUpdateSourceDto {
+    fn from(value: PluginUpdateSource) -> Self {
+        Self {
+            source_type: value.source_type.into(),
+            identifier: value.identifier,
+            status: value.status.into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(
+    tag = "type",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase"
+)]
+pub enum UpdateSourceStatusDto {
+    /// The launcher installed the plugin from there.
+    Confirmed,
+    /// The launcher does not remember where the installed files came from.
+    Unconfirmed,
+    /// The launcher installed the plugin from another place.
+    Changed { installed_from: String },
+}
+
+impl From<UpdateSourceStatus> for UpdateSourceStatusDto {
+    fn from(value: UpdateSourceStatus) -> Self {
+        match value {
+            UpdateSourceStatus::Confirmed => Self::Confirmed,
+            UpdateSourceStatus::Unconfirmed => Self::Unconfirmed,
+            UpdateSourceStatus::Changed { installed_from } => Self::Changed { installed_from },
+        }
+    }
+}
+
+/// The update the user agreed to, each part as the preview showed it. All of it is required: an
+/// update nobody was shown the source of cannot be asked for.
+#[derive(Debug, Clone, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfirmedPluginUpdateDto {
+    pub source_type: PluginSourceTypeDto,
+    pub identifier: String,
+    pub tag: String,
+    pub archive_sha256: String,
+    pub token: String,
+}
+
+impl From<ConfirmedPluginUpdateDto> for ConfirmedPluginUpdate {
+    fn from(value: ConfirmedPluginUpdateDto) -> Self {
+        Self {
+            source_type: value.source_type.into(),
+            identifier: value.identifier,
+            tag: value.tag,
+            archive_sha256: value.archive_sha256,
+            token: value.token,
         }
     }
 }

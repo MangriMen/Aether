@@ -88,13 +88,10 @@ impl PreviewPluginReleaseUseCase {
             return false;
         };
 
-        recorded_type == source_type
-            && self
-                .provider_factory
-                .get_provider(source_type)
-                .is_some_and(|provider| {
-                    provider.is_same_identifier(recorded_identifier, identifier)
-                })
+        self.provider_factory.is_same_source(
+            (recorded_type, recorded_identifier),
+            (source_type, identifier),
+        )
     }
 }
 

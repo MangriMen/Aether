@@ -80,6 +80,18 @@ impl PluginProviderFactory {
             .map(std::convert::AsRef::as_ref)
     }
 
+    /// Whether two sources, each a provider with its parsed identifier, name the same plugin.
+    pub(super) fn is_same_source(
+        &self,
+        (a_type, a): (&PluginSourceType, &str),
+        (b_type, b): (&PluginSourceType, &str),
+    ) -> bool {
+        a_type == b_type
+            && self
+                .get_provider(a_type)
+                .is_some_and(|provider| provider.is_same_identifier(a, b))
+    }
+
     /// Get a provider that can parse the given identifier string.
     pub fn get_provider_for_identifier(&self, raw: &str) -> Option<&dyn PluginProvider> {
         self.providers
