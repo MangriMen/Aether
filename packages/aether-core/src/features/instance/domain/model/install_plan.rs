@@ -19,9 +19,9 @@ use std::{
 use crate::{
     features::{
         instance::{
-            ContentId, ContentMetadata, ContentPath, ContentType, ContentVersionId,
-            ContentVersionMetadata, Instance, InstanceError, InstanceId, NewInstance, PlatformId,
-            ProviderId,
+            ContentId, ContentMetadata, ContentPath, ContentType, ContentVersionDependency,
+            ContentVersionId, ContentVersionMetadata, Instance, InstanceError, InstanceId,
+            NewInstance, PlatformId, ProviderId,
         },
         minecraft::{GameVersion, LoaderVersionPreference, ModLoader},
     },
@@ -131,10 +131,17 @@ pub struct InstallFileEntry {
     pub metadata: Option<ContentMetadata>,
     /// The same for the version of that identity.
     pub version_metadata: Option<ContentVersionMetadata>,
+    /// What the version of the file depends on. Read only when single content is installed into
+    /// an existing instance: a pack lists all of its files itself.
+    pub dependencies: Vec<ContentVersionDependency>,
+    /// The content the file is recorded as installed by, when that is not the plan's own: a
+    /// dependency the core added to the plan of a mod. `None` as a provider gives it.
+    pub owner: Option<ContentId>,
 }
 
 impl InstallFileEntry {
-    /// A required entry for both sides, of unknown size and without a name or metadata.
+    /// A required entry for both sides, of unknown size and without a name, metadata or
+    /// dependencies.
     pub fn new(
         source: ContentSource,
         relative_path: ContentPath,
@@ -150,6 +157,8 @@ impl InstallFileEntry {
             name: None,
             metadata: None,
             version_metadata: None,
+            dependencies: Vec::new(),
+            owner: None,
         }
     }
 }

@@ -20,12 +20,13 @@ use crate::{
             BrokenInstanceDto, CapabilityEntryDto, ContentCompatibilityCheckParamsDto,
             ContentCompatibilityResultDto, ContentFileDto, ContentGetParamsDto,
             ContentGetVersionParamsDto, ContentInstallDto, ContentInstallEventDto,
-            ContentInstallParamsDto, ContentItemDto, ContentListVersionParamsDto,
-            ContentProviderCapabilityMetadataDto, ContentSearchCapabilitiesDto,
-            ContentSearchCapabilitiesParamsDto, ContentSearchParamsDto, ContentSearchResultDto,
-            ContentTypeDto, ContentVersionDto, EditInstanceDto, EditInstanceIconDto,
-            ImportInstanceDto, ImporterCapabilityMetadataDto, InstanceDto, InstanceEventDto,
-            NewInstanceDto, PackCopyDto, PackFileChoiceDto, PackUpdateDto,
+            ContentInstallParamsDto, ContentInstallPreviewDto, ContentItemDto,
+            ContentListVersionParamsDto, ContentProviderCapabilityMetadataDto,
+            ContentSearchCapabilitiesDto, ContentSearchCapabilitiesParamsDto,
+            ContentSearchParamsDto, ContentSearchResultDto, ContentTypeDto, ContentVersionDto,
+            EditInstanceDto, EditInstanceIconDto, ImportInstanceDto, ImporterCapabilityMetadataDto,
+            InstanceDto, InstanceEventDto, NewInstanceDto, PackCopyDto, PackFileChoiceDto,
+            PackUpdateDto,
         },
         process::MinecraftProcessMetadataDto,
     },
@@ -505,7 +506,25 @@ async fn install_content(
         .execute(ContentInstallParams::try_from(payload).map_err(aether_core::Error::from)?)
         .await
         .map_err(aether_core::Error::from)?
+        .installed_as
         .map(ContentTypeDto::from))
+}
+
+/// What `install_content` would do with the same payload. Asks the provider about every
+/// dependency, so it is meant for one instance at a time.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn preview_content_install(
+    payload: ContentInstallParamsDto,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<ContentInstallPreviewDto> {
+    let container = container.0.clone();
+    Ok(container
+        .preview_content_install_use_case()
+        .execute(ContentInstallParams::try_from(payload).map_err(aether_core::Error::from)?)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
 }
 
 /// The content installs in progress. The page asks it when it opens, for an install that began

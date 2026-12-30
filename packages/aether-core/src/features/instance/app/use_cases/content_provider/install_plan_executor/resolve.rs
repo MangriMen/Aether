@@ -127,6 +127,7 @@ impl InstallPlanExecutor {
                 side,
                 metadata,
                 version_metadata,
+                owner,
                 ..
             } = file;
 
@@ -160,6 +161,7 @@ impl InstallPlanExecutor {
                             name,
                             side,
                             resolved,
+                            owner,
                         },
                         described,
                     ))
@@ -193,6 +195,7 @@ impl InstallPlanExecutor {
                                 content_id,
                                 version: resolved.version,
                             }),
+                            owner,
                         },
                         PlanMetadata::default(),
                     ))

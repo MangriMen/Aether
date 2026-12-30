@@ -13,6 +13,7 @@ import {
   hasTaskError,
 } from '../model/taskIndicator';
 import { useFinishedCollapse } from './useFinishedCollapse';
+import { useSteadyLabel } from './useSteadyLabel';
 
 /** What the button of the tasks says and how it looks. */
 export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
@@ -81,11 +82,24 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
     return parts ? `${name}: ${parts}` : name;
   };
 
+  // All that the label says but the percent.
+  const steady = useSteadyLabel(label, () =>
+    [
+      text(),
+      count(),
+      finished(),
+      isCollapsed(),
+      hasTaskError(summary()),
+      percent() === null,
+    ].join('\n'),
+  );
+
   return {
     text,
     percent,
     count,
     label,
+    ...steady,
     finished,
     isCollapsed,
     isDoneLine,

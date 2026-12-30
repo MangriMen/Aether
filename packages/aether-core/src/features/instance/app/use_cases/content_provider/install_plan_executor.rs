@@ -59,6 +59,14 @@
 //! content the user installed on its own. A file without a recognised content is never taken for
 //! another's version.
 //!
+//! # Files of another content
+//!
+//! A planned file with an [`owner`](InstallFileEntry::owner) is a dependency of the content the
+//! plan is of. It is downloaded, written and rolled back with the plan, but recorded under its
+//! own content, as if the user had installed it: the next version of the mod it came with does
+//! not take it for a file it no longer has. Whether the instance needs it is settled before the
+//! plan gets here ([`ContentDependencies`](super::ContentDependencies)).
+//!
 //! # Overrides
 //!
 //! Files a pack ships as they are ([`plan_overrides`]). They pass the same path checks as planned
@@ -132,11 +140,14 @@ use crate::{
         web_url::HttpsUrl,
     },
 };
+pub(super) use checks::file_key;
 use installed_state::{
-    diff_against_installed, dropped_paths, enabled_path, is_installed_by, is_of_another_plan,
-    is_recorded_override, select_files, without_separate_installs,
+    diff_against_installed, dropped_paths, enabled_path, is_of_another_plan, is_recorded_override,
+    select_files, without_separate_installs,
 };
-pub(super) use installed_state::{install_path, is_pack_of, override_key};
+pub(super) use installed_state::{
+    install_path, is_installed_by, is_pack_of, is_selected, override_key,
+};
 use pack_edits::{Delivery, is_editable};
 pub use staging::remove_plan_leftovers;
 pub(super) use staging::{PlanDirs, remove_staging};
@@ -646,14 +657,14 @@ impl PlanBudget {
 }
 
 /// What a ref is resolved against: the game version and loader the target runs, or will run.
-struct TargetGame {
-    game_version: GameVersion,
+pub(super) struct TargetGame {
+    pub(super) game_version: GameVersion,
     /// `None` for vanilla.
-    loader: Option<ModLoader>,
+    pub(super) loader: Option<ModLoader>,
 }
 
 impl TargetGame {
-    fn new(game_version: GameVersion, loader: ModLoader) -> Self {
+    pub(super) fn new(game_version: GameVersion, loader: ModLoader) -> Self {
         Self {
             game_version,
             loader: (loader != ModLoader::Vanilla).then_some(loader),
@@ -678,6 +689,8 @@ struct DownloadEntry {
     /// Recorded with the file: the plan entry's name, or the one its resolution gave.
     name: Option<String>,
     side: FileSide,
+    /// The content the file is recorded under, when it is not the plan's own.
+    owner: Option<ContentId>,
 }
 
 /// The platform's ids of the file a ref resolved to (or a direct source names), under the
@@ -1703,8 +1716,8 @@ impl InstallPlanExecutor {
         Ok(())
     }
 
-    /// Record every planned file as `origin`'s, under its content path (never the `.disabled`
-    /// one, as `list_content` keys them).
+    /// Record every planned file as `origin`'s, or as its own content's when it has an owner,
+    /// under its content path (never the `.disabled` one, as `list_content` keys them).
     ///
     /// The side is the plan's, and so is the name when the plan has one. Update info, and a name
     /// the plan lacks, are kept from the old record while the bytes are the same, and dropped
@@ -1732,6 +1745,13 @@ impl InstallPlanExecutor {
                     entry.side,
                     same_bytes,
                 );
+
+                if let Some(content_id) = entry.owner {
+                    pack_file.installed_by = Some(PlanOrigin {
+                        provider_id: origin.provider_id.clone(),
+                        content_id,
+                    });
+                }
 
                 if let Some(resolved) = entry.resolved {
                     pack_file.update_provider_id = Some(resolved.provider_id.clone());

@@ -8,6 +8,7 @@ import {
   searchParamsToQueryString,
 } from '@/shared/search-params';
 
+import type { ContentFilters } from './contentItem';
 import type { ContentPageSearchParams } from './contentPageSearchParams';
 
 import {
@@ -38,6 +39,10 @@ const normalizePage = (value: number | undefined): number | undefined =>
 const normalizePageSize = (value: number | undefined): number | undefined =>
   value !== undefined && CONTENT_PAGE_SIZES.includes(value) ? value : undefined;
 
+/** Anything but the one value the app writes is no flag. */
+const parseFlag = (value: SearchParams[string]): true | undefined =>
+  value === 'true' ? true : undefined;
+
 export const decodeContentSearchParams = (
   searchParams: Partial<SearchParams>,
 ): ContentPageSearchParams => {
@@ -51,6 +56,8 @@ export const decodeContentSearchParams = (
     capability,
     gameVersions,
     loaders,
+    unlockedGameVersion,
+    unlockedLoader,
     categories,
     environments,
     openSource,
@@ -82,6 +89,8 @@ export const decodeContentSearchParams = (
     loaders: parseSearchParamToStringArray(loaders)
       ?.filter(isModLoader)
       .filter((loader) => loader !== 'vanilla'),
+    unlockedGameVersion: parseFlag(unlockedGameVersion),
+    unlockedLoader: parseFlag(unlockedLoader),
     categories: nonEmpty(
       decodeCategories(parseSearchParamToStringArray(categories) ?? []),
     ),
@@ -92,8 +101,7 @@ export const decodeContentSearchParams = (
         ),
       ),
     ),
-    openSource:
-      parseSearchParamToString(openSource) === 'true' ? true : undefined,
+    openSource: parseFlag(openSource),
     sort: isContentSearchSort(sort) && sort !== 'relevance' ? sort : undefined,
   };
 };
@@ -113,6 +121,8 @@ export const encodeContentSearchParams = (
       ? filters.gameVersions
       : undefined,
     loaders: filters.loaders?.length ? filters.loaders : undefined,
+    unlockedGameVersion: filters.unlockedGameVersion ? 'true' : undefined,
+    unlockedLoader: filters.unlockedLoader ? 'true' : undefined,
     categories: nonEmpty(encodeCategories(filters.categories ?? [])),
     environments: nonEmpty(sortFilterValues(filters.environments ?? [])),
     openSource: filters.openSource ? 'true' : undefined,
@@ -126,11 +136,30 @@ type ContentHrefParams = {
   providerId: { pluginId: string; capabilityId: string } | undefined;
   /** The section browsed: the content's page installs a datapack from it. */
   contentType?: ContentPageSearchParams['contentType'];
+  /** Of the catalog of an instance: the unlocked filters go along. */
+  filters?: ContentFilters;
 };
+
+/**
+ * What of the two filters an instance gives is the user's to keep in an address. A locked one
+ * stays out: a copy of the instance's value would outlive its change.
+ */
+export const unlockedPicks = ({
+  unlockedGameVersion,
+  unlockedLoader,
+  gameVersions,
+  loaders,
+}: ContentFilters): ContentFilters => ({
+  unlockedGameVersion,
+  unlockedLoader,
+  gameVersions: unlockedGameVersion ? gameVersions : undefined,
+  loaders: unlockedLoader ? loaders : undefined,
+});
 
 const withContentQuery = (baseUrl: string, params: ContentHrefParams) => {
   const queryString = searchParamsToQueryString(
     encodeContentSearchParams({
+      ...(params.instanceId && unlockedPicks(params.filters ?? {})),
       instanceId: params.instanceId,
       providerId: params.providerId,
       contentType: params.contentType,

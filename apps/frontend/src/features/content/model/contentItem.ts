@@ -89,6 +89,9 @@ export interface ContentFilters {
   contentType?: ContentType;
   gameVersions?: string[];
   loaders?: string[];
+  // In the catalog of an instance: its lock on the filter is taken off.
+  unlockedGameVersion?: boolean;
+  unlockedLoader?: boolean;
   categories?: ContentCategoryPick[];
   environments?: ContentEnvironment[];
   openSource?: boolean;

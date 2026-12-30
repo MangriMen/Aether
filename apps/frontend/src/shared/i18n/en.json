@@ -603,6 +603,10 @@
       "selected": "Selected: {{count}}",
       "remove": "Remove filter: {{name}}",
       "locked": "Set by the instance",
+      "unlock": "Unlock {{value}}",
+      "restore": "Restore {{value}}",
+      "unlocked": "Unlocked: {{group}}",
+      "restored": "Locked again: {{value}}",
       "more": "{{count}} more",
       "less": "Show less",
       "search": "Find",
@@ -1154,11 +1158,12 @@
     }
   },
   "progress": {
-    "seeDetails": "See details",
+    "seeDetails": "Details: every file and speed",
     "ongoingTasks": "Ongoing tasks",
     "errorsCount": "Errors: {{count}}",
     "done": "Done",
-    "dialogTitle": "Progress details"
+    "dialogTitle": "Tasks",
+    "retry": "Retry"
   },
   "settings": {
     "noFlags": "There are no experimental flags right now",

@@ -4,6 +4,7 @@ export {
   applyCapabilities,
   countPicked,
   resetFilters,
+  setGroupLock,
   toggleFilter,
   toSearchFilters,
 } from './model/catalogFilters';

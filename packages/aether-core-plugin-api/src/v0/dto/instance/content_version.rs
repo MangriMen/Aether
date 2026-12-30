@@ -10,9 +10,12 @@ pub enum ContentVersionDependencyTypeDto {
     Optional,
     Incompatible,
     Embedded,
+    /// A value this version of the API does not know. Read as `optional`, never write it.
+    #[serde(other)]
+    Unknown,
 }
 
-#[derive(Debug, Clone, Serialize, JsonSchema, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ContentVersionDependencyDto {
     pub version_id: Option<String>,

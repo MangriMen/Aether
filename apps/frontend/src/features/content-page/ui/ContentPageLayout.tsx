@@ -12,6 +12,7 @@ import {
 
 import type { ContentFilters, FiltersChangeOptions } from '@/features/content';
 
+import { unlockedPicks } from '@/features/content';
 import { useInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { LoadError, Separator } from '@/shared/ui-kit';
@@ -39,9 +40,11 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
     const instanceData = instance.data();
     const paramsData = params();
 
+    const fromAddress = getFiltersFromSearchParams(paramsData);
+
     const { filters, filtersLock } = mergeContentFilters(
-      getFiltersFromInstance(instanceData),
-      getFiltersFromSearchParams(paramsData),
+      getFiltersFromInstance(instanceData, fromAddress.filters),
+      fromAddress,
     );
 
     return {
@@ -59,8 +62,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
     setParams(
       {
         ...filters,
-        // The instance gives these two: a copy in the URL would override it once it changes.
-        ...(instanceId && { gameVersions: undefined, loaders: undefined }),
+        ...(instanceId && unlockedPicks(filters)),
         instanceId,
       },
       options,

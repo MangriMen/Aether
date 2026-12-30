@@ -11,8 +11,9 @@ use crate::features::instance::app::ports::{
     LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCasePort,
     ListContentUseCasePort, ListContentVersionsUseCasePort, ListImportersUseCasePort,
     ListInstancesUseCasePort, ListPackFilesUseCasePort, ListProvidersUseCasePort,
-    RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort, RemoveInstanceUseCasePort,
-    SearchContentUseCasePort, StopInstanceUseCasePort, UpdateInstanceUseCasePort,
+    PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort,
+    RemoveInstanceUseCasePort, SearchContentUseCasePort, StopInstanceUseCasePort,
+    UpdateInstanceUseCasePort,
 };
 use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
@@ -56,6 +57,7 @@ pub trait ContentProviderPort {
     /// The content installs in progress.
     fn content_installs(&self) -> Arc<ContentInstalls>;
     fn install_content_use_case(&self) -> Arc<dyn InstallContentUseCasePort>;
+    fn preview_content_install_use_case(&self) -> Arc<dyn PreviewContentInstallUseCasePort>;
     fn install_plan_executor(&self) -> Arc<dyn InstallPlanExecutorPort>;
     fn check_content_compatibility_use_case(&self)
     -> Arc<dyn CheckContentCompatibilityUseCasePort>;
