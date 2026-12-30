@@ -1,19 +1,17 @@
-import { useNavigate } from '@solidjs/router';
 import { createSignal, type Accessor } from 'solid-js';
 
-import {
-  useRemoveBrokenInstance,
-  useRevealInExplorer,
-  type BrokenInstance,
-} from '@/features/instance';
 import { isNil } from '@/shared/utils';
 
-/** What the page of a damaged instance can do with it: show its folder, or delete it. */
+import type { BrokenInstance } from '../model/brokenInstance';
+
+import { useRemoveBrokenInstance } from '../api/instanceQueries';
+import { useRevealInExplorer } from '../api/revealInExplorer';
+
+/** What can be done with a damaged instance: show its folder, or delete it after asking. */
 export const useBrokenInstanceActions = (
   instance: Accessor<BrokenInstance>,
+  onRemoved?: () => void,
 ) => {
-  const navigate = useNavigate();
-
   const [isAsking, setIsAsking] = createSignal(false);
 
   const { mutate: removeBroken } = useRemoveBrokenInstance();
@@ -31,7 +29,7 @@ export const useBrokenInstanceActions = (
     removeBroken(instance().id).then(
       () => {
         setIsAsking(false);
-        void navigate('/', { replace: true });
+        onRemoved?.();
       },
       // The dialog stays open; the mutation shows the error.
       () => {},
