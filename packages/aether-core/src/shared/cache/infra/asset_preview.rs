@@ -164,15 +164,37 @@ mod tests {
     }
 
     #[test]
-    fn should_not_show_an_image_when_it_was_read_too_late() {
+    fn should_not_show_an_image_when_it_was_cleared_while_being_read() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(1)
+            .build()
+            .unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("icon");
+        std::fs::write(&path, PNG).unwrap();
+        let preview = AssetPreview::default();
+
+        let shown = runtime.block_on(async {
+            // The only thread that reads files is taken, so the read cannot end before the clear
+            let (release, released) = std::sync::mpsc::channel::<()>();
+            tokio::task::spawn_blocking(move || released.recv());
+            let mut show = std::pin::pin!(preview.show(&path));
+            assert!(futures::poll!(&mut show).is_pending());
+
+            preview.clear();
+            release.send(()).unwrap();
+            show.await.unwrap()
+        });
+
+        assert_eq!(shown, None);
+    }
+
+    #[test]
+    fn should_keep_the_newer_image_when_an_older_one_is_read_later() {
         let preview = AssetPreview::default();
         let ticket = || preview.slot.lock().unwrap().next_ticket();
-
-        let before_clear = ticket();
-        preview.clear();
-        assert_eq!(preview.put(before_clear, png(PNG)), None);
-
         let (slow, fast) = (ticket(), ticket());
+
         let shown = preview.put(fast, png(OTHER_PNG)).unwrap();
         assert_eq!(preview.put(slow, png(PNG)), None);
         assert_eq!(preview.get(&shown).unwrap(), OTHER_PNG);

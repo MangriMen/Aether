@@ -136,8 +136,8 @@ mod tests {
         assert!(resolved.ends_with("icon.png"));
     }
 
-    #[test]
-    fn should_find_the_asset_when_asked_by_the_address_it_was_given() {
+    #[tokio::test]
+    async fn should_serve_the_asset_when_asked_by_the_address_it_was_given() {
         let temp = TempDir::new();
         std::fs::create_dir(temp.assets().join("content-icons")).unwrap();
 
@@ -146,10 +146,15 @@ mod tests {
             let url = format_asset_url(asset);
             let uri: tauri::http::Uri = url.parse().unwrap();
 
+            let served = serve_asset(&temp.assets(), &AssetPreview::default(), uri.path()).await;
+
             assert_eq!(uri.path(), format!("/{asset}"), "{url}");
-            assert!(
-                resolve_asset_path(&temp.assets(), &decode_asset_id(uri.path())).is_some(),
-                "{url}"
+            assert_eq!(served.status(), StatusCode::OK, "{url}");
+            assert_eq!(served.body(), b"png");
+            assert_eq!(header(&served, CONTENT_TYPE), "image/png");
+            assert_eq!(
+                header(&served, CACHE_CONTROL),
+                "public, max-age=31536000, immutable"
             );
         }
     }
