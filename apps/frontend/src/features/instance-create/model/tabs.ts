@@ -9,7 +9,10 @@ export const TAB_VALUES = Object.values(TABS);
 
 export type TabKey = (typeof TABS)[keyof typeof TABS];
 
-export type TabContentProps = { class?: string } & Pick<
-  DialogRootProps,
-  'onOpenChange'
->;
+/** The ways out of the dialog to another page; its opener knows where they lead. */
+export type CreateInstanceExits = {
+  onOpenPlugins?: () => void;
+};
+
+export type TabContentProps = { class?: string } & CreateInstanceExits &
+  Pick<DialogRootProps, 'onOpenChange'>;

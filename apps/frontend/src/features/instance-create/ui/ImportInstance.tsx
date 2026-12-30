@@ -35,7 +35,7 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
           <Show
             when={list().length > 0}
             fallback={
-              <div class='flex grow items-center justify-center'>
+              <div class='gap-3 flex grow flex-col items-center justify-center'>
                 <span
                   class='
                     text-lg text-muted-foreground text-center
@@ -44,6 +44,12 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
                 >
                   {t('createInstance.noImportConfigs')}
                 </span>
+                <Button
+                  variant='secondary'
+                  onClick={() => props.onOpenPlugins?.()}
+                >
+                  {t('createInstance.openPlugins')}
+                </Button>
               </div>
             }
           >

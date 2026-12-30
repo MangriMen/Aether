@@ -754,6 +754,7 @@
     "loaderVersionStable": "Stable",
     "noImportConfigs": "No import configs available.\nYou can add it with plugins in the launcher settings.",
     "noMods": "No mods",
+    "openPlugins": "Open plugins",
     "ownPicture": "Own picture",
     "removePicture": "Remove picture",
     "renameLater": "You can rename it later",
