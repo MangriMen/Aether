@@ -28,8 +28,24 @@ export const useTasksPopover = (index: Accessor<ProgressIndex>) => {
       isOpenedByWork = false;
       setIsOpen(open);
     },
+    // The list itself takes the focus: its first button clears or calls off, which a second
+    // Enter on the indicator must not do.
     onOpenAutoFocus: (event: Event) => {
-      if (isOpenedByWork) {
+      event.preventDefault();
+
+      if (!isOpenedByWork) {
+        (event.target as HTMLElement).focus();
+      }
+    },
+    // A list that opened by itself closes without taking the focus from where the user is.
+    onCloseAutoFocus: (event: Event) => {
+      const focused = document.activeElement;
+
+      if (
+        focused &&
+        focused !== document.body &&
+        !(event.target as HTMLElement).contains(focused)
+      ) {
         event.preventDefault();
       }
     },

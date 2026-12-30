@@ -92,6 +92,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
           { hidden: indicator.isEmpty() },
         )}
         onOpenAutoFocus={popover.onOpenAutoFocus}
+        onCloseAutoFocus={popover.onCloseAutoFocus}
       >
         <ProgressPopover onShowDetails={popover.showDetails} />
       </PopoverContent>
