@@ -149,16 +149,25 @@ export const takePlot = (
   return plot;
 };
 
-/** A lamp on a pole, if the column is free. */
-export const placeLampPost = (site: Site, x: number, y: number): void => {
+/** The foot of a lamp post, if the column is dry and free; nothing else takes it then. */
+export const takeLampSpot = (
+  site: Site,
+  x: number,
+  y: number,
+): Point3 | null => {
   const column = getColumn(x, y);
 
   if (!isDry(site, x, y) || site.used[column]) {
-    return;
+    return null;
   }
 
-  const z = site.heights[column] as number;
   site.used[column] = 1;
+
+  return [x, y, site.heights[column] as number];
+};
+
+/** A lamp on a pole. */
+export const buildLampPost = (site: Site, [x, y, z]: Point3): void => {
   site.grid.put(x, y, z, BLOCK.log);
   site.grid.put(x, y, z + 1, BLOCK.log);
   site.grid.put(x, y, z + 2, BLOCK.lamp);

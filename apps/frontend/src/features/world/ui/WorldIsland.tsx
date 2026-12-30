@@ -24,6 +24,7 @@ export const WorldIsland: Component<WorldIslandProps> = (props) => {
     'state',
     'secondsPlayed',
     'progress',
+    'isPlaying',
     'class',
   );
 
@@ -55,6 +56,7 @@ export const WorldIsland: Component<WorldIslandProps> = (props) => {
             state: props.state,
             secondsPlayed: props.secondsPlayed,
             progress: props.progress,
+            isPlaying: props.isPlaying,
           }}
           onDrawError={() => setFailedSeed(props.seed)}
         />

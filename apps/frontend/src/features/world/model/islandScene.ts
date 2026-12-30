@@ -23,6 +23,8 @@ export interface IslandSceneInput {
   /** From 0 to 1, while installing. */
   progress: number;
   isNight: boolean;
+  /** The game runs: the lights are on by day too. */
+  isPlaying?: boolean | undefined;
   /** The order the blocks of an install come in; they fall unless told otherwise. */
   style?: InstallStyle;
 }
@@ -40,7 +42,7 @@ export interface IslandScene {
   colors: Float32Array;
   /** Per look: how much of its color a damaged island has lost. */
   dead: Float32Array;
-  /** Per look: 1 where the windows shine at night. */
+  /** Per look: 1 where the windows shine. */
   glow: Float32Array;
   /** x, y, z and strength of every light. */
   lamps: Float32Array;
@@ -98,10 +100,10 @@ export const composeIsland = (input: IslandSceneInput): IslandScene => {
 export const toScene = (
   island: Island,
   { voxels, lamps }: { voxels: Uint8Array; lamps: Island['lamps'] },
-  input: Pick<IslandSceneInput, 'state' | 'isNight'>,
+  input: Pick<IslandSceneInput, 'state' | 'isNight' | 'isPlaying'>,
 ): IslandScene => {
   const isBroken = input.state === 'broken';
-  const isLit = input.isNight && !isBroken;
+  const isLit = (input.isNight || Boolean(input.isPlaying)) && !isBroken;
 
   const columns = new Float32Array(ISLAND_COLUMNS * 4);
 
@@ -115,7 +117,7 @@ export const toScene = (
   const dead = new Float32Array(SCENE_LOOKS);
   dead[0] = isBroken ? BROKEN_DEAD : 0;
   const glow = new Float32Array(SCENE_LOOKS);
-  glow[0] = isBroken ? 0 : 1;
+  glow[0] = isLit ? 1 : 0;
 
   return {
     voxels,

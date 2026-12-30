@@ -7,6 +7,7 @@ import {
   InstanceIcon,
   InstanceIsland,
   InstanceMetaLine,
+  useRunningInstancesContext,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
@@ -29,6 +30,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const isUsual = () => !props.isLarge;
+  const [, { get }] = useRunningInstancesContext();
 
   let section: HTMLElement | undefined;
 
@@ -84,6 +86,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
         id={props.instance.id}
         installStage={props.instance.installStage}
         timePlayed={props.instance.timePlayed}
+        isPlaying={get(props.instance.id)?.isRunning}
       />
     </section>
   );

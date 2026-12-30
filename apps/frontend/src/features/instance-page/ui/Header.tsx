@@ -11,6 +11,7 @@ import {
   InstanceLaunchTextButton,
   InstanceMetaLine,
   InstanceMoreButton,
+  useRunningInstancesContext,
   type Instance,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -26,6 +27,7 @@ export const Header: Component<HeaderProps> = (props) => {
   const others = omit(props, 'instance', 'class');
 
   const [{ t }] = useTranslation();
+  const [, { get }] = useRunningInstancesContext();
 
   return (
     <div
@@ -56,6 +58,7 @@ export const Header: Component<HeaderProps> = (props) => {
         id={props.instance.id}
         installStage={props.instance.installStage}
         timePlayed={props.instance.timePlayed}
+        isPlaying={get(props.instance.id)?.isRunning}
       />
       <div class='gap-2 flex shrink-0 items-center'>
         <InstanceLaunchTextButton class='h-10 px-4' instance={props.instance} />

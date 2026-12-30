@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isIslandMotionAllowed, isIslandTurnAllowed } from '../islandMotion';
+import { isFullMotionAllowed, isIslandMotionAllowed } from '../islandMotion';
 
 const chosen = {
   islandMotion: 'swap',
@@ -26,21 +26,21 @@ describe('isIslandMotionAllowed', () => {
   });
 });
 
-describe('isIslandTurnAllowed', () => {
+describe('isFullMotionAllowed', () => {
   const full = { ...chosen, islandMotion: 'full' } as const;
 
   it('lets the mouse turn the island with the full motion only', () => {
-    expect(isIslandTurnAllowed(full)).toBe(true);
+    expect(isFullMotionAllowed(full)).toBe(true);
     expect(isIslandMotionAllowed(full)).toBe(true);
-    expect(isIslandTurnAllowed(chosen)).toBe(false);
-    expect(isIslandTurnAllowed({ ...chosen, islandMotion: 'off' })).toBe(false);
+    expect(isFullMotionAllowed(chosen)).toBe(false);
+    expect(isFullMotionAllowed({ ...chosen, islandMotion: 'off' })).toBe(false);
   });
 
   it('forbids it when the app or the system has no animations', () => {
-    expect(isIslandTurnAllowed({ ...full, disableAnimations: true })).toBe(
+    expect(isFullMotionAllowed({ ...full, disableAnimations: true })).toBe(
       false,
     );
-    expect(isIslandTurnAllowed({ ...full, prefersReducedMotion: true })).toBe(
+    expect(isFullMotionAllowed({ ...full, prefersReducedMotion: true })).toBe(
       false,
     );
   });

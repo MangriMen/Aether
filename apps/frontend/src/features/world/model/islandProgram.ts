@@ -423,10 +423,7 @@ const drawView = (
   gl.uniform3f(body.at('cz'), ...camera.toViewer);
   gl.uniform1f(body.at('unit'), camera.scale);
   gl.uniform1f(body.at('night'), night);
-  gl.uniform1fv(
-    body.at('on'),
-    scene.glow.map((glow) => glow * night),
-  );
+  gl.uniform1fv(body.at('on'), scene.glow);
   gl.uniform1fv(body.at('dead'), scene.dead);
   gl.uniform3fv(body.at('C'), scene.colors);
   gl.uniform4fv(body.at('L'), scene.lamps);

@@ -8,6 +8,8 @@ export type WorldLook = {
   secondsPlayed: number;
   /** From 0 to 1, while installing; `null` when nothing has counted the install yet. */
   progress: number | null;
+  /** While its game runs the lights of an island are on by day too; a cube has none. */
+  isPlaying?: boolean | undefined;
 };
 
 // An install is drawn in steps: a picture for every percent would be too many.
