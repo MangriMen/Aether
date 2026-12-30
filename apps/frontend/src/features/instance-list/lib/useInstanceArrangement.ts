@@ -27,10 +27,8 @@ export const useInstanceArrangement = (
 
   const [arrangement, setArrangement] = createArrangementPreference();
 
-  // Its own memo: what it is counted from changes far more often than the answer.
-  const isFixed = createMemo(isFew);
   const applied = createMemo(() =>
-    isFixed() ? DEFAULT_ARRANGEMENT : arrangement(),
+    isFew() ? DEFAULT_ARRANGEMENT : arrangement(),
   );
 
   // Apart, so that a change of the view does not count the list anew.

@@ -45,10 +45,12 @@ export const useInstanceFiltering = (
       had === true || (!instances.isLoading() && !brokenInstances.isLoading()),
   );
 
+  const isComplete = () => !!instances.data() && !!brokenInstances.data();
+
   const mode = createMemo(() =>
     getListMode({
       hasAnswered: hasAnswered(),
-      isComplete: !!instances.data() && !!brokenInstances.data(),
+      isComplete: isComplete(),
       count: targets().length,
     }),
   );
@@ -113,6 +115,8 @@ export const useInstanceFiltering = (
     filters,
     setFilters,
     mode,
+    /** Whether both lists have their instances. */
+    isComplete,
     hasBar,
     isSearching,
     shownIds,

@@ -673,7 +673,6 @@
     },
     "empty": {
       "catalog": "Choose from the catalog",
-      "create": "Create instance",
       "description": "Create one yourself, or take a ready modpack from the catalog.",
       "title": "Your first instance will be here"
     },

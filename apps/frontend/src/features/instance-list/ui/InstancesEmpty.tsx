@@ -21,7 +21,7 @@ export const InstancesEmpty: Component = () => {
       <div class='gap-2 flex flex-wrap justify-center'>
         <Button class='gap-1.5' onClick={create}>
           <IconMdiPlus aria-hidden='true' />
-          {t('home.empty.create')}
+          {t('common.createInstance')}
         </Button>
         <Button variant='secondary' onClick={openCatalog}>
           {t('home.empty.catalog')}

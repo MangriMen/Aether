@@ -1,5 +1,7 @@
+import type { ComponentProps, JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
+import { Dynamic } from '@solidjs/web';
 import IconMdiPackage from '~icons/mdi/package-variant';
 import IconMdiPlus from '~icons/mdi/plus';
 
@@ -16,6 +18,24 @@ const TILE_CLASS = `
   active:bg-card/active
 `;
 
+type AddTileProps = {
+  icon: Component<ComponentProps<'svg'>>;
+  label: JSX.Element;
+  onClick: () => void;
+};
+
+const AddTile: Component<AddTileProps> = (props) => (
+  <button
+    type='button'
+    class={TILE_CLASS}
+    {...{ [ARROW_NAV_ITEM_ATTRIBUTE]: '' }}
+    onClick={() => props.onClick()}
+  >
+    <Dynamic component={props.icon} class='size-6' aria-hidden='true' />
+    {props.label}
+  </button>
+);
+
 /** Stand after the cards of a few instances: a new one, or a ready one from the catalog. */
 export const InstanceAddTiles: Component = () => {
   const [{ t }] = useTranslation();
@@ -23,24 +43,12 @@ export const InstanceAddTiles: Component = () => {
 
   return (
     <>
-      <button
-        type='button'
-        class={TILE_CLASS}
-        {...{ [ARROW_NAV_ITEM_ATTRIBUTE]: '' }}
-        onClick={create}
-      >
-        <IconMdiPlus class='size-6' aria-hidden='true' />
-        {t('home.add.new')}
-      </button>
-      <button
-        type='button'
-        class={TILE_CLASS}
-        {...{ [ARROW_NAV_ITEM_ATTRIBUTE]: '' }}
+      <AddTile icon={IconMdiPlus} label={t('home.add.new')} onClick={create} />
+      <AddTile
+        icon={IconMdiPackage}
+        label={t('home.add.find')}
         onClick={openCatalog}
-      >
-        <IconMdiPackage class='size-6' aria-hidden='true' />
-        {t('home.add.find')}
-      </button>
+      />
     </>
   );
 };

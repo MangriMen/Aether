@@ -145,8 +145,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         // Only when both lists have answered: a failed one shows its error instead.
         isNothingFound={
           filtering.hasBar() &&
-          !!instances.data() &&
-          !!brokenInstances.data() &&
+          filtering.isComplete() &&
           filtering.shownIds().size === 0
         }
         onReset={resetAndFocus}
