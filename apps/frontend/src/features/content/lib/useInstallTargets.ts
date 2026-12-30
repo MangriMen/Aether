@@ -78,13 +78,21 @@ export const useInstallTargets = (
 
   /** Only with an answer of the provider: without one there is one list, with no verdicts. */
   const sections = createMemo(() => {
-    if (!answers()) {
+    const current = answers();
+
+    if (!current) {
       return undefined;
     }
 
+    // One that has just appeared is listed once it is answered for: until then it would
+    // pass for fitting.
+    const listed = found().filter(
+      (instance) => !check.isLoading() || current[instance.id],
+    );
+
     return {
-      fitting: found().filter((instance) => isFit(instance)),
-      unfitting: found().filter((instance) => !isFit(instance)),
+      fitting: listed.filter((instance) => isFit(instance)),
+      unfitting: listed.filter((instance) => !isFit(instance)),
     };
   });
 
