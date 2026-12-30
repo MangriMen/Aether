@@ -96,6 +96,7 @@ export const useAllowBlockedAddress = () => {
           )}${nameNote}`,
           allow: t('pluginSettings.accessConfirmAllow'),
           deny: t('pluginSettings.accessConfirmDeny'),
+          grantsAccess: true,
         });
 
         if (!confirmed) {
