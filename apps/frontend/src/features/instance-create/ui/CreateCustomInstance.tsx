@@ -41,11 +41,10 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
       // `mutate` holds writes queued before it: without onFlush the dialog closes only once the
       // creation ends.
       onFlush(() => props.onOpenChange?.(false));
-      await create(instance);
-      return;
+      return create(instance);
     }
 
-    await flyToNewInstance({
+    return flyToNewInstance({
       fly,
       name: instance.name,
       create: () => create(instance),
