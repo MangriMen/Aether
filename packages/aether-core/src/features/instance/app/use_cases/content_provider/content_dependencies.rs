@@ -26,6 +26,7 @@ use crate::{
     },
 };
 
+mod identified_files;
 mod installed_contents;
 mod requests;
 

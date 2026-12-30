@@ -152,8 +152,8 @@ use pack_edits::{Delivery, is_editable};
 pub use staging::remove_plan_leftovers;
 pub(super) use staging::{PlanDirs, remove_staging};
 
-/// How many files on disk are hashed at once while diffing.
-const CONCURRENT_HASHES: usize = 8;
+/// How many files on disk are hashed at once.
+pub(super) const CONCURRENT_HASHES: usize = 8;
 
 pub struct InstallPlanExecutor {
     provider_registry: Arc<dyn CapabilityRegistry<Arc<dyn ContentProvider>>>,
