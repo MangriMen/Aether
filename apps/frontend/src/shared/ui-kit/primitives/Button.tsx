@@ -69,7 +69,6 @@ const buttonVariants = cva(
           enabled:hover:bg-success/solid-hover
           enabled:active:bg-success/solid-active
           enabled:active:text-success-foreground/solid-text-active
-          transition-all
         `,
 
         destructive: `
@@ -78,7 +77,6 @@ const buttonVariants = cva(
           enabled:hover:bg-destructive/solid-hover
           enabled:active:bg-destructive/solid-active
           enabled:active:text-destructive-foreground/solid-text-active
-          transition-all
         `,
 
         link: `

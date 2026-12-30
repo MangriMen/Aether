@@ -13,8 +13,9 @@ use crate::features::instance::app::{
 };
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentProviderCapabilityMetadata,
-    ContentVersion, ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError, InstanceGame,
-    InstanceId, NewInstance, PendingPack, PlanOrigin, ResolveTarget,
+    ContentVersion, CreatedInstance, ImporterCapabilityMetadata, InstallPlan, Instance,
+    InstanceError, InstanceGame, InstanceId, NewInstance, NewInstanceContent, PendingPack,
+    PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
     ContentId, ContentInstallOutcome, ContentInstallParams, ContentInstallPreview,
@@ -43,6 +44,17 @@ pub trait CreateInstanceUseCasePort: Send + Sync {
         version: Option<ContentVersionId>,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<InstanceId, InstanceError>;
+}
+
+/// Creates an instance and installs content into it, as one piece of work. An error means there
+/// is no instance; what became of the content is in the answer.
+#[async_trait]
+pub trait CreateInstanceWithContentUseCasePort: Send + Sync {
+    async fn execute(
+        &self,
+        new_instance: NewInstance,
+        content: NewInstanceContent,
+    ) -> Result<CreatedInstance, InstanceError>;
 }
 
 /// Moves an existing instance to another game, as a part of delivering its pack. Nothing happens
@@ -256,7 +268,14 @@ pub trait InstallPlanExecutorPort: Send + Sync {
     /// download of a pack's archive in the resolving shows, and may be called off. Meant for
     /// [`Self::execute_in`]; a bar never executed is ended by [`PlanProgress::end`], or
     /// completes when dropped.
-    async fn begin(&self, target: &ResolveTarget, content_id: &ContentId) -> PlanProgress;
+    ///
+    /// `content_name` — what the bar calls the content, when it is not the pack of the instance.
+    async fn begin(
+        &self,
+        target: &ResolveTarget,
+        content_id: &ContentId,
+        content_name: Option<String>,
+    ) -> PlanProgress;
 
     /// As [`Self::execute`], under a bar started by [`Self::begin`]: ended by this call,
     /// whichever way it goes.

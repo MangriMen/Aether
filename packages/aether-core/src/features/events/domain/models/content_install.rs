@@ -1,4 +1,6 @@
-use crate::features::instance::{ContentDependency, ContentInstall};
+use crate::features::instance::{
+    AtomicInstallParams, ContentDependency, ContentInstall, InstanceError,
+};
 
 /// The start and the end of a content install. Told apart from
 /// [`InstanceEvent`](super::InstanceEvent): a modpack has no instance when it starts.
@@ -12,5 +14,12 @@ pub enum ContentInstallEvent {
         missing_dependencies: Vec<ContentDependency>,
         /// What the content needs and is there, but disabled; empty when the install failed.
         disabled_dependencies: Vec<ContentDependency>,
+    },
+    /// An instance was made for the content, and the content could not be installed into it: the
+    /// instance stays. Comes on top of the events of the install itself.
+    NewInstanceWithoutContent {
+        /// The install that failed, to be asked for again.
+        params: AtomicInstallParams,
+        error: InstanceError,
     },
 }
