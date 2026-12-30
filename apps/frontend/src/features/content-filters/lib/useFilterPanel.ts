@@ -63,6 +63,13 @@ export const useFilterPanel = (root: Accessor<HTMLElement | undefined>) => {
     }
   };
 
+  // Widened and narrowed again, the panel is not over the list until it is asked for.
+  createEffect(isDocked, (docked) => {
+    if (docked) {
+      setShownOver(false);
+    }
+  });
+
   createEffect(
     () => !isDocked() && isShownOver(),
     (isOver) => {

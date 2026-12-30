@@ -115,7 +115,24 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
 
   const hasProviders = () => props.isLoading || props.providers.length > 0;
   const isPanelShown = () => hasProviders() && panel.isOpen();
-  const sorts = () => capabilities.data()?.sorts ?? [];
+  // The order in use is among them even if the answer does not list it, so it can be changed.
+  const sorts = () => [
+    ...new Set([
+      ...(capabilities.data()?.sorts ?? ['relevance' as const]),
+      applied().sort ?? 'relevance',
+    ]),
+  ];
+
+  let list: HTMLDivElement | undefined;
+
+  // The pages may stand under the list: a new one is read from its start.
+  const setPage = (page: number) => {
+    actions.setPage(page);
+
+    if (list) {
+      list.scrollTop = 0;
+    }
+  };
 
   const pager = () => (
     <ContentPager
@@ -123,7 +140,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
       pageSize={state.pageSize()}
       pageCount={pageCount()}
       isLoading={content.isLoading() || props.isLoading}
-      onPageChange={actions.setPage}
+      onPageChange={setPage}
       onPageSizeChange={actions.setPageSize}
     />
   );
@@ -207,6 +224,9 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
         </Show>
 
         <ContentList
+          ref={(element: HTMLDivElement) => {
+            list = element;
+          }}
           class='min-w-0 isolate'
           header={<ContentPickedFilters groups={groups()} onToggle={toggle} />}
           footer={<Show when={!panel.isDocked()}>{pager()}</Show>}
