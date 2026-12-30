@@ -103,4 +103,14 @@ describe('showError', () => {
 
     expect(toastAction()).toBeUndefined();
   });
+
+  it('should_keep_a_passing_error_up_when_it_has_something_to_press', () => {
+    showError({ err: refused, t, persistent: false });
+    showError({ err: refused, t, persistent: false, buttons: () => <></> });
+
+    expect(showToast.mock.calls.map(([params]) => params)).toEqual([
+      expect.objectContaining({ persistent: false }),
+      expect.objectContaining({ persistent: true }),
+    ]);
+  });
 });

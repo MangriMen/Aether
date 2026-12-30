@@ -23,6 +23,7 @@ export const openTranslationInBrowser = async (
         title: t('update.changelogIsTooLong'),
         description: t('update.changelogIsTooLongDescription'),
         variant: 'warning',
+        persistent: false,
       });
     }
   } catch (err) {
@@ -30,6 +31,7 @@ export const openTranslationInBrowser = async (
       title: t('common.failedToOpenBrowser'),
       description: t('update.failedToOpenBrowserWithChangelogDescription'),
       variant: 'destructive',
+      persistent: false,
     });
     logError('Browser open error:', err);
   }

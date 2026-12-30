@@ -39,6 +39,7 @@ export const useStopInstance = () => {
         title: t('instance.stopError'),
         err,
         t,
+        persistent: false,
       });
     },
   }));

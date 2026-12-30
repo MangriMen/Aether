@@ -50,6 +50,7 @@ export const useTestJre = () => {
         title: t('java.testError'),
         err,
         t,
+        persistent: false,
       });
     },
   }));
@@ -108,6 +109,7 @@ export const useDiscoverJava = () => {
         title: t('java.discoverError'),
         err,
         t,
+        persistent: false,
       });
     },
   }));
