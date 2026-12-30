@@ -66,6 +66,11 @@ impl ContentType {
         }
     }
 
+    /// Whether content of this type runs only with the loaders it is made for.
+    pub fn depends_on_loader(&self) -> bool {
+        matches!(self, ContentType::Mod | ContentType::Modpack)
+    }
+
     pub fn iterator() -> impl Iterator<Item = ContentType> {
         [
             ContentType::Mod,
