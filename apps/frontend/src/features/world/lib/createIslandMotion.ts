@@ -181,6 +181,11 @@ export const createIslandMotion = (pictures: Pictures) => {
 
     if (moving.swap && (elapsed >= SWAP_MS || age >= MAX_AGE_MS)) {
       moving.swap = undefined;
+
+      // Cut short, the frame drawn is still a mix: the next one shows the island that came.
+      if (elapsed < SWAP_MS) {
+        return true;
+      }
     }
 
     if (moving.swap || !isTurnSettled(moving.turn)) {

@@ -94,6 +94,16 @@ export const useIslandTurn = (
     }
   };
 
+  // A finger beside the mouse that holds the island has no say in what the mouse does.
+  const isOther = (event: PointerEvent): boolean =>
+    !!press && event.pointerId !== press.pointerId;
+
+  const endFor = (event: PointerEvent): void => {
+    if (!isOther(event)) {
+      end();
+    }
+  };
+
   // Forbidding the turn puts the island back at once, whoever holds it.
   createEffect(
     () => (isAllowed() ? undefined : canvas()),
@@ -142,6 +152,10 @@ export const useIslandTurn = (
         setIsHeld(true);
       },
       onPointerMove: (event: BoxEvent) => {
+        if (isOther(event)) {
+          return;
+        }
+
         if (press) {
           drag(event, press);
 
@@ -158,11 +172,11 @@ export const useIslandTurn = (
       },
       onPointerUp: (event: BoxEvent) => {
         if (event.button === 0) {
-          end();
+          endFor(event);
         }
       },
-      onPointerCancel: end,
-      onLostPointerCapture: end,
+      onPointerCancel: endFor,
+      onLostPointerCapture: endFor,
       onPointerLeave: () => {
         setIsOver(false);
       },
