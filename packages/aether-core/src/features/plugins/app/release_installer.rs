@@ -11,6 +11,7 @@ use crate::shared::hash::infra::sha256_hex;
 use crate::shared::update_action::UpdateAction;
 
 use super::{
+    PluginInstalls,
     plugin_consents::{PluginConsents, installed_plugin},
     record_plugin_verification,
 };
@@ -88,6 +89,7 @@ pub(super) struct ReleaseInstaller {
     /// give the user has agreed to is found out from all of it.
     pub(super) settings_storage: Arc<dyn PluginSettingsStorage>,
     pub(super) consents: Arc<PluginConsents>,
+    pub(super) installs: Arc<PluginInstalls>,
 }
 
 impl ReleaseInstaller {
@@ -114,6 +116,8 @@ impl ReleaseInstaller {
         // until the old directory is dropped or back, so that a grant made meanwhile is neither
         // saved over nor lost with the directory.
         let _settings_lock = self.registry.lock_settings(&plugin_id).await;
+        // An update takes the source from the plugin's folder.
+        let is_source_chosen = previewed.is_some();
         let is_agreed = previewed.is_some() || self.is_installed_agreed(&plugin_id).await;
         if let Some(previewed) = previewed {
             let state = replaced_state(
@@ -135,6 +139,8 @@ impl ReleaseInstaller {
 
         match self.complete(&plugin_id, settings, source, is_agreed).await {
             Ok(()) => {
+                self.remember_install(&plugin_id, source, is_source_chosen)
+                    .await;
                 // The new version is complete without it: a leftover is only disk space.
                 if let Err(err) = self.storage.discard_replaced(&plugin_id).await {
                     tracing::warn!(
@@ -147,6 +153,24 @@ impl ReleaseInstaller {
                 self.undo(&plugin_id, was_installed).await;
                 Err(err)
             }
+        }
+    }
+
+    /// A failure costs only the mark of where the plugin came from: the install is done.
+    async fn remember_install(
+        &self,
+        plugin_id: &PluginId,
+        source: &PluginSource,
+        is_source_chosen: bool,
+    ) {
+        let remembered = async {
+            let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
+            self.installs
+                .remember(&installed, source, is_source_chosen)
+                .await
+        };
+        if let Err(err) = remembered.await {
+            tracing::warn!("Where plugin '{plugin_id}' was installed from is not kept: {err}");
         }
     }
 

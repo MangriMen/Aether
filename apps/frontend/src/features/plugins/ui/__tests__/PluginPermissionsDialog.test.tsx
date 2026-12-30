@@ -9,6 +9,7 @@ import { setupQueryTest } from '@/test/queryTest';
 const commands = vi.hoisted(() => ({
   previewPluginPermissions: vi.fn(),
   confirmPluginPermissions: vi.fn(),
+  declineNewPluginAccess: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
@@ -38,6 +39,7 @@ const preview = (
   settings: null,
   wideSettingsHosts: [],
   newAccess: null,
+  canDeclineNewAccess: false,
   diff: null,
   token: 'first',
   ...overrides,
@@ -60,6 +62,7 @@ const settings = {
 
 const allow = () => button(document, 'Allow and enable')!;
 const refuse = () => button(document, 'Do not enable')!;
+const decline = () => button(document, 'Enable without new access');
 const access = () =>
   document.querySelector('[data-testid=plugin-settings-access]')?.textContent;
 const text = () => document.querySelector('[role=dialog]')?.textContent ?? '';
@@ -92,6 +95,7 @@ describe('PluginPermissionsDialog', () => {
   beforeEach(() => {
     commands.previewPluginPermissions.mockReset().mockResolvedValue(preview());
     commands.confirmPluginPermissions.mockReset().mockResolvedValue(null);
+    commands.declineNewPluginAccess.mockReset().mockResolvedValue(null);
   });
 
   it('should_show_what_the_plugin_asks_for_with_the_focus_on_the_refusal', async () => {
@@ -236,9 +240,64 @@ describe('PluginPermissionsDialog', () => {
     ).toContain('new.example.com');
     expect(access()).toContain('New access');
     expect(access()).toContain('C:/data');
+    // The plugin itself asks for more, so taking the folder away would not be enough.
+    expect(decline()).toBeFalsy();
+    expect(access()).toContain('You cannot refuse this access alone here');
     // Agreed to before: in the list of all the access only.
     expect(access()).not.toContain('localhost:8080');
     expect(access()).not.toContain('Matches almost any site');
     expect(text()).toContain("All the plugin's access");
+  });
+
+  describe('when only the settings give more', () => {
+    beforeEach(() => {
+      commands.previewPluginPermissions.mockResolvedValue(
+        preview({
+          settings,
+          newAccess: settings,
+          canDeclineNewAccess: true,
+          diff: {
+            addedHostFunctions: [],
+            removedHostFunctions: [],
+            addedRisks: [],
+            addedAllowedHosts: [],
+            removedAllowedHosts: [],
+            addedCapabilities: [],
+            removedCapabilities: [],
+            changedCapabilities: [],
+            addsRisk: false,
+            isEmpty: true,
+          },
+        }),
+      );
+    });
+
+    it('should_enable_without_the_new_access_when_the_user_declines_it', async () => {
+      const { onConfirmed } = await mount();
+      await vi.waitFor(() => expect(document.activeElement).toBe(refuse()));
+
+      decline()!.click();
+      allow().click();
+
+      await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce());
+      expect(commands.declineNewPluginAccess).toHaveBeenCalledOnce();
+      expect(
+        commands.declineNewPluginAccess.mock.calls[0]?.slice(0, 2),
+      ).toEqual(['packwiz', 'first']);
+      expect(commands.confirmPluginPermissions).not.toHaveBeenCalled();
+    });
+
+    it('should_say_the_plugin_is_not_enabled_when_the_access_could_not_be_taken_out', async () => {
+      commands.declineNewPluginAccess.mockRejectedValue(new Error('locked'));
+      const { onConfirmed } = await mount();
+
+      decline()!.click();
+
+      await vi.waitFor(() =>
+        expect(text()).toContain('so the plugin was not enabled'),
+      );
+      expect(decline()!.disabled).toBe(true);
+      expect(onConfirmed).not.toHaveBeenCalled();
+    });
   });
 });

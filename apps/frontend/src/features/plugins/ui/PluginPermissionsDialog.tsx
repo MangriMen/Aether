@@ -2,7 +2,8 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 
 import { omit, Show, type Component } from 'solid-js';
 
-import { InlineError } from '@/features/errors';
+import type { PluginPermissionsPreviewDto } from '@/platform/bindings/plugin';
+
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -18,9 +19,8 @@ import { cn } from '@/shared/utils';
 
 import type { PluginId } from '../model/pluginManifest';
 
-import { isStalePreviewError } from '../api/pluginImportQueries';
 import {
-  useConfirmPluginPermissions,
+  useAnswerPluginPermissions,
   usePluginPermissionsPreview,
 } from '../api/pluginPermissionsQueries';
 import { useCancelFocus } from '../lib/useCancelFocus';
@@ -29,6 +29,7 @@ import {
   PLUGIN_DIALOG_CLASS,
   PLUGIN_DIALOG_TITLE_CLASS,
 } from '../model/dialogLayout';
+import { PluginPermissionsFailure } from './PluginPermissionsFailure';
 import { PluginPermissionsReview } from './PluginPermissionsReview';
 import { PreviewPending } from './PreviewPending';
 
@@ -42,7 +43,7 @@ type PluginPermissionsQuestion = {
 
 const PluginPermissionsBody: Component<
   PluginPermissionsQuestion & {
-    confirmPermissions: ReturnType<typeof useConfirmPluginPermissions>;
+    answerPermissions: ReturnType<typeof useAnswerPluginPermissions>;
     cancelRef: (button: HTMLButtonElement) => void;
     onCancel: () => void;
   }
@@ -52,17 +53,30 @@ const PluginPermissionsBody: Component<
   const preview = usePluginPermissionsPreview(() => props.pluginId);
   const { isFetching } = preview;
 
-  // The core is given back what stands for the files shown, and takes the agreement for them alone.
-  const { ready, canConfirm, confirm, failure } = usePreviewConfirmation(
-    preview,
-    {
+  // The core is given back what stands for the files shown, and takes the answer for them alone.
+  const answer =
+    (declinesNewAccess: boolean) =>
+    async ({ token }: PluginPermissionsPreviewDto) => {
+      await props.answerPermissions.mutate({
+        id: props.pluginId,
+        token,
+        declinesNewAccess,
+      });
+      props.onConfirmed();
+    };
+
+  const { ready, canConfirm, confirm, confirmWith, failure } =
+    usePreviewConfirmation(preview, {
       isHeldAtFirst: true,
-      onConfirm: async ({ token }) => {
-        await props.confirmPermissions.mutate({ id: props.pluginId, token });
-        props.onConfirmed();
-      },
-    },
-  );
+      onConfirm: answer(false),
+    });
+
+  const isPending = () => props.answerPermissions.isPending;
+  // Of the last answer read, so that the buttons stay in place while it is read again.
+  const canDecline = () => preview.data()?.canDeclineNewAccess ?? false;
+  // The answer being saved, or the last one that could not be.
+  const isDecline = () =>
+    props.answerPermissions.variables?.declinesNewAccess ?? false;
 
   return (
     <>
@@ -83,20 +97,7 @@ const PluginPermissionsBody: Component<
         {/* Here and not in a toast: those are out of reach under this question. */}
         <Show when={failure()}>
           {(error) => (
-            <Show
-              when={isStalePreviewError(error())}
-              fallback={
-                <InlineError
-                  role='alert'
-                  error={error()}
-                  fallback={t('plugins.permissionsDialog.saveError')}
-                />
-              }
-            >
-              <p role='alert' class='text-sm text-warning-soft-foreground'>
-                {t('plugins.permissionsDialog.stale')}
-              </p>
-            </Show>
+            <PluginPermissionsFailure error={error()} isDecline={isDecline()} />
           )}
         </Show>
 
@@ -120,14 +121,26 @@ const PluginPermissionsBody: Component<
         <Button
           ref={props.cancelRef}
           variant='outline'
-          disabled={props.confirmPermissions.isPending}
+          disabled={isPending()}
           onClick={() => props.onCancel()}
         >
           {t('plugins.permissionsDialog.cancel')}
         </Button>
+        <Show when={canDecline()}>
+          <Button
+            variant='secondary'
+            disabled={!canConfirm() || isPending()}
+            loading={isPending() && isDecline()}
+            onClick={() => void confirmWith(answer(true))}
+          >
+            {t('plugins.permissionsDialog.decline')}
+          </Button>
+        </Show>
+        {/* Beside the narrower way to say yes, the wider one does not stand out. */}
         <Button
-          disabled={!canConfirm() || props.confirmPermissions.isPending}
-          loading={props.confirmPermissions.isPending}
+          variant={canDecline() ? 'secondary' : 'default'}
+          disabled={!canConfirm() || isPending()}
+          loading={isPending() && !isDecline()}
           onClick={() => void confirm()}
         >
           {t('plugins.permissionsDialog.confirm')}
@@ -155,12 +168,12 @@ export const PluginPermissionsDialog: Component<
     'onOpenChange',
   );
 
-  const confirmPermissions = useConfirmPluginPermissions();
+  const answerPermissions = useAnswerPluginPermissions();
   const { cancelRef, onOpenAutoFocus } = useCancelFocus();
 
   const handleOpenChange = (open: boolean) => {
     // Closed while the answer is being saved, the dialog would read as a refusal.
-    if (open || !confirmPermissions.isPending) {
+    if (open || !answerPermissions.isPending) {
       props.onOpenChange?.(open);
     }
   };
@@ -168,14 +181,15 @@ export const PluginPermissionsDialog: Component<
   return (
     <Dialog {...others} coversToasts onOpenChange={handleOpenChange}>
       <DialogContent
-        class={cn(PLUGIN_DIALOG_CLASS, 'max-h-[85vh]')}
+        // Wide enough for three buttons in a row in either language.
+        class={cn(PLUGIN_DIALOG_CLASS, 'max-w-160 max-h-[85vh]')}
         onOpenAutoFocus={onOpenAutoFocus}
       >
         <PluginPermissionsBody
           pluginId={props.pluginId}
           pluginLabel={props.pluginLabel}
           onConfirmed={props.onConfirmed}
-          confirmPermissions={confirmPermissions}
+          answerPermissions={answerPermissions}
           cancelRef={cancelRef}
           onCancel={() => handleOpenChange(false)}
         />

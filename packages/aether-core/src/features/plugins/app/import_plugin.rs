@@ -11,11 +11,11 @@ use crate::features::plugins::{
 };
 use crate::features::settings::{LocationInfo, SettingsStorage};
 
-use super::PluginConsents;
 use super::ports::ImportPluginUseCasePort;
 use super::release_archive::ensure_previewed_sha256;
 use super::release_installer::{Previewed, ReleaseInstaller, forget_leftover_enabled};
 use super::temp_file::snapshot_archive;
+use super::{PluginConsents, PluginInstalls};
 
 /// Installs a local archive the user has seen the preview of: the archive must hash to what was
 /// shown, and the plugin it replaces must be as it was shown.
@@ -51,6 +51,7 @@ impl ImportPluginUseCase {
         app_settings_storage: Arc<dyn SettingsStorage>,
         location_info: Arc<LocationInfo>,
         consents: Arc<PluginConsents>,
+        installs: Arc<PluginInstalls>,
     ) -> Self {
         Self {
             plugin_extractor,
@@ -61,6 +62,7 @@ impl ImportPluginUseCase {
                 verification_storage: plugin_verification_storage,
                 settings_storage: plugin_settings_storage,
                 consents,
+                installs,
             },
             sync_plugins_service,
             app_settings_storage,

@@ -23,7 +23,7 @@ use crate::{
     shared::{
         hash::{
             HashAlgorithm,
-            infra::{hash_file_hex_async, sha1_async, sha256_async, sha256_hex},
+            infra::{hash_file_hex_async, sha256_async, sha256_hex},
         },
         io::domain::IoError,
         io::infra::{
@@ -177,6 +177,20 @@ async fn remove_dir_if_present(dir: &Path) -> Result<(), IoError> {
         }
         result => result,
     }
+}
+
+/// The sha256 of each file, in order; a file that is not there is told from an empty one.
+async fn digests_of(files: &[PathBuf]) -> Result<String, IoError> {
+    let mut digests = String::new();
+    for path in files {
+        match hash_file_hex_async(HashAlgorithm::Sha256, path).await {
+            Ok(digest) => digests.push_str(&digest),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(IoError::with_path(err, path)),
+        }
+        digests.push(';');
+    }
+    Ok(digests)
 }
 
 /// The directories a replacement keeps beside the plugin's own start with a dot, which no
@@ -338,18 +352,26 @@ impl FsPluginStorage {
         dir.join(relative_file_path.as_path())
     }
 
-    async fn calc_hash(dir: &Path, manifest: &PluginManifest) -> Result<String, PluginError> {
-        let file_content = read_async(Self::binary_path(dir, manifest)).await?;
-
-        sha1_async(file_content)
+    /// Of all that decides what the plugin does: its binary, manifest and capabilities.
+    async fn calc_hash(
+        &self,
+        dir: &Path,
+        manifest: &PluginManifest,
+    ) -> Result<String, PluginError> {
+        let binary = Self::binary_path(dir, manifest);
+        let wasm = hash_file_hex_async(HashAlgorithm::Sha256, &binary)
             .await
-            .map_err(|err| hash_failed(&err))
+            .map_err(|err| IoError::with_path(err, &binary))?;
+        let described =
+            digests_of(&[self.get_manifest_path(dir), self.get_capabilities_path(dir)]).await?;
+
+        Ok(sha256_hex(format!("{described}{wasm}").as_bytes()))
     }
 
     async fn load_from_dir(&self, dir: &Path) -> Result<Plugin, PluginError> {
         let manifest = self.load_manifest(dir).await?;
         let capabilities = self.load_capabilities(dir).await?;
-        let hash = Self::calc_hash(dir, &manifest).await?;
+        let hash = self.calc_hash(dir, &manifest).await?;
         // An unreadable record lists the plugin as unverified rather than hiding it, so the user
         // can still see and reinstall it. Loading reads the record again and refuses it.
         let verified = match self.verification_storage.get(&manifest.metadata.id).await {
@@ -546,7 +568,7 @@ impl FsPluginStorage {
         manifest.metadata.id = dir_id;
 
         Ok(Plugin {
-            hash: Self::calc_hash(dir, &manifest).await.unwrap_or_default(),
+            hash: self.calc_hash(dir, &manifest).await.unwrap_or_default(),
             manifest,
             capabilities: None,
             verified: false,
@@ -719,17 +741,7 @@ impl PluginStorage for FsPluginStorage {
             files.push(Self::binary_path(&dir, &manifest));
         }
 
-        let mut digests = String::new();
-        for path in files {
-            match hash_file_hex_async(HashAlgorithm::Sha256, &path).await {
-                Ok(digest) => digests.push_str(&digest),
-                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-                Err(err) => return Err(IoError::with_path(err, &path).into()),
-            }
-            digests.push(';');
-        }
-
-        Ok(Some(sha256_hex(digests.as_bytes())))
+        Ok(Some(sha256_hex(digests_of(&files).await?.as_bytes())))
     }
 
     async fn wasm_sha256(&self, plugin_id: &PluginId) -> Result<String, PluginError> {

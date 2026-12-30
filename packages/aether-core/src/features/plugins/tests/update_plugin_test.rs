@@ -15,7 +15,7 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    CountingSync, SlowPluginSettings, consents_trusting, consents_trusting_none,
+    CountingSync, SlowPluginSettings, consents_trusting, consents_trusting_none, no_installs,
 };
 use crate::features::{
     plugins::{
@@ -318,6 +318,7 @@ impl Fixture {
             self.sync.clone(),
             cache,
             self.consents.clone(),
+            no_installs(&self.location_info),
         )
     }
 

@@ -271,7 +271,7 @@ describe('InstallFromGithubView', () => {
       expect(findButton(container, 'Install')?.disabled).toBe(false),
     );
     expect(container.textContent).toContain(
-      'It was installed from other/repo. Updates will now come from o/r.',
+      'Its updates come from other/repo now. After this they will come from o/r.',
     );
 
     findButton(container, 'Install')!.click();

@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/solid-query';
 
-import { isLauncherError, showError } from '@/features/errors';
+import { isLauncherError } from '@/features/errors';
 import { pluginsCommands } from '@/platform/ipc';
-import { useTranslation } from '@/shared/i18n';
 import { useAnsweredQuery } from '@/shared/query';
 
 import type { CommandAnswer } from '../model/commandApproval';
@@ -21,13 +20,13 @@ export const useCommandApprovals = () =>
   }));
 
 /** The question closed before the answer arrived: answered elsewhere, timed out, or its plugin stopped. */
-const isQuestionGone = (err: unknown): boolean =>
+export const isQuestionGone = (err: unknown): boolean =>
   isLauncherError(err) &&
   err.type === 'plugin' &&
   err.payload.code === 'COMMAND_APPROVAL_NOT_FOUND';
 
+/** The question itself shows a failure: a toast would be out of reach under it. */
 export const useAnswerCommandApproval = () => {
-  const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
 
   return useMutation(() => ({
@@ -39,12 +38,5 @@ export const useAnswerCommandApproval = () => {
       answer: CommandAnswer;
     }) => pluginsCommands.answerCommandApproval(requestId, answer),
     onSettled: () => pluginsCache.invalidate.commandApprovals(queryClient),
-    onError: (err) => {
-      if (isQuestionGone(err)) {
-        return;
-      }
-
-      showError({ title: t('plugin.commandApproval.answerError'), err, t });
-    },
   }));
 };
