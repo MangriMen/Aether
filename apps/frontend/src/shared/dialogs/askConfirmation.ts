@@ -1,3 +1,5 @@
+import type { Component } from 'solid-js';
+
 import { CombinedDialog } from '@/shared/ui-kit';
 
 import { closeDialog, showDialog } from './globalDialog';
@@ -21,6 +23,8 @@ export const askConfirmation = (texts: {
    * answer is made to look like the expected one.
    */
   grantsAccess?: boolean;
+  /** More about what is asked, which may arrive while the question is on screen. */
+  details?: Component;
 }) =>
   new Promise<boolean>((resolve) => {
     const dialogId = `askConfirmation-${++dialogCounter}`;
@@ -44,6 +48,7 @@ export const askConfirmation = (texts: {
       safeDefault: texts.grantsAccess,
       header: texts.header,
       description: texts.description,
+      details: texts.details,
       buttonOkText: texts.allow,
       buttonCancelText: texts.deny,
       onOk: () => answer(true),

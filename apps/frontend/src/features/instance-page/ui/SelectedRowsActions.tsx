@@ -83,7 +83,7 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
     const id = props.instanceId;
     const paths = getContentIds();
 
-    if (!(await confirmRemove(selectedContents()))) {
+    if (!(await confirmRemove(id, selectedContents()))) {
       return;
     }
 
