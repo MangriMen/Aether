@@ -146,12 +146,15 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
         Ok(entries.into_iter().filter_map(Lenient::parsed).collect())
     }
 
-    /// What the versions of `ids` depend on, as [`Self::get_versions_metadata`] otherwise.
+    /// What the versions of `ids` depend on, as [`Self::get_versions_metadata`] otherwise, but
+    /// given up on soon: a question on screen waits for it, and no install does.
     pub(crate) async fn get_versions_dependencies(
         &self,
         ids: &[String],
     ) -> Result<Vec<VersionDependenciesResponse>, ContentProviderRejection> {
-        let request = self.prepare_request("versions", Some(ids_query(ids)?));
+        let request = self
+            .prepare_request("versions", Some(ids_query(ids)?))
+            .with_retries(Retries::Brief);
         let entries: Vec<Lenient<VersionDependenciesResponse>> = self.fetch(request).await?;
         Ok(entries.into_iter().filter_map(Lenient::parsed).collect())
     }

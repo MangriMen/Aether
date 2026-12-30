@@ -19,7 +19,12 @@ export const useContentDependents = (
 
     return {
       queryKey: contentKeys.dependents(id, paths),
-      queryFn: () => instanceCommands.findContentDependents(id, paths),
+      // Taking the signal drops a search whose question was closed: the next one asks anew
+      // instead of joining it. The core finishes it all the same, and nobody reads it.
+      queryFn: ({ signal }: { signal: AbortSignal }) => {
+        signal.throwIfAborted();
+        return instanceCommands.findContentDependents(id, paths);
+      },
       // What is installed changes under it: an old answer is never shown.
       staleTime: 0,
       gcTime: 0,
