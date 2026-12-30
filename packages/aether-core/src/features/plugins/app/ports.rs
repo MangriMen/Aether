@@ -12,8 +12,8 @@ use crate::features::plugins::app::{
 use crate::features::plugins::domain::PluginHandle;
 use crate::features::plugins::{
     ArchiveMetadata, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,
-    CommandGrant, ConfirmedPluginUpdate, ExtractedPlugin, PendingCommandApproval, Plugin,
-    PluginConsentRecords, PluginError, PluginImportPreview, PluginInstallOutcome,
+    CommandGrant, ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin, PendingCommandApproval,
+    Plugin, PluginConsentRecords, PluginError, PluginImportPreview, PluginInstallOutcome,
     PluginInstallPreview, PluginManifest, PluginPermissionsPreview, PluginProviderError,
     PluginReleaseListing, PluginSettings, PluginSource, PluginSourceType, PluginUpdatePreview,
     PluginVerification, ProviderUpdateInfo, SkippedPluginDir,
@@ -94,8 +94,11 @@ pub trait PluginStorage: Send + Sync {
     async fn restore_replaced(&self, plugin_id: &PluginId) -> Result<(), PluginError>;
     /// Drops the plugin [`Self::replace`] kept aside.
     async fn discard_replaced(&self, plugin_id: &PluginId) -> Result<(), PluginError>;
-    /// Lowercase hex sha256 of the plugin's wasm blob as it currently sits on disk.
-    async fn wasm_sha256(&self, plugin_id: &PluginId) -> Result<String, PluginError>;
+    /// Reads the extracted plugin where it was unpacked, before [`Self::replace`] takes it.
+    async fn read_extracted(
+        &self,
+        extracted_plugin: &ExtractedPlugin,
+    ) -> Result<DeliveredPlugin, PluginError>;
     /// A digest of what is installed under the id: the files that say what the plugin is and
     /// may do, and what the core keeps about it. `None` when nothing is installed; a plugin that
     /// cannot be read has one all the same.

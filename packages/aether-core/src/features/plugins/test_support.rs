@@ -16,10 +16,11 @@ use crate::features::{
     events::test_support::NoOpEmitter,
     instance::PluginId,
     plugins::{
-        ConfirmedPluginUpdate, ExtractedPlugin, Plugin, PluginConsentRecords, PluginConsentStorage,
-        PluginConsents, PluginError, PluginInstallRecords, PluginInstallStorage, PluginInstalls,
-        PluginRegistry, PluginSettings, PluginSettingsStorage, PluginStorage, PluginSyncService,
-        PluginUpdatePreview, ReplacementReader,
+        ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin, Plugin, PluginConsentRecords,
+        PluginConsentStorage, PluginConsents, PluginError, PluginInstallRecords,
+        PluginInstallStorage, PluginInstalls, PluginRegistry, PluginSettings,
+        PluginSettingsStorage, PluginStorage, PluginSyncService, PluginUpdatePreview,
+        ReplacementReader,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage,
@@ -146,13 +147,26 @@ impl PluginSettingsStorage for NoPluginSettings {
 /// The consents of a user who agreed to all the plugins of `registry` may do when one is first
 /// checked, for tests of something else. The plugins' own settings give no access here.
 pub(crate) fn consents_trusting(registry: &Arc<PluginRegistry>) -> Arc<PluginConsents> {
+    consents_trusting_with(registry, Arc::new(NoPluginSettings))
+}
+
+/// [`consents_trusting`], of a user who agreed to the access `plugin_settings` give as well.
+pub(crate) fn consents_trusting_with(
+    registry: &Arc<PluginRegistry>,
+    plugin_settings: Arc<dyn PluginSettingsStorage>,
+) -> Arc<PluginConsents> {
     // As at the first launch that remembers: what was enabled until then is agreed to.
     let settings = MemorySettings::default();
     for plugin_id in registry.get_ids() {
         settings.enable(&plugin_id);
     }
 
-    consents_over(MemoryConsentStorage::default(), registry, settings)
+    consents_over(
+        MemoryConsentStorage::default(),
+        registry,
+        plugin_settings,
+        settings,
+    )
 }
 
 /// The consents of a user who agreed to nothing.
@@ -160,6 +174,7 @@ pub(crate) fn consents_trusting_none() -> Arc<PluginConsents> {
     consents_over(
         MemoryConsentStorage(Mutex::new(Some(PluginConsentRecords::default()))),
         &Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
+        Arc::new(NoPluginSettings),
         MemorySettings::default(),
     )
 }
@@ -167,12 +182,13 @@ pub(crate) fn consents_trusting_none() -> Arc<PluginConsents> {
 fn consents_over(
     consents: MemoryConsentStorage,
     registry: &Arc<PluginRegistry>,
+    plugin_settings: Arc<dyn PluginSettingsStorage>,
     settings: MemorySettings,
 ) -> Arc<PluginConsents> {
     Arc::new(PluginConsents::new(
         Arc::new(consents),
         RegistryStorage::mirroring(Arc::clone(registry)),
-        Arc::new(NoPluginSettings),
+        plugin_settings,
         Arc::new(settings),
     ))
 }
@@ -263,7 +279,7 @@ impl PluginStorage for RegistryStorage {
     async fn fingerprint(&self, _: &PluginId) -> Result<Option<String>, PluginError> {
         unimplemented!("enabling only reads")
     }
-    async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
+    async fn read_extracted(&self, _: &ExtractedPlugin) -> Result<DeliveredPlugin, PluginError> {
         unimplemented!("enabling only reads")
     }
 }

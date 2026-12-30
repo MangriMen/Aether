@@ -9,8 +9,8 @@ use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::PluginRegistry;
 use crate::features::plugins::{
-    ExtractedPlugin, Plugin, PluginDisableService, PluginError, PluginStorage, PluginSyncService,
-    RemovePluginUseCase,
+    DeliveredPlugin, ExtractedPlugin, Plugin, PluginDisableService, PluginError, PluginStorage,
+    PluginSyncService, RemovePluginUseCase,
 };
 
 type Log = Arc<Mutex<Vec<&'static str>>>;
@@ -50,7 +50,7 @@ impl PluginStorage for FakeStorage {
     async fn fingerprint(&self, _: &PluginId) -> Result<Option<String>, PluginError> {
         unimplemented!()
     }
-    async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
+    async fn read_extracted(&self, _: &ExtractedPlugin) -> Result<DeliveredPlugin, PluginError> {
         unimplemented!()
     }
 }

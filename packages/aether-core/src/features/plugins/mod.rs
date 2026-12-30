@@ -30,12 +30,12 @@ pub use domain::{
     host_function_risks, is_wide_allowed_host, manifest_has_class_path, parse_jar_launch,
 };
 pub(crate) use domain::{
-    ArchiveMetadata, AsCapabilityMetadata, Compatibility, CoreMount, ExtractedPlugin, FolderMounts,
-    GrantableHost, PLUGIN_API_VERSION, PLUGIN_CACHE_MOUNT, Plugin, PluginCheckCompatibilityParams,
-    PluginContent, PluginHandle, PluginHosts, PluginInstance, PluginInternalEvent, PluginPath,
-    PluginState, PluginStateReason, PluginVerification, core_folders, effective_allowed_hosts,
-    is_blocked_ip, is_filesystem_root, is_host_allowed, partition_mountable, to_wasi_path,
-    validate_allowed_host_entry, wide_allowed_hosts,
+    ArchiveMetadata, AsCapabilityMetadata, Compatibility, CoreMount, DeliveredPlugin,
+    ExtractedPlugin, FolderMounts, GrantableHost, PLUGIN_API_VERSION, PLUGIN_CACHE_MOUNT, Plugin,
+    PluginCheckCompatibilityParams, PluginContent, PluginHandle, PluginHosts, PluginInstance,
+    PluginInternalEvent, PluginPath, PluginState, PluginStateReason, PluginVerification,
+    core_folders, effective_allowed_hosts, is_blocked_ip, is_filesystem_root, is_host_allowed,
+    partition_mountable, to_wasi_path, validate_allowed_host_entry, wide_allowed_hosts,
 };
 
 pub use app::{

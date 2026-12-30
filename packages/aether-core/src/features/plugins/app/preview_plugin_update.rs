@@ -88,7 +88,7 @@ impl PreviewPluginUpdateUseCase {
                 (&source_type, &identifier),
                 &self.provider_factory,
             )
-            .await;
+            .await?;
         let replacement = self
             .replacement_reader
             .replacement(plugin_id, &manifest, release.capabilities.as_ref())

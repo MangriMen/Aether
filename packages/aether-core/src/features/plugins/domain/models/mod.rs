@@ -49,7 +49,7 @@ pub use command_approval::{
     PendingCommandApproval, manifest_has_class_path, parse_jar_launch,
 };
 pub(crate) use constants::PLUGIN_API_VERSION;
-pub use extracted_plugin::{ArchiveMetadata, ExtractedPlugin, PluginContent};
+pub use extracted_plugin::{ArchiveMetadata, DeliveredPlugin, ExtractedPlugin, PluginContent};
 #[cfg(test)]
 pub(crate) use host_function_risk::classify_host_function;
 pub use host_function_risk::{HostFunctionRisk, host_function_risks};

@@ -236,3 +236,30 @@ impl From<CapabilityChange> for CapabilityChangeDto {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn should_refuse_an_update_when_any_part_of_what_was_shown_is_missing() {
+        let shown = serde_json::json!({
+            "sourceType": "github",
+            "identifier": "owner/repo",
+            "tag": "v2",
+            "archiveSha256": "abc123",
+            "token": "token",
+        });
+        assert!(serde_json::from_value::<ConfirmedPluginUpdateDto>(shown.clone()).is_ok());
+
+        for part in shown.as_object().unwrap().keys() {
+            let mut without = shown.clone();
+            without.as_object_mut().unwrap().remove(part);
+
+            assert!(
+                serde_json::from_value::<ConfirmedPluginUpdateDto>(without).is_err(),
+                "{part}"
+            );
+        }
+    }
+}

@@ -14,9 +14,10 @@ use crate::{
     features::{
         instance::PluginId,
         plugins::{
-            ExtractedPlugin, LoadConfig, ManifestError, Plugin, PluginCapabilities, PluginContent,
-            PluginError, PluginManifest, PluginState, PluginStateReason, PluginStorage,
-            PluginVerificationStorage, SkippedPluginDir, SkippedPluginDirReason,
+            DeliveredPlugin, ExtractedPlugin, LoadConfig, ManifestError, Plugin,
+            PluginCapabilities, PluginContent, PluginError, PluginManifest, PluginState,
+            PluginStateReason, PluginStorage, PluginVerificationStorage, SkippedPluginDir,
+            SkippedPluginDirReason,
         },
         settings::{LocationInfo, PLUGIN_SETTINGS_FILE_NAME},
     },
@@ -744,14 +745,20 @@ impl PluginStorage for FsPluginStorage {
         Ok(Some(sha256_hex(digests_of(&files).await?.as_bytes())))
     }
 
-    async fn wasm_sha256(&self, plugin_id: &PluginId) -> Result<String, PluginError> {
-        let plugin_dir = self.location_info.plugin_dir(plugin_id);
-        let manifest = self.load_manifest(&plugin_dir).await?;
-        let file_content = read_async(Self::binary_path(&plugin_dir, &manifest)).await?;
+    async fn read_extracted(
+        &self,
+        extracted_plugin: &ExtractedPlugin,
+    ) -> Result<DeliveredPlugin, PluginError> {
+        let PluginContent::Filesystem { temp_dir } = &extracted_plugin.content;
+        let dir = temp_dir.path();
+        let plugin = self.load_from_dir(dir).await?;
+        let wasm = read_async(Self::binary_path(dir, &plugin.manifest)).await?;
 
-        sha256_async(file_content)
-            .await
-            .map_err(|err| hash_failed(&err))
+        Ok(DeliveredPlugin {
+            wasm_sha256: sha256_async(wasm).await.map_err(|err| hash_failed(&err))?,
+            readme: read_readme_in(dir).await?,
+            plugin,
+        })
     }
 
     async fn read_readme(&self, plugin_id: &PluginId) -> Result<Option<String>, PluginError> {

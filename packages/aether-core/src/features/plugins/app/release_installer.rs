@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
-    ExtractedPlugin, PluginError, PluginInstallOutcome, PluginRegistry, PluginSettings,
-    PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginStorage, PluginSyncService,
-    PluginVerificationStorage,
+    DeliveredPlugin, ExtractedPlugin, PluginError, PluginInstallOutcome, PluginRegistry,
+    PluginSettings, PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginStorage,
+    PluginSyncService, PluginVerificationStorage,
 };
 use crate::features::settings::SettingsStorage;
 use crate::shared::hash::infra::sha256_hex;
@@ -107,6 +107,7 @@ impl ReleaseInstaller {
         previewed: Previewed<'_>,
     ) -> Result<(), PluginError> {
         let plugin_id = extracted.plugin_id.clone();
+        let delivered = self.storage.read_extracted(&extracted).await?;
 
         // Not while the plugin is being loaded: it would read part of each build.
         let _files_lock = self.registry.lock_files(&plugin_id).await;
@@ -115,27 +116,33 @@ impl ReleaseInstaller {
         // until the old directory is dropped or back, so that a grant made meanwhile is neither
         // saved over nor lost with the directory.
         let _settings_lock = self.registry.lock_settings(&plugin_id).await;
-        let state = replaced_state(
-            self.storage.as_ref(),
-            self.app_settings_storage.as_ref(),
-            &plugin_id,
-        )
-        .await?;
-        if state.as_ref().map(|state| state.token.as_str()) != previewed.token {
-            return Err(PluginError::ReplacedPluginChanged { plugin_id });
-        }
+        self.ensure_as_previewed(&plugin_id, &previewed).await?;
+        let settings = self.settings_storage.get(&plugin_id).await?;
+        let access = settings.clone().unwrap_or_default();
+        let is_agreed =
+            previewed.shows_all_permissions || self.is_installed_agreed(&plugin_id, &access).await;
+        // Once more after the reads: the locks keep out only the launcher, and what was read is
+        // about to be agreed to as what the user was shown.
+        self.ensure_as_previewed(&plugin_id, &previewed).await?;
         // A plugin that cannot be read is installed all the same: a failure must put it back,
         // not remove it with its settings.
-        let was_installed = state.is_some();
-        let is_agreed =
-            previewed.shows_all_permissions || self.is_installed_agreed(&plugin_id).await;
-        let settings = self.settings_storage.get(&plugin_id).await?;
+        let was_installed = previewed.token.is_some();
 
         self.storage.replace(extracted).await?;
 
-        match self.complete(&plugin_id, settings, source, is_agreed).await {
+        let agreed_access = is_agreed.then_some(access);
+        match self
+            .complete(&delivered, settings, source, agreed_access)
+            .await
+        {
             Ok(()) => {
-                self.remember_install(&plugin_id, source).await;
+                // A failure costs only the mark of where the plugin came from: the install is
+                // done.
+                if let Err(err) = self.installs.remember(&delivered, source).await {
+                    tracing::warn!(
+                        "Where plugin '{plugin_id}' was installed from is not kept: {err}"
+                    );
+                }
                 // The new version is complete without it: a leftover is only disk space.
                 if let Err(err) = self.storage.discard_replaced(&plugin_id).await {
                     tracing::warn!(
@@ -151,15 +158,25 @@ impl ReleaseInstaller {
         }
     }
 
-    /// A failure costs only the mark of where the plugin came from: the install is done.
-    async fn remember_install(&self, plugin_id: &PluginId, source: &PluginSource) {
-        let remembered = async {
-            let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
-            self.installs.remember(&installed, source).await
-        };
-        if let Err(err) = remembered.await {
-            tracing::warn!("Where plugin '{plugin_id}' was installed from is not kept: {err}");
+    /// Refuses the install unless what is under the id is what the user confirmed it over.
+    async fn ensure_as_previewed(
+        &self,
+        plugin_id: &PluginId,
+        previewed: &Previewed<'_>,
+    ) -> Result<(), PluginError> {
+        let state = replaced_state(
+            self.storage.as_ref(),
+            self.app_settings_storage.as_ref(),
+            plugin_id,
+        )
+        .await?;
+
+        if state.as_ref().map(|state| state.token.as_str()) != previewed.token {
+            return Err(PluginError::ReplacedPluginChanged {
+                plugin_id: plugin_id.clone(),
+            });
         }
+        Ok(())
     }
 
     /// Has the launcher take up a plugin that was just installed. The files are in place by
@@ -206,9 +223,13 @@ impl ReleaseInstaller {
 
     /// A plugin that cannot be read counts as not agreed to: an update may still repair it, and
     /// the user is then asked about all of it.
-    async fn is_installed_agreed(&self, plugin_id: &PluginId) -> bool {
+    async fn is_installed_agreed(&self, plugin_id: &PluginId, access: &PluginSettings) -> bool {
         match installed_plugin(self.storage.as_ref(), plugin_id).await {
-            Ok(installed) => self.consents.check(&installed).await.is_ok(),
+            Ok(installed) => self
+                .consents
+                .is_agreed(&installed, access)
+                .await
+                .unwrap_or(false),
             Err(_) => false,
         }
     }
@@ -217,16 +238,17 @@ impl ReleaseInstaller {
     /// them: it names the installed release, and must not name the new one before the rest is
     /// there. After it only the consent is left, which is not in the directory: an undo has
     /// nothing to take back of it.
+    ///
+    /// All that is recorded is of `delivered`, and of what was read before the replacement: that
+    /// is what the user was shown. The directory may hold something else by now.
     async fn complete(
         &self,
-        plugin_id: &PluginId,
+        delivered: &DeliveredPlugin,
         settings: Option<PluginSettings>,
         source: &PluginSource,
-        is_agreed: bool,
+        agreed_access: Option<PluginSettings>,
     ) -> Result<(), PluginError> {
-        // What was read before the replacement, and not the file as it is by the end of it: that
-        // is the access the user was shown.
-        let access = settings.clone().unwrap_or_default();
+        let plugin_id = &delivered.plugin.manifest.metadata.id;
         if let Some(mut settings) = settings {
             settings.force_enabled_at_api_version = None;
             self.settings_storage.upsert(plugin_id, &settings).await?;
@@ -236,9 +258,9 @@ impl ReleaseInstaller {
         // with the old directory. A local build is nobody's release and gets none.
         if !matches!(source, PluginSource::Local) {
             record_plugin_verification(
-                self.storage.as_ref(),
                 self.verification_storage.as_ref(),
                 plugin_id,
+                &delivered.wasm_sha256,
                 source.to_source_type(),
             )
             .await?;
@@ -246,9 +268,16 @@ impl ReleaseInstaller {
 
         self.source_storage.save(plugin_id, source).await?;
 
-        if is_agreed {
-            let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
-            self.consents.agree(&installed, access).await?;
+        // Files changed on the way are not the build the user agreed to: it is not installed.
+        let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
+        if installed.hash != delivered.plugin.hash {
+            return Err(PluginError::ReplacedPluginChanged {
+                plugin_id: plugin_id.clone(),
+            });
+        }
+
+        if let Some(access) = agreed_access {
+            self.consents.agree(&delivered.plugin, access).await?;
         }
         Ok(())
     }

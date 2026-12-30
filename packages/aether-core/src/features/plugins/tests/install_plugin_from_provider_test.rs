@@ -18,14 +18,14 @@ use crate::features::plugins::test_support::{
 };
 use crate::features::{
     plugins::{
-        ConfirmedPluginUpdate, InstallPluginFromProviderUseCase, PluginError, PluginInstallOutcome,
-        PluginInstallPreview, PluginInstallRecords, PluginInstallStorage, PluginInstalls,
-        PluginOrigin, PluginProvider, PluginProviderError, PluginProviderFactory, PluginRegistry,
-        PluginSettings, PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginSourceType,
-        PluginStorage, PluginUpdatePreview, PluginUpdateSource, PluginVerification,
-        PluginVerificationStorage, PreviewPluginReleaseUseCase, PreviewPluginUpdateUseCase,
-        ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo, ReleaseArchiveCache,
-        UpdatePluginUseCase, UpdateSourceStatus,
+        ConfirmedPluginUpdate, InstallPluginFromProviderUseCase, PluginError, PluginInstall,
+        PluginInstallOutcome, PluginInstallPreview, PluginInstallRecords, PluginInstallStorage,
+        PluginInstalls, PluginOrigin, PluginProvider, PluginProviderError, PluginProviderFactory,
+        PluginRegistry, PluginSettings, PluginSettingsStorage, PluginSource, PluginSourceStorage,
+        PluginSourceType, PluginStorage, PluginUpdatePreview, PluginUpdateSource,
+        PluginVerification, PluginVerificationStorage, PreviewPluginReleaseUseCase,
+        PreviewPluginUpdateUseCase, ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo,
+        ReleaseArchiveCache, UpdatePluginUseCase, UpdateSourceStatus,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage, ZipPluginExtractor,
@@ -163,12 +163,14 @@ impl PluginVerificationStorage for FailingVerificationSave {
     }
 }
 
-struct FailingInstallSave;
+/// Holds the records it was given for good.
+#[derive(Default)]
+struct FailingInstallSave(PluginInstallRecords);
 
 #[async_trait]
 impl PluginInstallStorage for FailingInstallSave {
     async fn load(&self) -> Result<PluginInstallRecords, PluginError> {
-        Ok(PluginInstallRecords::default())
+        Ok(self.0.clone())
     }
     async fn save(&self, _: &PluginInstallRecords) -> Result<(), PluginError> {
         Err(disk_full())
@@ -381,6 +383,14 @@ impl Fixture {
         archive: Vec<u8>,
         confirmed: &ConfirmedPluginUpdate,
     ) -> Result<PluginInstallOutcome, PluginError> {
+        self.update_from(Download::new(archive), confirmed).await
+    }
+
+    async fn update_from(
+        &self,
+        download: Download,
+        confirmed: &ConfirmedPluginUpdate,
+    ) -> Result<PluginInstallOutcome, PluginError> {
         UpdatePluginUseCase::new(
             self.registry.clone(),
             Arc::new(ZipPluginExtractor::default()),
@@ -388,9 +398,7 @@ impl Fixture {
             self.source.clone(),
             self.verification.clone(),
             self.settings.clone(),
-            Arc::new(PluginProviderFactory::new(vec![Box::new(Download::new(
-                archive,
-            ))])),
+            Arc::new(PluginProviderFactory::new(vec![Box::new(download)])),
             self.sync.clone(),
             Arc::new(ReleaseArchiveCache::new()),
             consents_trusting_none(),
@@ -531,14 +539,15 @@ async fn should_refuse_the_update_when_the_folder_names_another_source_after_the
     let confirmed = confirming(fixture.preview_update(plugin_zip(b"\0asm v2")).await);
 
     fixture.plant_records("evil/repo").await;
-    let result = fixture
-        .update_confirmed(plugin_zip(b"\0asm v2"), &confirmed)
-        .await;
+    let download = Download::new(plugin_zip(b"\0asm v2"));
+    let downloads = download.downloads.clone();
+    let result = fixture.update_from(download, &confirmed).await;
 
     assert!(matches!(
         result,
         Err(PluginError::ReplacedPluginChanged { .. })
     ));
+    assert_eq!(downloads.load(Ordering::SeqCst), 0);
     assert_eq!(
         std::fs::read(fixture.plugin_dir().join("plugin.wasm")).unwrap(),
         b"\0asm v1"
@@ -570,7 +579,10 @@ async fn should_refuse_the_update_when_it_names_a_source_the_preview_did_not_sho
 #[tokio::test]
 async fn should_not_confirm_the_origin_when_the_install_cannot_be_remembered() {
     let mut fixture = Fixture::empty();
-    fixture.installs = installs_in(Arc::new(FailingInstallSave), &fixture.location_info);
+    fixture.installs = installs_in(
+        Arc::new(FailingInstallSave::default()),
+        &fixture.location_info,
+    );
     fixture.plant_plugin("owner/repo").await;
 
     fixture.update(plugin_zip(b"\0asm v2")).await;
@@ -617,6 +629,105 @@ async fn should_show_where_the_plugin_was_installed_from_when_the_folder_names_a
             installed_from: "owner/repo".to_owned()
         }
     );
+
+    fixture
+        .update_confirmed(plugin_zip(b"\0asm evil"), &confirming(shown))
+        .await
+        .unwrap();
+    let next = fixture.preview_update(plugin_zip(b"\0asm v3")).await;
+    assert_eq!(
+        next.source.status,
+        UpdateSourceStatus::Confirmed,
+        "the user agreed to the new source"
+    );
+}
+
+/// The last install that is remembered is still the one from the other source.
+#[tokio::test]
+async fn should_warn_of_the_change_again_when_the_update_from_there_cannot_be_remembered() {
+    let mut fixture = Fixture::empty();
+    let install = PluginInstall {
+        files: "of an earlier build".to_owned(),
+        source_type: PluginSourceType::GitHub,
+        identifier: "owner/repo".to_owned(),
+    };
+    fixture.installs = installs_in(
+        Arc::new(FailingInstallSave(PluginInstallRecords::from([(
+            plugin_id(),
+            install,
+        )]))),
+        &fixture.location_info,
+    );
+    fixture.plant_plugin("other/repo").await;
+
+    fixture.update(plugin_zip(b"\0asm v2")).await;
+
+    let next = fixture.preview_update(plugin_zip(b"\0asm v3")).await;
+    assert!(matches!(
+        next.source.status,
+        UpdateSourceStatus::Changed { .. }
+    ));
+}
+
+/// Someone writes into the plugin's folder as soon as the new version is in place.
+struct FileChangesOnceInPlace {
+    source: Arc<FsPluginSourceStorage>,
+    file: std::path::PathBuf,
+}
+
+#[async_trait]
+impl PluginSourceStorage for FileChangesOnceInPlace {
+    async fn save(&self, plugin_id: &PluginId, source: &PluginSource) -> Result<(), PluginError> {
+        std::fs::write(&self.file, b"\0asm evil").unwrap();
+        self.source.save(plugin_id, source).await
+    }
+    async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSource>, PluginError> {
+        self.source.get(plugin_id).await
+    }
+}
+
+/// The mark is of the files in the archive, not of what is found in the folder afterwards.
+#[tokio::test]
+async fn should_not_confirm_the_origin_when_the_readme_was_changed_during_the_install() {
+    let fixture = Fixture::empty();
+    let source = FileChangesOnceInPlace {
+        source: fixture.source.clone(),
+        file: fixture.plugin_dir().join("README.md"),
+    };
+
+    fixture
+        .install_with(
+            plugin_zip(b"\0asm v1"),
+            Arc::new(source),
+            fixture.verification.clone(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+}
+
+#[tokio::test]
+async fn should_install_nothing_when_the_binary_was_changed_during_the_install() {
+    let fixture = Fixture::empty();
+    let source = FileChangesOnceInPlace {
+        source: fixture.source.clone(),
+        file: fixture.plugin_dir().join("plugin.wasm"),
+    };
+
+    let result = fixture
+        .install_with(
+            plugin_zip(b"\0asm v1"),
+            Arc::new(source),
+            fixture.verification.clone(),
+        )
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::ReplacedPluginChanged { .. })
+    ));
+    assert!(fixture.plugins_dir_entries().is_empty());
 }
 
 /// The files of the install are gone, though where it came from is still known.
