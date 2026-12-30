@@ -1,45 +1,28 @@
-import type { ComponentProps } from '@solidjs/web';
-import type { Component } from 'solid-js';
-
-import { For, omit } from 'solid-js';
+import { For, type Component } from 'solid-js';
 
 import { Skeleton } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
 
-export type ContentListSkeletonProps = ComponentProps<'div'>;
+import { CONTENT_CARD_CLASS } from '../model/contentCardLayout';
 
-const SKELETON_ITEMS = Array.from({ length: 3 });
+const SKELETON_ITEMS = Array.from({ length: 6 });
 
-export const ContentListSkeleton: Component<ContentListSkeletonProps> = (
-  props,
-) => {
-  const others = omit(props, 'class');
+export const ContentListSkeleton: Component = () => (
+  <For each={SKELETON_ITEMS}>{() => <ContentListItemSkeleton />}</For>
+);
 
-  return (
-    <div
-      class={cn('gap-3 flex flex-col overflow-y-auto', props.class)}
-      {...others}
-    >
-      <For each={SKELETON_ITEMS}>{() => <ContentListItemSkeleton />}</For>
-    </div>
-  );
-};
-
-const ContentListItemSkeleton: Component<ComponentProps<'div'>> = (props) => {
-  const others = omit(props, 'class');
-
-  return (
-    <div
-      class={cn('gap-2 rounded-md bg-card/card p-3 flex border', props.class)}
-      {...others}
-    >
-      <Skeleton class='border' radius={8} width={96} height={96} />
-      <div class='gap-2 text-muted-foreground flex flex-col'>
-        <span class='gap-2 text-lg font-bold text-foreground inline-flex'>
-          <Skeleton radius={4} height={24} width={240} />
-        </span>
-        <Skeleton radius={4} height={24} width={400} />
+const ContentListItemSkeleton: Component = () => (
+  <div class={CONTENT_CARD_CLASS} aria-hidden='true'>
+    <Skeleton radius={8} width={80} height={80} />
+    <div class='gap-2 flex flex-col'>
+      <Skeleton radius={4} height={20} width={240} />
+      <Skeleton radius={4} height={20} />
+      <div class='mt-auto'>
+        <Skeleton radius={4} height={24} width={200} />
       </div>
     </div>
-  );
-};
+    <div class='flex flex-col items-end justify-between'>
+      <Skeleton radius={4} height={20} width={64} />
+      <Skeleton radius={6} height={32} width={104} />
+    </div>
+  </div>
+);
