@@ -3,7 +3,7 @@ import { createEffect } from 'solid-js';
 import type { ToastStack } from './createToastStack';
 
 /**
- * Keeps the keyboard focus in the list when the toast holding it is closed or folded away.
+ * Keeps the keyboard focus among the toasts when the toast holding it is closed or folded away.
  * An empty list gives the focus back: Kobalte holds the timers for as long as it is inside.
  */
 export const createToastFocus = (stack: ToastStack) => {
@@ -43,7 +43,14 @@ export const createToastFocus = (stack: ToastStack) => {
         if (count === 0 && (lost || list.contains(active))) {
           restore();
         } else if (lost) {
-          list.focus({ preventScroll: true });
+          // On to the newest toast left, so that Escape goes on closing them.
+          const next = [
+            ...list.querySelectorAll<HTMLElement>(
+              '[data-toast-id]:not([hidden], [data-closed])',
+            ),
+          ].at(-1);
+
+          (next ?? list).focus({ preventScroll: true });
         }
       });
     },
