@@ -13,7 +13,7 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    MemoryConsentStorage, MemorySettings, replacement_reader,
+    MemoryConsentStorage, MemorySettings, no_installs, replacement_reader,
 };
 use crate::features::{
     plugins::{
@@ -919,6 +919,7 @@ async fn should_not_ask_when_the_plugin_was_installed_through_the_launcher() {
         disk.settings.clone(),
         disk.location_info.clone(),
         launcher.consents.clone(),
+        no_installs(&disk.location_info),
     )
     .execute(&archive, &preview.archive_sha256, None)
     .await

@@ -6,7 +6,9 @@ use semver;
 use uuid::Uuid;
 
 use crate::features::instance::PluginId;
-use crate::features::plugins::app::{EditPluginSettings, FolderAccess, HostAccess, PluginDto};
+use crate::features::plugins::app::{
+    EditPluginSettings, FolderAccess, HostAccess, PluginDto, PluginInstallRecords,
+};
 use crate::features::plugins::domain::PluginHandle;
 use crate::features::plugins::{
     ArchiveMetadata, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,
@@ -42,6 +44,13 @@ pub trait PluginConsentStorage: Send + Sync {
     /// `None` when nothing was ever saved: this launcher has only now begun to remember.
     async fn load(&self) -> Result<Option<PluginConsentRecords>, PluginError>;
     async fn save(&self, records: &PluginConsentRecords) -> Result<(), PluginError>;
+}
+
+/// Keeps which releases the launcher installed, outside the plugins folder.
+#[async_trait]
+pub trait PluginInstallStorage: Send + Sync {
+    async fn load(&self) -> Result<PluginInstallRecords, PluginError>;
+    async fn save(&self, records: &PluginInstallRecords) -> Result<(), PluginError>;
 }
 
 #[async_trait]

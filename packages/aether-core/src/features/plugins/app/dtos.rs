@@ -10,8 +10,8 @@ use crate::features::{
     plugins::domain::{
         ApiConfig, HostFunctionRisk, LoadConfig, ManifestError, PathMapping, Plugin,
         PluginCapabilities, PluginContentProviderCapability, PluginImporterCapability,
-        PluginLoadFailure, PluginManifest, PluginMetadata, PluginState, PluginStateReason,
-        PluginUpdaterCapability, ProviderHandlers, RuntimeConfig,
+        PluginLoadFailure, PluginManifest, PluginMetadata, PluginOrigin, PluginState,
+        PluginStateReason, PluginUpdaterCapability, ProviderHandlers, RuntimeConfig,
     },
 };
 
@@ -170,10 +170,7 @@ pub struct PluginDto {
     /// The plugin runs with other folders than its settings give it now: they take effect once
     /// it restarts. Hosts never need a restart, so they never set it.
     pub restart_needed: bool,
-    /// `false` when the plugin was not installed through a provider, so its
-    /// `.wasm` is not integrity-checked on load. The reference digest itself
-    /// is deliberately not exposed.
-    pub verified: bool,
+    pub origin: PluginOrigin,
     /// What the declared host functions let the plugin do that the user should be warned about.
     pub host_function_risks: Vec<HostFunctionRisk>,
 }
@@ -371,7 +368,7 @@ impl From<&PluginStateReason> for PluginStateReasonDto {
 }
 
 impl PluginDto {
-    pub fn new(plugin: Plugin, restart_needed: bool) -> Self {
+    pub fn new(plugin: Plugin, restart_needed: bool, origin: PluginOrigin) -> Self {
         let host_function_risks = plugin.manifest.api.host_function_risks();
         Self {
             manifest: plugin.manifest.into(),
@@ -379,7 +376,7 @@ impl PluginDto {
             state: (&plugin.state).into(),
             state_reason: plugin.state.reason().map(Into::into),
             restart_needed,
-            verified: plugin.verified,
+            origin,
             host_function_risks,
         }
     }

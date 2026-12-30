@@ -19,6 +19,7 @@ mod plugin_internal_event;
 mod plugin_load_failure;
 mod plugin_manifest;
 mod plugin_network_error;
+mod plugin_origin;
 mod plugin_path;
 mod plugin_provider;
 mod plugin_provider_error;
@@ -77,6 +78,7 @@ pub use plugin_manifest::{
     PluginMetadata, RuntimeConfig,
 };
 pub use plugin_network_error::{PluginDownloadError, PluginHttpError};
+pub use plugin_origin::{PluginInstall, PluginOrigin};
 pub(crate) use plugin_path::PluginPath;
 pub use plugin_provider::{
     PluginProviderInfo, PluginReleaseListing, PluginReleasePreview, PluginSourceType,

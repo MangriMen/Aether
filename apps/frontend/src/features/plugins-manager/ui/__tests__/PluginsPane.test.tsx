@@ -79,7 +79,7 @@ const plugin = (id: string): Plugin => ({
   state: 'loaded',
   stateReason: null,
   restartNeeded: false,
-  verified: true,
+  origin: { type: 'local' },
   hostFunctionRisks: [],
 });
 

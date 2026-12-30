@@ -375,7 +375,7 @@ export type PluginDto = {
 	 *  it restarts.
 	 */
 	restartNeeded: boolean,
-	verified: boolean,
+	origin: PluginOriginDto,
 	/**  What the declared host functions let the plugin do that the user should be warned about. */
 	hostFunctionRisks: HostFunctionRiskDto[],
 };
@@ -490,6 +490,21 @@ export type PluginMetadataDto = {
 	/**  License under which the plugin is distributed. */
 	license?: string | null,
 };
+
+/**  Where a plugin came from, as far as the launcher can answer for it. */
+export type PluginOriginDto = 
+/**
+ *  The launcher installed these very files from a release of `identifier`, such as
+ *  `owner/repo`, and checks the `.wasm` on every load.
+ */
+{ type: "release"; identifier: string } | 
+/**
+ *  The plugin's folder says it was installed from a release, and the launcher does not
+ *  remember it. The `.wasm` is checked against what the folder says it should be.
+ */
+{ type: "unconfirmed" } | 
+/**  From an archive on this computer, or copied into the folder. The `.wasm` is not checked. */
+{ type: "local" };
 
 /**
  *  What an installed plugin may do, as shown before it is enabled for the first time. The
