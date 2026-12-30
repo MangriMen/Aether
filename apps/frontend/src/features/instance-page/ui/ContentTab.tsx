@@ -12,16 +12,18 @@ import {
   omit,
 } from 'solid-js';
 
+import type { Instance } from '@/features/instance';
+
 import {
   createContentCatalogHref,
   getLoaderContentTypes,
   useInstanceContents,
 } from '@/features/content';
-import { isInstalled, type Instance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { LoadError, SkeletonList } from '@/shared/ui-kit';
 import { cn, createDelayedFlag } from '@/shared/utils';
 
+import { getContentBlockKey } from '../model/contentBlock';
 import { ContentControls } from './ContentControls';
 import { ContentTable } from './ContentTable';
 import { InstallContentButton } from './InstallContentButton';
@@ -46,9 +48,11 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
-  const isInstalling = createMemo(
-    () => !isInstalled(props.instance.installStage),
-  );
+  const blockedReason = () => {
+    const key = getContentBlockKey(props.instance.installStage);
+
+    return key && t(key);
+  };
 
   const instanceContent = useInstanceContents(() => props.instance.id);
   const instanceContentArray = createMemo(() => {
@@ -81,7 +85,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
       onSearch={setSearch}
       onInstallContentClick={handleInstallContent}
       contentTypes={availableContent()}
-      isInstalling={isInstalling()}
+      blockedReason={blockedReason()}
     />
   );
 
@@ -124,7 +128,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
               instanceId={props.instance.id}
               onInstallContentClick={handleInstallContent}
               contentTypes={availableContent()}
-              disabled={isInstalling()}
+              blockedReason={blockedReason()}
             />
           </div>
         </Match>

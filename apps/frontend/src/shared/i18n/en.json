@@ -924,6 +924,10 @@
     "launch": "Play",
     "launchError": "Failed to launch instance {{name}}",
     "launchNotInstalled": "Cannot launch: the instance is not installed",
+    "installContentBlocked": {
+      "installing": "Content can be added once the install is finished",
+      "notInstalled": "Install the instance first to add content"
+    },
     "notInstalledTitle": "The instance is not installed",
     "notInstalledDescription": "Install it to play and add content.",
     "packInterruptedTitle": "The modpack install was interrupted",

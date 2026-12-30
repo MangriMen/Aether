@@ -924,6 +924,10 @@
     "launch": "Играть",
     "launchError": "Не удалось запустить инстанс {{name}}",
     "launchNotInstalled": "Нельзя запустить: инстанс не установлен",
+    "installContentBlocked": {
+      "installing": "Добавить контент можно будет после установки",
+      "notInstalled": "Чтобы добавить контент, установите инстанс"
+    },
     "notInstalledTitle": "Инстанс не установлен",
     "notInstalledDescription": "Установите его, чтобы играть и добавлять контент.",
     "packInterruptedTitle": "Установка модпака прервана",

@@ -13,10 +13,9 @@ import type { InstallContentButtonProps } from './InstallContentButton';
 import { InstallContentButton } from './InstallContentButton';
 
 export type ContentControlsProps = ComponentProps<'div'> &
-  Pick<InstallContentButtonProps, 'contentTypes'> & {
+  Pick<InstallContentButtonProps, 'contentTypes' | 'blockedReason'> & {
     instanceId: Instance['id'];
     contentsCount: number;
-    isInstalling?: boolean;
     search?: string;
     onSearch?: (query: string) => void;
     onInstallContentClick?: () => void;
@@ -27,7 +26,7 @@ export const ContentControls: Component<ContentControlsProps> = (props) => {
     props,
     'instanceId',
     'contentsCount',
-    'isInstalling',
+    'blockedReason',
     'search',
     'onSearch',
     'onInstallContentClick',
@@ -54,7 +53,7 @@ export const ContentControls: Component<ContentControlsProps> = (props) => {
         instanceId={props.instanceId}
         onInstallContentClick={props.onInstallContentClick}
         contentTypes={props.contentTypes}
-        disabled={props.isInstalling}
+        blockedReason={props.blockedReason}
       />
     </div>
   );
