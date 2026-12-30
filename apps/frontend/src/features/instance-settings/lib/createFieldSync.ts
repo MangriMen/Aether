@@ -1,6 +1,6 @@
 import type { Accessor } from 'solid-js';
 
-import { createEffect, createMemo, untrack } from 'solid-js';
+import { createEffect, createMemo, onFlush, untrack } from 'solid-js';
 
 /**
  * Puts one stored setting into its field whenever that stored value changes, and returns a
@@ -48,4 +48,15 @@ export const revertOnFailure = (
   revert: () => void,
 ) => {
   Promise.resolve(saving).catch(revert);
+};
+
+/** The save of a form's fields, which puts them back if it fails. */
+export const createRevertingSave = <T>(
+  save: () => ((values: T) => Promise<unknown> | void) | undefined,
+  revert: (values: T) => void,
+) => {
+  // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
+  // the field's own write show before the save ends.
+  return (values: T) =>
+    onFlush(() => revertOnFailure(save()?.(values), () => revert(values)));
 };

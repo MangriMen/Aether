@@ -1,13 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { setInput, Form, Field } from '@formisch/solid/v2';
-import {
-  createMemo,
-  type Accessor,
-  type Component,
-  omit,
-  onFlush,
-} from 'solid-js';
+import { createMemo, type Accessor, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';
@@ -17,7 +11,7 @@ import type {
   WindowSettingsSchemaOutput,
 } from '../model/windowSettingsSchema';
 
-import { revertOnFailure } from '../lib/createFieldSync';
+import { createRevertingSave } from '../lib/createFieldSync';
 import {
   useResetWindowSettingsFormValues,
   useWindowSettingsForm,
@@ -55,12 +49,10 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
   const form = useWindowSettingsForm();
   const revert = useResetWindowSettingsFormValues(form, props.initialValues);
 
-  // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
-  // the field's own write show before the save ends.
-  const save = (values: Partial<WindowSettingsSchemaOutput>) =>
-    onFlush(() =>
-      revertOnFailure(props.onChangePartial?.(values), () => revert(values)),
-    );
+  const save = createRevertingSave<Partial<WindowSettingsSchemaOutput>>(
+    () => props.onChangePartial,
+    revert,
+  );
 
   const handleResolutionSubmit = (width: number, height: number) => {
     save({
