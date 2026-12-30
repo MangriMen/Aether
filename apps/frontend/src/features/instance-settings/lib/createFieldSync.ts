@@ -43,7 +43,7 @@ export const reapplyFields = <K extends string>(
  * A failed save leaves the stored value as it was, so `createFieldSync` does not fire and the field
  * would keep showing the value that was not saved; `revert` puts the stored one back.
  */
-export const revertOnFailure = (
+const revertOnFailure = (
   saving: Promise<unknown> | void,
   revert: () => void,
 ) => {
