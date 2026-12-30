@@ -1,10 +1,12 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { useNavigate } from '@solidjs/router';
+import { Portal } from '@solidjs/web';
 import {
   createMemo,
   createSignal,
   Match,
+  Show,
   Switch,
   type Component,
   omit,
@@ -27,10 +29,18 @@ import { InstallContentButton } from './InstallContentButton';
 export type ContentTabProps = ComponentProps<'div'> & {
   instance: Instance;
   instancePath?: string;
+  /** Where the search and the install button go; above the table when absent. */
+  controlsSlot?: HTMLElement;
 };
 
 export const ContentTab: Component<ContentTabProps> = (props) => {
-  const others = omit(props, 'instance', 'instancePath', 'class');
+  const others = omit(
+    props,
+    'instance',
+    'instancePath',
+    'controlsSlot',
+    'class',
+  );
 
   const navigate = useNavigate();
 
@@ -61,6 +71,18 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
 
   const availableContent = () => getLoaderContentTypes(props.instance.loader);
 
+  const controls = (contentsCount: number) => (
+    <ContentControls
+      instanceId={props.instance.id}
+      contentsCount={contentsCount}
+      search={search()}
+      onSearch={setSearch}
+      onInstallContentClick={handleInstallContent}
+      contentTypes={availableContent()}
+      isInstalling={isInstalling()}
+    />
+  );
+
   return (
     <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
       <Switch>
@@ -71,15 +93,14 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
         >
           {(items) => (
             <>
-              <ContentControls
-                instanceId={props.instance.id}
-                contentsCount={items().length}
-                search={search()}
-                onSearch={setSearch}
-                onInstallContentClick={handleInstallContent}
-                contentTypes={availableContent()}
-                isInstalling={isInstalling()}
-              />
+              <Show
+                when={props.controlsSlot}
+                fallback={controls(items().length)}
+              >
+                {(slot) => (
+                  <Portal mount={slot()}>{controls(items().length)}</Portal>
+                )}
+              </Show>
               <ContentTable
                 data={items()}
                 refetch={instanceContent.refetch}

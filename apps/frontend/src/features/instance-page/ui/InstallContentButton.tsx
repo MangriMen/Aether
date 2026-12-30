@@ -79,7 +79,9 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
 
   return (
     <div class={cn('flex', props.class)} {...others}>
+      {/* Blocked, it is not the main action: that is the install of the game then. */}
       <Button
+        variant={props.disabled ? 'secondary' : 'default'}
         class='min-w-max rounded-r-none'
         leadingIcon={IconMdiPlus}
         onClick={props.onInstallContentClick}
@@ -91,6 +93,7 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
       <DropdownMenu>
         <DropdownMenuTrigger
           as={IconButton}
+          variant={props.disabled ? 'secondary' : 'default'}
           class='rounded-l-none'
           icon={IconMdiChevronDown}
           aria-label={t('common.add')}
