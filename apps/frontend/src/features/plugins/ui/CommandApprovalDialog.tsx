@@ -32,7 +32,7 @@ import {
 } from '../model/dialogLayout';
 import { getPluginLabel } from '../model/plugin';
 import { CommandApprovalDetails } from './CommandApprovalDetails';
-import { CommandDetail } from './CommandDetail';
+import { CommandProgramPlate } from './CommandProgramPlate';
 import { DialogScrollArea } from './DialogScrollArea';
 
 /** How long an allow stays out of reach once a question shows. */
@@ -87,15 +87,21 @@ const CommandApprovalBody: Component<{
     return jar.pluginPath;
   };
 
-  const programSize = () => {
-    const size = props.approval.jar?.size;
-
-    return size ? formatBytes(size, locale()) : undefined;
-  };
-
   // Without a jar the core has read no file: the line is the plugin's own words.
   const isUnverified = () =>
     !props.approval.jar && props.approval.target !== null;
+
+  // The size is in the label, where a long path cannot scroll it out of sight.
+  const programLabel = () => {
+    const label = t(
+      isUnverified()
+        ? 'plugin.commandApproval.programUnverified'
+        : 'plugin.commandApproval.program',
+    );
+    const size = props.approval.jar?.size;
+
+    return size ? `${label} · ${formatBytes(size, locale())}` : label;
+  };
 
   const onceOnlyText = () => {
     const reason = props.approval.onceOnly;
@@ -129,20 +135,12 @@ const CommandApprovalBody: Component<{
 
       <DialogScrollArea>
         {/* Not folded: the program is named in sight. One the core could not tell says so,
-            and its command line stays folded, for it can hold a token. The height is limited:
-            the text is the plugin's and must not push the question away. */}
-        <dl class='max-h-16 rounded-md bg-surface px-3 py-2 shrink-0 overflow-y-auto border'>
-          <CommandDetail
-            label={t(
-              isUnverified()
-                ? 'plugin.commandApproval.programUnverified'
-                : 'plugin.commandApproval.program',
-            )}
-            values={[program()]}
-            note={programSize()}
-            warn={isUnverified()}
-          />
-        </dl>
+            and its command line stays folded, for it can hold a token. */}
+        <CommandProgramPlate
+          label={programLabel()}
+          program={program()}
+          warn={isUnverified()}
+        />
 
         <DialogDescription>
           {t('plugin.commandApproval.description', { plugin: pluginLabel() })}
