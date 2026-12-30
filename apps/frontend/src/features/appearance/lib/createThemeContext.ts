@@ -6,6 +6,7 @@ import { createEffect, createStore, untrack } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
+import type { StoredInstallStyle } from '../model/installStyle';
 import type { IslandMotion } from '../model/islandMotion';
 import type { Theme, ThemeConfig } from '../model/theme';
 import type {
@@ -40,6 +41,7 @@ export const createThemeContext = (): ThemeContextType => {
     setUiFont,
     setCustomFontFamily,
     setIslandMotion,
+    setInstallStyle,
   } = createContext();
 
   useThemeContextDomSync(state);
@@ -116,6 +118,7 @@ export const createThemeContext = (): ThemeContextType => {
     setUiFont,
     setCustomFontFamily,
     setIslandMotion,
+    setInstallStyle,
   };
 
   return [state, actions];
@@ -170,6 +173,9 @@ const createContext = () => {
   const setIslandMotion = (islandMotion: IslandMotion) =>
     set('islandMotion', islandMotion);
 
+  const setInstallStyle = (installStyle: StoredInstallStyle) =>
+    set('installStyle', installStyle);
+
   return {
     state,
     setRawTheme,
@@ -182,5 +188,6 @@ const createContext = () => {
     setUiFont,
     setCustomFontFamily,
     setIslandMotion,
+    setInstallStyle,
   };
 };

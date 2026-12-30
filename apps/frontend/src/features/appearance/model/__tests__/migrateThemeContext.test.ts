@@ -51,6 +51,18 @@ describe('migrateThemeContext', () => {
     );
   });
 
+  it('keeps a known install style and gives one to a save without it', () => {
+    expect(migrateThemeContext({ installStyle: 'set' }).installStyle).toBe(
+      'set',
+    );
+    expect(migrateThemeContext({ islandMotion: 'off' }).installStyle).toBe(
+      'fall',
+    );
+    expect(migrateThemeContext({ installStyle: 'melt' }).installStyle).toBe(
+      'fall',
+    );
+  });
+
   it('keeps a known interface font and drops an unknown one', () => {
     expect(
       migrateThemeContext({ uiFont: 'inter', customFontFamily: 'Fira Sans' }),

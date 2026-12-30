@@ -1,4 +1,4 @@
-const FRAME_MS = 1000 / 60;
+export const FRAME_MS = 1000 / 60;
 // A frame of a 60 Hz screen comes a little early now and then, and is not to be skipped.
 const EARLY_MS = 4;
 // A stall does not carry a motion past what was never seen.
@@ -14,10 +14,13 @@ export interface FrameTime {
 }
 
 /**
- * Frames for as long as `draw` asks for them, never more than 60 a second. The first one
- * comes after the page has been painted once more.
+ * Frames for as long as `draw` asks for them, never more than 60 a second, or as few as
+ * `getFrameMs` says. The first one comes after the page has been painted once more.
  */
-export const createFrameLoop = (draw: (time: FrameTime) => boolean) => {
+export const createFrameLoop = (
+  draw: (time: FrameTime) => boolean,
+  getFrameMs: () => number = () => FRAME_MS,
+) => {
   let handle = 0;
   let first: number | undefined;
   let last: number | undefined;
@@ -32,8 +35,9 @@ export const createFrameLoop = (draw: (time: FrameTime) => boolean) => {
     }
 
     const interval = last === undefined ? undefined : now - last;
-    due = last === undefined || now - due > FRAME_MS ? now : due;
-    due += FRAME_MS;
+    const frameMs = getFrameMs();
+    due = last === undefined || now - due > frameMs ? now : due;
+    due += frameMs;
     first ??= now;
     last = now;
     elapsed += Math.min(interval ?? 0, MAX_STEP_MS);

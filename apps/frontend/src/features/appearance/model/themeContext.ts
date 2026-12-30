@@ -2,6 +2,7 @@ import type { ColorMode } from '@kobalte/core/color-mode';
 
 import { createRequiredContext } from '@/shared/utils';
 
+import type { StoredInstallStyle } from './installStyle';
 import type { IslandMotion } from './islandMotion';
 import type { Theme, ThemeConfig } from './theme';
 import type { UiFont } from './uiFont';
@@ -18,6 +19,7 @@ export type ThemeContextValue = {
   uiFont: UiFont;
   customFontFamily: string;
   islandMotion: IslandMotion;
+  installStyle: StoredInstallStyle;
 };
 
 export type ThemeContextActions = {
@@ -29,6 +31,7 @@ export type ThemeContextActions = {
   setUiFont: (uiFont: UiFont) => void;
   setCustomFontFamily: (customFontFamily: string) => void;
   setIslandMotion: (islandMotion: IslandMotion) => void;
+  setInstallStyle: (installStyle: StoredInstallStyle) => void;
 };
 
 export type ThemeContextType = [ThemeContextValue, ThemeContextActions];

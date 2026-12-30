@@ -136,6 +136,8 @@ export const mixIslands = (
     columns[texel + 2] = stand.isNew
       ? look
       : (source.columns[texel + 2] as number);
+    // Where a block of an install in this column has got to.
+    columns[texel + 3] = source.columns[texel + 3] as number;
   }
 
   return {

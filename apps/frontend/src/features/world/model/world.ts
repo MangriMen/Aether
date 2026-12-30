@@ -6,8 +6,8 @@ export type WorldLook = {
   seed: number;
   state: WorldState;
   secondsPlayed: number;
-  /** From 0 to 1, while installing. */
-  progress: number;
+  /** From 0 to 1, while installing; `null` when nothing has counted the install yet. */
+  progress: number | null;
 };
 
 // An install is drawn in steps: a picture for every percent would be too many.
