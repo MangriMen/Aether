@@ -14,7 +14,8 @@ export const MoreBelowSign: Component = () => {
   return (
     <span
       aria-hidden='true'
-      // Late: a part still unfolding is cut off for that long and has nothing more to show.
+      // Late: a part still unfolding (`RemovalDependents`, 200ms) is cut off for that long and
+      // has nothing more to show.
       class='
         right-6 rounded-full bg-background px-2 gap-1 text-xs animate-in fade-in-0
         fill-mode-backwards pointer-events-none absolute bottom-0 flex

@@ -30,7 +30,7 @@ export type CreateInstanceFormProps = {
    * The form creates nothing itself; it stays busy until this settles. `false` says that nothing
    * was made and the form is to go on as before.
    */
-  onSubmit: (instance: NewInstance) => Promise<unknown> | void;
+  onSubmit: (instance: NewInstance) => Promise<boolean | void> | void;
   /** The buttons under the fields, with a `type='submit'` one among them. */
   footer: (canSubmit: Accessor<boolean>) => JSX.Element;
   class?: string;

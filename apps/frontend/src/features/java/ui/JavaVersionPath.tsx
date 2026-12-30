@@ -84,19 +84,10 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
   };
 
   const pathPlaceholder = createMemo(() => {
-    switch (getOsPlatform()) {
-      case 'windows': {
-        return JAVA_PATH_EXAMPLES.windows(props.majorVersion);
-      }
+    const os = getOsPlatform();
+    const family = os === 'windows' || os === 'macos' ? os : 'unix';
 
-      case 'macos': {
-        return JAVA_PATH_EXAMPLES.macos(props.majorVersion);
-      }
-
-      default: {
-        return JAVA_PATH_EXAMPLES.unix(props.majorVersion);
-      }
-    }
+    return JAVA_PATH_EXAMPLES[family](props.majorVersion);
   });
 
   return (

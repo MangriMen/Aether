@@ -16,9 +16,21 @@ export const createInstanceName = (
   const [{ t }] = useTranslation();
   const instances = useInstances();
 
-  const takenNames = createMemo(
-    () => new Set(instances.data()?.map((instance) => instance.name.trim())),
-  );
+  // While an instance is being made it takes the default name itself, and the form, still on the
+  // screen, must not move on to the next one. A plain flag: a signal written before the creation
+  // would be held until it ends. The signal only makes the names be read anew.
+  let isHeld = false;
+  const [releases, setReleases] = createSignal(0);
+
+  const takenNames = createMemo<Set<string>>((previous) => {
+    releases();
+
+    const names = new Set(
+      instances.data()?.map((instance) => instance.name.trim()),
+    );
+
+    return isHeld && previous ? previous : names;
+  });
 
   const loaderName = () => {
     const loader = selection.loader();
@@ -26,22 +38,13 @@ export const createInstanceName = (
     return loader === 'vanilla' ? 'Minecraft' : MOD_LOADER_NAMES[loader];
   };
 
-  // While an instance is being made it takes the default name itself, and the form, still on the
-  // screen, must not move on to the next one. A plain flag: a signal written before the creation
-  // would be held until it ends. The signal only makes the name be worked out anew.
-  let isHeld = false;
-  const [releases, setReleases] = createSignal(0);
-
-  const defaultName = createMemo<string>((previous) => {
-    releases();
-
+  const defaultName = () => {
     const version = selection.gameVersion().id;
-    const next = version
+
+    return version
       ? defaultInstanceName(loaderName(), version, takenNames())
       : '';
-
-    return isHeld && previous !== undefined ? previous : next;
-  });
+  };
 
   return {
     defaultName,

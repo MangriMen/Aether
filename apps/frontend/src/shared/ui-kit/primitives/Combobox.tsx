@@ -27,12 +27,14 @@ const Combobox = <Option, OptGroup = never, T extends ValidComponent = 'div'>(
 ) => {
   const labels = useUiKitLabels();
 
+  const selected = (option: string) => `${option}, ${labels.selected}`;
+
   // Getters, so that the words follow the locale.
   const translations = {
     focusAnnouncement: (option: string, isSelected: boolean) =>
-      isSelected ? `${option}, ${labels.selected}` : option,
+      isSelected ? selected(option) : option,
     countAnnouncement: (count: number) => labels.optionCount(count),
-    selectedAnnouncement: (option: string) => `${option}, ${labels.selected}`,
+    selectedAnnouncement: selected,
     get triggerLabel() {
       return labels.showSuggestions;
     },
