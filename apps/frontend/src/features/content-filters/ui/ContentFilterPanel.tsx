@@ -60,11 +60,13 @@ export const ContentFilterPanel: Component<ContentFilterPanelProps> = (
         },
       )}
     >
-      <div class='gap-1 py-1 pr-1 pl-4 flex shrink-0 items-center border-b'>
-        <span class='text-sm text-muted-foreground min-w-0 grow truncate'>
+      <div class='gap-1 py-1 pr-1 pl-3 flex shrink-0 items-center border-b'>
+        {/* Wrapped, not cut: the count is the point of the line. */}
+        <span class='text-sm text-muted-foreground min-w-0 grow'>
           {props.found ?? t('content.filters.title')}
         </span>
         <Button
+          class='px-2'
           variant='ghost'
           size='sm'
           disabled={props.selectedCount === 0}
