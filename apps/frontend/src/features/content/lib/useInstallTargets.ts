@@ -54,6 +54,12 @@ export const useInstallTargets = (
     }),
   );
 
+  // A change of the set of instances asks anew: the answers at hand stay meanwhile, so the
+  // list does not give way to a skeleton under the pointer.
+  const answers = createMemo<ReturnType<typeof check.data>>((previous) =>
+    check.isFailed() ? undefined : (check.data() ?? previous),
+  );
+
   const isFit = (instance: Instance) =>
     fitsInstance({
       content: options.item,
@@ -61,7 +67,7 @@ export const useInstallTargets = (
       target: instance,
       providerId: providerId(),
       check: {
-        answer: check.data()?.[instance.id],
+        answer: answers()?.[instance.id],
         error: check.isFailed() ? check.error() : undefined,
       },
     });
@@ -72,7 +78,7 @@ export const useInstallTargets = (
 
   /** Only with an answer of the provider: without one there is one list, with no verdicts. */
   const sections = createMemo(() => {
-    if (!check.data()) {
+    if (!answers()) {
       return undefined;
     }
 
@@ -122,6 +128,6 @@ export const useInstallTargets = (
     sections,
     reason,
     install,
-    isLoading: () => instances.isLoading() || check.isLoading(),
+    isLoading: () => instances.isLoading() || (check.isLoading() && !answers()),
   };
 };

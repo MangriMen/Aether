@@ -31,12 +31,12 @@ export const InstallTargetList: Component<InstallTargetListProps> = (props) => {
   const targets = useInstallTargets(props, query);
   const showSkeleton = createDelayedFlag(targets.isLoading);
 
-  const row = (instance: Instance, reason?: string) => (
+  const row = (instance: Instance, isUnfit?: boolean) => (
     <InstallContentDialogListItem
       contentId={props.item.id}
       instance={instance}
       manager={props.manager}
-      reason={reason}
+      reason={isUnfit ? targets.reason(instance) : undefined}
       onInstall={() => targets.install(instance)}
       onCloseDialog={props.onCloseDialog}
     />
@@ -96,7 +96,7 @@ export const InstallTargetList: Component<InstallTargetListProps> = (props) => {
                     })}
                     instances={sections().unfitting}
                   >
-                    {(instance) => row(instance, targets.reason(instance))}
+                    {(instance) => row(instance, true)}
                   </InstallTargetSection>
                 </Show>
               </>
