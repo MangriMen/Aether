@@ -26,7 +26,7 @@ pub use content_icon_cache::{CachedContentIcon, ContentIconCache, ContentIconErr
 pub use content_metadata_cache::{CONTENT_AUTHOR_TTL, CONTENT_VERSION_METADATA_TTL};
 pub use content_metadata_cache::{
     CONTENT_METADATA_TTL, CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
-    CachedMetadata, ContentMetadataCache,
+    CachedMetadata, CachedVersionRequirements, ContentMetadataCache,
 };
 pub use content_provider::{ContentProvider, DownloadEvent, DownloadReport, PublishedFile};
 pub use delivered_file_storage::{

@@ -21,11 +21,12 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::{
     features::instance::{
-        ContentAuthor, ContentId, ContentMetadata, ContentVersionId, ContentVersionMetadata,
-        InvalidContentId, ProviderId,
+        ContentAuthor, ContentId, ContentMetadata, ContentVersionDependency,
+        ContentVersionDependencyType, ContentVersionId, ContentVersionMetadata, InvalidContentId,
+        ProviderId, VersionRequirements,
         app::{
             CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
-            CachedMetadata, ContentMetadataCache,
+            CachedMetadata, CachedVersionRequirements, ContentMetadataCache,
         },
     },
     shared::{
@@ -48,8 +49,73 @@ const VERSION_NAMESPACE: &str = "content_version_metadata";
 /// The namespace of authors, the provider in the key as in [`NAMESPACE`].
 const AUTHOR_NAMESPACE: &str = "content_author_metadata";
 
+/// The namespace of what versions require, the provider in the key as in [`NAMESPACE`].
+const REQUIREMENTS_NAMESPACE: &str = "content_version_requirements";
+
 /// Every namespace this cache stores in, for the app to let the user clear them.
-pub const NAMESPACES: [&str; 3] = [NAMESPACE, VERSION_NAMESPACE, AUTHOR_NAMESPACE];
+pub const NAMESPACES: [&str; 4] = [
+    NAMESPACE,
+    VERSION_NAMESPACE,
+    AUTHOR_NAMESPACE,
+    REQUIREMENTS_NAMESPACE,
+];
+
+/// A required dependency as stored.
+#[derive(Serialize, Deserialize)]
+struct RequiredRecord {
+    version_id: Option<String>,
+    content_id: Option<String>,
+    file_name: Option<String>,
+}
+
+/// [`VersionRequirements`] as stored.
+#[derive(Serialize, Deserialize)]
+struct VersionRequirementsRecord {
+    version_id: String,
+    content_id: String,
+    required: Vec<RequiredRecord>,
+}
+
+impl From<&VersionRequirements> for VersionRequirementsRecord {
+    fn from(value: &VersionRequirements) -> Self {
+        Self {
+            version_id: value.version_id.to_string(),
+            content_id: value.content_id.to_string(),
+            required: value
+                .required
+                .iter()
+                .map(|dependency| RequiredRecord {
+                    version_id: dependency.version_id.as_ref().map(ToString::to_string),
+                    content_id: dependency.content_id.as_ref().map(ToString::to_string),
+                    file_name: dependency.file_name.clone(),
+                })
+                .collect(),
+        }
+    }
+}
+
+impl TryFrom<VersionRequirementsRecord> for VersionRequirements {
+    type Error = InvalidContentId;
+
+    fn try_from(value: VersionRequirementsRecord) -> Result<Self, Self::Error> {
+        Ok(Self {
+            version_id: value.version_id.try_into()?,
+            content_id: value.content_id.try_into()?,
+            required: value
+                .required
+                .into_iter()
+                .map(|record| {
+                    Ok(ContentVersionDependency {
+                        version_id: record.version_id.map(TryInto::try_into).transpose()?,
+                        content_id: record.content_id.map(TryInto::try_into).transpose()?,
+                        file_name: record.file_name,
+                        dependency_type: ContentVersionDependencyType::Required,
+                    })
+                })
+                .collect::<Result<_, InvalidContentId>>()?,
+        })
+    }
+}
 
 /// [`ContentAuthor`] as stored.
 #[derive(Serialize, Deserialize)]
@@ -316,6 +382,37 @@ impl<C: Cache> ContentMetadataCache for UniversalContentMetadataCache<C> {
     ) -> bool {
         self.put_versions_at(provider_id, items, SystemTime::now())
             .await
+    }
+
+    async fn get_requirements(
+        &self,
+        provider_id: &ProviderId,
+        version_ids: &[ContentVersionId],
+    ) -> HashMap<ContentVersionId, CachedVersionRequirements> {
+        self.get_records::<_, VersionRequirementsRecord, _>(
+            REQUIREMENTS_NAMESPACE,
+            provider_id,
+            version_ids,
+        )
+        .await
+    }
+
+    async fn put_requirements(
+        &self,
+        provider_id: &ProviderId,
+        items: &[VersionRequirements],
+    ) -> bool {
+        let records = items
+            .iter()
+            .map(|item| (&item.version_id, VersionRequirementsRecord::from(item)))
+            .collect();
+        self.put_records(
+            REQUIREMENTS_NAMESPACE,
+            provider_id,
+            records,
+            SystemTime::now(),
+        )
+        .await
     }
 
     async fn get_authors(

@@ -12,7 +12,20 @@ import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
+  dependents: vi.fn(),
 }));
+
+vi.mock('@/platform/ipc', async (importOriginal) => {
+  const actual = await importOriginal<{ instanceCommands: object }>();
+
+  return {
+    ...actual,
+    instanceCommands: {
+      ...actual.instanceCommands,
+      findContentDependents: mocks.dependents,
+    },
+  };
+});
 
 vi.mock('@/features/content', async (importOriginal) => {
   // A real mutation: `mutate` is a transaction in query 6, which is what holds queued writes.
@@ -27,6 +40,17 @@ vi.mock('@/features/content', async (importOriginal) => {
       })),
     useEnableContents: () => ({ mutate: vi.fn() }),
     useDisableContents: () => ({ mutate: vi.fn() }),
+    useInstanceContents: () => ({
+      data: () => ({
+        'mods/b.jar': {
+          contentPath: 'mods/b.jar',
+          fileName: 'b.jar',
+          name: null,
+          metadata: { name: 'Mod Menu' },
+          disabled: true,
+        },
+      }),
+    }),
   };
 });
 
@@ -54,6 +78,9 @@ const buttonByText = (text: string) =>
 
 beforeEach(() => {
   mocks.remove.mockReset().mockResolvedValue(undefined);
+  mocks.dependents
+    .mockReset()
+    .mockResolvedValue({ contentPaths: [], isComplete: true });
   dispose = render(
     () => (
       <QueryClientProvider client={new QueryClient()}>
@@ -125,6 +152,40 @@ describe('ContentActions remove', () => {
 
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
+
+  it('names the mods that need the file', async () => {
+    mocks.dependents.mockResolvedValue({
+      contentPaths: ['mods/b.jar'],
+      isComplete: true,
+    });
+    clickRemoveIcon();
+
+    await waitUntil(() =>
+      expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+        'Needed by:Mod Menu (disabled)Without it they may not start.',
+      ),
+    );
+    expect(mocks.dependents).toHaveBeenCalledWith('inst', ['mods/a.jar']);
+  });
+
+  it.each([
+    ['is still looked up', () => new Promise(() => {})],
+    ['cannot be looked up', () => Promise.reject(new Error('no network'))],
+  ])(
+    'asks the plain question and removes while who needs the file %s',
+    async (_, answer) => {
+      mocks.dependents.mockImplementation(answer);
+      clickRemoveIcon();
+      await letMutationsRun();
+
+      const dialog = document.querySelector('[role="dialog"]')!;
+      expect(dialog.textContent).not.toContain('Needed by');
+      expect(dialog.textContent).not.toContain('no network');
+
+      buttonByText('Remove')!.click();
+      await vi.waitFor(() => expect(mocks.remove).toHaveBeenCalled());
+    },
+  );
 
   it('does not remove the file when cancelled', async () => {
     clickRemoveIcon();

@@ -295,6 +295,11 @@ pub(crate) const MAX_PLUGIN_CATEGORY_NAME_CHARS: usize = 128;
 /// plugin may be busy with an install.
 pub(crate) const CATEGORIES_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// How long the search for the contents that need the files being removed waits for the sources,
+/// all of them together; after it only what was cached is told. The question about the removal is
+/// shown meanwhile.
+pub(crate) const DEPENDENTS_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// The largest image file taken as an icon, to store it or to preview it. The source may be a file
 /// a plugin wrote anywhere it can write, so it is not read whole before its size is known. A
 /// preview is also kept in memory.
