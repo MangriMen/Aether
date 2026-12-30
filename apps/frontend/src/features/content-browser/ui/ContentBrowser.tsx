@@ -125,6 +125,15 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
   ];
 
   let list: HTMLDivElement | undefined;
+  let searchInput: HTMLInputElement | undefined;
+
+  const isNarrowed = () => selectedCount() > 0 || state.query() !== '';
+
+  const resetSearch = () => {
+    actions.clearSearch(resetFilters(state.lock()));
+    // The pressed button goes with the empty list.
+    searchInput?.focus();
+  };
 
   // The pages may stand under the list: a new one is read from its start.
   const setPage = (page: number) => {
@@ -174,6 +183,9 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           contentType={state.contentType()}
           searchQuery={state.typedQuery()}
           onSearch={actions.search}
+          inputRef={(element) => {
+            searchInput = element;
+          }}
         >
           <Show when={sorts().length > 1}>
             <ContentSortSelect
@@ -247,6 +259,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
           hasNoProviders={props.providers.length === 0}
           items={content.data()?.items}
           onRetry={content.refetch}
+          onReset={isNarrowed() ? resetSearch : undefined}
         />
       </div>
     </div>

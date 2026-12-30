@@ -113,6 +113,13 @@ export const useContentBrowserFilters = (
     );
   };
 
+  // The query goes with the filters, the typed and not yet written one too.
+  const clearSearch = (filterReset: Partial<ContentFilters>) => {
+    takePendingQuery();
+    setTypedQuery(DEFAULT_FORM_VALUES.query);
+    setFilters({ ...filterReset, query: DEFAULT_FORM_VALUES.query });
+  };
+
   // Back and forward land on an entry with its own query, which a late write would change.
   const handleHistoryMove = () => {
     takePendingQuery();
@@ -197,6 +204,7 @@ export const useContentBrowserFilters = (
       setPage: (page: number) => takeStep({ page }),
       setPageSize: (pageSize: number) => takeStep({ pageSize }),
       search,
+      clearSearch,
       setProvider,
     },
   };
