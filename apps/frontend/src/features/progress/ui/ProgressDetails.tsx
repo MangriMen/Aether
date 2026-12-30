@@ -106,17 +106,19 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
     const text = getTranslatedError(status.error, t);
     const details = getErrorDetails(status.error);
     // What the row of the bar itself says is not said again.
-    const isTextShown =
-      own.type === 'failed' && getTranslatedError(own.error, t) === text;
-    const areDetailsShown = details === ownFailure()?.details;
+    const newText =
+      own.type === 'failed' && getTranslatedError(own.error, t) === text
+        ? undefined
+        : text;
+    const newDetails = details === ownFailure()?.details ? undefined : details;
 
-    return isTextShown && areDetailsShown
-      ? undefined
-      : {
-          text: isTextShown ? undefined : text,
-          details: areDetailsShown ? undefined : details,
+    return newText || newDetails
+      ? {
+          text: newText,
+          details: newDetails,
           isOpen: isInternalError(status.error),
-        };
+        }
+      : undefined;
   });
 
   const card = () => (

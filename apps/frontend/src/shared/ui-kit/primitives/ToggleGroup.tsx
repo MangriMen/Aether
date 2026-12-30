@@ -40,13 +40,7 @@ const ToggleGroup = <T extends ValidComponent = 'div'>(
   const handleKeyDown: JSX.EventHandler<HTMLDivElement, KeyboardEvent> = (
     e,
   ) => {
-    leaveEscapeUnclaimed(e);
-
-    const { onKeyDown } = element;
-
-    if (typeof onKeyDown === 'function') {
-      onKeyDown(e);
-    }
+    leaveEscapeUnclaimed(e, element.onKeyDown);
   };
 
   return (

@@ -40,13 +40,7 @@ const TabsList = <T extends ValidComponent = 'div'>(
   const handleKeyDown: JSX.EventHandler<HTMLDivElement, KeyboardEvent> = (
     e,
   ) => {
-    leaveEscapeUnclaimed(e);
-
-    const onKeyDown = (props as TabsListProps).onKeyDown;
-
-    if (typeof onKeyDown === 'function') {
-      onKeyDown(e);
-    }
+    leaveEscapeUnclaimed(e, (props as TabsListProps).onKeyDown);
   };
 
   return (
