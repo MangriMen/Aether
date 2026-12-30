@@ -7,9 +7,9 @@ use crate::features::instance::app::dtos::{
 };
 use crate::features::instance::domain::{
     ContentAuthor, ContentId, ContentItem, ContentMetadata, ContentProviderCapabilityMetadata,
-    ContentSearchParams, ContentSearchResult, ContentVersion, ContentVersionId,
-    ContentVersionMetadata, InstallPlan, Instance, InstanceError, InstanceId, PackMetadata,
-    PackSource, ProviderId, ResolveInstallPlanParams, ResolvedFile,
+    ContentSearchCapabilities, ContentSearchParams, ContentSearchResult, ContentType,
+    ContentVersion, ContentVersionId, ContentVersionMetadata, InstallPlan, Instance, InstanceError,
+    InstanceId, PackMetadata, PackSource, ProviderId, ResolveInstallPlanParams, ResolvedFile,
 };
 use crate::features::minecraft::GameVersion;
 
@@ -39,6 +39,14 @@ pub trait ContentProvider: Send + Sync {
         &self,
         search_content: ContentSearchParams,
     ) -> Result<ContentSearchResult, InstanceError>;
+
+    /// What [`Self::search`] can filter content of this type by.
+    ///
+    /// Not a [`Result`]: a provider that cannot find out answers with what it is sure of and sets
+    /// [`ContentSearchCapabilities::categories_unavailable`], so there are always filters to show.
+    async fn search_capabilities(&self, content_type: ContentType) -> ContentSearchCapabilities {
+        ContentSearchCapabilities::basic(content_type)
+    }
 
     async fn get_content(&self, content_id: ContentId) -> Result<ContentItem, InstanceError>;
 

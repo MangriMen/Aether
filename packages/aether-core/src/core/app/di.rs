@@ -26,7 +26,8 @@ use crate::features::{
         CreateInstanceUseCasePort, DeliveredFileStorage, EditInstanceIconUseCase,
         EditInstanceIconUseCasePort, EditInstanceUseCase, EditInstanceUseCasePort,
         GetContentUseCase, GetContentUseCasePort, GetContentVersionUseCase,
-        GetContentVersionUseCasePort, GetInstanceUseCase, GetInstanceUseCasePort, IconAssetReaper,
+        GetContentVersionUseCasePort, GetInstanceUseCase, GetInstanceUseCasePort,
+        GetSearchCapabilitiesUseCase, GetSearchCapabilitiesUseCasePort, IconAssetReaper,
         ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
         ImportInstanceUseCasePort, Importer, InstallCancellations, InstallContentUseCase,
         InstallContentUseCasePort, InstallInstanceUseCase, InstallPlanExecutor,
@@ -943,6 +944,11 @@ impl ContentManagementPort for AetherContainer {
 impl ContentProviderPort for AetherContainer {
     fn search_content_use_case(&self) -> Arc<dyn SearchContentUseCasePort> {
         Arc::new(SearchContentUseCase::new(
+            self.content_provider_registry().clone(),
+        ))
+    }
+    fn get_search_capabilities_use_case(&self) -> Arc<dyn GetSearchCapabilitiesUseCasePort> {
+        Arc::new(GetSearchCapabilitiesUseCase::new(
             self.content_provider_registry().clone(),
         ))
     }
