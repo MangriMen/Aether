@@ -110,11 +110,18 @@ export const AppSidebar: Component<AppSidebarProps> = (props) => {
           />
         </Errored>
         <div class='gap-2 flex flex-col'>
-          <AccountSelectButton
-            data-arrow-nav-item=''
-            class={sidebarItemClass}
-            showName={sidebar.isExpanded()}
-          />
+          <Errored
+            fallback={(err) => {
+              logError(err());
+              return null;
+            }}
+          >
+            <AccountSelectButton
+              data-arrow-nav-item=''
+              class={sidebarItemClass}
+              showName={sidebar.isExpanded()}
+            />
+          </Errored>
           <SettingsButton />
         </div>
         <SelectionStripe

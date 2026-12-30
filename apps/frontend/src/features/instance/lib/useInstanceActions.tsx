@@ -1,5 +1,6 @@
 import { onFlush } from 'solid-js';
 
+import { useRequireAccount } from '@/features/account';
 import { useTranslation } from '@/shared/i18n';
 import { Button, closeToast, showToast } from '@/shared/ui-kit';
 
@@ -15,6 +16,9 @@ import {
 } from '../model/runningInstances';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 
+/** Of all the buttons: a card and its menu must not both go on from one look at the accounts. */
+const askingForAccount = new Set<string>();
+
 export const useInstanceActions = () => {
   const [, { get: getRunningInstance, setIsLoading, refresh }] =
     useRunningInstancesContext();
@@ -23,21 +27,41 @@ export const useInstanceActions = () => {
   const { mutate: stopInstance } = useStopInstance();
   const { mutate: removeInstance } = useRemoveInstance();
 
+  const requireAccount = useRequireAccount();
+
   const [{ t }] = useTranslation();
 
-  const launch = (instance: Instance) => {
-    const control = getLaunchControl(
-      instance.installStage,
-      getRunningInstance(instance.id),
-    );
+  const canLaunch = (instance: Instance) =>
+    getLaunchControl(instance.installStage, getRunningInstance(instance.id)) ===
+      'play' && !launchMutation.isPending;
 
+  /** `returnTo` takes the focus back from the accounts menu, shown when there is no account. */
+  const launch = async (
+    instance: Instance,
+    returnTo: () => HTMLElement | undefined,
+  ) => {
     // Until the backend tells that this launch began, a second click must not start one more.
-    if (control !== 'play' || launchMutation.isPending) {
+    if (!canLaunch(instance) || askingForAccount.has(instance.id)) {
       return;
     }
 
-    // The backend tells that the launch has begun and that it is over.
-    void launchMutation.mutate(instance.id);
+    askingForAccount.add(instance.id);
+
+    try {
+      await requireAccount({
+        instanceName: instance.name,
+        returnTo,
+        // Asked again: it may run much later, once an account is added.
+        onAccount: () => {
+          if (canLaunch(instance)) {
+            // The backend tells that the launch has begun and that it is over.
+            void launchMutation.mutate(instance.id);
+          }
+        },
+      });
+    } finally {
+      askingForAccount.delete(instance.id);
+    }
   };
 
   /** Stops the game of the instance, or calls its launch off while it has no game yet. */

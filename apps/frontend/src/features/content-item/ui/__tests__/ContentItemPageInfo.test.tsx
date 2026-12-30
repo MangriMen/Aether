@@ -14,6 +14,8 @@ const actions = vi.hoisted(() => ({
 
 vi.mock('@/features/content', async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  // Needs the context of a page, which these tests do without.
+  ContentDependencyPreview: () => null,
   useContentItemActions: () => ({
     isInstalled: () => actions.isInstalled(),
     isInstalling: () => actions.isInstalling(),

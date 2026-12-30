@@ -31,6 +31,7 @@ export * from './model/contentType';
 export * from './model/gameVersions';
 export * from './model/getInstallPayload';
 export * from './model/instanceToContentGetParams';
+export * from './ui/ContentDependencyPreview';
 export * from './ui/ContentInstallButton';
 export * from './ui/ContentMisfitNote';
 export * from './ui/ContentVersionTypeBadge';

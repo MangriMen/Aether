@@ -12,6 +12,7 @@ export type RecentInstanceCardProps = {
   ref: (element: HTMLElement) => void;
   onFocusOut: (event: FocusEvent) => void;
   onPlayKeyDown: (event: KeyboardEvent) => void;
+  returnFocusTo: () => HTMLElement | undefined;
 };
 
 /** The card beside a row of the collapsed sidebar. */
@@ -46,6 +47,7 @@ export const RecentInstanceCard: Component<RecentInstanceCardProps> = (
         instance={props.instance}
         data-recent-play=''
         onKeyDown={props.onPlayKeyDown}
+        returnFocusTo={props.returnFocusTo}
       />
     </HoverCardContent>
   );

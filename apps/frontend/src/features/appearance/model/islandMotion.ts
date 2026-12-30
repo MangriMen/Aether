@@ -1,5 +1,7 @@
 /** When the island of an instance moves. The values are stored: do not rename them. */
 export const ISLAND_MOTIONS = {
+  /** It swaps and the mouse turns it. */
+  Full: 'full',
   Swap: 'swap',
   Off: 'off',
 } as const;
@@ -18,8 +20,12 @@ type AnimationState = {
 export const isMotionForbidden = (theme: AnimationState): boolean =>
   theme.disableAnimations || theme.prefersReducedMotion;
 
+type MotionState = AnimationState & { islandMotion: IslandMotion };
+
 /** Whether an island may move now. */
-export const isIslandMotionAllowed = (
-  theme: AnimationState & { islandMotion: IslandMotion },
-): boolean =>
-  theme.islandMotion === ISLAND_MOTIONS.Swap && !isMotionForbidden(theme);
+export const isIslandMotionAllowed = (theme: MotionState): boolean =>
+  theme.islandMotion !== ISLAND_MOTIONS.Off && !isMotionForbidden(theme);
+
+/** Whether the mouse may turn an island now. */
+export const isIslandTurnAllowed = (theme: MotionState): boolean =>
+  theme.islandMotion === ISLAND_MOTIONS.Full && !isMotionForbidden(theme);

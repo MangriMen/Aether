@@ -133,6 +133,8 @@ export const useContentVersionInstall = (
     installLabel,
     isCurrentVersionInstalled,
     isInstalling: () => isPrefetching() || isChecking() || isInstalling(),
+    /** The install itself, without the checks before it. */
+    isOnItsWay: isInstalling,
     misfit: () =>
       isCurrentVersionInstalled() || isInstalling() ? undefined : misfit(),
   };

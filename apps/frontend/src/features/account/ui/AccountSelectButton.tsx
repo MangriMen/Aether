@@ -5,7 +5,6 @@ import { Errored, Loading, omit } from 'solid-js';
 
 import type { CombinedTooltipProps, IconButtonProps } from '@/shared/ui-kit';
 
-import { showDialog } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import {
   CombinedTooltip,
@@ -16,15 +15,10 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import type { Account, AccountType } from '../model/account';
-
-import {
-  useAccounts,
-  useChangeAccount,
-  useLogout,
-} from '../api/accountQueries';
+import { useAccounts } from '../api/accountQueries';
+import { useAccountMenu } from '../lib/useAccountMenu';
+import { accountRequest } from '../model/accountRequest';
 import { AccountsMenu } from './AccountsMenu';
-import { CreateOfflineAccountDialog } from './CreateOfflineAccountDialog';
 
 export type AccountSelectButtonProps = IconButtonProps & {
   /** Writes the name of the active account beside the icon. */
@@ -45,6 +39,17 @@ const ActiveAccountName: Component<{ fallback: string | undefined }> = (
   );
 };
 
+/** Its own boundaries: a list that waits or fails leaves the button with its label. */
+const ActiveAccountLabel: Component<{ fallback: string | undefined }> = (
+  props,
+) => (
+  <Errored fallback={props.fallback}>
+    <Loading fallback={props.fallback}>
+      <ActiveAccountName fallback={props.fallback} />
+    </Loading>
+  </Errored>
+);
+
 export const AccountSelectButton: Component<AccountSelectButtonProps> = (
   props,
 ) => {
@@ -52,37 +57,30 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
   const others = omit(props, 'showName');
   const label = () => t('common.account');
 
-  const handleCreate = (type: AccountType) => {
-    // Only offline accounts have a creation dialog.
-    if (type === 'offline') {
-      showDialog('createOfflineAccount', CreateOfflineAccountDialog);
-    }
-  };
-
-  const { mutate: changeAccount } = useChangeAccount();
-
-  const handleSelect = (id: Account['id']) => {
-    void changeAccount(id);
-  };
-
-  const { mutate: logout } = useLogout();
-
-  const handleLogout = (uuid: string) => {
-    void logout(uuid);
-  };
+  const menu = useAccountMenu();
 
   return (
-    <Popover>
+    <Popover
+      placement='right-end'
+      open={menu.isOpen()}
+      onOpenChange={menu.onOpenChange}
+    >
       <PopoverTrigger
         as={(triggerProps: CombinedTooltipProps) => (
           <CombinedTooltip
-            label={label()}
+            // Collapsed, the icon alone does not tell who is chosen.
+            label={
+              <bdi class='wrap-anywhere'>
+                <ActiveAccountLabel fallback={label()} />
+              </bdi>
+            }
             placement='right'
             disableTooltip={props.showName}
             as={IconButton}
             variant='ghost'
             size='lg'
-            // With the name written, the button is called by it.
+            // With the name written, the button is called by it. The tooltip is no string,
+            // so the menu and the collapsed icon are named here.
             aria-label={props.showName ? undefined : label()}
             {...others}
             {...triggerProps}
@@ -95,20 +93,21 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
                 { invisible: !props.showName },
               )}
             >
-              <Errored fallback={label()}>
-                <Loading fallback={label()}>
-                  <ActiveAccountName fallback={label()} />
-                </Loading>
-              </Errored>
+              <ActiveAccountLabel fallback={label()} />
             </span>
           </CombinedTooltip>
         )}
       />
-      <PopoverContent class='p-0 w-max'>
+      <PopoverContent
+        class='p-0 flex max-h-[calc(100dvh-4rem)] w-max flex-col'
+        onInteractOutside={menu.onInteractOutside}
+        onCloseAutoFocus={menu.onCloseAutoFocus}
+      >
         <AccountsMenu
-          onCreate={handleCreate}
-          onActivate={handleSelect}
-          onLogout={handleLogout}
+          instanceName={accountRequest()?.instanceName}
+          onCreate={menu.create}
+          onActivate={menu.activate}
+          onLogout={menu.remove}
         />
       </PopoverContent>
     </Popover>
