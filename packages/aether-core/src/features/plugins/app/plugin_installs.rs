@@ -2,12 +2,15 @@ use std::{collections::HashMap, sync::Arc};
 
 use tokio::sync::{Mutex, MutexGuard, OnceCell};
 
-use crate::features::{
-    instance::PluginId,
-    plugins::{Plugin, PluginError, PluginInstall, PluginOrigin, PluginSource},
+use crate::{
+    features::{
+        instance::PluginId,
+        plugins::{Plugin, PluginError, PluginInstall, PluginOrigin, PluginSource},
+    },
+    shared::hash::infra::sha256_hex,
 };
 
-use super::ports::{PluginInstallStorage, PluginSourceStorage};
+use super::ports::{PluginInstallStorage, PluginSourceStorage, PluginStorage};
 
 /// The last release the launcher installed of each plugin.
 pub type PluginInstallRecords = HashMap<PluginId, PluginInstall>;
@@ -24,6 +27,7 @@ pub type PluginInstallRecords = HashMap<PluginId, PluginInstall>;
 /// [`PluginConsents`]: super::PluginConsents
 pub(crate) struct PluginInstalls {
     install_storage: Arc<dyn PluginInstallStorage>,
+    plugin_storage: Arc<dyn PluginStorage>,
     source_storage: Arc<dyn PluginSourceStorage>,
     /// Read when first needed.
     records: OnceCell<Mutex<PluginInstallRecords>>,
@@ -32,10 +36,12 @@ pub(crate) struct PluginInstalls {
 impl PluginInstalls {
     pub(crate) fn new(
         install_storage: Arc<dyn PluginInstallStorage>,
+        plugin_storage: Arc<dyn PluginStorage>,
         source_storage: Arc<dyn PluginSourceStorage>,
     ) -> Self {
         Self {
             install_storage,
+            plugin_storage,
             source_storage,
             records: OnceCell::new(),
         }
@@ -68,17 +74,32 @@ impl PluginInstalls {
     async fn confirmed(&self, plugin: &Plugin) -> Result<Option<PluginInstall>, PluginError> {
         let plugin_id = &plugin.manifest.metadata.id;
         let install = self.records().await?.get(plugin_id).cloned();
-        let Some(install) =
-            install.filter(|install| !plugin.hash.is_empty() && install.build == plugin.hash)
-        else {
+        let Some(install) = install else {
             return Ok(None);
         };
+        // A plugin that could not be read whole has no hash.
+        if plugin.hash.is_empty() || install.files != self.files_of(plugin).await? {
+            return Ok(None);
+        }
 
         // Updates come from where the folder says, which must not be another place than is shown.
         let source = self.source_storage.get(plugin_id).await?;
         Ok(source
             .is_some_and(|source| install.is_from(&source))
             .then_some(install))
+    }
+
+    /// The README is not a part of [`Plugin::hash`], as the plugin runs the same with another one.
+    /// It is shown right under the mark, though, and must not speak for the release unless it is
+    /// from there.
+    async fn files_of(&self, plugin: &Plugin) -> Result<String, PluginError> {
+        let readme = self
+            .plugin_storage
+            .read_readme(&plugin.manifest.metadata.id)
+            .await?
+            .map_or_default(|text| sha256_hex(text.as_bytes()));
+
+        Ok(sha256_hex(format!("{};{readme}", plugin.hash).as_bytes()))
     }
 
     /// Remembers that the launcher put `plugin` in place from `source`.
@@ -93,6 +114,7 @@ impl PluginInstalls {
         is_source_chosen: bool,
     ) -> Result<(), PluginError> {
         let plugin_id = &plugin.manifest.metadata.id;
+        let files = self.files_of(plugin).await?;
         let mut records = self.records().await?;
 
         match source {
@@ -110,7 +132,7 @@ impl PluginInstalls {
                 records.insert(
                     plugin_id.clone(),
                     PluginInstall {
-                        build: plugin.hash.clone(),
+                        files,
                         source_type: source_type.clone(),
                         identifier: identifier.clone(),
                     },

@@ -101,6 +101,11 @@ impl PluginInstallStorage for MemoryInstallStorage {
 pub(crate) fn no_installs(location_info: &Arc<LocationInfo>) -> Arc<PluginInstalls> {
     Arc::new(PluginInstalls::new(
         Arc::new(MemoryInstallStorage::default()),
+        Arc::new(FsPluginStorage::new(
+            Arc::clone(location_info),
+            Arc::new(FsPluginVerificationStorage::new(Arc::clone(location_info))),
+            None,
+        )),
         Arc::new(FsPluginSourceStorage::new(Arc::clone(location_info))),
     ))
 }

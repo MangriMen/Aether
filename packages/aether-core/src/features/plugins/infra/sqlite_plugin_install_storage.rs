@@ -26,7 +26,7 @@ struct PluginInstallRecordsV1 {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PluginInstallV1 {
-    build: String,
+    files: String,
     source_type: PluginSourceType,
     identifier: String,
 }
@@ -48,7 +48,7 @@ fn read_entry(id: &str, value: serde_json::Value) -> Option<(PluginId, PluginIns
     Some((
         plugin_id,
         PluginInstall {
-            build: v1.build,
+            files: v1.files,
             source_type: v1.source_type,
             identifier: v1.identifier,
         },
@@ -79,7 +79,7 @@ fn write(records: &PluginInstallRecords) -> Result<String, serde_json::Error> {
         .iter()
         .map(|(id, install)| {
             let v1 = PluginInstallV1 {
-                build: install.build.clone(),
+                files: install.files.clone(),
                 source_type: install.source_type.clone(),
                 identifier: install.identifier.clone(),
             };

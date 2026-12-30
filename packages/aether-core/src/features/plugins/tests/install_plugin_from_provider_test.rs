@@ -468,6 +468,7 @@ async fn should_not_confirm_the_origin_when_only_the_folder_tells_of_it() {
 #[case::the_binary("plugin.wasm", "\0asm evil".to_owned())]
 #[case::the_manifest("manifest.json", MANIFEST.replace("0.2.0", "0.2.1"))]
 #[case::the_capabilities("capabilities.json", "{}".to_owned())]
+#[case::the_readme("README.md", "Get the update at evil.example.com".to_owned())]
 #[tokio::test]
 async fn should_not_confirm_the_origin_when_the_installed_files_were_replaced(
     #[case] file: &str,

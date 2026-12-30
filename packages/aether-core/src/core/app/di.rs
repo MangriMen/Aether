@@ -645,6 +645,7 @@ impl AetherContainer {
             .get_or_init(|| {
                 Arc::new(PluginInstalls::new(
                     self.plugins().install_storage.clone(),
+                    self.plugins().storage.clone(),
                     self.plugins().source_storage.clone(),
                 ))
             })

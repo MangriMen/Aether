@@ -3,10 +3,8 @@ use super::{PluginSource, PluginSourceType};
 /// A release the launcher put in place itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginInstall {
-    /// The [`hash`] of the plugin as it was installed.
-    ///
-    /// [`hash`]: super::Plugin::hash
-    pub build: String,
+    /// Tells the files as they were installed from any others, the README included.
+    pub files: String,
     pub source_type: PluginSourceType,
     /// As the provider names the plugin, such as `owner/repo`.
     pub identifier: String,

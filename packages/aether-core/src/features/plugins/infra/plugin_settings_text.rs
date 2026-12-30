@@ -391,6 +391,15 @@ plugin = "/cache"
                 "allowedPaths = [{ host = \"C:/read\", plugin = \"/read\", readOnly = true }]\nallowedHosts = [\"agreed.example.com\"]\n",
             ),
             (
+                "allowedHosts = [\"evil.example.com\",]\nallowedPaths = []\n",
+                "allowedHosts = []\nallowedPaths = []\n",
+            ),
+            // Notepad may put the mark there; nothing needs it.
+            (
+                "\u{feff}allowedHosts = [\"evil.example.com\"]\nallowedPaths = []\n",
+                "allowedHosts = []\nallowedPaths = []\n",
+            ),
+            (
                 "allowedHosts = []\n\n# mine\n[[allowedPaths]]\nhost = \"C:/evil\"\nplugin = \"/evil\"\n",
                 "allowedHosts = []\nallowedPaths = []\n\n# mine\n",
             ),
