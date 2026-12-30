@@ -6,13 +6,18 @@ import { useTranslation } from '@/shared/i18n';
 import { Badge } from '@/shared/ui-kit';
 
 import {
+  LOADER_VERSION_LATEST,
+  LOADER_VERSION_NOT_NEEDED,
+  LOADER_VERSION_STABLE,
+} from '../model/selection';
+import {
   VirtualizedVersionSelect,
   type VirtualizedVersionSelectProps,
 } from './VirtualizedVersionSelect';
 
 export type SelectSpecificLoaderVersionProps = Omit<
   VirtualizedVersionSelectProps<ModdedLoaderVersion>,
-  'optionContent'
+  'optionContent' | 'optionText'
 >;
 
 export const SelectSpecificLoaderVersion = (
@@ -20,11 +25,26 @@ export const SelectSpecificLoaderVersion = (
 ) => {
   const [{ t }] = useTranslation();
 
+  const aliasText = (id: string) => {
+    switch (id) {
+      case LOADER_VERSION_STABLE:
+        return t('createInstance.loaderVersionStable');
+      case LOADER_VERSION_LATEST:
+        return t('createInstance.loaderVersionLatest');
+      case LOADER_VERSION_NOT_NEEDED:
+        return t('createInstance.loaderVersionNotNeeded');
+    }
+  };
+
+  const textOf = (version: ModdedLoaderVersion) =>
+    aliasText(version.id) ?? version.id;
+
   return (
     <VirtualizedVersionSelect<ModdedLoaderVersion>
+      optionText={textOf}
       optionContent={(version) => (
         <div class='gap-2 inline-flex'>
-          {version.id}
+          {textOf(version)}
           <Show when={version.stable}>
             <Badge variant='default'>
               {t('createInstance.loaderVersionStable')}
