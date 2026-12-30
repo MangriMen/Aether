@@ -1,6 +1,6 @@
 import { createSignal, onCleanup } from 'solid-js';
 
-import { getTranslatedError, isLauncherError } from '@/features/errors';
+import { describeError } from '@/features/errors';
 import { pickInstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
@@ -61,11 +61,7 @@ export const createInstanceIcon = () => {
       }
 
       logError('Failed to show the picked icon:', err);
-      setError(
-        isLauncherError(err)
-          ? getTranslatedError(err, t)
-          : t('common.loadFailed'),
-      );
+      setError(describeError(err, t, t('common.loadFailed') ?? ''));
     }
   };
 

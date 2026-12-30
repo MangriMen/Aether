@@ -7,7 +7,6 @@ import type { SelectRootProps } from '@/shared/ui-kit';
 import {
   Select,
   SelectContent,
-  SelectErrorMessage,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -17,7 +16,6 @@ import { cn } from '@/shared/utils';
 export type VirtualizedVersionSelectProps<Option extends { id: string }> =
   SelectRootProps<Option, never, 'div'> & {
     multiple?: false;
-    errorMessage?: string;
     /** What an option of the list shows; its id by default. */
     optionContent?: (version: Option) => JSX.Element;
     /** The words of an option: in the closed select and for typing ahead. */
@@ -33,7 +31,6 @@ export const VirtualizedVersionSelect = <T extends { id: string }>(
   const others = omit(
     props,
     'value',
-    'errorMessage',
     'optionContent',
     'optionText',
     'header',
@@ -48,7 +45,6 @@ export const VirtualizedVersionSelect = <T extends { id: string }>(
       virtualized
       // `undefined` would leave the selection to the select itself.
       value={props.value ?? null}
-      validationState={props.errorMessage ? 'invalid' : 'valid'}
       optionValue='id'
       optionTextValue={textOf}
       {...others}
@@ -75,7 +71,6 @@ export const VirtualizedVersionSelect = <T extends { id: string }>(
           </SelectItem>
         )}
       />
-      <SelectErrorMessage>{props.errorMessage}</SelectErrorMessage>
     </Select>
   );
 };

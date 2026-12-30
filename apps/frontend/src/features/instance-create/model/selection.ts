@@ -49,6 +49,8 @@ export const resolveGameVersion = (
 
 export const LOADER_VERSION_STABLE = 'stable';
 export const LOADER_VERSION_LATEST = 'latest';
+/** Stands for the loader version of a loader that has none. */
+export const LOADER_VERSION_NOT_NEEDED = 'not-needed';
 
 /** A picked loader version, with the pair it was picked for. */
 export type LoaderVersionPick = {

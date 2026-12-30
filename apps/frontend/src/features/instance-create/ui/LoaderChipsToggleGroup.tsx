@@ -40,23 +40,27 @@ export const LoaderChipsToggleGroup: Component<LoaderChipsToggleGroupProps> = (
     >
       {/* By value: a chip keeps its focus while its reason changes. */}
       <For each={props.loaders.map((loader) => loader.value)}>
-        {(value) => (
-          <CombinedTooltip
-            as={ToggleGroupItem}
-            value={value}
-            label={find(value)?.unavailableReason}
-            disableTooltip={!find(value)?.unavailableReason}
-            // Not `disabled`, which takes the focus and the hover that show the reason.
-            aria-disabled={find(value)?.unavailableReason ? 'true' : undefined}
-            aria-description={find(value)?.unavailableReason}
-            class='
-              aria-disabled:cursor-not-allowed aria-disabled:opacity-50
-              aria-disabled:hover:bg-transparent
-            '
-          >
-            {find(value)?.name}
-          </CombinedTooltip>
-        )}
+        {(value) => {
+          const reason = () => find(value)?.unavailableReason;
+
+          return (
+            <CombinedTooltip
+              as={ToggleGroupItem}
+              value={value}
+              label={reason()}
+              disableTooltip={!reason()}
+              // Not `disabled`, which takes the focus and the hover that show the reason.
+              aria-disabled={reason() ? 'true' : undefined}
+              aria-description={reason()}
+              class='
+                aria-disabled:cursor-not-allowed aria-disabled:opacity-50
+                aria-disabled:hover:bg-transparent
+              '
+            >
+              {find(value)?.name}
+            </CombinedTooltip>
+          );
+        }}
       </For>
     </ToggleGroup>
   );

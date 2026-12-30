@@ -7,15 +7,13 @@ import { Badge } from '@/shared/ui-kit';
 
 import {
   LOADER_VERSION_LATEST,
+  LOADER_VERSION_NOT_NEEDED,
   LOADER_VERSION_STABLE,
 } from '../model/selection';
 import {
   VirtualizedVersionSelect,
   type VirtualizedVersionSelectProps,
 } from './VirtualizedVersionSelect';
-
-/** Stands for the loader version of a loader that has none. */
-export const LOADER_VERSION_NOT_NEEDED = 'not-needed';
 
 export type SelectSpecificLoaderVersionProps = Omit<
   VirtualizedVersionSelectProps<ModdedLoaderVersion>,

@@ -1,4 +1,3 @@
-import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { Component } from 'solid-js';
 
 import { onFlush } from 'solid-js';
@@ -9,17 +8,12 @@ import { useCreateInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { Button, DialogFooter } from '@/shared/ui-kit';
 
+import type { TabContentProps } from '../model/tabs';
+
 import { createLoaderChoices } from '../lib/createLoaderChoices';
 import { CreateInstanceForm } from './CreateInstanceForm';
 
-export type CreateCustomInstanceProps = { class?: string } & Pick<
-  DialogRootProps,
-  'onOpenChange'
->;
-
-export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
-  props,
-) => {
+export const CreateCustomInstance: Component<TabContentProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const choices = createLoaderChoices();
