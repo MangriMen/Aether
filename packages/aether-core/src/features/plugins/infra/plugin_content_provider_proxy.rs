@@ -192,7 +192,10 @@ impl PluginContentProviderProxy {
             handler_name,
             groups,
             |_| true,
-            |group| is_category_id(&group.id) && !group.categories.is_empty(),
+            // A group nothing will be left of must not take the place of another.
+            |group| {
+                is_category_id(&group.id) && group.categories.iter().any(|c| is_category_id(&c.id))
+            },
             |group| &group.id,
         );
         let mut over_limit = groups.len() > MAX_PLUGIN_CATEGORY_GROUPS;
@@ -848,15 +851,9 @@ fn is_category_id(id: &str) -> bool {
 fn sorts_from_dto(sorts: Vec<ContentSearchSortDto>) -> Vec<ContentSearchSort> {
     let mut known = vec![ContentSearchSort::Relevance];
     for sort in sorts {
-        let sort = match sort {
-            ContentSearchSortDto::Relevance => ContentSearchSort::Relevance,
-            ContentSearchSortDto::Downloads => ContentSearchSort::Downloads,
-            ContentSearchSortDto::Follows => ContentSearchSort::Follows,
-            ContentSearchSortDto::Newest => ContentSearchSort::Newest,
-            ContentSearchSortDto::Updated => ContentSearchSort::Updated,
-            ContentSearchSortDto::Unknown => continue,
-        };
-        if !known.contains(&sort) {
+        if let Ok(sort) = ContentSearchSort::try_from(sort)
+            && !known.contains(&sort)
+        {
             known.push(sort);
         }
     }

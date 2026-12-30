@@ -33,8 +33,6 @@ pub(super) fn search_capabilities(
     content_type: ContentType,
     categories: Option<&[CategoryResponse]>,
 ) -> ContentSearchCapabilities {
-    let depends_on_loader = content_type.depends_on_loader();
-
     let mut category_groups = category_groups(content_type, categories.unwrap_or_default());
     if content_type == ContentType::ShaderPack {
         category_groups.push(ContentCategoryGroup {
@@ -52,7 +50,7 @@ pub(super) fn search_capabilities(
 
     ContentSearchCapabilities {
         game_versions: true,
-        loaders: if depends_on_loader {
+        loaders: if content_type.depends_on_loader() {
             ContentLoaderFilter::Several
         } else {
             ContentLoaderFilter::None
