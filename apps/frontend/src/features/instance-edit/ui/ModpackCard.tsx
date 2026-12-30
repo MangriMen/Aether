@@ -1,10 +1,9 @@
-import { createMemo, createSignal, Show, type Component } from 'solid-js';
+import { createMemo, Show, type Component } from 'solid-js';
 
 import {
   instanceToContentGetParams,
   useContent,
   useContentVersions,
-  type ContentVersion,
 } from '@/features/content';
 import {
   getLaunchControl,
@@ -12,22 +11,12 @@ import {
   useRunningInstancesContext,
   type Instance,
 } from '@/features/instance';
-import {
-  showPackFiles,
-  usePackFiles,
-  useUpdateInstance,
-} from '@/features/instance-pack';
-import { askConfirmation } from '@/shared/dialogs';
+import { showPackFiles, usePackFiles } from '@/features/instance-pack';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry, SettingsGroup } from '@/shared/settings-layout';
 import { Button, Image } from '@/shared/ui-kit';
 
-import {
-  getGameChange,
-  getListedGameChange,
-  isDowngrade,
-  type GameChange,
-} from '../model/packUpdateTexts';
+import { usePackInstall } from '../lib/usePackInstall';
 import { ModpackSummary } from './ModpackSummary';
 import { PackVersionsDialog } from './PackVersionsDialog';
 
@@ -40,9 +29,6 @@ export type ModpackCardProps = {
 export const ModpackCard: Component<ModpackCardProps> = (props) => {
   const [{ t }] = useTranslation();
   const [, { get: getRunning }] = useRunningInstancesContext();
-
-  const { mutate: updateInstance } = useUpdateInstance();
-  const [isChoosingVersion, setIsChoosingVersion] = createSignal(false);
 
   const content = useContent(() => instanceToContentGetParams(props.instance));
 
@@ -93,106 +79,13 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
     return found ? found.status !== 'unknown' : check.isFailed();
   };
 
-  const describeInstall = (gameChange?: GameChange, downgrade = false) => {
-    const sentences = [t('instance.instanceSettings.updateDescription')];
-
-    // Before the long text, where it would be missed.
-    if (downgrade) {
-      sentences.unshift(t('instance.instanceSettings.downgradeWarning'));
-    }
-
-    if (gameChange) {
-      const key = gameChange.isCertain
-        ? 'instance.instanceSettings.updateChangesGame'
-        : 'instance.instanceSettings.updateMayChangeGame';
-
-      sentences.push(t(key, { game: gameChange.game }));
-    }
-
-    return sentences.join(' ');
-  };
-
-  const describeUpdate = () => {
-    const found = check.data();
-
-    if (!found) {
-      return t('instance.instanceSettings.updateUncheckedDescription');
-    }
-
-    if (found.status === 'unknown') {
-      return t('instance.instanceSettings.updateByPluginDescription');
-    }
-
-    return describeInstall(
-      found.status === 'available'
-        ? getGameChange(props.instance, found, findVersion(found.versionId))
-        : undefined,
-    );
-  };
-
-  /** Installs the version, `undefined` for one the update picks, once the user agrees. */
-  const installOnceAllowed = async (
-    version: string | undefined,
-    question: Parameters<typeof askConfirmation>[0],
-  ) => {
-    const id = props.instance.id;
-    const allowed = await askConfirmation({
-      ...question,
-      deny: t('common.cancel'),
-      destructive: true,
-    });
-
-    // A game or an install may have started while the question was open.
-    if (!allowed || isBlocked()) {
-      return;
-    }
-
-    setIsChoosingVersion(false);
-    void updateInstance({ id, version });
-  };
-
-  const reinstallQuestion = () => ({
-    header: t('instance.instanceSettings.reinstallTitle'),
-    description: describeInstall(),
-    allow: t('instance.instanceSettings.reinstall'),
+  const install = usePackInstall({
+    instance: () => props.instance,
+    installedId: () => props.packInfo.version,
+    found: () => check.data(),
+    findVersion,
+    isBlocked,
   });
-
-  const handleUpdate = () => {
-    const found = check.data();
-    // The very version the question is about, not whatever is newest by the answer.
-    const version =
-      found && found.status !== 'unknown' ? found.versionId : undefined;
-
-    void installOnceAllowed(
-      version,
-      isUpToDate()
-        ? reinstallQuestion()
-        : {
-            header: t('instance.instanceSettings.updateTitle'),
-            description: describeUpdate(),
-            allow: t('common.update'),
-          },
-    );
-  };
-
-  const handleChoose = (version: ContentVersion) => {
-    if (version.id === props.packInfo.version) {
-      void installOnceAllowed(version.id, reinstallQuestion());
-
-      return;
-    }
-
-    void installOnceAllowed(version.id, {
-      header: t('instance.instanceSettings.installVersionTitle', {
-        version: version.versionNumber,
-      }),
-      description: describeInstall(
-        getListedGameChange(props.instance, version),
-        isDowngrade(props.instance, version, currentVersion()),
-      ),
-      allow: t('common.install'),
-    });
-  };
 
   return (
     <SettingsGroup>
@@ -216,7 +109,7 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
               <Button
                 size='sm'
                 variant='ghost'
-                onClick={() => setIsChoosingVersion(true)}
+                onClick={() => install.setIsChoosingVersion(true)}
                 disabled={isBlocked()}
               >
                 {t('instance.instanceSettings.chooseVersion')}
@@ -225,7 +118,7 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
             <Button
               size='sm'
               variant='ghost'
-              onClick={handleUpdate}
+              onClick={install.handleUpdate}
               // Until the answer comes there is no version to ask about.
               disabled={isBlocked() || check.isPending()}
             >
@@ -235,12 +128,12 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
             </Button>
           </div>
           <PackVersionsDialog
-            open={isChoosingVersion()}
-            onOpenChange={setIsChoosingVersion}
+            open={install.isChoosingVersion()}
+            onOpenChange={install.setIsChoosingVersion}
             instance={props.instance}
             installedId={props.packInfo.version}
             blocked={isBlocked()}
-            onChoose={handleChoose}
+            onChoose={install.handleChoose}
           />
         </div>
       </SettingsEntry>
