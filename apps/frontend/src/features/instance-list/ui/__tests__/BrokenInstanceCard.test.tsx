@@ -98,9 +98,32 @@ describe('BrokenInstanceCard', () => {
     const container = mount(make());
 
     openDetails(container);
+    click(buttonByText('Details'));
 
     expect(document.body.textContent).toContain('Unknown game version "../x"');
     expect(document.body.textContent).toContain('/instances/old');
+  });
+
+  it('should_say_in_plain_words_what_happened_and_keep_the_technical_cause_in_the_details', () => {
+    const container = mount(
+      make({
+        reason: {
+          code: 'UNREADABLE_FILE',
+          payload: { cause: { type: 'unknown', details: 'raw cause' } },
+        },
+      }),
+    );
+
+    openDetails(container);
+
+    expect(document.body.textContent).toContain(
+      'The settings of this instance are damaged',
+    );
+    expect(document.body.textContent).not.toContain('raw cause');
+
+    click(buttonByText('Details'));
+
+    expect(document.querySelector('pre')?.textContent).toContain('raw cause');
   });
 
   it('should_open_its_folder_when_the_button_of_the_details_is_pressed', () => {
@@ -122,7 +145,7 @@ describe('BrokenInstanceCard', () => {
     openDetails(container);
 
     expect(buttonByText('Open folder')).toBeUndefined();
-    expect(document.body.textContent).toContain('its id names no folder');
+    expect(document.body.textContent).toContain('You can delete this record');
   });
 
   it('should_ask_before_deleting_and_say_the_folder_goes_when_remove_is_chosen_in_the_details', () => {

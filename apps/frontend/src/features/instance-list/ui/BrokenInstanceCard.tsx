@@ -3,14 +3,14 @@ import type { Component } from 'solid-js';
 import { createEffect, createSignal } from 'solid-js';
 
 import {
+  BrokenInstanceRemoveDialog,
   BrokenInstanceTile,
   useRemoveBrokenInstance,
   useRevealInExplorer,
   type BrokenInstance,
   type InstanceView,
 } from '@/features/instance';
-import { useTranslation } from '@/shared/i18n';
-import { CombinedDialog, ContextMenuTrigger } from '@/shared/ui-kit';
+import { ContextMenuTrigger } from '@/shared/ui-kit';
 import { isNil } from '@/shared/utils';
 
 import { BrokenInstanceContextMenu } from './BrokenInstanceContextMenu';
@@ -32,8 +32,6 @@ export type BrokenInstanceCardProps = {
 export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
   props,
 ) => {
-  const [{ t }] = useTranslation();
-
   const [showDetails, setShowDetails] = createSignal(false);
   const [showRemoveModal, setShowRemoveModal] = createSignal(false);
 
@@ -104,20 +102,11 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
         onCloseAutoFocus={returnFocusToCard}
       />
 
-      <CombinedDialog
-        variant='destructive'
+      <BrokenInstanceRemoveDialog
+        instance={props.instance}
         open={showRemoveModal()}
         onOpenChange={setShowRemoveModal}
-        header={t('instance.broken.removeTitle', { id: props.instance.id })}
-        description={
-          isNil(props.instance.dir)
-            ? t('instance.broken.removeRecord')
-            : t('instance.broken.removeFolder')
-        }
-        buttonOkVariant='destructive'
-        buttonOkText={t('common.remove')}
-        onOk={handleRemove}
-        onCancel={() => setShowRemoveModal(false)}
+        onConfirm={handleRemove}
         onCloseAutoFocus={returnFocusToCard}
       />
     </>

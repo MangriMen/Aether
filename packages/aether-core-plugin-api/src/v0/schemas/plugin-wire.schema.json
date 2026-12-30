@@ -350,6 +350,23 @@
         "isCompatible"
       ]
     },
+    "ContentEnvironmentDto": {
+      "description": "A side of the game that content runs on.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "client",
+            "server"
+          ]
+        },
+        {
+          "description": "A value this version of the API does not know: a newer launcher sent it. Skip it.",
+          "type": "string",
+          "const": "unknown"
+        }
+      ]
+    },
     "ContentFileDto": {
       "type": "object",
       "properties": {
@@ -709,10 +726,30 @@
       ]
     },
     "ContentSearchParamsDto": {
+      "description": "What to search for. A result fits every filter, and a filter of several values by any one of\nthem; an empty or absent filter asks for nothing.",
       "type": "object",
       "properties": {
+        "categoryGroups": {
+          "description": "Each group is a filter of its own, such as the theme and the resolution of a resource pack.\nThe names are the provider's.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
         "contentType": {
           "$ref": "#/$defs/ContentTypeDto"
+        },
+        "environments": {
+          "description": "The sides the content runs on, whether it is needed there or only may be there.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ContentEnvironmentDto"
+          }
         },
         "gameVersions": {
           "type": [
@@ -724,6 +761,7 @@
           }
         },
         "loader": {
+          "description": "The loader when exactly one is asked for, for a plugin that does not read `loaders`. None\nmeans any loader or one of several.",
           "anyOf": [
             {
               "$ref": "#/$defs/ModLoaderDto"
@@ -732,6 +770,19 @@
               "type": "null"
             }
           ]
+        },
+        "loaders": {
+          "description": "All the loaders asked for. A launcher older than this field sends only `loader`.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ModLoaderDto"
+          }
+        },
+        "openSource": {
+          "description": "Only content under an open source license.",
+          "type": "boolean",
+          "default": false
         },
         "page": {
           "type": "integer",
@@ -751,6 +802,10 @@
             "string",
             "null"
           ]
+        },
+        "sort": {
+          "$ref": "#/$defs/ContentSearchSortDto",
+          "default": "relevance"
         }
       },
       "required": [
@@ -790,6 +845,16 @@
         "providerId": {
           "description": "Not read by the host: the result is always the provider's that was searched, whatever\nthis names. Echo the `providerId` of the search.",
           "$ref": "#/$defs/ProviderIdDto"
+        },
+        "totalCount": {
+          "description": "How many items fit the search on all its pages. Absent when unknown.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
         }
       },
       "required": [
@@ -798,6 +863,38 @@
         "pageCount",
         "providerId",
         "items"
+      ]
+    },
+    "ContentSearchSortDto": {
+      "description": "What comes first in the results of a search.",
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "downloads",
+            "follows"
+          ]
+        },
+        {
+          "description": "The best match of the query.",
+          "type": "string",
+          "const": "relevance"
+        },
+        {
+          "description": "The latest published.",
+          "type": "string",
+          "const": "newest"
+        },
+        {
+          "description": "The latest updated.",
+          "type": "string",
+          "const": "updated"
+        },
+        {
+          "description": "A value this version of the API does not know: a newer launcher sent it. Read it as\n`relevance`.",
+          "type": "string",
+          "const": "unknown"
+        }
       ]
     },
     "ContentSideSupportDto": {

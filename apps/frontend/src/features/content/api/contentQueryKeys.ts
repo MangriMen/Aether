@@ -23,16 +23,8 @@ export const contentKeys = {
       provider.capabilityId,
     ] as const,
   search: (params: ContentSearchParamsDto) =>
-    [
-      ...contentKeys.byProvider(params.providerId),
-      'search',
-      params?.page,
-      params?.pageSize,
-      params?.query,
-      params?.contentType,
-      params?.gameVersions?.toString(),
-      params?.loader,
-    ] as const,
+    // Whole: a filter left out here would show the results of another search.
+    [...contentKeys.byProvider(params.providerId), 'search', params] as const,
   compatibility: (
     ids: Instance['id'][],
     params: ContentCompatibilityCheckParams,

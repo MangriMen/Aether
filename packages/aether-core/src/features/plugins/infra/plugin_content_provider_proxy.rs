@@ -394,6 +394,7 @@ impl ContentProvider for PluginContentProviderProxy {
             page_size: PageSize::parse(i64::from(result_dto.page_size))
                 .map_err(|err| self.invalid_answer("search", err))?,
             page_count: result_dto.page_count,
+            total_count: result_dto.total_count,
             // The provider that was searched, not the one the plugin names: it could name another.
             provider_id: self.provider_id.clone(),
             items: result_dto
