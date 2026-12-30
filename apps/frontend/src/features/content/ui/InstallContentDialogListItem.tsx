@@ -19,6 +19,8 @@ export interface InstallContentDialogListItemProps {
   manager: ContentManager;
   /** Why the content does not fit the instance; `undefined` where nothing says so. */
   reason?: string;
+  /** What comes along is being asked, before the install. */
+  isAsking?: boolean;
   onInstall: () => void;
   onCloseDialog?: () => void;
 }
@@ -74,6 +76,7 @@ export const InstallContentDialogListItem: Component<
         size='sm'
         isInstalled={isInstalled()}
         isInstalling={isInstalling()}
+        isLoading={props.isAsking}
         misfit={misfit()}
         aria-haspopup={misfit() ? 'dialog' : undefined}
         onClick={() => props.onInstall()}

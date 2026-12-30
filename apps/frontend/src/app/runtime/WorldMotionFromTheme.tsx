@@ -1,7 +1,11 @@
 import type { JSX } from '@solidjs/web';
 
-import { isIslandMotionAllowed, useThemeContext } from '@/features/appearance';
-import { WorldMotionContext } from '@/features/world';
+import {
+  isIslandMotionAllowed,
+  isIslandTurnAllowed,
+  useThemeContext,
+} from '@/features/appearance';
+import { WorldMotionContext, WorldTurnContext } from '@/features/world';
 import { useMinimizeObserver } from '@/platform/window';
 
 export type WorldMotionFromThemeProps = { children?: JSX.Element };
@@ -15,7 +19,11 @@ export const WorldMotionFromTheme = (props: WorldMotionFromThemeProps) => {
     <WorldMotionContext
       value={() => !isMinimized() && isIslandMotionAllowed(themeContext)}
     >
-      {props.children}
+      <WorldTurnContext
+        value={() => !isMinimized() && isIslandTurnAllowed(themeContext)}
+      >
+        {props.children}
+      </WorldTurnContext>
     </WorldMotionContext>
   );
 };

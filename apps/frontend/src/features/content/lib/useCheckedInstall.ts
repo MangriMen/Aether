@@ -17,6 +17,8 @@ import {
   showUnsuitableContent,
   UNSUITABLE_CONTENT_DIALOG,
 } from '../ui/showUnsuitableContent';
+import { rememberFocus } from './rememberFocus';
+import { usePreviewedInstall } from './usePreviewedInstall';
 
 /**
  * An install from the page of an instance, asking the provider first: content
@@ -26,6 +28,7 @@ export const useCheckedInstall = () => {
   const [context, actions] = useContentContext();
   const instance = useInstance(() => context.instanceId);
   const fetchCompatibility = useFetchCompatibility();
+  const previewInstall = usePreviewedInstall();
 
   const [dialogs] = useGlobalDialog();
   const [isChecking, setIsChecking] = createSignal(false);
@@ -62,6 +65,7 @@ export const useCheckedInstall = () => {
       return;
     }
 
+    const returnFocus = rememberFocus();
     inCheck = true;
     setIsChecking(true);
 
@@ -82,34 +86,52 @@ export const useCheckedInstall = () => {
         provider,
       );
     let check: FitCheck;
+    let isFit: boolean;
+
+    // Beside the check, so that the two cost one wait.
+    const previewed = previewInstall({
+      item: {
+        id: asked?.contentId ?? content.id,
+        name: content.name,
+        contentType: content.contentType,
+      },
+      contentVersion: asked?.id,
+      providerId: provider,
+      instanceId,
+      instance: target,
+    });
 
     try {
-      const result = await fetchCompatibility([instanceId], {
+      try {
+        const result = await fetchCompatibility([instanceId], {
+          providerId: provider,
+          contentItem: content,
+          versionId: asked?.id ?? null,
+        });
+
+        check = { answer: result[instanceId] };
+      } catch (err) {
+        check = { answer: undefined, error: err };
+      }
+
+      isFit = fitsInstance({
+        content,
+        version: asked,
+        target,
         providerId: provider,
-        contentItem: content,
-        versionId: asked?.id ?? null,
+        check,
       });
 
-      check = { answer: result[instanceId] };
-    } catch (err) {
-      check = { answer: undefined, error: err };
+      if (isFit) {
+        const install = () => installHere(asked?.id);
+
+        await (previewed ? previewed(install) : install());
+
+        return;
+      }
     } finally {
       inCheck = false;
       setIsChecking(false);
-    }
-
-    const isFit = fitsInstance({
-      content,
-      version: asked,
-      target,
-      providerId: provider,
-      check,
-    });
-
-    if (isFit) {
-      installHere(asked?.id);
-
-      return;
     }
 
     // A second check that ends later must not change the open dialog under the cursor.
@@ -125,9 +147,11 @@ export const useCheckedInstall = () => {
       item: content,
       version: asked,
       instance: target,
+      instanceId,
       providerId: provider,
       filters: context.filters && snapshot(context.filters),
       onInstall: installHere,
+      onCloseAutoFocus: returnFocus,
     });
   };
 
