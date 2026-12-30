@@ -2,6 +2,15 @@ import { MutationCache, QueryClient } from '@tanstack/solid-query';
 
 import { logError } from '@/shared/log';
 
+declare module '@tanstack/solid-query' {
+  interface Register {
+    mutationMeta: {
+      /** As `isExpected` below, for the outcomes only this mutation expects. */
+      isExpected?: (error: unknown) => boolean;
+    };
+  }
+}
+
 type QueryClientOptions = {
   /** Outcomes of a mutation that are not failures, such as a cancel by the user. */
   isExpected?: (error: unknown) => boolean;
@@ -14,8 +23,8 @@ export const createQueryClient = ({ isExpected }: QueryClientOptions = {}) => {
   return new QueryClient({
     // Callers ignore the promise of `mutate`, and toasts do not reach the log.
     mutationCache: new MutationCache({
-      onError: (error: unknown) => {
-        if (isExpected?.(error)) {
+      onError: (error: unknown, _variables, _context, mutation) => {
+        if (isExpected?.(error) || mutation.meta?.isExpected?.(error)) {
           return;
         }
 

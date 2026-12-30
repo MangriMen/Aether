@@ -1,9 +1,13 @@
+import type { QueryClient } from '@tanstack/solid-query';
+
 import { createSignal, Show } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Errors from '@/features/errors';
 import type * as Dialogs from '@/shared/dialogs';
 
+import { logError } from '@/shared/log';
+import { createQueryClient } from '@/shared/query';
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
@@ -12,6 +16,8 @@ const commands = vi.hoisted(() => ({ enable: vi.fn(), forceEnable: vi.fn() }));
 const showError = vi.hoisted(() => vi.fn());
 const showDialog = vi.hoisted(() => vi.fn());
 const closeDialog = vi.hoisted(() => vi.fn());
+
+vi.mock('@/shared/log', () => ({ logError: vi.fn() }));
 
 vi.mock('@/platform/ipc', () => ({
   pluginsCommands: commands,
@@ -55,7 +61,7 @@ const enabling = deferredCalls<void>(commands.enable);
 const { mount } = setupQueryTest();
 
 /** The hook under an owner the test can dispose, as a toggle button is. */
-const mountToggle = () => {
+const mountToggle = (client?: QueryClient) => {
   const [isShown, setIsShown] = createSignal(true);
   let tryEnable!: ReturnType<typeof useEnablePluginWithQuestions>['tryEnable'];
 
@@ -65,11 +71,14 @@ const mountToggle = () => {
     return null;
   };
 
-  mount(() => (
-    <Show when={isShown()}>
-      <Toggle />
-    </Show>
-  ));
+  mount(
+    () => (
+      <Show when={isShown()}>
+        <Toggle />
+      </Show>
+    ),
+    client,
+  );
 
   return {
     enable: () => tryEnable(plugin),
@@ -152,6 +161,24 @@ describe('useEnablePluginWithQuestions', () => {
     await vi.waitFor(() => expect(showDialog).toHaveBeenCalledTimes(2));
     expect(showDialog.mock.calls[1]?.[1]).toBe(ForceEnablePluginDialog);
     expect(commands.forceEnable).not.toHaveBeenCalled();
+  });
+
+  it('should_log_a_failed_enabling_but_not_the_permissions_question', async () => {
+    const toggle = mountToggle(createQueryClient());
+    const err = { type: 'plugin', payload: { code: 'HASH_MISMATCH' } };
+
+    const asked = toggle.enable();
+    await enabling.fail(0, UNCONFIRMED);
+    await asked;
+
+    expect(showDialog).toHaveBeenCalledOnce();
+    expect(logError).not.toHaveBeenCalled();
+
+    const refused = toggle.enable();
+    await enabling.fail(1, err);
+    await refused;
+
+    expect(logError).toHaveBeenCalledExactlyOnceWith('Mutation failed:', err);
   });
 
   it('should_show_any_other_refusal_without_offering_to_force', async () => {
