@@ -24,7 +24,10 @@ export const LogRow: Component<LogRowProps> = (props) => (
     data-index={props.index}
     class={cn(
       'px-3 absolute left-0 w-full',
-      props.wrap ? 'wrap-anywhere whitespace-pre-wrap' : 'whitespace-pre',
+      {
+        'wrap-anywhere whitespace-pre-wrap': props.wrap,
+        'whitespace-pre': !props.wrap,
+      },
       LEVEL_CLASS[props.line?.level ?? 'info'],
     )}
     style={{

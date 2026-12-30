@@ -152,11 +152,10 @@ export const UiFontEntry: Component<UiFontEntryProps> = (props) => {
     style?: JSX.CSSProperties;
   }) => (
     <ComboboxItem
-      class={cn(
-        'whitespace-nowrap',
-        hasSeparatorAfter(itemProps.item.rawValue) &&
-          'after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-border',
-      )}
+      class={cn('whitespace-nowrap', {
+        'after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-border':
+          hasSeparatorAfter(itemProps.item.rawValue),
+      })}
       item={itemProps.item}
       style={{
         ...itemProps.style,

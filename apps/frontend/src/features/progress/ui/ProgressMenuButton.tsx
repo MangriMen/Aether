@@ -57,13 +57,14 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
             class={cn(
               'h-7 min-w-0 justify-start overflow-hidden px-2.5',
               // Both widths are set: a width of `auto` cannot be moved to.
-              indicator.isCollapsed()
-                ? 'w-14 gap-0 shrink-0'
-                : 'w-50 gap-2 shrink',
-              indicator.finished() &&
-                'transition-[width,color,background-color,border-color] duration-move',
-              isOpen() && 'border-foreground/40',
-              indicator.isEmpty() && 'hidden',
+              {
+                'w-14 gap-0 shrink-0': indicator.isCollapsed(),
+                'w-50 gap-2 shrink': !indicator.isCollapsed(),
+                'transition-[width,color,background-color,border-color] duration-move':
+                  indicator.finished(),
+                'border-foreground/40': isOpen(),
+                hidden: indicator.isEmpty(),
+              },
               props.class,
             )}
             variant={indicator.isDoneLine() ? 'success' : 'secondary'}
@@ -86,7 +87,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
       <PopoverContent
         // Without tasks the trigger is hidden, and the closing content would
         // jump to the corner of the window, having nothing to hang on.
-        class={cn('w-80 px-1 py-3', indicator.isEmpty() && 'hidden')}
+        class={cn('w-80 px-1 py-3', { hidden: indicator.isEmpty() })}
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <ProgressPopover payloads={payloadValues} />

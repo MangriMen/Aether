@@ -137,8 +137,10 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
             overflow-hidden border
           `,
           // No taller than the room by the button; the list scrolls inside.
-          !props.virtualized &&
-            'flex max-h-(--kb-popper-content-available-height) flex-col',
+          {
+            'flex max-h-(--kb-popper-content-available-height) flex-col':
+              !props.virtualized,
+          },
           props.class,
           {
             'py-1': props.virtualized,

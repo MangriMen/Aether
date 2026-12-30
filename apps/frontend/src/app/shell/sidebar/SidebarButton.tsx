@@ -35,8 +35,10 @@ export const SidebarButton: Component<SidebarButtonProps> = (props) => {
       class={cn(
         sidebarItemClass,
         // Its border takes a pixel of the padding, and the icons are in one column.
-        props.variant === 'secondary' && 'px-[7px]',
-        props.isCurrent && sidebarCurrentClass,
+        {
+          'px-[7px]': props.variant === 'secondary',
+          [sidebarCurrentClass]: props.isCurrent,
+        },
       )}
       data-arrow-nav-item=''
       variant={props.variant ?? 'ghost'}
@@ -55,7 +57,7 @@ export const SidebarButton: Component<SidebarButtonProps> = (props) => {
       <span
         class={cn(
           'min-w-0 duration-small overflow-hidden text-sm transition-[visibility]',
-          !sidebar.isExpanded() && 'invisible',
+          { invisible: !sidebar.isExpanded() },
         )}
       >
         {props.text ?? props.label}

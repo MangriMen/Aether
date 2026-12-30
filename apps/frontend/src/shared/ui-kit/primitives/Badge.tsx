@@ -49,7 +49,7 @@ const Badge: Component<BadgeProps> = (props) => {
     <div
       class={cn(
         badgeVariants({ variant: props.variant, size: props.size }),
-        props.round && 'rounded-full',
+        { 'rounded-full': props.round },
         props.class,
       )}
       {...others}

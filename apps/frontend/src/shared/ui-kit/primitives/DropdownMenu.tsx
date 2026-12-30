@@ -98,7 +98,7 @@ const DropdownMenuLabel: Component<
     <div
       class={cn(
         'px-2 py-1.5 text-sm font-semibold',
-        props.inset && 'pl-8',
+        { 'pl-8': props.inset },
         props.class,
       )}
       {...rest}

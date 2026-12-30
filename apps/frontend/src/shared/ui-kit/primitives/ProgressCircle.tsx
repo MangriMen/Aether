@@ -76,12 +76,9 @@ const ProgressCircle: Component<ProgressCircleProps> = (rawProps) => {
             fill='transparent'
             stroke=''
             stroke-linecap='round'
-            class={cn(
-              'stroke-primary transition-colors ease-linear',
-              props.showAnimation
-                ? 'ease-in-out transition-all duration-300'
-                : '',
-            )}
+            class={cn('stroke-primary transition-colors ease-linear', {
+              'ease-in-out transition-all duration-300': props.showAnimation,
+            })}
           />
         ) : null}
       </svg>
