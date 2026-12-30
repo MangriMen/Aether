@@ -62,7 +62,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
   const availableContent = () => getLoaderContentTypes(props.instance.loader);
 
   return (
-    <div class={cn('gap-4 p-1 flex flex-col', props.class)} {...others}>
+    <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
       <Switch>
         <Match
           when={

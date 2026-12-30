@@ -34,14 +34,13 @@ const Checkbox = <T extends ValidComponent = 'div'>(
       <CheckboxPrimitive.Control
         class='
           size-4 rounded-sm border-border-dynamic/15 bg-secondary/control
-          ring-offset-background
           peer-focus-visible:ring-ring
           not-data-disabled:hover:border-border-dynamic/25
           not-data-disabled:hover:bg-secondary/hover
           data-checked:bg-primary data-checked:text-primary-foreground
           not-data-disabled:data-checked:hover:bg-primary/solid-hover
           shrink-0 border transition-colors
-          peer-focus-visible:ring-2 peer-focus-visible:ring-offset-0
+          peer-focus-visible:ring-2 peer-focus-visible:ring-inset
           peer-focus-visible:outline-none
           not-data-disabled:active:scale-95
           data-checked:border-none data-checked:brightness-110

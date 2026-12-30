@@ -44,7 +44,7 @@ export const PluginsView: Component<PluginsViewProps> = (props) => {
       <PluginsList
         class={cn(
           `
-            max-w-full min-w-(--min-list-width) shrink-0 grow p-px
+            max-w-full min-w-(--min-list-width) shrink-0 grow
             transition-[max-width] duration-200
           `,
           {

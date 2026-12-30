@@ -85,11 +85,11 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   return (
     <div
       ref={(element: HTMLDivElement) => (root = element)}
-      // The one that scrolls. The pixels at the top and the left are for the rings of the focus.
+      // The one that scrolls.
       class={cn(
         `
-          min-h-0 -mt-0.5 -ml-0.5 pt-0.5 pl-0.5 -mr-(--scrollbar-size) flex
-          flex-col overflow-y-auto scrollbar-gutter-stable
+          min-h-0 -mr-(--scrollbar-size) flex flex-col overflow-y-auto
+          scrollbar-gutter-stable
         `,
         props.class,
       )}

@@ -21,7 +21,7 @@ export const PluginsPaneTitle: Component<PluginsPaneTitleProps> = (props) => {
 
   return (
     <div
-      class={cn('pt-0.5 flex items-center justify-between', props.class)}
+      class={cn('flex items-center justify-between', props.class)}
       {...others}
     >
       <h2>{t('plugins.title')}</h2>

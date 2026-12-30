@@ -41,7 +41,7 @@ export const ContentVersionActions: Component<ContentVersionActionsProps> = (
         class='
           enabled:group-hover:bg-primary
           enabled:group-hover:hover:bg-primary/solid-hover
-          bg-transparent
+          focus-visible:bg-primary bg-transparent
         '
         icon={icon()}
         aria-label={installLabel()}

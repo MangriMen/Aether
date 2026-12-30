@@ -108,7 +108,7 @@ export const PluginsPane: Component<PluginsPaneProps> = (props) => {
         <QueryBoundary
           query={plugins}
           fallback={
-            <div class='gap-1 p-px flex flex-col'>
+            <div class='gap-1 flex flex-col'>
               <SkeletonList itemsCount={3} height={60} radius={6} />
             </div>
           }

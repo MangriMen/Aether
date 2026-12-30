@@ -68,7 +68,6 @@ export const AccountCard = <T extends ValidComponent = 'div'>(
             p-0
             hover:bg-destructive!
             aspect-square size-full rounded-l-none
-            focus:z-10
           '
           variant='ghost'
           icon={IconMdiDelete}

@@ -98,7 +98,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-4 p-0.5 flex grow flex-col overflow-hidden', props.class)}
+      class={cn('gap-4 flex grow flex-col overflow-hidden', props.class)}
       {...others}
     >
       <Show
@@ -116,7 +116,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
         <Separator />
 
         <Tabs
-          class='p-0.5 flex flex-col overflow-hidden'
+          class='flex flex-col overflow-hidden'
           value={activeTab()}
           onChange={handleTabChange}
         >

@@ -7,7 +7,7 @@ const SHELL_CLASS = `
   relative w-full min-w-0 overflow-hidden rounded-md border bg-card/card
   text-left outline-none
   hover:bg-card/hover
-  focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0
+  focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset
   active:bg-card/active
 `;
 
@@ -33,7 +33,6 @@ export const INSTANCE_ROW_HOURS_CLASS = `${ROW_CELL_CLASS} @max-[44rem]/instance
 const ROW_CLASS = `
   grid h-12 grid-cols-[2.25rem_minmax(0,1fr)_10rem_10rem_5rem] items-center
   gap-3 py-0 pr-12 pl-1.5
-  focus-visible:ring-inset
   @max-[44rem]/instances:grid-cols-[2.25rem_minmax(0,1fr)_10rem_10rem]
   @max-[36rem]/instances:grid-cols-[2.25rem_minmax(0,1fr)_10rem]
 `;
@@ -50,9 +49,9 @@ export const getInstanceCardIconClass = (view: InstanceView = 'grid') =>
 
 /**
  * Where the button over a card goes: over the picture, for its corner (the inset is the padding
- * of the card, its border and the padding of the block around it), or at the right edge of a row.
+ * of the card and its border), or at the right edge of a row.
  */
 export const getInstanceCardOverlayClass = (view: InstanceView = 'grid') =>
   view === 'rows'
     ? 'pointer-events-none absolute inset-y-0 right-2 flex items-center'
-    : 'pointer-events-none absolute inset-x-2.75 top-2.75 aspect-square';
+    : 'pointer-events-none absolute inset-x-2.25 top-2.25 aspect-square';
