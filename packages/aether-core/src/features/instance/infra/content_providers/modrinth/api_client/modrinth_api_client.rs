@@ -220,8 +220,9 @@ mod tests {
     use crate::features::instance::infra::content_providers::modrinth::api_client::SearchIndex;
     use crate::shared::{
         fetch::ApiSemaphore,
-        request_client::infra::{
-            ReqwestClient, offline_client, retry_middleware, tests::NoopProgress,
+        request_client::{
+            RequestError,
+            infra::{ReqwestClient, offline_client, retry_middleware, tests::NoopProgress},
         },
     };
 
@@ -283,11 +284,18 @@ mod tests {
         );
 
         let started = Instant::now();
-        let answer = client
-            .fetch_bytes(Request::get(url).with_retries(Retries::Brief))
-            .await;
+        // The outer limit makes a request that is never given up fail the test, not hang it.
+        let answer = tokio::time::timeout(
+            Duration::from_secs(60),
+            client.fetch_bytes(Request::get(url).with_retries(Retries::Brief)),
+        )
+        .await
+        .expect("the brief request was not given up");
 
-        assert!(answer.is_err());
+        assert!(
+            matches!(answer, Err(RequestError::Unanswered { .. })),
+            "{answer:?}"
+        );
         assert_eq!(started.elapsed().as_secs(), 10);
     }
 }

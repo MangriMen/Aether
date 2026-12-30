@@ -235,6 +235,10 @@ pub(crate) const HTTP_CLIENT_BRIEF_RETRY_PAUSE: Duration = Duration::from_millis
 
 /// How long a brief request waits for an answer, all its attempts together: a network that
 /// drops packets instead of refusing them would hold each attempt for the connect timeout.
+///
+/// It ends when the response headers arrive. The body is bounded only by
+/// [`HTTP_CLIENT_READ_TIMEOUT`], per read, and the wait for a permit of the client's queue
+/// comes before it and is not bounded.
 pub(crate) const HTTP_CLIENT_BRIEF_DEADLINE: Duration = Duration::from_secs(10);
 
 /// How many times a body cut off midway is asked for again, after 1, 2 and 4 s. Each time the
