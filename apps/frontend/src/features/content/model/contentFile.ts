@@ -1,9 +1,10 @@
 import type { ContentFileDto } from '@/platform/bindings/instance';
 
-import { searchParamsToQueryString } from '@/shared/search-params';
-
 import { isSameProvider, type ProviderId } from './contentItem';
-import { CONTENT_ROUTES } from './contentRoutes';
+import {
+  createContentPageHref,
+  createContentVersionHref,
+} from './contentSearchParams';
 
 export type ContentFile = ContentFileDto;
 
@@ -89,18 +90,16 @@ export const getContentFileVersionHref = (
     return undefined;
   }
 
-  const query = searchParamsToQueryString({
-    instance: instanceId,
-    plugin: providerId.pluginId,
-    capability: providerId.capabilityId,
+  const params = {
+    instanceId,
+    providerId,
     contentType: contentFile.contentType,
-  });
+  };
 
   const versionId =
     contentFile.versionMetadata?.versionId ?? contentFile.version;
 
-  const base = versionId
-    ? CONTENT_ROUTES.CONTENT_VERSION(contentId, versionId)
-    : CONTENT_ROUTES.CONTENT_ITEM(contentId);
-  return query ? `${base}?${query}` : base;
+  return versionId
+    ? createContentVersionHref(contentId, versionId, params)
+    : createContentPageHref(contentId, params);
 };

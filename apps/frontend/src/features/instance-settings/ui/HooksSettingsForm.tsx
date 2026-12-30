@@ -1,12 +1,12 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { Form, Field } from '@formisch/solid/v2';
-import { For, type Accessor, type Component, omit, onFlush } from 'solid-js';
+import { For, type Accessor, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';
 
-import { revertOnFailure } from '../lib/createFieldSync';
+import { createRevertingSave } from '../lib/createFieldSync';
 import {
   useHooksSettingsForm,
   useResetHooksSettingsFormValues,
@@ -57,12 +57,10 @@ export const HooksSettingsForm: Component<HooksSettingsFormProps> = (props) => {
     props.initialValues(),
   );
 
-  // The save is a mutation, which holds writes queued before it in the same tick: onFlush lets
-  // the field's own write show before the save ends.
-  const save = (values: Partial<HooksSettingsSchemaOutput>) =>
-    onFlush(() =>
-      revertOnFailure(props.onChangePartial?.(values), () => revert(values)),
-    );
+  const save = createRevertingSave<Partial<HooksSettingsSchemaOutput>>(
+    () => props.onChangePartial,
+    revert,
+  );
 
   const handleOverrideChange = (value: boolean) => {
     save({ overrideHooks: value });

@@ -1,8 +1,7 @@
 import type { Component } from 'solid-js';
 
-import { createSignal, onSettled, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
-import { formatBytes } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -26,7 +25,14 @@ import {
   useCommandApprovals,
 } from '../api/commandApprovalQueries';
 import { useAnsweredPlugin } from '../api/pluginQueries';
-import { secondsLeft } from '../model/commandApproval';
+import { useCommandApprovalGuard } from '../lib/useCommandApprovalGuard';
+import {
+  formatMinutesSeconds,
+  getProgram,
+  getProgramLabel,
+  isUnverifiedProgram,
+  secondsLeft,
+} from '../model/commandApproval';
 import {
   PLUGIN_DIALOG_CLASS,
   PLUGIN_DIALOG_TITLE_CLASS,
@@ -34,9 +40,6 @@ import {
 import { getPluginLabel } from '../model/plugin';
 import { CommandApprovalDetails } from './CommandApprovalDetails';
 import { CommandProgramPlate } from './CommandProgramPlate';
-
-/** How long an allow stays out of reach once a question shows. */
-const ARM_DELAY_MS = 700;
 
 const CommandApprovalBody: Component<{
   approval: PendingCommandApproval;
@@ -47,26 +50,7 @@ const CommandApprovalBody: Component<{
 }> = (props) => {
   const [{ t, locale }] = useTranslation();
 
-  const [now, setNow] = createSignal(Date.now());
-  onSettled(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  });
-
-  // The next question takes the place of this one at once, so a second click meant for the
-  // last one must not reach it: an allow waits a moment after a question appears.
-  const [armed, setArmed] = createSignal(false);
-  onSettled(() => {
-    const armTimer = setTimeout(() => setArmed(true), ARM_DELAY_MS);
-    return () => clearTimeout(armTimer);
-  });
-
-  const [denyButton, setDenyButton] = createSignal<HTMLButtonElement>();
-  // Enter must never land on "always": the safe answer holds the focus.
-  onSettled(() => {
-    const focusTimer = setTimeout(() => denyButton()?.focus(), 0);
-    return () => clearTimeout(focusTimer);
-  });
+  const { now, armed, setDenyButton } = useCommandApprovalGuard();
 
   const plugin = useAnsweredPlugin(() => props.approval.pluginId);
   const pluginLabel = () =>
@@ -74,34 +58,6 @@ const CommandApprovalBody: Component<{
       props.approval.pluginId,
       plugin.data()?.manifest.metadata.name,
     );
-
-  const program = () => {
-    const jar = props.approval.jar;
-
-    if (!jar) {
-      return (
-        props.approval.target ?? t('plugin.commandApproval.unknownProgram')
-      );
-    }
-
-    return jar.pluginPath;
-  };
-
-  // Without a jar the core has read no file: the line is the plugin's own words.
-  const isUnverified = () =>
-    !props.approval.jar && props.approval.target !== null;
-
-  // The size is in the label, where a long path cannot scroll it out of sight.
-  const programLabel = () => {
-    const label = t(
-      isUnverified()
-        ? 'plugin.commandApproval.programUnverified'
-        : 'plugin.commandApproval.program',
-    );
-    const size = props.approval.jar?.size;
-
-    return size ? `${label} · ${formatBytes(size, locale())}` : label;
-  };
 
   const onceOnlyText = () => {
     const reason = props.approval.onceOnly;
@@ -115,13 +71,10 @@ const CommandApprovalBody: Component<{
     return t(`plugin.commandApproval.onceOnly.${reason.code}`);
   };
 
-  const timeLeft = () => {
-    const total = secondsLeft(props.approval.expiresAt, now());
-
-    return t('plugin.commandApproval.expires', {
-      time: `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`,
+  const timeLeft = () =>
+    t('plugin.commandApproval.expires', {
+      time: formatMinutesSeconds(secondsLeft(props.approval.expiresAt, now())),
     });
-  };
 
   return (
     <>
@@ -137,9 +90,9 @@ const CommandApprovalBody: Component<{
         {/* Not folded: the program is named in sight. One the core could not tell says so,
             and its command line stays folded, for it can hold a token. */}
         <CommandProgramPlate
-          label={programLabel()}
-          program={program()}
-          warn={isUnverified()}
+          label={getProgramLabel(props.approval, t, locale())}
+          program={getProgram(props.approval, t)}
+          warn={isUnverifiedProgram(props.approval)}
         />
 
         <DialogDescription>

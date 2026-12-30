@@ -1,5 +1,6 @@
 import type { ContentVersion } from '@/features/content';
 import type { Instance, PackUpdate } from '@/features/instance';
+import type { TFunction } from '@/shared/i18n';
 
 import { MOD_LOADER_NAMES } from '@/features/minecraft';
 
@@ -79,3 +80,50 @@ export const isDowngrade = (
     version.gameVersions.every((game) =>
       isOlderGame(game, instance.gameVersion),
     ));
+
+/** What the question about installing a version of the pack says. */
+export const describeInstall = (
+  t: TFunction,
+  gameChange?: GameChange,
+  downgrade = false,
+) => {
+  const sentences = [t('instance.instanceSettings.updateDescription')];
+
+  // Before the long text, where it would be missed.
+  if (downgrade) {
+    sentences.unshift(t('instance.instanceSettings.downgradeWarning'));
+  }
+
+  if (gameChange) {
+    const key = gameChange.isCertain
+      ? 'instance.instanceSettings.updateChangesGame'
+      : 'instance.instanceSettings.updateMayChangeGame';
+
+    sentences.push(t(key, { game: gameChange.game }));
+  }
+
+  return sentences.join(' ');
+};
+
+/** The same for the version the update itself picks, as far as the check knows of it. */
+export const describeUpdate = (
+  t: TFunction,
+  instance: InstanceGame,
+  found: PackUpdate | undefined,
+  findListed: (id: string) => VersionSupport | undefined,
+) => {
+  if (!found) {
+    return t('instance.instanceSettings.updateUncheckedDescription');
+  }
+
+  if (found.status === 'unknown') {
+    return t('instance.instanceSettings.updateByPluginDescription');
+  }
+
+  return describeInstall(
+    t,
+    found.status === 'available'
+      ? getGameChange(instance, found, findListed(found.versionId))
+      : undefined,
+  );
+};

@@ -1,12 +1,11 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import { createMemo, For, omit, Show, type Component } from 'solid-js';
+import { For, omit, Show, type Component } from 'solid-js';
 
-import { useRunningInstancesContext, type Instance } from '@/features/instance';
-import { askConfirmation } from '@/shared/dialogs';
+import type { Instance } from '@/features/instance';
+
 import { useTranslation } from '@/shared/i18n';
 import {
-  Button,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -17,19 +16,10 @@ import {
   Skeleton,
 } from '@/shared/ui-kit';
 
-import {
-  useChoosePackFiles,
-  usePackFiles,
-  useRemovePackFile,
-} from '../api/packFiles';
-import {
-  copiesToTake,
-  countLostVersions,
-  type PackCopy,
-  type PackCopySide,
-  type PackFile,
-} from '../model/packFiles';
+import { usePackFiles } from '../api/packFiles';
+import { usePackFileActions } from '../lib/usePackFileActions';
 import { PackFileRow } from './PackFileRow';
+import { PackFilesBulkButton } from './PackFilesBulkButton';
 
 export type PackFilesDialogProps = DialogRootProps & {
   instanceId: Instance['id'];
@@ -40,88 +30,13 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
   const others = omit(props, 'instanceId');
 
   const [{ t }] = useTranslation();
-  const [, { get: getRunning }] = useRunningInstancesContext();
 
   const files = usePackFiles(() => props.instanceId);
-  const choose = useChoosePackFiles();
-  const remove = useRemovePackFile();
-
-  const isGameOn = createMemo(() => {
-    const running = getRunning(props.instanceId);
-
-    return Boolean(running?.isRunning || running?.isLoading);
-  });
-
-  // The controls are not disabled for the moment a change takes: they would lose the focus.
-  const isBlocked = () => isGameOn() || choose.isPending || remove.isPending;
-
-  /** Whether the user agrees to lose `count` kept versions, and the files can still be changed. */
-  const confirmLoss = async (count: number, allow: string | undefined) => {
-    const allowed = await askConfirmation({
-      header: t('instance.packFiles.loseTitle'),
-      description: t('instance.packFiles.loseDescription', { count }),
-      allow,
-      deny: t('common.cancel'),
-      destructive: true,
-    });
-
-    // A game may have started while the question was open.
-    return allowed && !isBlocked();
-  };
-
-  const deleteFile = async ({ path, removal }: PackFile) => {
-    if (isBlocked()) {
-      return;
-    }
-
-    const id = props.instanceId;
-
-    if (removal?.dropsCopy && !(await confirmLoss(1, t('common.delete')))) {
-      return;
-    }
-
-    void remove.mutate({ id, path });
-  };
-
-  const take = async (copies: PackCopy[]) => {
-    if (isBlocked()) {
-      return;
-    }
-
-    const id = props.instanceId;
-    const lost = countLostVersions(files.data() ?? [], copies);
-
-    if (
-      lost > 0 &&
-      !(await confirmLoss(lost, t('instance.packFiles.choose')))
-    ) {
-      return;
-    }
-
-    void choose.mutate({ id, copies });
-  };
-
-  const bulkButton = (side: PackCopySide) => {
-    const copies = createMemo(() => copiesToTake(files.data() ?? [], side));
-    const isNothingToTake = () => copies().length === 0;
-
-    return (
-      <Button
-        variant='secondary'
-        class='aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
-        disabled={isGameOn()}
-        // Its own click leaves nothing to take: disabled, it would lose the focus.
-        aria-disabled={isNothingToTake() ? 'true' : undefined}
-        onClick={() => {
-          if (!isNothingToTake()) {
-            void take(copies());
-          }
-        }}
-      >
-        {t(`instance.packFiles.all.${side}`)}
-      </Button>
-    );
-  };
+  const listed = () => files.data() ?? [];
+  const { isGameOn, deleteFile, take } = usePackFileActions(
+    () => props.instanceId,
+    listed,
+  );
 
   return (
     <Dialog {...others}>
@@ -173,8 +88,16 @@ export const PackFilesDialog: Component<PackFilesDialogProps> = (props) => {
           )}
         </Show>
         <DialogFooter>
-          {bulkButton('mine')}
-          {bulkButton('pack')}
+          <For each={['mine', 'pack'] as const}>
+            {(side) => (
+              <PackFilesBulkButton
+                side={side}
+                files={listed()}
+                disabled={isGameOn()}
+                onTake={(copies) => void take(copies)}
+              />
+            )}
+          </For>
         </DialogFooter>
       </DialogContent>
     </Dialog>

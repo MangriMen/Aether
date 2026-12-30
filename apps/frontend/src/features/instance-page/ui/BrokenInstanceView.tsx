@@ -1,5 +1,6 @@
 import type { Component } from 'solid-js';
 
+import { useNavigate } from '@solidjs/router';
 import IconMdiAlertCircle from '~icons/mdi/alert-circle';
 import { createSignal, Show } from 'solid-js';
 
@@ -7,13 +8,12 @@ import {
   BrokenInstanceExplanation,
   BrokenInstanceRemoveDialog,
   InstanceIsland,
+  useBrokenInstanceActions,
   type BrokenInstance,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
 import { isNil } from '@/shared/utils';
-
-import { useBrokenInstanceActions } from '../lib/useBrokenInstanceActions';
 
 export type BrokenInstanceViewProps = {
   instance: BrokenInstance;
@@ -25,7 +25,11 @@ export const BrokenInstanceView: Component<BrokenInstanceViewProps> = (
 ) => {
   const [{ t }] = useTranslation();
 
-  const actions = useBrokenInstanceActions(() => props.instance);
+  const navigate = useNavigate();
+  const actions = useBrokenInstanceActions(
+    () => props.instance,
+    () => void navigate('/', { replace: true }),
+  );
 
   const [removeButton, setRemoveButton] = createSignal<HTMLButtonElement>();
 
