@@ -99,15 +99,18 @@ export const UnsuitableContentDialog: Component<
           });
     }
 
-    if (props.version) {
-      return t('content.unsuitable.versionNotFor', { version: gameVersion });
-    }
-
     // Only mods depend on a loader.
     const target =
       props.item.contentType === ContentType.Mod && loader !== 'vanilla'
         ? loaderSetup(props.instance)
         : gameVersion;
+
+    if (props.version) {
+      return t('content.unsuitable.versionNotFor', {
+        // With the game version right, it is the loader the version lacks.
+        version: misfit?.kind === 'gameVersion' ? gameVersion : target,
+      });
+    }
 
     return t('content.unsuitable.noVersion', { version: target });
   };

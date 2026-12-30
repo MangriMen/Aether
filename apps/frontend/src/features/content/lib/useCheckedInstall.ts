@@ -2,7 +2,7 @@ import { createSignal, snapshot } from 'solid-js';
 
 import { isUnsupportedOperationError } from '@/features/errors';
 import { useInstance } from '@/features/instance';
-import { showDialog } from '@/shared/dialogs';
+import { showDialog, useGlobalDialog } from '@/shared/dialogs';
 import { createIsDisposed } from '@/shared/utils';
 
 import { useFetchCompatibility } from '../api/contentQueries';
@@ -16,6 +16,8 @@ import {
 import { ContentType } from '../model/contentType';
 import { UnsuitableContentDialog } from '../ui/UnsuitableContentDialog';
 
+const DIALOG_ID = 'unsuitableContent';
+
 export type AskedVersion = Pick<ContentVersion, 'id' | 'contentId'> &
   ContentFitFacts;
 
@@ -28,6 +30,7 @@ export const useCheckedInstall = () => {
   const instance = useInstance(() => context.instanceId);
   const fetchCompatibility = useFetchCompatibility();
 
+  const [dialogs] = useGlobalDialog();
   const [isChecking, setIsChecking] = createSignal(false);
   // Beside the signal: a second press in the same tick does not see it yet.
   let inCheck = false;
@@ -113,11 +116,16 @@ export const useCheckedInstall = () => {
       return;
     }
 
-    if (isLeft() || context.instanceId !== instanceId) {
+    // A second check that ends later must not change the open dialog under the cursor.
+    if (
+      isLeft() ||
+      context.instanceId !== instanceId ||
+      dialogs.dialogs[DIALOG_ID]?.open
+    ) {
       return;
     }
 
-    showDialog('unsuitableContent', UnsuitableContentDialog, {
+    showDialog(DIALOG_ID, UnsuitableContentDialog, {
       item: content,
       version: asked,
       instance: {

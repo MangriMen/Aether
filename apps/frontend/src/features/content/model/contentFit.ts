@@ -73,6 +73,19 @@ export const findMisfit = (
   return undefined;
 };
 
+/**
+ * Whether a version itself says it runs in the instance: stricter than finding no
+ * misfit, for which an empty list is enough.
+ */
+export const isStatedToFit = (
+  contentType: ContentType,
+  version: ContentVersion,
+  target: ContentFitTarget,
+): boolean =>
+  version.gameVersions.length > 0 &&
+  (version.loaders.length > 0 || !dependsOnLoader(contentType, version)) &&
+  !findMisfit(contentType, version, target);
+
 const overlaps = (
   offered: readonly string[],
   wanted: readonly string[] | undefined,
@@ -83,7 +96,9 @@ const overlaps = (
 
 /**
  * The versions to choose from, newest first. A datapack is shipped as a zip; the
- * jar builds of the same project would be installed as a mod.
+ * jar builds of the same project would be installed as a mod. A jar of a mod with
+ * no loader, where others name theirs, is for a platform the launcher does not
+ * know (a server plugin).
  */
 export const offeredVersions = (
   versions: readonly ContentVersion[],
@@ -94,12 +109,22 @@ export const offeredVersions = (
   const isZip = (version: ContentVersion) =>
     mainFileName(version.files).endsWith('.zip');
   const onlyZips = contentType === ContentType.DataPack && versions.some(isZip);
+  const namesLoaders = versions.some((version) => version.loaders.length > 0);
+  const isForeign = (version: ContentVersion) =>
+    contentType === ContentType.Mod &&
+    namesLoaders &&
+    version.loaders.length === 0 &&
+    mainFileName(version.files).endsWith('.jar');
   // A source may send anything for a date: such a version counts as the oldest.
   const published = (version: ContentVersion) =>
     Date.parse(version.datePublished) || 0;
 
   return versions
-    .filter((version) => !onlyZips || isZip(version) || version.id === askedId)
+    .filter(
+      (version) =>
+        version.id === askedId ||
+        ((!onlyZips || isZip(version)) && !isForeign(version)),
+    )
     .sort((a, b) => published(b) - published(a));
 };
 

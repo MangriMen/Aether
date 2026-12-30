@@ -13,7 +13,7 @@ import type {
 
 import { useContentVersions } from '../api/contentQueries';
 import {
-  findMisfit,
+  isStatedToFit,
   offeredVersions,
   pickDefaultVersion,
 } from '../model/contentFit';
@@ -67,8 +67,7 @@ export const useVersionChoice = (options: VersionChoiceOptions) => {
     return (
       version !== undefined &&
       version.id !== options.askedId &&
-      version.gameVersions.length > 0 &&
-      !findMisfit(options.item.contentType, version, options.instance)
+      isStatedToFit(options.item.contentType, version, options.instance)
     );
   });
 
