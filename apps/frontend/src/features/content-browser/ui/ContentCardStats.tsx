@@ -2,11 +2,15 @@ import IconMdiDownload from '~icons/mdi/download';
 import { Show, type Component } from 'solid-js';
 
 import { type ContentItem, toKnownDate } from '@/features/content';
-import { formatCompactNumber, formatRelativeTime } from '@/shared/format';
+import { formatCompactNumber } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
+
+import { ContentCardDate } from './ContentCardDate';
 
 export type ContentCardStatsProps = {
   item: ContentItem;
+  /** The page of the project, as the card links to it. */
+  href: string;
 };
 
 export const ContentCardStats: Component<ContentCardStatsProps> = (props) => {
@@ -24,12 +28,7 @@ export const ContentCardStats: Component<ContentCardStatsProps> = (props) => {
         )}
       </Show>
       <Show when={toKnownDate(props.item.dateUpdated)}>
-        {(date) => (
-          <span>
-            <span class='sr-only'>{t('content.updated')}</span>
-            {formatRelativeTime(date(), locale())}
-          </span>
-        )}
+        {(date) => <ContentCardDate date={date()} href={props.href} />}
       </Show>
     </div>
   );
