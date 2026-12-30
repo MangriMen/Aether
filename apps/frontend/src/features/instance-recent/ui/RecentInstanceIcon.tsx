@@ -24,7 +24,7 @@ export const RecentInstanceIcon: Component<RecentInstanceIconProps> = (
   <span class='relative shrink-0'>
     <InstanceIcon
       data-flight='picture'
-      class={cn('size-6 rounded-sm', {
+      class={cn('size-8 rounded-sm', {
         // The cube of an instance that is not installed says so itself.
         'opacity-50 grayscale':
           props.state === 'notInstalled' && Boolean(props.instance.iconPath),
