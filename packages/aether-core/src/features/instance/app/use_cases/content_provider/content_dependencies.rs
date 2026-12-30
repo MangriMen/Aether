@@ -359,9 +359,13 @@ impl DependencySearch<'_> {
         if answered != requested && !self.is_lacking(answered.clone(), &dependency).await {
             return Vec::new();
         }
+        let served = match &file.source {
+            ContentSource::Direct { hash, .. } => hash.clone(),
+            ContentSource::ProviderRef { .. } => None,
+        };
         let beside = self
             .installed
-            .find_beside(&file.relative_path, &answered)
+            .find_beside(&file.relative_path, &answered, served.as_ref())
             .await;
         if let Some(standing) = beside {
             self.report_standing(&dependency, standing);
@@ -377,7 +381,11 @@ impl DependencySearch<'_> {
             self.report_missing(&dependency);
             return Vec::new();
         }
-        match self.installed.at_path(&file.relative_path, &answered).await {
+        let at_path = self
+            .installed
+            .at_path(&file.relative_path, &answered, served.as_ref())
+            .await;
+        match at_path {
             AtPath::Free(path) => file.relative_path = path,
             AtPath::Standing(standing) => {
                 self.report_standing(&dependency, standing);

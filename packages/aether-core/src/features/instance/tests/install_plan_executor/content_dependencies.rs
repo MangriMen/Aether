@@ -117,6 +117,7 @@ impl Catalog {
                 version: version.try_into().unwrap(),
             },
             loaders: vec![loader],
+            hashes: vec![sha1_hash(body)],
         };
         let mut published = self.published.lock().unwrap();
         published.insert(sha1_hash(body), file);
@@ -1341,6 +1342,31 @@ async fn should_install_the_library_when_the_one_there_is_for_another_loader() {
     installer.install(SODIUM).await.unwrap();
 
     assert_eq!(installer.planned()[0], path_of(FABRIC_API, "f2"));
+}
+
+/// One jar published once for each loader: the provider tells of the last version it is in.
+#[rstest]
+#[case::under_another_name(LIBRARY)]
+#[case::where_it_would_go("mods/fabric-api-f2.jar")]
+#[tokio::test]
+async fn should_not_install_the_same_bytes_twice_when_they_are_told_to_be_for_another_loader(
+    #[case] path: &str,
+) {
+    let (fixture, catalog, installer) = modrinth_with_a_library().await;
+    // What the file served is said to hash to.
+    let served = url_of(FABRIC_API, "f2");
+    fixture.put(path, &served);
+    catalog.publish_for(ModLoader::Forge, &served, FABRIC_API, "f1");
+
+    let preview = installer.preview(SODIUM).await;
+    let outcome = installer.install(SODIUM).await.unwrap();
+
+    assert_eq!(
+        statuses(&preview),
+        [(FABRIC_API, ContentDependencyStatus::Installed)]
+    );
+    assert_eq!(installer.planned(), [path_of(SODIUM, "s1")]);
+    assert!(outcome.missing_dependencies.is_empty());
 }
 
 #[tokio::test]

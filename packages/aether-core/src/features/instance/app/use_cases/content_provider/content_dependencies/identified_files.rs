@@ -48,9 +48,8 @@ pub(super) struct IdentifiedFile {
 /// What reading a file came to.
 enum Hashed {
     Sha1(FileHash),
-    /// It is there, and held by another program.
+    /// It is there, and held by another program or a link out of the instance.
     Unreadable,
-    /// There is none, or it leads out of the instance.
     Absent,
 }
 
@@ -79,6 +78,9 @@ impl<'a> FileIdentifier<'a> {
         &self,
         files: Vec<(ContentPath, Option<FileHash>)>,
     ) -> Vec<IdentifiedFile> {
+        if self.is_unavailable.load(Ordering::Relaxed) {
+            return Vec::new();
+        }
         // Collected first: a stream over the borrowing iterator is not `Send`.
         let hashing: Vec<_> = files
             .into_iter()
@@ -139,8 +141,8 @@ impl<'a> FileIdentifier<'a> {
             Ok(Some(located)) => located,
             Ok(None) => return Hashed::Absent,
             Err(err) => {
-                tracing::warn!("Could not find \"{content_path}\": {err}");
-                return Hashed::Absent;
+                tracing::warn!("\"{content_path}\" is not read: {err}");
+                return Hashed::Unreadable;
             }
         };
         match sha1_file_hash_async(&located.path).await {

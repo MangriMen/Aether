@@ -861,10 +861,9 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
         Ok(sha1s
             .iter()
             .filter_map(|sha1| {
-                let version = versions
-                    .get(sha1.hex())
-                    .filter(|version| !version.is_additional(sha1.hex()))?;
-                let published = map_or_skip("version", &version.id, version)?;
+                let version = versions.get(sha1.hex())?;
+                let file = version.main_file(sha1.hex())?;
+                let published = map_or_skip("version", &version.id, (version, file))?;
                 Some((sha1.clone(), published))
             })
             .collect())

@@ -274,24 +274,20 @@ pub struct FileVersionResponse {
 /// A file of a version, cut to what it is for.
 #[derive(Deserialize, Debug)]
 pub struct VersionFileKindResponse {
-    pub hashes: Sha1Response,
+    pub hashes: Hashes,
     /// What an additional file is (`sources-jar`, `required-resource-pack`); none for the mod.
     pub file_type: Option<String>,
 }
 
-#[derive(Deserialize, Debug)]
-pub struct Sha1Response {
-    pub sha1: String,
-}
-
 impl FileVersionResponse {
-    /// Whether the file with this digest is known to come along with the mod and not be it.
-    pub fn is_additional(&self, sha1: &str) -> bool {
-        self.files
-            .iter()
-            .filter(|file| file.hashes.sha1 == sha1)
-            .filter_map(|file| file.file_type.as_deref())
-            .any(|kind| kind != "unknown")
+    /// The file with this digest, unless it is known to come along with the mod and not be it.
+    pub fn main_file(&self, sha1: &str) -> Option<&VersionFileKindResponse> {
+        let file = self.files.iter().find(|file| file.hashes.sha1 == sha1)?;
+        let is_main = file
+            .file_type
+            .as_deref()
+            .is_none_or(|kind| kind == "unknown");
+        is_main.then_some(file)
     }
 }
 

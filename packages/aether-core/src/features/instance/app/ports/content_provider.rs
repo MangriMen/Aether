@@ -30,8 +30,11 @@ pub enum DownloadEvent {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PublishedFile {
     pub identity: ContentIdentity,
-    /// The loaders its version is for, without those not known here.
+    /// The loaders its version is for, without those not known here. The same bytes may also be
+    /// in a version for another loader, which is not told.
     pub loaders: Vec<ModLoader>,
+    /// Its digests, by each algorithm the provider has one of.
+    pub hashes: Vec<FileHash>,
 }
 
 /// Told of the downloads made while a plan is resolved, for the bar of the run.

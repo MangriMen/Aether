@@ -12,12 +12,16 @@ use crate::features::{
             FileVersionResponse, Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse,
             ModrinthDependencyType, ModrinthRequestedStatus, ModrinthVersionStatus,
             ModrinthVersionType, ProjectMetadataResponse, ProjectResponse, ProjectSearchParams,
-            ProjectSearchResponse, ProjectVersionResponse, SearchIndex, VersionMetadataResponse,
+            ProjectSearchResponse, ProjectVersionResponse, SearchIndex, VersionFileKindResponse,
+            VersionMetadataResponse,
         },
     },
     minecraft::{GameVersion, ModLoader},
 };
-use crate::shared::web_url::{HttpUrl, display_url};
+use crate::shared::{
+    hash::{FileHash, HashAlgorithm},
+    web_url::{HttpUrl, display_url},
+};
 
 /// The most results Modrinth serves in one search page.
 const MODRINTH_MAX_PAGE_SIZE: u32 = 100;
@@ -474,17 +478,26 @@ impl TryFrom<VersionMetadataResponse> for ContentVersionMetadata {
     }
 }
 
-impl TryFrom<&FileVersionResponse> for PublishedFile {
+impl TryFrom<(&FileVersionResponse, &VersionFileKindResponse)> for PublishedFile {
     type Error = ContentProviderRejection;
 
-    fn try_from(value: &FileVersionResponse) -> Result<Self, Self::Error> {
+    fn try_from(
+        (version, file): (&FileVersionResponse, &VersionFileKindResponse),
+    ) -> Result<Self, Self::Error> {
+        let hash = |algorithm, digest: &String| {
+            FileHash::new(algorithm, digest.clone()).map_err(ContentProviderRejection::InvalidHash)
+        };
         Ok(Self {
             identity: ContentIdentity {
                 platform: PlatformId::from_static(ModrinthContentProvider::PLATFORM),
-                content_id: ContentId::try_from(value.project_id.as_str())?,
-                version: ContentVersionId::try_from(value.id.as_str())?,
+                content_id: ContentId::try_from(version.project_id.as_str())?,
+                version: ContentVersionId::try_from(version.id.as_str())?,
             },
-            loaders: value
+            hashes: vec![
+                hash(HashAlgorithm::Sha1, &file.hashes.sha1)?,
+                hash(HashAlgorithm::Sha512, &file.hashes.sha512)?,
+            ],
+            loaders: version
                 .loaders
                 .iter()
                 .filter_map(|loader| loader.parse().ok())

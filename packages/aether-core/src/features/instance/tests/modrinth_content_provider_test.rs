@@ -1468,10 +1468,12 @@ async fn should_identify_files_in_one_request_when_asked_by_their_hashes() {
     let sha1s: Vec<_> = (0..250)
         .map(|i| FileHash::new(HashAlgorithm::Sha1, format!("{i:040x}")).unwrap())
         .collect();
+    let sha512 = FileHash::new(HashAlgorithm::Sha512, "a".repeat(128)).unwrap();
+    let hashes = |sha1: &FileHash| json!({ "sha1": sha1.hex(), "sha512": sha512.hex() });
     let mut version = version_metadata("IZskON6d", "mc1.20.6-0.5.8", "Sodium 0.5.8");
     version["files"] = json!([
-        { "hashes": { "sha1": sha1s[7].hex() }, "file_type": null },
-        { "hashes": { "sha1": sha1s[9].hex() }, "file_type": "sources-jar" },
+        { "hashes": hashes(&sha1s[7]), "file_type": null },
+        { "hashes": hashes(&sha1s[9]), "file_type": "sources-jar" },
     ]);
     fixture.http.serve_json(
         &format!("{API}/version_files"),
@@ -1496,6 +1498,7 @@ async fn should_identify_files_in_one_request_when_asked_by_their_hashes() {
                     version: ContentVersionId::try_from("IZskON6d").unwrap(),
                 },
                 loaders: vec![ModLoader::Fabric],
+                hashes: vec![sha1s[7].clone(), sha512],
             }
         )])
     );

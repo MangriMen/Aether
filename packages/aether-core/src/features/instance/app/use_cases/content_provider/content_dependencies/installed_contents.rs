@@ -14,9 +14,8 @@ use super::{
 use crate::{
     features::instance::{
         ContentDependency, ContentDependencyStatus, ContentFileService, ContentFileUpdateInfo,
-        ContentId, ContentIdentity, ContentPath, ContentProvider, ContentType,
-        ContentVersionDependency, ContentVersionId, InstanceError, InstanceId, PackFile,
-        PlanOrigin, PlatformId, ProviderId,
+        ContentId, ContentPath, ContentProvider, ContentType, ContentVersionDependency,
+        ContentVersionId, InstanceError, InstanceId, PackFile, PlanOrigin, PlatformId, ProviderId,
         app::{
             PublishedFile, enabled_path,
             use_cases::content_provider::install_plan_executor::{
@@ -167,23 +166,35 @@ impl<'a> InstalledContents<'a> {
                 |record| self.is_of(record, key),
             )
             .await;
-        self.or_identified(recorded, ContentType::Mod, platform, |identity| {
-            identity.content_id == key.content_id
-        })
-        .await
+        let is_it = |file: &PublishedFile| self.stands_for(file, key, None);
+        self.or_identified(recorded, ContentType::Mod, is_it).await
     }
 
     /// The content of `key`, which [`Self::find`] does not find, among the files in the folder it
-    /// is to be written to, `path`.
+    /// is to be written to: at `path`, with the hash `served`.
     pub(super) async fn find_beside(
         &self,
         path: &ContentPath,
         key: &ContentKey,
+        served: Option<&FileHash>,
     ) -> Option<Standing> {
-        let content_type = type_by_folder(path)?;
-        let is_wanted = |identity: &ContentIdentity| identity.content_id == key.content_id;
-        self.or_identified(None, content_type, key.platform.as_ref(), is_wanted)
-            .await
+        let is_it = |file: &PublishedFile| self.stands_for(file, key, served);
+        self.or_identified(None, type_by_folder(path)?, is_it).await
+    }
+
+    /// Whether an installed `file` spares installing the content of `key`. The very file `served`
+    /// for it does whatever its loaders: one jar may be published anew for each loader, and the
+    /// provider tells of one of them.
+    fn stands_for(
+        &self,
+        file: &PublishedFile,
+        key: &ContentKey,
+        served: Option<&FileHash>,
+    ) -> bool {
+        Some(&file.identity.platform) == key.platform.as_ref()
+            && file.identity.content_id == key.content_id
+            && (self.game.loads_mod_for(&file.loaders)
+                || served.is_some_and(|hash| file.hashes.contains(hash)))
     }
 
     /// The content of the provider asked that is there in the version `version_id`.
@@ -195,8 +206,10 @@ impl<'a> InstalledContents<'a> {
                 self.infos_on(record, platform).any(is_named)
             })
             .await;
-        self.or_identified(recorded, ContentType::Mod, platform, |identity| {
-            identity.version == *version_id
+        self.or_identified(recorded, ContentType::Mod, |file| {
+            Some(&file.identity.platform) == platform
+                && file.identity.version == *version_id
+                && self.game.loads_mod_for(&file.loaders)
         })
         .await
     }
@@ -207,18 +220,12 @@ impl<'a> InstalledContents<'a> {
         &self,
         recorded: Option<Standing>,
         content_type: ContentType,
-        platform: Option<&PlatformId>,
-        matches: impl Fn(&ContentIdentity) -> bool,
+        matches: impl Fn(&PublishedFile) -> bool,
     ) -> Option<Standing> {
         if recorded.as_ref().is_some_and(|standing| !standing.disabled) {
             return recorded;
         }
 
-        let matches = |file: &PublishedFile| {
-            Some(&file.identity.platform) == platform
-                && matches(&file.identity)
-                && self.game.loads_mod_for(&file.loaders)
-        };
         let mut disabled = recorded;
         for file in self.identified_in(content_type).await {
             if !matches(&file.published) {
@@ -228,8 +235,14 @@ impl<'a> InstalledContents<'a> {
             let Some(PublishedFile { identity, .. }) = on_disk.filter(|file| matches(file)) else {
                 continue;
             };
-            let Ok(Some(is_disabled)) = self.is_disabled(&file.content_path).await else {
-                continue;
+            let is_disabled = match self.is_disabled(&file.content_path).await {
+                Ok(Some(is_disabled)) => is_disabled,
+                Ok(None) => continue,
+                // A link out of the instance, recorded with its hash: the game follows it.
+                Err(err) => {
+                    tracing::warn!("\"{}\" is taken for installed: {err}", file.content_path);
+                    false
+                }
             };
 
             let standing = Standing {
@@ -382,8 +395,14 @@ impl<'a> InstalledContents<'a> {
         None
     }
 
-    /// What is at `path`, where `content`, which [`Self::find`] does not find, is to be written.
-    pub(super) async fn at_path(&self, path: &ContentPath, content: &ContentKey) -> AtPath {
+    /// What is at `path`, where `content`, which [`Self::find`] does not find, is to be written
+    /// with the hash `served`.
+    pub(super) async fn at_path(
+        &self,
+        path: &ContentPath,
+        content: &ContentKey,
+        served: Option<&FileHash>,
+    ) -> AtPath {
         let platform = content.platform.as_ref();
         let key = override_key(path);
         let mut is_own = false;
@@ -420,11 +439,7 @@ impl<'a> InstalledContents<'a> {
         };
         // `find` passes over a file recorded as another content than it is now.
         let identified = self.identified_at(path).await;
-        let is_other = identified.is_some_and(|file| {
-            Some(&file.identity.platform) != platform
-                || file.identity.content_id != content.content_id
-                || !self.game.loads_mod_for(&file.loaders)
-        });
+        let is_other = identified.is_some_and(|file| !self.stands_for(file, content, served));
         if names_content || is_other {
             tracing::warn!("\"{content_path}\" is taken by another content");
             return AtPath::OtherContent;
