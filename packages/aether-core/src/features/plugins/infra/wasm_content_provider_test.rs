@@ -31,8 +31,9 @@ use crate::{
     features::{
         events::PluginEvent,
         instance::{
-            ContentProvider, ContentProviderRejection, ContentSearchParams, ContentType, Importer,
-            InstanceError, InstanceId, PackSource, PageIndex, PageSize, ProviderId, Updater,
+            ContentProvider, ContentProviderRejection, ContentSearchParams, ContentSearchSort,
+            ContentType, Importer, InstanceError, InstanceId, PackSource, PageIndex, PageSize,
+            ProviderId, Updater,
         },
         plugins::{
             ApiConfig, CommandApprovalRefusal, LoadConfig, Plugin, PluginCapabilities,
@@ -283,6 +284,7 @@ fn search_result_of_page(plugin_id: &PluginId, page: u32) -> Vec<u8> {
         page,
         page_size: 20,
         page_count: 1,
+        total_count: Some(7),
         provider_id: ProviderIdDto {
             plugin_id: plugin_id.to_string(),
             capability_id: "curseforge".into(),
@@ -299,7 +301,11 @@ fn search_params(plugin_id: &PluginId) -> ContentSearchParams {
         page_size: PageSize::parse(20).unwrap(),
         query: Some("jei".into()),
         game_versions: None,
-        loader: None,
+        loaders: Vec::new(),
+        category_groups: Vec::new(),
+        environments: Vec::new(),
+        open_source: false,
+        sort: ContentSearchSort::Relevance,
     }
 }
 
@@ -821,6 +827,7 @@ async fn should_give_the_searched_provider_when_a_plugin_names_another_in_its_an
 
     assert_eq!(found.provider_id, lying.provider_id());
     assert_eq!(found.provider_id.plugin_id.as_str(), PLUGIN_ID);
+    assert_eq!(found.total_count, Some(7));
 }
 
 // ─── A host refused to the plugin ──────────────────────────────

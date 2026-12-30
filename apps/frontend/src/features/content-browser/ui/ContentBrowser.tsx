@@ -72,7 +72,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
         pageSize: state.pageSize(),
         query: state.query(),
         gameVersions: state.gameVersions(),
-        loader: isModLoader(loader) ? loader : undefined,
+        loaders: isModLoader(loader) ? [loader] : undefined,
       };
     },
   );
