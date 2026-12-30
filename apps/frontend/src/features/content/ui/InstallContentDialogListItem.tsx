@@ -1,102 +1,82 @@
-import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
-
-import { Show, omit } from 'solid-js';
 
 import {
   InstanceIcon,
-  type Instance,
   INSTANCE_ROUTES,
+  type Instance,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { CombinedTooltip } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
 
-import type { ContentCompatibilityResult } from '../model/compatibility';
 import type { ContentManager } from '../model/contentManager';
 
-import { type ContentItem } from '../model/contentItem';
+import { loaderSetup } from '../model/loaderSetup';
 import { ContentInstallButton } from './ContentInstallButton';
 
 export interface InstallContentDialogListItemProps {
-  item: ContentItem;
+  contentId: string;
   instance: Instance;
   manager: ContentManager;
-  checkCompatibilityData:
-    | Record<Instance['id'], ContentCompatibilityResult>
-    | undefined;
-  isLoadingCheckCompatibilityData?: boolean;
+  /** Why the content does not fit the instance; `undefined` where nothing says so. */
+  reason?: string;
+  onInstall: () => void;
   onCloseDialog?: () => void;
 }
 
 export const InstallContentDialogListItem: Component<
-  ComponentProps<'div'> & InstallContentDialogListItemProps
+  InstallContentDialogListItemProps
 > = (props) => {
-  const others = omit(
-    props,
-    'manager',
-    'item',
-    'instance',
-    'checkCompatibilityData',
-    'isLoadingCheckCompatibilityData',
-    'onCloseDialog',
-    'class',
-  );
-
   const [{ t }] = useTranslation();
 
   const isInstalled = () =>
-    props.manager.isInstalled(props.item.id, props.instance.id);
+    props.manager.isInstalled(props.contentId, props.instance.id);
 
   const isInstalling = () =>
-    props.manager.isInstalling(props.item.id, props.instance.id);
+    props.manager.isInstalling(props.contentId, props.instance.id);
 
-  const isCompatible = () =>
-    props.checkCompatibilityData?.[props.instance.id]?.isCompatible;
+  const details = () =>
+    [
+      loaderSetup(props.instance),
+      props.reason,
+      props.manager.hasOtherVersion?.(props.contentId, props.instance.id)
+        ? t('content.target.otherVersion')
+        : undefined,
+    ]
+      .filter(Boolean)
+      .join(' · ');
 
-  const isFulfilledCompatible = () =>
-    props.isLoadingCheckCompatibilityData || isCompatible();
-
-  const handleInstall = () =>
-    props.manager.installContent(props.item, props.instance.id);
+  // Nothing is left to warn about once it is there, or on its way.
+  const misfit = () =>
+    isInstalled() || isInstalling() ? undefined : props.reason;
 
   return (
-    <CombinedTooltip
-      as='div'
-      label={t('instance.notCompatibleWithContent')}
-      disableTooltip={isFulfilledCompatible()}
-      class={cn('rounded-sm py-1.5 flex items-center justify-between', {
-        'text-muted-foreground': !isFulfilledCompatible(),
-      })}
-      {...others}
-    >
-      <a
-        href={INSTANCE_ROUTES.INSTANCE(props.instance.id)}
-        onClick={() => props.onCloseDialog?.()}
-      >
-        <div
+    <li class='gap-3 py-2 flex items-center'>
+      <InstanceIcon
+        class='size-9'
+        src={props.instance.iconPath ?? undefined}
+        alt=''
+      />
+      <div class='min-w-0 flex-1'>
+        <a
+          href={INSTANCE_ROUTES.INSTANCE(props.instance.id)}
+          onClick={() => props.onCloseDialog?.()}
           class='
-            gap-2 flex items-center
+            px-1 -mx-1 font-medium line-clamp-2 rounded-sm wrap-break-word
             hover:underline
+            focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none
           '
         >
-          <InstanceIcon
-            class='size-8'
-            src={props.instance.iconPath ?? undefined}
-          />
           {props.instance.name}
-        </div>
-      </a>
-
-      <Show when={isFulfilledCompatible()}>
-        <ContentInstallButton
-          isInstalled={isInstalled()}
-          isInstalling={isInstalling()}
-          isLoading={props.isLoadingCheckCompatibilityData}
-          onClick={handleInstall}
-          size='sm'
-        />
-      </Show>
-    </CombinedTooltip>
+        </a>
+        <p class='text-sm text-muted-foreground truncate'>{details()}</p>
+      </div>
+      <ContentInstallButton
+        size='sm'
+        isInstalled={isInstalled()}
+        isInstalling={isInstalling()}
+        misfit={misfit()}
+        aria-haspopup={misfit() ? 'dialog' : undefined}
+        onClick={() => props.onInstall()}
+      />
+    </li>
   );
 };

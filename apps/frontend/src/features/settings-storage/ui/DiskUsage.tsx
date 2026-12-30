@@ -47,9 +47,9 @@ export const DiskUsage: Component<{ usage: StorageUsage }> = (props) => {
     props.usage.entries.filter((entry) => kinds.includes(entry.kind));
 
   return (
-    <div class='gap-4 bg-card/card p-4 flex flex-col rounded-md border'>
+    <div class='gap-4 px-4 py-3 flex flex-col text-sm'>
       <div class='gap-4 flex items-baseline justify-between'>
-        <span class='text-lg font-medium'>{t('settings.storage.disk')}</span>
+        <span class='font-medium'>{t('settings.storage.disk')}</span>
         <span class='font-medium tabular-nums'>
           {t('settings.storage.diskTotal', {
             size: formatBytes(total(), locale()),
@@ -77,7 +77,7 @@ export const DiskUsage: Component<{ usage: StorageUsage }> = (props) => {
               <div>
                 <div class='gap-2 font-medium flex justify-between'>
                   <span>{t(group.title)}</span>
-                  <span class='tabular-nums'>
+                  <span class='tabular-nums whitespace-nowrap'>
                     {formatBytes(sumBytes(entriesOf(group.kinds)), locale())}
                   </span>
                 </div>

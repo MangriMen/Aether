@@ -17,6 +17,7 @@ const commands = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
   getDir: vi.fn(() => Promise.resolve('C:/instances/b')),
+  listBroken: vi.fn(() => Promise.resolve([] as unknown[])),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -27,6 +28,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
     instanceCommands: { ...original.instanceCommands, ...commands },
   };
 });
+vi.mock('@solidjs/router', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('../Header', () => ({ Header: () => null }));
 vi.mock('../Body', () => ({ Body: () => null }));
 vi.mock('../NotInstalledNotice', () => ({ NotInstalledNotice: () => null }));
@@ -77,6 +79,28 @@ describe('InstancePage', () => {
     await waitUntil(() =>
       expect(container.textContent).toContain(NOT_FOUND_TEXT),
     );
+  });
+
+  it('should_say_what_happened_to_a_damaged_instance_instead_of_a_loading_error', async () => {
+    commands.listBroken.mockResolvedValueOnce([
+      {
+        id: 'b',
+        dir: 'C:/instances/b',
+        origin: 'database',
+        reason: { code: 'INVALID_COLUMN', payload: { column: 'env_vars' } },
+      },
+    ]);
+    const container = mount();
+
+    await list.answer(0, []);
+    await get.fail(0);
+    await waitUntil(() =>
+      expect(container.textContent).toContain(
+        'The settings of this instance are damaged',
+      ),
+    );
+
+    expect(alert(container)).toBeNull();
   });
 
   it('should_keep_loading_while_the_instance_is_fetched_after_a_failed_list', async () => {

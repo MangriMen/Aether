@@ -13,6 +13,7 @@ import {
 } from '@/features/instance-defaults';
 import { useTranslation } from '@/shared/i18n';
 import {
+  SettingsPane,
   SettingsTabsContent,
   SettingsTabsList,
   SettingsTabsTrigger,
@@ -48,19 +49,19 @@ export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
 
   return (
     <Tabs
-      class={cn('h-98 flex overflow-hidden', props.class)}
+      // Shrinks in a low window, where the pane of the chosen tab scrolls.
+      class={cn('h-98 min-h-0 flex overflow-hidden', props.class)}
       defaultValue={InstanceSettingsDialogTabs.General}
       orientation='vertical'
       onChange={handleOnTabChange}
       {...(others as TabsProps<T>)}
     >
-      <SettingsTabsList>
+      <SettingsTabsList class='w-52 shrink-0'>
         <For each={INSTANCE_SETTINGS_TABS_TRIGGER}>
           {(tab) => (
             <SettingsTabsTrigger
               value={tab.value}
               as={Button}
-              class='h-auto'
               variant={null}
               leadingIcon={tab.icon}
             >
@@ -82,7 +83,12 @@ export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
           );
 
           return (
-            <SettingsTabsContent value={tabContent.value} class='pb-6'>
+            <SettingsTabsContent
+              value={tabContent.value}
+              as={SettingsPane}
+              // The pane pads itself wider on a wide screen.
+              class='md:pl-4'
+            >
               {/* Only the tabs that show the inherited values wait for them; their forms take
                   the values once, as they mount. */}
               <Show when={tabContent.readsDefaults} fallback={tab()}>

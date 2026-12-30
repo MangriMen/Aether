@@ -67,7 +67,9 @@ describe('installing a version', () => {
     mount({ item: item('mod') }).click();
 
     await vi.waitFor(() => expect(showDialog).toHaveBeenCalled());
-    expect(showDialog.mock.calls[0]![2]).toMatchObject({ versionId: 'v1' });
+    expect(showDialog.mock.calls[0]![2]).toMatchObject({
+      version: { id: 'v1' },
+    });
     expect(installContent).not.toHaveBeenCalled();
   });
 
@@ -82,7 +84,12 @@ describe('installing a version', () => {
     };
     manager.installContent(item('mod'), 'i2');
 
-    expect(installContent).toHaveBeenCalledWith(item('mod'), 'i2', 'v1');
+    expect(installContent).toHaveBeenCalledWith(
+      item('mod'),
+      'i2',
+      'v1',
+      undefined,
+    );
   });
 
   it.each([

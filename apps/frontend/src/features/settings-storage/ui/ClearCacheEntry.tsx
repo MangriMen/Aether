@@ -61,7 +61,7 @@ export const ClearCacheEntry: Component<ClearCacheEntryProps> = (props) => {
           </Show>
         </>
       }
-      variant={props.variant}
+      {...props}
     >
       <Button
         variant='default'

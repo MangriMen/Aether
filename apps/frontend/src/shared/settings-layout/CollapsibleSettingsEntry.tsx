@@ -29,13 +29,7 @@ export type CollapsibleSettingsEntryProps = SettingsEntryProps & {
 export const CollapsibleSettingsEntry: Component<
   CollapsibleSettingsEntryProps
 > = (props) => {
-  const others = omit(
-    props,
-    'collapsibleContent',
-    'variant',
-    'class',
-    'children',
-  );
+  const others = omit(props, 'collapsibleContent', 'class', 'children');
 
   const [isOpened, setIsOpened] = createSignal(false);
   // The trigger renders its children outside the entry's own context, so provide it here.
@@ -44,15 +38,12 @@ export const CollapsibleSettingsEntry: Component<
 
   return (
     <Collapsible
-      class={cn('flex flex-col', props.class, {
-        'bg-card/card rounded-md hover:bg-card/hover border':
-          props.variant === 'card',
-      })}
+      class={cn('flex flex-col', props.class)}
       open={isOpened()}
       onOpenChange={setIsOpened}
     >
       <CollapsibleTrigger
-        class='p-4'
+        class='duration-color cursor-pointer transition-colors hover:bg-card/hover'
         as={SettingsEntry}
         tabindex={-1}
         titleId={titleId}
@@ -71,7 +62,7 @@ export const CollapsibleSettingsEntry: Component<
           />
         </div>
       </CollapsibleTrigger>
-      <CollapsibleContent class='gap-4 pb-4 flex flex-col'>
+      <CollapsibleContent class='flex flex-col divide-y border-t'>
         {props.collapsibleContent}
       </CollapsibleContent>
     </Collapsible>

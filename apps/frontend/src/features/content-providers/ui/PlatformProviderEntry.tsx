@@ -1,7 +1,6 @@
 import { createMemo, type Component } from 'solid-js';
 
 import type { ProviderIdDto } from '@/platform/bindings/settings';
-import type { SettingsEntryProps } from '@/shared/settings-layout';
 import type { Option } from '@/shared/ui-kit';
 
 import { useEditSettings } from '@/features/settings';
@@ -10,7 +9,7 @@ import { SettingsEntry, SettingsSelect } from '@/shared/settings-layout';
 
 import type { PlatformProvider } from '../model/groupProvidersByPlatform';
 
-export type PlatformProviderEntryProps = SettingsEntryProps & {
+export type PlatformProviderEntryProps = {
   platform: string;
   providers: PlatformProvider[];
   /**
@@ -102,7 +101,6 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
       description={t('settings.contentProviders.entryDescription', {
         platform: props.platform,
       })}
-      variant={props.variant}
     >
       <SettingsSelect
         class='w-64'

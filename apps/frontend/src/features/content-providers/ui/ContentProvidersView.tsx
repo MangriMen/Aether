@@ -3,6 +3,7 @@ import { For, Show, type Component } from 'solid-js';
 import type { ProviderIdDto } from '@/platform/bindings/settings';
 
 import { useTranslation } from '@/shared/i18n';
+import { SettingsGroup } from '@/shared/settings-layout';
 
 import type { PlatformProviders } from '../model/groupProvidersByPlatform';
 
@@ -31,17 +32,18 @@ export const ContentProvidersView: Component<ContentProvidersViewProps> = (
         </p>
       }
     >
-      <For each={props.groups}>
-        {(group) => (
-          <PlatformProviderEntry
-            variant='card'
-            platform={group.platform}
-            providers={group.providers}
-            selected={props.selected?.[group.platform]}
-            onChoose={props.onChoose}
-          />
-        )}
-      </For>
+      <SettingsGroup>
+        <For each={props.groups}>
+          {(group) => (
+            <PlatformProviderEntry
+              platform={group.platform}
+              providers={group.providers}
+              selected={props.selected?.[group.platform]}
+              onChoose={props.onChoose}
+            />
+          )}
+        </For>
+      </SettingsGroup>
     </Show>
   );
 };

@@ -3,7 +3,7 @@ import { type Component } from 'solid-js';
 import type { SettingsPaneProps } from '@/shared/settings-layout';
 
 import { useTranslation } from '@/shared/i18n';
-import { SettingsPane } from '@/shared/settings-layout';
+import { SettingsGroup, SettingsPane } from '@/shared/settings-layout';
 
 import { useDefaultInstanceSettings } from '../api/defaultInstanceSettingsQueries';
 import { DefaultInstanceSettingsBoundary } from './DefaultInstanceSettingsBoundary';
@@ -25,20 +25,11 @@ export const DefaultInstanceSettingsPane: Component<
       {/* The forms take the stored values once, as they mount: they wait for them here. */}
       <DefaultInstanceSettingsBoundary query={settings} skeletonCount={3}>
         {(stored) => (
-          <>
-            <WindowSettings
-              class='rounded-md bg-card/card p-4 border'
-              settings={stored()}
-            />
-            <JavaAndMemorySettings
-              class='rounded-md bg-card/card p-4 border'
-              settings={stored()}
-            />
-            <HooksSettings
-              class='rounded-md bg-card/card p-4 border'
-              settings={stored()}
-            />
-          </>
+          <SettingsGroup>
+            <WindowSettings settings={stored()} />
+            <JavaAndMemorySettings settings={stored()} />
+            <HooksSettings settings={stored()} />
+          </SettingsGroup>
         )}
       </DefaultInstanceSettingsBoundary>
     </SettingsPane>

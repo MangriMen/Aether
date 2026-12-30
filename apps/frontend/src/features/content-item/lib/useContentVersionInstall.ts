@@ -24,7 +24,12 @@ export const useContentVersionInstall = (
   version: Accessor<
     | Pick<
         ContentVersion,
-        'id' | 'contentId' | 'gameVersions' | 'loaders' | 'files'
+        | 'id'
+        | 'contentId'
+        | 'versionNumber'
+        | 'gameVersions'
+        | 'loaders'
+        | 'files'
       >
     | undefined
   >,
@@ -65,7 +70,7 @@ export const useContentVersionInstall = (
       !context.instanceId &&
       currentItem.contentType !== ContentType.Modpack
     ) {
-      void openInstallDialog(currentItem, current.id);
+      void openInstallDialog(currentItem, current);
 
       return;
     }

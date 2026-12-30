@@ -3,7 +3,7 @@ import { type Component } from 'solid-js';
 import type { SettingsPaneProps } from '@/shared/settings-layout';
 
 import { useTranslation } from '@/shared/i18n';
-import { SettingsPane } from '@/shared/settings-layout';
+import { SettingsGroup, SettingsPane } from '@/shared/settings-layout';
 
 import { UpdateAppEntry } from './UpdateAppEntry';
 import { UpdateNotificationStyleEntry } from './UpdateNotificationStyleEntry';
@@ -15,8 +15,10 @@ export const UpdatePane: Component<UpdatePaneProps> = (props) => {
 
   return (
     <SettingsPane label={t('settings.tab.update')} {...props}>
-      <UpdateNotificationStyleEntry variant='card' />
-      <UpdateAppEntry variant='card' />
+      <SettingsGroup>
+        <UpdateNotificationStyleEntry />
+      </SettingsGroup>
+      <UpdateAppEntry />
     </SettingsPane>
   );
 };

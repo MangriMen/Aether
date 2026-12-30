@@ -25,7 +25,13 @@ export const ErrorDetails: Component<ErrorDetailsProps> = (props) => {
 
   return (
     <Collapsible defaultOpen={props.defaultOpen} class='gap-1 flex flex-col'>
-      <CollapsibleTrigger class='text-sm w-fit underline'>
+      <CollapsibleTrigger
+        class='
+          -mx-1 rounded-sm px-1 text-sm w-fit underline
+          focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none
+          focus-visible:ring-inset
+        '
+      >
         {t('errors.details')}
       </CollapsibleTrigger>
       <CollapsibleContent class='gap-1 flex flex-col'>

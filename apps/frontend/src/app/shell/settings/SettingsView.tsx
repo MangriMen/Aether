@@ -56,21 +56,20 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
   });
 
   return (
-    <div class={cn('flex flex-col overflow-hidden', props.class)}>
+    <div class={cn('min-h-0 flex flex-col overflow-hidden', props.class)}>
       <Tabs
-        class='flex grow overflow-hidden'
+        class='min-h-0 flex grow overflow-hidden'
         value={currentTab()}
         onChange={handleChangeTab}
         orientation='vertical'
       >
-        <div class='w-56 pb-6 flex flex-col'>
-          <SettingsTabsList class='w-full'>
+        <div class='w-52 pb-4 min-h-0 flex shrink-0 flex-col'>
+          <SettingsTabsList class='w-full data-[orientation=vertical]:h-auto'>
             <For each={tabs()}>
               {(tab) => (
                 <SettingsTabsTrigger
                   value={tab.value}
                   as={Button}
-                  class='h-auto'
                   variant={null}
                   leadingIcon={tab.icon}
                   children={
@@ -86,7 +85,7 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
             </For>
           </SettingsTabsList>
 
-          <VersionInfo class='pl-6 text-sm mt-auto self-start' />
+          <VersionInfo class='pt-2 pl-3 text-sm mt-auto shrink-0 self-start' />
         </div>
 
         <For each={tabs()}>
@@ -94,6 +93,8 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
             <SettingsTabsContent
               value={tabContent.value}
               as={tabContent.component}
+              // The pane pads itself wider on a wide screen.
+              class='md:pl-4'
             />
           )}
         </For>
