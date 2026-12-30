@@ -11,6 +11,7 @@ import { cleanPluginText } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { showToast } from '@/shared/ui-kit';
 
+import { ToastEnableButton } from '../ui/ToastEnableButton';
 import { contentQuery } from './contentQueries';
 
 /** A toast holds a few names; the rest are counted. */
@@ -114,6 +115,17 @@ export const useReportMissingDependencies = () => {
         ? t('content.dependencies.missingTitle', { name })
         : t('content.dependencies.disabledTitle', { name }),
       description: describe(),
+      action:
+        disabledDependencies.length > 0
+          ? () => (
+              <ToastEnableButton
+                instanceId={instanceId}
+                contentPaths={disabledDependencies.flatMap(
+                  ({ contentPath }) => contentPath ?? [],
+                )}
+              />
+            )
+          : undefined,
       variant: 'warning',
     });
   };

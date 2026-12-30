@@ -200,6 +200,9 @@ describe('InstallContentDialog', () => {
     expect(tab('Existing instance').getAttribute('aria-selected')).toBe(
       'false',
     );
+    // The form of the creation dialog, without its way to the catalog: this is the catalog.
+    expect(button(dialog(), 'Create and install')).toBeDefined();
+    expect(button(dialog(), 'Ready-made in the catalog')).toBeUndefined();
   });
 
   it('should_create_only_with_a_loader_the_mod_runs_on', async () => {

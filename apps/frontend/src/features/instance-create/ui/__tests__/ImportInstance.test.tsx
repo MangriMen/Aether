@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
+import { button } from '@/test/dom';
 import {
   alert,
   deferredCalls,
@@ -77,5 +78,26 @@ describe('ImportInstance', () => {
 
     expect(view(container)).toBeNull();
     queryTest.expectNothingLeaked();
+  });
+
+  it('offers the plugins page only without an importer', async () => {
+    const onOpenPlugins = vi.fn();
+    const empty = queryTest.mount(() => (
+      <ImportInstance onOpenPlugins={onOpenPlugins} />
+    )).container;
+
+    await calls.answer(0, []);
+    await waitForText(empty, 'Open plugins');
+    button(empty, 'Open plugins')!.click();
+
+    expect(onOpenPlugins).toHaveBeenCalledTimes(1);
+
+    queryTest.unmountAll();
+    const filled = mount();
+
+    await calls.answer(1, [{ id: 'a' }]);
+    await waitUntil(() => expect(view(filled)).not.toBeNull());
+
+    expect(filled.textContent).not.toContain('Open plugins');
   });
 });

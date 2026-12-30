@@ -20,22 +20,13 @@ export type VirtualizedVersionSelectProps<Option extends { id: string }> =
     optionContent?: (version: Option) => JSX.Element;
     /** The words of an option: in the closed select and for typing ahead. */
     optionText?: (version: Option) => string;
-    /** Stays at the top of the open list. */
-    header?: () => JSX.Element;
   };
 
 /** A choice of one version out of a long list. */
 export const VirtualizedVersionSelect = <T extends { id: string }>(
   props: VirtualizedVersionSelectProps<T>,
 ) => {
-  const others = omit(
-    props,
-    'value',
-    'optionContent',
-    'optionText',
-    'header',
-    'class',
-  );
+  const others = omit(props, 'value', 'optionContent', 'optionText', 'class');
 
   const textOf = (version: T) => props.optionText?.(version) ?? version.id;
 
@@ -59,8 +50,7 @@ export const VirtualizedVersionSelect = <T extends { id: string }>(
         </SelectValue>
       </SelectTrigger>
       <SelectContent
-        class={cn('h-42.5', { 'h-52': !!props.header })}
-        header={props.header}
+        class='h-42.5'
         virtualized
         options={others.options}
         optionValue='id'

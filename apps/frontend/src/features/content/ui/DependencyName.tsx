@@ -1,4 +1,6 @@
-import { Show, type Component } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+
+import { Show, type Accessor, type Component } from 'solid-js';
 
 import type { ProviderId } from '../model/contentItem';
 import type { ContentHrefParams } from '../model/contentSearchParams';
@@ -12,6 +14,7 @@ export type DependencyNameProps = {
   providerId: ProviderId;
   /** Where the page of the mod opens from here; none in a dialog. */
   linkParams?: ContentHrefParams;
+  action?: (name: Accessor<string | undefined>) => JSX.Element;
 };
 
 /** A needed mod by name: the source is asked for it, its file name stands in. */
@@ -31,13 +34,16 @@ export const DependencyName: Component<DependencyNameProps> = (props) => {
       : undefined;
 
   return (
-    <li class='min-w-0 wrap-anywhere'>
-      <Show when={href()} fallback={<span class='line-clamp-2'>{name()}</span>}>
+    <li class='gap-2 flex min-w-0 items-center wrap-anywhere'>
+      <Show
+        when={href()}
+        fallback={<span class='line-clamp-2 min-w-0'>{name()}</span>}
+      >
         {(link) => (
           <a
             href={link()}
             class='
-              line-clamp-2 rounded-sm text-link
+              line-clamp-2 min-w-0 rounded-sm text-link
               hover:underline
               focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none
             '
@@ -46,6 +52,7 @@ export const DependencyName: Component<DependencyNameProps> = (props) => {
           </a>
         )}
       </Show>
+      {props.action?.(name)}
     </li>
   );
 };
