@@ -136,7 +136,7 @@ const Toast = <T extends ValidComponent = 'div'>(
           focus-visible:ring-ring
           data-closed:animate-out data-closed:fade-out-80
           data-closed:slide-out-to-right-full
-          data-opened:animate-in data-opened:slide-in-from-bottom-full
+          data-opened:animate-in
           data-[swipe=cancel]:translate-x-0
           data-[swipe=end]:animate-out
           pointer-events-auto relative grid w-full shrink-0
@@ -148,6 +148,13 @@ const Toast = <T extends ValidComponent = 'div'>(
           data-[swipe=move]:translate-x-(--kb-toast-swipe-move-x)
           data-[swipe=move]:transition-none
         `,
+        // One added above held toasts must not slide in across them, under the pointer.
+        {
+          'data-opened:fade-in-0':
+            stack.orderOf((props as ToastRootProps).toastId) > 0,
+          'data-opened:slide-in-from-bottom-full':
+            stack.orderOf((props as ToastRootProps).toastId) <= 0,
+        },
         (props as ToastRootProps).class,
       )}
       {...others}
