@@ -10,10 +10,7 @@ import { cn } from '@/shared/utils';
 import { useCardFlip } from '../lib/useCardFlip';
 import { useHeroBlock } from '../lib/useHeroBlock';
 import { useInstanceArrangement } from '../lib/useInstanceArrangement';
-import {
-  FEW_INSTANCES,
-  useInstanceFiltering,
-} from '../lib/useInstanceFiltering';
+import { useInstanceFiltering } from '../lib/useInstanceFiltering';
 import { useStickyClip } from '../lib/useStickyClip';
 import { useTypeToSearch } from '../lib/useTypeToSearch';
 import { searchQuery, setSearchQuery } from '../model/instanceFilterStore';
@@ -48,14 +45,12 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     () => grid,
   );
 
-  const { arrangement, setArrangement, view, items, stampOf } =
-    useInstanceArrangement(
-      instances,
-      brokenInstances,
-      () => filtering.targets().length > FEW_INSTANCES,
-    );
+  const isFew = () => filtering.mode() === 'few';
 
-  const block = useHeroBlock(instances, filtering, arrangement, stampOf);
+  const { arrangement, applied, setArrangement, view, items, stampOf } =
+    useInstanceArrangement(instances, brokenInstances, isFew);
+
+  const block = useHeroBlock(instances, filtering, applied, stampOf);
 
   // A change of what is searched for is seen from its first result: the block above is left.
   // Scrolled within the change, so the cards move from where they were seen.
@@ -99,6 +94,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         {(instance) => (
           <InstanceHero
             ref={block.setElement}
+            isLarge={isFew()}
             instance={instance()}
             onMenuOpenChange={block.holdMenu(instance().id)}
             onDialogOpenChange={block.holdDialog(instance().id)}
@@ -143,7 +139,9 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         view={view()}
         shownIds={block.listedIds()}
         // Room to stay scrolled where it is, however few are found.
-        keepsHeight={!!block.hero() && block.isSearching()}
+        keepsHeight={!!block.hero() && filtering.isSearching()}
+        isEmpty={filtering.mode() === 'empty'}
+        isFew={isFew()}
         // Only when both lists have answered: a failed one shows its error instead.
         isNothingFound={
           filtering.hasBar() &&
