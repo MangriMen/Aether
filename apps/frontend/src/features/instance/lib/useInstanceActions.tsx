@@ -1,4 +1,4 @@
-import { onFlush } from 'solid-js';
+import { flush } from 'solid-js';
 
 import { useRequireAccount } from '@/features/account';
 import { useTranslation } from '@/shared/i18n';
@@ -103,8 +103,10 @@ export const useInstanceActions = () => {
       return;
     }
 
-    // `mutate` holds writes queued before it: without onFlush the card shows loading only once the removal ends.
-    onFlush(() => setIsLoading(instance.id, true));
+    setIsLoading(instance.id, true);
+    // `mutate` holds writes queued before it: without flush the card shows loading, and the
+    // question closes, only once the removal ends.
+    flush();
 
     try {
       await removeInstance(instance.id);

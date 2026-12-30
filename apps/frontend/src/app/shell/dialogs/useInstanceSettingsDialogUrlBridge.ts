@@ -1,7 +1,12 @@
-import { useMatch, useNavigate } from '@solidjs/router';
+import { useMatch } from '@solidjs/router';
 import { createEffect } from 'solid-js';
 
-import { INSTANCE_ROUTE_PATTERNS, INSTANCE_ROUTES } from '@/features/instance';
+import {
+  INSTANCE_ROUTE_PATTERNS,
+  INSTANCE_ROUTES,
+  useLeaveRemovedInstance,
+  wasInstanceRemoved,
+} from '@/features/instance';
 import { InstanceSettingsDialog } from '@/features/instance-edit';
 import {
   closeDialog,
@@ -17,13 +22,20 @@ export const useInstanceSettingsDialogUrlBridge = () => {
   const overHome = useMatch(() => INSTANCE_ROUTE_PATTERNS.INSTANCE_DIALOG);
   const overPage = useMatch(() => INSTANCE_ROUTE_PATTERNS.INSTANCE_SETTINGS);
   const close = useCloseUrlDialog();
-  const navigate = useNavigate();
+  const leave = useLeaveRemovedInstance();
 
   createEffect(
     () => overHome()?.params.id ?? overPage()?.params.id,
     (instanceId) => {
       if (!instanceId) {
         closeDialog(dialogId);
+        return;
+      }
+
+      // Back or Forward to the settings of one deleted since.
+      if (wasInstanceRemoved(instanceId)) {
+        closeDialog(dialogId);
+        leave(false);
         return;
       }
 
@@ -48,7 +60,7 @@ export const useInstanceSettingsDialogUrlBridge = () => {
           }
 
           if (overHome()) {
-            void navigate(APP_ROUTES.HOME, { replace: true });
+            leave(true);
           } else {
             dismiss();
           }
