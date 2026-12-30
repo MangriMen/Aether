@@ -44,6 +44,8 @@ const Progress = <T extends ValidComponent = 'div'>(
           class={cn(
             progressVariants({ variant: props.variant }),
             'h-full w-(--kb-progress-fill-width) flex-1 rounded-full transition-all',
+            // An unknown size: a pulse, not a length that would say how far it is.
+            'data-indeterminate:w-full data-indeterminate:animate-pulse data-indeterminate:opacity-50',
           )}
         />
       </ProgressPrimitive.Track>

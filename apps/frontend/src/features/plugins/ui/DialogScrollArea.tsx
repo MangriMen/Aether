@@ -18,12 +18,14 @@ const keepTabFromTrap = (element: HTMLElement) => {
 };
 
 /**
- * The part of a plugin's question that scrolls, between a title and buttons that stay. It takes
- * focus, or the keyboard could not scroll it while the focus trap is on.
+ * The part of a dialog that scrolls, between a title and buttons that stay. It takes focus, or
+ * the keyboard could not scroll it while the focus trap is on.
  */
-export const DialogScrollArea: ParentComponent<{ class?: string }> = (
-  props,
-) => {
+export const DialogScrollArea: ParentComponent<{
+  class?: string;
+  /** What scrolls, for a screen reader; a plugin's question by default. */
+  label?: string;
+}> = (props) => {
   const [{ t }] = useTranslation();
   const [hasMoreBelow, scrollerRef] = useHasMoreBelow();
 
@@ -32,7 +34,7 @@ export const DialogScrollArea: ParentComponent<{ class?: string }> = (
       <div
         ref={scrollerRef}
         role='region'
-        aria-label={t('plugin.dialogContent')}
+        aria-label={props.label ?? t('plugin.dialogContent')}
         // A scroller has to be focusable to be scrolled by the keyboard.
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabindex={0}
