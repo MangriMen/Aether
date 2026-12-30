@@ -53,18 +53,16 @@ export const usePreviewedInstall = () => {
       const preview = await asked;
 
       // A user who has left is not interrupted: what they pressed is done.
-      if (
-        !preview ||
-        !hasProblems(preview) ||
-        isLeft() ||
-        dialogs.dialogs[INSTALL_PREVIEW_DIALOG]?.open
-      ) {
+      if (!preview || !hasProblems(preview) || isLeft()) {
         install();
 
         return;
       }
 
-      showInstallPreview({ ...about, preview, onInstall: install });
+      // One question at a time: the open one is answered first, this press can be made again.
+      if (!dialogs.dialogs[INSTALL_PREVIEW_DIALOG]?.open) {
+        showInstallPreview({ ...about, preview, onInstall: install });
+      }
     };
   };
 };

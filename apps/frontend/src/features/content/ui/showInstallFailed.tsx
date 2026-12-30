@@ -5,7 +5,7 @@ import { type TFunction } from '@/shared/i18n';
 import { closeToast } from '@/shared/ui-kit';
 
 import { ChooseProviderButton } from './ChooseProviderButton';
-import { InstallAloneButton } from './InstallAloneButton';
+import { InstallAloneButton, type InstallAlone } from './InstallAloneButton';
 
 /** A failed install, with what can be done about it. */
 export const showInstallFailed = ({
@@ -13,14 +13,14 @@ export const showInstallFailed = ({
   err,
   t,
   onChooseProvider,
-  onInstallAlone,
+  installAlone,
 }: {
   title: string | undefined;
   err: unknown;
   t: TFunction;
   onChooseProvider?: () => void;
   /** Where something the content needs may be what failed. */
-  onInstallAlone?: () => void;
+  installAlone?: InstallAlone;
 }) => {
   const toast = showError({
     title,
@@ -30,13 +30,14 @@ export const showInstallFailed = ({
     action: onChooseProvider ? (
       <ChooseProviderButton onClick={() => onChooseProvider()} />
     ) : undefined,
-    buttons: onInstallAlone
+    buttons: installAlone
       ? () => (
           <InstallAloneButton
+            offered={installAlone.offered}
             onClick={() => {
               closeToast(toast);
               // A mutation holds the writes queued before it, the closing among them.
-              onFlush(() => onInstallAlone());
+              onFlush(() => installAlone.onClick());
             }}
           />
         )

@@ -404,32 +404,25 @@ export const useCreateAndInstallContent = () => {
         { instanceId: request.createdId, contentId: request.item.id },
         retry,
       );
-      const report = (canSkip: boolean) =>
-        showContentNotInstalled({
-          title: t('content.target.notInstalled', {
-            instance: request.instance.name,
-            name: request.item.name,
-          }),
-          err,
-          t,
-          onRetry: retry,
-          onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
-            ? () => settingsParams.open(SettingsTab.ContentProviders)
-            : undefined,
-          onInstallAlone: canSkip
-            ? () =>
-                void mutation
-                  .mutate({ ...request, skipDependencies: true })
-                  .catch(noop)
-            : undefined,
-        });
-
-      if (request.payload) {
-        void canInstallAlone(request.payload, err).then(report);
-        return;
-      }
-
-      report(false);
+      showContentNotInstalled({
+        title: t('content.target.notInstalled', {
+          instance: request.instance.name,
+          name: request.item.name,
+        }),
+        err,
+        t,
+        onRetry: retry,
+        onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
+          ? () => settingsParams.open(SettingsTab.ContentProviders)
+          : undefined,
+        installAlone: request.payload && {
+          offered: canInstallAlone(request.payload, err),
+          onClick: () =>
+            void mutation
+              .mutate({ ...request, skipDependencies: true })
+              .catch(noop),
+        },
+      });
     },
   }));
 
@@ -479,7 +472,10 @@ export const useInstallContent = () => {
         );
       }
 
-      const showFailed = (title: string | undefined, canSkip = false) =>
+      const showFailed = (
+        title: string | undefined,
+        offered?: Promise<boolean>,
+      ) =>
         showInstallFailed({
           title,
           err,
@@ -487,16 +483,17 @@ export const useInstallContent = () => {
           onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
             ? () => settingsParams.open(SettingsTab.ContentProviders)
             : undefined,
-          onInstallAlone: canSkip
-            ? () =>
-                void mutation
-                  .mutate({
-                    payload: withoutDependencies(payload),
-                    name,
-                    isRetry: true,
-                  })
-                  .catch(noop)
-            : undefined,
+          installAlone: offered && {
+            offered,
+            onClick: () =>
+              void mutation
+                .mutate({
+                  payload: withoutDependencies(payload),
+                  name,
+                  isRetry: true,
+                })
+                .catch(noop),
+          },
         });
 
       if (payload.type === 'modpack') {
@@ -504,13 +501,12 @@ export const useInstallContent = () => {
         return;
       }
 
-      void Promise.all([
-        instanceName(payload.data.instanceId),
-        canInstallAlone(payload, err),
-      ]).then(([instance, canSkip]) =>
+      const offered = canInstallAlone(payload, err);
+
+      void instanceName(payload.data.instanceId).then((instance) =>
         showFailed(
           t('content.failedToInstallIntoInstance', { name, instance }),
-          canSkip,
+          offered,
         ),
       );
     },

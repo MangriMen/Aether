@@ -28,6 +28,7 @@ export const ContentVersionHeader: Component<{
     installLabel,
     isCurrentVersionInstalled,
     isInstalling,
+    isOnItsWay,
     misfit,
   } = useContentVersionInstall(
     () => props.version,
@@ -46,7 +47,7 @@ export const ContentVersionHeader: Component<{
         }
         versionId={props.version.id}
         isHidden={
-          isCurrentVersionInstalled() || isInstalling() || Boolean(misfit())
+          isCurrentVersionInstalled() || isOnItsWay() || Boolean(misfit())
         }
       />
       <div class='gap-1 flex min-w-0 flex-col wrap-anywhere'>

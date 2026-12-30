@@ -3,7 +3,7 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 import IconMdiDownload from '~icons/mdi/download';
 import { omit, type Component } from 'solid-js';
 
-import { DialogScrollArea } from '@/features/plugins';
+import { cleanPluginText, DialogScrollArea } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -53,9 +53,9 @@ export const InstallPreviewDialog: Component<InstallPreviewDialogProps> = (
       <DialogContent>
         <DialogHeader class='min-w-0'>
           <DialogTitle>{t('content.dependencies.checkTitle')}</DialogTitle>
-          <DialogDescription class='wrap-anywhere'>
+          <DialogDescription class='line-clamp-3 wrap-anywhere'>
             {t('content.dependencies.into', {
-              name: props.name,
+              name: cleanPluginText(props.name),
               instance: props.instanceName,
             })}
           </DialogDescription>
