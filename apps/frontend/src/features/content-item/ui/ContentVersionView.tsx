@@ -1,6 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { Dynamic } from '@solidjs/web';
+import IconMdiAlert from '~icons/mdi/alert';
 import IconMdiChevronRight from '~icons/mdi/chevron-right';
 import IconMdiOpenInNew from '~icons/mdi/open-in-new';
 import { Match, Show, Switch, type Component, omit } from 'solid-js';
@@ -8,6 +9,7 @@ import { Match, Show, Switch, type Component, omit } from 'solid-js';
 import type { ContentItem } from '@/features/content';
 
 import {
+  ContentMisfitNote,
   ContentVersionTypeBadge,
   createContentVersionsHref,
   useContentContext,
@@ -57,6 +59,7 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
     installLabel,
     isCurrentVersionInstalled,
     isInstalling,
+    misfit,
   } = useContentVersionInstall(versionData, () => props.item);
 
   const hrefParams = useContentHrefParams();
@@ -120,33 +123,37 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
                   </div>
                 </div>
 
-                <div class='gap-2 flex'>
-                  <Button
-                    onClick={install}
-                    loading={isInstalling()}
-                    disabled={isCurrentVersionInstalled() || !props.item}
-                  >
-                    <Dynamic component={icon()} />
-                    {installLabel()}
-                  </Button>
-                  <Show when={data().webUrl}>
-                    {(href) => (
-                      <CombinedTooltip
-                        label={t('content.openInBrowser')}
-                        as='div'
-                        class='size-min'
-                      >
-                        <IconButton
-                          variant='secondary'
-                          as='a'
-                          href={href()}
-                          target='_blank'
-                          rel='noreferrer'
-                          icon={IconMdiOpenInNew}
-                        />
-                      </CombinedTooltip>
-                    )}
-                  </Show>
+                <div class='gap-1 flex flex-col items-end'>
+                  <div class='gap-2 flex'>
+                    <Button
+                      variant={misfit() ? 'warning' : 'default'}
+                      onClick={install}
+                      loading={isInstalling()}
+                      disabled={isCurrentVersionInstalled() || !props.item}
+                    >
+                      <Dynamic component={misfit() ? IconMdiAlert : icon()} />
+                      {installLabel()}
+                    </Button>
+                    <Show when={data().webUrl}>
+                      {(href) => (
+                        <CombinedTooltip
+                          label={t('content.openInBrowser')}
+                          as='div'
+                          class='size-min'
+                        >
+                          <IconButton
+                            variant='secondary'
+                            as='a'
+                            href={href()}
+                            target='_blank'
+                            rel='noreferrer'
+                            icon={IconMdiOpenInNew}
+                          />
+                        </CombinedTooltip>
+                      )}
+                    </Show>
+                  </div>
+                  <ContentMisfitNote misfit={misfit()} />
                 </div>
               </div>
 

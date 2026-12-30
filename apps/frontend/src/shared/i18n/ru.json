@@ -537,6 +537,23 @@
     "openPluginSettings": "Открыть настройки плагинов",
     "downloads": "Загрузки: ",
     "updated": "Обновлено: ",
+    "unsuitable": {
+      "needs": "Нужен {{loaders}}",
+      "noGameVersion": "Нет версии для {{version}}",
+      "notFor": "Не для {{version}}",
+      "title": "Подходящей версии нет",
+      "versionTitle": "Эта версия не подходит",
+      "into": "«{{name}}» в сборку «{{instance}}», {{setup}}",
+      "vanilla": "без модов, {{version}}",
+      "needsLoader": "Нужен {{loaders}}, а сборка на {{loader}}.",
+      "needsLoaderVanilla": "Нужен {{loaders}}, а сборка без загрузчика модов.",
+      "noVersion": "У автора нет версии для {{version}}.",
+      "versionNotFor": "Эта версия не для {{version}}.",
+      "risk": "Может не заработать, или игра не запустится.",
+      "version": "Версия",
+      "versionsFailed": "Не удалось загрузить версии",
+      "installAnyway": "Всё равно установить"
+    },
     "categories": {
       "adventure": "Приключения",
       "atmosphere": "Атмосфера",
