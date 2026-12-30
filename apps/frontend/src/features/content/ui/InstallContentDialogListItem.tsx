@@ -60,7 +60,7 @@ export const InstallContentDialogListItem: Component<
           href={INSTANCE_ROUTES.INSTANCE(props.instance.id)}
           onClick={() => props.onCloseDialog?.()}
           class='
-            px-1 -mx-1 font-medium block truncate rounded-sm
+            px-1 -mx-1 font-medium line-clamp-2 rounded-sm wrap-break-word
             hover:underline
             focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none
           '
