@@ -150,7 +150,13 @@ export const createCubeShows = ({
       target: HTMLCanvasElement,
       request: CubeRequest,
       onError: OnError,
+      /** The canvas was out of sight: what it showed then is past. */
+      isAfresh = false,
     ): boolean => {
+      if (isAfresh) {
+        standing.delete(target);
+      }
+
       const view = views.get(target);
       const isSameWorld = view?.request.seed === request.seed;
       const isInstall = isSeenAsInstall(request.state, isSameWorld);

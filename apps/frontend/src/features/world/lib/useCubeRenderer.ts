@@ -119,7 +119,7 @@ const createCubeRenderer = () => {
       onError: (err: unknown) => void,
       note?: PaintNote,
     ) => {
-      if (shows.paint(target, request, onError)) {
+      if (shows.paint(target, request, onError, note?.isAfresh)) {
         // A picture that waits for its frame would come over the install.
         pictures.cancel(target);
         stills.delete(target);
