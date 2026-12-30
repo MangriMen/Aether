@@ -728,8 +728,16 @@
       },
       "version": "Version"
     },
+    "add": {
+      "find": "Find in the catalog",
+      "new": "New instance"
+    },
+    "empty": {
+      "catalog": "Choose from the catalog",
+      "description": "Create one yourself, or take a ready modpack from the catalog.",
+      "title": "Your first instance will be here"
+    },
     "instances": "Instances",
-    "noInstances": "No instances available\nIt seems you don`t have any instances at the moment",
     "title": "Home"
   },
   "logs": {

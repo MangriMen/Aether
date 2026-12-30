@@ -5,8 +5,6 @@ import type { useInstances } from '@/features/instance';
 import type { Arrangement, StampOf } from '../model/instanceOrder';
 import type { useInstanceFiltering } from './useInstanceFiltering';
 
-import { hasFilters } from '../model/instanceFilter';
-import { searchQuery } from '../model/instanceFilterStore';
 import { useHeroInstance } from './useHeroInstance';
 
 /** The block of the last instance on the page, and what the list leaves to it. */
@@ -16,17 +14,17 @@ export const useHeroBlock = (
   arrangement: () => Arrangement,
   stampOf: StampOf,
 ) => {
+  // Not before both lists have answered: the block is another one for a few than for many.
+  const hasBlock = () =>
+    filtering.mode() === 'few' || filtering.mode() === 'many';
+
   const { hero, holdMenu, holdDialog } = useHeroInstance(
     instances,
     stampOf,
-    filtering.hasBar,
+    hasBlock,
   );
 
-  // With few instances the page is another one.
-  const shown = createMemo(() => (filtering.hasBar() ? hero() : undefined));
-
-  const isSearching = () =>
-    searchQuery() !== '' || hasFilters(filtering.filters());
+  const shown = createMemo(() => (hasBlock() ? hero() : undefined));
 
   // Apart, so that a menu of another card does not count the list anew.
   const isCardHeld = createMemo(() => {
@@ -40,7 +38,7 @@ export const useHeroBlock = (
     const id = shown()?.id;
     const all = filtering.shownIds();
     const isUsual =
-      !isSearching() &&
+      !filtering.isSearching() &&
       arrangement().order === 'recent' &&
       arrangement().grouping === 'none';
 
@@ -58,7 +56,6 @@ export const useHeroBlock = (
   return {
     hero: shown,
     listedIds,
-    isSearching,
     holdMenu,
     holdDialog,
     setElement: (block: HTMLElement) => (element = block),
