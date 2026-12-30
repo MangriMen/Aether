@@ -44,7 +44,12 @@ export const ContentList: Component<ContentListProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-3 flex grow flex-col overflow-y-auto', props.class)}
+      // `relative`: what is placed absolutely inside, such as text for screen readers, scrolls
+      // with the list and does not stretch the page.
+      class={cn(
+        'gap-3 relative flex grow flex-col overflow-y-auto',
+        props.class,
+      )}
       {...others}
     >
       {props.header}

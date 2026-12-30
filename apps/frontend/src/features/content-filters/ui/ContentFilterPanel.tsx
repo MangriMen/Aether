@@ -87,7 +87,8 @@ export const ContentFilterPanel: Component<ContentFilterPanelProps> = (
         />
       </div>
 
-      <div class='p-2 flex min-h-0 grow flex-col overflow-y-auto overscroll-contain'>
+      {/* `relative`: the hidden inputs of the checkboxes scroll with their rows. */}
+      <div class='p-2 relative flex min-h-0 grow flex-col overflow-y-auto overscroll-contain'>
         <Show
           when={!props.isLoading}
           fallback={

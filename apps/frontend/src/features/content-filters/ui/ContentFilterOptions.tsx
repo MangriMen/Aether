@@ -56,7 +56,7 @@ export const ContentFilterOptions: Component<ContentFilterOptionsProps> = (
             checked={props.group.selected.includes(value)}
             onChange={() => props.onToggle(value)}
             label={
-              <span class='text-sm min-w-0 wrap-anywhere' dir='auto'>
+              <span class='text-sm/4 min-w-0 block wrap-anywhere' dir='auto'>
                 {labels().get(value)}
               </span>
             }

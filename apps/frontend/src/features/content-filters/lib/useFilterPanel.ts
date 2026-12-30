@@ -41,8 +41,13 @@ export const useFilterPanel = (root: Accessor<HTMLElement | undefined>) => {
 
   const close = () => {
     setOpen(false);
+    // Once the panel is gone.
+    setTimeout(() => button?.focus());
+  };
 
-    // Once the panel is gone: a press outside may have moved the focus to what was pressed.
+  // What was pressed outside keeps the focus it has taken.
+  const closeByPress = () => {
+    setOpen(false);
     setTimeout(() => {
       if (!document.activeElement || document.activeElement === document.body) {
         button?.focus();
@@ -92,7 +97,7 @@ export const useFilterPanel = (root: Accessor<HTMLElement | undefined>) => {
           !hasOpenDialog() &&
           !isInPopup(target)
         ) {
-          close();
+          closeByPress();
         }
       };
 
