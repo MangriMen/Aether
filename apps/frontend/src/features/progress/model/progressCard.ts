@@ -5,6 +5,8 @@ import { isNil } from '@/shared/utils';
 
 import type { ProgressEvent } from './progressEvent';
 
+import { translateCoreMessage } from './progressMessage';
+
 const getOwnTitle = ({ event }: ProgressEvent, t: TFunction) => {
   switch (event.type) {
     case 'java_download':
@@ -77,7 +79,9 @@ export const getProgressMessage = (payload: ProgressEvent, t: TFunction) => {
     return t(`update.events.phase.${event.phase}`);
   }
 
-  return stage ? t(`events.stage.${stage}`) : payload.message;
+  return stage
+    ? t(`events.stage.${stage}`)
+    : translateCoreMessage(payload.message, t);
 };
 
 export const isProgressError = ({ status, event }: ProgressEvent) =>
