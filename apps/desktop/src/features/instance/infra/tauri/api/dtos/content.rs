@@ -287,11 +287,7 @@ impl TryFrom<ContentSearchParamsDto> for ContentSearchParams {
 }
 
 fn into_list<T, U: From<T>>(values: Option<Vec<T>>) -> Vec<U> {
-    values
-        .unwrap_or_default()
-        .into_iter()
-        .map(U::from)
-        .collect()
+    values.into_iter().flatten().map(U::from).collect()
 }
 
 impl From<ContentEnvironmentDto> for ContentEnvironment {

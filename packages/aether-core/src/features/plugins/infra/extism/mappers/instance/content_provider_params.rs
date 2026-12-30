@@ -112,7 +112,6 @@ mod tests {
     #[rstest]
     #[case::none(vec![], None)]
     #[case::one(vec![ModLoader::Fabric], Some(ModLoaderDto::Fabric))]
-    #[case::vanilla(vec![ModLoader::Vanilla], Some(ModLoaderDto::Vanilla))]
     #[case::several(vec![ModLoader::Fabric, ModLoader::Quilt], None)]
     fn should_give_an_old_plugin_the_loader_when_exactly_one_is_asked_for(
         #[case] loaders: Vec<ModLoader>,

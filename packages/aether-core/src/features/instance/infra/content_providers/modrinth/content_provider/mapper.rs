@@ -876,13 +876,6 @@ mod tests {
         serde_json::to_string(&facets[1..]).unwrap()
     }
 
-    fn groups(groups: &[&[&str]]) -> Vec<Vec<String>> {
-        groups
-            .iter()
-            .map(|group| group.iter().map(|&name| name.to_owned()).collect())
-            .collect()
-    }
-
     #[rstest::rstest]
     #[case::mods(
         ContentType::Mod,
@@ -918,7 +911,11 @@ mod tests {
     #[test]
     fn should_require_every_category_group_when_there_are_several() {
         let search = ContentSearchParams {
-            category_groups: groups(&[&["realistic", "themed"], &[], &["16x"]]),
+            category_groups: vec![
+                vec!["realistic".into(), "themed".into()],
+                vec![],
+                vec!["16x".into()],
+            ],
             ..params(1, 20)
         };
 
@@ -971,7 +968,7 @@ mod tests {
                 GameVersion::from_static("1.20"),
             ]),
             loaders: vec![ModLoader::Fabric, ModLoader::Quilt],
-            category_groups: groups(&[&["magic"]]),
+            category_groups: vec![vec!["magic".into()]],
             environments: vec![ContentEnvironment::Client],
             open_source: true,
             ..params(1, 20)
