@@ -18,6 +18,7 @@ import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
 import {
   Button,
+  CombinedTooltip,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -33,7 +34,8 @@ export type InstallContentButtonProps = ComponentProps<'div'> & {
   instanceId: Instance['id'];
   onInstallContentClick?: () => void;
   contentTypes?: readonly AtomicContentType[];
-  disabled?: boolean;
+  /** Why content cannot be added now; the button is blocked and says so. */
+  blockedReason?: string;
 };
 
 export const InstallContentButton: Component<InstallContentButtonProps> = (
@@ -44,7 +46,7 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
     'instanceId',
     'onInstallContentClick',
     'contentTypes',
-    'disabled',
+    'blockedReason',
     'class',
   );
 
@@ -80,24 +82,35 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
   return (
     <div class={cn('flex', props.class)} {...others}>
       {/* Blocked, it is not the main action: that is the install of the game then. */}
-      <Button
-        variant={props.disabled ? 'secondary' : 'default'}
-        class='min-w-max rounded-r-none'
+      {/* `aria-disabled`, not `disabled`: the keyboard reaches it and hears why. */}
+      <CombinedTooltip
+        as={Button}
+        label={props.blockedReason}
+        disableTooltip={!props.blockedReason}
+        variant={props.blockedReason ? 'secondary' : 'default'}
+        class='
+          min-w-max rounded-r-none
+          aria-disabled:cursor-not-allowed aria-disabled:opacity-50
+        '
         leadingIcon={IconMdiPlus}
-        onClick={props.onInstallContentClick}
-        disabled={props.disabled}
+        aria-disabled={props.blockedReason ? 'true' : undefined}
+        onClick={() => {
+          if (!props.blockedReason) {
+            props.onInstallContentClick?.();
+          }
+        }}
       >
         {t('instance.installContent')}
-      </Button>
+      </CombinedTooltip>
       <Separator class='bg-primary/50 h-auto' orientation='vertical' />
       <DropdownMenu>
         <DropdownMenuTrigger
           as={IconButton}
-          variant={props.disabled ? 'secondary' : 'default'}
+          variant={props.blockedReason ? 'secondary' : 'default'}
           class='rounded-l-none'
           icon={IconMdiChevronDown}
           aria-label={t('common.add')}
-          disabled={props.disabled}
+          disabled={Boolean(props.blockedReason)}
         />
         <DropdownMenuContent>
           <For each={contentTypes()}>

@@ -1,6 +1,7 @@
 import type { ComponentProps } from '@solidjs/web';
 
 import { Form, Field } from '@formisch/solid/v2';
+import { platform } from '@tauri-apps/plugin-os';
 import { For, type Accessor, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
@@ -16,16 +17,9 @@ import {
   type HooksSettingsSchemaInput,
   type HooksSettingsSchemaOutput,
 } from '../model/hooksSettingsSchema';
+import { getExampleKeys } from '../model/platformExamples';
 import { HookTextField } from './HookTextField';
 import { OverridableEntry } from './OverridableEntry';
-
-const HINT_KEYS = [
-  'instanceSettings.hookSettings.hints.syntax',
-  'instanceSettings.hookSettings.hints.quotes',
-  'instanceSettings.hookSettings.hints.builtins',
-  'instanceSettings.hookSettings.hints.wrapper',
-  'instanceSettings.hookSettings.hints.postExit',
-] as const;
 
 export type HooksSettingsFormProps = Omit<
   ComponentProps<'form'>,
@@ -51,6 +45,8 @@ export const HooksSettingsForm: Component<HooksSettingsFormProps> = (props) => {
   );
 
   const [{ t }] = useTranslation();
+
+  const { hints } = getExampleKeys(platform());
 
   const form = useHooksSettingsForm();
   const revert = useResetHooksSettingsFormValues(form, () =>
@@ -91,7 +87,7 @@ export const HooksSettingsForm: Component<HooksSettingsFormProps> = (props) => {
                 onOverrideChange={handleOverrideChange}
               >
                 <ul class='text-sm text-muted-foreground list-disc pl-4'>
-                  <For each={HINT_KEYS}>{(key) => <li>{t(key)}</li>}</For>
+                  <For each={hints}>{(key) => <li>{t(key)}</li>}</For>
                 </ul>
               </OverridableEntry>
 

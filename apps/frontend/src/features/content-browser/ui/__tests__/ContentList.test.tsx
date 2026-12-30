@@ -44,8 +44,8 @@ describe('ContentList', () => {
     // A failed query leaves no providers either.
     const container = mount({ isProvidersError: true, hasNoProviders: true });
 
-    expect(container.textContent).toContain('Failed to load content providers');
-    expect(container.textContent).not.toContain('No content providers');
+    expect(container.textContent).toContain('Failed to load content sources');
+    expect(container.textContent).not.toContain('No content sources');
   });
 
   it('should_offer_plugin_settings_when_there_are_no_providers', () => {
@@ -53,7 +53,7 @@ describe('ContentList', () => {
 
     container.querySelector('button')?.click();
 
-    expect(container.textContent).toContain('No content providers');
+    expect(container.textContent).toContain('No content sources');
     expect(open).toHaveBeenCalledWith('plugins');
   });
 
