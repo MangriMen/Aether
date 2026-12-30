@@ -176,6 +176,14 @@ export const createContentCatalogHref = (instanceId: string): string =>
     providerId: undefined,
   });
 
+/** The browser of modpacks, each of which makes an instance of its own. */
+export const createModpackCatalogHref = (): string =>
+  withContentQuery(CONTENT_ROUTES.CONTENT, {
+    instanceId: undefined,
+    providerId: undefined,
+    contentType: 'modpack',
+  });
+
 export const createContentVersionsHref = (
   contentId: string,
   params: ContentHrefParams,

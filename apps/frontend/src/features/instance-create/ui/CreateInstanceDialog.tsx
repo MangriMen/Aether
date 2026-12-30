@@ -16,7 +16,11 @@ import {
   TabsTrigger,
 } from '@/shared/ui-kit';
 
-import type { TabContentProps, TabKey } from '../model/tabs';
+import type {
+  CreateInstanceExits,
+  TabContentProps,
+  TabKey,
+} from '../model/tabs';
 
 import { TAB_VALUES, TABS } from '../model/tabs';
 import { CreateCustomInstance } from './CreateCustomInstance';
@@ -27,7 +31,11 @@ const TAB_CONTENTS: Record<TabKey, Component<TabContentProps>> = {
   [TABS.Import]: ImportInstance,
 };
 
-export const CreateInstanceDialog: Component<DialogRootProps> = (props) => {
+export type CreateInstanceDialogProps = DialogRootProps & CreateInstanceExits;
+
+export const CreateInstanceDialog: Component<CreateInstanceDialogProps> = (
+  props,
+) => {
   const [{ t }] = useTranslation();
 
   return (
@@ -61,6 +69,8 @@ export const CreateInstanceDialog: Component<DialogRootProps> = (props) => {
                     class='grow'
                     component={TAB_CONTENTS[tabValue]}
                     onOpenChange={props.onOpenChange}
+                    onOpenPlugins={props.onOpenPlugins}
+                    onOpenModpacks={props.onOpenModpacks}
                   />
                 </TabsContent>
               )}

@@ -1,5 +1,3 @@
-import type { DialogRootProps } from '@kobalte/core/dialog';
-
 import { createRouter } from '@solidjs/router';
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,20 +10,34 @@ import {
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
+const exits = vi.hoisted(() => ({}) as CreateInstanceDialogProps);
+
 vi.mock('@/features/instance-create', async (importActual) => ({
   ...(await importActual<object>()),
-  CreateInstanceDialog: (props: DialogRootProps & { urlBound?: boolean }) => (
-    <button
-      data-testid='dialog'
-      data-url-bound={String(props.urlBound === true)}
-      onClick={() => props.onOpenChange?.(false)}
-    >
-      {props.open ? 'open' : ''}
-    </button>
-  ),
+  CreateInstanceDialog: (
+    props: CreateInstanceDialogProps & { urlBound?: boolean },
+  ) => {
+    Object.assign(exits, {
+      onOpenPlugins: () => props.onOpenPlugins?.(),
+      onOpenModpacks: () => props.onOpenModpacks?.(),
+    });
+
+    return (
+      <button
+        data-testid='dialog'
+        data-url-bound={String(props.urlBound === true)}
+        onClick={() => props.onOpenChange?.(false)}
+      >
+        {props.open ? 'open' : ''}
+      </button>
+    );
+  },
 }));
 
-import { CREATE_INSTANCE_MODAL } from '@/features/instance-create';
+import {
+  CREATE_INSTANCE_MODAL,
+  type CreateInstanceDialogProps,
+} from '@/features/instance-create';
 
 import { useCreateInstanceDialogUrlBridge } from '../useCreateInstanceDialogUrlBridge';
 
@@ -113,6 +125,33 @@ describe('useCreateInstanceDialogUrlBridge', () => {
     await expectSearch('?modal=create-instance');
     await expectDialog(find, 'open');
     expect(find()).toBe(dialog);
+  });
+
+  it('should_leave_the_dialog_for_the_plugins_page', async () => {
+    const find = mount('/?q=1');
+    modal.open();
+    await expectDialog(find, 'open');
+    const { length } = window.history;
+
+    exits.onOpenPlugins?.();
+
+    await expectSearch('?q=1&modal=settings&tab=plugins');
+    await expectDialog(find, '');
+    expect(window.history).toHaveLength(length);
+  });
+
+  it('should_leave_the_dialog_for_the_modpacks_of_the_catalog', async () => {
+    const find = mount('/');
+    modal.open();
+    await expectDialog(find, 'open');
+    const { length } = window.history;
+
+    exits.onOpenModpacks?.();
+
+    await expectSearch('?contentType=modpack');
+    expect(window.location.pathname).toBe('/content');
+    await expectDialog(find, '');
+    expect(window.history).toHaveLength(length);
   });
 
   it('should_ignore_a_close_that_comes_after_the_dialog_is_gone', async () => {

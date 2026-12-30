@@ -32,6 +32,7 @@ export const CreateInstanceVersionFields: Component<
         <LabeledField label={t('common.gameVersion')}>
           <GameVersionSelect
             versions={props.selection.gameVersions()}
+            allVersions={props.selection.availableVersions()}
             value={props.selection.gameVersion().id}
             placeholder={
               props.selection.isLoading()
