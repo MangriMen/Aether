@@ -1467,7 +1467,7 @@
   "contentVersion": {
     "downloads": "Загрузки",
     "gameVersion": "Версия игры",
-    "platforms": "Платформы",
+    "loaders": "Загрузчики",
     "published": "Опубликовано",
     "name": "Имя",
     "changelog": "Список изменений",

@@ -5,6 +5,7 @@ import {
   createContentVersionHref,
   useContentHrefParams,
 } from '@/features/content';
+import { MOD_LOADER_NAMES } from '@/features/minecraft';
 import {
   formatCompactNumber,
   formatRelativeTime,
@@ -69,9 +70,13 @@ export const createContentVersionsColumns = () =>
     contentVersionsColumnHelper.accessor('loaders', {
       header: () => {
         const [{ t }] = useTranslation();
-        return t(`contentVersion.platforms`);
+        return t(`contentVersion.loaders`);
       },
-      cell: (info) => <ContentVersionBadgeList items={info.getValue()} />,
+      cell: (info) => (
+        <ContentVersionBadgeList
+          items={info.getValue().map((loader) => MOD_LOADER_NAMES[loader])}
+        />
+      ),
     }),
 
     contentVersionsColumnHelper.accessor('datePublished', {

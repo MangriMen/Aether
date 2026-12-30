@@ -1466,7 +1466,7 @@
   },
   "contentVersion": {
     "gameVersion": "Game version",
-    "platforms": "Platforms",
+    "loaders": "Loaders",
     "published": "Published",
     "downloads": "Downloads",
     "name": "Name",
