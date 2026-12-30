@@ -30,9 +30,9 @@ const PROBLEMS: readonly ContentDependencyStatus[] = [
   'incompatible',
 ];
 
-/** A modpack names everything itself, and packs of looks need nothing as a rule. */
+/** A modpack names everything itself. */
 export const previewsDependencies = (contentType: ContentType) =>
-  contentType === ContentType.Mod || contentType === ContentType.DataPack;
+  contentType !== ContentType.Modpack;
 
 /** The disabled ones whose file has been enabled since the answer are there now. */
 export const markEnabled = (

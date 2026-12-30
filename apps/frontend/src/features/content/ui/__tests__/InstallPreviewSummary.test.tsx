@@ -25,6 +25,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
   };
 });
 
+import { getPreviewPayload } from '../../model/getPreviewPayload';
 import { InstallPreviewSummary } from '../InstallPreviewSummary';
 
 const queryTest = setupQueryTest();
@@ -116,6 +117,32 @@ describe('InstallPreviewSummary', () => {
     await waitForText(container, 'New library');
     expect(container.textContent).not.toContain('Old library');
   });
+
+  it.each(['shaderpack', 'resourcepack'] as const)(
+    'should name the mod that a %s needs',
+    async (contentType) => {
+      const { container } = queryTest.mount(() => (
+        <InstallPreviewSummary
+          payload={getPreviewPayload({
+            item: { id: 'pack', contentType },
+            contentVersion: undefined,
+            providerId,
+            instanceId: 'instance',
+            instance: { gameVersion: '1.21.1', loader: 'fabric' },
+          })}
+          providerId={providerId}
+        />
+      ));
+
+      await previews.answer(
+        0,
+        answer({ contentId: 'Iris', status: 'install' }),
+      );
+
+      await waitForText(container, 'Installed along with it:');
+      await waitForText(container, 'Iris');
+    },
+  );
 
   it('shows nothing where the source names nothing the mod needs', async () => {
     const { container } = mount();
