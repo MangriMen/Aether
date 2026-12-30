@@ -38,7 +38,17 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
   const broken = createMemo(() =>
     brokenInstances.data()?.find((entry) => entry.id === id()),
   );
-  const showSkeleton = createDelayedFlag(instance.isLoading);
+  const isLoading = () => instance.isLoading() || brokenInstances.isLoading();
+  const showSkeleton = createDelayedFlag(isLoading);
+
+  // A damaged instance is only told apart by the broken list, so that is asked again too.
+  const retry = () => {
+    instance.refetch();
+
+    if (brokenInstances.isFailed()) {
+      brokenInstances.refetch();
+    }
+  };
 
   // The last instance the page has had on screen.
   const shownId = createMemo<string | undefined>(
@@ -58,7 +68,7 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
             <Match when={broken()}>
               {(entry) => <BrokenInstanceView instance={entry()} />}
             </Match>
-            <Match when={instance.isLoading() || brokenInstances.isLoading()}>
+            <Match when={isLoading()}>
               <Show when={showSkeleton()}>
                 <Skeleton class='w-full' height={84} radius={8} />
                 <Skeleton class='grow' radius={8} />
@@ -79,7 +89,7 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
               </h2>
             </Match>
             <Match when={instance.isFailed()}>
-              <LoadError class='m-auto' onRetry={instance.refetch} />
+              <LoadError class='m-auto' onRetry={retry} />
             </Match>
           </Switch>
         }
