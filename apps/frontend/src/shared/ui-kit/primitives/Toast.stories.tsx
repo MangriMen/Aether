@@ -30,8 +30,6 @@ const meta: Meta = {
     title: 'Event created',
     description: 'Monday, Jan 3rd',
     variant: 'default',
-    duration: 5000,
-    persistent: false,
   },
   argTypes: {
     title: { control: 'text' },
