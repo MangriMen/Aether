@@ -759,7 +759,10 @@
     "renameLater": "Имя можно сменить потом",
     "snapshot": "снапшот",
     "title": "Создать инстанс",
-    "versionMissing": "{{loader}} нет для {{version}}, взяли {{taken}}"
+    "versionHiddenSnapshots": "Снапшоты скрыты, включите их.",
+    "versionMissing": "{{loader}} нет для {{version}}, взяли {{taken}}",
+    "versionNotFound": "Такой версии не нашлось.",
+    "versionSearch": "Найти версию"
   },
   "createOfflineAccount": {
     "title": "Создать оффлайн аккаунт"

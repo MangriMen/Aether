@@ -1,11 +1,12 @@
 import { flush } from 'solid-js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Instance from '@/features/instance';
 import type { NewInstance } from '@/features/instance';
 import type { ModLoader, Version } from '@/features/minecraft';
 import type * as Ipc from '@/platform/ipc';
 
+import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
@@ -198,6 +199,75 @@ describe('CreateInstanceForm', () => {
 
     expect(container.textContent).not.toContain('lacks');
     expect(await submitted(container)).toHaveProperty('gameVersion', '1.21');
+  });
+});
+
+const versionTrigger = (container: HTMLElement) =>
+  container.querySelector<HTMLButtonElement>(
+    'button[aria-label^="Game version"]',
+  )!;
+
+const search = () =>
+  document.querySelector<HTMLInputElement>(
+    'input[aria-label="Find a version"]',
+  )!;
+
+const rows = () =>
+  [...document.querySelectorAll('[role="option"]')].map(
+    (option) => option.textContent,
+  );
+
+const keydown = (element: Element, key: string) => {
+  element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  flush();
+};
+
+const openVersions = async (container: HTMLElement) => {
+  keydown(versionTrigger(container), 'Enter');
+  await waitUntil(() => expect(document.activeElement).toBe(search()));
+};
+
+const typeQuery = (value: string) => {
+  search().value = value;
+  search().dispatchEvent(new InputEvent('input', { bubbles: true }));
+  flush();
+};
+
+describe('CreateInstanceForm version search', () => {
+  const releases = ['1.21', '1.20.1', '1.20'].map(version);
+  const given = (): CreateInstanceChoices => ({
+    ...choices(),
+    allGameVersions: () => releases,
+    gameVersions: () => releases,
+  });
+
+  beforeEach(() => fakeLayout());
+  afterEach(() => restoreLayout());
+
+  it('should_filter_and_take_a_version_by_the_keyboard', async () => {
+    const container = mount(given());
+
+    await openVersions(container);
+    typeQuery('1.20');
+    await waitUntil(() => expect(rows()).toEqual(['1.20.1', '1.20']));
+
+    keydown(search(), 'ArrowDown');
+    keydown(search(), 'Enter');
+
+    await waitUntil(() => expect(search()).toBeNull());
+    expect(await submitted(container)).toHaveProperty('gameVersion', '1.20');
+  });
+
+  it('should_say_that_nothing_is_found', async () => {
+    const container = mount(given());
+
+    await openVersions(container);
+    typeQuery('9.9');
+
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain('No such version found.'),
+    );
+    expect(rows()).toEqual([]);
   });
 });
 

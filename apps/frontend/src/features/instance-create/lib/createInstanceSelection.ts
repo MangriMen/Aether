@@ -73,6 +73,7 @@ export const createInstanceSelection = (
     loader,
     gameVersion,
     gameVersions,
+    availableVersions: available,
     loaderVersions,
     loaderVersion,
     includesSnapshots,
