@@ -228,7 +228,11 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
             list = element;
           }}
           class='min-w-0 isolate'
-          header={<ContentPickedFilters groups={groups()} onToggle={toggle} />}
+          header={
+            <Show when={hasProviders()}>
+              <ContentPickedFilters groups={groups()} onToggle={toggle} />
+            </Show>
+          }
           footer={<Show when={!panel.isDocked()}>{pager()}</Show>}
           isLoading={content.isLoading() || props.isLoading}
           isError={content.isFailed()}
