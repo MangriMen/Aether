@@ -7,12 +7,35 @@ import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
+import { isReturningFocus } from '../lib/focusReturn';
 import { Glide } from './Glide';
 
 type TooltipTriggerProps<T extends ValidComponent = 'button'> =
   TooltipPrimitive.TooltipTriggerProps<T>;
 
-const TooltipTrigger = TooltipPrimitive.Trigger;
+const TooltipTrigger = <T extends ValidComponent = 'button'>(
+  props: PolymorphicProps<T, TooltipTriggerProps<T>>,
+) => {
+  const element = props as TooltipTriggerProps &
+    JSX.HTMLAttributes<HTMLButtonElement>;
+  const others = omit(element, 'onFocus');
+
+  const handleFocus: JSX.EventHandler<HTMLButtonElement, FocusEvent> = (e) => {
+    // Kobalte opens on any focus. A focus event cannot be cancelled, and the flag is the
+    // one thing its trigger asks about.
+    if (isReturningFocus()) {
+      Object.defineProperty(e, 'defaultPrevented', { value: true });
+    }
+
+    const { onFocus } = element;
+
+    if (typeof onFocus === 'function') {
+      onFocus(e);
+    }
+  };
+
+  return <TooltipPrimitive.Trigger onFocus={handleFocus} {...others} />;
+};
 
 type TooltipRootProps = TooltipPrimitive.TooltipRootProps;
 

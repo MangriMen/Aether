@@ -11,6 +11,7 @@ import { createEffect, Show, omit } from 'solid-js';
 import { cn } from '@/shared/utils';
 
 import { createResizableWidth } from '../lib/createResizableWidth';
+import { returnFocus } from '../lib/focusReturn';
 import { registerOpenDialog } from '../lib/openDialogs';
 import { IconButton } from './IconButton';
 import { useUiKitLabels } from './UiKitLabels';
@@ -189,7 +190,7 @@ const DialogContent = <T extends ValidComponent = 'div'>(
     }
 
     e.preventDefault();
-    previouslyFocused.focus();
+    returnFocus(previouslyFocused);
   };
 
   return (
