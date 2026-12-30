@@ -59,7 +59,7 @@ export const useIslandTurn = (
     }
   };
 
-  const isOnIsland = (event: BoxEvent, target: HTMLCanvasElement): boolean => {
+  const isPointedAt = (event: BoxEvent, target: HTMLCanvasElement): boolean => {
     if (!isAllowed() || !renderer.canTurn()) {
       return false;
     }
@@ -100,7 +100,7 @@ export const useIslandTurn = (
     (still) => {
       if (still) {
         end();
-        renderer.holdTurn(still);
+        renderer.resetTurn(still);
       }
     },
   );
@@ -124,7 +124,7 @@ export const useIslandTurn = (
           event.button !== 0 ||
           event.ctrlKey ||
           !target ||
-          !isOnIsland(event, target)
+          !isPointedAt(event, target)
         ) {
           return;
         }
@@ -153,7 +153,7 @@ export const useIslandTurn = (
           event.pointerType === 'mouse' &&
             !event.buttons &&
             !!target &&
-            isOnIsland(event, target),
+            isPointedAt(event, target),
         );
       },
       onPointerUp: (event: BoxEvent) => {

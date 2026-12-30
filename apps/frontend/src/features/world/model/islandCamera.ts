@@ -172,6 +172,9 @@ export interface Padding {
   left: number;
 }
 
+/** The middle of the island's ground: what the camera looks at and turns about. */
+export const ISLAND_CENTER: Point3 = [ISLAND_WIDTH / 2, ISLAND_DEPTH / 2, 0];
+
 /** How a picture of this size is looked at. */
 export const getCamera = (
   width: number,
@@ -179,7 +182,7 @@ export const getCamera = (
   pad: Padding,
   yaw = 0,
 ) => {
-  const center: Point3 = [ISLAND_WIDTH / 2, ISLAND_DEPTH / 2, 0];
+  const center = ISLAND_CENTER;
   // The island is fitted as it stands: turning it changes neither its size nor its place.
   const standing = getAxes();
   const seen = BOUNDS.map(([x, y, z]) => {

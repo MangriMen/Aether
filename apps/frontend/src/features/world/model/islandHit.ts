@@ -1,14 +1,14 @@
-import type { IslandView } from './islandProgram';
 import type { IslandScene } from './islandScene';
 
-import { getCamera } from './islandCamera';
+import { getCamera, ISLAND_CENTER } from './islandCamera';
 import {
-  ISLAND_COLUMNS,
-  ISLAND_DEPTH,
+  getColumn,
+  getVoxelIndex,
   ISLAND_HEIGHT,
-  ISLAND_WIDTH,
+  isOnIsland,
   type Point3,
 } from './islandGrid';
+import { getIslandView, type IslandRequest } from './islandPicture';
 
 // Far enough in front of the island and behind it, in blocks, and short enough a step not to
 // pass a corner of a block by.
@@ -19,15 +19,16 @@ const isFilled = (
   { voxels, columns }: IslandScene,
   [x, y, z]: Point3,
 ): boolean => {
-  if (x < 0 || y < 0 || x >= ISLAND_WIDTH || y >= ISLAND_DEPTH) {
+  if (!isOnIsland(x, y) || z < 0) {
     return false;
   }
 
-  const column = Math.floor(y) * ISLAND_WIDTH + Math.floor(x);
+  const [left, near] = [Math.floor(x), Math.floor(y)];
+  const column = getColumn(left, near);
   // A column stands lifted and may be cut short, as the drawing takes it.
   const height = z - (columns[column * 4] as number);
 
-  if (z < 0 || height < 0 || height >= (columns[column * 4 + 1] as number)) {
+  if (height < 0 || height >= (columns[column * 4 + 1] as number)) {
     return false;
   }
 
@@ -35,32 +36,33 @@ const isFilled = (
 
   return (
     level < ISLAND_HEIGHT &&
-    (voxels[level * ISLAND_COLUMNS + column] as number) > 0
+    (voxels[getVoxelIndex(left, near, level)] as number) > 0
   );
 };
 
 /**
- * Whether a block of the island is seen at this pixel of its picture, counted from the top
- * left, with the island turned by `yaw`.
+ * Whether a block of the island is seen at this point of the box the picture fills, in CSS
+ * pixels from its top left, with the island turned by `yaw`.
  */
-export const isOnIsland = (
+export const isBlockSeenAt = (
   scene: IslandScene,
-  { width, height, pad }: IslandView,
+  request: IslandRequest,
   yaw: number,
   x: number,
   y: number,
 ): boolean => {
+  const { width, height, pad } = getIslandView(request);
+  const ratio = width / request.width;
   const { right, up, toViewer, scale, middle } = getCamera(
     width,
     height,
     pad,
     yaw,
   );
-  const across = (x - middle[0]) / scale;
-  const above = (height - y - middle[1]) / scale;
-  const center: Point3 = [ISLAND_WIDTH / 2, ISLAND_DEPTH / 2, 0];
+  const across = (x * ratio - middle[0]) / scale;
+  const above = (height - y * ratio - middle[1]) / scale;
   const at = (depth: number, i: 0 | 1 | 2) =>
-    center[i] + right[i] * across + up[i] * above + toViewer[i] * depth;
+    ISLAND_CENTER[i] + right[i] * across + up[i] * above + toViewer[i] * depth;
 
   for (let depth = REACH; depth > -REACH; depth -= STEP) {
     if (isFilled(scene, [at(depth, 0), at(depth, 1), at(depth, 2)])) {
