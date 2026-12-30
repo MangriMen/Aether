@@ -272,6 +272,28 @@ export type ContentItemDto = {
 	iconUrl: string,
 	versions: string[],
 	contentType: ContentTypeDto,
+	downloads?: string | null,
+	dateUpdated?: string | null,
+	categories: string[],
+	loaders: ModLoaderDto[],
+	gameVersions: string[],
+	license?: ContentLicenseDto | null,
+	clientSide?: ContentSideSupportDto | null,
+	serverSide?: ContentSideSupportDto | null,
+	links: ContentLinksDto,
+};
+
+export type ContentLicenseDto = {
+	id: string,
+	name?: string | null,
+	url?: string | null,
+};
+
+export type ContentLinksDto = {
+	issues?: string | null,
+	source?: string | null,
+	wiki?: string | null,
+	discord?: string | null,
 };
 
 export type ContentListVersionParamsDto = {
@@ -318,6 +340,8 @@ export type ContentSearchResultDto = {
 	providerId: ProviderIdDto,
 	items: ContentItemDto[],
 };
+
+export type ContentSideSupportDto = "required" | "optional" | "unsupported";
 
 /**  The values are the ones Modrinth uses (`datapack`, `resourcepack`), not `snake_case`. */
 export type ContentTypeDto = "modpack" | "mod" | "datapack" | "resourcepack" | "shaderpack";
