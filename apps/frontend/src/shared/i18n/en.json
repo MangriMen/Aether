@@ -1266,6 +1266,7 @@
     "restart": "Restart",
     "restartFailed": "Could not restart the plugin",
     "restartNeeded": "Folders will apply after the plugin restarts",
+    "dialogContent": "Details of the request",
     "enableError": "Failed to enable the plugin",
     "disableError": "Failed to disable the plugin",
     "sourceGithub": "Installed from GitHub",

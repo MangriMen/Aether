@@ -26,28 +26,17 @@ import {
 } from '../api/commandApprovalQueries';
 import { useAnsweredPlugin } from '../api/pluginQueries';
 import { secondsLeft } from '../model/commandApproval';
+import {
+  PLUGIN_DIALOG_CLASS,
+  PLUGIN_DIALOG_TITLE_CLASS,
+} from '../model/dialogLayout';
 import { getPluginLabel } from '../model/plugin';
+import { CommandApprovalDetails } from './CommandApprovalDetails';
+import { CommandDetail } from './CommandDetail';
+import { DialogScrollArea } from './DialogScrollArea';
 
 /** How long an allow stays out of reach once a question shows. */
 const ARM_DELAY_MS = 700;
-
-const Detail: Component<{
-  label: string | undefined;
-  value: string | undefined;
-  warn?: boolean;
-}> = (props) => (
-  <div class='gap-0.5 flex flex-col'>
-    <dt
-      class={[
-        'text-xs',
-        props.warn ? 'text-warning-soft-foreground' : 'text-muted-foreground',
-      ]}
-    >
-      {props.label}
-    </dt>
-    <dd class='font-mono text-sm break-all'>{props.value}</dd>
-  </div>
-);
 
 const CommandApprovalBody: Component<{
   approval: PendingCommandApproval;
@@ -127,113 +116,84 @@ const CommandApprovalBody: Component<{
   return (
     <>
       <DialogHeader>
-        <DialogTitle>
+        <DialogTitle class={PLUGIN_DIALOG_TITLE_CLASS}>
           {t('plugin.commandApproval.title', { plugin: pluginLabel() })}
         </DialogTitle>
+      </DialogHeader>
+
+      <DialogScrollArea>
+        {/* Not folded: the program is named in sight. One the core could not tell says so,
+            and its command line stays folded, for it can hold a token. The height is limited:
+            the text is the plugin's and must not push the question away. */}
+        <dl class='max-h-24 rounded-md bg-surface px-3 py-2 shrink-0 overflow-y-auto border'>
+          <CommandDetail
+            label={t(
+              isUnverified()
+                ? 'plugin.commandApproval.programUnverified'
+                : 'plugin.commandApproval.program',
+            )}
+            values={[program()]}
+            warn={isUnverified()}
+          />
+        </dl>
+
         <DialogDescription>
           {t('plugin.commandApproval.description', { plugin: pluginLabel() })}
         </DialogDescription>
-      </DialogHeader>
 
-      {/* Not folded: the program is named in sight. One the core could not tell says so, and
-          its command line stays folded, for it can hold a token. The height is limited: the
-          text is the plugin's and must not push the question away. */}
-      <dl class='max-h-24 overflow-y-auto shrink-0'>
-        <Detail
-          label={t(
-            isUnverified()
-              ? 'plugin.commandApproval.programUnverified'
-              : 'plugin.commandApproval.program',
+        <Show
+          when={onceOnlyText()}
+          fallback={
+            <p class='text-xs text-muted-foreground'>
+              {t('plugin.commandApproval.alwaysHint')}
+            </p>
+          }
+        >
+          {(text) => (
+            <p class='text-xs text-muted-foreground'>
+              {t('plugin.commandApproval.onceOnlyPrefix')} {text()}
+            </p>
           )}
-          value={program()}
-          warn={isUnverified()}
-        />
-      </dl>
-
-      <details class='text-sm'>
-        <summary class='cursor-pointer text-muted-foreground'>
-          {t('plugin.commandApproval.details')}
-        </summary>
-        <dl class='mt-3 gap-3 flex flex-col'>
-          <Show when={props.approval.jar}>
-            {(jar) => (
-              <Detail
-                label={t('plugin.commandApproval.sha')}
-                value={jar().sha256}
-              />
-            )}
-          </Show>
-          <Detail
-            label={t('plugin.commandApproval.java')}
-            value={props.approval.java}
-          />
-          <Detail
-            label={t('plugin.commandApproval.folder')}
-            value={props.approval.currentDir}
-          />
-          <Show when={props.approval.options.length > 0}>
-            <Detail
-              label={t('plugin.commandApproval.options')}
-              value={props.approval.options.join(' ')}
-            />
-          </Show>
-          <Show when={props.approval.rest.length > 0}>
-            <Detail
-              label={t('plugin.commandApproval.arguments', {
-                count: props.approval.rest.length,
-              })}
-              value={props.approval.rest.join(' ')}
-            />
-          </Show>
-        </dl>
-      </details>
-
-      <Show
-        when={onceOnlyText()}
-        fallback={
-          <p class='text-xs text-muted-foreground'>
-            {t('plugin.commandApproval.alwaysHint')}
-          </p>
-        }
-      >
-        {(text) => (
-          <p class='text-xs text-muted-foreground'>
-            {t('plugin.commandApproval.onceOnlyPrefix')} {text()}
-          </p>
-        )}
-      </Show>
-
-      <p class='text-xs text-muted-foreground'>
-        {timeLeft()}
-        <Show when={props.queued > 0}>
-          {' · '}
-          {t('plugin.commandApproval.queue', { count: props.queued })}
         </Show>
-      </p>
 
-      <DialogFooter>
-        <Button
-          ref={setDenyButton}
-          variant='secondary'
-          disabled={props.busy}
-          onClick={() => props.onAnswer('deny')}
-        >
-          {t('plugin.commandApproval.deny')}
-        </Button>
-        <Button
-          variant='secondary'
-          disabled={props.busy || !armed() || !isNil(props.approval.onceOnly)}
-          onClick={() => props.onAnswer('always')}
-        >
-          {t('plugin.commandApproval.always')}
-        </Button>
-        <Button
-          disabled={props.busy || !armed()}
-          onClick={() => props.onAnswer('once')}
-        >
-          {t('plugin.commandApproval.once')}
-        </Button>
-      </DialogFooter>
+        <CommandApprovalDetails approval={props.approval} />
+      </DialogScrollArea>
+
+      <div class='gap-3 flex flex-col'>
+        <p class='text-xs text-muted-foreground'>
+          {timeLeft()}
+          <Show when={props.queued > 0}>
+            {' · '}
+            {t('plugin.commandApproval.queue', { count: props.queued })}
+          </Show>
+        </p>
+
+        {/* One weight for all three: the question came by itself. */}
+        <DialogFooter>
+          <Button
+            ref={setDenyButton}
+            variant='secondary'
+            disabled={props.busy}
+            onClick={() => props.onAnswer('deny')}
+          >
+            {t('plugin.commandApproval.deny')}
+          </Button>
+          <Button
+            variant='secondary'
+            disabled={props.busy || !armed() || !isNil(props.approval.onceOnly)}
+            onClick={() => props.onAnswer('always')}
+          >
+            {t('plugin.commandApproval.always')}
+          </Button>
+          <Button
+            variant='secondary'
+            disabled={props.busy || !armed()}
+            onClick={() => props.onAnswer('once')}
+          >
+            {t('plugin.commandApproval.once')}
+          </Button>
+        </DialogFooter>
+      </div>
     </>
   );
 };
@@ -266,7 +226,11 @@ export const CommandApprovalDialog: Component = () => {
                 }
               }}
             >
-              <DialogContent>
+              {/* The body focuses the refusal itself: nothing else may take it first. */}
+              <DialogContent
+                class={PLUGIN_DIALOG_CLASS}
+                onOpenAutoFocus={(event: Event) => event.preventDefault()}
+              >
                 <CommandApprovalBody
                   approval={approval()}
                   queued={pending().length - 1}
