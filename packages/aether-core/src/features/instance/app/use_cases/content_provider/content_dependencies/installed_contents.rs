@@ -395,14 +395,8 @@ impl<'a> InstalledContents<'a> {
         None
     }
 
-    /// What is at `path`, where `content`, which [`Self::find`] does not find, is to be written
-    /// with the hash `served`.
-    pub(super) async fn at_path(
-        &self,
-        path: &ContentPath,
-        content: &ContentKey,
-        served: Option<&FileHash>,
-    ) -> AtPath {
+    /// What is at `path`, where `content`, which [`Self::find`] does not find, is to be written.
+    pub(super) async fn at_path(&self, path: &ContentPath, content: &ContentKey) -> AtPath {
         let platform = content.platform.as_ref();
         let key = override_key(path);
         let mut is_own = false;
@@ -437,9 +431,13 @@ impl<'a> InstalledContents<'a> {
                 return AtPath::OtherContent;
             }
         };
-        // `find` passes over a file recorded as another content than it is now.
+        // `find` passes over a file recorded as another content than it is now, and over one said
+        // to be for another loader. The latter is not sure, and nothing else can go here anyway.
         let identified = self.identified_at(path).await;
-        let is_other = identified.is_some_and(|file| !self.stands_for(file, content, served));
+        let is_other = identified.is_some_and(|file| {
+            Some(&file.identity.platform) != platform
+                || file.identity.content_id != content.content_id
+        });
         if names_content || is_other {
             tracing::warn!("\"{content_path}\" is taken by another content");
             return AtPath::OtherContent;

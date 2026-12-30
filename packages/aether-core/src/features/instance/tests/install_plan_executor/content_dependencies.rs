@@ -976,6 +976,8 @@ async fn assert_left_alone(
     catalog.serve(SODIUM, mod_file(SODIUM, "s1", named));
     catalog.serve(FABRIC_API, mod_file(FABRIC_API, "f2", vec![]));
 
+    let there = fixture.instance_files(INSTANCE_ID).len();
+
     let outcome = installer.install(SODIUM).await.unwrap();
 
     assert_eq!(installer.planned(), [path_of(SODIUM, "s1")]);
@@ -983,7 +985,7 @@ async fn assert_left_alone(
         fixture.instance_file(INSTANCE_ID, installed_at).as_deref(),
         Some("installed")
     );
-    assert_eq!(fixture.instance_files(INSTANCE_ID).len(), 2);
+    assert_eq!(fixture.instance_files(INSTANCE_ID).len(), there + 1);
     assert_eq!(catalog.asked(), [SODIUM]);
     assert!(outcome.missing_dependencies.is_empty());
 }
@@ -1156,11 +1158,14 @@ async fn should_not_install_a_library_twice_when_nothing_says_where_its_file_is_
     }
     catalog.publish("installed", FABRIC_API, "f1");
 
+    fixture.put("resourcepacks/mine.zip", "a resource pack");
+    fixture.put("mods/mine.jar", "mine");
+
     assert_left_alone(&fixture, &catalog, &installer, LIBRARY).await;
 
     assert_eq!(
         *catalog.identified.lock().unwrap(),
-        [[sha1_hash("installed")]]
+        [[sha1_hash("installed"), sha1_hash("mine")]]
     );
     let records = fixture.records(INSTANCE_ID).await;
     let record = records.get(LIBRARY);
@@ -1316,14 +1321,19 @@ async fn should_look_at_the_file_itself_when_its_record_is_out_of_date(
 }
 
 /// The user put the library in place of another mod, under the name it is served with.
+#[rstest]
+#[case::for_the_loader_of_the_instance(ModLoader::Fabric)]
+#[case::told_to_be_for_another_loader(ModLoader::Forge)]
 #[tokio::test]
-async fn should_find_the_library_at_its_path_when_the_record_there_is_of_another_mod() {
+async fn should_find_the_library_at_its_path_when_the_record_there_is_of_another_mod(
+    #[case] loader: ModLoader,
+) {
     let (fixture, catalog, installer) = modrinth_with_a_library().await;
     let path = path_of(FABRIC_API, "f2");
     fixture.put(&path, "installed");
     fixture.record(&path, unnamed(sha1_hash("recorded"))).await;
     catalog.publish("recorded", "lithium", "l1");
-    catalog.publish("installed", FABRIC_API, "f1");
+    catalog.publish_for(loader, "installed", FABRIC_API, "f1");
 
     let preview = installer.preview(SODIUM).await;
 

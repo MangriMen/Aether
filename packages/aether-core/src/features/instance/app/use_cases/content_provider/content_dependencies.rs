@@ -381,11 +381,7 @@ impl DependencySearch<'_> {
             self.report_missing(&dependency);
             return Vec::new();
         }
-        let at_path = self
-            .installed
-            .at_path(&file.relative_path, &answered, served.as_ref())
-            .await;
-        match at_path {
+        match self.installed.at_path(&file.relative_path, &answered).await {
             AtPath::Free(path) => file.relative_path = path,
             AtPath::Standing(standing) => {
                 self.report_standing(&dependency, standing);
@@ -455,6 +451,11 @@ impl DependencySearch<'_> {
             (Some(named), Some(installed)) if named != installed
         );
         let status = if standing.disabled {
+            // The outcome of an install does not tell it.
+            tracing::warn!(
+                "\"{}\" is needed by what is being installed, and is disabled",
+                standing.content_path
+            );
             ContentDependencyStatus::Disabled
         } else if other_version {
             ContentDependencyStatus::OtherVersion
