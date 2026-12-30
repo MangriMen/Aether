@@ -39,6 +39,17 @@ const ActiveAccountName: Component<{ fallback: string | undefined }> = (
   );
 };
 
+/** Its own boundaries: a list that waits or fails leaves the button with its label. */
+const ActiveAccountLabel: Component<{ fallback: string | undefined }> = (
+  props,
+) => (
+  <Errored fallback={props.fallback}>
+    <Loading fallback={props.fallback}>
+      <ActiveAccountName fallback={props.fallback} />
+    </Loading>
+  </Errored>
+);
+
 export const AccountSelectButton: Component<AccountSelectButtonProps> = (
   props,
 ) => {
@@ -60,11 +71,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
             // Collapsed, the icon alone does not tell who is chosen.
             label={
               <bdi class='wrap-anywhere'>
-                <Errored fallback={label()}>
-                  <Loading fallback={label()}>
-                    <ActiveAccountName fallback={label()} />
-                  </Loading>
-                </Errored>
+                <ActiveAccountLabel fallback={label()} />
               </bdi>
             }
             placement='right'
@@ -86,11 +93,7 @@ export const AccountSelectButton: Component<AccountSelectButtonProps> = (
                 { invisible: !props.showName },
               )}
             >
-              <Errored fallback={label()}>
-                <Loading fallback={label()}>
-                  <ActiveAccountName fallback={label()} />
-                </Loading>
-              </Errored>
+              <ActiveAccountLabel fallback={label()} />
             </span>
           </CombinedTooltip>
         )}

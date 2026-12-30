@@ -29,7 +29,9 @@ export const useAccountMenu = () => {
   let isShown = false;
   let isDismissedOutside = false;
   let afterClose: (() => void) | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Apart: the end of the request stops the waiting, never the dialog that follows the menu.
+  let pollTimer: ReturnType<typeof setTimeout> | undefined;
+  let afterCloseTimer: ReturnType<typeof setTimeout> | undefined;
 
   const show = (value: boolean) => {
     isShown = value;
@@ -44,7 +46,7 @@ export const useAccountMenu = () => {
   const openFor = (request: AccountRequest) => {
     // A menu it was asked from takes the focus back as it goes, and that would close this one.
     if (document.querySelector('[role=menu]')) {
-      timer = setTimeout(() => openFor(request), MENU_CLOSE_POLL_MS);
+      pollTimer = setTimeout(() => openFor(request), MENU_CLOSE_POLL_MS);
       return;
     }
 
@@ -67,14 +69,15 @@ export const useAccountMenu = () => {
   const unregister = registerAccountMenu();
 
   onCleanup(() => {
-    clearTimeout(timer);
+    clearTimeout(pollTimer);
+    clearTimeout(afterCloseTimer);
     unregister();
     // The request outlives the component: a menu mounted anew must not open for an old one.
     clearAccountRequest();
   });
 
   createEffect(accountRequest, (request) => {
-    clearTimeout(timer);
+    clearTimeout(pollTimer);
 
     if (request) {
       openFor(request);
@@ -114,7 +117,7 @@ export const useAccountMenu = () => {
 
     if (action) {
       // Once the focus is back: a dialog gives it back to where it found it.
-      timer = setTimeout(action);
+      afterCloseTimer = setTimeout(action);
     }
   };
 
