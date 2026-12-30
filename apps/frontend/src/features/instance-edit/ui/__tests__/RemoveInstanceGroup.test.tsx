@@ -95,10 +95,9 @@ describe('RemoveInstanceGroup', () => {
     expect(host.textContent).toContain('Stop the game first.');
   });
 
-  it('should_be_off_and_say_why_during_an_install', () => {
-    const { host } = mount({ ...INSTANCE, installStage: 'pack_installing' });
+  it('should_offer_the_removal_during_an_install', () => {
+    mount({ ...INSTANCE, installStage: 'pack_installing' });
 
-    expect(trigger().disabled).toBe(true);
-    expect(host.textContent).toContain('The instance is being installed.');
+    expect(trigger().disabled).toBe(false);
   });
 });

@@ -1,13 +1,8 @@
-import {
-  isInstallRunning,
-  type InstanceInstallStage,
-} from '@/features/instance';
-
 /** Why the settings of an instance do not offer to delete it right now. */
-export type RemovalReason = 'running' | 'launching' | 'installing' | 'removing';
+export type RemovalReason = 'running' | 'launching' | 'removing';
 
+/** An install is no reason: the removal calls it off. */
 export const getRemovalReason = (
-  installStage: InstanceInstallStage,
   running:
     | { isLoading: boolean; isRunning: boolean; isLaunching?: boolean }
     | undefined,
@@ -16,13 +11,8 @@ export const getRemovalReason = (
     return 'running';
   }
 
-  // Before the install: a launch may install what it needs.
   if (running?.isLaunching) {
     return 'launching';
-  }
-
-  if (isInstallRunning(installStage)) {
-    return 'installing';
   }
 
   return running?.isLoading ? 'removing' : undefined;
