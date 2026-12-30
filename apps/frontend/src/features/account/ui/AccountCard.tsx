@@ -44,7 +44,7 @@ export const AccountCard = <T extends ValidComponent = 'div'>(
 
   return (
     <Polymorphic
-      class={cn('h-12 rounded-md flex justify-between border', props.class)}
+      class={cn('h-12 rounded-md flex shrink-0 items-center', props.class)}
       {...others}
     >
       <AccountButton
@@ -60,21 +60,18 @@ export const AccountCard = <T extends ValidComponent = 'div'>(
         {...props.accountButtonProps}
       />
 
-      <div class='flex items-start justify-start'>
-        <CombinedTooltip
-          label={t('account.removeAccount')}
-          as={IconButton}
-          class='
-            p-0
-            hover:bg-destructive!
-            aspect-square size-full rounded-l-none
-          '
-          variant='ghost'
-          icon={IconMdiDelete}
-          onClick={props.onRemove}
-          {...props.removeButtonProps}
-        />
-      </div>
+      <CombinedTooltip
+        label={t('account.removeAccount')}
+        as={IconButton}
+        class='
+          hover:bg-destructive!
+          h-full shrink-0 rounded-l-none
+        '
+        variant='ghost'
+        icon={IconMdiDelete}
+        onClick={props.onRemove}
+        {...props.removeButtonProps}
+      />
     </Polymorphic>
   );
 };

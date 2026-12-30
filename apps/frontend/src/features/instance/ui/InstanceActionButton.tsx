@@ -18,12 +18,14 @@ export type InstanceActionButtonProps = IconButtonProps &
   // Where the tooltip goes: it goes to the button that is shown, Play or Stop.
   Pick<CombinedTooltipProps, 'placement'> & {
     instance: Instance;
+    /** For a button that may be gone by the time the focus comes back to it. */
+    returnFocusTo?: () => HTMLElement | undefined;
   };
 
 export const InstanceActionButton: Component<InstanceActionButtonProps> = (
   props,
 ) => {
-  const others = omit(props, 'instance');
+  const others = omit(props, 'instance', 'returnFocusTo');
 
   const {
     control,
@@ -43,7 +45,10 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
 
   const handleLaunch = (e: MouseEvent) => {
     e.stopPropagation();
-    launchInstance();
+
+    // Not the focused element: in WebKit a click does not focus a button.
+    const pressed = e.currentTarget as HTMLElement;
+    launchInstance(props.returnFocusTo ?? (() => pressed));
   };
 
   const handleStop = (e: MouseEvent) => {

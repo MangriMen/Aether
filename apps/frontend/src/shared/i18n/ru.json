@@ -1,17 +1,19 @@
 {
   "account": {
     "activate": "Активировать",
+    "addOffline": "Добавить оффлайн-аккаунт",
     "changeError": "Не удалось сменить аккаунт",
     "createOfflineError": "Не удалось создать оффлайн аккаунт",
     "loadFailed": "Не удалось загрузить аккаунты",
     "logoutError": "Не удалось выйти из аккаунта",
-    "notFound": "Аккаунты не найдены",
+    "notFound": "Добавьте аккаунт: без него игра не запустится.",
     "offline": "Оффлайн",
+    "menuTitle": "Аккаунты",
     "microsoft": "Microsoft",
+    "neededToLaunch": "Чтобы запустить «{{name}}», нужен аккаунт. Игра начнётся сразу после добавления.",
     "removeAccount": "Удалить аккаунт",
     "signIn": "Войти",
     "signInMinecraft": "Войти в аккаунт Minecraft",
-    "signInOffline": "Войти оффлайн",
     "title": "Аккаунт"
   },
   "errors": {
