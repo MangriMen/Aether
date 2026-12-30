@@ -9,6 +9,7 @@ import { useTranslation } from '@/shared/i18n';
 import { Button, EmptyState } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
+import { CONTENT_GRID_CLASS } from '../model/contentCardLayout';
 import { ContentListItem } from './ContentListItem';
 import { ContentListSkeleton } from './ContentListSkeleton';
 
@@ -41,7 +42,9 @@ export const ContentList: Component<ContentListProps> = (props) => {
     >
       <Switch>
         <Match when={props.isLoading}>
-          <ContentListSkeleton />
+          <div class={CONTENT_GRID_CLASS}>
+            <ContentListSkeleton />
+          </div>
         </Match>
 
         <Match when={props.isProvidersError}>
@@ -83,9 +86,11 @@ export const ContentList: Component<ContentListProps> = (props) => {
 
         <Match when={props.items}>
           {(items) => (
-            <For each={items()}>
-              {(item) => <ContentListItem item={item} />}
-            </For>
+            <div class={CONTENT_GRID_CLASS}>
+              <For each={items()}>
+                {(item) => <ContentListItem item={item} />}
+              </For>
+            </div>
           )}
         </Match>
       </Switch>
