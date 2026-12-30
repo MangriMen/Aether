@@ -78,7 +78,10 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
       onFiltersChange={handleFiltersChange}
     >
       <div
-        class='gap-4 p-page flex size-full flex-col overflow-hidden'
+        class='
+          gap-2 [@media(min-height:600px)]:gap-4 p-page flex size-full flex-col
+          overflow-hidden
+        '
         {...others}
       >
         <Show when={isInstancePage()}>

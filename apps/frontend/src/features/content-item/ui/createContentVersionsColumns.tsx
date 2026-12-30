@@ -53,7 +53,10 @@ export const createContentVersionsColumns = () =>
             <a href={href()} class='text-base font-medium hover:underline'>
               {versionNumber()}
             </a>
-            <span class='text-muted-foreground'>{props.cell.getValue()}</span>
+            {/* A low window has room for a row or two: the name is on the version's screen. */}
+            <span class='text-muted-foreground line-clamp-1 [@media(min-height:600px)]:line-clamp-none'>
+              {props.cell.getValue()}
+            </span>
           </div>
         );
       },

@@ -105,7 +105,10 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-4 flex grow flex-col overflow-hidden', props.class)}
+      class={cn(
+        'gap-2 [@media(min-height:600px)]:gap-4 flex grow flex-col overflow-hidden',
+        props.class,
+      )}
       {...others}
     >
       <Show
@@ -120,6 +123,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
           item={sectionItem()}
           isLoading={content.isLoading()}
           hideActions={hideActions()}
+          isCompact={activeTab() === ContentItemPageTab.Versions}
         />
 
         <Tabs

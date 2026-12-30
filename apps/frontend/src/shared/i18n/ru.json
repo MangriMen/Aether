@@ -988,6 +988,7 @@
     },
     "instanceSettings": {
       "currentlyInstalled": "Текущая установка",
+      "notInstalledYet": "Ещё не установлено",
       "modpack": "Модпак",
       "repairTitle": "Починить этот инстанс?",
       "repairDescription": "Файлы игры и библиотеки будут скачаны и проверены заново. Это может занять некоторое время.",

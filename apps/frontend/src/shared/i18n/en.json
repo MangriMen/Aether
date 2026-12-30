@@ -988,6 +988,7 @@
     },
     "instanceSettings": {
       "currentlyInstalled": "Currently installed",
+      "notInstalledYet": "Not installed yet",
       "modpack": "Modpack",
       "repairTitle": "Repair this instance?",
       "repairDescription": "The game files and libraries will be downloaded and checked again. This can take a while.",
@@ -1235,7 +1236,7 @@
       "choose": "Choose source"
     },
     "actionOnInstanceLaunch": "Launcher behavior on game launch",
-    "actionOnInstanceLaunchDescription": "Select an action to perform when launching an game:\n\"Do nothing\" will not hide the launcher on launch.\n\"Hide\" hide launcher window.\n\"Close\" will close the launcher window but will not close application (saves memory).",
+    "actionOnInstanceLaunchDescription": "Select what happens when a game is launched:\n\"Do nothing\" leaves the launcher window open.\n\"Hide\" hides the launcher window.\n\"Close\" closes the launcher window but keeps the app running (saves memory).",
     "animations": "Animations",
     "animationsDescription": "Smooth transitions and effects in the interface\nCan be disabled for better performance",
     "checkForUpdates": "Check for updates",
