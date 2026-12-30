@@ -134,8 +134,9 @@ export const FLOOR_VIEWS = getSunRays(FLOOR_RAYS, FLOOR_SPREAD).map(
   getFloorView,
 );
 
-const getAxes = () => {
-  const turn = -Math.PI / 2 + YAW;
+/** `yaw` is how far the island is turned from the way it stands. */
+const getAxes = (yaw = 0) => {
+  const turn = -Math.PI / 2 + YAW + yaw;
   const toViewer: Point3 = [
     Math.cos(turn) * Math.cos(PITCH),
     Math.sin(turn) * Math.cos(PITCH),
@@ -172,14 +173,21 @@ export interface Padding {
 }
 
 /** How a picture of this size is looked at. */
-export const getCamera = (width: number, height: number, pad: Padding) => {
-  const { right, up, toViewer } = getAxes();
+export const getCamera = (
+  width: number,
+  height: number,
+  pad: Padding,
+  yaw = 0,
+) => {
   const center: Point3 = [ISLAND_WIDTH / 2, ISLAND_DEPTH / 2, 0];
+  // The island is fitted as it stands: turning it changes neither its size nor its place.
+  const standing = getAxes();
   const seen = BOUNDS.map(([x, y, z]) => {
     const point: Point3 = [x - center[0], y - center[1], z];
 
-    return [dot(point, right), dot(point, up)] as const;
+    return [dot(point, standing.right), dot(point, standing.up)] as const;
   });
+  const { right, up, toViewer } = getAxes(yaw);
   const [minX, maxX] = [
     Math.min(...seen.map(([x]) => x)),
     Math.max(...seen.map(([x]) => x)),
