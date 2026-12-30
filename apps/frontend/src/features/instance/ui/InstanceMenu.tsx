@@ -72,20 +72,18 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     void revealInstanceDir(props.instance.id);
   };
 
-  const openSettings = () => {
-    navigate(
-      props.settingsHref ?? INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id),
-      { state: OPENED_IN_APP_STATE },
-    );
-  };
-
   const settings = useAfterMenuClosed();
 
   const handleOpenSettings = () => {
+    // Of the instance as chosen: the menu may be another one's by the time it has gone.
+    const href =
+      props.settingsHref ?? INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id);
+    const open = () => navigate(href, { state: OPENED_IN_APP_STATE });
+
     if (props.isDropdown) {
-      settings.defer(openSettings);
+      settings.defer(open);
     } else {
-      openSettings();
+      open();
     }
   };
 

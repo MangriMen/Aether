@@ -71,10 +71,12 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
 
   const availableContent = () => getLoaderContentTypes(props.instance.loader);
 
-  const controls = (contentsCount: number) => (
+  // The count is read by the prop: read in the call, it would rebuild the controls with every
+  // change of the list, and the search field would lose the focus.
+  const controls = (contentsCount: () => number) => (
     <ContentControls
       instanceId={props.instance.id}
-      contentsCount={contentsCount}
+      contentsCount={contentsCount()}
       search={search()}
       onSearch={setSearch}
       onInstallContentClick={handleInstallContent}
@@ -95,10 +97,12 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
             <>
               <Show
                 when={props.controlsSlot}
-                fallback={controls(items().length)}
+                fallback={controls(() => items().length)}
               >
                 {(slot) => (
-                  <Portal mount={slot()}>{controls(items().length)}</Portal>
+                  <Portal mount={slot()}>
+                    {controls(() => items().length)}
+                  </Portal>
                 )}
               </Show>
               <ContentTable
