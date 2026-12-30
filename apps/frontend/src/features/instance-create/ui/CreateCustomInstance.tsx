@@ -24,11 +24,13 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
   const waitForCard = useNewInstanceCard();
   let footer: HTMLElement | undefined;
 
+  /** Whether it went well; the mutation shows the error. */
   const create = async (instance: NewInstance) => {
     try {
       await createInstance.mutate(instance);
+      return true;
     } catch {
-      // The mutation shows the error.
+      return false;
     }
   };
 
@@ -46,7 +48,11 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
     // With a card to fly to, the dialog stays until it is there.
     const card = waitForCard(instance.name);
     const created = create(instance);
-    const id = await Promise.race([card, created.then(() => undefined)]);
+    // A refusal closes at once; an install over before the card is drawn still waits for it.
+    const id = await Promise.race([
+      card,
+      created.then((isCreated) => (isCreated ? card : undefined)),
+    ]);
     const source = footer
       ?.closest('form')
       ?.querySelector<HTMLElement>('[data-flight="picture"]');
