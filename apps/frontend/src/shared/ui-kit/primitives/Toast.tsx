@@ -4,12 +4,14 @@ import type { JSX, ValidComponent } from '@solidjs/web';
 import * as ToastPrimitive from '@kobalte/core/toast';
 import { Portal } from '@solidjs/web';
 import IconMdiClose from '~icons/mdi/close';
-import { Match, Switch, createEffect, flush, omit } from 'solid-js';
+import { Match, Switch, omit } from 'solid-js';
 
-import { cn, createMediaQuery } from '@/shared/utils';
+import { cn } from '@/shared/utils';
 
 import { createToastFocus } from '../lib/createToastFocus';
+import { createToastList } from '../lib/createToastList';
 import { createToastStack } from '../lib/createToastStack';
+import { IconButton } from './IconButton';
 import { ToastIcon, type ToastVariant } from './ToastIcon';
 import { ToastListFrame } from './ToastListFrame';
 import { ToastOverflowControls } from './ToastOverflowControls';
@@ -17,8 +19,6 @@ import { ToastStackEntry } from './ToastStackEntry';
 import { useUiKitLabels } from './UiKitLabels';
 
 const TOAST_DURATION = 6000;
-/** A window lower than this has room for one toast only. */
-const LOW_WINDOW = '(max-height: 559px)';
 
 // Toasts are shown from anywhere through one store of Kobalte, so there is one stack of them.
 const stack = createToastStack();
@@ -37,81 +37,12 @@ const Toaster = <T extends ValidComponent = 'div'>(
 ) => {
   const others = omit(props as ToastListProps, 'class');
   const labels = useUiKitLabels();
-  const isLowWindow = createMediaQuery(LOW_WINDOW);
+  const toasts = createToastList(stack);
   const focus = createToastFocus(stack);
-  let list: HTMLElement | undefined;
-  let scroll: HTMLElement | undefined;
-
-  createEffect(isLowWindow, (low) => {
-    stack.setLimit(low ? 1 : 2);
-  });
-
-  createEffect(stack.overflows, (overflows) => {
-    if (!overflows) {
-      stack.collapse();
-    }
-  });
-
-  // What is new is at the bottom: an expanded list scrolls there.
-  createEffect(
-    () => Math.max(-1, ...stack.entries().map((entry) => entry.id)),
-    () => {
-      queueMicrotask(() => {
-        if (scroll) {
-          scroll.scrollTop = scroll.scrollHeight;
-        }
-      });
-    },
-  );
-
-  const find = (id: number) =>
-    list?.querySelector<HTMLElement>(`[data-toast-id="${id}"]`);
-
-  const expand = () => {
-    const first = stack.foldedIds()[0];
-    stack.expand();
-    flush();
-
-    if (first !== undefined) {
-      find(first)?.focus();
-    }
-  };
-
-  const closeAll = () => {
-    for (const entry of stack.entries()) {
-      // One already on its way out was closed or has timed out.
-      if (find(entry.id)?.hasAttribute('data-closed')) {
-        continue;
-      }
-
-      entry.dismiss();
-      entry.close();
-    }
-  };
-
-  // A listener of the list itself: a dialog below listens on the document and would close too.
-  const handleEscape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') {
-      return;
-    }
-
-    const id = (event.target as Element)
-      .closest('[data-toast-id]')
-      ?.getAttribute('data-toast-id');
-    const entry = stack.entries().find((other) => String(other.id) === id);
-
-    if (entry) {
-      event.stopPropagation();
-      event.preventDefault();
-      entry.dismiss();
-      entry.close();
-    }
-  };
 
   const setList = (el: HTMLElement) => {
-    list = el;
+    toasts.setList(el);
     focus.setList(el);
-    el.addEventListener('keydown', handleEscape);
   };
 
   return (
@@ -133,13 +64,13 @@ const Toaster = <T extends ValidComponent = 'div'>(
           onPointerDown={focus.onPointerDown}
           onKeyDown={focus.onKeyDown}
           expanded={stack.overflows() && stack.foldedIds().length === 0}
-          scrollRef={(el: HTMLDivElement) => (scroll = el)}
+          scrollRef={toasts.setScroll}
           controls={
             stack.overflows() && (
               <ToastOverflowControls
                 foldedCount={stack.foldedIds().length}
-                onExpand={expand}
-                onCloseAll={closeAll}
+                onExpand={toasts.expand}
+                onCloseAll={toasts.closeAll}
               />
             )
           }
@@ -236,22 +167,17 @@ const ToastClose = <T extends ValidComponent = 'button'>(
   const labels = useUiKitLabels();
   return (
     <ToastPrimitive.CloseButton
+      as={IconButton}
+      size='sm'
+      variant='ghost'
+      icon={IconMdiClose}
       aria-label={labels.close}
       class={cn(
-        `
-          -mt-1.5 size-8 rounded-md text-muted-foreground
-          hover:bg-accent/hover hover:text-foreground
-          focus-visible:ring-ring
-          col-start-3 row-start-1 inline-flex items-center justify-center
-          focus-visible:ring-2 focus-visible:outline-none
-          focus-visible:ring-inset
-        `,
+        '-mt-1.5 size-8 text-muted-foreground col-start-3 row-start-1',
         props.class,
       )}
       {...others}
-    >
-      <IconMdiClose class='size-4' />
-    </ToastPrimitive.CloseButton>
+    />
   );
 };
 
@@ -324,6 +250,8 @@ function showToast(props: ShowToastParams) {
       persistent={props.persistent}
       onDismiss={() => props.onDismiss?.()}
       onSwipeEnd={() => props.onDismiss?.()}
+      // Escape on the toast itself is handled by the list; this is for one from a portal
+      // inside the toast, a dialog of its action.
       onEscapeKeyDown={() => props.onDismiss?.()}
     >
       <div class='gap-1 min-w-0 grid'>
