@@ -27,7 +27,7 @@ export const DisableAnimationsEntry: Component<DisableAnimationsEntryProps> = (
         <div class='gap-2 flex flex-col'>
           <span>{t('settings.animationsDescription')}</span>
           <Show when={themeContext.prefersReducedMotion}>
-            <span class='rounded-md bg-muted p-2 text-muted-foreground'>
+            <span class='text-warning-soft-foreground'>
               {t('settings.prefersReducedMotionInfo')}
             </span>
           </Show>

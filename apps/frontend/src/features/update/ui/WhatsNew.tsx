@@ -40,9 +40,9 @@ export const WhatsNew: Component<WhatsNewProps> = (props) => {
   };
 
   return (
-    <div class={cn('mt-2 gap-2 flex flex-col', props.class)} {...others}>
+    <div class={cn('mt-3 gap-2 flex flex-col', props.class)} {...others}>
       <div class='gap-2 flex items-end'>
-        <h3 class='text-xl font-medium'>{t('settings.whatsNew')}</h3>
+        <h3 class='text-base font-medium'>{t('settings.whatsNew')}</h3>
         <CombinedTooltip
           label={t('common.copyToClipboard')}
           as={IconButton}
@@ -62,7 +62,7 @@ export const WhatsNew: Component<WhatsNewProps> = (props) => {
           onClick={handleTranslateInBrowser}
         />
       </div>
-      <div class='rounded-md bg-card/card max-w-full overflow-auto border'>
+      <div class='rounded-lg bg-surface max-w-full overflow-auto border'>
         <MarkdownRenderer class='p-4' children={props.changelogBody} />
       </div>
     </div>

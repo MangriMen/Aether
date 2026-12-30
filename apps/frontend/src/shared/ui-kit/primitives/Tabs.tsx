@@ -34,9 +34,27 @@ type TabsListProps<T extends ValidComponent = 'div'> =
 const TabsList = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TabsListProps<T>>,
 ) => {
-  const others = omit(props as TabsListProps, 'class', 'children');
+  const others = omit(props as TabsListProps, 'class', 'children', 'onKeyDown');
+
+  const handleKeyDown: JSX.EventHandler<HTMLDivElement, KeyboardEvent> = (
+    e,
+  ) => {
+    // Kobalte's list claims Escape to clear the selection, which tabs do not allow, and a
+    // dialog around them then ignores the key. This runs before the list's own handler.
+    if (e.key === 'Escape') {
+      e.preventDefault = () => {};
+    }
+
+    const onKeyDown = (props as TabsListProps).onKeyDown;
+
+    if (typeof onKeyDown === 'function') {
+      onKeyDown(e);
+    }
+  };
+
   return (
     <TabsPrimitive.List
+      onKeyDown={handleKeyDown}
       class={cn(
         `
           h-10 gap-1 relative inline-flex items-center justify-center
