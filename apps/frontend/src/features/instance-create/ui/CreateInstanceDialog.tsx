@@ -38,8 +38,16 @@ export const CreateInstanceDialog: Component<CreateInstanceDialogProps> = (
 ) => {
   const [{ t }] = useTranslation();
 
+  // Plain: read by a submit that waits, where a signal write would be held.
+  let isDismissed = false;
+
+  const handleOpenChange = (isOpen: boolean) => {
+    isDismissed = !isOpen;
+    props.onOpenChange?.(isOpen);
+  };
+
   return (
-    <Dialog {...props}>
+    <Dialog {...props} onOpenChange={handleOpenChange}>
       <DialogContent class='max-w-180'>
         <Tabs defaultValue={TABS.Custom}>
           {/* One row with the title: the form has to fit into the lowest window. */}
@@ -68,7 +76,8 @@ export const CreateInstanceDialog: Component<CreateInstanceDialogProps> = (
                   <Dynamic
                     class='grow'
                     component={TAB_CONTENTS[tabValue]}
-                    onOpenChange={props.onOpenChange}
+                    onOpenChange={handleOpenChange}
+                    isDismissed={() => isDismissed}
                     onOpenPlugins={props.onOpenPlugins}
                     onOpenModpacks={props.onOpenModpacks}
                   />

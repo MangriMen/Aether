@@ -1,11 +1,14 @@
 import { platform } from '@tauri-apps/plugin-os';
 
+import type { DialogFlight } from '@/shared/page-flight';
+
 import { hasOpenDialog } from '@/shared/ui-kit';
 import { areAnimationsDisabled } from '@/shared/utils';
 
 import { findSource, PAGE_SELECTOR } from './flightElements';
 import { createFlightTransition } from './flightTransition';
-import { getFlyingInstance, getPageIdentity } from './pageIdentity';
+import { flyFromDialog } from './flyFromDialog';
+import { getFlyingSubject, getPageIdentity } from './pageIdentity';
 
 const FADE_MS = 160;
 
@@ -50,8 +53,15 @@ export const createPageTurn = (options: PageTurnOptions) => {
    * itself; `false`: the caller goes on as usual. `isPop`: Back or Forward.
    */
   const turn = (to: string, navigate: () => void, isPop = false): boolean => {
+    // Back that stays on its page closes a dialog over it: a flight already landing is left be.
+    const isStay =
+      isPop &&
+      getPageIdentity(options.getPath()).key === getPageIdentity(to).key;
+
     // Whatever was on the way gives way to the last one asked for.
-    flight.cancel(isPop);
+    if (!isStay || flight.isWaiting()) {
+      flight.cancel(isPop);
+    }
 
     // Back and Forward are not what was last pressed on the page.
     const press = isPop ? undefined : pressed;
@@ -69,15 +79,15 @@ export const createPageTurn = (options: PageTurnOptions) => {
       return false;
     }
 
-    const instanceId = getFlyingInstance(from, next);
+    const subjectId = getFlyingSubject(from, next);
     const source =
-      instanceId && !isCovered() && !options.isSidebarOver()
-        ? findSource(instanceId, press)
+      subjectId && !isCovered() && !options.isSidebarOver()
+        ? findSource(subjectId, press)
         : {};
 
-    if (instanceId && (source.picture || source.island)) {
+    if (subjectId && (source.picture || source.island || source.action)) {
       flight.start({
-        instanceId,
+        subjectId,
         from: source,
         navigate,
         isPop,
@@ -92,8 +102,22 @@ export const createPageTurn = (options: PageTurnOptions) => {
     return false;
   };
 
+  /** The flight out of the window that creates an instance, over the home page. */
+  const prepareDialogFlight = (): DialogFlight | undefined => {
+    const isHome = () => getPageIdentity(options.getPath()).key === 'home';
+
+    if (!canAnimate() || !isHome()) {
+      return undefined;
+    }
+
+    // Looked at again: the card takes a moment to come.
+    return (request) =>
+      isHome() && !options.isSidebarOver() && flyFromDialog(flight, request);
+  };
+
   return {
     turn,
+    prepareDialogFlight,
     press: (element: Element) => {
       pressed = element;
     },
