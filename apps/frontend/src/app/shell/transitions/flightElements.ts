@@ -118,12 +118,12 @@ export const findSource = (
 };
 
 /**
- * The island of the new page is drawn a few frames later. Until then it shows the picture of
- * the island that flies to it, so that there is no empty canvas in between.
+ * The island of the new page is drawn a few frames later. Until then it shows what flies to it,
+ * an island or a cube, so that there is no empty canvas in between.
  */
 export const carryIsland = ({ from, to }: Flight<HTMLElement>): void => {
-  // Only island to island: a cube in place of an island, or the other way, would jump.
-  if (from.dataset.flight !== 'island' || to.dataset.flight !== 'island') {
+  // The island canvas keeps the proportions of what it is given, the cube canvas would stretch it.
+  if (to.dataset.flight !== 'island') {
     return;
   }
 
