@@ -64,7 +64,7 @@ pub use app::{
     ListProvidersUseCase, ListProvidersUseCasePort, LockRefused, PackCopy, PackCopyService,
     PackCopySide, PackFileChoice, PackFileDelivery, PackFileRemoval, PackFileVersion, PackStorage,
     PackUpdate, PlatformProviderSelection, PreviewContentInstallUseCase,
-    PreviewContentInstallUseCasePort, RegisteredContentInstall, RegisteredLaunch,
+    PreviewContentInstallUseCasePort, PublishedFile, RegisteredContentInstall, RegisteredLaunch,
     RemoveBrokenInstanceUseCase, RemoveBrokenInstanceUseCasePort, RemoveContent,
     RemoveContentUseCase, RemoveContentUseCasePort, RemoveInstanceUseCase,
     RemoveInstanceUseCasePort, SearchContentUseCase, SearchContentUseCasePort, StopInstanceUseCase,

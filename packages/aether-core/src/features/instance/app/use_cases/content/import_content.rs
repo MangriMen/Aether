@@ -12,7 +12,8 @@ use crate::{
         events::{EventEmitterExt, InstanceEvent, InstanceEventType, SharedEventEmitter},
         instance::{
             ContentPath, ContentType, InstanceError, InstanceId, InstanceLocks, PackFile,
-            PackStorage, app::DISABLED_SUFFIX,
+            PackStorage,
+            app::{DISABLED_SUFFIX, path_in_folder},
         },
         settings::LocationInfo,
     },
@@ -115,17 +116,7 @@ impl ImportContentUseCase {
 
         // Always with `/`, as the pack records and the content listing key a file: a `\` here
         // on Windows would record a file the listing never finds, and import it again as new.
-        let spelled = format!("{content_folder}/{file_name}");
-        let content_path = ContentPath::parse(&spelled)?;
-        // The name must stay one segment: a backslash is treated as a separator on every host, so a
-        // Linux file named `a\b.jar` (a backslash in the name) would otherwise be copied to
-        // `a/b.jar`.
-        if content_path.as_str() != spelled {
-            return Err(InstanceError::InvalidRelativePath {
-                path: spelled,
-                reason: crate::shared::safe_path::PathRejection::NotSingleSegment,
-            });
-        }
+        let content_path = path_in_folder(content_folder, file_name)?;
 
         let instance_dir = self.location_info.instance_dir(instance_id);
         Self::ensure_folder_inside_instance(instance_id, &instance_dir, content_folder)?;

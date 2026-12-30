@@ -1,21 +1,27 @@
 use crate::features::{
     instance::{
-        ContentEnvironment, ContentId, ContentItem, ContentLicense, ContentLinks, ContentMetadata,
-        ContentProviderRejection, ContentSearchParams, ContentSearchResult, ContentSearchSort,
-        ContentSideSupport, ContentType, ContentVersion, ContentVersionDependency,
-        ContentVersionDependencyType, ContentVersionFile, ContentVersionId, ContentVersionMetadata,
-        ContentVersionStatus, ContentVersionType, PageIndex, PageSize, ProviderId,
-        RequestedContentVersionStatus,
+        ContentEnvironment, ContentId, ContentIdentity, ContentItem, ContentLicense, ContentLinks,
+        ContentMetadata, ContentProviderRejection, ContentSearchParams, ContentSearchResult,
+        ContentSearchSort, ContentSideSupport, ContentType, ContentVersion,
+        ContentVersionDependency, ContentVersionDependencyType, ContentVersionFile,
+        ContentVersionId, ContentVersionMetadata, ContentVersionStatus, ContentVersionType,
+        PageIndex, PageSize, PlatformId, ProviderId, RequestedContentVersionStatus,
+        app::PublishedFile,
+        infra::ModrinthContentProvider,
         infra::content_providers::modrinth::api_client::{
-            Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse, ModrinthDependencyType,
-            ModrinthRequestedStatus, ModrinthVersionStatus, ModrinthVersionType,
-            ProjectMetadataResponse, ProjectResponse, ProjectSearchParams, ProjectSearchResponse,
-            ProjectVersionResponse, SearchIndex, VersionMetadataResponse,
+            FileVersionResponse, Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse,
+            ModrinthDependencyType, ModrinthRequestedStatus, ModrinthVersionStatus,
+            ModrinthVersionType, ProjectMetadataResponse, ProjectResponse, ProjectSearchParams,
+            ProjectSearchResponse, ProjectVersionResponse, SearchIndex, VersionFileKindResponse,
+            VersionMetadataResponse,
         },
     },
     minecraft::{GameVersion, ModLoader},
 };
-use crate::shared::web_url::{HttpUrl, display_url};
+use crate::shared::{
+    hash::{FileHash, HashAlgorithm},
+    web_url::{HttpUrl, display_url},
+};
 
 /// The most results Modrinth serves in one search page.
 const MODRINTH_MAX_PAGE_SIZE: u32 = 100;
@@ -468,6 +474,36 @@ impl TryFrom<VersionMetadataResponse> for ContentVersionMetadata {
             version_id: ContentVersionId::try_from(value.id)?,
             version_number: value.version_number,
             name: value.name.filter(|name| !name.is_empty()),
+        })
+    }
+}
+
+impl TryFrom<(&FileVersionResponse, &VersionFileKindResponse)> for PublishedFile {
+    type Error = ContentProviderRejection;
+
+    fn try_from(
+        (version, file): (&FileVersionResponse, &VersionFileKindResponse),
+    ) -> Result<Self, Self::Error> {
+        let hash = |algorithm, digest: &String| {
+            FileHash::new(algorithm, digest.clone()).map_err(ContentProviderRejection::InvalidHash)
+        };
+        Ok(Self {
+            identity: ContentIdentity {
+                platform: PlatformId::from_static(ModrinthContentProvider::PLATFORM),
+                content_id: ContentId::try_from(version.project_id.as_str())?,
+                version: ContentVersionId::try_from(version.id.as_str())?,
+            },
+            hashes: vec![
+                hash(HashAlgorithm::Sha1, &file.hashes.sha1)?,
+                hash(HashAlgorithm::Sha512, &file.hashes.sha512)?,
+            ],
+            loaders: version
+                .loaders
+                .iter()
+                .filter_map(|loader| loader.parse().ok())
+                // Of a shader that needs no mod, see `mod_loaders`.
+                .filter(|loader| *loader != ModLoader::Vanilla)
+                .collect(),
         })
     }
 }

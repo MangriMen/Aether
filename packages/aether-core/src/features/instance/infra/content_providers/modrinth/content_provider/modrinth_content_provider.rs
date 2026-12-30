@@ -21,7 +21,7 @@ use crate::{
             ResolveTarget, ResolvedFile,
             app::{
                 ContentCompatibilityCheckParams, ContentCompatibilityResult, DownloadEvent,
-                DownloadReport,
+                DownloadReport, PublishedFile,
             },
             infra::content_providers::modrinth::api_client::{
                 CategoryResponse, File, MODRINTH_API_URL, MODRINTH_API_V3_URL, ModrinthApiClient,
@@ -34,6 +34,7 @@ use crate::{
         settings::LocationInfo,
     },
     shared::cache::infra::{CachedResource, SqliteCache},
+    shared::hash::FileHash,
     shared::io::infra::create_dir_all,
     shared::limits::CATEGORIES_TIMEOUT,
     shared::request_client::{Request, RequestClient},
@@ -840,6 +841,31 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
         Ok(versions
             .into_iter()
             .filter_map(|version| map_or_skip("version", &version.id.clone(), version))
+            .collect())
+    }
+
+    fn identifies_files(&self) -> bool {
+        true
+    }
+
+    async fn identify_files(
+        &self,
+        sha1s: &[FileHash],
+    ) -> Result<HashMap<FileHash, PublishedFile>, InstanceError> {
+        let digests: Vec<_> = sha1s.iter().map(FileHash::hex).collect();
+        let versions = self
+            .api
+            .get_versions_of_files(&digests)
+            .await
+            .map_err(api_failure)?;
+        Ok(sha1s
+            .iter()
+            .filter_map(|sha1| {
+                let version = versions.get(sha1.hex())?;
+                let file = version.main_file(sha1.hex())?;
+                let published = map_or_skip("version", &version.id, (version, file))?;
+                Some((sha1.clone(), published))
+            })
             .collect())
     }
 
