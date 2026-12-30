@@ -1,6 +1,6 @@
 use aether_core::features::plugins::{
-    PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginReplacement,
-    ReplacedPlugin,
+    PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginPermissionsPreview,
+    PluginReplacement, ReplacedPlugin,
 };
 use serde::Serialize;
 use specta::Type;
@@ -61,6 +61,35 @@ impl From<PluginInstallPreview> for PluginInstallPreviewDto {
             changes_source: value.changes_source,
             replaces: value.replaces.map(Into::into),
             has_leftover_cache: value.has_leftover_cache,
+        }
+    }
+}
+
+/// What an installed plugin may do, as shown before it is enabled for the first time. The
+/// confirmation is given `token` back, so what is agreed to is what is shown here, or nothing.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginPermissionsPreviewDto {
+    pub manifest: PluginManifestPreviewDto,
+    pub capabilities: Option<PluginCapabilitiesDto>,
+    /// The access its settings give it, agreed to or not.
+    pub settings: Option<PluginSettingsDto>,
+    /// The entries of `settings.allowed_hosts` that admit far more than one site.
+    pub wide_settings_hosts: Vec<String>,
+    /// Against what the user agreed to before; absent when nothing was.
+    pub diff: Option<PluginUpdateDiffDto>,
+    pub token: String,
+}
+
+impl From<PluginPermissionsPreview> for PluginPermissionsPreviewDto {
+    fn from(value: PluginPermissionsPreview) -> Self {
+        Self {
+            manifest: value.manifest.into(),
+            capabilities: value.capabilities.map(Into::into),
+            settings: value.settings.map(Into::into),
+            wide_settings_hosts: value.wide_settings_hosts,
+            diff: value.diff.map(Into::into),
+            token: value.token,
         }
     }
 }

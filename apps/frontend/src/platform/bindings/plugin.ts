@@ -16,6 +16,16 @@ export const commands = {
 	remove: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|remove", { id, requestId }, options),
 	enable: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|enable", { id, requestId }, options),
 	forceEnable: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|force_enable", { id, requestId }, options),
+	/**
+	 * What an installed plugin may do, for the question the user is asked when enabling it was
+	 * refused with `PERMISSIONS_NOT_CONFIRMED`. Changes nothing.
+	 */
+	previewPluginPermissions: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginPermissionsPreviewDto>("plugin:plugin|preview_plugin_permissions", { id }, options),
+	/**
+	 * Remembers that the user agreed to what `preview_plugin_permissions` showed: `token` is the
+	 * one it gave. Does not enable the plugin.
+	 */
+	confirmPluginPermissions: (id: string, token: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|confirm_plugin_permissions", { id, token, requestId }, options),
 	disable: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|disable", { id, requestId }, options),
 	/**
 	 * Restarts a running plugin, so that folders changed in its settings take effect. A plugin in
@@ -476,6 +486,22 @@ export type PluginMetadataDto = {
 	license?: string | null,
 };
 
+/**
+ *  What an installed plugin may do, as shown before it is enabled for the first time. The
+ *  confirmation is given `token` back, so what is agreed to is what is shown here, or nothing.
+ */
+export type PluginPermissionsPreviewDto = {
+	manifest: PluginManifestPreviewDto,
+	capabilities?: PluginCapabilitiesDto | null,
+	/**  The access its settings give it, agreed to or not. */
+	settings?: PluginSettingsDto | null,
+	/**  The entries of `settings.allowed_hosts` that admit far more than one site. */
+	wideSettingsHosts: string[],
+	/**  Against what the user agreed to before; absent when nothing was. */
+	diff?: PluginUpdateDiffDto | null,
+	token: string,
+};
+
 /**  A provider plugins can be installed from, with the name it gives itself. */
 export type PluginProviderDto = {
 	sourceType: PluginSourceTypeDto,
@@ -535,7 +561,7 @@ export type PluginStateReasonDto = { code: "INCOMPATIBLE_API_VERSION"; payload: 
 	error: ManifestErrorDto,
 } } | { code: "LOAD_FAILED"; payload: {
 	reason: PluginLoadFailureDto,
-} };
+} } | { code: "PERMISSIONS_NOT_CONFIRMED" };
 
 /**
  *  What the release asks for that the installed version does not ("added"), and what it gives up

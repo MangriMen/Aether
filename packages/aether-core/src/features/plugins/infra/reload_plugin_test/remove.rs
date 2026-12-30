@@ -12,6 +12,7 @@ use async_trait::async_trait;
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
+use crate::features::plugins::test_support::consents_trusting;
 use crate::features::plugins::{
     DisablePluginUseCase, EnablePluginUseCase, ExtractedPlugin, Plugin, PluginDisableService,
     PluginError, PluginState, PluginStorage, PluginSyncService, RemovePluginUseCase,
@@ -116,6 +117,7 @@ impl Harness {
             Arc::new(self.enable()),
             self.settings.clone(),
             Arc::new(NoOpEmitter),
+            consents_trusting(&[]),
         )
     }
 

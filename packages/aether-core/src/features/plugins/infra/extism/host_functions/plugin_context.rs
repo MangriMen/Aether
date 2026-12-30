@@ -7,7 +7,9 @@ use crate::{
     core::app::AetherContainer,
     features::{
         instance::PluginId,
-        plugins::{PluginError, PluginHosts, PluginRegistry, PluginSettingsStorage},
+        plugins::{
+            PluginError, PluginHosts, PluginRegistry, PluginSettingsStorage, PluginsFeature,
+        },
     },
     shared::limits::PluginSandboxLimits,
 };
@@ -70,15 +72,14 @@ impl PluginContext {
         wasm_sha256: String,
         memory_limit: Option<usize>,
     ) -> Self {
-        let plugins = container.plugins();
         let limits = container.sandbox_limits();
 
         Self {
             id,
             container: Arc::downgrade(container),
             hosts: Arc::new(LiveAllowedHosts {
-                registry: plugins.registry.clone(),
-                settings: plugins.settings_storage.clone(),
+                registry: container.plugins().registry.clone(),
+                settings: container.plugin_settings_storage(),
             }),
             limits: PluginSandboxLimits {
                 max_response_bytes: limits.max_response_bytes_within(memory_limit),

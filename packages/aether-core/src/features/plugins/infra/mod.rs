@@ -16,6 +16,7 @@ mod provider_failure;
 mod refusal;
 #[cfg(test)]
 mod reload_plugin_test;
+mod sqlite_plugin_consent_storage;
 #[cfg(test)]
 mod wasm_content_provider_test;
 mod zip_plugin_extractor;
@@ -36,4 +37,5 @@ pub use plugin_dtos_v1::*;
 pub use plugin_importer_proxy::PluginImporterProxy;
 pub use plugin_infrastructure_listener::PluginInfrastructureListener;
 pub use plugin_updater_proxy::PluginUpdaterProxy;
+pub use sqlite_plugin_consent_storage::SqlitePluginConsentStorage;
 pub use zip_plugin_extractor::ZipPluginExtractor;

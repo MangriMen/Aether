@@ -176,6 +176,7 @@ async fn should_leave_the_plugin_failed_and_enabled_when_a_restart_fails_to_load
         Arc::new(NoPluginSettings),
         harness.settings.clone(),
         RegistryStorage::mirroring(Arc::clone(&harness.plugins)),
+        trusting(),
     )
     .execute(plugin_id())
     .await
@@ -229,6 +230,7 @@ async fn should_restart_as_the_build_on_disk_declares_when_the_registry_holds_an
         Arc::new(NoPluginSettings),
         harness.settings.clone(),
         storage,
+        trusting(),
     )
     .execute(plugin_id())
     .await

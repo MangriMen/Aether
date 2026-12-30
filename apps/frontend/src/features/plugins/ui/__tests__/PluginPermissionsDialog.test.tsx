@@ -1,0 +1,206 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { PluginPermissionsPreviewDto } from '@/platform/bindings/plugin';
+
+import { deferred } from '@/test/deferred';
+import { setupQueryTest } from '@/test/queryTest';
+
+const commands = vi.hoisted(() => ({
+  previewPluginPermissions: vi.fn(),
+  confirmPluginPermissions: vi.fn(),
+}));
+
+vi.mock('@/platform/ipc', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  pluginsCommands: commands,
+}));
+
+import { PluginPermissionsDialog } from '../PluginPermissionsDialog';
+
+const preview = (
+  overrides: Partial<PluginPermissionsPreviewDto> = {},
+): PluginPermissionsPreviewDto => ({
+  manifest: {
+    id: 'packwiz',
+    name: 'Packwiz',
+    version: '1.0.0',
+    description: null,
+    authors: [],
+    license: null,
+    apiVersion: null,
+    allowedHosts: ['api.example.com'],
+    wideAllowedHosts: [],
+    hostFunctions: ['run_command'],
+    hostFunctionRisks: ['runs_programs'],
+  },
+  capabilities: null,
+  settings: null,
+  wideSettingsHosts: [],
+  diff: null,
+  token: 'first',
+  ...overrides,
+});
+
+const settings = {
+  allowedHosts: ['*'],
+  localHosts: ['localhost:8080'],
+  allowedPaths: [{ hostPath: 'C:/data', pluginPath: '/data', readOnly: false }],
+  ignoredPaths: [],
+  commandApprovals: [
+    {
+      jar: '/cache/tool.jar',
+      approvedAt: '2026-01-01T00:00:00Z',
+      jarSha256: 'sha',
+      jvmOptions: [],
+    },
+  ],
+};
+
+const buttonOf = (text: string) =>
+  [...document.querySelectorAll('button')].find(
+    (button) => button.textContent?.trim() === text,
+  )!;
+
+const allow = () => buttonOf('Allow and enable');
+const refuse = () => buttonOf('Do not enable');
+const text = () => document.querySelector('[role=dialog]')?.textContent ?? '';
+
+const queryTest = setupQueryTest();
+
+const mount = async () => {
+  const onConfirmed = vi.fn();
+  const onOpenChange = vi.fn();
+  queryTest.mount(() => (
+    <PluginPermissionsDialog
+      open
+      pluginId='packwiz'
+      pluginLabel='Packwiz (packwiz)'
+      onConfirmed={onConfirmed}
+      onOpenChange={onOpenChange}
+    />
+  ));
+  await vi.waitFor(() => expect(allow().disabled).toBe(false));
+
+  return { onConfirmed, onOpenChange };
+};
+
+describe('PluginPermissionsDialog', () => {
+  beforeEach(() => {
+    commands.previewPluginPermissions.mockReset().mockResolvedValue(preview());
+    commands.confirmPluginPermissions.mockReset().mockResolvedValue(null);
+  });
+
+  it('should_show_what_the_plugin_asks_for_with_the_focus_on_the_refusal', async () => {
+    await mount();
+
+    expect(text()).toContain('Enable Packwiz (packwiz)?');
+    expect(text()).toContain('run_command');
+    expect(text()).toContain('api.example.com');
+    await vi.waitFor(() => expect(document.activeElement).toBe(refuse()));
+  });
+
+  it('should_show_the_access_that_came_with_the_settings', async () => {
+    commands.previewPluginPermissions.mockResolvedValue(
+      preview({ settings, wideSettingsHosts: ['*'] }),
+    );
+    await mount();
+
+    const access = document.querySelector(
+      '[data-testid=plugin-settings-access]',
+    )?.textContent;
+
+    for (const entry of [
+      '*',
+      'localhost:8080',
+      'C:/data (Read and write)',
+      '/cache/tool.jar (Runs without asking)',
+      'Matches almost any site',
+    ]) {
+      expect(access).toContain(entry);
+    }
+  });
+
+  it('should_tell_the_core_nothing_when_the_user_refuses', async () => {
+    const { onConfirmed, onOpenChange } = await mount();
+
+    refuse().click();
+
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(commands.confirmPluginPermissions).not.toHaveBeenCalled();
+    expect(onConfirmed).not.toHaveBeenCalled();
+  });
+
+  it('should_confirm_once_exactly_what_was_shown_when_the_user_agrees', async () => {
+    const saved = deferred<null>();
+    commands.confirmPluginPermissions.mockReturnValue(saved.promise);
+    const { onConfirmed } = await mount();
+
+    allow().click();
+    allow().click();
+    await vi.waitFor(() =>
+      expect(commands.confirmPluginPermissions).toHaveBeenCalled(),
+    );
+    expect(onConfirmed).not.toHaveBeenCalled();
+    saved.resolve(null);
+
+    await vi.waitFor(() => expect(onConfirmed).toHaveBeenCalledOnce());
+    expect(commands.confirmPluginPermissions).toHaveBeenCalledOnce();
+    expect(
+      commands.confirmPluginPermissions.mock.calls[0]?.slice(0, 2),
+    ).toEqual(['packwiz', 'first']);
+  });
+
+  it('should_show_the_plugin_again_when_it_changed_since_it_was_shown', async () => {
+    commands.confirmPluginPermissions.mockRejectedValue({
+      type: 'plugin',
+      payload: {
+        code: 'REPLACED_PLUGIN_CHANGED',
+        payload: { pluginId: 'packwiz' },
+      },
+    });
+    const { onConfirmed } = await mount();
+    commands.previewPluginPermissions.mockResolvedValue(
+      preview({ token: 'second' }),
+    );
+
+    allow().click();
+
+    await vi.waitFor(() =>
+      expect(text()).toContain('The plugin changed after it was shown'),
+    );
+    await vi.waitFor(() => expect(allow().disabled).toBe(false));
+    expect(onConfirmed).not.toHaveBeenCalled();
+    allow().click();
+    await vi.waitFor(() =>
+      expect(commands.confirmPluginPermissions.mock.calls[1]?.[1]).toBe(
+        'second',
+      ),
+    );
+  });
+
+  it('should_tell_what_is_new_when_the_user_agreed_to_less_before', async () => {
+    commands.previewPluginPermissions.mockResolvedValue(
+      preview({
+        diff: {
+          addedHostFunctions: [],
+          removedHostFunctions: [],
+          addedRisks: [],
+          addedAllowedHosts: [{ entry: 'new.example.com', wide: false }],
+          removedAllowedHosts: [],
+          addedCapabilities: [],
+          removedCapabilities: [],
+          changedCapabilities: [],
+          addsRisk: false,
+          isEmpty: false,
+        },
+      }),
+    );
+    await mount();
+
+    expect(text()).toContain('more than you allowed');
+    expect(
+      document.querySelector('[data-testid=plugin-update-diff]')?.textContent,
+    ).toContain('new.example.com');
+    expect(text()).toContain('Everything the plugin asks for');
+  });
+});

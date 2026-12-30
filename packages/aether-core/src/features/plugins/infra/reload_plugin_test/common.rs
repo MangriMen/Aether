@@ -14,6 +14,7 @@ use tokio::sync::Notify;
 
 use super::super::{PluginInfrastructureListener, extism::models::ExtismPluginInstance};
 use crate::features::events::test_support::NoOpEmitter;
+use crate::features::plugins::test_support::consents_trusting;
 use crate::{
     features::{
         events::PluginEvent,
@@ -25,11 +26,11 @@ use crate::{
             AllowedPath, ApiConfig, DisablePluginUseCase, EditPluginSettingsUseCase,
             EnablePluginUseCase, FolderMounts, ForceEnablePluginUseCase, GetPluginDtoUseCase,
             GrantPluginFolderAccessUseCase, GrantPluginHostAccessUseCase, ListPluginsDtoUseCase,
-            LoadConfig, LoadConfigType, Plugin, PluginCapabilities, PluginError, PluginHandle,
-            PluginImporterCapability, PluginInternalEvent, PluginLoadFailure, PluginLoader,
-            PluginLoaderRegistry, PluginManifest, PluginMetadata, PluginRegistry, PluginSettings,
-            PluginSettingsStorage, PluginState, ReloadPluginUseCase, RuntimeConfig, core_folders,
-            partition_mountable,
+            LoadConfig, LoadConfigType, Plugin, PluginCapabilities, PluginConsents, PluginError,
+            PluginHandle, PluginImporterCapability, PluginInternalEvent, PluginLoadFailure,
+            PluginLoader, PluginLoaderRegistry, PluginManifest, PluginMetadata, PluginRegistry,
+            PluginSettings, PluginSettingsStorage, PluginState, ReloadPluginUseCase, RuntimeConfig,
+            core_folders, partition_mountable,
         },
         settings::LocationInfo,
     },
@@ -71,6 +72,11 @@ impl PluginSettingsStorage for NoPluginSettings {
 }
 
 pub(super) use crate::features::plugins::test_support::{MemorySettings, RegistryStorage};
+
+/// The user agreed to what the plugin may do.
+pub(super) fn trusting() -> Arc<PluginConsents> {
+    consents_trusting(&[plugin_id()])
+}
 
 /// The long call: `wait` tells the test it has started, then blocks until let go.
 pub(super) struct Gate {
@@ -290,6 +296,7 @@ impl Harness {
             Arc::new(NoPluginSettings),
             harness.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&harness.plugins)),
+            trusting(),
         )
         .execute(plugin_id())
         .await
@@ -305,6 +312,7 @@ impl Harness {
             Arc::new(NoPluginSettings),
             self.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&self.plugins)),
+            trusting(),
         )
     }
 
@@ -393,6 +401,7 @@ impl Harness {
             Arc::new(NoPluginSettings),
             self.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&self.plugins)),
+            trusting(),
         )
     }
 
@@ -403,6 +412,7 @@ impl Harness {
             Arc::new(NoPluginSettings),
             self.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&self.plugins)),
+            trusting(),
         )
     }
 }
@@ -504,6 +514,7 @@ impl Harness {
             Arc::clone(settings) as Arc<dyn PluginSettingsStorage>,
             self.settings.clone(),
             RegistryStorage::mirroring(Arc::clone(&self.plugins)),
+            trusting(),
         )
     }
 

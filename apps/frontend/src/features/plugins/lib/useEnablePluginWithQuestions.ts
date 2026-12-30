@@ -3,15 +3,20 @@ import { onFlush } from 'solid-js';
 import { closeDialog, showDialog } from '@/shared/dialogs';
 import { createIsDisposed } from '@/shared/utils';
 
+import type { PluginId } from '../model/pluginManifest';
+
 import {
   isIncompatibleApiVersionError,
+  isUnconfirmedPermissionsError,
   useEnablePlugin,
   useForceEnablePlugin,
 } from '../api/pluginStateQueries';
 import { getPluginLabel } from '../model/plugin';
 import { ForceEnablePluginDialog } from '../ui/ForceEnablePluginDialog';
+import { PluginPermissionsDialog } from '../ui/PluginPermissionsDialog';
 
 const FORCE_ENABLE_DIALOG_ID = 'forceEnablePlugin';
+const PERMISSIONS_DIALOG_ID = 'pluginPermissions';
 
 const showForceEnableDialog = (
   pluginName: string,
@@ -28,25 +33,51 @@ const showForceEnableDialog = (
   });
 };
 
-/** Enables a plugin, offering to force it when its API version is incompatible. */
-export const useForceEnablePluginWithDialog = () => {
-  // With the toggle gone there is no one to offer the dialog, so the refusal is shown as any other.
+const showPermissionsDialog = (
+  pluginId: PluginId,
+  pluginLabel: string,
+  onConfirmed: () => void,
+) => {
+  showDialog(PERMISSIONS_DIALOG_ID, PluginPermissionsDialog, {
+    pluginId,
+    pluginLabel,
+    onConfirmed: () => {
+      // As above: the enabling that follows would hold the close.
+      onFlush(() => closeDialog(PERMISSIONS_DIALOG_ID));
+      onConfirmed();
+    },
+  });
+};
+
+/**
+ * Enables a plugin. The refusals the user can lift are asked about: permissions they have not
+ * agreed to, then an incompatible API version.
+ */
+export const useEnablePluginWithQuestions = () => {
+  // With the toggle gone there is no one to ask, so the refusal is shown as any other.
   const isLeft = createIsDisposed();
-  const enablePlugin = useEnablePlugin({ offersForceEnable: () => !isLeft() });
+  const enablePlugin = useEnablePlugin({ asksAboutRefusal: () => !isLeft() });
   const forceEnablePlugin = useForceEnablePlugin();
 
   const tryEnable = async (plugin: {
     state: string;
     manifest: { metadata: { id: string; name: string } };
   }) => {
-    const id = plugin.manifest.metadata.id;
+    const { id, name } = plugin.manifest.metadata;
 
     try {
       await enablePlugin.mutate(id);
     } catch (err: unknown) {
       // Every other refusal is shown by the mutation.
-      if (!isLeft() && isIncompatibleApiVersionError(err)) {
-        const label = getPluginLabel(id, plugin.manifest.metadata.name);
+      if (isLeft()) {
+        return;
+      }
+
+      const label = getPluginLabel(id, name);
+
+      if (isUnconfirmedPermissionsError(err)) {
+        showPermissionsDialog(id, label, () => void tryEnable(plugin));
+      } else if (isIncompatibleApiVersionError(err)) {
         showForceEnableDialog(label, () => {
           void forceEnablePlugin.mutate(id);
         });

@@ -13,10 +13,12 @@ use async_trait::async_trait;
 use tokio::sync::Notify;
 
 use crate::features::{
+    events::test_support::NoOpEmitter,
     instance::PluginId,
     plugins::{
-        ExtractedPlugin, Plugin, PluginError, PluginRegistry, PluginSettings,
-        PluginSettingsStorage, PluginStorage, PluginSyncService, ReplacementReader,
+        ExtractedPlugin, Plugin, PluginConsentRecords, PluginConsentStorage, PluginConsents,
+        PluginError, PluginRegistry, PluginSettings, PluginSettingsStorage, PluginStorage,
+        PluginSyncService, ReplacementReader,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage,
@@ -61,6 +63,50 @@ pub(crate) fn replacement_reader(
         app_settings,
         location_info,
     )
+}
+
+/// What the user agreed to, held in memory.
+#[derive(Default)]
+pub(crate) struct MemoryConsentStorage(pub(crate) Mutex<Option<PluginConsentRecords>>);
+
+#[async_trait]
+impl PluginConsentStorage for MemoryConsentStorage {
+    async fn load(&self) -> Result<Option<PluginConsentRecords>, PluginError> {
+        Ok(self.0.lock().unwrap().clone())
+    }
+
+    async fn save(&self, records: &PluginConsentRecords) -> Result<(), PluginError> {
+        *self.0.lock().unwrap() = Some(records.clone());
+        Ok(())
+    }
+}
+
+/// The consents of a user who agrees to what each of `trusted` may do when it is first checked,
+/// for tests of something else. The plugins' own settings give no access here.
+pub(crate) fn consents_trusting(trusted: &[PluginId]) -> Arc<PluginConsents> {
+    struct NoAccess;
+
+    #[async_trait]
+    impl PluginSettingsStorage for NoAccess {
+        async fn get(&self, _: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
+            Ok(None)
+        }
+        async fn upsert(&self, _: &PluginId, _: &PluginSettings) -> Result<(), PluginError> {
+            unimplemented!("the consents only read")
+        }
+    }
+
+    Arc::new(PluginConsents::new(
+        Arc::new(MemoryConsentStorage(Mutex::new(Some(
+            PluginConsentRecords {
+                unread: trusted.iter().cloned().collect(),
+                ..Default::default()
+            },
+        )))),
+        RegistryStorage::mirroring(Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter)))),
+        Arc::new(NoAccess),
+        Arc::new(MemorySettings::default()),
+    ))
 }
 
 /// The launcher's settings, held in memory.

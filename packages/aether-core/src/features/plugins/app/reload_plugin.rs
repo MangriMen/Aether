@@ -12,7 +12,9 @@ use crate::features::{
 };
 
 use super::{
-    plugin_enabler::{PluginEnabler, load_failure},
+    PluginConsents,
+    plugin_consents::installed_plugin,
+    plugin_enabler::{PluginEnabler, failure_reason},
     ports::ReloadPluginUseCasePort,
 };
 
@@ -32,6 +34,7 @@ impl ReloadPluginUseCase {
         plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
         settings_storage: Arc<dyn SettingsStorage>,
         plugin_storage: Arc<dyn PluginStorage>,
+        consents: Arc<PluginConsents>,
     ) -> Self {
         Self {
             enabler: PluginEnabler {
@@ -40,14 +43,17 @@ impl ReloadPluginUseCase {
                 plugin_settings_storage,
                 settings_storage,
                 plugin_storage,
+                consents,
             },
         }
     }
 
     /// Refused with [`PluginError::Busy`] while any call into the plugin is under way or waiting
-    /// for its turn — the plugin then goes on as it was. Never waits for a call to end.
+    /// for its turn — the plugin then goes on as it was. Never waits for a call to end. Nor is a
+    /// running plugin stopped when the user has yet to agree to what the build on disk may do.
     pub(crate) async fn execute(&self, plugin_id: PluginId) -> Result<(), PluginError> {
         let manifest = self.enabler.plugin_registry.get_manifest(&plugin_id)?;
+        self.refuse_unconfirmed(&plugin_id).await?;
         let handle = self
             .enabler
             .plugin_registry
@@ -70,9 +76,9 @@ impl ReloadPluginUseCase {
             .await?;
         let _files_lock = self.enabler.plugin_registry.lock_files(&plugin_id).await;
         let loaded = async {
-            let manifest = self.enabler.refresh(&plugin_id).await?;
-            self.enabler.check_may_load(&plugin_id, &manifest).await?;
-            self.enabler.load(&plugin_id, &manifest).await
+            let plugin = self.enabler.refresh(&plugin_id).await?;
+            self.enabler.check_may_load(&plugin, true).await?;
+            self.enabler.load(&plugin_id, &plugin.manifest).await
         }
         .await;
         if let Err(err) = loaded {
@@ -83,13 +89,37 @@ impl ReloadPluginUseCase {
                 PluginState::Incompatible(_)
             ) {
                 self.enabler
-                    .set_state(&plugin_id, PluginState::Failed(load_failure(&err)))
+                    .set_state(&plugin_id, PluginState::Failed(failure_reason(&err)))
                     .await?;
             }
             return Err(err);
         }
 
         Ok(())
+    }
+
+    /// Only this refusal comes before the stop; the load checks everything again and reports
+    /// whatever else is wrong.
+    async fn refuse_unconfirmed(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
+        // One being loaded holds its files, maybe for minutes; it is refused without a wait.
+        if !matches!(
+            self.enabler.plugin_registry.get(plugin_id)?.state,
+            PluginState::Loaded(_)
+        ) {
+            return Ok(());
+        }
+
+        let _files_lock = self.enabler.plugin_registry.lock_files(plugin_id).await;
+        let checked = async {
+            let on_disk = installed_plugin(self.enabler.plugin_storage.as_ref(), plugin_id).await?;
+            self.enabler.check_consent(&on_disk).await
+        }
+        .await;
+
+        match checked {
+            Err(err @ PluginError::PermissionsNotConfirmed { .. }) => Err(err),
+            _ => Ok(()),
+        }
     }
 
     async fn unload(

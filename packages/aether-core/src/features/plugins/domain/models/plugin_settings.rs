@@ -22,3 +22,35 @@ pub struct PluginSettings {
     /// added by answering the question a plugin's command raises, and only taken back.
     pub command_approvals: Vec<CommandApproval>,
 }
+
+impl PluginSettings {
+    /// These settings with only the access `agreed` gives too. What gives nothing stays: the
+    /// folders that were not read, and the force-enable.
+    #[must_use]
+    pub fn within(mut self, agreed: &Self) -> Self {
+        self.allowed_hosts
+            .retain(|host| agreed.allowed_hosts.contains(host));
+        self.local_hosts
+            .retain(|host| agreed.local_hosts.contains(host));
+        self.allowed_paths
+            .retain(|path| agreed.allowed_paths.iter().any(|had| had.covers(path)));
+        self.command_approvals.retain(|approval| {
+            agreed
+                .command_approvals
+                .iter()
+                .any(|had| had.covers(&approval.identity, &approval.plugin_sha256))
+        });
+        self
+    }
+
+    /// Whether every access these settings give is in `agreed` too.
+    #[must_use]
+    pub fn is_within(&self, agreed: &Self) -> bool {
+        let kept = self.clone().within(agreed);
+
+        kept.allowed_hosts.len() == self.allowed_hosts.len()
+            && kept.local_hosts.len() == self.local_hosts.len()
+            && kept.allowed_paths.len() == self.allowed_paths.len()
+            && kept.command_approvals.len() == self.command_approvals.len()
+    }
+}

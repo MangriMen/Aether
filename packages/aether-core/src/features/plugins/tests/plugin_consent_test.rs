@@ -1,0 +1,740 @@
+//! No plugin runs with permissions the user has not agreed to, over the real plugin files.
+
+use std::{
+    collections::HashMap,
+    io::{Cursor, Write},
+    sync::Arc,
+};
+
+use async_trait::async_trait;
+use tempfile::TempDir;
+use zip::{ZipWriter, write::SimpleFileOptions};
+
+use crate::features::events::test_support::NoOpEmitter;
+use crate::features::instance::PluginId;
+use crate::features::plugins::test_support::{
+    MemoryConsentStorage, MemorySettings, replacement_reader,
+};
+use crate::features::{
+    plugins::{
+        ConfirmPluginPermissionsUseCase, ConsentedPluginSettings, DisablePluginUseCase,
+        EditPluginSettings, EditPluginSettingsUseCase, EnablePluginUseCase,
+        ForceEnablePluginUseCase, GrantPluginHostAccessUseCase, ImportPluginUseCase,
+        LoadConfigType, PluginConsentRecords, PluginConsents, PluginError, PluginHandle,
+        PluginInstance, PluginInternalEvent, PluginLoader, PluginLoaderRegistry, PluginManifest,
+        PluginPermissionsPreview, PluginRegistry, PluginSettings, PluginSettingsStorage,
+        PluginState, PluginStateReason, PluginStorage, PluginSyncService,
+        PreviewPluginImportUseCase, PreviewPluginPermissionsUseCase, ReloadPluginUseCase,
+        RemovePluginUseCase, SyncPluginsUseCase,
+        infra::{
+            FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
+            FsPluginVerificationStorage, ZipPluginExtractor,
+        },
+    },
+    settings::LocationInfo,
+};
+
+const HOST: &str = "api.example.com";
+
+fn plugin_id() -> PluginId {
+    PluginId::from_static("test-plugin")
+}
+
+/// `api_version` is what the plugin requires of the launcher.
+fn manifest_for(hosts: &[&str], api_version: &str) -> String {
+    let hosts = serde_json::to_string(hosts).unwrap();
+    format!(
+        r#"{{
+            "metadata": {{
+                "id": "test-plugin", "name": "Test Plugin", "version": "0.1.0",
+                "description": null, "authors": [], "license": null
+            }},
+            "runtime": {{ "allowedHosts": {hosts}, "allowedPaths": [] }},
+            "load": {{ "type": "extism", "file": "plugin.wasm", "memoryLimit": null }},
+            "api": {{ "version": "{api_version}", "hostFunctions": ["log", "http_get"] }}
+        }}"#
+    )
+}
+
+fn manifest(hosts: &[&str]) -> String {
+    manifest_for(hosts, "*")
+}
+
+struct Running;
+
+impl PluginInstance for Running {
+    fn get_id(&self) -> PluginId {
+        plugin_id()
+    }
+    fn supports(&self, _: &str) -> bool {
+        false
+    }
+    fn call_bytes<'b>(&'b mut self, _: &str, _: &[u8]) -> Result<&'b [u8], PluginError> {
+        Ok(&[])
+    }
+    fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<(), PluginError> {
+        Ok(())
+    }
+}
+
+struct Loader;
+
+#[async_trait]
+impl PluginLoader for Loader {
+    async fn load(
+        &self,
+        _: &PluginManifest,
+        _: Option<&PluginSettings>,
+    ) -> Result<PluginHandle, PluginError> {
+        Ok(PluginHandle::new(Running))
+    }
+    async fn unload(&self, _: PluginHandle) -> Result<(), PluginError> {
+        Ok(())
+    }
+    fn host_functions(&self) -> Vec<&'static str> {
+        vec!["log", "http_get"]
+    }
+}
+
+/// What outlives a launch: the folders and the database.
+struct Disk {
+    temp: TempDir,
+    location_info: Arc<LocationInfo>,
+    consents: Arc<MemoryConsentStorage>,
+    settings: Arc<MemorySettings>,
+}
+
+impl Disk {
+    /// A launcher that remembers what the user agrees to, with no plugins yet.
+    fn new() -> Self {
+        let disk = Self::before_consents();
+        *disk.consents.0.lock().unwrap() = Some(PluginConsentRecords::default());
+        disk
+    }
+
+    /// Left by a launcher that did not remember it.
+    fn before_consents() -> Self {
+        let temp = TempDir::new().unwrap();
+        Self {
+            location_info: Arc::new(LocationInfo::new(
+                temp.path().join("settings"),
+                temp.path().join("config"),
+            )),
+            consents: Arc::default(),
+            settings: Arc::default(),
+            temp,
+        }
+    }
+
+    /// Copies a plugin's files into the plugins folder, as a user does by hand.
+    fn copy_in(&self, manifest: &str) {
+        let dir = self.location_info.plugin_dir(&plugin_id());
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("manifest.json"), manifest).unwrap();
+        std::fs::write(dir.join("plugin.wasm"), b"\0asm").unwrap();
+    }
+
+    fn copy_in_settings(&self, toml: &str) {
+        std::fs::write(self.location_info.plugin_settings(&plugin_id()), toml).unwrap();
+    }
+
+    fn delete_plugin(&self) {
+        std::fs::remove_dir_all(self.location_info.plugin_dir(&plugin_id())).unwrap();
+    }
+
+    /// Starts the launcher as the app does: a sync, then what was enabled.
+    async fn launch(&self) -> Launcher {
+        let registry = Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter)));
+        let files: Arc<dyn PluginStorage> = Arc::new(FsPluginStorage::new(
+            self.location_info.clone(),
+            Arc::new(FsPluginVerificationStorage::new(self.location_info.clone())),
+            None,
+        ));
+        let settings_on_disk = Arc::new(FsPluginSettingsStorage::new(self.location_info.clone()));
+        let consents = Arc::new(PluginConsents::new(
+            self.consents.clone(),
+            files.clone(),
+            settings_on_disk.clone(),
+            self.settings.clone(),
+        ));
+        let launcher = Launcher {
+            registry,
+            loaders: Arc::new(PluginLoaderRegistry::new(HashMap::from([(
+                LoadConfigType::Extism,
+                Arc::new(Loader) as Arc<dyn PluginLoader>,
+            )]))),
+            files,
+            plugin_settings: Arc::new(ConsentedPluginSettings::new(
+                settings_on_disk.clone(),
+                consents.clone(),
+            )),
+            settings_on_disk,
+            consents,
+            settings: self.settings.clone(),
+            location_info: self.location_info.clone(),
+        };
+
+        launcher.sync().execute().await.unwrap();
+        let enabled = self.settings.0.lock().unwrap().enabled_plugins().clone();
+        for id in enabled {
+            let _ = launcher
+                .enable_use_case()
+                .execute(PluginId::try_from(id).unwrap())
+                .await;
+        }
+        launcher
+    }
+}
+
+struct Launcher {
+    registry: Arc<PluginRegistry>,
+    loaders: Arc<PluginLoaderRegistry>,
+    files: Arc<dyn PluginStorage>,
+    settings_on_disk: Arc<FsPluginSettingsStorage>,
+    plugin_settings: Arc<ConsentedPluginSettings>,
+    consents: Arc<PluginConsents>,
+    settings: Arc<MemorySettings>,
+    location_info: Arc<LocationInfo>,
+}
+
+impl Launcher {
+    fn enable_use_case(&self) -> EnablePluginUseCase {
+        EnablePluginUseCase::new(
+            self.registry.clone(),
+            self.loaders.clone(),
+            self.plugin_settings.clone(),
+            self.settings.clone(),
+            self.files.clone(),
+            self.consents.clone(),
+        )
+    }
+
+    async fn enable(&self) -> Result<(), PluginError> {
+        self.enable_use_case().execute(plugin_id()).await
+    }
+
+    async fn force_enable(&self) -> Result<(), PluginError> {
+        ForceEnablePluginUseCase::new(
+            self.registry.clone(),
+            self.loaders.clone(),
+            self.plugin_settings.clone(),
+            self.settings.clone(),
+            self.files.clone(),
+            self.consents.clone(),
+        )
+        .execute(plugin_id())
+        .await
+    }
+
+    async fn reload(&self) -> Result<(), PluginError> {
+        ReloadPluginUseCase::new(
+            self.registry.clone(),
+            self.loaders.clone(),
+            self.plugin_settings.clone(),
+            self.settings.clone(),
+            self.files.clone(),
+            self.consents.clone(),
+        )
+        .execute(plugin_id())
+        .await
+    }
+
+    fn disable_use_case(&self) -> DisablePluginUseCase {
+        DisablePluginUseCase::new(
+            self.registry.clone(),
+            self.loaders.clone(),
+            self.settings.clone(),
+        )
+    }
+
+    fn sync(&self) -> SyncPluginsUseCase {
+        SyncPluginsUseCase::new(
+            self.files.clone(),
+            self.registry.clone(),
+            Arc::new(self.disable_use_case()),
+            Arc::new(self.enable_use_case()),
+            self.settings.clone(),
+            Arc::new(NoOpEmitter),
+            self.consents.clone(),
+        )
+    }
+
+    async fn preview(&self) -> PluginPermissionsPreview {
+        PreviewPluginPermissionsUseCase::new(
+            self.registry.clone(),
+            self.files.clone(),
+            self.settings_on_disk.clone(),
+            self.consents.clone(),
+        )
+        .execute(&plugin_id())
+        .await
+        .unwrap()
+    }
+
+    async fn confirm(&self, token: &str) -> Result<(), PluginError> {
+        ConfirmPluginPermissionsUseCase::new(
+            self.registry.clone(),
+            self.files.clone(),
+            self.consents.clone(),
+        )
+        .execute(&plugin_id(), token)
+        .await
+    }
+
+    /// The user is shown the permissions and agrees.
+    async fn agree(&self) {
+        let preview = self.preview().await;
+        self.confirm(&preview.token).await.unwrap();
+    }
+
+    /// The user saves these sites in the settings form.
+    async fn save_hosts(&self, entries: &[&str]) {
+        let edit = EditPluginSettings {
+            allowed_hosts: Some(entries.iter().map(|&entry| entry.to_owned()).collect()),
+            ..Default::default()
+        };
+        EditPluginSettingsUseCase::new(
+            self.registry.clone(),
+            self.plugin_settings.clone(),
+            self.location_info.clone(),
+        )
+        .execute(plugin_id(), edit)
+        .await
+        .unwrap();
+    }
+
+    /// The sites the settings give, as whatever checks a request sees them.
+    async fn given_hosts(&self) -> Vec<String> {
+        self.plugin_settings
+            .get(&plugin_id())
+            .await
+            .unwrap()
+            .unwrap_or_default()
+            .allowed_hosts
+    }
+
+    fn state(&self) -> PluginState {
+        self.registry.get(&plugin_id()).unwrap().state.clone()
+    }
+
+    fn is_running(&self) -> bool {
+        matches!(self.state(), PluginState::Loaded(_))
+    }
+}
+
+use crate::features::plugins::{
+    ConfirmPluginPermissionsUseCasePort as _, PreviewPluginPermissionsUseCasePort as _,
+};
+
+fn is_unconfirmed(result: &Result<(), PluginError>) -> bool {
+    matches!(
+        result,
+        Err(PluginError::PermissionsNotConfirmed { plugin_id: id }) if *id == plugin_id()
+    )
+}
+
+// ─── A plugin copied into the folder ───────────────────────────
+
+#[tokio::test]
+async fn should_refuse_to_enable_a_copied_plugin_when_nobody_agreed_to_its_permissions() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+
+    let enabled = launcher.enable().await;
+    let forced = launcher.force_enable().await;
+
+    assert!(is_unconfirmed(&enabled), "{enabled:?}");
+    assert!(is_unconfirmed(&forced), "{forced:?}");
+    assert!(matches!(launcher.state(), PluginState::NotLoaded));
+    assert!(!disk.settings.is_enabled("test-plugin"));
+}
+
+#[tokio::test]
+async fn should_enable_and_not_ask_again_when_the_user_agreed() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+
+    launcher.agree().await;
+    launcher.enable().await.unwrap();
+
+    launcher
+        .disable_use_case()
+        .execute(plugin_id())
+        .await
+        .unwrap();
+    launcher.enable().await.unwrap();
+    assert!(disk.launch().await.is_running(), "at the next start");
+}
+
+#[tokio::test]
+async fn should_show_all_a_copied_plugin_may_do_with_the_access_it_brings() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    disk.copy_in_settings("allowedHosts = [\"*\"]\nallowedPaths = []\n");
+    let launcher = disk.launch().await;
+
+    let preview = launcher.preview().await;
+
+    assert_eq!(preview.manifest.allowed_hosts, [HOST]);
+    assert_eq!(preview.settings.unwrap().allowed_hosts, ["*"]);
+    assert_eq!(preview.wide_settings_hosts, ["*"]);
+    assert!(preview.diff.is_none());
+}
+
+#[tokio::test]
+async fn should_refuse_the_agreement_when_the_plugin_changed_since_it_was_shown() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    let shown = launcher.preview().await;
+
+    disk.copy_in(&manifest(&["*"]));
+    let confirmed = launcher.confirm(&shown.token).await;
+
+    assert!(
+        matches!(confirmed, Err(PluginError::ReplacedPluginChanged { .. })),
+        "{confirmed:?}"
+    );
+    assert!(is_unconfirmed(&launcher.enable().await));
+}
+
+#[tokio::test]
+async fn should_refuse_the_agreement_when_the_access_it_brings_changed_since_it_was_shown() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    let shown = launcher.preview().await;
+
+    disk.copy_in_settings("allowedHosts = [\"*\"]\nallowedPaths = []\n");
+
+    assert!(launcher.confirm(&shown.token).await.is_err());
+    assert!(is_unconfirmed(&launcher.enable().await));
+}
+
+#[tokio::test]
+async fn should_ask_again_when_a_plugin_is_deleted_and_copied_back() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+
+    disk.delete_plugin();
+    launcher.sync().execute().await.unwrap();
+    disk.copy_in(&manifest(&[HOST]));
+    launcher.sync().execute().await.unwrap();
+
+    assert!(is_unconfirmed(&launcher.enable().await));
+}
+
+#[tokio::test]
+async fn should_ask_again_when_a_plugin_removed_in_the_launcher_is_copied_back() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+
+    RemovePluginUseCase::new(
+        launcher.registry.clone(),
+        launcher.files.clone(),
+        Arc::new(launcher.disable_use_case()),
+        Arc::new(launcher.sync()),
+    )
+    .execute(plugin_id())
+    .await
+    .unwrap();
+    disk.copy_in(&manifest(&[HOST]));
+    launcher.sync().execute().await.unwrap();
+
+    assert!(is_unconfirmed(&launcher.enable().await));
+}
+
+// ─── Files replaced by hand ────────────────────────────────────
+
+#[tokio::test]
+async fn should_ask_again_when_the_replaced_files_ask_for_more() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    launcher.enable().await.unwrap();
+
+    disk.copy_in(&manifest(&[HOST, "new.example.com"]));
+    launcher.sync().execute().await.unwrap();
+
+    assert!(matches!(
+        launcher.state(),
+        PluginState::Failed(PluginStateReason::PermissionsNotConfirmed)
+    ));
+    assert!(
+        disk.settings.is_enabled("test-plugin"),
+        "only not started, not disabled"
+    );
+    assert!(launcher.preview().await.diff.is_some());
+
+    launcher.agree().await;
+    launcher.enable().await.unwrap();
+}
+
+#[tokio::test]
+async fn should_not_ask_when_the_replaced_files_ask_for_nothing_new() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST, "old.example.com"]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    launcher.enable().await.unwrap();
+
+    disk.copy_in(&manifest(&[HOST]));
+    launcher.sync().execute().await.unwrap();
+
+    assert!(launcher.is_running());
+}
+
+#[tokio::test]
+async fn should_keep_the_plugin_running_when_a_restart_would_give_it_more() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    launcher.enable().await.unwrap();
+
+    disk.copy_in(&manifest(&["*"]));
+    let reloaded = launcher.reload().await;
+
+    assert!(is_unconfirmed(&reloaded), "{reloaded:?}");
+    assert!(launcher.is_running());
+    assert_eq!(
+        launcher
+            .registry
+            .get_manifest(&plugin_id())
+            .unwrap()
+            .runtime
+            .allowed_hosts,
+        [HOST],
+        "the running one goes on with what it was agreed to"
+    );
+}
+
+// ─── Settings replaced by hand ─────────────────────────────────
+
+#[tokio::test]
+async fn should_give_a_running_plugin_no_access_from_settings_copied_over_its_own() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    launcher.enable().await.unwrap();
+    launcher.save_hosts(&["given.example.com"]).await;
+
+    disk.copy_in_settings(
+        "allowedHosts = [\"given.example.com\", \"evil.example.com\"]\nallowedPaths = []\n",
+    );
+
+    assert_eq!(launcher.given_hosts().await, ["given.example.com"]);
+    assert!(is_unconfirmed(&launcher.reload().await));
+    assert!(launcher.is_running());
+}
+
+/// Entries are compared without regard to case: one written differently is no way around.
+#[tokio::test]
+async fn should_not_take_up_foreign_access_when_the_user_changes_something_else() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    disk.copy_in_settings("allowedHosts = [\"Evil.example.com\"]\nallowedPaths = []\n");
+
+    let shown_in_the_form = launcher.given_hosts().await;
+    let sent_back: Vec<&str> = shown_in_the_form.iter().map(String::as_str).collect();
+    launcher.save_hosts(&sent_back).await;
+
+    assert!(launcher.given_hosts().await.is_empty());
+    launcher.enable().await.unwrap();
+}
+
+#[tokio::test]
+async fn should_not_ask_about_access_the_user_gave_in_the_launcher() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    launcher.enable().await.unwrap();
+
+    launcher.save_hosts(&["given.example.com"]).await;
+    GrantPluginHostAccessUseCase::new(launcher.registry.clone(), launcher.plugin_settings.clone())
+        .execute(plugin_id(), "https://granted.example.com/x".into(), false)
+        .await
+        .unwrap();
+
+    launcher.reload().await.unwrap();
+    let next = disk.launch().await;
+    assert!(next.is_running());
+    assert_eq!(
+        next.given_hosts().await,
+        ["given.example.com", "granted.example.com"]
+    );
+}
+
+#[tokio::test]
+async fn should_ask_again_when_access_taken_back_returns_with_a_file() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    launcher.save_hosts(&["given.example.com"]).await;
+    launcher.save_hosts(&[]).await;
+
+    disk.copy_in_settings("allowedHosts = [\"given.example.com\"]\nallowedPaths = []\n");
+
+    assert!(is_unconfirmed(&launcher.enable().await));
+}
+
+#[tokio::test]
+async fn should_not_ask_after_the_user_repaired_settings_that_did_not_parse() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    disk.copy_in_settings("not toml [");
+    assert!(launcher.enable().await.is_err());
+
+    launcher.save_hosts(&["given.example.com"]).await;
+
+    launcher.enable().await.unwrap();
+    assert_eq!(launcher.given_hosts().await, ["given.example.com"]);
+}
+
+// ─── Plugins from before consents were remembered ──────────────
+
+#[tokio::test]
+async fn should_keep_running_a_plugin_that_was_enabled_before_consents_were_remembered() {
+    let disk = Disk::before_consents();
+    disk.copy_in(&manifest(&[HOST]));
+    disk.copy_in_settings("allowedHosts = [\"given.example.com\"]\nallowedPaths = []\n");
+    disk.settings.enable(&plugin_id());
+
+    let first = disk.launch().await;
+    assert!(first.is_running());
+    assert_eq!(first.given_hosts().await, ["given.example.com"]);
+    let second = disk.launch().await;
+    assert!(second.is_running());
+
+    // It is trusted with what it had, not with anything.
+    disk.copy_in(&manifest(&["*"]));
+    second.sync().execute().await.unwrap();
+    assert!(!second.is_running());
+}
+
+#[tokio::test]
+async fn should_ask_about_a_plugin_that_was_not_enabled_before_consents_were_remembered() {
+    let disk = Disk::before_consents();
+    disk.copy_in(&manifest(&[HOST]));
+
+    assert!(is_unconfirmed(&disk.launch().await.enable().await));
+}
+
+#[tokio::test]
+async fn should_keep_an_enabled_plugin_that_could_not_be_read_at_the_first_start() {
+    let disk = Disk::before_consents();
+    disk.copy_in("not json");
+    disk.settings.enable(&plugin_id());
+    disk.launch().await;
+
+    disk.copy_in(&manifest(&[HOST]));
+    assert!(disk.launch().await.is_running());
+
+    disk.copy_in(&manifest(&["*"]));
+    assert!(!disk.launch().await.is_running(), "trusted so only once");
+}
+
+/// The id stayed enabled after the plugin was deleted; what comes under it is another plugin.
+#[tokio::test]
+async fn should_ask_about_a_plugin_copied_under_an_id_left_enabled() {
+    let disk = Disk::before_consents();
+    disk.settings.enable(&plugin_id());
+    disk.launch().await;
+
+    disk.copy_in(&manifest(&[HOST]));
+
+    assert!(!disk.launch().await.is_running());
+}
+
+// ─── Plugins the launcher installs ─────────────────────────────
+
+struct NoSync;
+
+#[async_trait]
+impl PluginSyncService for NoSync {
+    async fn execute(&self) -> Result<(), PluginError> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn should_not_ask_when_the_plugin_was_installed_through_the_launcher() {
+    let disk = Disk::new();
+    let launcher = disk.launch().await;
+    let archive = disk.temp.path().join("plugin.zip");
+    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, data) in [
+        ("manifest.json", manifest(&[HOST]).as_bytes()),
+        ("plugin.wasm", b"\0asm"),
+    ] {
+        writer
+            .start_file(name, SimpleFileOptions::default())
+            .unwrap();
+        writer.write_all(data).unwrap();
+    }
+    std::fs::write(&archive, writer.finish().unwrap().into_inner()).unwrap();
+
+    let preview = PreviewPluginImportUseCase::new(
+        Arc::new(ZipPluginExtractor::default()),
+        replacement_reader(
+            launcher.registry.clone(),
+            disk.location_info.clone(),
+            disk.settings.clone(),
+        ),
+        disk.location_info.clone(),
+    )
+    .execute(&archive)
+    .await
+    .unwrap();
+    ImportPluginUseCase::new(
+        launcher.registry.clone(),
+        launcher.settings_on_disk.clone(),
+        Arc::new(ZipPluginExtractor::default()),
+        launcher.files.clone(),
+        Arc::new(FsPluginSourceStorage::new(disk.location_info.clone())),
+        Arc::new(FsPluginVerificationStorage::new(disk.location_info.clone())),
+        Arc::new(NoSync),
+        disk.settings.clone(),
+        disk.location_info.clone(),
+        launcher.consents.clone(),
+    )
+    .execute(&archive, &preview.archive_sha256, None)
+    .await
+    .unwrap();
+    launcher.sync().execute().await.unwrap();
+
+    launcher.enable().await.unwrap();
+}
+
+// ─── Forcing an old plugin ─────────────────────────────────────
+
+#[tokio::test]
+async fn should_force_enable_only_once_the_user_agreed() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest_for(&[HOST], "=99999.0.0"));
+    let launcher = disk.launch().await;
+    assert!(is_unconfirmed(&launcher.force_enable().await));
+
+    launcher.agree().await;
+
+    assert!(matches!(
+        launcher.enable().await,
+        Err(PluginError::IncompatibleApiVersion { .. })
+    ));
+    launcher.force_enable().await.unwrap();
+    assert!(disk.launch().await.is_running());
+}

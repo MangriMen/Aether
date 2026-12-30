@@ -32,5 +32,6 @@ pub use infra::tauri::dtos::{CommandAnswerDto, PendingCommandApprovalDto};
 pub use infra::tauri::dtos::{PluginDto, SkippedPluginDirDto};
 pub use infra::tauri::dtos::{
     PluginImportPreviewDto, PluginInstallOutcomeDto, PluginInstallPreviewDto,
+    PluginPermissionsPreviewDto,
 };
 pub use infra::tauri::dtos::{PluginProviderDto, PluginSourceTypeDto};

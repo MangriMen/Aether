@@ -12,9 +12,9 @@ use crate::{
     features::plugins::{
         CommandAnswerDto, EditPluginSettingsDto, FolderAccessDto, HostAccessDto,
         PendingCommandApprovalDto, PluginDto, PluginEventDto, PluginImportPreviewDto,
-        PluginInstallOutcomeDto, PluginInstallPreviewDto, PluginProviderDto,
-        PluginReleaseListingDto, PluginSettingsDto, PluginSourceDto, PluginSourceTypeDto,
-        PluginUpdateInfoDto, PluginUpdatePreviewDto, SkippedPluginDirDto,
+        PluginInstallOutcomeDto, PluginInstallPreviewDto, PluginPermissionsPreviewDto,
+        PluginProviderDto, PluginReleaseListingDto, PluginSettingsDto, PluginSourceDto,
+        PluginSourceTypeDto, PluginUpdateInfoDto, PluginUpdatePreviewDto, SkippedPluginDirDto,
     },
     shared::{
         IdempotencyManager, RequestId, TauriIdempotencyExt,
@@ -200,6 +200,46 @@ async fn force_enable(
     Ok(container
         .force_enable_plugin_use_case()
         .execute(id)
+        .await
+        .map_err(aether_core::Error::from)?)
+}
+
+/// What an installed plugin may do, for the question the user is asked when enabling it was
+/// refused with `PERMISSIONS_NOT_CONFIRMED`. Changes nothing.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn preview_plugin_permissions(
+    id: String,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<PluginPermissionsPreviewDto> {
+    let id = parse_id(id)?;
+    let container = container.0.clone();
+    Ok(container
+        .preview_plugin_permissions_use_case()
+        .execute(&id)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
+}
+
+/// Remembers that the user agreed to what `preview_plugin_permissions` showed: `token` is the
+/// one it gave. Does not enable the plugin.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn confirm_plugin_permissions(
+    id: String,
+    token: String,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let id = parse_id(id)?;
+    let container = container.0.clone();
+    Ok(container
+        .confirm_plugin_permissions_use_case()
+        .execute(&id, &token)
         .await
         .map_err(aether_core::Error::from)?)
 }

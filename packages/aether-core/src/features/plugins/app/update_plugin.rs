@@ -13,7 +13,7 @@ use super::release_archive::{
     ReleaseSource, download_release_archive, ensure_previewed_archive, recorded_source,
 };
 use super::release_installer::ReleaseInstaller;
-use super::{PluginProviderFactory, ReleaseArchiveCache};
+use super::{PluginConsents, PluginProviderFactory, ReleaseArchiveCache};
 
 /// Updates a plugin to the release the user previewed, provided its archive hashes to what the
 /// preview showed: the user agreed to what that archive asks for, not to whatever the release
@@ -52,6 +52,7 @@ impl UpdatePluginUseCase {
         provider_factory: Arc<PluginProviderFactory>,
         sync_plugins_service: Arc<dyn PluginSyncService>,
         archive_cache: Arc<ReleaseArchiveCache>,
+        consents: Arc<PluginConsents>,
     ) -> Self {
         Self {
             plugin_extractor,
@@ -62,6 +63,7 @@ impl UpdatePluginUseCase {
                 source_storage: plugin_source_storage,
                 verification_storage: plugin_verification_storage,
                 settings_storage: plugin_settings_storage,
+                consents,
             },
             provider_factory,
             sync_plugins_service,

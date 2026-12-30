@@ -330,6 +330,7 @@ fn plugin(value: &PluginError) -> HostError {
         | PluginError::ReplacedPluginChanged { .. } => Kind::Conflict,
 
         PluginError::LoadFailed { .. }
+        | PluginError::PermissionsNotConfirmed { .. }
         | PluginError::IncompatibleApiVersion { .. }
         | PluginError::Manifest(_)
         | PluginError::LoaderNotFound { .. }

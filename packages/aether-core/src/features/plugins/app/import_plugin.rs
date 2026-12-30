@@ -11,6 +11,7 @@ use crate::features::plugins::{
 };
 use crate::features::settings::{LocationInfo, SettingsStorage};
 
+use super::PluginConsents;
 use super::ports::ImportPluginUseCasePort;
 use super::release_archive::ensure_previewed_sha256;
 use super::release_installer::{Previewed, ReleaseInstaller, forget_leftover_enabled};
@@ -49,6 +50,7 @@ impl ImportPluginUseCase {
         sync_plugins_service: Arc<dyn PluginSyncService>,
         app_settings_storage: Arc<dyn SettingsStorage>,
         location_info: Arc<LocationInfo>,
+        consents: Arc<PluginConsents>,
     ) -> Self {
         Self {
             plugin_extractor,
@@ -58,6 +60,7 @@ impl ImportPluginUseCase {
                 source_storage: plugin_source_storage,
                 verification_storage: plugin_verification_storage,
                 settings_storage: plugin_settings_storage,
+                consents,
             },
             sync_plugins_service,
             app_settings_storage,

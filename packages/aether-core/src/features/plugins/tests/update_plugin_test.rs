@@ -14,12 +14,12 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::{CountingSync, SlowPluginSettings};
+use crate::features::plugins::test_support::{CountingSync, SlowPluginSettings, consents_trusting};
 use crate::features::{
     plugins::{
         AllowedHostChange, AllowedPath, ExtractedPlugin, GrantPluginFolderAccessUseCase,
-        HostFunctionRisk, Plugin, PluginError, PluginInstallOutcome, PluginProvider,
-        PluginProviderError, PluginProviderFactory, PluginRegistry, PluginSettings,
+        HostFunctionRisk, Plugin, PluginConsents, PluginError, PluginInstallOutcome,
+        PluginProvider, PluginProviderError, PluginProviderFactory, PluginRegistry, PluginSettings,
         PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginSourceType, PluginState,
         PluginStorage, PluginUpdatePreview, PluginVerification, PluginVerificationStorage,
         PreviewPluginUpdateUseCase, ProviderPluginPreview, ProviderUpdateInfo, ReleaseArchiveCache,
@@ -187,6 +187,7 @@ struct Fixture {
     source: Arc<FsPluginSourceStorage>,
     verification: Arc<FsPluginVerificationStorage>,
     sync: Arc<CountingSync>,
+    consents: Arc<PluginConsents>,
 }
 
 impl Fixture {
@@ -216,6 +217,7 @@ impl Fixture {
             source: Arc::new(FsPluginSourceStorage::new(location_info.clone())),
             verification: Arc::new(FsPluginVerificationStorage::new(location_info.clone())),
             sync: Arc::default(),
+            consents: consents_trusting(&[plugin_id()]),
             location_info,
             _temp: temp,
         };
@@ -313,6 +315,7 @@ impl Fixture {
             factory,
             self.sync.clone(),
             cache,
+            self.consents.clone(),
         )
     }
 
@@ -847,6 +850,37 @@ async fn should_refuse_to_preview_an_update_when_the_archive_has_another_plugin_
     assert!(matches!(
         result,
         Err(PluginError::IdMismatch { archive_id, .. }) if archive_id.as_str() == "other-plugin"
+    ));
+}
+
+#[tokio::test]
+async fn should_hold_the_new_version_agreed_to_when_the_installed_one_was() {
+    let fixture = Fixture::installed().await;
+    let v2 = archive(
+        &MANIFEST.replace(r#""allowedHosts": []"#, r#""allowedHosts": ["*"]"#),
+        b"\0asm v2",
+        &[],
+    );
+
+    fixture.update_to_v2(v2).await.unwrap();
+
+    let installed = fixture.storage().get(&plugin_id()).await.unwrap();
+    assert_eq!(installed.manifest.runtime.allowed_hosts, ["*"]);
+    fixture.consents.check(&installed).await.unwrap();
+}
+
+/// The update shows what it adds, not all the plugin may do.
+#[tokio::test]
+async fn should_still_ask_about_the_plugin_when_it_is_updated_before_the_user_agreed_to_it() {
+    let mut fixture = Fixture::installed().await;
+    fixture.consents = consents_trusting(&[]);
+
+    fixture.update_to_v2(plugin_zip(b"\0asm v2")).await.unwrap();
+
+    let installed = fixture.storage().get(&plugin_id()).await.unwrap();
+    assert!(matches!(
+        fixture.consents.check(&installed).await,
+        Err(PluginError::PermissionsNotConfirmed { .. })
     ));
 }
 

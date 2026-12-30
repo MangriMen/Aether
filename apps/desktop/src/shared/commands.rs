@@ -131,6 +131,8 @@ macro_rules! plugin_commands {
             remove,
             enable,
             force_enable,
+            preview_plugin_permissions,
+            confirm_plugin_permissions,
             disable,
             reload,
             get_settings,

@@ -68,6 +68,10 @@ export const pluginsCommands = {
   remove: withIdempotency(pluginsRawCommands.remove),
   enable: withIdempotency(pluginsRawCommands.enable),
   forceEnable: withIdempotency(pluginsRawCommands.forceEnable),
+  previewPluginPermissions: pluginsRawCommands.previewPluginPermissions,
+  confirmPluginPermissions: withIdempotency(
+    pluginsRawCommands.confirmPluginPermissions,
+  ),
   disable: withIdempotency(pluginsRawCommands.disable),
   reload: withIdempotency(pluginsRawCommands.reload),
   getSettings: pluginsRawCommands.getSettings,

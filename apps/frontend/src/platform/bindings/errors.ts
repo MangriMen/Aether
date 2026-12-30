@@ -425,6 +425,13 @@ export type PluginErrorDto = { code: "NOT_FOUND"; payload: {
 	archiveId: string,
 } } | { code: "REPLACED_PLUGIN_CHANGED"; payload: {
 	pluginId: string,
+} } | 
+/**
+ *  The user has yet to agree to what the plugin may do: they are shown it
+ *  (`preview_plugin_permissions`) and asked, and the plugin is enabled again.
+ */
+{ code: "PERMISSIONS_NOT_CONFIRMED"; payload: {
+	pluginId: string,
 } } | { code: "LOAD_FAILED"; payload: {
 	pluginId: string,
 	reason: PluginLoadFailureDto,

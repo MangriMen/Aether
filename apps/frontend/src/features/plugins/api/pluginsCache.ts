@@ -160,6 +160,17 @@ export const pluginsQueries = {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   }),
+  // What an installed plugin may do, for the question before it is enabled. As the preview above,
+  // read again only when asked.
+  permissionsPreview: (id: PluginId) => ({
+    queryKey: pluginKeys.permissionsPreview(id),
+    queryFn: () => pluginsCommands.previewPluginPermissions(id),
+    enabled: !!id,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  }),
   // What the archive of one release asks for and would replace. `tag` is one of the listed
   // releases; empty while the list is still loading. What is installed can change meanwhile: read
   // again each time it is shown, but not under the user. The core keeps the archive, so that
