@@ -24,7 +24,8 @@ export const PluginPermissionsFailure: Component<{
             </p>
           </Show>
           <InlineError
-            role='alert'
+            // One alert: a second at the same moment would cut the first one off.
+            role={props.isDecline ? undefined : 'alert'}
             error={props.error}
             fallback={
               props.isDecline
