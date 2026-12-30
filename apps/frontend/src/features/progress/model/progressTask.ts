@@ -48,8 +48,8 @@ const getTasks = (index: ProgressIndex) =>
 
 export type TaskSummary =
   | { type: 'none' }
-  | { type: 'running'; atWork: ProgressEvent[]; hasError: boolean }
-  | { type: 'failed'; count: number }
+  | { type: 'running'; atWork: ProgressEvent[]; failed: ProgressEvent[] }
+  | { type: 'failed'; failed: ProgressEvent[] }
   | { type: 'cancelled'; tasks: ProgressEvent[] }
   | { type: 'done'; tasks: ProgressEvent[] };
 
@@ -61,11 +61,11 @@ export const summarizeTasks = (index: ProgressIndex): TaskSummary => {
   );
 
   if (atWork.length > 0) {
-    return { type: 'running', atWork, hasError: failed.length > 0 };
+    return { type: 'running', atWork, failed };
   }
 
   if (failed.length > 0) {
-    return { type: 'failed', count: failed.length };
+    return { type: 'failed', failed };
   }
 
   if (tasks.length === 0) {

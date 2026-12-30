@@ -103,12 +103,11 @@ describe('summarizeTasks', () => {
   });
 
   it('should_count_a_failed_shared_download_as_one_error', () => {
+    const install = game('install', 'a', { status: 'failed' });
+
     expect(
-      summarize(
-        game('install', 'a', { status: 'failed' }),
-        ...shared('files', 'install', { status: 'failed' }),
-      ),
-    ).toEqual({ type: 'failed', count: 1 });
+      summarize(install, ...shared('files', 'install', { status: 'failed' })),
+    ).toEqual({ type: 'failed', failed: [install] });
   });
 
   it('should_count_a_shared_download_nobody_waits_on_as_a_task', () => {
@@ -118,12 +117,12 @@ describe('summarizeTasks', () => {
   });
 
   it('should_keep_showing_the_work_when_another_task_has_failed', () => {
-    expect(
-      summarize(
-        game('failed', 'a', { status: 'failed' }),
-        game('running', 'b'),
-      ),
-    ).toMatchObject({ type: 'running', hasError: true });
+    const failed = game('failed', 'a', { status: 'failed' });
+
+    expect(summarize(failed, game('running', 'b'))).toMatchObject({
+      type: 'running',
+      failed: [failed],
+    });
   });
 
   it.each([
