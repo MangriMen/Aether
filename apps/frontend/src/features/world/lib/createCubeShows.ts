@@ -179,9 +179,15 @@ export const createCubeShows = ({
     },
     /** The canvas is out of sight or gone; true when an install was seen on it. */
     drop: (target: HTMLCanvasElement): boolean => {
-      standing.delete(target);
+      const isDropped = drop(target);
 
-      return drop(target);
+      // A still cube stays on its canvas, and an install that comes later starts from it.
+      // What an install was seen from is past: coming back shows where it is by then.
+      if (isDropped) {
+        standing.delete(target);
+      }
+
+      return isDropped;
     },
   };
 };

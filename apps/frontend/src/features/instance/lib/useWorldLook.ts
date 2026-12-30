@@ -26,17 +26,30 @@ export const useWorldLook = (source: WorldLookSource) => {
   );
 
   // Between two bars, and between the end of the last one and the new stage, what was last
-  // said still holds.
-  const progress = createMemo<number | null>((previous) => {
-    const fraction = getFraction();
+  // said still holds. Held for its instance: the place may be taken by another one.
+  const held = createMemo<{ id: string; fraction: number } | null>(
+    (previous) => {
+      const getShare = getFraction();
 
-    return fraction ? (fraction(source.id) ?? previous ?? null) : null;
-  });
+      if (!getShare) {
+        return null;
+      }
+
+      const { id } = source;
+      const fraction = getShare(id);
+
+      if (fraction === null) {
+        return previous?.id === id ? previous : null;
+      }
+
+      return { id, fraction };
+    },
+  );
 
   return {
     seed: () => getSeedFromId(source.id),
     state,
     secondsPlayed: () => source.timePlayed ?? 0,
-    progress,
+    progress: () => held()?.fraction ?? null,
   };
 };

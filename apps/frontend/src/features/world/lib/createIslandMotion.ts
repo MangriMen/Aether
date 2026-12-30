@@ -65,6 +65,8 @@ interface Motion extends MotionFrames {
   install?: InstallPart | undefined;
   /** The island has changed since the frame drawn last. */
   isDirty: boolean;
+  /** The shadow on the page is older than the island. */
+  isFloorStale?: boolean;
   /** Frees the buffers of an install that rests. */
   idle?: ReturnType<typeof setTimeout> | undefined;
 }
@@ -209,6 +211,7 @@ export const createIslandMotion = (pictures: Pictures) => {
     } else {
       shown.set(moving.target, moving.request);
       moving.isDirty = false;
+      moving.isFloorStale = isFloorDrawn === false;
     }
 
     return isDrawn ?? false;
@@ -244,7 +247,18 @@ export const createIslandMotion = (pictures: Pictures) => {
     moving.turn = stepTurn(moving.turn, interval ?? FIRST_STEP_MS);
 
     // An install on its own is drawn only when a block has moved.
-    if (moving.isDirty || moving.swap || isTurning || !moving.install) {
+    const isFloorOwed =
+      moving.isFloorStale === true &&
+      moving.install !== undefined &&
+      isInstallResting(moving.install);
+
+    if (
+      moving.isDirty ||
+      moving.swap ||
+      isTurning ||
+      isFloorOwed ||
+      !moving.install
+    ) {
       try {
         if (!render(moving, elapsed)) {
           finish();
