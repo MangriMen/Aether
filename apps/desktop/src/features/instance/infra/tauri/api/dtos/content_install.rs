@@ -7,7 +7,7 @@ use specta::Type;
 use tauri_specta::Event;
 use uuid::Uuid;
 
-use super::ProviderIdDto;
+use super::{ContentDependencyDto, ProviderIdDto};
 
 /// A content install in progress.
 #[derive(Debug, Serialize, Clone, Type)]
@@ -48,6 +48,9 @@ pub enum ContentInstallEventKindDto {
         instance_id: Option<String>,
         /// What the content needs and was installed without; empty when the install failed.
         missing_dependencies: Vec<MissingDependencyDto>,
+        /// What the content needs and is there, but disabled, each with the path it is enabled by;
+        /// empty when the install failed.
+        disabled_dependencies: Vec<ContentDependencyDto>,
     },
 }
 
@@ -90,6 +93,7 @@ impl From<ContentInstallEvent> for ContentInstallEventDto {
             ContentInstallEvent::Finished {
                 install,
                 missing_dependencies,
+                disabled_dependencies,
             } => {
                 let ContentInstallDto {
                     install_id,
@@ -103,6 +107,10 @@ impl From<ContentInstallEvent> for ContentInstallEventDto {
                     content_id,
                     instance_id,
                     missing_dependencies: missing_dependencies
+                        .into_iter()
+                        .map(Into::into)
+                        .collect(),
+                    disabled_dependencies: disabled_dependencies
                         .into_iter()
                         .map(Into::into)
                         .collect(),

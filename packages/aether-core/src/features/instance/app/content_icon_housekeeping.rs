@@ -156,6 +156,7 @@ mod tests {
                 )])
             }),
             installed_by: None,
+            install_reason: None,
         }
     }
 

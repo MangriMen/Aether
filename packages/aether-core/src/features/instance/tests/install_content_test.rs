@@ -339,6 +339,11 @@ impl Fixture {
         let executor = Arc::new(RecordingExecutor::default());
         let pack_storage = Arc::new(SqlitePackStorage::in_memory().await);
         let locks = Arc::new(InstanceLocks::new());
+        let content_file_service =
+            Arc::new(FsContentFileService::new(Arc::new(LocationInfo::new(
+                temp_dir.path().join("settings"),
+                temp_dir.path().to_path_buf(),
+            ))));
         let use_case = InstallContentUseCase::new(
             pack_storage.clone(),
             registry.clone(),
@@ -348,11 +353,9 @@ impl Fixture {
                 pack_storage.clone(),
                 registry,
                 storage.clone(),
-                Arc::new(FsContentFileService::new(Arc::new(LocationInfo::new(
-                    temp_dir.path().join("settings"),
-                    temp_dir.path().to_path_buf(),
-                )))),
+                content_file_service.clone(),
             )),
+            content_file_service,
             locks.clone(),
         );
 
