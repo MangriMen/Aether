@@ -28,6 +28,7 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
+import { useOpenVersion } from '../lib/useOpenVersion';
 import {
   CONTENT_ITEM_PAGE_TABS_DEFINITION,
   ContentItemPageTab,
@@ -83,6 +84,13 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
       : undefined,
   );
 
+  const openVersion = useOpenVersion(() => params.versionId);
+
+  // The screen of a version installs that version. One that shows none, failed
+  // to load or not offered by the provider, leaves the buttons of the project.
+  const hideActions = () =>
+    Boolean(params.versionId) && !openVersion.isFailed();
+
   const sectionItem = createMemo(() => {
     const data = content.data();
     return (
@@ -111,7 +119,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
         <ContentItemPageInfo
           item={sectionItem()}
           isLoading={content.isLoading()}
-          hideActions={Boolean(params.versionId)}
+          hideActions={hideActions()}
         />
 
         <Tabs
