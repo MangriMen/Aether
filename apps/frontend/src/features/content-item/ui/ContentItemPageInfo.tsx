@@ -20,6 +20,10 @@ export type ContentItemPageInfoProps = {
   hideActions?: boolean;
   /** Above a list: in a low window the header gives its height to it. */
   isCompact?: boolean;
+  /** The id in the address: what flies from its card in the catalog and back. */
+  contentId?: string;
+  /** The icon the catalog has shown, until the item itself is read. */
+  listedIconUrl?: string;
 };
 
 export const ContentItemPageInfo: Component<
@@ -31,6 +35,8 @@ export const ContentItemPageInfo: Component<
     'isLoading',
     'hideActions',
     'isCompact',
+    'contentId',
+    'listedIconUrl',
     'class',
   );
 
@@ -51,13 +57,18 @@ export const ContentItemPageInfo: Component<
   );
 
   return (
-    <div class={cn('gap-3 flex', props.class)} {...others}>
+    <div
+      class={cn('gap-3 flex', props.class)}
+      data-flight-scope={props.contentId}
+      {...others}
+    >
       <Image
+        data-flight='picture'
         class={cn('aspect-square shrink-0', {
           'size-24': !props.isCompact,
           'size-14 [@media(min-height:600px)]:size-24': props.isCompact,
         })}
-        src={props.item?.iconUrl || undefined}
+        src={(props.item?.iconUrl ?? props.listedIconUrl) || undefined}
       />
       <div class='min-w-0 gap-3 flex grow justify-between'>
         <div class='min-w-0 max-w-lg flex flex-col wrap-anywhere'>

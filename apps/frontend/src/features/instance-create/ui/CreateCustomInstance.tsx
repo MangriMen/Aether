@@ -6,11 +6,13 @@ import type { NewInstance } from '@/features/instance';
 
 import { useCreateInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
+import { prepareDialogFlight } from '@/shared/page-flight';
 import { Button, DialogFooter } from '@/shared/ui-kit';
 
 import type { TabContentProps } from '../model/tabs';
 
 import { createLoaderChoices } from '../lib/createLoaderChoices';
+import { useNewInstanceFlight } from '../lib/useNewInstanceFlight';
 import { CreateInstanceForm } from './CreateInstanceForm';
 import { ModpackCatalogLink } from './ModpackCatalogLink';
 
@@ -19,17 +21,47 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
 
   const choices = createLoaderChoices();
   const createInstance = useCreateInstance();
+  const flyToNewInstance = useNewInstanceFlight();
+  let footer: HTMLElement | undefined;
 
-  const handleSubmit = async (instance: NewInstance) => {
-    // `mutate` holds writes queued before it: without onFlush the dialog closes only once the
-    // creation ends.
-    onFlush(() => props.onOpenChange?.(false));
-
+  /** Whether it went well; the mutation shows the error. */
+  const create = async (instance: NewInstance) => {
     try {
       await createInstance.mutate(instance);
+      return true;
     } catch {
-      // The mutation shows the error.
+      return false;
     }
+  };
+
+  const handleSubmit = async (instance: NewInstance) => {
+    const fly = prepareDialogFlight();
+
+    if (!fly) {
+      // `mutate` holds writes queued before it: without onFlush the dialog closes only once the
+      // creation ends.
+      onFlush(() => props.onOpenChange?.(false));
+      await create(instance);
+      return;
+    }
+
+    await flyToNewInstance({
+      fly,
+      name: instance.name,
+      create: () => create(instance),
+      form: () => footer?.closest('form'),
+      close: () => {
+        // A second close would step back a second time, off the page. Back closes the dialog
+        // without telling it.
+        if (
+          !props.isDismissed?.() &&
+          footer?.isConnected &&
+          !footer.closest('[data-closed]')
+        ) {
+          props.onOpenChange?.(false);
+        }
+      },
+    });
   };
 
   return (
@@ -38,7 +70,7 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
       choices={choices}
       onSubmit={handleSubmit}
       footer={(canSubmit) => (
-        <DialogFooter>
+        <DialogFooter ref={(element: HTMLDivElement) => (footer = element)}>
           <ModpackCatalogLink onClick={props.onOpenModpacks} />
           <Button type='submit' disabled={!canSubmit()}>
             {t('common.create')}

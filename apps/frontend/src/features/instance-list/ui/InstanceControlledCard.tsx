@@ -82,6 +82,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
             },
           )}
           instance={props.instance}
+          flies
           // Under the button it would cover the rows the pointer is going to next.
           placement={isRow() ? 'left' : 'bottom'}
         />

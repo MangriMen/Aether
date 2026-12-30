@@ -1,8 +1,11 @@
 import { queryOptions, skipToken, useQueryClient } from '@tanstack/solid-query';
-import { mapArray, type Accessor } from 'solid-js';
+import { createMemo, mapArray, type Accessor } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
-import type { ContentSearchParamsDto } from '@/platform/bindings/instance';
+import type {
+  ContentSearchParamsDto,
+  ContentSearchResultDto,
+} from '@/platform/bindings/instance';
 import type { PartialBy } from '@/shared/utils';
 
 import { pluginsQueries } from '@/features/plugins';
@@ -196,6 +199,36 @@ export const contentQuery = (params: ContentGetParams | undefined) =>
 
 export const useContent = (params: Accessor<ContentGetParams | undefined>) =>
   useAnsweredQuery(() => contentQuery(params()));
+
+/** The icon a search of the catalog has answered with for the item, if one has. */
+export const useListedContentIcon = (
+  params: Accessor<ContentGetParams | undefined>,
+) => {
+  const queryClient = useQueryClient();
+
+  return createMemo(() => {
+    const params_ = params();
+
+    if (!params_) {
+      return undefined;
+    }
+
+    const searches = queryClient.getQueriesData<ContentSearchResultDto>({
+      queryKey: contentKeys.byProvider(params_.providerId),
+      predicate: ({ queryKey }) => contentKeys.isSearch(queryKey),
+    });
+
+    for (const [, result] of searches) {
+      const item = result?.items.find(({ id }) => id === params_.contentId);
+
+      if (item) {
+        return item.iconUrl;
+      }
+    }
+
+    return undefined;
+  });
+};
 
 export const useContentVersion = (
   params: Accessor<ContentGetVersionParams | undefined>,

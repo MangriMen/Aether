@@ -15,5 +15,9 @@ export type CreateInstanceExits = {
   onOpenModpacks?: () => void;
 };
 
-export type TabContentProps = { class?: string } & CreateInstanceExits &
+export type TabContentProps = {
+  class?: string;
+  /** The user has asked to close the dialog, which may still be on the screen. */
+  isDismissed?: () => boolean;
+} & CreateInstanceExits &
   Pick<DialogRootProps, 'onOpenChange'>;

@@ -16,6 +16,7 @@ export type ContentItemInfoProps = {
 export const ContentItemInfo: Component<ContentItemInfoProps> = (props) => (
   <>
     <Image
+      data-flight='picture'
       class='size-20 rounded-md overflow-hidden'
       src={props.item.iconUrl || undefined}
     />

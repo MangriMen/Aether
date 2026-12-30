@@ -22,6 +22,7 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
     'onOpenChange',
     'onOpenPlugins',
     'onOpenModpacks',
+    'isDismissed',
   );
 
   const importers = useImporters();
