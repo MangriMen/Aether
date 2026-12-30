@@ -2,6 +2,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  untrack,
   type Accessor,
 } from 'solid-js';
 
@@ -18,6 +19,8 @@ type PreviewQuery<T> = {
 type PreviewConfirmationOptions<T> = {
   /** Whether the answer is for what is on screen now; without it any answer is. */
   isCurrent?: (preview: T) => boolean;
+  /** For a question that may open over another one, under a click meant for that one. */
+  isHeldAtFirst?: boolean;
   /** Acts on exactly what was shown. Reports its own failure and rejects with it. */
   onConfirm: (preview: T) => Promise<void>;
 };
@@ -45,7 +48,9 @@ export const usePreviewConfirmation = <T extends object>(
   });
 
   const [failure, setFailure] = createSignal<unknown>();
-  const [isHeld, setHeld] = createSignal(false);
+  const [isHeld, setHeld] = createSignal(
+    untrack(() => options.isHeldAtFirst ?? false),
+  );
   const canConfirm = () => ready() !== undefined && !isHeld();
 
   createEffect(

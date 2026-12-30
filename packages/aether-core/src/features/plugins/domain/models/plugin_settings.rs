@@ -75,15 +75,16 @@ impl PluginSettings {
         self.allowed_hosts.extend(added.allowed_hosts);
         self.local_hosts.extend(added.local_hosts);
         self.command_approvals.extend(added.command_approvals);
-        for path in added.allowed_paths {
-            if self
-                .allowed_paths
-                .iter()
-                .all(|had| had.plugin != path.plugin)
-            {
-                self.allowed_paths.push(path);
-            }
-        }
+        let free: Vec<_> = added
+            .allowed_paths
+            .into_iter()
+            .filter(|path| {
+                self.allowed_paths
+                    .iter()
+                    .all(|own| own.plugin != path.plugin)
+            })
+            .collect();
+        self.allowed_paths.extend(free);
         self
     }
 }

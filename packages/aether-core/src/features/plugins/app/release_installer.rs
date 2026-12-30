@@ -212,6 +212,9 @@ impl ReleaseInstaller {
         source: &PluginSource,
         is_agreed: bool,
     ) -> Result<(), PluginError> {
+        // What was read before the replacement, and not the file as it is by the end of it: that
+        // is the access the user was shown.
+        let access = settings.clone().unwrap_or_default();
         if let Some(mut settings) = settings {
             settings.force_enabled_at_api_version = None;
             self.settings_storage.upsert(plugin_id, &settings).await?;
@@ -233,10 +236,7 @@ impl ReleaseInstaller {
 
         if is_agreed {
             let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
-            let access = self.settings_storage.get(plugin_id).await?;
-            self.consents
-                .agree(&installed, access.unwrap_or_default())
-                .await?;
+            self.consents.agree(&installed, access).await?;
         }
         Ok(())
     }

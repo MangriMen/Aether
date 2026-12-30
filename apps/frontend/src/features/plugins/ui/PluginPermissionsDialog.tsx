@@ -56,6 +56,7 @@ const PluginPermissionsBody: Component<
   const { ready, canConfirm, confirm, failure } = usePreviewConfirmation(
     preview,
     {
+      isHeldAtFirst: true,
       onConfirm: async ({ token }) => {
         await props.confirmPermissions.mutate({ id: props.pluginId, token });
         props.onConfirmed();

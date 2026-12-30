@@ -78,6 +78,11 @@ const mount = async () => {
       onOpenChange={onOpenChange}
     />
   ));
+  // Not under a click meant for what was there before.
+  await vi.waitFor(() => expect(text()).toContain('run_command'));
+  allow().click();
+  expect(allow().disabled).toBe(true);
+  expect(commands.confirmPluginPermissions).not.toHaveBeenCalled();
   await vi.waitFor(() => expect(allow().disabled).toBe(false));
 
   return { onConfirmed, onOpenChange };

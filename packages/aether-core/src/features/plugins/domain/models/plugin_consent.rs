@@ -272,6 +272,18 @@ mod tests {
     }
 
     #[test]
+    fn should_keep_every_folder_of_the_other_when_its_place_is_free() {
+        let mut other = folder("C:/a", true);
+        other
+            .allowed_paths
+            .extend(folder("C:/b", false).allowed_paths);
+
+        let both = PluginSettings::default().with_access_of(other.clone());
+
+        assert_eq!(both.allowed_paths, other.allowed_paths);
+    }
+
+    #[test]
     fn should_tell_command_approvals_apart_by_the_build_they_trust() {
         let build = plugin(&[], &[]);
         let consent = agreed(&build, command("one"));
