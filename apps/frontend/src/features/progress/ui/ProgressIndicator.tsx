@@ -9,11 +9,14 @@ import { cn } from '@/shared/utils';
 
 export type ProgressIndicatorProps = {
   text: string;
+  textRef: (element: HTMLElement) => void;
   /** Filled and written as a percent, 0 to 100; `null` when nothing counts it. */
   percent: number | null;
   /** The number at the right end; 0 hides it. */
   count: number;
   hasError: boolean;
+  /** The button itself is red, so the sign takes the color of the text. */
+  isFailed: boolean;
   isDone: boolean;
   /** Only the number is left; the rest fades out while the button narrows. */
   isCollapsed: boolean;
@@ -45,14 +48,19 @@ export const ProgressIndicator: Component<ProgressIndicatorProps> = (props) => (
     >
       <span class='gap-1.5 flex min-w-0 flex-1 items-center'>
         <Show when={props.hasError}>
-          {/* The backdrop fills the sign in the middle: the colour of the disc
-              alone is too faint on some themes. */}
-          <IconAlert class='bg-destructive-foreground text-destructive shrink-0 rounded-full' />
+          <IconAlert
+            data-error-sign=''
+            class={cn('shrink-0', {
+              'text-destructive-soft-foreground': !props.isFailed,
+            })}
+          />
         </Show>
         <Show when={props.isDone}>
           <IconCheck class='shrink-0' />
         </Show>
-        <span class='truncate'>{props.text}</span>
+        <span ref={props.textRef} class='truncate'>
+          {props.text}
+        </span>
       </span>
       <Show when={props.percent !== null}>
         <span class='shrink-0 tabular-nums'>{props.percent}%</span>

@@ -3,7 +3,7 @@ import type { TaskSummary } from './progressTask';
 
 /**
  * The task the button names: the first at work. When all have ended, the one named before keeps
- * the line, unless it was cancelled.
+ * the line, unless it was cancelled. Of the failed ones only a single one is named.
  */
 export const getNamedTask = (
   summary: TaskSummary,
@@ -11,6 +11,10 @@ export const getNamedTask = (
 ): ProgressEvent | undefined => {
   if (summary.type === 'running') {
     return summary.atWork[0];
+  }
+
+  if (summary.type === 'failed') {
+    return summary.tasks.length === 1 ? summary.tasks[0] : undefined;
   }
 
   if (summary.type !== 'done') {
@@ -29,11 +33,36 @@ export const getTaskCount = (summary: TaskSummary): number => {
       return summary.atWork.length;
     case 'done':
     case 'cancelled':
+    case 'failed':
       return summary.tasks.length;
     default:
       return 0;
   }
 };
 
-export const hasTaskError = (summary: TaskSummary): boolean =>
-  summary.type === 'failed' || (summary.type === 'running' && summary.hasError);
+const getFailedTasks = (summary: TaskSummary): ProgressEvent[] => {
+  switch (summary.type) {
+    case 'running':
+      return summary.failed;
+    case 'failed':
+      return summary.tasks;
+    default:
+      return [];
+  }
+};
+
+export const getFailedCount = (summary: TaskSummary): number =>
+  getFailedTasks(summary).length;
+
+export type Failures = { ids: string[]; round: number };
+
+/** A new round begins when a task turns up among the failed that was not there before. */
+export const trackFailures = (
+  summary: TaskSummary,
+  previous: Failures | undefined,
+): Failures => {
+  const ids = getFailedTasks(summary).map((task) => task.progressBarId);
+  const isNew = ids.some((id) => !previous?.ids.includes(id));
+
+  return { ids, round: (previous?.round ?? 0) + (isNew ? 1 : 0) };
+};

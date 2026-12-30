@@ -8,9 +8,11 @@ import type { ProgressIndex } from '../model/progressTree';
 import { getProgressName } from '../model/progressCard';
 import { getTaskFraction, summarizeTasks } from '../model/progressTask';
 import {
+  getFailedCount,
   getNamedTask,
   getTaskCount,
-  hasTaskError,
+  trackFailures,
+  type Failures,
 } from '../model/taskIndicator';
 import { useFinishedCollapse } from './useFinishedCollapse';
 import { useSteadyLabel } from './useSteadyLabel';
@@ -24,28 +26,40 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
     getNamedTask(summary(), previous?.progressBarId),
   );
 
+  const failedCount = () => getFailedCount(summary());
+  const errorsCount = () =>
+    t('progress.errorsCount', { count: failedCount() }) ?? '';
+
   const text = createMemo(() => {
-    const current = summary();
-
-    if (current.type === 'failed') {
-      return t('progress.errorsCount', { count: current.count }) ?? '';
-    }
-
-    if (current.type === 'cancelled') {
+    if (summary().type === 'cancelled') {
       return t('events.cancelled') ?? '';
     }
 
     const task = named();
 
-    return task ? getProgressName(task, t) : '';
+    if (task) {
+      return getProgressName(task, t);
+    }
+
+    return summary().type === 'failed' ? errorsCount() : '';
   });
 
   const finished = createMemo(() => {
     const { type } = summary();
 
-    return type === 'done' || type === 'cancelled' ? type : null;
+    return type === 'none' || type === 'running' ? null : type;
   });
-  const isCollapsed = useFinishedCollapse(finished);
+  const failures = createMemo<Failures>((previous) =>
+    trackFailures(summary(), previous),
+  );
+  // A new failure brings the line back though the end stays the same. A memo, so that
+  // nothing but another end or round restarts the time of the line.
+  const lineKey = createMemo(() => {
+    const end = finished();
+
+    return end && `${end}:${failures().round}`;
+  });
+  const isCollapsed = useFinishedCollapse(lineKey);
 
   const percent = createMemo(() => {
     const task = summary().type === 'running' ? named() : undefined;
@@ -59,6 +73,10 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
 
   const details = (): (string | null)[] => {
     if (isCollapsed()) {
+      if (finished() === 'failed') {
+        return [errorsCount()];
+      }
+
       const end =
         finished() === 'done' ? t('progress.done') : t('events.cancelled');
 
@@ -72,6 +90,9 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
       isDoneLine() ? (t('progress.done') ?? '') : null,
       percent() === null ? null : `${percent()}%`,
       more > 0 ? `+${more}` : null,
+      // Said aloud, so that the colour and the sign are not the only news of an error. The line
+      // of several errors says it already.
+      failedCount() > 0 && text() !== errorsCount() ? errorsCount() : null,
     ];
   };
 
@@ -89,7 +110,7 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
       count(),
       finished(),
       isCollapsed(),
-      hasTaskError(summary()),
+      failedCount(),
       percent() === null,
     ].join('\n'),
   );
@@ -104,6 +125,6 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
     isCollapsed,
     isDoneLine,
     isEmpty: () => summary().type === 'none',
-    hasError: () => hasTaskError(summary()),
+    hasError: () => failedCount() > 0,
   };
 };

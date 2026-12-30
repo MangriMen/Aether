@@ -5,7 +5,7 @@ export const FINISHED_LINE_MS = 5000;
 
 /** True once `finished` has named the same end for `FINISHED_LINE_MS`. */
 export const useFinishedCollapse = (
-  finished: Accessor<'done' | 'cancelled' | null>,
+  finished: Accessor<string | null>,
 ): Accessor<boolean> => {
   const [isElapsed, setIsElapsed] = createSignal(false);
 
