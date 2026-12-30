@@ -151,6 +151,20 @@ describe('CommandApprovalDialog', () => {
     await calls.answer(1, []);
   });
 
+  it('should_deny_when_the_dialog_is_closed_with_its_close_button', async () => {
+    await mountAnswered([approval()]);
+
+    button('Close')!.click();
+
+    await vi.waitFor(() =>
+      expect(commands.answerCommandApproval).toHaveBeenCalledExactlyOnceWith(
+        'r1',
+        'deny',
+      ),
+    );
+    await calls.answer(1, []);
+  });
+
   it('should_disable_every_button_while_an_answer_is_on_its_way', async () => {
     commands.answerCommandApproval.mockReturnValue(new Promise(() => {}));
     await mountAnswered([approval()]);

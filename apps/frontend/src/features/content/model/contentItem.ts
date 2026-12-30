@@ -5,8 +5,12 @@ import type {
   ContentInstallParamsDto,
   ContentItemDto,
   ContentListVersionParamsDto,
+  ContentEnvironmentDto,
+  ContentSearchCapabilitiesDto,
+  ContentSearchCapabilitiesParamsDto,
   ContentSearchParamsDto,
   ContentSearchResultDto,
+  ContentSearchSortDto,
   ContentVersionDependencyDto,
   ContentVersionDependencyTypeDto,
   ContentVersionDto,
@@ -85,7 +89,26 @@ export interface ContentFilters {
   contentType?: ContentType;
   gameVersions?: string[];
   loaders?: string[];
+  categories?: ContentCategoryPick[];
+  environments?: ContentEnvironment[];
+  openSource?: boolean;
+  sort?: ContentSearchSort;
 }
+
+/** A picked category: the search takes the picks of one group as one of its groups. */
+export interface ContentCategoryPick {
+  group: string;
+  id: string;
+}
+
+export type ContentEnvironment = ContentEnvironmentDto;
+
+export type ContentSearchSort = ContentSearchSortDto;
+
+export type ContentSearchCapabilities = ContentSearchCapabilitiesDto;
+
+export type ContentSearchCapabilitiesParams =
+  ContentSearchCapabilitiesParamsDto;
 
 /** @public Dto alias, kept while unused (ARCHITECTURE.md, Checks). */
 export type ContentVersionDependencyType = ContentVersionDependencyTypeDto;

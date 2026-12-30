@@ -28,7 +28,11 @@ export const PluginsList: Component<PluginsListProps> = (props) => {
 
   return (
     <div
-      class={cn('gap-1 flex flex-col', props.class)}
+      // As tall as its rows, and scrolls on its own when there are more than fit.
+      class={cn(
+        'rounded-lg bg-surface max-h-full divide-y self-start overflow-y-auto border',
+        props.class,
+      )}
       role='group'
       aria-label={t('settings.tab.plugins')}
       {...others}
@@ -36,7 +40,7 @@ export const PluginsList: Component<PluginsListProps> = (props) => {
       <For each={props.plugins}>
         {(plugin) => (
           <button
-            class='group w-full text-left focus-visible:outline-none'
+            class='group w-full shrink-0 text-left focus-visible:outline-none'
             aria-pressed={
               props.selectedPluginId === plugin.manifest.metadata.id
                 ? 'true'

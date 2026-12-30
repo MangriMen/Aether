@@ -501,7 +501,7 @@
     "backToInstance": "Вернуться к инстансу",
     "byAuthor": "от {{author}}",
     "datapack": "Дата пак",
-    "dataPacks": "Дата паки",
+    "dataPacks": "Датапаки",
     "imported": "{{contentType}} успешно импортирован",
     "installed": "Установлено: {{name}}",
     "inInstance": "Инстанс «{{instance}}».",
@@ -531,7 +531,7 @@
     "provider": "Провайдер",
     "providerErrorOrNotFound": "Провайдер не найден или возникла ошибка получения контента",
     "resourcepack": "Ресурс пак",
-    "resourcePacks": "Ресурс паки",
+    "resourcePacks": "Ресурспаки",
     "searchCount": "Искать контент ({{count}})",
     "shaderpack": "Шейдер",
     "shaders": "Шейдеры",
@@ -576,6 +576,45 @@
           "wiki": "Вики",
           "discord": "Discord"
         }
+      }
+    },
+    "filters": {
+      "title": "Фильтры",
+      "reset": "Сбросить",
+      "close": "Закрыть фильтры",
+      "found": "Найдено: {{count}}",
+      "selected": "Выбрано: {{count}}",
+      "remove": "Убрать фильтр: {{name}}",
+      "locked": "Задано инстансом",
+      "more": "Ещё {{count}}",
+      "less": "Свернуть",
+      "search": "Найти",
+      "searchIn": "Найти: {{group}}",
+      "openSource": "Открытый код",
+      "unavailable": "Не удалось загрузить фильтры",
+      "categoriesUnavailable": "Не все категории загрузились",
+      "valuesUnavailable": "Не удалось загрузить список",
+      "groups": {
+        "gameVersions": "Версия игры",
+        "loaders": "Загрузчик",
+        "categories": "Категория",
+        "resolutions": "Разрешение",
+        "features": "Особенности",
+        "performanceImpact": "Нагрузка на видеокарту",
+        "environments": "Где работает",
+        "license": "Лицензия"
+      },
+      "environment": {
+        "client": "На компьютере игрока",
+        "server": "На сервере"
+      },
+      "sort": {
+        "label": "Порядок",
+        "relevance": "По совпадению",
+        "downloads": "Сначала популярные",
+        "follows": "По числу подписчиков",
+        "newest": "Сначала новые",
+        "updated": "Сначала обновлённые"
       }
     },
     "providersError": "Не удалось загрузить источники контента",
@@ -1061,6 +1100,7 @@
     "prerelease": "Пре-релиз",
     "switchVersion": "Переключиться на версию",
     "pluginLicense": "Лицензия",
+    "authorDescription": "Описание от автора плагина",
     "searchVersion": "Поиск версии...",
     "noVersionsFound": "Версии не найдены",
     "updateAvailable": "Доступно обновление",
@@ -1310,6 +1350,8 @@
     "restart": "Перезапустить",
     "restartFailed": "Не удалось перезапустить плагин",
     "restartNeeded": "Папки применятся после перезапуска плагина",
+    "dialogContent": "Подробности запроса",
+    "moreBelow": "Ниже есть ещё",
     "enableError": "Не удалось включить плагин",
     "disableError": "Не удалось отключить плагин",
     "sourceGithub": "Установлен с GitHub",
@@ -1328,7 +1370,7 @@
     "hostFunctionsNone": "Нет — плагин не обращается к лаунчеру.",
     "hostRisk": {
       "runs_programs": "Этот плагин может просить запустить программу на вашем компьютере. Каждый запуск потребует вашего согласия.",
-      "writes_instance_files": "Этот плагин может класть файлы в ваши сборки без вопросов, например мод, который запустится вместе с игрой.",
+      "writes_instance_files": "Этот плагин может класть файлы в ваши инстансы без вопросов, например мод, который запустится вместе с игрой.",
       "installs_java": "Этот плагин может установить среду Java, и программы, которые он просит запустить, могут стартовать из неё."
     },
     "allowedHosts": "Доступ к сети",

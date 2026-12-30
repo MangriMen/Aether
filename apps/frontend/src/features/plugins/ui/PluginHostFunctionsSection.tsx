@@ -3,10 +3,12 @@ import type { ComponentProps } from '@solidjs/web';
 import { For, Match, Switch, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
-import { Badge, FieldLabel } from '@/shared/ui-kit';
+import { FieldLabel } from '@/shared/ui-kit';
 import { cn, isNil } from '@/shared/utils';
 
 import type { HostFunctionRisk } from '../model/plugin';
+
+import { PluginChipList } from './PluginChipList';
 
 export type PluginHostFunctionsSectionProps = ComponentProps<'div'> & {
   /** `null`/`undefined`: the manifest does not declare `api.hostFunctions`. */
@@ -45,17 +47,7 @@ export const PluginHostFunctionsSection: Component<
           <span class='text-sm'>{t('plugin.hostFunctionsNone')}</span>
         </Match>
         <Match when={props.hostFunctions}>
-          {(hostFunctions) => (
-            <div class='gap-1.5 flex flex-wrap'>
-              <For each={hostFunctions()}>
-                {(name) => (
-                  <Badge variant='outline' class='font-mono'>
-                    {name}
-                  </Badge>
-                )}
-              </For>
-            </div>
-          )}
+          {(hostFunctions) => <PluginChipList items={hostFunctions()} />}
         </Match>
       </Switch>
     </div>

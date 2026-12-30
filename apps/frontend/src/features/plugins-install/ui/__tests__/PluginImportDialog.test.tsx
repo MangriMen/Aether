@@ -89,6 +89,14 @@ describe('PluginImportDialog', () => {
     );
   });
 
+  it('should_focus_cancel_when_the_dialog_opens', async () => {
+    await mount();
+
+    await vi.waitFor(() => {
+      expect(document.activeElement?.textContent).toBe('Cancel');
+    });
+  });
+
   it('should_say_that_a_kept_folder_is_writable_when_the_plugin_may_write_to_it', async () => {
     const preview = previewOf('first');
     commands.previewPluginImport.mockResolvedValue({
