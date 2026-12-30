@@ -98,9 +98,10 @@ export const createInstanceSelection = (
     setIncludesSnapshots: (include: boolean) => {
       setAsksSnapshots(include);
 
-      const chosen = choices()
-        .allGameVersions()
-        .find((version) => version.id === wantedVersion());
+      // Both lists: the choices may default to versions of one loader and offer others.
+      const chosen = [...choices().allGameVersions(), ...available()].find(
+        (version) => version.id === wantedVersion(),
+      );
 
       // The snapshot leaves the list by the person's own doing: nothing to remember or report.
       if (!include && chosen && chosen.type !== 'release') {
