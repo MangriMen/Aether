@@ -1441,7 +1441,7 @@
       "INCOMPATIBLE_API_VERSION": "The plugin requires API {{required}}, this launcher provides {{host}}",
       "INVALID_MANIFEST": "The plugin manifest failed validation",
       "LOAD_FAILED": "The plugin failed to load",
-      "PERMISSIONS_NOT_CONFIRMED": "The plugin asks for what you have not allowed it. Enable it to see the list and answer"
+      "PERMISSIONS_NOT_CONFIRMED": "The plugin asks for what you have not allowed it. Press Enable to see the list and answer"
     },
     "restart": "Restart",
     "restartFailed": "Could not restart the plugin",
