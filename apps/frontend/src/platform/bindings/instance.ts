@@ -257,6 +257,11 @@ export type ContentDependentsDto = {
 	isComplete: boolean,
 };
 
+export type ContentDonationLinkDto = {
+	platform: string,
+	url: string,
+};
+
 export type ContentEnvironmentDto = "client" | "server";
 
 export type ContentFileDto = {
@@ -371,6 +376,7 @@ export type ContentItemDto = {
 	dateUpdated?: string | null,
 	categories: string[],
 	loaders: ModLoaderDto[],
+	alsoDatapack: boolean,
 	gameVersions: string[],
 	license?: ContentLicenseDto | null,
 	clientSide?: ContentSideSupportDto | null,
@@ -389,6 +395,7 @@ export type ContentLinksDto = {
 	source?: string | null,
 	wiki?: string | null,
 	discord?: string | null,
+	donations: ContentDonationLinkDto[],
 };
 
 export type ContentListVersionParamsDto = {

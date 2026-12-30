@@ -46,6 +46,25 @@ describe('getContentSupport', () => {
     expect(read(support)).toEqual({ fabric: ['1.21'], forge: ['1.20'] });
   });
 
+  it('takes every loader for the datapack versions of a mod that is one too', () => {
+    const support = getContentSupport({
+      item: { ...item, alsoDatapack: true },
+      version: undefined,
+      versions: [
+        version(['fabric'], ['1.21']),
+        version([], ['1.19'], 'pack.zip'),
+      ],
+    });
+
+    expect(read(support)).toEqual({
+      vanilla: ['1.19'],
+      forge: ['1.19'],
+      fabric: ['1.19', '1.21'],
+      quilt: ['1.19'],
+      neoforge: ['1.19'],
+    });
+  });
+
   it('takes what the search said of a mod until its versions are listed', () => {
     const support = getContentSupport({
       item,

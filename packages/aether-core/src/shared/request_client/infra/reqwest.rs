@@ -19,11 +19,11 @@ use crate::{
             infra::{FileHasher, hash_hex_async},
         },
         limits::{
-            DOWNLOAD_TIMEOUT, HTTP_CLIENT_BODY_RETRIES, HTTP_CLIENT_CONNECT_TIMEOUT,
-            HTTP_CLIENT_READ_TIMEOUT, MAX_FETCHED_BODY_BYTES,
+            DOWNLOAD_TIMEOUT, HTTP_CLIENT_BODY_RETRIES, HTTP_CLIENT_BRIEF_DEADLINE,
+            HTTP_CLIENT_CONNECT_TIMEOUT, HTTP_CLIENT_READ_TIMEOUT, MAX_FETCHED_BODY_BYTES,
         },
         request_client::{
-            BytesProgress, FileDownload, Method, Request, RequestClient, RequestError,
+            BytesProgress, FileDownload, Method, Request, RequestClient, RequestError, Retries,
             SavedDownload,
         },
     },
@@ -105,7 +105,9 @@ impl<PS: ProgressService + ?Sized> ReqwestClient<PS> {
     async fn send(&self, request: &Request) -> Result<Response, RequestError> {
         let mut builder = self
             .client
-            .request(request.method.clone().into(), &request.url);
+            .request(request.method.clone().into(), &request.url)
+            // Read by `RetryByRequest`.
+            .with_extension(request.retries);
 
         if let Some(timeout) = request.timeout {
             builder = builder.timeout(timeout);
@@ -119,7 +121,16 @@ impl<PS: ProgressService + ?Sized> ReqwestClient<PS> {
             builder = builder.headers(headers.clone());
         }
 
-        builder.send().await.map_err(|e| match e {
+        let sent = match request.retries {
+            Retries::Full => builder.send().await,
+            Retries::Brief => tokio::time::timeout(HTTP_CLIENT_BRIEF_DEADLINE, builder.send())
+                .await
+                .map_err(|_| RequestError::Unanswered {
+                    url: request.url.clone(),
+                })?,
+        };
+
+        sent.map_err(|e| match e {
             reqwest_middleware::Error::Middleware(error) => error.into(),
             reqwest_middleware::Error::Reqwest(error) => error.into(),
         })
@@ -207,18 +218,20 @@ impl Reported {
     }
 }
 
-/// Wait before asking again for a body cut off midway, unless `error` is no such thing or
-/// the retries are spent. The request itself is retried by the client's middleware; its
-/// answer's body is not, as it is read here. `started` is when the first attempt was made.
+/// Wait before asking again for a body cut off midway, unless `error` is no such thing, the
+/// retries are spent or `request` is a brief one. The request itself is retried by the client's
+/// middleware; its answer's body is not, as it is read here. `started` is when the first attempt
+/// was made.
 async fn wait_to_retry_body(
     retries: &mut u32,
     started: Instant,
-    url: &str,
+    request: &Request,
     error: &RequestError,
 ) -> bool {
     // The only error the body stream gives; a status, size, hash or disk failure is final.
     // So is one that took as long as a whole download may: a link too slow, not cut.
     if !matches!(error, RequestError::RequestSend(_))
+        || request.retries == Retries::Brief
         || *retries >= HTTP_CLIENT_BODY_RETRIES
         || started.elapsed() >= DOWNLOAD_TIMEOUT
     {
@@ -228,7 +241,7 @@ async fn wait_to_retry_body(
     *retries += 1;
     warn!(
         "Download of {} was cut off, asking again in {pause:?}: {error}",
-        url.split('?').next().unwrap_or_default()
+        request.url.split('?').next().unwrap_or_default()
     );
     tokio::time::sleep(pause).await;
     true
@@ -286,8 +299,7 @@ impl<PS: ProgressService + ?Sized> RequestClient for ReqwestClient<PS> {
             ensure_success(&response, &request.url)?;
 
             match self.read_body(response, progress_bar, &mut reported).await {
-                Err(err) if wait_to_retry_body(&mut retries, started, &request.url, &err).await => {
-                }
+                Err(err) if wait_to_retry_body(&mut retries, started, &request, &err).await => {}
                 result => break result?,
             }
         };
@@ -326,8 +338,7 @@ impl<PS: ProgressService + ?Sized> RequestClient for ReqwestClient<PS> {
             )
             .await;
             match saved {
-                Err(err) if wait_to_retry_body(&mut retries, started, &request.url, &err).await => {
-                }
+                Err(err) if wait_to_retry_body(&mut retries, started, &request, &err).await => {}
                 result => return result,
             }
         }
@@ -472,7 +483,7 @@ impl From<Method> for reqwest::Method {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use rstest::rstest;
     use std::net::SocketAddr;
 
@@ -495,7 +506,7 @@ mod tests {
         }
     }
 
-    struct NoopProgress;
+    pub(crate) struct NoopProgress;
 
     #[async_trait]
     impl ProgressService for NoopProgress {

@@ -612,7 +612,9 @@
           "issues": "Report a problem",
           "wiki": "Wiki",
           "discord": "Discord"
-        }
+        },
+        "support": "Support the author",
+        "otherSite": "Other"
       }
     },
     "unsuitable": {

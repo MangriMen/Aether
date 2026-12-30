@@ -224,7 +224,22 @@ pub(crate) const MAX_FETCHED_BODY_BYTES: u64 = 256 * 1024 * 1024;
 /// Retries of transient failures (connection errors, 5xx, 429) by the application's HTTP
 /// client; the plugins' downloads have their own [`DOWNLOAD_MAX_RETRIES`]. The pauses double
 /// from one second and are not jittered, so together they always outlast an outage of 30 s.
-pub const HTTP_CLIENT_MAX_RETRIES: u32 = 5;
+pub(crate) const HTTP_CLIENT_MAX_RETRIES: u32 = 5;
+
+/// The retries of a request a person waits on ([`Retries::Brief`]), after 1.5 and 3 s: without
+/// the network a screen says so in about 5 s.
+///
+/// [`Retries::Brief`]: crate::shared::request_client::Retries::Brief
+pub(crate) const HTTP_CLIENT_BRIEF_RETRIES: u32 = 2;
+pub(crate) const HTTP_CLIENT_BRIEF_RETRY_PAUSE: Duration = Duration::from_millis(1500);
+
+/// How long a brief request waits for an answer, all its attempts together: a network that
+/// drops packets instead of refusing them would hold each attempt for the connect timeout.
+///
+/// It ends when the response headers arrive. The body is bounded only by
+/// [`HTTP_CLIENT_READ_TIMEOUT`], per read, and the wait for a permit of the client's queue
+/// comes before it and is not bounded.
+pub(crate) const HTTP_CLIENT_BRIEF_DEADLINE: Duration = Duration::from_secs(10);
 
 /// How many times a body cut off midway is asked for again, after 1, 2 and 4 s. Each time the
 /// request has its own retries, so a download also survives an outage it is in the middle of.

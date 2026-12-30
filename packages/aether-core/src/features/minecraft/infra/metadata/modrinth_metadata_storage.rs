@@ -4,7 +4,7 @@ use async_trait::async_trait;
 
 use crate::{
     features::minecraft::{MetadataStorage, MinecraftDomainError, ModLoader, modded, vanilla},
-    shared::request_client::{Request, RequestClient, RequestClientExt},
+    shared::request_client::{Request, RequestClient, RequestClientExt, Retries},
 };
 
 pub(super) const META_URL: &str = "https://launcher-meta.modrinth.com/";
@@ -26,12 +26,15 @@ impl<RC: RequestClient> ModrinthMetadataStorage<RC> {
 
 #[async_trait]
 impl<RC: RequestClient> MetadataStorage for ModrinthMetadataStorage<RC> {
-    async fn get_version_manifest(&self) -> Result<vanilla::VersionManifest, MinecraftDomainError> {
+    async fn get_version_manifest(
+        &self,
+        retries: Retries,
+    ) -> Result<vanilla::VersionManifest, MinecraftDomainError> {
+        let request = Request::get(daedalus::minecraft::VERSION_MANIFEST_URL).with_retries(retries);
+
         Ok(self
             .request_client
-            .fetch_json::<daedalus::minecraft::VersionManifest>(Request::get(
-                daedalus::minecraft::VERSION_MANIFEST_URL,
-            ))
+            .fetch_json::<daedalus::minecraft::VersionManifest>(request)
             .await?
             .into())
     }
@@ -39,10 +42,13 @@ impl<RC: RequestClient> MetadataStorage for ModrinthMetadataStorage<RC> {
     async fn get_loader_version_manifest(
         &self,
         loader: ModLoader,
+        retries: Retries,
     ) -> Result<modded::Manifest, MinecraftDomainError> {
+        let request = Request::get(get_loader_manifest_url(loader)).with_retries(retries);
+
         Ok(self
             .request_client
-            .fetch_json::<daedalus::modded::Manifest>(Request::get(get_loader_manifest_url(loader)))
+            .fetch_json::<daedalus::modded::Manifest>(request)
             .await?
             .into())
     }

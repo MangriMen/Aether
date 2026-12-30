@@ -1,6 +1,9 @@
 use std::time::Duration;
 
-use crate::shared::{hash::FileHash, request_client::Method};
+use crate::shared::{
+    hash::FileHash,
+    request_client::{Method, Retries},
+};
 
 #[derive(Debug)]
 pub struct Request {
@@ -13,6 +16,7 @@ pub struct Request {
     /// How long the whole request may take, body included, before it fails. `None` — no
     /// limit of its own, only what the client has.
     pub timeout: Option<Duration>,
+    pub retries: Retries,
 }
 
 impl Request {
@@ -24,6 +28,7 @@ impl Request {
             hash: None,
             body: None,
             timeout: None,
+            retries: Retries::Full,
         }
     }
 
@@ -50,6 +55,12 @@ impl Request {
     #[must_use]
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
         self.timeout = Some(timeout);
+        self
+    }
+
+    #[must_use]
+    pub fn with_retries(mut self, retries: Retries) -> Self {
+        self.retries = retries;
         self
     }
 

@@ -2,15 +2,18 @@ use std::{path::Path, sync::Arc};
 
 use async_trait::async_trait;
 
-use crate::features::{
-    java::{JavaPath, JavaQueryService},
-    minecraft::{
-        GameVersion, LoaderVersionPreference, LoaderVersionService, MinecraftApplicationError,
-        MinecraftDownloader, MinecraftHealthService, ModLoader, VersionManifestService,
-        get_compatible_java_version, library_path, parse_rules, resolve_minecraft_version, vanilla,
-        version_jar_name,
+use crate::{
+    features::{
+        java::{JavaPath, JavaQueryService},
+        minecraft::{
+            GameVersion, LoaderVersionPreference, LoaderVersionService, MinecraftApplicationError,
+            MinecraftDownloader, MinecraftHealthService, ModLoader, VersionManifestService,
+            get_compatible_java_version, library_path, parse_rules, resolve_minecraft_version,
+            vanilla, version_jar_name,
+        },
+        settings::LocationInfo,
     },
-    settings::LocationInfo,
+    shared::request_client::Retries,
 };
 
 #[derive(Debug, Clone)]
@@ -61,7 +64,10 @@ impl MinecraftHealthService for MinecraftFileHealthService {
         } = params;
 
         // --- Step 1: Resolve version manifest (from cache) ---
-        let version_manifest = self.get_version_manifest_use_case.execute().await?;
+        let version_manifest = self
+            .get_version_manifest_use_case
+            .execute(Retries::Full)
+            .await?;
         let (version, minecraft_updated) =
             resolve_minecraft_version(&game_version, &version_manifest)?;
 

@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
-use crate::features::minecraft::{
-    MetadataStorage, MinecraftApplicationError, VersionManifestService, vanilla,
+use crate::{
+    features::minecraft::{
+        MetadataStorage, MinecraftApplicationError, VersionManifestService, vanilla,
+    },
+    shared::request_client::Retries,
 };
 
 pub struct GetVersionManifestUseCase {
@@ -10,8 +13,11 @@ pub struct GetVersionManifestUseCase {
 
 #[async_trait::async_trait]
 impl VersionManifestService for GetVersionManifestUseCase {
-    async fn execute(&self) -> Result<vanilla::VersionManifest, MinecraftApplicationError> {
-        Ok(self.metadata_storage.get_version_manifest().await?)
+    async fn execute(
+        &self,
+        retries: Retries,
+    ) -> Result<vanilla::VersionManifest, MinecraftApplicationError> {
+        Ok(self.metadata_storage.get_version_manifest(retries).await?)
     }
 }
 
