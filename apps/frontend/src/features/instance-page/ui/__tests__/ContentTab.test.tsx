@@ -82,6 +82,21 @@ describe('ContentTab', () => {
     expect(appliedSearch(container)).toBe('one');
   });
 
+  it('should_have_a_row_of_its_own_for_the_search_only_where_there_is_one', async () => {
+    const { client, container } = mount();
+    await calls.answer(0, oneFile);
+    await waitUntil(() => expect(container.textContent).toBe('one.jar'));
+    const row = searchField(container).closest('div[class*="items-center"]')!;
+
+    // Above the table, not inside it or beside the tabs.
+    expect(row.nextElementSibling?.matches('[data-search]')).toBe(true);
+
+    void client.refetchQueries();
+    await calls.answer(1, {});
+    await waitUntil(() => expect(searchField(container)).toBeNull());
+    expect(container.querySelector('input')).toBeNull();
+  });
+
   it('should_drop_the_search_for_another_instance', async () => {
     const [shown, setShown] = createSignal(instance);
     const { container } = queryTest.mount(() => (

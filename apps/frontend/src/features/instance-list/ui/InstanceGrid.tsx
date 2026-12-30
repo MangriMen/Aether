@@ -78,8 +78,11 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       onFocusOut={handleFocusOut}
       class={cn(
         // Isolated: the buttons of the cards are not to come over the sticky bar.
-        'isolate grid flex-1',
+        'isolate grid',
         {
+          // Of a few, the block above takes the room that is left.
+          'flex-1': !props.isFew,
+          'shrink-0': props.isFew,
           'content-start': !props.isEmpty,
           // In the middle of the page: there is nothing else on it.
           'content-center': props.isEmpty,

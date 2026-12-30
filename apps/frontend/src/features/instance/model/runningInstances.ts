@@ -122,6 +122,11 @@ export const getRemovalBlock = (
   return running?.isLoading ? 'launching' : undefined;
 };
 
+/** A removal keeps the instance loading too; during a launch its folder stays at hand. */
+export const isBeingRemoved = (
+  running: { isLoading?: boolean; isLaunching?: boolean } | undefined,
+): boolean => running?.isLoading === true && !running.isLaunching;
+
 /**
  * Applies a change of the loading flag. A launch that failed (no process, not running) and a
  * process that is already gone leave no entry behind.
