@@ -11,6 +11,7 @@ export type ContentSearchCardProps = Omit<ComponentProps<'div'>, 'children'> & {
   searchQuery?: string;
   onSearch: (query: string) => void;
   contentType?: ContentType;
+  inputRef?: (element: HTMLInputElement) => void;
   /** What stands beside the search: the order, the pages, the filters. */
   children?: JSX.Element;
 };
@@ -21,6 +22,7 @@ export const ContentSearchCard: Component<ContentSearchCardProps> = (props) => {
     'searchQuery',
     'onSearch',
     'contentType',
+    'inputRef',
     'children',
     'class',
   );
@@ -32,6 +34,9 @@ export const ContentSearchCard: Component<ContentSearchCardProps> = (props) => {
         value={props.searchQuery ?? ''}
         contentType={props.contentType}
         onSearch={props.onSearch}
+        inputProps={{
+          ref: (element: HTMLInputElement) => props.inputRef?.(element),
+        }}
       />
       <div class='gap-2 flex flex-wrap justify-end'>{props.children}</div>
     </div>

@@ -363,17 +363,21 @@ describe('Stop on the refusal of a removal', () => {
     await refuse(startLaunch);
 
     toastStop()!.click();
+    await waitUntil(() => expect(commands.stop.mock.calls).toEqual([['a']]));
+
+    backend.instance!({
+      payload: { event: 'launch_ended', instanceId: 'a' },
+    });
+    flush();
 
     await waitUntil(() => expect(toastStop()).toBeUndefined());
-    expect(commands.stop.mock.calls).toEqual([['a']]);
     expect(commands.remove).not.toHaveBeenCalled();
   });
 
-  it('should_stop_nothing_when_the_game_is_over_by_then', async () => {
+  it('should_close_by_itself_when_the_game_is_over', async () => {
     await refuse(startGame);
-    tellProcess(false);
 
-    toastStop()!.click();
+    tellProcess(false);
 
     await waitUntil(() => expect(toastStop()).toBeUndefined());
     expect(commands.stop).not.toHaveBeenCalled();

@@ -159,6 +159,11 @@ describe('useInstallContentDialog', () => {
 
   it('should_install_the_version_the_filters_offer_for_an_unfit_instance', async () => {
     mocks.checkCompatibility.mockResolvedValue({ i1: { isCompatible: false } });
+    // None is for the instance, so the filters of the page decide.
+    mocks.listContentVersion.mockResolvedValue([
+      version('old', ['1.20.1'], '2025-01-01T00:00:00Z'),
+      version('new', ['1.21.5'], '2026-01-01T00:00:00Z'),
+    ]);
 
     const installContent = await press();
     const anyway = () => button(document.body, 'Install anyway');

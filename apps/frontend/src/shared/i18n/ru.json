@@ -547,6 +547,7 @@
     "failedToDisable": "Не удалось отключить контент",
     "failedToEnable": "Не удалось включить контент",
     "noResultsFound": "Результаты не найдены",
+    "resetSearch": "Сбросить поиск и фильтры",
     "noMatchingInstances": "Инстансы не найдены",
     "openInBrowser": "Открыть в браузере",
     "dependencies": {
@@ -1551,6 +1552,7 @@
   },
   "toasts": {
     "closeAll": "Закрыть все",
+    "collapse": "Свернуть",
     "more": "Ещё {{count}}"
   },
   "appCrash": {
