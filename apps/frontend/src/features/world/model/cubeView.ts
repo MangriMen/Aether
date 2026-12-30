@@ -9,6 +9,7 @@ import {
 } from './cubeFlight';
 import {
   getInstallTarget,
+  isKnownAtStart,
   isShowDone,
   startShow,
   stepShow,
@@ -43,7 +44,7 @@ export const createCubeView = (
     request,
     show,
     flight: createCubeFlight(show.shown),
-    isKnown: request.isKnown || standing?.seed === request.seed,
+    isKnown: isKnownAtStart(request, standing),
   };
 };
 

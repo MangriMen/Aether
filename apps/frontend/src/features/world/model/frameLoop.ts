@@ -1,4 +1,4 @@
-const FRAME_MS = 1000 / 60;
+export const FRAME_MS = 1000 / 60;
 // A frame of a 60 Hz screen comes a little early now and then, and is not to be skipped.
 const EARLY_MS = 4;
 // A stall does not carry a motion past what was never seen.

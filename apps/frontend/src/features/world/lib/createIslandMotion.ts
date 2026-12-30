@@ -1,20 +1,25 @@
 import type { createPictureRenderer, PaintNote } from './createPictureRenderer';
 
-import { createFrameLoop, type FrameTime } from '../model/frameLoop';
+import { createFrameLoop, FRAME_MS, type FrameTime } from '../model/frameLoop';
 import { INSTALL_FRAME_MS, installPace } from '../model/installPace';
+import { isSeenAsInstall } from '../model/installShow';
 import { isBlockSeenAt } from '../model/islandHit';
 import {
   followInstall,
   getInstallRequest,
-  isInstallOver,
   isInstallResting,
-  stepInstallPart,
   type InstallPart,
 } from '../model/islandInstallPart';
 import {
   paintMotionFrame,
   type MotionFrames,
 } from '../model/islandMotionFrame';
+import {
+  dropInstall,
+  isInstallOnly,
+  stepInstall,
+  toStillRequest,
+} from '../model/islandMotionInstall';
 import { createSceneCache, redirectSwap } from '../model/islandMoving';
 import { getIslandOutput, type IslandRequest } from '../model/islandPicture';
 import {
@@ -24,7 +29,6 @@ import {
 import { SWAP_MS } from '../model/islandSwap';
 import { isTurnSettled, STANDING, stepTurn } from '../model/islandTurn';
 import { createMotionPace } from '../model/motionPace';
-import { toProgressStep } from '../model/world';
 import { replacePicture } from './createPictureRenderer';
 
 /** A request for a picture, and whether the island may move to it. */
@@ -38,9 +42,6 @@ type Pictures = ReturnType<
 const MAX_AGE_MS = 1200;
 // What the first frame of a turn moves by: no time has passed yet.
 const FIRST_STEP_MS = 16;
-const MOTION_FRAME_MS = 1000 / 60;
-// A stall does not carry an install past what was never seen.
-const MOST_INSTALL_MS = 100;
 // The shadow on the page is soft and dear: an install draws it now and then.
 const INSTALL_FLOOR_EVERY = 6;
 // The buffers of an install that waits this long for its next report are given back.
@@ -67,20 +68,6 @@ interface Motion extends MotionFrames {
   /** Frees the buffers of an install that rests. */
   idle?: ReturnType<typeof setTimeout> | undefined;
 }
-
-/** Whether nothing but an install moves the island. */
-const isInstallOnly = ({ install, swap, turn }: Motion): boolean =>
-  Boolean(install) && !swap && isTurnSettled(turn);
-
-/** A still picture of an install is drawn in steps. */
-const toStillRequest = ({
-  frame: _frame,
-  ...request
-}: IslandRequest): IslandRequest => ({
-  ...request,
-  progress: toProgressStep(request.progress),
-  isAnimated: false,
-});
 
 /**
  * Puts islands on canvases. When a canvas that shows the island of one world is asked for
@@ -159,37 +146,6 @@ export const createIslandMotion = (pictures: Pictures) => {
     // The last frame is all but that picture: a swap asked for meanwhile starts from it.
     shown.set(finished.target, finished.request);
     showStill(finished.target, finished.request, finished.onError);
-  };
-
-  /** The install is no longer seen being built: what is asked for stands. */
-  const dropInstall = (moving: Motion): void => {
-    if (moving.install) {
-      moving.request = toStillRequest(moving.install.base);
-      moving.install = undefined;
-      moving.isDirty = true;
-    }
-  };
-
-  /** Moves the install on by the time since the frame before. */
-  const stepInstall = (moving: Motion, interval: number | undefined): void => {
-    const part = moving.install;
-
-    if (!part) {
-      return;
-    }
-
-    const seconds =
-      Math.min(MOST_INSTALL_MS, interval ?? INSTALL_FRAME_MS) / 1000;
-
-    if (stepInstallPart(part, seconds)) {
-      moving.request = getInstallRequest(part);
-      moving.isDirty = true;
-    }
-
-    // The last blocks are drawn by the island that stands.
-    if (isInstallOver(part)) {
-      dropInstall(moving);
-    }
   };
 
   const countInterval = (moving: Motion, interval: number): void => {
@@ -338,7 +294,7 @@ export const createIslandMotion = (pictures: Pictures) => {
   const wake = (moving: Motion): void => {
     clearTimeout(moving.idle);
     moving.loop ??= createFrameLoop(drawFrame, () =>
-      isInstallOnly(moving) ? INSTALL_FRAME_MS : MOTION_FRAME_MS,
+      isInstallOnly(moving) ? INSTALL_FRAME_MS : FRAME_MS,
     );
   };
 
@@ -434,10 +390,10 @@ export const createIslandMotion = (pictures: Pictures) => {
     isAfresh: boolean,
   ): boolean => {
     let moving = getMotion(target);
-    // An install that has ended is seen to its end where it was being seen.
-    const isInstall =
-      request.state === 'installing' ||
-      (moving?.install?.seed === request.seed && request.state !== 'broken');
+    const isInstall = isSeenAsInstall(
+      request.state,
+      moving?.install?.seed === request.seed,
+    );
 
     if (
       !request.isAnimated ||

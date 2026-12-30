@@ -68,7 +68,7 @@ const setAir = (
     );
     gl.uniform3fv(
       uniforms.airColors,
-      flying.flatMap(({ color }) => [...toShaderColor(color)]),
+      flying.flatMap(({ color }) => toShaderColor(color)),
     );
   }
 };

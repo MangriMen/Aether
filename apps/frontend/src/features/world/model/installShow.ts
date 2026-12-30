@@ -8,10 +8,23 @@ export interface InstallShow {
   frame: number;
 }
 
-export interface InstallTarget {
-  shown: number;
-  frame: number;
-}
+export type InstallTarget = InstallShow;
+
+/**
+ * Whether a world is to be drawn as an install: being installed, or seen at it on this
+ * canvas and not over yet. A broken one stands at once.
+ */
+export const isSeenAsInstall = (
+  state: WorldState,
+  isSameWorldShown: boolean,
+): boolean =>
+  state === 'installing' || (isSameWorldShown && state !== 'broken');
+
+/** Whether the first frame of an install rests on something known of it. */
+export const isKnownAtStart = (
+  { seed, isKnown }: { seed: number; isKnown?: boolean | undefined },
+  standing: Standing | undefined,
+): boolean => Boolean(isKnown) || standing?.seed === seed;
 
 // Shares a second: an install that jumps ahead is still seen being built, and one that is
 // called off comes apart quickly.

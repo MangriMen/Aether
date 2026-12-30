@@ -4,7 +4,7 @@ import { CUBE_BLOCK_COUNT } from './cubeInstallOrder';
 
 /** A block takes this long to fall, from this many blocks above its place. */
 const FALL_SECONDS = 0.2;
-const DROP_BLOCKS = 4.5;
+export const DROP_BLOCKS = 4.5;
 /** As many blocks as the drawing takes in the air. */
 export const CUBE_AIR = 16;
 // Blocks a second: at least this many, more the further behind.

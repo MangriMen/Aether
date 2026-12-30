@@ -1,4 +1,4 @@
-import { CUBE_AIR } from './cubeFlight';
+import { CUBE_AIR, DROP_BLOCKS } from './cubeFlight';
 import { CUBE_BLOCKS, CUBE_VOLUME } from './cubeGrid';
 
 // How many units of the cube's own space the picture is wide.
@@ -86,7 +86,7 @@ void main(){
     if(got<0)break;
     prev=best;vec4 g=FA[got];vec3 s=eye+f*best;
     // Comes in over the first quarter of the way and melts at the top edge of the picture
-    float al=clamp((1.-g.w/4.5)/.25,0.,1.)*clamp((W*.5-q.y)/1.4,0.,1.)*(1.-acc.a);
+    float al=clamp((1.-g.w/${DROP_BLOCKS.toFixed(1)})/.25,0.,1.)*clamp((W*.5-q.y)/1.4,0.,1.)*(1.-acc.a);
     if(al>0.)acc+=vec4(shade(s-vec3(0,0,g.w),s,gn,ivec3(g.xyz),vec4(FC[got],1),true,q,h,r,u),1)*al;
   }
   o=acc+o*(1.-acc.a);

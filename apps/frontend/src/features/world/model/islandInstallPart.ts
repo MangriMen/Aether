@@ -2,6 +2,7 @@ import type { IslandRequest } from './islandPicture';
 
 import {
   getInstallTarget,
+  isKnownAtStart,
   isShowDone,
   startShow,
   stepShow,
@@ -50,7 +51,7 @@ const createInstallPart = (
     island,
     show,
     base: request,
-    isKnown: Boolean(request.isKnown) || standing?.seed === request.seed,
+    isKnown: isKnownAtStart(request, standing),
   };
 };
 

@@ -9,7 +9,7 @@ export interface WorldInstall {
   /** Whether the cubes, and apart from them the islands, are seen being built. */
   isCubeAnimated: boolean;
   isIslandAnimated: boolean;
-  /** `false` while the window is minimized: nothing is drawn then. */
+  /** `false` while the window is not to be seen: nothing is drawn then. */
   isSeen: boolean;
 }
 

@@ -12,16 +12,15 @@ import {
 } from '../model/cubeView';
 import { createFrameLoop, type FrameTime } from '../model/frameLoop';
 import {
+  getInstallSeconds,
   INSTALL_FRAME_MS,
   installPace,
   type InstallPace,
 } from '../model/installPace';
-import { type Standing } from '../model/installShow';
+import { isSeenAsInstall, type Standing } from '../model/installShow';
 
 // The most cubes drawn in one frame: with more installing, each of them is drawn less often.
 const MOST_DRAWS = 4;
-// A stall does not carry an install past what was never seen.
-const MOST_SECONDS = 0.1;
 
 type OnError = (err: unknown) => void;
 
@@ -133,9 +132,7 @@ export const createCubeShows = ({
       return false;
     }
 
-    const isBusy = stepViews(
-      Math.min(MOST_SECONDS, (interval ?? INSTALL_FRAME_MS) / 1000),
-    );
+    const isBusy = stepViews(getInstallSeconds(interval));
     drawDirty(quality);
 
     if (isBusy || dirty.size) {
@@ -156,10 +153,7 @@ export const createCubeShows = ({
     ): boolean => {
       const view = views.get(target);
       const isSameWorld = view?.request.seed === request.seed;
-      // An install that has ended is seen to its end where it was being seen.
-      const isInstall =
-        request.state === 'installing' ||
-        (isSameWorld && request.state !== 'broken');
+      const isInstall = isSeenAsInstall(request.state, isSameWorld);
 
       if (!request.isAnimated || !isInstall || !pace.getQuality()) {
         drop(target);
