@@ -3,7 +3,6 @@ import type { ComponentProps } from '@solidjs/web';
 import { setInput, Form, Field } from '@formisch/solid/v2';
 import {
   createMemo,
-  Show,
   type Accessor,
   type Component,
   omit,
@@ -23,7 +22,7 @@ import {
   useResetWindowSettingsFormValues,
   useWindowSettingsForm,
 } from '../lib/useWindowSettingsForm';
-import { OverrideCheckbox } from './OverrideCheckbox';
+import { OverridableEntry } from './OverridableEntry';
 import { ResolutionPicker } from './ResolutionPicker';
 
 export type WindowSettingsFormProps = Omit<
@@ -81,7 +80,7 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
   return (
     <Form
       of={form}
-      class={cn('gap-2 flex flex-col', props.class)}
+      class={cn('flex flex-col divide-y', props.class)}
       onSubmit={noop}
       {...others}
     >
@@ -92,27 +91,20 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
           );
 
           return (
-            <>
-              <Show
-                when={
-                  props.overridable &&
-                  overrideWindowSettings.input !== undefined
-                }
-              >
-                <OverrideCheckbox
-                  class='mb-1'
-                  label={t('instanceSettings.customWindowSettings')}
-                  checked={overrideWindowSettings.input}
-                  onOverrideChange={(value) => {
-                    setInput(form, {
-                      path: ['overrideWindowSettings'],
-                      input: value,
-                    });
-                    handleOverrideChange(value);
-                  }}
-                />
-              </Show>
-
+            <OverridableEntry
+              title={t('instanceSettings.resolution')}
+              overridable={props.overridable}
+              isInheritance={isDisabled()}
+              overrideLabel={t('instanceSettings.customWindowSettings')}
+              isOverridden={overrideWindowSettings.input as boolean | undefined}
+              onOverrideChange={(value) => {
+                setInput(form, {
+                  path: ['overrideWindowSettings'],
+                  input: value,
+                });
+                handleOverrideChange(value);
+              }}
+            >
               <ResolutionPicker
                 form={form}
                 disabled={isDisabled()}
@@ -121,7 +113,7 @@ export const WindowSettingsForm: Component<WindowSettingsFormProps> = (
                 forceDefaultValuesOnDisabled
                 onSubmit={handleResolutionSubmit}
               />
-            </>
+            </OverridableEntry>
           );
         }}
       </Field>

@@ -62,7 +62,7 @@ export const JavaAndMemorySettingsForm: Component<
   return (
     <Form
       of={form}
-      class={cn('gap-4 flex flex-col', props.class)}
+      class={cn('flex flex-col divide-y', props.class)}
       onSubmit={noop}
       {...others}
     >
