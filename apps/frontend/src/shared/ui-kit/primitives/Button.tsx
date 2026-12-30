@@ -12,18 +12,20 @@ import { cn } from '@/shared/utils';
 
 const buttonVariants = cva(
   `
-    gap-1 rounded-md text-sm font-medium whitespace-nowrap ring-offset-background
+    gap-1 rounded-md text-sm font-medium whitespace-nowrap
     focus-visible:ring-ring
     inline-flex items-center justify-center
     transition-[color,background-color,border-color,text-decoration-color,fill,stroke,filter,opacity,padding]
-    focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none
+    focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset
     disabled:cursor-not-allowed disabled:opacity-50
   `,
   {
     variants: {
+      // A filled variant draws its ring in the color of its text: the ring lies on the fill,
+      // where the common color of the ring can be too close to it.
       variant: {
         default: `
-          bg-primary text-primary-foreground
+          bg-primary text-primary-foreground focus-visible:ring-current
           enabled:hover:bg-primary/solid-hover
           enabled:active:bg-primary/solid-active
           enabled:active:text-primary-foreground/solid-text-active
@@ -51,7 +53,7 @@ const buttonVariants = cva(
         `,
 
         success: `
-          bg-success text-success-foreground
+          bg-success text-success-foreground focus-visible:ring-current
           enabled:hover:bg-success/solid-hover
           enabled:active:bg-success/solid-active
           enabled:active:text-success-foreground/solid-text-active
@@ -59,7 +61,7 @@ const buttonVariants = cva(
         `,
 
         destructive: `
-          bg-destructive text-destructive-foreground
+          bg-destructive text-destructive-foreground focus-visible:ring-current
           enabled:hover:bg-destructive/solid-hover
           enabled:active:bg-destructive/solid-active
           enabled:active:text-destructive-foreground/solid-text-active
@@ -74,7 +76,7 @@ const buttonVariants = cva(
         // Amber: allowed, but think first. The text does not fade on press, or it would be
         // hard to read on the light theme.
         warning: `
-          bg-warning-soft text-warning-soft-foreground
+          bg-warning-soft text-warning-soft-foreground focus-visible:ring-current
           enabled:hover:bg-warning-soft/solid-hover
           enabled:active:bg-warning-soft/solid-active
         `,

@@ -50,12 +50,12 @@ const ComboboxControl = <Option, T extends ValidComponent = 'div'>(
     <ComboboxPrimitive.Control
       class={cn(
         `
-          h-9 rounded-md bg-card/card text-sm ring-offset-background
+          h-9 rounded-md bg-card/card text-sm
           focus-within:ring-ring
           data-disabled:cursor-not-allowed data-disabled:opacity-50
           data-invalid:border-destructive
           not-data-disabled:hover:bg-card/hover
-          flex w-full items-center border focus-within:ring-2
+          flex w-full items-center border focus-within:ring-2 focus-within:ring-inset
         `,
         props.class,
       )}

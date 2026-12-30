@@ -28,14 +28,15 @@ const SwitchControl = <T extends ValidComponent = 'input'>(
   );
   return (
     <>
+      {/* An outline, not a ring: the thumb fills the height and would hide an inset shadow. */}
       <SwitchPrimitive.Input
         aria-labelledby={props['aria-labelledby']}
         class={cn(
           `
-            [&:focus-visible+div]:ring-ring
-            [&:focus-visible+div]:ring-offset-background
-            [&:focus-visible+div]:ring-2 [&:focus-visible+div]:ring-offset-0
-            [&:focus-visible+div]:outline-none
+            [&:focus-visible+div]:outline-2
+            [&:focus-visible+div]:-outline-offset-2
+            [&:focus-visible+div]:outline-ring
+            [&:focus-visible+div]:outline-solid
           `,
           props.class,
         )}

@@ -10,10 +10,10 @@ import { cn } from '@/shared/utils';
 
 const toggleVariants = cva(
   `
-    rounded-md text-sm font-medium ring-offset-background
+    rounded-md text-sm font-medium
     focus-visible:ring-ring
     inline-flex items-center justify-center transition-colors
-    focus-visible:ring-2 focus-visible:ring-offset-0 focus-visible:outline-none
+    focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset
     disabled:pointer-events-none disabled:opacity-50
   `,
   {
