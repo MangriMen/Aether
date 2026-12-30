@@ -2,6 +2,7 @@ import { useNavigate } from '@solidjs/router';
 
 import { dismissDialogsWithoutUrl, useHistoryStep } from '@/shared/dialogs';
 
+import { recordHistory, type KnownHistory } from '../model/recordHistory';
 import {
   findEntryToStepTo,
   isHomeAddress,
@@ -14,14 +15,32 @@ let isStepping = false;
 // Which way the last move through the history went.
 let lastMove: Exclude<Leaving, 'home'> = 'back';
 
+const noteMove = (isForward: boolean) => {
+  lastMove = isForward ? 'forward' : 'back';
+};
+
 window.navigation?.addEventListener('currententrychange', (event) => {
   const { from, navigationType } = event as NavigationCurrentEntryChangeEvent;
-  const isForward =
-    navigationType === 'traverse' &&
-    window.navigation!.currentEntry!.index > from.index;
 
-  lastMove = isForward ? 'forward' : 'back';
+  noteMove(
+    navigationType === 'traverse' &&
+      window.navigation!.currentEntry!.index > from.index,
+  );
 });
+
+// Stands in where there is no Navigation API.
+const recordedHistory = window.navigation ? undefined : recordHistory(noteMove);
+
+const knownHistory = (): KnownHistory | undefined => {
+  const navigationApi = window.navigation;
+
+  return navigationApi
+    ? {
+        entries: navigationApi.entries().map((entry) => new URL(entry.url!)),
+        index: navigationApi.currentEntry!.index,
+      }
+    : recordedHistory?.();
+};
 
 /**
  * Leaves the address of a deleted instance: `toHome` for one deleted while on screen, otherwise
@@ -32,19 +51,23 @@ export const useLeaveRemovedInstance = () => {
   const step = useHistoryStep();
 
   return (toHome: boolean) => {
-    const navigationApi = window.navigation;
-    const index = navigationApi?.currentEntry?.index;
-    // Without the Navigation API the entries are not known: only the current one is replaced.
-    const entries = navigationApi
-      ?.entries()
-      .map((entry) => new URL(entry.url!));
+    // With nothing known of the entries, only the current one is replaced.
+    const history = knownHistory();
 
-    if (isStepping || (entries && isHomeAddress(entries[index!]!))) {
+    if (
+      isStepping ||
+      (history && isHomeAddress(history.entries[history.index]!))
+    ) {
       return;
     }
 
     const target =
-      entries && findEntryToStepTo(entries, index!, toHome ? 'home' : lastMove);
+      history &&
+      findEntryToStepTo(
+        history.entries,
+        history.index,
+        toHome ? 'home' : lastMove,
+      );
 
     if (target === undefined) {
       void navigate('/', { replace: true });
@@ -56,6 +79,6 @@ export const useLeaveRemovedInstance = () => {
       once: true,
     });
     dismissDialogsWithoutUrl();
-    step(target - index!);
+    step(target - history!.index);
   };
 };

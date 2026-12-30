@@ -23,18 +23,29 @@ export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
   const [{ t }] = useTranslation();
 
   return (
-    <div class='gap-3 rounded-lg bg-surface p-3 flex min-w-0 flex-col items-center border'>
+    // Tighter in a low window: the picture must not make the form taller than its fields do.
+    <div
+      class='
+        gap-2 [@media(min-height:600px)]:gap-3 rounded-lg bg-surface p-2 [@media(min-height:600px)]:p-3
+        flex min-w-0 flex-col items-center border
+      '
+    >
       {/* Flies to the card of the new instance. */}
       <div data-flight='picture'>
         <InstanceIconDropdownButton
           src={props.iconUrl}
-          iconClass='size-24'
+          iconClass='size-16 [@media(min-height:600px)]:size-24'
           onSelectIcon={props.onPickIcon}
           onRemoveIcon={props.onRemoveIcon}
         />
       </div>
       <div class='w-full text-center'>
-        <p class='instance-name line-clamp-3 text-lg wrap-anywhere'>
+        <p
+          class='
+            instance-name line-clamp-2 [@media(min-height:600px)]:line-clamp-3 text-lg
+            wrap-anywhere
+          '
+        >
           {props.name}
         </p>
         <p class='text-sm mt-1 text-muted-foreground'>{props.subtitle}</p>

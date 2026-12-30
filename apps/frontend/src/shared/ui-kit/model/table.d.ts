@@ -9,6 +9,8 @@ declare module '@tanstack/table-core' {
   > {
     stretch?: boolean;
     center?: boolean;
+    /** For every cell of the column, its header included. */
+    class?: string;
   }
   /* oxlint-enable @typescript-eslint/no-unused-vars */
 }
