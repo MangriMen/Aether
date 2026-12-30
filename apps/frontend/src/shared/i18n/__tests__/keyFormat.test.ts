@@ -7,6 +7,7 @@ import { enDictionary, ruDictionary } from '..';
 const ENUM_VALUE_PARENTS = [
   'errors',
   'events.stage',
+  'instance.broken.messages',
   'instance.broken.reasons',
   'plugin.commandApproval.onceOnly',
   'plugin.hostRisk',

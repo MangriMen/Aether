@@ -24,6 +24,8 @@ export * from './model/instanceRoutes';
 export * from './model/instanceState';
 export { getLaunchControl } from './model/runningInstances';
 export * from './model/runningInstancesContext';
+export * from './ui/BrokenInstanceExplanation';
+export * from './ui/BrokenInstanceRemoveDialog';
 export * from './ui/BrokenInstanceTile';
 export * from './ui/InstanceActionButton';
 export * from './ui/InstanceCard';
