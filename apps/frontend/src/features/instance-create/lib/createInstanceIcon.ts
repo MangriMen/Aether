@@ -56,7 +56,7 @@ export const createInstanceIcon = () => {
         setError(undefined);
       }
     } catch (err) {
-      if (request !== latest || isGone) {
+      if (request !== latest || request <= removedAt || isGone) {
         return;
       }
 

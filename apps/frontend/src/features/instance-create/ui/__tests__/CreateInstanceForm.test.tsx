@@ -161,39 +161,30 @@ describe('CreateInstanceForm', () => {
     },
   );
 
-  it.each(['click', 'Enter', ' '])(
-    'should_not_choose_an_unavailable_loader_by_%j',
-    async (way) => {
-      const container = mount(choices({ fabric: 'The mod has no Fabric' }));
-      const chip = button(container, 'Fabric');
+  it('should_not_choose_an_unavailable_loader_and_say_why', async () => {
+    const container = mount(choices({ fabric: 'The mod has no Fabric' }));
+    const chip = button(container, 'Fabric');
 
-      chip.focus();
+    // The keyboard reaches it with the arrows, as it does any chip of the group.
+    button(container, 'No mods').focus();
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    flush();
 
-      if (way !== 'click') {
-        chip.dispatchEvent(
-          new KeyboardEvent('keydown', { key: way, bubbles: true }),
-        );
-        chip.dispatchEvent(
-          new KeyboardEvent('keyup', { key: way, bubbles: true }),
-        );
-      }
+    expect(document.activeElement).toBe(chip);
+    expect(chip.getAttribute('aria-disabled')).toBe('true');
+    expect(chip.getAttribute('aria-description')).toBe('The mod has no Fabric');
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain('The mod has no Fabric'),
+    );
 
-      // jsdom does not turn a key on a button into its click.
-      chip.click();
-      flush();
+    // What a mouse press does, and what a browser makes of Enter and Space on a button.
+    chip.click();
+    flush();
 
-      // Focusable, unlike a disabled button, so the reason can be read.
-      expect(document.activeElement).toBe(chip);
-      expect(chip.getAttribute('aria-disabled')).toBe('true');
-      expect(chip.getAttribute('aria-description')).toBe(
-        'The mod has no Fabric',
-      );
-      await waitUntil(() =>
-        expect(document.body.textContent).toContain('The mod has no Fabric'),
-      );
-      expect(await submitted(container)).toHaveProperty('modLoader', 'vanilla');
-    },
-  );
+    expect(await submitted(container)).toHaveProperty('modLoader', 'vanilla');
+  });
 
   it('should_bring_the_game_version_back_with_a_loader_that_has_it', async () => {
     const container = mount();
