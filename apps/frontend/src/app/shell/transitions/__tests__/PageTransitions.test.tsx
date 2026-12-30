@@ -8,7 +8,9 @@ import { render } from '@solidjs/web';
 import { For } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ThemeContext, type ThemeContextType } from '@/features/appearance';
 import { DISABLE_ANIMATIONS_ATTRIBUTE } from '@/shared/utils';
+import { deferred } from '@/test/deferred';
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
@@ -25,16 +27,34 @@ let isMotionReduced = false;
 // The updates the browser has not asked for yet.
 let updates: (() => void)[] = [];
 
+// Ends each transition started, in order.
+let finishes: (() => void)[] = [];
+
 const startViewTransition = vi.fn((update: () => void) => {
   updates.push(update);
+
+  const done = deferred<void>();
+  const finish = () => done.resolve();
+  finishes.push(finish);
 
   return {
     ready: Promise.resolve(),
     updateCallbackDone: Promise.resolve(),
-    finished: new Promise<void>(() => {}),
-    skipTransition: () => {},
+    finished: done.promise,
+    // As in the browser, a skipped transition is over too.
+    skipTransition: finish,
   };
 });
+
+// The settings the transitions read at every turn.
+const theme = { pageFlights: false };
+
+const isMarked = () => localStorage.getItem('page-flight-mark') !== null;
+
+const turnOnLinuxFlights = () => {
+  os.platform = 'linux';
+  theme.pageFlights = true;
+};
 
 const runUpdates = () => {
   for (const update of updates.splice(0)) {
@@ -98,13 +118,15 @@ const mount = () => {
     () => (
       <Router>
         {(props) => (
-          <SidebarProvider>
-            <nav>
-              <Place id='a' to='/instances/a' parts={['picture']} />
-            </nav>
-            <div data-page=''>{props.children}</div>
-            <PageTransitions />
-          </SidebarProvider>
+          <ThemeContext value={[theme, {}] as unknown as ThemeContextType}>
+            <SidebarProvider>
+              <nav>
+                <Place id='a' to='/instances/a' parts={['picture']} />
+              </nav>
+              <div data-page=''>{props.children}</div>
+              <PageTransitions />
+            </SidebarProvider>
+          </ThemeContext>
         )}
       </Router>
     ),
@@ -130,6 +152,8 @@ beforeEach(() => {
   isMotionReduced = false;
   os.platform = 'windows';
   updates = [];
+  finishes = [];
+  theme.pageFlights = false;
   startViewTransition.mockClear();
   document.startViewTransition =
     startViewTransition as unknown as Document['startViewTransition'];
@@ -149,6 +173,7 @@ afterEach(() => {
   dispose = undefined;
   document.body.innerHTML = '';
   document.documentElement.removeAttribute(DISABLE_ANIMATIONS_ATTRIBUTE);
+  localStorage.clear();
   Reflect.deleteProperty(document, 'startViewTransition');
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -175,7 +200,18 @@ describe('PageTransitions', () => {
         ),
     ],
     ['the system asks for less motion', () => (isMotionReduced = true)],
-    ['they hang the webview, as on Linux', () => (os.platform = 'linux')],
+    ['they are not turned on, on Linux', () => (os.platform = 'linux')],
+    [
+      'animations are off, with the flights turned on on Linux',
+      () => {
+        os.platform = 'linux';
+        theme.pageFlights = true;
+        document.documentElement.setAttribute(
+          DISABLE_ANIMATIONS_ATTRIBUTE,
+          'true',
+        );
+      },
+    ],
   ])('should start no transition when %s', async (_, forbid) => {
     const press = mount();
     forbid();
@@ -184,6 +220,55 @@ describe('PageTransitions', () => {
 
     await expectPage('/instances/a');
     expect(startViewTransition).not.toHaveBeenCalled();
+  });
+
+  it('should mark a flight on Linux until it is over', async () => {
+    turnOnLinuxFlights();
+    const press = mount();
+
+    press('article');
+
+    expect(isMarked()).toBe(true);
+    runUpdates();
+    await expectPage('/instances/a');
+    expect(isMarked()).toBe(true);
+    finishes[0]!();
+    await waitUntil(() => expect(isMarked()).toBe(false));
+  });
+
+  it('should keep the mark of a newer flight and drop it when that one is cancelled', async () => {
+    turnOnLinuxFlights();
+    const press = mount();
+
+    press('article [data-flight-scope="a"]');
+    press('article [data-flight-scope="b"]');
+    // The first one, skipped by the second, is over.
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(isMarked()).toBe(true);
+
+    dispose!();
+    dispose = undefined;
+    await waitUntil(() => expect(isMarked()).toBe(false));
+  });
+
+  it('should drop the mark when the page is reloaded in the middle of a flight', () => {
+    turnOnLinuxFlights();
+    const press = mount();
+    press('article');
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(isMarked()).toBe(false);
+  });
+
+  it('should fly on Windows whatever the Linux setting says, and leave no mark', () => {
+    const press = mount();
+
+    press('article');
+
+    expect(startViewTransition).toHaveBeenCalledOnce();
+    expect(isMarked()).toBe(false);
   });
 
   it('should give each transition name to one element when the instance is in several places', async () => {

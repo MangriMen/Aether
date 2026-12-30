@@ -48,6 +48,8 @@ export const migrateThemeContext = (value: unknown): ThemeContextValue => {
     installStyle: isInstallStyle(stored.installStyle)
       ? stored.installStyle
       : defaults.installStyle,
+    pageFlights: pick('pageFlights'),
+    isPageFlightsStopped: pick('isPageFlightsStopped'),
   };
 };
 

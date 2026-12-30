@@ -21,6 +21,7 @@ vi.mock('../useReducedMotionSync', () => ({ useReducedMotionSync: vi.fn() }));
 
 import { settle } from '@/test/settle';
 
+import { markPageFlight } from '../../model/pageFlightMark';
 import {
   DEFAULT_THEME_CONTEXT_VALUE,
   THEME_STATE_LS_KEY,
@@ -40,6 +41,12 @@ const stored = () =>
   JSON.parse(
     localStorage.getItem(THEME_STATE_LS_KEY) ?? 'null',
   ) as ThemeContextValue | null;
+
+const storeFlightsOn = () =>
+  localStorage.setItem(
+    THEME_STATE_LS_KEY,
+    JSON.stringify({ ...DEFAULT_THEME_CONTEXT_VALUE, pageFlights: true }),
+  );
 
 afterEach(() => {
   dispose?.();
@@ -148,6 +155,45 @@ describe('createThemeContext', () => {
     actions.setUiFont('system');
     settle();
     expect(font()).toBe('');
+  });
+
+  it('should_turn_the_page_flights_off_for_good_when_the_last_run_left_one_unfinished', () => {
+    storeFlightsOn();
+    markPageFlight();
+
+    const state = create();
+    settle();
+
+    expect(state.pageFlights).toBe(false);
+    expect(state.isPageFlightsStopped).toBe(true);
+    expect(stored()).toMatchObject({
+      pageFlights: false,
+      isPageFlightsStopped: true,
+    });
+
+    // The next start: the mark is gone, and the note stays until the flights are turned on.
+    dispose!();
+    const [again, actions] = createRoot((d) => {
+      dispose = d;
+      return createThemeContext();
+    });
+    settle();
+    expect(again.isPageFlightsStopped).toBe(true);
+
+    actions.setPageFlights(true);
+    settle();
+    expect(again.pageFlights).toBe(true);
+    expect(again.isPageFlightsStopped).toBe(false);
+  });
+
+  it('should_keep_the_page_flights_on_when_no_flight_was_left_unfinished', () => {
+    storeFlightsOn();
+
+    const state = create();
+    settle();
+
+    expect(state.pageFlights).toBe(true);
+    expect(state.isPageFlightsStopped).toBe(false);
   });
 
   it('should_start_from_the_defaults_when_the_entry_cannot_be_read', () => {
