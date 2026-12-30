@@ -88,7 +88,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
         // Without tasks the trigger is hidden, and the closing content would
         // jump to the corner of the window, having nothing to hang on.
         class={cn(
-          'w-96 p-0 flex max-h-[min(30rem,calc(100vh-4rem))] flex-col',
+          'w-104 p-0 flex max-h-[min(30rem,calc(100vh-4rem))] flex-col',
           { hidden: indicator.isEmpty() },
         )}
         onOpenAutoFocus={popover.onOpenAutoFocus}

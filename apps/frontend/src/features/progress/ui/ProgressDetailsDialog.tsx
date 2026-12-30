@@ -43,7 +43,8 @@ export const ProgressDetailsDialog = (props: ProgressDetailsDialogProps) => {
         >
           <ProgressDetails index={index} />
         </DialogScrollArea>
-        <DialogFooter class='shrink-0 flex-row items-center'>
+        {/* At the bottom under a few rows too: the window keeps its height. */}
+        <DialogFooter class='mt-auto shrink-0 flex-row items-center'>
           <ClearFinishedButton />
           <Button
             class='ml-auto'

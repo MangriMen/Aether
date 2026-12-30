@@ -31,7 +31,7 @@ const meta: Meta<typeof ProgressPopover> = {
   component: ProgressPopover,
   decorators: [
     (Story) => (
-      <div class='w-96 rounded-md border bg-popover'>
+      <div class='w-104 rounded-md border bg-popover'>
         <Story />
       </div>
     ),
