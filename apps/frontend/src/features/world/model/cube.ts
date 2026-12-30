@@ -1,12 +1,13 @@
 import type { Rgb } from './color';
-import type { InstallStyle } from './world';
+import type { InstallStyle, WorldState } from './world';
 
-import { createCubeColors, type CubeCell, type CubeColors } from './cubeColors';
+import { createCubeColors, type CubeColors } from './cubeColors';
 import { crackCube } from './cubeDamage';
 import {
   createCubeVoxels,
   CUBE_BLOCKS,
   putCubeBlock,
+  type CubeCell,
   type CubeVoxels,
 } from './cubeGrid';
 import { getCubeHighlights } from './cubeHighlights';
@@ -14,7 +15,6 @@ import {
   CUBE_BLOCK_COUNT,
   getCubeInstallOrder,
   toCubeCell,
-  toCubeIndex,
 } from './cubeInstallOrder';
 import { createShapeRandom } from './seed';
 import { getBuildLevel } from './world';
@@ -26,7 +26,7 @@ export type CubeInput = {
   /** A picture under 60 px: fewer light blocks. */
   isSmall?: boolean;
 } & (
-  | { state: 'ready' | 'absent' | 'broken' }
+  | { state: Exclude<WorldState, 'installing'> }
   | {
       state: 'installing';
       /** From 0 to 1. */
@@ -93,7 +93,7 @@ const fillBlocks = (
     const cell = toCubeCell(index);
     const place = [cell[0] + 1, cell[1] + 1, cell[2] + 1] as const;
 
-    if (isBuilt(toCubeIndex(cell))) {
+    if (isBuilt(index)) {
       putCubeBlock(voxels, place, colors.block(cell));
     } else if (isFramed(input, cell)) {
       putCubeBlock(voxels, place, colors.bare);

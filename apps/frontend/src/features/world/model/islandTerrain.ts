@@ -1,14 +1,15 @@
 import type { Noise, Patch } from './noise';
 
+import { SIDES } from './growth';
 import {
   BLOCK,
   getColumn,
+  getColumnPlace,
   ISLAND_COLUMNS,
   ISLAND_DEPTH,
   ISLAND_HEIGHT,
   ISLAND_WIDTH,
   isOnIsland,
-  SIDES,
   WATER_LEVEL,
   type IslandGrid,
 } from './islandGrid';
@@ -208,13 +209,7 @@ export const createTerrain = (
   const heights = new Int8Array(ISLAND_COLUMNS);
 
   for (const column of land) {
-    const x = column % ISLAND_WIDTH;
-    heights[column] = getHeight(
-      noise,
-      relief,
-      x,
-      Math.floor(column / ISLAND_WIDTH),
-    );
+    heights[column] = getHeight(noise, relief, ...getColumnPlace(column));
   }
 
   const terrain: Terrain = {
@@ -227,11 +222,7 @@ export const createTerrain = (
   };
 
   for (const column of land) {
-    fillColumn(
-      terrain,
-      column % ISLAND_WIDTH,
-      Math.floor(column / ISLAND_WIDTH),
-    );
+    fillColumn(terrain, ...getColumnPlace(column));
   }
 
   return terrain;

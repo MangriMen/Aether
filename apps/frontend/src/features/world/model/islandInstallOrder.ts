@@ -1,16 +1,17 @@
 import type { Island } from './island';
 import type { InstallStyle } from './world';
 
-import { grow } from './growth';
+import { grow, SIDES } from './growth';
 import {
+  forSquare,
   getColumn,
+  getColumnPlace,
   getVoxelIndex,
   ISLAND_COLUMNS,
   ISLAND_DEPTH,
   ISLAND_HEIGHT,
   ISLAND_WIDTH,
   isOnIsland,
-  SIDES,
   WATER_LEVEL,
 } from './islandGrid';
 import { createValueNoise, type Noise } from './noise';
@@ -45,8 +46,7 @@ const getTop = (voxels: Uint8Array, column: number): number => {
 
 /** A column after a column from left to right, each from the bottom up. */
 const getFallTimes = (noise: Noise) => (column: number, z: number) => {
-  const x = column % ISLAND_WIDTH;
-  const y = Math.floor(column / ISLAND_WIDTH);
+  const [x, y] = getColumnPlace(column);
   const sweep = ((x & 1 ? y : ISLAND_DEPTH - y) / ISLAND_DEPTH) * 1.6;
   const start = clamp(
     (x + sweep + noise(x * 0.5, y * 0.5) * 3 - 1.5) / (ISLAND_WIDTH + 1),
@@ -64,14 +64,16 @@ const growFromLeft = (seed: number, heights: Int8Array): Float32Array => {
     () => 0.25 + randomDelay(random(), 1.4),
   );
   const land = [...heights.keys()].filter((column) => heights[column]);
-  const shore = Math.min(...land.map((column) => column % ISLAND_WIDTH));
+  const getX = (column: number) => getColumnPlace(column)[0];
+  const shore = Math.min(...land.map(getX));
   const starts = land
-    .filter((column) => column % ISLAND_WIDTH < shore + 3)
+    .filter((column) => getX(column) < shore + 3)
     .map((column) => [column, slow[column] as number] as const);
   const getNeighbors = (column: number) =>
     SIDES.flatMap(([a, b]) => {
-      const x = (column % ISLAND_WIDTH) + a;
-      const y = Math.floor(column / ISLAND_WIDTH) + b;
+      const [fromX, fromY] = getColumnPlace(column);
+      const x = fromX + a;
+      const y = fromY + b;
 
       return isOnIsland(x, y) && heights[getColumn(x, y)]
         ? [getColumn(x, y)]
@@ -90,17 +92,16 @@ const smooth = (times: Float32Array, heights: Int8Array): Float32Array =>
     let sum = 0;
     let count = 0;
 
-    for (let dy = -1; dy < 2; dy++) {
-      for (let dx = -1; dx < 2; dx++) {
-        const x = (column % ISLAND_WIDTH) + dx;
-        const y = Math.floor(column / ISLAND_WIDTH) + dy;
+    const [fromX, fromY] = getColumnPlace(column);
+    forSquare(-1, 1, (dx, dy) => {
+      const x = fromX + dx;
+      const y = fromY + dy;
 
-        if (isOnIsland(x, y) && heights[getColumn(x, y)]) {
-          sum += times[getColumn(x, y)] as number;
-          count++;
-        }
+      if (isOnIsland(x, y) && heights[getColumn(x, y)]) {
+        sum += times[getColumn(x, y)] as number;
+        count++;
       }
-    }
+    });
 
     return count ? sum / count : time;
   });
@@ -114,8 +115,7 @@ const getSetTimes = (island: Island, noise: Noise) => {
   const times = smooth(growFromLeft(seed, heights), heights);
 
   const reached = (column: number, z: number): number => {
-    const x = column % ISLAND_WIDTH;
-    const y = Math.floor(column / ISLAND_WIDTH);
+    const [x, y] = getColumnPlace(column);
     const share = x / ISLAND_WIDTH;
     const grown = times[column] as number;
 

@@ -1,16 +1,17 @@
 import type { Site } from './islandSite';
 import type { Noise } from './noise';
 
+import { SIDES } from './growth';
 import {
   BLOCK,
   getColumn,
+  getColumnPlace,
   getVoxelIndex,
   ISLAND_COLUMNS,
   ISLAND_DEPTH,
   ISLAND_HEIGHT,
   ISLAND_WIDTH,
   isOnIsland,
-  SIDES,
   type IslandGrid,
 } from './islandGrid';
 import { isDry } from './islandTerrain';
@@ -195,8 +196,7 @@ const dropFloating = (grid: IslandGrid, { cut }: Columns): void => {
 
   // A set is walked in the order of adding, what is added on the way included.
   for (const index of kept) {
-    const x = index % ISLAND_WIDTH;
-    const y = Math.floor((index % ISLAND_COLUMNS) / ISLAND_WIDTH);
+    const [x, y] = getColumnPlace(index % ISLAND_COLUMNS);
     const z = Math.floor(index / ISLAND_COLUMNS);
 
     for (const [a, b, c] of NEIGHBORS) {

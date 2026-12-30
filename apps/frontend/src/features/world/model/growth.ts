@@ -1,3 +1,11 @@
+/** The four neighbors of a cell of a plane. */
+export const SIDES = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
 export interface Growth {
   /** The cells in the order the growth reached them. */
   order: number[];

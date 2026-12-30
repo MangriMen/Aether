@@ -1,21 +1,8 @@
 import type { BuildingKind, Point3 } from './islandGrid';
 
-import { BLOCK } from './islandGrid';
+import { BLOCK, forSquare } from './islandGrid';
 import { buildDoor } from './islandHouse';
 import { addLamp, takePlot, type Site } from './islandSite';
-
-/** Calls `visit` for a square of columns from `from` to `to`, both included. */
-const forSquare = (
-  from: number,
-  to: number,
-  visit: (a: number, b: number) => void,
-): void => {
-  for (let b = from; b <= to; b++) {
-    for (let a = from; a <= to; a++) {
-      visit(a, b);
-    }
-  }
-};
 
 const getMillWall = (a: number, b: number, k: number): number => {
   if (k < 2) {

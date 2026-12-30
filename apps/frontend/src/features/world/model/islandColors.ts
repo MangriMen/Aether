@@ -34,11 +34,9 @@ export const getIslandColors = (seed: number): Rgb[] => {
     flag: [206, 78, 66],
     dark: [66, 52, 44],
   };
-  const colors: Rgb[] = [];
 
-  for (const [name, color] of Object.entries(byName)) {
-    colors[BLOCK[name as keyof typeof BLOCK]] = color;
-  }
-
-  return colors;
+  // BLOCK is declared in the order of its numbers.
+  return (Object.keys(BLOCK) as (keyof typeof BLOCK)[]).map(
+    (name) => byName[name],
+  );
 };

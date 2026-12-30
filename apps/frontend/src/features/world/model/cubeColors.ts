@@ -1,10 +1,8 @@
+import type { CubeCell } from './cubeGrid';
 import type { Patch } from './noise';
 
 import { getPalette, mixColors, type Rgb } from './color';
 import { createPatch } from './noise';
-
-/** A place of a block in the cube, each coordinate from 0 to 7. */
-export type CubeCell = readonly [number, number, number];
 
 export interface CubeColors {
   /** The color of a built block: a patch, soil below, a slight grain. */

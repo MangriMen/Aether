@@ -1,8 +1,7 @@
-import type { CubeCell } from './cubeColors';
 import type { InstallStyle } from './world';
 
-import { CUBE_BLOCKS } from './cubeGrid';
-import { grow } from './growth';
+import { CUBE_BLOCKS, type CubeCell } from './cubeGrid';
+import { grow, SIDES } from './growth';
 import { createShapeRandom, type Random } from './seed';
 import { randomDelay } from './stableMath';
 
@@ -10,14 +9,8 @@ export const CUBE_BLOCK_COUNT = CUBE_BLOCKS ** 3;
 
 // A block of the cube as one number: z * 64 + y * 8 + x.
 const LAYER = CUBE_BLOCKS * CUBE_BLOCKS;
-const STEPS = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
 
-export const toCubeIndex = ([x, y, z]: CubeCell): number =>
+const toCubeIndex = ([x, y, z]: CubeCell): number =>
   z * LAYER + y * CUBE_BLOCKS + x;
 
 export const toCubeCell = (index: number): CubeCell => [
@@ -68,7 +61,7 @@ const rollDown = (heights: Uint8Array, from: Column): Column => {
     let next: Column | undefined;
     let low = heightAt(at) - 2;
 
-    for (const [dx, dy] of STEPS) {
+    for (const [dx, dy] of SIDES) {
       const column: Column = [at[0] + dx, at[1] + dy];
 
       if (

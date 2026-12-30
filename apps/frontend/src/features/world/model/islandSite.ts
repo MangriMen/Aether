@@ -3,6 +3,7 @@ import type { Terrain } from './islandTerrain';
 import {
   BLOCK,
   getColumn,
+  ISLAND_COLUMNS,
   ISLAND_DEPTH,
   ISLAND_WIDTH,
   WATER_LEVEL,
@@ -22,7 +23,7 @@ export interface Site extends Terrain {
 
 export const createSite = (terrain: Terrain): Site => ({
   ...terrain,
-  used: new Uint8Array(ISLAND_WIDTH * ISLAND_DEPTH),
+  used: new Uint8Array(ISLAND_COLUMNS),
   lamps: [],
   buildings: [],
 });

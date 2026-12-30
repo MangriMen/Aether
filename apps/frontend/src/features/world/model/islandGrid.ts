@@ -43,6 +43,12 @@ export const getColumn = (x: number, y: number): number => y * ISLAND_WIDTH + x;
 export const isOnIsland = (x: number, y: number): boolean =>
   x >= 0 && y >= 0 && x < ISLAND_WIDTH && y < ISLAND_DEPTH;
 
+/** The x and y of a column: the reverse of getColumn. */
+export const getColumnPlace = (column: number): [number, number] => [
+  column % ISLAND_WIDTH,
+  Math.floor(column / ISLAND_WIDTH),
+];
+
 /** Layer by layer: x fastest, z slowest. */
 export const getVoxelIndex = (x: number, y: number, z: number): number =>
   z * ISLAND_COLUMNS + getColumn(x, y);
@@ -73,12 +79,18 @@ export const createIslandGrid = (): IslandGrid => {
   };
 };
 
-export const SIDES = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-] as const;
+/** Calls `visit` for a square of columns from `from` to `to`, both included. */
+export const forSquare = (
+  from: number,
+  to: number,
+  visit: (a: number, b: number) => void,
+): void => {
+  for (let b = from; b <= to; b++) {
+    for (let a = from; a <= to; a++) {
+      visit(a, b);
+    }
+  }
+};
 
 /** A light the island casts at night. */
 export interface Lamp {

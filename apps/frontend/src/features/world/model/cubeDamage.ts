@@ -4,6 +4,7 @@ import {
   CUBE_VOLUME,
   getCubeOffset,
   putCubeBlock,
+  type CubeCell,
   type CubeVoxels,
 } from './cubeGrid';
 
@@ -13,7 +14,7 @@ const CRACK = [0, 1, 1, 0, -1, -1, 0, 1, 2, 1] as const;
 const moveBlock = (
   target: CubeVoxels,
   source: CubeVoxels,
-  [x, y, z]: readonly [number, number, number],
+  [x, y, z]: CubeCell,
   bare: Rgb,
 ): void => {
   const offset = getCubeOffset(x, y, z);

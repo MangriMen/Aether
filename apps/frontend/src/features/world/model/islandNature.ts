@@ -1,27 +1,22 @@
 import type { Site } from './islandSite';
 import type { Noise } from './noise';
+import type { BuildLevel } from './world';
 
 import {
   BLOCK,
+  forSquare,
   getColumn,
   ISLAND_DEPTH,
   ISLAND_WIDTH,
   isOnIsland,
   WATER_LEVEL,
+  type Point3,
 } from './islandGrid';
 import { isDry, randomColumn } from './islandTerrain';
 import { randomIndex, type Random } from './seed';
 
 // The more is built, the fewer trees are left.
 const TREES = [15, 12, 11, 10, 9] as const;
-
-const forAround = (visit: (a: number, b: number) => void): void => {
-  for (let a = -1; a < 2; a++) {
-    for (let b = -1; b < 2; b++) {
-      visit(a, b);
-    }
-  }
-};
 
 const canGrow = (site: Site, x: number, y: number): boolean => {
   const height = site.heights[getColumn(x, y)] as number;
@@ -39,7 +34,7 @@ const canGrow = (site: Site, x: number, y: number): boolean => {
   }
 
   let isFree = true;
-  forAround((a, b) => {
+  forSquare(-1, 1, (a, b) => {
     const column = getColumn(x + a, y + b);
 
     if (
@@ -56,11 +51,11 @@ const canGrow = (site: Site, x: number, y: number): boolean => {
 /** One flat layer of leaves: a whole square or a cross. */
 const growLeaves = (
   site: Site,
-  [x, y, z]: readonly [number, number, number],
+  [x, y, z]: Point3,
   leaves: number,
   isWhole: boolean,
 ): void => {
-  forAround((a, b) => {
+  forSquare(-1, 1, (a, b) => {
     if ((isWhole || !a || !b) && !site.grid.get(x + a, y + b, z)) {
       site.grid.put(x + a, y + b, z, leaves);
     }
@@ -75,7 +70,7 @@ const growTree = (site: Site, noise: Noise, x: number, y: number): void => {
       : BLOCK.leaves;
   const isFir = noise(x * 0.2 + 5, y * 0.2 + 8) > 0.5;
 
-  forAround((a, b) => {
+  forSquare(-1, 1, (a, b) => {
     if (isOnIsland(x + a, y + b)) {
       site.used[getColumn(x + a, y + b)] = 1;
     }
@@ -100,9 +95,9 @@ export const growTrees = (
   site: Site,
   random: Random,
   noise: Noise,
-  level: number,
+  level: BuildLevel,
 ): void => {
-  const wanted = TREES[level] ?? 0;
+  const wanted = TREES[level];
 
   for (let grown = 0, tries = 0; grown < wanted && tries < 400; tries++) {
     const [x, y] = randomColumn(random, 1);
@@ -145,11 +140,7 @@ const CLOUDS: readonly Shape[] = [
 const CLOUD_LAYER = 19;
 
 /** Every square of the shape is two blocks wide and deep. */
-const putCloud = (
-  site: Site,
-  shape: Shape,
-  [x, y, z]: readonly [number, number, number],
-): void => {
+const putCloud = (site: Site, shape: Shape, [x, y, z]: Point3): void => {
   for (const [a, b] of shape) {
     for (const [i, j] of [
       [0, 0],

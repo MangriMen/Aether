@@ -5,6 +5,9 @@ export const CUBE_BLOCKS = 8;
 /** The volume has one more layer on every side: the highlight blocks stick out. */
 export const CUBE_VOLUME = CUBE_BLOCKS + 2;
 
+/** A cell of the cube or of its volume. */
+export type CubeCell = readonly [number, number, number];
+
 /**
  * RGBA per cell, x fastest and z slowest; alpha 0 is an empty cell. It is uploaded
  * to the video card as it is.
@@ -23,7 +26,7 @@ const isInVolume = (value: number): boolean =>
 /** A cell outside the volume is ignored. */
 export const putCubeBlock = (
   voxels: CubeVoxels,
-  [x, y, z]: readonly [number, number, number],
+  [x, y, z]: CubeCell,
   [red, green, blue]: Rgb,
   alpha = 255,
 ): void => {

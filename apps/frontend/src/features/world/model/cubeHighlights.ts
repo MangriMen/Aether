@@ -1,6 +1,6 @@
 import type { BuildLevel } from './world';
 
-import { CUBE_BLOCKS, CUBE_VOLUME } from './cubeGrid';
+import { CUBE_BLOCKS, CUBE_VOLUME, type CubeCell } from './cubeGrid';
 import { randomIndex, type Random } from './seed';
 
 type Point = readonly [number, number];
@@ -124,7 +124,7 @@ export const getCubeHighlights = (
   random: Random,
   level: BuildLevel,
   isSmall: boolean,
-): (readonly [number, number, number])[] =>
+): CubeCell[] =>
   Array.from({ length: FACES }, (_, face) =>
     placeShapes(random, countShapes(face, level, isSmall)).map((point) =>
       toVolume(face, point),
