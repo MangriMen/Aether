@@ -225,6 +225,8 @@ describe('ContentBrowser filters', () => {
     // Nothing is taken from the picks on the word of an answer with a gap.
     expect(lastSearch().environments).toEqual(['client']);
     expect(writes).toEqual([]);
+    // What the answer does not list is searched by, so it can still be taken back.
+    expect(checkbox(container, 'Magic')?.checked).toBe(true);
 
     press(button(panel(container), 'Retry'));
 
@@ -244,6 +246,12 @@ describe('ContentBrowser filters', () => {
 
     await waitUntil(() => lastSearch().loaders?.length === 3);
     expect(lastSearch().loaders).toEqual(['fabric', 'forge', 'quilt']);
+
+    // A group opened by hand stays open when the picks change.
+    press(button(panel(container), 'License'));
+    press(checkbox(container, 'Open source'));
+    await waitUntil(() => lastSearch().openSource === true);
+    expect(checkbox(container, 'Open source')).toBeDefined();
     queryTest.expectNothingLeaked();
   });
 

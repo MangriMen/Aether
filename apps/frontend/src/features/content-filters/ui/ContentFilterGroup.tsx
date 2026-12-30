@@ -1,5 +1,11 @@
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
-import { createSignal, createUniqueId, Show, type Component } from 'solid-js';
+import {
+  createSignal,
+  createUniqueId,
+  Show,
+  untrack,
+  type Component,
+} from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { LoadError } from '@/shared/ui-kit';
@@ -19,8 +25,11 @@ export const ContentFilterGroup: Component<ContentFilterGroupProps> = (
 ) => {
   const [{ t }] = useTranslation();
 
-  // Read once: what the group starts with.
-  const [isOpen, setOpen] = createSignal(() => !props.group.isClosedAtFirst);
+  // Untracked: a function would be followed, and a change of the picks would undo what the user
+  // opened or closed.
+  const [isOpen, setOpen] = createSignal(
+    untrack(() => !props.group.isClosedAtFirst),
+  );
   const bodyId = createUniqueId();
 
   const summary = () =>

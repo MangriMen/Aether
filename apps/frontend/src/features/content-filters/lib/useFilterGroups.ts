@@ -6,7 +6,11 @@ import type {
   ContentSearchCapabilities,
 } from '@/features/content';
 
-import { CONTENT_ENVIRONMENTS, useCategoryLabel } from '@/features/content';
+import {
+  CONTENT_ENVIRONMENTS,
+  isContentEnvironment,
+  useCategoryLabel,
+} from '@/features/content';
 import {
   MOD_LOADER_NAMES,
   MOD_LOADERS,
@@ -95,35 +99,99 @@ export const useFilterGroups = (
       { isSingle },
     );
 
+  const categoryTitle = (id: string, name?: string | null) => {
+    const key = categoryGroupKey(id);
+
+    return (
+      cleanSourceText(name ?? '') ||
+      (key
+        ? t(`content.filters.groups.${key}`)
+        : cleanSourceText(categoryLabel(id)))
+    );
+  };
+
+  const categoryName = (id: string, name?: string | null) =>
+    cleanSourceText(name ?? '') || cleanSourceText(categoryLabel(id)) || id;
+
   const categories = ({
     id,
     name,
     categories,
-  }: ContentSearchCapabilities['categoryGroups'][number]) => {
-    const key = categoryGroupKey(id);
-
-    return group(
+  }: ContentSearchCapabilities['categoryGroups'][number]) =>
+    group(
       { kind: 'categories', group: id },
-      cleanSourceText(name ?? '') ||
-        (key
-          ? t(`content.filters.groups.${key}`)
-          : cleanSourceText(categoryLabel(id))),
+      categoryTitle(id, name),
       categories.map((category) =>
-        option(
-          category.id,
-          cleanSourceText(category.name ?? '') ||
-            cleanSourceText(categoryLabel(category.id)) ||
-            category.id,
-        ),
+        option(category.id, categoryName(category.id, category.name)),
       ),
     );
+
+  const pickedTitle = (ref: FilterGroupRef) => {
+    if (ref.kind === 'categories') {
+      return categoryTitle(ref.group);
+    }
+
+    return t(
+      `content.filters.groups.${ref.kind === 'openSource' ? 'license' : ref.kind}`,
+    );
+  };
+
+  const pickedLabel = (ref: FilterGroupRef, value: string) => {
+    switch (ref.kind) {
+      case 'categories':
+        return categoryName(value);
+      case 'loaders':
+        return isModLoader(value) ? MOD_LOADER_NAMES[value] : value;
+      case 'environments':
+        return isContentEnvironment(value)
+          ? t(`content.filters.environment.${value}`)
+          : value;
+      case 'openSource':
+        return t('content.filters.openSource');
+      default:
+        return value;
+    }
+  };
+
+  /** A pick the source was not heard to offer is still searched by: it has to be taken back. */
+  const addPicked = (groups: FilterGroup[]) => {
+    const refs: FilterGroupRef[] = [
+      { kind: 'gameVersions' },
+      { kind: 'loaders' },
+      ...[...new Set(filters().categories?.map((pick) => pick.group))].map(
+        (id): FilterGroupRef => ({ kind: 'categories', group: id }),
+      ),
+      { kind: 'environments' },
+      { kind: 'openSource' },
+    ];
+
+    for (const ref of refs) {
+      const picked = group(ref, pickedTitle(ref), []);
+      const index = groups.findIndex(({ key }) => key === picked.key);
+      const known = groups[index]?.options ?? [];
+      const missing = picked.selected
+        .filter((value) => !known.some((offered) => offered.value === value))
+        .map((value) => option(value, pickedLabel(ref, value)));
+
+      if (missing.length === 0) {
+        continue;
+      }
+
+      if (index === -1) {
+        groups.push({ ...picked, options: missing });
+      } else {
+        groups[index] = { ...groups[index]!, options: [...known, ...missing] };
+      }
+    }
+
+    return groups;
   };
 
   return createMemo((): FilterGroup[] => {
     const offered = capabilities();
 
     if (!offered) {
-      return [];
+      return addPicked([]);
     }
 
     const groups: FilterGroup[] = [];
@@ -162,6 +230,7 @@ export const useFilterGroups = (
       );
     }
 
-    return groups;
+    // From a complete answer, what is not offered is taken out of the picks instead.
+    return offered.categoriesUnavailable ? addPicked(groups) : groups;
   });
 };
