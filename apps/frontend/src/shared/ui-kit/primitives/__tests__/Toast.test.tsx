@@ -186,11 +186,16 @@ describe('showToast', () => {
     // The error goes above the held ones, the ordinary toast waits under "1 more".
     await expect.poll(shown).toEqual(['first', 'second', 'third']);
     await expect.poll(() => button('1 more')).toBeDefined();
-    expect(
-      [...document.querySelectorAll<HTMLElement>('[role="status"]')].map(
-        (el) => el.style.order !== '',
-      ),
-    ).toEqual([false, false, true, true]);
+    // Counted from the bottom: what came meanwhile is above the held ones.
+    const places = [
+      ...document.querySelectorAll<HTMLElement>('[role="status"]'),
+    ].map((el) => Number(el.style.order));
+    expect(places.map((place) => place > 0)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
 
     toast()!.parentElement!.parentElement!.dispatchEvent(
       new MouseEvent('pointerleave'),

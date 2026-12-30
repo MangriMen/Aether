@@ -37,13 +37,11 @@ export const getFoldedToastIds = (
 };
 
 /**
- * The place of a toast among the others. The list is pinned to the bottom, so what comes during
- * a hold goes above everything, the newest first: nothing under the pointer moves.
+ * The place of a toast counted from the bottom, where the list is pinned: the newest is there.
+ * What comes during a hold goes above everything instead, so nothing under the pointer moves.
  */
-export const getToastOrder = (
-  id: number,
-  hold: ToastHold | null,
-): number | undefined => (hold && id > hold.since ? -id : undefined);
+export const getToastOrder = (id: number, hold: ToastHold | null): number =>
+  hold && id > hold.since ? id : -id;
 
 /** How many toasts are in sight at once. */
 export const getToastLimit = (isLowWindow: boolean): number =>

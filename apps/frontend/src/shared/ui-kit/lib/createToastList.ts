@@ -1,4 +1,4 @@
-import { createEffect, flush, untrack } from 'solid-js';
+import { createEffect, flush } from 'solid-js';
 
 import { createMediaQuery } from '@/shared/utils';
 
@@ -29,15 +29,26 @@ export const createToastList = (
     }
   });
 
-  // What is new is at the bottom: an expanded list scrolls there. A held one stays put.
+  // The list is scrolled from its bottom, where the newest is.
+  const showNewest = () => {
+    if (scroll) {
+      scroll.scrollTop = 0;
+    }
+  };
+
+  // A held list stays put, and goes to what came meanwhile once it is let go.
+  let newestShown = -1;
   createEffect(
-    () => Math.max(-1, ...stack.entries().map((entry) => entry.id)),
-    () => {
-      queueMicrotask(() => {
-        if (scroll && !untrack(stack.isHeld)) {
-          scroll.scrollTop = scroll.scrollHeight;
-        }
-      });
+    () =>
+      [
+        Math.max(-1, ...stack.entries().map((entry) => entry.id)),
+        stack.isHeld(),
+      ] as const,
+    ([newest, isHeld]) => {
+      if (!isHeld && newest > newestShown) {
+        newestShown = newest;
+        queueMicrotask(showNewest);
+      }
     },
   );
 
@@ -98,9 +109,7 @@ export const createToastList = (
       // A mouse click moves no focus: it would hold the timers once the pointer is gone. It
       // keeps the newest in sight instead.
       if (event.detail !== 0) {
-        if (scroll) {
-          scroll.scrollTop = scroll.scrollHeight;
-        }
+        showNewest();
       } else if (first !== undefined) {
         find(first)?.focus();
       }
