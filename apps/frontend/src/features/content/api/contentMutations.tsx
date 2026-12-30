@@ -44,68 +44,6 @@ import { showInstallFailed } from '../ui/showInstallFailed';
 import { contentKeys } from './contentQueryKeys';
 import { useFetchInstallPreview } from './installPreviewQueries';
 
-export const useDisableContents = () => {
-  const queryClient = useQueryClient();
-  const [{ t }] = useTranslation();
-
-  return useMutation(() => ({
-    mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
-      instanceCommands.disableContents(id, paths),
-    // A toggle that failed on some files changed the others.
-    onSettled: (_, __, { id }) => {
-      void instanceCache.invalidate.content(queryClient, id);
-    },
-    onError: (err) => {
-      showError({
-        title: t('content.failedToDisable'),
-        err,
-        t,
-      });
-    },
-  }));
-};
-
-export const useEnableContents = () => {
-  const queryClient = useQueryClient();
-  const [{ t }] = useTranslation();
-
-  return useMutation(() => ({
-    mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
-      instanceCommands.enableContents(id, paths),
-    // A toggle that failed on some files changed the others.
-    onSettled: (_, __, { id }) => {
-      void instanceCache.invalidate.content(queryClient, id);
-    },
-    onError: (err) => {
-      showError({
-        title: t('content.failedToEnable'),
-        err,
-        t,
-      });
-    },
-  }));
-};
-
-export const useRemoveContents = () => {
-  const queryClient = useQueryClient();
-  const [{ t }] = useTranslation();
-
-  return useMutation(() => ({
-    mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
-      instanceCommands.removeContents(id, paths),
-    onSuccess: (_, { id }) => {
-      void instanceCache.invalidate.content(queryClient, id);
-    },
-    onError: (err) => {
-      showError({
-        title: t('content.failedToRemove'),
-        err,
-        t,
-      });
-    },
-  }));
-};
-
 const isInstanceError = (err: unknown, code: string): err is LauncherError =>
   isLauncherError(err) && err.type === 'instance' && err.payload.code === code;
 
@@ -253,6 +191,16 @@ const useCanInstallAlone = () => {
   };
 };
 
+/** The offer to pick a provider, for the errors that only a choice of one gets past. */
+const useProviderChoiceOffer = () => {
+  const settingsParams = useSettingsSearchParams();
+
+  return (err: unknown) =>
+    isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
+      ? () => settingsParams.open(SettingsTab.ContentProviders)
+      : undefined;
+};
+
 const useShowContentInstalled = () => {
   const [{ t }] = useTranslation();
   const instanceName = useInstanceName();
@@ -322,7 +270,7 @@ const getNewInstancePayload = (
 export const useCreateAndInstallContent = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
-  const settingsParams = useSettingsSearchParams();
+  const providerChoiceOffer = useProviderChoiceOffer();
   const showContentInstalled = useShowContentInstalled();
   const canInstallAlone = useCanInstallAlone();
 
@@ -412,9 +360,7 @@ export const useCreateAndInstallContent = () => {
         err,
         t,
         onRetry: retry,
-        onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
-          ? () => settingsParams.open(SettingsTab.ContentProviders)
-          : undefined,
+        onChooseProvider: providerChoiceOffer(err),
         installAlone: request.payload && {
           offered: canInstallAlone(request.payload, err),
           onClick: () =>
@@ -432,7 +378,7 @@ export const useCreateAndInstallContent = () => {
 export const useInstallContent = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
-  const settingsParams = useSettingsSearchParams();
+  const providerChoiceOffer = useProviderChoiceOffer();
   const instanceName = useInstanceName();
   const showContentInstalled = useShowContentInstalled();
   const canInstallAlone = useCanInstallAlone();
@@ -480,9 +426,7 @@ export const useInstallContent = () => {
           title,
           err,
           t,
-          onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
-            ? () => settingsParams.open(SettingsTab.ContentProviders)
-            : undefined,
+          onChooseProvider: providerChoiceOffer(err),
           installAlone: offered && {
             offered,
             onClick: () =>
@@ -513,38 +457,4 @@ export const useInstallContent = () => {
   }));
 
   return mutation;
-};
-
-export const useImportContents = () => {
-  const queryClient = useQueryClient();
-  const [{ t }] = useTranslation();
-
-  return useMutation(() => ({
-    mutationFn: ({
-      id,
-      paths,
-      type,
-    }: {
-      id: string;
-      paths: string[];
-      type: ContentType;
-    }) => instanceCommands.importContents(id, type, paths),
-    onSuccess: (_, { id, type }) => {
-      void instanceCache.invalidate.content(queryClient, id);
-
-      showToast({
-        title: t('content.imported', {
-          contentType: t(`content.${type}`) || '',
-        }),
-        variant: 'success',
-      });
-    },
-    onError: (err) => {
-      showError({
-        title: t('content.failedToImport'),
-        err,
-        t,
-      });
-    },
-  }));
 };

@@ -9,6 +9,7 @@ export * from './api/useInstanceEventsListener';
 export * from './api/useInstanceName';
 export * from './api/usePostExitHookFailedListener';
 export * from './api/useProcessCrashListener';
+export * from './lib/useBrokenInstanceActions';
 export * from './model/brokenInstance';
 export * from './model/capabilities';
 export * from './model/dto';

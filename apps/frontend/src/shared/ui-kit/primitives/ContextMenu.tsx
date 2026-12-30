@@ -55,12 +55,14 @@ type ContextMenuItemProps<T extends ValidComponent = 'div'> = Omit<
   /** Menu items are activated by `onSelect`: `onClick` misses the keyboard. */
   onClick?: never;
   class?: string | undefined;
+  /** For an item that stops or removes something: it turns red under the pointer. */
+  variant?: 'destructive';
 };
 
 const ContextMenuItem = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ContextMenuItemProps<T>>,
 ) => {
-  const others = omit(props as ContextMenuItemProps, 'class');
+  const others = omit(props as ContextMenuItemProps, 'class', 'variant');
   return (
     <ContextMenuPrimitive.Item
       class={cn(
@@ -71,6 +73,10 @@ const ContextMenuItem = <T extends ValidComponent = 'div'>(
           outline-none select-none
           data-disabled:pointer-events-none data-disabled:opacity-50
         `,
+        {
+          'hover:bg-destructive! hover:text-destructive-foreground':
+            (props as ContextMenuItemProps).variant === 'destructive',
+        },
         props.class,
       )}
       {...others}
