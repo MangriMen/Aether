@@ -23,6 +23,9 @@ const HOPELESS_MS = 120;
 const SKIPPED_INTERVALS = 2;
 const RECENT_MOTIONS = 3;
 const SLOW_MOTIONS = 2;
+// A turn may go on for as long as the pointer is held: this much of a motion counts as one.
+const WINDOW_MS = 1000;
+const WINDOW_INTERVALS = 5;
 
 const getMedian = (values: readonly number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -42,38 +45,55 @@ export const createMotionPace = () => {
     step = STEPS.length;
   };
 
+  /** Takes in the times between the drawn frames of one motion, in milliseconds. */
+  const addMotion = (intervals: readonly number[]): void => {
+    // A motion of a very slow GPU has few frames: then each of them counts.
+    const counted =
+      intervals.length > SKIPPED_INTERVALS
+        ? intervals.slice(SKIPPED_INTERVALS)
+        : intervals.slice(1);
+
+    if (!counted.length) {
+      return;
+    }
+
+    recent = [...recent, getMedian(counted)].slice(-RECENT_MOTIONS);
+
+    // One bad motion may be the doing of anything else that the computer is busy with.
+    if (recent.filter((median) => median > SLOW_MS).length < SLOW_MOTIONS) {
+      return;
+    }
+
+    if (
+      recent.filter((median) => median > HOPELESS_MS).length >= SLOW_MOTIONS
+    ) {
+      giveUp();
+    } else {
+      step += 1;
+    }
+
+    recent = [];
+  };
+
   return {
     /** `undefined`: the island is not to move. */
     getQuality: (): MotionQuality | undefined => STEPS[step],
     giveUp,
-    /** Takes in the times between the drawn frames of one motion, in milliseconds. */
-    addMotion: (intervals: readonly number[]): void => {
-      // A motion of a very slow GPU has few frames: then each of them counts.
-      const counted =
-        intervals.length > SKIPPED_INTERVALS
-          ? intervals.slice(SKIPPED_INTERVALS)
-          : intervals.slice(1);
+    addMotion,
+    /**
+     * For a motion that goes on: counts its frames once there are enough of them, and says
+     * so, for the caller to start over.
+     */
+    addFrames: (intervals: readonly number[]): boolean => {
+      const span = intervals.reduce((total, interval) => total + interval, 0);
 
-      if (!counted.length) {
-        return;
+      if (intervals.length < WINDOW_INTERVALS || span < WINDOW_MS) {
+        return false;
       }
 
-      recent = [...recent, getMedian(counted)].slice(-RECENT_MOTIONS);
+      addMotion(intervals);
 
-      // One bad motion may be the doing of anything else that the computer is busy with.
-      if (recent.filter((median) => median > SLOW_MS).length < SLOW_MOTIONS) {
-        return;
-      }
-
-      if (
-        recent.filter((median) => median > HOPELESS_MS).length >= SLOW_MOTIONS
-      ) {
-        giveUp();
-      } else {
-        step += 1;
-      }
-
-      recent = [];
+      return true;
     },
   };
 };

@@ -44,6 +44,29 @@ describe('createMotionPace', () => {
     expect(pace.getQuality()).toBe(full);
   });
 
+  it('should_go_down_a_step_during_a_long_slow_turn_but_not_for_one_stall', () => {
+    const pace = createMotionPace();
+    const full = pace.getQuality();
+
+    const turn = (frames: readonly number[]) => {
+      let intervals: number[] = [];
+
+      for (const interval of frames) {
+        intervals.push(interval);
+
+        if (pace.addFrames(intervals)) {
+          intervals = [];
+        }
+      }
+    };
+
+    turn([...motion(16, 120), 2000, ...motion(16, 120)]);
+    expect(pace.getQuality()).toBe(full);
+
+    turn(motion(50, 60));
+    expect(pace.getQuality()).not.toBe(full);
+  });
+
   it('should_stop_at_once_where_every_frame_takes_far_too_long', () => {
     const pace = createMotionPace();
 
