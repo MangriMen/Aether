@@ -80,8 +80,9 @@ const createCubeRenderer = () => {
       const { voxels, outline } = buildCube(request);
       const { texture, outlineWidth } = getCubeDetail(request.size);
 
-      // Only grows: a canvas of another size is a new drawing buffer.
-      if (source.width < width) {
+      // Only grows: a canvas of another size is a new drawing buffer. A new canvas is wider
+      // than it is high, so both sides are asked.
+      if (source.width < width || source.height < width) {
         resize(source, width);
       }
 
