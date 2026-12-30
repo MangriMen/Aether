@@ -107,16 +107,11 @@ export const CreateInstanceForm: Component<CreateInstanceFormProps> = (
         name={typedName() || defaultName()}
         subtitle={subtitle()}
         iconUrl={icon.url()}
-        iconError={icon.error()}
         onPickIcon={icon.pick}
         onRemoveIcon={icon.remove}
       />
 
       <div class='gap-3 flex min-w-0 flex-col'>
-        <Show when={selection.hasLoadError()}>
-          <LoadError variant='inline' onRetry={selection.retry} />
-        </Show>
-
         <Field of={form} path={['name']}>
           {(field) => (
             <CombinedTextField
@@ -141,38 +136,52 @@ export const CreateInstanceForm: Component<CreateInstanceFormProps> = (
           />
         </LabeledField>
 
-        <div class='gap-3 grid grid-cols-2'>
-          <LabeledField label={t('common.gameVersion')}>
-            <GameVersionSelect
-              versions={selection.gameVersions()}
-              value={selection.gameVersion().id}
-              placeholder={
-                selection.isLoading()
-                  ? (t('common.loading') ?? '')
-                  : (t('createInstance.gameVersionPlaceholder') ?? '')
-              }
-              disabled={selection.isLoading() || selection.hasLoadError()}
-              includesSnapshots={selection.includesSnapshots()}
-              snapshotsOnly={selection.hasOnlySnapshots()}
-              onIncludesSnapshotsChange={selection.setIncludesSnapshots}
-              onChange={selection.selectGameVersion}
-            />
-          </LabeledField>
-          <LabeledField label={t('createInstance.loaderVersion')}>
-            <LoaderVersionSelect
-              loader={selection.loader()}
-              versions={selection.loaderVersions()}
-              value={selection.loaderVersion()}
-              disabled={selection.gameVersion().id === undefined}
-              onChange={selection.selectLoaderVersion}
-            />
-          </LabeledField>
-        </div>
+        {/* The error takes the place of the lists it left empty: there is no room for both. */}
+        <Show
+          when={!selection.hasLoadError()}
+          fallback={<LoadError variant='inline' onRetry={selection.retry} />}
+        >
+          <div class='gap-3 grid grid-cols-2'>
+            <LabeledField label={t('common.gameVersion')}>
+              <GameVersionSelect
+                versions={selection.gameVersions()}
+                value={selection.gameVersion().id}
+                placeholder={
+                  selection.isLoading()
+                    ? (t('common.loading') ?? '')
+                    : (t('createInstance.gameVersionPlaceholder') ?? '')
+                }
+                disabled={selection.isLoading()}
+                includesSnapshots={selection.includesSnapshots()}
+                snapshotsOnly={selection.hasOnlySnapshots()}
+                onIncludesSnapshotsChange={selection.setIncludesSnapshots}
+                onChange={selection.selectGameVersion}
+              />
+            </LabeledField>
+            <LabeledField label={t('createInstance.loaderVersion')}>
+              <LoaderVersionSelect
+                loader={selection.loader()}
+                versions={selection.loaderVersions()}
+                value={selection.loaderVersion()}
+                disabled={selection.gameVersion().id === undefined}
+                onChange={selection.selectLoaderVersion}
+              />
+            </LabeledField>
+          </div>
+        </Show>
 
-        {/* Holds its line, so the dialog does not jump when there is something to say. */}
-        <p role='status' class='min-h-5 text-sm text-muted-foreground'>
-          {missingVersion()}
-        </p>
+        {/* Holds its line, so the dialog does not jump when there is something to say. Wide, for
+            a refused picture too: in the narrow preview its reason would grow the dialog. */}
+        <div class='min-h-5 text-sm'>
+          <p role='status' class='text-muted-foreground'>
+            {missingVersion()}
+          </p>
+          <Show when={icon.error()}>
+            <p role='alert' class='text-destructive-soft-foreground'>
+              {icon.error()}
+            </p>
+          </Show>
+        </div>
 
         <div class='mt-auto'>{props.footer(canSubmit)}</div>
       </div>

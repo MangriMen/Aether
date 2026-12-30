@@ -47,14 +47,13 @@ export const CreateInstanceDialog: Component<DialogRootProps> = (props) => {
               </For>
             </TabsList>
           </DialogHeader>
-          <Separator class='mt-3 mb-2' />
+          <Separator class='mt-2' />
           <div class='animate-tab-content-wrapper'>
             <For each={TAB_VALUES}>
               {(tabValue) => (
                 <TabsContent
                   forceMount
-                  // The hidden tab keeps its height, so both are as high as the taller one.
-                  class='animate-tab-content flex max-h-none flex-col'
+                  class='animate-tab-content flex flex-col'
                   value={tabValue}
                   tabindex={-1}
                 >

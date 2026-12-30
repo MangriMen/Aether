@@ -12,7 +12,6 @@ export type CreateInstancePreviewProps = {
   name: string;
   subtitle: string;
   iconUrl: string | undefined;
-  iconError: string | undefined;
   onPickIcon: () => void;
   onRemoveIcon: () => void;
 };
@@ -58,14 +57,6 @@ export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
         >
           {t('createInstance.removePicture')}
         </Button>
-      </Show>
-      <Show when={props.iconError}>
-        <p
-          role='alert'
-          class='text-sm text-center text-destructive-soft-foreground'
-        >
-          {props.iconError}
-        </p>
       </Show>
     </div>
   );
