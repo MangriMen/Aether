@@ -4,8 +4,8 @@ use aether_core::features::{
         ContentDonationLink, ContentEnvironment, ContentInstallParams, ContentItem, ContentLicense,
         ContentLinks, ContentLoaderFilter, ContentSearchCapabilities,
         ContentSearchCapabilitiesParams, ContentSearchParams, ContentSearchResult,
-        ContentSearchSort, ContentSideSupport, InstanceError, InstanceId, ModpackInstallParams,
-        PageIndex, PageSize, ProviderId,
+        ContentSearchSort, ContentSideSupport, CreatedInstance, InstanceError, InstanceId,
+        ModpackInstallParams, NewInstanceContent, PageIndex, PageSize, ProviderId,
     },
     minecraft::GameVersion,
 };
@@ -178,9 +178,34 @@ pub struct AtomicInstallParamsDto {
     #[specta(optional)]
     pub loader: Option<ModLoaderDto>,
     pub content_type: ContentTypeDto,
+    /// The name of the content, for the bar of the install.
+    #[specta(optional)]
+    pub content_name: Option<String>,
     /// `true` installs the content alone; without it, what the content needs is installed too.
     #[specta(optional)]
     pub skip_dependencies: Option<bool>,
+}
+
+/// Content for an instance that is about to be created. Not a modpack: it makes its own.
+#[derive(Serialize, Deserialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NewInstanceContentDto {
+    #[serde(flatten)]
+    pub base: BaseContentParamsDto,
+    pub content_type: ContentTypeDto,
+    /// The name of the content, for the bar of the install.
+    #[specta(optional)]
+    pub content_name: Option<String>,
+}
+
+#[derive(Serialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatedInstanceDto {
+    pub instance_id: String,
+    /// `false` when the install failed, which an event has told of, or was called off.
+    pub content_installed: bool,
+    /// See `install_content`.
+    pub installed_as: Option<ContentTypeDto>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Type)]
@@ -528,8 +553,52 @@ impl TryFrom<AtomicInstallParamsDto> for AtomicInstallParams {
             game_version: GameVersion::try_from(value.game_version)?,
             loader: value.loader.map(Into::into),
             content_type: value.content_type.into(),
+            content_name: value.content_name,
             skip_dependencies: value.skip_dependencies.unwrap_or_default(),
         })
+    }
+}
+
+impl From<AtomicInstallParams> for AtomicInstallParamsDto {
+    fn from(value: AtomicInstallParams) -> Self {
+        Self {
+            base: BaseContentParamsDto {
+                content_id: value.base.content_id.to_string(),
+                content_version: value.base.content_version.map(|id| id.to_string()),
+                provider_id: value.base.provider_id.into(),
+            },
+            instance_id: value.instance_id.to_string(),
+            game_version: value.game_version.to_string(),
+            loader: value.loader.map(Into::into),
+            content_type: value.content_type.into(),
+            content_name: value.content_name,
+            skip_dependencies: Some(value.skip_dependencies),
+        }
+    }
+}
+
+impl TryFrom<NewInstanceContentDto> for NewInstanceContent {
+    type Error = InstanceError;
+
+    fn try_from(value: NewInstanceContentDto) -> Result<Self, Self::Error> {
+        Ok(Self {
+            base: value.base.try_into()?,
+            content_type: value.content_type.into(),
+            content_name: value.content_name,
+        })
+    }
+}
+
+impl From<CreatedInstance> for CreatedInstanceDto {
+    fn from(value: CreatedInstance) -> Self {
+        Self {
+            instance_id: value.instance_id.to_string(),
+            content_installed: value.content.is_some(),
+            installed_as: value
+                .content
+                .and_then(|outcome| outcome.installed_as)
+                .map(Into::into),
+        }
     }
 }
 
@@ -785,6 +854,7 @@ mod tests {
             game_version: String::new(),
             loader: None,
             content_type: ContentTypeDto::Mod,
+            content_name: None,
             skip_dependencies: None,
         });
 

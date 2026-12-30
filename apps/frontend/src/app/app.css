@@ -466,8 +466,21 @@
     width: auto;
   }
 
-  /* With nowhere to go a name would linger over the new page. */
-  ::view-transition-old(flight-title):only-child {
+  /* A button grows between a square and one with words: never scaled, so the words keep
+     their shape, and cut to the size it has got so far. */
+  ::view-transition-image-pair(flight-action) {
+    overflow: clip;
+    border-radius: var(--radius-md);
+  }
+
+  ::view-transition-old(flight-action),
+  ::view-transition-new(flight-action) {
+    object-fit: none;
+  }
+
+  /* With nowhere to go a name or a button would linger over the new page. */
+  ::view-transition-old(flight-title):only-child,
+  ::view-transition-old(flight-action):only-child {
     display: none;
   }
 

@@ -53,7 +53,7 @@ async fn try_deliver(
     };
 
     let executor = fixture.executor();
-    let progress = executor.begin(&target, &origin.content_id).await;
+    let progress = executor.begin(&target, &origin.content_id, None).await;
     let pack = PendingPack {
         version: Some(ContentVersionId::try_from(version).unwrap()),
     };

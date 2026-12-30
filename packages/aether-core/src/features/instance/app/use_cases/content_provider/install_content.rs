@@ -86,6 +86,10 @@ impl InstallContentUseCase {
         )
         .await?;
         let requested = params.target.clone();
+        let content_name = match &install_params {
+            ContentInstallParams::Modpack(_) => None,
+            ContentInstallParams::Atomic(params) => params.content_name.clone(),
+        };
         let options = match install_params {
             ContentInstallParams::Modpack(params) => RunOptions {
                 delivers: Some(PendingPack {
@@ -102,7 +106,10 @@ impl InstallContentUseCase {
         };
 
         // Started before the plan is resolved: a pack's archive is downloaded then.
-        let progress = self.plan_executor.begin(&requested, &content_id).await;
+        let progress = self
+            .plan_executor
+            .begin(&requested, &content_id, content_name)
+            .await;
         let result = async {
             let plan = progress.resolve_plan(provider.as_ref(), params).await?;
             self.execute_plan(

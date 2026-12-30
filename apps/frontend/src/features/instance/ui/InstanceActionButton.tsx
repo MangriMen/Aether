@@ -20,12 +20,14 @@ export type InstanceActionButtonProps = IconButtonProps &
     instance: Instance;
     /** For a button that may be gone by the time the focus comes back to it. */
     returnFocusTo?: () => HTMLElement | undefined;
+    /** Takes part in the flights between pages, when it can be pressed. */
+    flies?: boolean;
   };
 
 export const InstanceActionButton: Component<InstanceActionButtonProps> = (
   props,
 ) => {
-  const others = omit(props, 'instance', 'returnFocusTo');
+  const others = omit(props, 'instance', 'returnFocusTo', 'flies');
 
   const {
     control,
@@ -56,15 +58,25 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
     stopInstance();
   };
 
+  const flight = () =>
+    props.flies && control() !== 'blocked' ? 'action' : undefined;
+
   return (
     <Show
       when={control() !== 'stop'}
-      fallback={<InstanceStopButton onClick={handleStop} {...others} />}
+      fallback={
+        <InstanceStopButton
+          data-flight={flight()}
+          onClick={handleStop}
+          {...others}
+        />
+      }
     >
       <InstancePlayButton
         label={playLabel()}
         loading={isBusy()}
         disabled={control() === 'blocked'}
+        data-flight={flight()}
         onClick={handleLaunch}
         {...others}
       />

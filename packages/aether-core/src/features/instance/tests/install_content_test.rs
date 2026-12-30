@@ -185,7 +185,7 @@ struct RecordingExecutor {
 
 #[async_trait]
 impl InstallPlanExecutorPort for RecordingExecutor {
-    async fn begin(&self, _: &ResolveTarget, _: &ContentId) -> PlanProgress {
+    async fn begin(&self, _: &ResolveTarget, _: &ContentId, _: Option<String>) -> PlanProgress {
         PlanProgress::without_bar(
             self.cancel.clone(),
             Arc::new(crate::features::events::ProgressServiceImpl::new(
@@ -385,6 +385,7 @@ fn atomic(content_type: ContentType, loader: Option<&str>) -> ContentInstallPara
         game_version: GameVersion::from_static("1.21.1"),
         loader: loader.map(|l| l.parse().unwrap()),
         content_type,
+        content_name: None,
         skip_dependencies: false,
     })
 }
@@ -653,6 +654,7 @@ fn atomic_into(instance_id: &str, content_id: &str) -> ContentInstallParams {
         game_version: GameVersion::from_static("1.21.1"),
         loader: Some(ModLoader::Fabric),
         content_type: ContentType::Mod,
+        content_name: None,
         skip_dependencies: false,
     })
 }

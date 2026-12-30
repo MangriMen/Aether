@@ -8,6 +8,7 @@ import {
   useBrokenInstances,
   useInstance,
   useInstanceDir,
+  wasInstanceRemoved,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { LoadError, Skeleton } from '@/shared/ui-kit';
@@ -15,8 +16,8 @@ import { createDelayedFlag } from '@/shared/utils';
 
 import { Body } from './Body';
 import { BrokenInstanceView } from './BrokenInstanceView';
-import { GoHome } from './GoHome';
 import { Header } from './Header';
+import { LeaveRemoved } from './LeaveRemoved';
 import { NotInstalledNotice } from './NotInstalledNotice';
 
 export type InstancePageProps = ComponentProps<'div'> & RouteSectionProps;
@@ -50,9 +51,9 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
     }
   };
 
-  // The last instance the page has had on screen.
+  // The last instance the page has had on screen, a damaged one included.
   const shownId = createMemo<string | undefined>(
-    (previous) => instance.data()?.id ?? previous,
+    (previous) => instance.data()?.id ?? broken()?.id ?? previous,
   );
 
   return (
@@ -76,7 +77,11 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
             </Match>
             {/* Removed while on screen; an address that never led to one keeps saying so. */}
             <Match when={instance.isNotFound() && shownId() === id()}>
-              <GoHome />
+              <LeaveRemoved toHome />
+            </Match>
+            {/* Back or Forward to the page of one deleted since. */}
+            <Match when={instance.isNotFound() && wasInstanceRemoved(id())}>
+              <LeaveRemoved toHome={false} />
             </Match>
             <Match when={instance.isNotFound()}>
               <h2

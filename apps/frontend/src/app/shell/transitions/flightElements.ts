@@ -7,21 +7,37 @@ const SCOPE_SELECTOR = '[data-flight-scope]';
 
 /**
  * Whether what follows a sticky bar has gone under it. A flight is drawn above everything, so
- * from there it would start on top of the bar.
+ * from there it would start on top of the bar. Only what scrolls with the bar can go under it.
  */
 const isCoveredAt = (element: Element, y: number): boolean =>
   [...document.querySelectorAll('[data-flight-cover]')].some(
     (cover) =>
+      cover.parentElement?.contains(element) === true &&
       cover.compareDocumentPosition(element) ===
         Node.DOCUMENT_POSITION_FOLLOWING &&
       y < cover.getBoundingClientRect().bottom,
   );
 
-/** Whether the middle of the element is on the screen, not scrolled or filtered away. */
-const isSeen = (element: Element): boolean => {
+/** Faded out, as a button of a card is until the pointer is on it. Visibility is inherited. */
+const isHidden = (element: Element): boolean => {
+  if (getComputedStyle(element).visibility === 'hidden') {
+    return true;
+  }
+
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    if (getComputedStyle(node).opacity === '0') {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+/** Whether the middle of the element is on the screen, not scrolled, filtered or faded away. */
+export const isSeen = (element: Element): boolean => {
   const rect = element.getBoundingClientRect();
 
-  if (!rect.width || !rect.height) {
+  if (!rect.width || !rect.height || isHidden(element)) {
     return false;
   }
 
@@ -68,19 +84,19 @@ const readPlace = (scope: Element): FlightPlace<HTMLElement> => {
   return place;
 };
 
-const isOfInstance = (scope: Element, instanceId: string): boolean =>
-  scope.getAttribute('data-flight-scope') === instanceId;
+const isOfSubject = (scope: Element, subjectId: string): boolean =>
+  scope.getAttribute('data-flight-scope') === subjectId;
 
-/** Where the instance is seen on the page now. */
+/** Where the instance or the mod is seen on the page now. */
 export const findPlaceOnPage = (
-  instanceId: string,
+  subjectId: string,
 ): FlightPlace<HTMLElement> => {
   const scopes = document
     .querySelector(PAGE_SELECTOR)
     ?.querySelectorAll(SCOPE_SELECTOR);
 
   for (const scope of scopes ?? []) {
-    if (isOfInstance(scope, instanceId)) {
+    if (isOfSubject(scope, subjectId)) {
       const place = readPlace(scope);
 
       if (place.picture || place.island) {
@@ -97,19 +113,21 @@ export const findPlaceOnPage = (
  * the page. A picture not drawn yet does not fly.
  */
 export const findSource = (
-  instanceId: string,
+  subjectId: string,
   pressed: Element | undefined,
 ): FlightPlace<HTMLElement> => {
   const scope = pressed?.isConnected ? pressed.closest(SCOPE_SELECTOR) : null;
   const place =
-    scope && isOfInstance(scope, instanceId)
+    scope && isOfSubject(scope, subjectId)
       ? readPlace(scope)
-      : findPlaceOnPage(instanceId);
+      : findPlaceOnPage(subjectId);
 
   for (const part of FLIGHT_PARTS) {
     const canvas = place[part]?.querySelector('canvas');
+    const image = place[part]?.querySelector('img');
 
-    if (canvas && isBlank(canvas)) {
+    // Neither does a picture still on its way.
+    if ((canvas && isBlank(canvas)) || image?.complete === false) {
       delete place[part];
     }
   }

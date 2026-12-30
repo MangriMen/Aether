@@ -618,7 +618,11 @@ async fn should_end_the_bar_cancelled_when_cancelled_while_the_plan_is_resolved(
     let mut bars = Bars::install(&mut fixture);
     let executor = fixture.executor();
     let progress = executor
-        .begin(&ResolveTarget::New, &ContentId::try_from("pack").unwrap())
+        .begin(
+            &ResolveTarget::New,
+            &ContentId::try_from("pack").unwrap(),
+            None,
+        )
         .await;
     // Not shown yet: it is shown by the pack's title, which is not known by now.
     let shown = bars.sent_so_far();
@@ -667,6 +671,7 @@ async fn should_stop_resolving_the_plan_when_the_instance_is_removed_meanwhile()
                 loader: Some(ModLoader::Fabric),
             },
             &ContentId::try_from("pack").unwrap(),
+            None,
         )
         .await;
 
@@ -716,6 +721,7 @@ async fn should_end_the_bar_once_when_the_run_and_its_caller_both_end_it() {
                 loader: Some(ModLoader::Fabric),
             },
             &ContentId::try_from("pack").unwrap(),
+            None,
         )
         .await;
 
@@ -745,7 +751,11 @@ async fn should_count_the_bytes_of_the_bar_when_the_plan_is_resolved_with_a_down
     let provider = MockProvider::builtin_modrinth();
     let executor = fixture.executor();
     let progress = executor
-        .begin(&ResolveTarget::New, &ContentId::try_from("pack").unwrap())
+        .begin(
+            &ResolveTarget::New,
+            &ContentId::try_from("pack").unwrap(),
+            None,
+        )
         .await;
 
     progress
@@ -793,7 +803,11 @@ async fn should_say_a_plugin_does_the_work_and_stop_the_cancel_when_the_run_is_h
     let mut bars = Bars::install(&mut fixture);
     let executor = fixture.executor();
     let progress = executor
-        .begin(&ResolveTarget::New, &ContentId::try_from("pack").unwrap())
+        .begin(
+            &ResolveTarget::New,
+            &ContentId::try_from("pack").unwrap(),
+            None,
+        )
         .await;
 
     progress.hand_over_to_plugin().await;

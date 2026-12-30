@@ -1009,7 +1009,6 @@
       "removeBlocked": {
         "running": "Stop the game first.",
         "launching": "The game is launching.",
-        "installing": "The instance is being installed.",
         "removing": "The instance is being removed."
       },
       "repairTitle": "Repair this instance?",
