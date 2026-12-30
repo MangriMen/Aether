@@ -4,7 +4,7 @@ use reqwest::header::{CONTENT_TYPE, HeaderValue};
 
 use crate::features::instance::ContentProviderRejection;
 use crate::shared::hash::HashAlgorithm;
-use crate::shared::request_client::{Method, Request, RequestClient, RequestClientExt};
+use crate::shared::request_client::{Method, Request, RequestClient, RequestClientExt, Retries};
 
 use super::models::{
     CategoryResponse, FileVersionResponse, Lenient, OrganizationResponse, ProjectMetadataResponse,
@@ -70,7 +70,9 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
         params: &ProjectSearchParams,
     ) -> Result<ProjectSearchResponse, ContentProviderRejection> {
         let query = serde_qs::to_string(params).map_err(invalid_request)?;
-        let request = self.prepare_request("search", Some(query));
+        let request = self
+            .prepare_request("search", Some(query))
+            .with_retries(Retries::Brief);
         self.fetch(request).await
     }
 
@@ -81,15 +83,19 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
     pub(crate) async fn get_categories(
         &self,
     ) -> Result<Vec<CategoryResponse>, ContentProviderRejection> {
-        self.fetch(self.prepare_request("tag/category", None)).await
+        let request = self
+            .prepare_request("tag/category", None)
+            .with_retries(Retries::Brief);
+        self.fetch(request).await
     }
 
     pub(crate) async fn get_project(
         &self,
         id: &str,
+        retries: Retries,
     ) -> Result<ProjectResponse, ContentProviderRejection> {
         let path = format!("project/{id}");
-        let request = self.prepare_request(&path, None);
+        let request = self.prepare_request(&path, None).with_retries(retries);
         self.fetch(request).await
     }
 
@@ -168,9 +174,10 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
     pub(crate) async fn get_project_version(
         &self,
         id: &str,
+        retries: Retries,
     ) -> Result<ProjectVersionResponse, ContentProviderRejection> {
         let path = format!("version/{id}");
-        let request = self.prepare_request(&path, None);
+        let request = self.prepare_request(&path, None).with_retries(retries);
         self.fetch(request).await
     }
 
@@ -178,10 +185,13 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
         &self,
         id: &str,
         params: &ProjectVersionsRequest,
+        retries: Retries,
     ) -> Result<Vec<ProjectVersionResponse>, ContentProviderRejection> {
         let query = serde_qs::to_string(params).map_err(invalid_request)?;
         let path = format!("project/{id}/version");
-        let request = self.prepare_request(&path, Some(query));
+        let request = self
+            .prepare_request(&path, Some(query))
+            .with_retries(retries);
         self.fetch(request).await
     }
 }
@@ -198,4 +208,63 @@ fn ids_query(ids: &[String]) -> Result<String, ContentProviderRejection> {
     Ok(url::form_urlencoded::Serializer::new(String::new())
         .append_pair("ids", &ids)
         .finish())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::Ordering;
+
+    use tokio::time::{Duration, Instant};
+
+    use super::*;
+    use crate::features::instance::infra::content_providers::modrinth::api_client::SearchIndex;
+    use crate::shared::{
+        fetch::ApiSemaphore,
+        request_client::infra::{ReqwestClient, offline_client, tests::NoopProgress},
+    };
+
+    #[tokio::test(start_paused = true)]
+    async fn should_give_up_a_search_soon_and_a_download_late_when_offline() {
+        let (client, attempts) = offline_client();
+        let client = Arc::new(ReqwestClient::for_metadata(
+            Arc::new(NoopProgress),
+            client,
+            Arc::new(ApiSemaphore::default()),
+        ));
+        let api = ModrinthApiClient::new(
+            "http://localhost".to_owned(),
+            "http://localhost".to_owned(),
+            None,
+            client.clone(),
+        );
+        let params = ProjectSearchParams {
+            index: SearchIndex::Relevance,
+            offset: 0,
+            limit: 1,
+            facets: Vec::new(),
+            query: None,
+        };
+
+        let started = Instant::now();
+        assert!(api.search(&params).await.is_err());
+
+        assert_eq!(attempts.swap(0, Ordering::Relaxed), 3);
+        assert!(started.elapsed() > Duration::from_secs(4));
+        assert!(started.elapsed() < Duration::from_secs(6));
+
+        let dir = tempfile::tempdir().unwrap();
+        let started = Instant::now();
+        let download = client
+            .download_to_file(
+                Request::get("http://localhost/file"),
+                &dir.path().join("file"),
+                1,
+                None,
+            )
+            .await;
+
+        assert!(download.is_err());
+        assert_eq!(attempts.load(Ordering::Relaxed), 6);
+        assert!(started.elapsed() >= Duration::from_secs(30));
+    }
 }

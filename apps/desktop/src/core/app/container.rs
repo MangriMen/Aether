@@ -53,13 +53,12 @@ use aether_core::shared::capability::CapabilityRegistry;
 use aether_core::shared::capability::infra::MemoryCapabilityRegistry;
 use aether_core::shared::fetch::{ApiSemaphore, FetchSemaphore};
 use aether_core::shared::housekeeping::{CacheCleaner, Housekeeping, spawn_housekeeping};
-use aether_core::shared::limits::{
-    ContentInstallLimits, HTTP_CLIENT_MAX_RETRIES, PluginSandboxLimits,
+use aether_core::shared::limits::{ContentInstallLimits, PluginSandboxLimits};
+use aether_core::shared::request_client::infra::{
+    ReqwestClient, retry_middleware, with_default_timeouts,
 };
-use aether_core::shared::request_client::infra::{ReqwestClient, with_default_timeouts};
 use log::info;
 use reqwest_middleware::ClientWithMiddleware;
-use reqwest_retry::{Jitter, policies::ExponentialBackoff};
 use sqlx::SqlitePool;
 
 use super::busy_events::spawn_busy_events;
@@ -112,16 +111,9 @@ pub async fn build_container(
             with_default_timeouts(builder.tcp_keepalive(Some(std::time::Duration::from_secs(10))))
                 .build()
                 .expect("Failed to build reqwest client");
-        // Not jittered: a random pause could be near zero, and the retries would be spent
-        // before the network is back.
-        let retry_policy = ExponentialBackoff::builder()
-            .jitter(Jitter::None)
-            .build_with_max_retries(HTTP_CLIENT_MAX_RETRIES);
-        let retry_middleware =
-            reqwest_retry::RetryTransientMiddleware::new_with_policy(retry_policy);
         Arc::new(
             reqwest_middleware::ClientBuilder::new(client)
-                .with(retry_middleware)
+                .with(retry_middleware())
                 .build(),
         )
     };

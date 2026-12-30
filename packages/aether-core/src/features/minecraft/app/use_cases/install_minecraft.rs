@@ -17,7 +17,7 @@ use crate::{
             get_compatible_java_version, resolve_minecraft_version, version_jar_name,
         },
     },
-    shared::keyed_locks::KeyedLockGuard,
+    shared::{keyed_locks::KeyedLockGuard, request_client::Retries},
 };
 
 /// The part of the bar of an install (out of 100) that the shared files of its version take,
@@ -107,7 +107,10 @@ impl InstallMinecraftUseCase {
             java_path,
         } = game;
 
-        let version_manifest = self.get_version_manifest_use_case.execute().await?;
+        let version_manifest = self
+            .get_version_manifest_use_case
+            .execute(Retries::Full)
+            .await?;
 
         let (version, minecraft_updated) =
             resolve_minecraft_version(&game_version, &version_manifest)?;
@@ -401,7 +404,10 @@ mod tests {
 
     #[async_trait]
     impl VersionManifestService for Forge {
-        async fn execute(&self) -> Result<vanilla::VersionManifest, MinecraftApplicationError> {
+        async fn execute(
+            &self,
+            _: Retries,
+        ) -> Result<vanilla::VersionManifest, MinecraftApplicationError> {
             Ok(vanilla::VersionManifest {
                 latest: vanilla::LatestVersion {
                     release: GAME.to_owned(),

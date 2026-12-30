@@ -37,7 +37,7 @@ use crate::{
     shared::hash::FileHash,
     shared::io::infra::create_dir_all,
     shared::limits::CATEGORIES_TIMEOUT,
-    shared::request_client::{Request, RequestClient},
+    shared::request_client::{Request, RequestClient, Retries},
     shared::web_url::{HttpsUrl, display_url},
 };
 
@@ -198,7 +198,7 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
 
         let versions = self
             .api
-            .get_project_versions(project_id, &request_params)
+            .get_project_versions(project_id, &request_params, Retries::Full)
             .await
             .map_err(api_failure)?;
 
@@ -253,14 +253,14 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
     ) -> Result<ProjectVersionResponse, InstanceError> {
         let version = self
             .api
-            .get_project_version(version_id)
+            .get_project_version(version_id, Retries::Full)
             .await
             .map_err(api_failure)?;
 
         if version.project_id != content_id
             && self
                 .api
-                .get_project(content_id)
+                .get_project(content_id, Retries::Full)
                 .await
                 .map_err(api_failure)?
                 .id
@@ -324,9 +324,26 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
         project_id: &str,
     ) -> Result<Vec<ProjectVersionResponse>, InstanceError> {
         self.api
-            .get_project_versions(project_id, &ProjectVersionsRequest::without_changelog())
+            .get_project_versions(
+                project_id,
+                &ProjectVersionsRequest::without_changelog(),
+                Retries::Full,
+            )
             .await
             .map_err(api_failure)
+    }
+
+    async fn fetch_version(
+        &self,
+        version_id: &ContentVersionId,
+        retries: Retries,
+    ) -> Result<ContentVersion, InstanceError> {
+        self.api
+            .get_project_version(version_id.as_str(), retries)
+            .await
+            .map_err(api_failure)?
+            .try_into()
+            .map_err(InstanceError::from)
     }
 
     fn primary_file(version: &ProjectVersionResponse) -> Result<&File, InstanceError> {
@@ -562,7 +579,7 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
     ) -> Result<PackMetadata, InstanceError> {
         let project = self
             .api
-            .get_project(content_id)
+            .get_project(content_id, Retries::Full)
             .await
             .map_err(api_failure)?;
         let version = match version {
@@ -711,7 +728,7 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
     ) -> Result<InstallPlan, InstanceError> {
         let project = self
             .api
-            .get_project(&params.content_id)
+            .get_project(&params.content_id, Retries::Full)
             .await
             .map_err(api_failure)?;
         let content_type = ContentType::from_string(&project.project_type).ok_or_else(|| {
@@ -876,11 +893,20 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
     ) -> Result<HashMap<InstanceId, ContentCompatibilityResult>, InstanceError> {
         // The slug comes from the caller and goes into the request path.
         let slug = ContentId::try_from(check_params.content_item.slug.as_str())?;
-        let project = self.api.get_project(&slug).await.map_err(api_failure)?;
+        // Asked for a button and a dialog; an install resolves its plan by itself.
+        let project = self
+            .api
+            .get_project(&slug, Retries::Brief)
+            .await
+            .map_err(api_failure)?;
 
         let project_versions = self
             .api
-            .get_project_versions(&project.id, &ProjectVersionsRequest::without_changelog())
+            .get_project_versions(
+                &project.id,
+                &ProjectVersionsRequest::without_changelog(),
+                Retries::Brief,
+            )
             .await
             .map_err(api_failure)?;
 
@@ -909,7 +935,7 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
 
     async fn get_content(&self, content_id: ContentId) -> Result<ContentItem, InstanceError> {
         self.api
-            .get_project(&content_id)
+            .get_project(&content_id, Retries::Brief)
             .await
             .map_err(api_failure)?
             .try_into()
@@ -920,12 +946,14 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
         &self,
         version_id: &ContentVersionId,
     ) -> Result<ContentVersion, InstanceError> {
-        self.api
-            .get_project_version(version_id.as_str())
-            .await
-            .map_err(api_failure)?
-            .try_into()
-            .map_err(InstanceError::from)
+        self.fetch_version(version_id, Retries::Full).await
+    }
+
+    async fn browse_version(
+        &self,
+        version_id: &ContentVersionId,
+    ) -> Result<ContentVersion, InstanceError> {
+        self.fetch_version(version_id, Retries::Brief).await
     }
 
     async fn list_versions(
@@ -934,7 +962,11 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
     ) -> Result<Vec<ContentVersion>, InstanceError> {
         let versions = self
             .api
-            .get_project_versions(&content_id, &ProjectVersionsRequest::without_changelog())
+            .get_project_versions(
+                &content_id,
+                &ProjectVersionsRequest::without_changelog(),
+                Retries::Brief,
+            )
             .await
             .map_err(api_failure)?;
 
