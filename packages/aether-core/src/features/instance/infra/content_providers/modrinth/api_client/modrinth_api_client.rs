@@ -220,7 +220,9 @@ mod tests {
     use crate::features::instance::infra::content_providers::modrinth::api_client::SearchIndex;
     use crate::shared::{
         fetch::ApiSemaphore,
-        request_client::infra::{ReqwestClient, offline_client, tests::NoopProgress},
+        request_client::infra::{
+            ReqwestClient, offline_client, retry_middleware, tests::NoopProgress,
+        },
     };
 
     #[tokio::test(start_paused = true)]
@@ -266,5 +268,26 @@ mod tests {
         assert!(download.is_err());
         assert_eq!(attempts.load(Ordering::Relaxed), 6);
         assert!(started.elapsed() >= Duration::from_secs(30));
+
+        // A network that says nothing: the connection is taken and never answered.
+        let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", silent.local_addr().unwrap());
+        let client = ReqwestClient::for_metadata(
+            Arc::new(NoopProgress),
+            Arc::new(
+                reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
+                    .with(retry_middleware())
+                    .build(),
+            ),
+            Arc::new(ApiSemaphore::default()),
+        );
+
+        let started = Instant::now();
+        let answer = client
+            .fetch_bytes(Request::get(url).with_retries(Retries::Brief))
+            .await;
+
+        assert!(answer.is_err());
+        assert_eq!(started.elapsed().as_secs(), 10);
     }
 }

@@ -233,6 +233,10 @@ pub(crate) const HTTP_CLIENT_MAX_RETRIES: u32 = 5;
 pub(crate) const HTTP_CLIENT_BRIEF_RETRIES: u32 = 2;
 pub(crate) const HTTP_CLIENT_BRIEF_RETRY_PAUSE: Duration = Duration::from_millis(1500);
 
+/// How long a brief request waits for an answer, all its attempts together: a network that
+/// drops packets instead of refusing them would hold each attempt for the connect timeout.
+pub(crate) const HTTP_CLIENT_BRIEF_DEADLINE: Duration = Duration::from_secs(10);
+
 /// How many times a body cut off midway is asked for again, after 1, 2 and 4 s. Each time the
 /// request has its own retries, so a download also survives an outage it is in the middle of.
 pub(crate) const HTTP_CLIENT_BODY_RETRIES: u32 = 3;

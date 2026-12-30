@@ -19,8 +19,8 @@ use crate::{
             infra::{FileHasher, hash_hex_async},
         },
         limits::{
-            DOWNLOAD_TIMEOUT, HTTP_CLIENT_BODY_RETRIES, HTTP_CLIENT_CONNECT_TIMEOUT,
-            HTTP_CLIENT_READ_TIMEOUT, MAX_FETCHED_BODY_BYTES,
+            DOWNLOAD_TIMEOUT, HTTP_CLIENT_BODY_RETRIES, HTTP_CLIENT_BRIEF_DEADLINE,
+            HTTP_CLIENT_CONNECT_TIMEOUT, HTTP_CLIENT_READ_TIMEOUT, MAX_FETCHED_BODY_BYTES,
         },
         request_client::{
             BytesProgress, FileDownload, Method, Request, RequestClient, RequestError, Retries,
@@ -121,7 +121,16 @@ impl<PS: ProgressService + ?Sized> ReqwestClient<PS> {
             builder = builder.headers(headers.clone());
         }
 
-        builder.send().await.map_err(|e| match e {
+        let sent = match request.retries {
+            Retries::Full => builder.send().await,
+            Retries::Brief => tokio::time::timeout(HTTP_CLIENT_BRIEF_DEADLINE, builder.send())
+                .await
+                .map_err(|_| RequestError::Unanswered {
+                    url: request.url.clone(),
+                })?,
+        };
+
+        sent.map_err(|e| match e {
             reqwest_middleware::Error::Middleware(error) => error.into(),
             reqwest_middleware::Error::Reqwest(error) => error.into(),
         })

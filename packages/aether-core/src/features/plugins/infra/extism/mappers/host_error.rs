@@ -470,9 +470,9 @@ fn http_or_internal(error: &impl Display, kind: Option<HttpErrorDto>) -> HostErr
 fn request_kind(value: &RequestError) -> Option<HttpErrorDto> {
     let reason = || value.to_string();
     let kind = match value {
-        RequestError::RequestSend(_) | RequestError::Middleware(_) => {
-            HttpErrorDto::Network { reason: reason() }
-        }
+        RequestError::RequestSend(_)
+        | RequestError::Middleware(_)
+        | RequestError::Unanswered { .. } => HttpErrorDto::Network { reason: reason() },
         RequestError::Status { status, .. } => HttpErrorDto::Status { status: *status },
         // The body that came is not the file the expected hash names.
         RequestError::Hash { .. } => HttpErrorDto::HashMismatch,
