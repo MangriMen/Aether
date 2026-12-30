@@ -40,7 +40,7 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
     <div
       class={cn(
         CONTENT_CARD_CLASS,
-        'group hover:from-card/hover hover:to-card/hover relative hover:bg-linear-to-b',
+        'group hover:from-secondary/hover hover:to-secondary/hover relative hover:bg-linear-to-b',
         props.class,
       )}
       {...others}

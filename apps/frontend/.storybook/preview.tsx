@@ -56,7 +56,7 @@ const preview: Preview = {
           <div class='rounded-xl bg-background'>
             <div
               class='
-                min-h-96 gap-6 rounded-xl bg-card/card p-8 shadow-sm flex
+                min-h-96 gap-6 rounded-xl bg-surface p-8 shadow-sm flex
                 flex-wrap items-start border
               '
             >

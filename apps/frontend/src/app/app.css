@@ -21,11 +21,8 @@
   --color-muted-foreground: oklch(var(--muted-foreground));
   --color-popover: oklch(var(--popover));
   --color-popover-foreground: oklch(var(--popover-foreground));
-  --color-card: oklch(var(--card));
-  --color-card-foreground: oklch(var(--card-foreground));
   /* The one backing of a card, a whole table or a catalog entry, with `border` around it. Dense,
-     so that text on it stays readable when the window behind is transparent. Takes the place of
-     `bg-card/card` as the screens move to the redesign. */
+     so that text on it stays readable when the window behind is transparent. */
   --color-surface: oklch(var(--surface));
   /* What is selected: a quiet fill and a stripe of the accent */
   --color-selected: oklch(var(--selected));
@@ -270,8 +267,6 @@
     --popover-foreground: 21.78% 0 0;
     --border: 0% 0 0;
     --input: 0% 0 0;
-    --card: 0% 0 0;
-    --card-foreground: 21.78% 0 0;
     --surface: 100% 0 0 / 72%;
     --selected: 100% 0 0;
     --indicator: var(--primary);
@@ -329,8 +324,6 @@
     --popover-foreground: 98% 0 286.03;
     --border: 100% 0 0;
     --input: 100% 0 0;
-    --card: 100% 0 0;
-    --card-foreground: 98% 0 240;
     --surface: 29.7% 0 0 / 78%;
     --selected: 100% 0 0 / 12%;
     --indicator: var(--primary);

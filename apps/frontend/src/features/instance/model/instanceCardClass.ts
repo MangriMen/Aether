@@ -4,11 +4,11 @@ export const INSTANCE_VIEWS = ['grid', 'rows'] as const;
 export type InstanceView = (typeof INSTANCE_VIEWS)[number];
 
 const SHELL_CLASS = `
-  relative w-full min-w-0 overflow-hidden rounded-md border bg-card/card
+  relative w-full min-w-0 overflow-hidden rounded-md border bg-surface
   text-left outline-none
-  hover:bg-card/hover
+  hover:bg-linear-to-b hover:from-secondary/hover hover:to-secondary/hover
   focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset
-  active:bg-card/active
+  active:from-secondary/active active:to-secondary/active
 `;
 
 const GRID_CLASS = `
