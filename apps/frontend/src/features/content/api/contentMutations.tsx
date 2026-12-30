@@ -125,16 +125,23 @@ export interface NewInstanceInstall {
   contentVersion?: string;
   /** Set once the instance exists: a retry installs into it and creates nothing. */
   createdId?: string;
+  /** The instances there were before this one, set as the mutation starts. */
+  earlierIds?: string[];
 }
 
-/** Stands for the instance that is still being made: no listed one has this id. */
-const INSTANCE_IN_THE_MAKING = 'in-the-making';
+export interface PendingContentInstall {
+  contentId: string;
+  /** `null` where no instance can be named: the content is installing everywhere. */
+  instanceId: string | null;
+  /** The instance is still being made: it is none of these. */
+  notInstanceIds?: string[];
+}
 
 /** What is being installed now, from whichever page started it. */
 export const usePendingContentInstalls = () => {
   const installs = useMutationState(() => ({
     filters: { mutationKey: contentKeys.install(), status: 'pending' },
-    select: (mutation) => {
+    select: (mutation): PendingContentInstall => {
       const { type, data } = (mutation.state.variables as ContentInstall)
         .payload;
 
@@ -148,14 +155,13 @@ export const usePendingContentInstalls = () => {
   // The backend hears of these only once the instance is made, which takes the game install.
   const forNewInstances = useMutationState(() => ({
     filters: { mutationKey: contentKeys.createAndInstall(), status: 'pending' },
-    select: (mutation) => {
-      const { item, createdId } = mutation.state
+    select: (mutation): PendingContentInstall => {
+      const { item, createdId, earlierIds } = mutation.state
         .variables as NewInstanceInstall;
 
-      return {
-        contentId: item.id,
-        instanceId: createdId ?? INSTANCE_IN_THE_MAKING,
-      };
+      return createdId
+        ? { contentId: item.id, instanceId: createdId }
+        : { contentId: item.id, instanceId: null, notInstanceIds: earlierIds };
     },
   }));
 
@@ -266,8 +272,13 @@ export const useCreateAndInstallContent = () => {
 
       return { installedAs, payload };
     },
-    onMutate: ({ createdId, instance, item }) => {
+    onMutate: (request) => {
+      const { createdId, instance, item } = request;
+
       if (!createdId) {
+        // The new one is listed while its game installs, before its id is answered.
+        request.earlierIds = instanceCache.getData.ids(queryClient);
+
         // A mutation holds its writes until it ends, the toast among them.
         onFlush(() => {
           showToast({

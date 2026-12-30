@@ -103,7 +103,7 @@ describe('useCreateAndInstallContent', () => {
     // The content waits for the game: its card is busy, no listed instance is.
     await waitUntil(() =>
       expect(pending()).toEqual([
-        { contentId: 'sodium', instanceId: 'in-the-making' },
+        { contentId: 'sodium', instanceId: null, notInstanceIds: [] },
       ]),
     );
     expect(commands.installContent).not.toHaveBeenCalled();

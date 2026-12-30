@@ -3,6 +3,7 @@ import type { Accessor } from 'solid-js';
 import type {
   ContentContextActions,
   ContentContextValue,
+  PendingContentInstall,
 } from '@/features/content';
 import type { Instance } from '@/features/instance';
 
@@ -68,9 +69,12 @@ export const useContentInstaller = (
     },
     isInstalling: (contentId, instanceId) => {
       // The mutation tells at once, the store also of installs begun before a reload.
-      const installs = [
+      const installs: PendingContentInstall[] = [
         ...pendingInstalls(),
-        ...Object.values(runningInstalls.installs),
+        ...Object.values(runningInstalls.installs).map((install) => ({
+          contentId: install.contentId,
+          instanceId: install.instanceId ?? null,
+        })),
       ];
 
       return (
@@ -78,10 +82,11 @@ export const useContentInstaller = (
         installs.some(
           (install) =>
             install.contentId === contentId &&
-            // A modpack makes its own instance: it shows as installing in every place.
-            (!install.instanceId ||
-              !instanceId ||
-              install.instanceId === instanceId),
+            (!instanceId ||
+              // A modpack makes its own instance: it shows as installing in every place.
+              (install.instanceId
+                ? install.instanceId === instanceId
+                : !install.notInstanceIds?.includes(instanceId))),
         )
       );
     },

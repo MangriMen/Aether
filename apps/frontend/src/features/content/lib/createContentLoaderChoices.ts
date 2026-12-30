@@ -80,6 +80,24 @@ export const createContentLoaderChoices = (
       : undefined;
   };
 
+  // The project names its main loader first.
+  const defaultLoader = () => {
+    const named: readonly string[] =
+      (options.version ?? options.item).loaders ?? [];
+    const { contentType } = options.item;
+
+    // A shader needs a mod to draw it: without one the instance does not even list shaders.
+    // It names no loader the launcher knows, and neither does a mod that is a datapack too.
+    const preferred: readonly ModLoader[] =
+      contentType === ContentType.Mod || contentType === ContentType.ShaderPack
+        ? ['fabric']
+        : [];
+
+    return [...named.filter(isModLoader), ...preferred].find(
+      (loader) => !unavailableReason(loader),
+    );
+  };
+
   return {
     ...all,
     loaders: () =>
@@ -87,26 +105,15 @@ export const createContentLoaderChoices = (
         ...loader,
         unavailableReason: unavailableReason(loader.value),
       })),
-    // The project names its main loader first.
-    defaultLoader: () => {
-      const named: readonly string[] =
-        (options.version ?? options.item).loaders ?? [];
-
-      // A shader needs a mod to draw it: without one the instance does not even list shaders.
-      // Most name no loader the launcher knows.
-      const preferred: readonly ModLoader[] =
-        options.item.contentType === ContentType.ShaderPack ? ['fabric'] : [];
-
-      return [...named.filter(isModLoader), ...preferred].find(
-        (loader) => !unavailableReason(loader),
-      );
-    },
+    defaultLoader,
+    // Of the loader taken by default: a newer version that only another one has would
+    // be reported as missing before the person has chosen anything.
     allGameVersions: () => {
-      const sets = [...support().values()];
+      const loader =
+        defaultLoader() ??
+        all.loaders().find(({ value }) => !unavailableReason(value))?.value;
 
-      return all
-        .allGameVersions()
-        .filter(({ id }) => sets.some((versions) => versions?.has(id) ?? true));
+      return loader ? gameVersions(loader) : [];
     },
     gameVersions,
     missingVersionText: (loader, version, taken) =>
