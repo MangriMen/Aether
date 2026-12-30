@@ -36,7 +36,8 @@ export const AllowHostButton: Component<AllowHostButtonProps> = (props) => {
   return (
     <Button
       size='sm'
-      class='w-fit'
+      // A long host wraps: cut off, it would lose the end that names the site.
+      class='h-auto max-w-full w-fit whitespace-normal wrap-anywhere'
       loading={state() === 'pending'}
       aria-busy={state() === 'pending' ? 'true' : 'false'}
       disabled={state() === 'allowed'}

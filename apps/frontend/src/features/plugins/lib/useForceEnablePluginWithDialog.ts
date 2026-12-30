@@ -8,6 +8,7 @@ import {
   useEnablePlugin,
   useForceEnablePlugin,
 } from '../api/pluginStateQueries';
+import { getPluginLabel } from '../model/plugin';
 import { ForceEnablePluginDialog } from '../ui/ForceEnablePluginDialog';
 
 const FORCE_ENABLE_DIALOG_ID = 'forceEnablePlugin';
@@ -45,7 +46,8 @@ export const useForceEnablePluginWithDialog = () => {
     } catch (err: unknown) {
       // Every other refusal is shown by the mutation.
       if (!isLeft() && isIncompatibleApiVersionError(err)) {
-        showForceEnableDialog(plugin.manifest.metadata.name, () => {
+        const label = getPluginLabel(id, plugin.manifest.metadata.name);
+        showForceEnableDialog(label, () => {
           void forceEnablePlugin.mutate(id);
         });
       }

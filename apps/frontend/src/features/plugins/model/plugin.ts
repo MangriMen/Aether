@@ -5,15 +5,14 @@ import type {
   PluginUpdatePreviewDto,
 } from '@/platform/bindings/plugin';
 
+import { cleanPluginText } from './pluginText';
+
 export type Plugin = PluginDto;
 
 const MAX_LABEL_NAME_LENGTH = 60;
 
-/** Control characters, bidi marks and other invisible formatting, line separators, spaces. */
-const UNSAFE_OR_SPACE = /[\p{Cc}\p{Cf}\p{Z}]+/gu;
-
 const toLabelName = (name: string) => {
-  const chars = Array.from(name.replace(UNSAFE_OR_SPACE, ' ').trim());
+  const chars = Array.from(cleanPluginText(name));
 
   return chars.length > MAX_LABEL_NAME_LENGTH
     ? `${chars.slice(0, MAX_LABEL_NAME_LENGTH).join('')}…`
