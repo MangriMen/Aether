@@ -203,7 +203,7 @@ impl TryFrom<ContentSearchParams> for ProjectSearchParams {
         )];
 
         // The other types run with any loader, and few of them are tagged with one.
-        if matches!(value.content_type, ContentType::Mod | ContentType::Modpack) {
+        if value.content_type.depends_on_loader() {
             let loaders: Vec<_> = value
                 .loaders
                 .iter()

@@ -614,6 +614,8 @@ export type ProviderHandlersDto = {
 	getAuthors?: string | null,
 	/**  Optional function giving one version whole, for the page of the version. */
 	getVersion?: string | null,
+	/**  Optional function telling what the search can filter by. */
+	getSearchCapabilities?: string | null,
 };
 
 /**  Generic provider-agnostic plugin preview for the frontend. */
