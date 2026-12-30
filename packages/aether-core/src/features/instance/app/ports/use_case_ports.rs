@@ -13,12 +13,12 @@ use crate::features::instance::app::{
 };
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentProviderCapabilityMetadata,
-    ContentType, ContentVersion, ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError,
-    InstanceGame, InstanceId, NewInstance, PendingPack, PlanOrigin, ResolveTarget,
+    ContentVersion, ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError, InstanceGame,
+    InstanceId, NewInstance, PendingPack, PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
-    ContentId, ContentInstallParams, ContentSearchCapabilities, ContentSearchParams,
-    ContentSearchResult, ContentVersionId,
+    ContentId, ContentInstallOutcome, ContentInstallParams, ContentSearchCapabilities,
+    ContentSearchParams, ContentSearchResult, ContentVersionId,
 };
 use crate::features::process::MinecraftProcessMetadata;
 use crate::shared::capability::CapabilityEntry;
@@ -223,7 +223,7 @@ pub trait InstallContentUseCasePort: Send + Sync {
     async fn execute(
         &self,
         install_params: ContentInstallParams,
-    ) -> Result<Option<ContentType>, InstanceError>;
+    ) -> Result<ContentInstallOutcome, InstanceError>;
 }
 
 /// Carries out an [`InstallPlan`]: the one path for installing

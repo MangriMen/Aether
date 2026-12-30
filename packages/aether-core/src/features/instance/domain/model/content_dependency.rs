@@ -1,0 +1,41 @@
+use super::{ContentId, ContentPath, ContentType, ContentVersionId};
+
+/// What installing content does about something it depends on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentDependencyStatus {
+    /// Installed along with the content.
+    Install,
+    /// In the instance already.
+    Installed,
+    /// In the instance already, of another version than the one named.
+    OtherVersion,
+    /// In the instance, but disabled. Left so: it was the choice of the user or of the pack.
+    Disabled,
+    /// Needed, and could not be found.
+    Missing,
+    /// In the instance, and named as one the content does not work with.
+    Incompatible,
+}
+
+/// Something installed content depends on, or does not work with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContentDependency {
+    /// `None` when it is named by its version or its file alone.
+    pub content_id: Option<ContentId>,
+    /// The version to be installed or in the instance; the one asked for when it is missing.
+    pub version_id: Option<ContentVersionId>,
+    pub file_name: Option<String>,
+    /// The file in the instance, by the path of its enabled state, when it is there already.
+    pub content_path: Option<ContentPath>,
+    pub status: ContentDependencyStatus,
+}
+
+/// What an install came to.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ContentInstallOutcome {
+    /// What the content was installed as, when it is a single file in an existing instance: that
+    /// may differ from what was asked for.
+    pub installed_as: Option<ContentType>,
+    /// What the content needs and was installed without.
+    pub missing_dependencies: Vec<ContentDependency>,
+}

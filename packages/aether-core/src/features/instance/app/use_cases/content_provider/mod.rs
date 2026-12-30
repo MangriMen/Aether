@@ -1,11 +1,13 @@
 mod check_content_compatibility;
 mod choose_pack_files;
+mod content_dependencies;
 mod file_changes;
 mod get_content;
 mod get_content_version;
 mod get_search_capabilities;
 mod install_content;
 mod install_plan_executor;
+mod install_request;
 mod instance_tree;
 mod list_content_version;
 mod list_pack_files;
@@ -15,6 +17,7 @@ mod search_content;
 
 pub use check_content_compatibility::*;
 pub use choose_pack_files::*;
+pub use content_dependencies::*;
 pub use get_content::*;
 pub use get_content_version::*;
 pub use get_search_capabilities::*;

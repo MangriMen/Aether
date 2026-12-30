@@ -123,6 +123,8 @@ export type AtomicInstallParamsDto = {
 	gameVersion: string,
 	loader?: ModLoaderDto | null,
 	contentType: ContentTypeDto,
+	/**  `true` installs the content alone; without it, what the content needs is installed too. */
+	skipDependencies?: boolean | null,
 } & BaseContentParamsDto;
 
 export type BaseContentParamsDto = {
@@ -284,7 +286,9 @@ export type ContentInstallEventDto = {
 
 export type ContentInstallEventKindDto = {
 	type: "started",
-} & ContentInstallDto | { type: "finished"; installId: string; instanceId?: string | null };
+} & ContentInstallDto | { type: "finished"; installId: string; providerId: ProviderIdDto; contentId: string; instanceId?: string | null; 
+/**  What the content needs and was installed without; empty when the install failed. */
+missingDependencies: MissingDependencyDto[] };
 
 export type ContentInstallParamsDto = { type: "atomic"; data: AtomicInstallParamsDto } | { type: "modpack"; data: ModpackInstallParamsDto };
 
@@ -570,6 +574,13 @@ export type MinecraftProcessMetadataDto = {
 	startTime: string,
 	/**  Started by an earlier launcher: its console output went with that one. */
 	adopted: boolean,
+};
+
+/**  Something installed content needs that could not be found. At least one of the names is there. */
+export type MissingDependencyDto = {
+	contentId?: string | null,
+	versionId?: string | null,
+	fileName?: string | null,
 };
 
 /**  The values are the loader names as Modrinth writes them (`neoforge`), not `snake_case`. */

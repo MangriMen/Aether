@@ -77,6 +77,9 @@ pub struct AtomicInstallParams {
     pub game_version: GameVersion,
     pub loader: Option<ModLoader>,
     pub content_type: ContentType,
+    /// Install the content alone, whatever it needs: the way around a library whose file is
+    /// broken where it is downloaded from.
+    pub skip_dependencies: bool,
 }
 
 impl Deref for AtomicInstallParams {

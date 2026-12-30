@@ -21,14 +21,14 @@ use crate::features::{
         ChangeContentStateUseCase, ChangeContentStateUseCasePort, ChangeInstanceGameUseCase,
         CheckContentCompatibilityUseCase, CheckContentCompatibilityUseCasePort,
         CheckPackUpdateUseCase, CheckPackUpdateUseCasePort, ChoosePackFilesUseCase,
-        ChoosePackFilesUseCasePort, ContentFileService, ContentIconCache, ContentInstalls,
-        ContentMetadataCache, ContentMetadataService, ContentProvider, CreateInstanceUseCase,
-        CreateInstanceUseCasePort, DeliveredFileStorage, EditInstanceIconUseCase,
-        EditInstanceIconUseCasePort, EditInstanceUseCase, EditInstanceUseCasePort,
-        GetContentUseCase, GetContentUseCasePort, GetContentVersionUseCase,
-        GetContentVersionUseCasePort, GetInstanceUseCase, GetInstanceUseCasePort,
-        GetSearchCapabilitiesUseCase, GetSearchCapabilitiesUseCasePort, IconAssetReaper,
-        ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
+        ChoosePackFilesUseCasePort, ContentDependencies, ContentFileService, ContentIconCache,
+        ContentInstalls, ContentMetadataCache, ContentMetadataService, ContentProvider,
+        CreateInstanceUseCase, CreateInstanceUseCasePort, DeliveredFileStorage,
+        EditInstanceIconUseCase, EditInstanceIconUseCasePort, EditInstanceUseCase,
+        EditInstanceUseCasePort, GetContentUseCase, GetContentUseCasePort,
+        GetContentVersionUseCase, GetContentVersionUseCasePort, GetInstanceUseCase,
+        GetInstanceUseCasePort, GetSearchCapabilitiesUseCase, GetSearchCapabilitiesUseCasePort,
+        IconAssetReaper, ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
         ImportInstanceUseCasePort, Importer, InstallCancellations, InstallContentUseCase,
         InstallContentUseCasePort, InstallInstanceUseCase, InstallPlanExecutor,
         InstallPlanExecutorPort, InstanceFileService, InstanceInstallService,
@@ -345,6 +345,14 @@ impl AetherContainer {
     }
     pub fn instance_watcher_service(&self) -> Arc<dyn InstanceWatcherService> {
         self.params.instance_watcher_service.clone()
+    }
+    fn content_dependencies(&self) -> Arc<ContentDependencies> {
+        Arc::new(ContentDependencies::new(
+            self.storage().pack_storage.clone(),
+            self.content_provider_registry().clone(),
+            self.storage().instance_storage.clone(),
+            self.storage().content_file_service.clone(),
+        ))
     }
     /// One for the whole app: its lock is what keeps a release from deleting a reused icon.
     pub fn icon_asset_reaper(&self) -> IconAssetReaper {
@@ -966,6 +974,7 @@ impl ContentProviderPort for AetherContainer {
             self.content_provider_registry().clone(),
             self.storage().instance_storage.clone(),
             self.install_plan_executor(),
+            self.content_dependencies(),
             self.instance_locks.clone(),
         ));
         Arc::new(TrackedContentInstall::new(

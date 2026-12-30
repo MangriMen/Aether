@@ -505,6 +505,7 @@ async fn install_content(
         .execute(ContentInstallParams::try_from(payload).map_err(aether_core::Error::from)?)
         .await
         .map_err(aether_core::Error::from)?
+        .installed_as
         .map(ContentTypeDto::from))
 }
 

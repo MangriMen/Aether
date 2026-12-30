@@ -13,20 +13,21 @@ use crate::features::instance::{
     app::DISABLED_SUFFIX,
 };
 
-/// The files an instance gets when nobody chose otherwise.
+/// The files an instance gets when nobody chose otherwise ([`is_selected`]).
+pub(super) fn select_files(files: Vec<InstallFileEntry>) -> Vec<InstallFileEntry> {
+    files.into_iter().filter(is_selected).collect()
+}
+
+/// Whether an instance gets the file when nobody chose otherwise.
 ///
 /// Providers never leave files out; the core does: a server-only file is skipped, as every
 /// instance here is a client, and an optional file is taken when it is on by default.
-pub(super) fn select_files(files: Vec<InstallFileEntry>) -> Vec<InstallFileEntry> {
-    files
-        .into_iter()
-        .filter(|file| file.side != FileSide::Server)
-        .filter(|file| {
-            file.optional
-                .as_ref()
-                .is_none_or(|optional| optional.default_enabled)
-        })
-        .collect()
+pub(in super::super) fn is_selected(file: &InstallFileEntry) -> bool {
+    file.side != FileSide::Server
+        && file
+            .optional
+            .as_ref()
+            .is_none_or(|optional| optional.default_enabled)
 }
 
 /// Whether `instance` was installed from the pack `origin` is a plan of: the same content of the
@@ -42,7 +43,7 @@ pub(in super::super) fn is_pack_of(instance: &Instance, origin: &PlanOrigin) -> 
 /// A file recorded with an owner belongs to that owner only. One without belongs to nobody,
 /// except a file whose update info names the plan's provider and content: otherwise an update of
 /// a mod recorded without an owner would leave its old version next to the new one.
-pub(super) fn is_installed_by(record: &PackFile, origin: &PlanOrigin) -> bool {
+pub(in super::super) fn is_installed_by(record: &PackFile, origin: &PlanOrigin) -> bool {
     match &record.installed_by {
         Some(installed_by) => installed_by == origin,
         None => record

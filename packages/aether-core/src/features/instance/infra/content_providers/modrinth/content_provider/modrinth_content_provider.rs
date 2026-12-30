@@ -720,6 +720,13 @@ impl<RC: RequestClient> ContentProvider for ModrinthContentProvider<RC> {
         })?;
 
         if content_type == ContentType::Modpack {
+            // Before its archive is downloaded: something else was asked for.
+            if params
+                .content_type
+                .is_some_and(|asked| asked != ContentType::Modpack)
+            {
+                return Err(InstanceError::UnsupportedContentType { content_type });
+            }
             report(DownloadEvent::Named(project.title.clone()));
             self.resolve_pack_plan(params, &project, report).await
         } else {

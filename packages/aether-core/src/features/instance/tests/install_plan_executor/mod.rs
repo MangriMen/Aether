@@ -8,6 +8,7 @@
 mod cancel;
 mod change_game;
 mod common;
+mod content_dependencies;
 mod dependencies;
 mod diff;
 mod game_download;

@@ -9,8 +9,8 @@ use uuid::Uuid;
 use crate::features::{
     events::{ContentInstallEvent, EventEmitterExt, SharedEventEmitter},
     instance::{
-        ContentId, ContentInstall, ContentInstallParams, ContentType, InstallContentUseCasePort,
-        InstanceError, InstanceId, ProviderId,
+        ContentId, ContentInstall, ContentInstallOutcome, ContentInstallParams,
+        InstallContentUseCasePort, InstanceError, InstanceId, ProviderId,
     },
 };
 
@@ -102,7 +102,7 @@ impl InstallContentUseCasePort for TrackedContentInstall {
     async fn execute(
         &self,
         install_params: ContentInstallParams,
-    ) -> Result<Option<ContentType>, InstanceError> {
+    ) -> Result<ContentInstallOutcome, InstanceError> {
         let (base, target) = match &install_params {
             ContentInstallParams::Atomic(p) => (&p.base, Some(p.instance_id.clone())),
             ContentInstallParams::Modpack(p) => (&p.base, None),
@@ -127,8 +127,10 @@ impl InstallContentUseCasePort for TrackedContentInstall {
         drop(registered);
         self.event_emitter
             .emit_safe(ContentInstallEvent::Finished {
-                install_id: install.install_id,
-                instance_id: install.instance_id,
+                install,
+                missing_dependencies: result
+                    .as_ref()
+                    .map_or_default(|outcome| outcome.missing_dependencies.clone()),
             })
             .await;
 
@@ -143,7 +145,7 @@ mod tests {
     use super::*;
     use crate::features::{
         events::{Event, EventEmitter, EventError},
-        instance::{AtomicInstallParams, BaseContentParams},
+        instance::{AtomicInstallParams, BaseContentParams, ContentType},
         minecraft::GameVersion,
     };
 
@@ -159,13 +161,13 @@ mod tests {
         async fn execute(
             &self,
             _: ContentInstallParams,
-        ) -> Result<Option<ContentType>, InstanceError> {
+        ) -> Result<ContentInstallOutcome, InstanceError> {
             self.started.send(()).unwrap();
             self.release.acquire().await.unwrap().forget();
             if self.fail {
                 Err(InstanceError::Cancelled)
             } else {
-                Ok(None)
+                Ok(ContentInstallOutcome::default())
             }
         }
     }
@@ -227,7 +229,7 @@ mod tests {
         fn spawn(
             &self,
             instance: &str,
-        ) -> tokio::task::JoinHandle<Result<Option<ContentType>, InstanceError>> {
+        ) -> tokio::task::JoinHandle<Result<ContentInstallOutcome, InstanceError>> {
             let use_case = self.use_case();
             let params = params(instance);
             tokio::spawn(async move { use_case.execute(params).await })
@@ -249,6 +251,7 @@ mod tests {
             game_version: GameVersion::from_static("1.21.1"),
             loader: None,
             content_type: ContentType::Mod,
+            skip_dependencies: false,
         })
     }
 
@@ -325,8 +328,7 @@ mod tests {
             (ContentInstallEvent::Started(started), at_start),
             (
                 ContentInstallEvent::Finished {
-                    install_id,
-                    instance_id,
+                    install: finished, ..
                 },
                 at_end,
             ),
@@ -335,8 +337,7 @@ mod tests {
             panic!("expected a start and an end, got {events:?}");
         };
         assert_eq!(at_start, std::slice::from_ref(started));
-        assert_eq!(*install_id, started.install_id);
-        assert_eq!(*instance_id, started.instance_id);
+        assert_eq!(finished, started);
         assert!(at_end.is_empty());
     }
 }
