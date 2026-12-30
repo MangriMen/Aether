@@ -1,16 +1,11 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { Dynamic } from '@solidjs/web';
-import IconMdiAlert from '~icons/mdi/alert';
 import IconMdiChevronRight from '~icons/mdi/chevron-right';
-import IconMdiOpenInNew from '~icons/mdi/open-in-new';
 import { Match, Show, Switch, type Component, omit } from 'solid-js';
 
 import type { ContentItem } from '@/features/content';
 
 import {
-  ContentMisfitNote,
-  ContentVersionTypeBadge,
   createContentVersionsHref,
   useContentContext,
   useContentHrefParams,
@@ -19,17 +14,11 @@ import {
 import { isUnsupportedOperationError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import { MarkdownRenderer } from '@/shared/markdown';
-import {
-  Button,
-  CombinedTooltip,
-  IconButton,
-  LoadError,
-  Skeleton,
-} from '@/shared/ui-kit';
+import { LoadError, Skeleton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { useContentVersionInstall } from '../lib/useContentVersionInstall';
 import { ContentVersionDetails } from './ContentVersionDetails';
+import { ContentVersionHeader } from './ContentVersionHeader';
 
 export type ContentVersionViewProps = ComponentProps<'div'> & {
   versionId: string;
@@ -53,21 +42,15 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
   // A failed background refresh keeps the version that is already shown.
   const loadError = () => (version.isFailed() ? version.error() : null);
 
-  const {
-    install,
-    icon,
-    installLabel,
-    isCurrentVersionInstalled,
-    isInstalling,
-    misfit,
-  } = useContentVersionInstall(versionData, () => props.item);
-
   const hrefParams = useContentHrefParams();
   const versionsHref = () =>
     createContentVersionsHref(props.item?.id ?? '', hrefParams());
 
   return (
-    <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
+    <div
+      class={cn('max-w-6xl gap-4 @container flex flex-col', props.class)}
+      {...others}
+    >
       <nav class='gap-1 text-muted-foreground flex items-center'>
         <a href={versionsHref()} class='hover:text-foreground hover:underline'>
           {t('content.item.versions')}
@@ -103,62 +86,10 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
         <Match when={versionData()}>
           {(data) => (
             <>
-              <div class='gap-3 flex flex-wrap items-center justify-between'>
-                <div class='gap-3 flex min-w-0 items-center'>
-                  <div class='gap-1 flex min-w-0 flex-col'>
-                    <div class='gap-2 flex flex-wrap items-center'>
-                      <h1 class='text-2xl font-bold text-foreground'>
-                        {data().name || data().versionNumber}
-                      </h1>
-                      <ContentVersionTypeBadge
-                        type={data().versionType}
-                        label={t(
-                          `contentVersion.channels.${data().versionType}`,
-                        )}
-                      />
-                    </div>
-                    <span class='text-muted-foreground'>
-                      {data().versionNumber}
-                    </span>
-                  </div>
-                </div>
+              <ContentVersionHeader version={data()} item={props.item} />
 
-                <div class='gap-1 flex flex-col items-end'>
-                  <div class='gap-2 flex'>
-                    <Button
-                      variant={misfit() ? 'warning' : 'default'}
-                      onClick={install}
-                      loading={isInstalling()}
-                      disabled={isCurrentVersionInstalled() || !props.item}
-                    >
-                      <Dynamic component={misfit() ? IconMdiAlert : icon()} />
-                      {installLabel()}
-                    </Button>
-                    <Show when={data().webUrl}>
-                      {(href) => (
-                        <CombinedTooltip
-                          label={t('content.openInBrowser')}
-                          as='div'
-                          class='size-min'
-                        >
-                          <IconButton
-                            variant='secondary'
-                            as='a'
-                            href={href()}
-                            target='_blank'
-                            rel='noreferrer'
-                            icon={IconMdiOpenInNew}
-                          />
-                        </CombinedTooltip>
-                      )}
-                    </Show>
-                  </div>
-                  <ContentMisfitNote misfit={misfit()} />
-                </div>
-              </div>
-
-              <div class='gap-4 lg:grid-cols-[1fr_20rem] grid grid-cols-1 items-start'>
-                <section class='min-w-0 rounded-md border bg-card/card'>
+              <div class='gap-4 @3xl:grid-cols-[minmax(0,1fr)_16rem] grid grid-cols-1 items-start'>
+                <section class='min-w-0 rounded-md border bg-surface'>
                   <h2 class='px-4 pt-4 text-base font-semibold'>
                     {t('contentVersion.changelog')}
                   </h2>

@@ -1,12 +1,13 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { omit } from 'solid-js';
+import { omit, Show } from 'solid-js';
 
 import {
   getInstanceIconProps,
   INSTANCE_ROUTES,
   InstanceIcon,
+  InstanceIsland,
   InstanceLaunchTextButton,
   InstanceMetaLine,
   InstanceMoreButton,
@@ -34,10 +35,25 @@ export const Header: Component<HeaderProps> = (props) => {
       )}
       {...others}
     >
+      {/* An own picture stays the picture of the instance, beside its island. */}
+      <Show when={props.instance.iconPath}>
+        <InstanceIcon
+          class='size-16'
+          {...getInstanceIconProps(props.instance)}
+          alt=''
+        />
+      </Show>
       <div class='min-w-0 gap-1 flex flex-1 flex-col'>
         <HeaderName name={props.instance.name} />
         <InstanceMetaLine instance={props.instance} />
       </div>
+      {/* Not on a narrow window, where the name needs the room. */}
+      <InstanceIsland
+        class='h-full max-w-[30%] max-[900px]:hidden'
+        id={props.instance.id}
+        installStage={props.instance.installStage}
+        timePlayed={props.instance.timePlayed}
+      />
       <div class='gap-2 flex shrink-0 items-center'>
         <InstanceLaunchTextButton class='h-10 px-4' instance={props.instance} />
         <InstanceMoreButton
@@ -47,12 +63,6 @@ export const Header: Component<HeaderProps> = (props) => {
           buttonProps={{ variant: 'secondary', size: 'lg' }}
         />
       </div>
-      {/* The place of the island; the picture of the instance stands in until it is drawn. */}
-      <InstanceIcon
-        class='size-16'
-        {...getInstanceIconProps(props.instance)}
-        alt=''
-      />
     </div>
   );
 };

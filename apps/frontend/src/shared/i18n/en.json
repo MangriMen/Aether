@@ -548,7 +548,35 @@
     "openInBrowser": "Open in browser",
     "item": {
       "description": "Description",
-      "versions": "Versions"
+      "versions": "Versions",
+      "noDescription": "No description",
+      "facts": {
+        "title": "About the project",
+        "downloads": "Downloads",
+        "updated": "Updated",
+        "loaders": "Loaders",
+        "gameVersions": "Game versions",
+        "categories": "Categories",
+        "environment": "Where it works",
+        "client": {
+          "required": "Needed by the player",
+          "optional": "Optional for the player",
+          "unsupported": "Not needed by the player"
+        },
+        "server": {
+          "required": "Needed on the server",
+          "optional": "Optional on the server",
+          "unsupported": "Not needed on the server"
+        },
+        "license": "License",
+        "links": "Links",
+        "link": {
+          "source": "Source code",
+          "issues": "Report a problem",
+          "wiki": "Wiki",
+          "discord": "Discord"
+        }
+      }
     },
     "unsuitable": {
       "needs": "Needs {{loaders}}",
@@ -1033,6 +1061,7 @@
     "prerelease": "Pre-release",
     "switchVersion": "Switch to version",
     "pluginLicense": "License",
+    "authorDescription": "Description by the plugin author",
     "searchVersion": "Search version...",
     "noVersionsFound": "No versions found",
     "updateAvailable": "Update available",
@@ -1277,6 +1306,8 @@
     "restart": "Restart",
     "restartFailed": "Could not restart the plugin",
     "restartNeeded": "Folders will apply after the plugin restarts",
+    "dialogContent": "Details of the request",
+    "moreBelow": "More below",
     "enableError": "Failed to enable the plugin",
     "disableError": "Failed to disable the plugin",
     "sourceGithub": "Installed from GitHub",
@@ -1381,6 +1412,8 @@
       "incompatible": "Incompatible",
       "embedded": "Embedded"
     },
+    "installNumber": "Install {{number}}",
+    "swapNumber": "Switch to {{number}}",
     "unsupported": "This provider does not offer a page for a version",
     "loadFailed": "Failed to load the version"
   },

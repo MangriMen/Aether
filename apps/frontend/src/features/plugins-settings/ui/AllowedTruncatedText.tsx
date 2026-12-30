@@ -2,6 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { type Component, omit } from 'solid-js';
 
+import { showInvisible } from '@/features/plugins';
 import { useIsOverflow, CombinedTooltip } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -23,15 +24,16 @@ export const AllowedTruncatedText: Component<AllowedTruncatedTextProps> = (
       ref={ref}
       label={
         props.tooltipPrefix
-          ? `${props.tooltipPrefix}: ${props.value ?? ''}`
-          : props.value
+          ? `${props.tooltipPrefix}: ${showInvisible(props.value ?? '')}`
+          : showInvisible(props.value ?? '')
       }
       onPointerEnter={updateOverflow}
       disableTooltip={!isOverflowed()}
       class={cn('min-w-0 truncate', props.class)}
       {...others}
     >
-      {props.value}
+      {/* A host can be the manifest's own: shown as data. */}
+      <bdi dir='ltr'>{showInvisible(props.value ?? '')}</bdi>
     </CombinedTooltip>
   );
 };
