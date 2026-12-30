@@ -18,8 +18,9 @@ use crate::features::instance::domain::{
     PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
-    ContentId, ContentInstallOutcome, ContentInstallParams, ContentInstallPreview,
-    ContentSearchCapabilities, ContentSearchParams, ContentSearchResult, ContentVersionId,
+    ContentDependents, ContentId, ContentInstallOutcome, ContentInstallParams,
+    ContentInstallPreview, ContentSearchCapabilities, ContentSearchParams, ContentSearchResult,
+    ContentVersionId,
 };
 use crate::features::process::MinecraftProcessMetadata;
 use crate::shared::capability::CapabilityEntry;
@@ -245,6 +246,17 @@ pub trait PreviewContentInstallUseCasePort: Send + Sync {
         &self,
         install_params: ContentInstallParams,
     ) -> Result<ContentInstallPreview, InstanceError>;
+}
+
+/// Which contents of an instance need the files at `content_paths`, to be told before they are
+/// removed. Changes nothing.
+#[async_trait]
+pub trait FindContentDependentsUseCasePort: Send + Sync {
+    async fn execute(
+        &self,
+        instance_id: InstanceId,
+        content_paths: Vec<ContentPath>,
+    ) -> Result<ContentDependents, InstanceError>;
 }
 
 /// Carries out an [`InstallPlan`]: the one path for installing

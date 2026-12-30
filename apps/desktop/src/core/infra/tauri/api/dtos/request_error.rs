@@ -2,7 +2,7 @@ use aether_core::shared::request_client::{RequestError, find_reqwest_error};
 use serde::Serialize;
 use specta::Type;
 
-use super::CauseDto;
+use super::{CauseDto, NetworkErrorKindDto};
 
 #[derive(Clone, Debug, Serialize, Type)]
 #[serde(
@@ -38,6 +38,13 @@ pub(super) fn middleware_cause(err: &anyhow::Error) -> CauseDto {
     CauseDto::unknown(err)
 }
 
+fn unanswered(url: &str) -> CauseDto {
+    CauseDto::Network {
+        kind: NetworkErrorKindDto::Timeout,
+        url: Some(super::without_query(url)),
+    }
+}
+
 impl From<&RequestError> for CauseDto {
     fn from(value: &RequestError) -> Self {
         match value {
@@ -50,6 +57,7 @@ impl From<&RequestError> for CauseDto {
                 url: super::without_query(url),
             },
             RequestError::Io { source, .. } => source.into(),
+            RequestError::Unanswered { url } => unanswered(url),
             RequestError::Hash { .. }
             | RequestError::Parse(_)
             | RequestError::Acquire(_)
@@ -73,6 +81,10 @@ impl From<&RequestError> for RequestErrorDto {
             RequestError::Json(err) => Self::Json { cause: err.into() },
             RequestError::Toml(err) => Self::Toml { cause: err.into() },
             RequestError::Parse(_) => Self::Parse,
+            // A timeout like any other to the screen.
+            RequestError::Unanswered { url } => Self::RequestSend {
+                cause: unanswered(url),
+            },
             RequestError::Status { status, url } => Self::Status {
                 status: *status,
                 url: super::without_query(url),

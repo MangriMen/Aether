@@ -24,6 +24,7 @@ use crate::{
     },
     shared::{
         io::{IoError, infra::create_dir_all},
+        request_client::Retries,
         serializable_command::Wrapper,
     },
 };
@@ -109,7 +110,10 @@ impl GetMinecraftLaunchCommandUseCase {
             wrapper,
         } = get_minecraft_launch_command_params;
 
-        let version_manifest = self.get_version_manifest_use_case.execute().await?;
+        let version_manifest = self
+            .get_version_manifest_use_case
+            .execute(Retries::Full)
+            .await?;
 
         let (version, minecraft_updated) =
             resolve_minecraft_version(&game_version, &version_manifest)?;

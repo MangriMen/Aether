@@ -81,6 +81,7 @@ macro_rules! instance_commands {
             preview_content_install,
             enable_contents,
             disable_contents,
+            find_content_dependents,
             remove_contents,
             list_content_providers,
             search_content,

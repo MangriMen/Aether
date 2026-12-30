@@ -146,6 +146,7 @@ export const instanceCommands = {
   previewContentInstall: instanceRawCommands.previewContentInstall,
   enableContents: withIdempotency(instanceRawCommands.enableContents),
   disableContents: withIdempotency(instanceRawCommands.disableContents),
+  findContentDependents: instanceRawCommands.findContentDependents,
   removeContents: withIdempotency(instanceRawCommands.removeContents),
   listContentProviders: instanceRawCommands.listContentProviders,
   searchContent: instanceRawCommands.searchContent,

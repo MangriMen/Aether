@@ -144,6 +144,7 @@ mod absent_value_tests {
             date_updated: None,
             categories: Vec::new(),
             loaders: Vec::new(),
+            also_datapack: false,
             game_versions: Vec::new(),
             license: None,
             client_side: None,

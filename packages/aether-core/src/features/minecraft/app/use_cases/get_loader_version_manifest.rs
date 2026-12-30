@@ -2,9 +2,12 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use crate::features::minecraft::{
-    MetadataStorage, ModLoader, app::MinecraftApplicationError,
-    app::ports::GetLoaderVersionManifestUseCasePort, modded,
+use crate::{
+    features::minecraft::{
+        MetadataStorage, ModLoader, app::MinecraftApplicationError,
+        app::ports::GetLoaderVersionManifestUseCasePort, modded,
+    },
+    shared::request_client::Retries,
 };
 
 pub struct GetLoaderVersionManifestUseCase {
@@ -23,9 +26,10 @@ impl GetLoaderVersionManifestUseCasePort for GetLoaderVersionManifestUseCase {
         &self,
         loader: ModLoader,
     ) -> Result<modded::Manifest, MinecraftApplicationError> {
+        // Only screens ask here; an install resolves its loader by `LoaderVersionResolver`.
         Ok(self
             .metadata_storage
-            .get_loader_version_manifest(loader)
+            .get_loader_version_manifest(loader, Retries::Brief)
             .await?)
     }
 }

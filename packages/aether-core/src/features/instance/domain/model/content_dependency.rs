@@ -1,4 +1,4 @@
-use super::{ContentId, ContentPath, ContentType, ContentVersionId};
+use super::{ContentId, ContentPath, ContentType, ContentVersionDependency, ContentVersionId};
 
 /// What installing content does about something it depends on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,6 +28,24 @@ pub struct ContentDependency {
     /// The file in the instance, by the path of its enabled state, when it is there already.
     pub content_path: Option<ContentPath>,
     pub status: ContentDependencyStatus,
+}
+
+/// What a published version cannot run without.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VersionRequirements {
+    pub version_id: ContentVersionId,
+    pub content_id: ContentId,
+    /// The required dependencies only.
+    pub required: Vec<ContentVersionDependency>,
+}
+
+/// Which contents of an instance need some of its files.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ContentDependents {
+    /// By the path of their enabled state, sorted.
+    pub content_paths: Vec<ContentPath>,
+    /// Whether every file could be checked. `false` with no path means unknown, not nobody.
+    pub is_complete: bool,
 }
 
 /// What installing content would bring into the instance.

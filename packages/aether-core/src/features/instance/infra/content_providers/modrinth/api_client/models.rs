@@ -254,6 +254,14 @@ pub struct VersionMetadataResponse {
     pub name: Option<String>,
 }
 
+/// A version as `GET /versions` lists it, cut to what it depends on.
+#[derive(Deserialize, Debug)]
+pub struct VersionDependenciesResponse {
+    pub id: String,
+    pub project_id: String,
+    pub dependencies: Vec<ModrinthDependencyResponse>,
+}
+
 /// The files to look up by `POST /version_files`.
 #[derive(Serialize, Debug)]
 pub struct VersionFilesRequest<'a> {
@@ -328,6 +336,13 @@ pub struct ProjectVersionResponse {
     pub downloads: i64,
     pub changelog_url: Option<String>,
     pub files: Vec<File>,
+}
+
+/// One of a project's `donation_urls`; `id` names the site.
+#[derive(Deserialize, Debug, Clone)]
+pub struct ModrinthDonationResponse {
+    pub id: String,
+    pub url: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

@@ -4,12 +4,13 @@ use reqwest::header::{CONTENT_TYPE, HeaderValue};
 
 use crate::features::instance::ContentProviderRejection;
 use crate::shared::hash::HashAlgorithm;
-use crate::shared::request_client::{Method, Request, RequestClient, RequestClientExt};
+use crate::shared::request_client::{Method, Request, RequestClient, RequestClientExt, Retries};
 
 use super::models::{
     CategoryResponse, FileVersionResponse, Lenient, OrganizationResponse, ProjectMetadataResponse,
     ProjectResponse, ProjectSearchParams, ProjectSearchResponse, ProjectVersionResponse,
-    ProjectVersionsRequest, TeamMemberResponse, VersionFilesRequest, VersionMetadataResponse,
+    ProjectVersionsRequest, TeamMemberResponse, VersionDependenciesResponse, VersionFilesRequest,
+    VersionMetadataResponse,
 };
 
 pub(crate) struct ModrinthApiClient<RC> {
@@ -70,7 +71,9 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
         params: &ProjectSearchParams,
     ) -> Result<ProjectSearchResponse, ContentProviderRejection> {
         let query = serde_qs::to_string(params).map_err(invalid_request)?;
-        let request = self.prepare_request("search", Some(query));
+        let request = self
+            .prepare_request("search", Some(query))
+            .with_retries(Retries::Brief);
         self.fetch(request).await
     }
 
@@ -81,15 +84,19 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
     pub(crate) async fn get_categories(
         &self,
     ) -> Result<Vec<CategoryResponse>, ContentProviderRejection> {
-        self.fetch(self.prepare_request("tag/category", None)).await
+        let request = self
+            .prepare_request("tag/category", None)
+            .with_retries(Retries::Brief);
+        self.fetch(request).await
     }
 
     pub(crate) async fn get_project(
         &self,
         id: &str,
+        retries: Retries,
     ) -> Result<ProjectResponse, ContentProviderRejection> {
         let path = format!("project/{id}");
-        let request = self.prepare_request(&path, None);
+        let request = self.prepare_request(&path, None).with_retries(retries);
         self.fetch(request).await
     }
 
@@ -139,6 +146,19 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
         Ok(entries.into_iter().filter_map(Lenient::parsed).collect())
     }
 
+    /// What the versions of `ids` depend on, as [`Self::get_versions_metadata`] otherwise, but
+    /// given up on soon: a question on screen waits for it, and no install does.
+    pub(crate) async fn get_versions_dependencies(
+        &self,
+        ids: &[String],
+    ) -> Result<Vec<VersionDependenciesResponse>, ContentProviderRejection> {
+        let request = self
+            .prepare_request("versions", Some(ids_query(ids)?))
+            .with_retries(Retries::Brief);
+        let entries: Vec<Lenient<VersionDependenciesResponse>> = self.fetch(request).await?;
+        Ok(entries.into_iter().filter_map(Lenient::parsed).collect())
+    }
+
     /// The versions the files with these sha1 digests are of, by the digest, in one request: they
     /// go in its body, which has no limit such as a URL has. A digest Modrinth does not know is
     /// left out, and so is an entry of a shape not expected.
@@ -168,9 +188,10 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
     pub(crate) async fn get_project_version(
         &self,
         id: &str,
+        retries: Retries,
     ) -> Result<ProjectVersionResponse, ContentProviderRejection> {
         let path = format!("version/{id}");
-        let request = self.prepare_request(&path, None);
+        let request = self.prepare_request(&path, None).with_retries(retries);
         self.fetch(request).await
     }
 
@@ -178,10 +199,13 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
         &self,
         id: &str,
         params: &ProjectVersionsRequest,
+        retries: Retries,
     ) -> Result<Vec<ProjectVersionResponse>, ContentProviderRejection> {
         let query = serde_qs::to_string(params).map_err(invalid_request)?;
         let path = format!("project/{id}/version");
-        let request = self.prepare_request(&path, Some(query));
+        let request = self
+            .prepare_request(&path, Some(query))
+            .with_retries(retries);
         self.fetch(request).await
     }
 }
@@ -198,4 +222,94 @@ fn ids_query(ids: &[String]) -> Result<String, ContentProviderRejection> {
     Ok(url::form_urlencoded::Serializer::new(String::new())
         .append_pair("ids", &ids)
         .finish())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::Ordering;
+
+    use tokio::time::{Duration, Instant};
+
+    use super::*;
+    use crate::features::instance::infra::content_providers::modrinth::api_client::SearchIndex;
+    use crate::shared::{
+        fetch::ApiSemaphore,
+        request_client::{
+            RequestError,
+            infra::{ReqwestClient, offline_client, retry_middleware, tests::NoopProgress},
+        },
+    };
+
+    #[tokio::test(start_paused = true)]
+    async fn should_give_up_a_search_soon_and_a_download_late_when_offline() {
+        let (client, attempts) = offline_client();
+        let client = Arc::new(ReqwestClient::for_metadata(
+            Arc::new(NoopProgress),
+            client,
+            Arc::new(ApiSemaphore::default()),
+        ));
+        let api = ModrinthApiClient::new(
+            "http://localhost".to_owned(),
+            "http://localhost".to_owned(),
+            None,
+            client.clone(),
+        );
+        let params = ProjectSearchParams {
+            index: SearchIndex::Relevance,
+            offset: 0,
+            limit: 1,
+            facets: Vec::new(),
+            query: None,
+        };
+
+        let started = Instant::now();
+        assert!(api.search(&params).await.is_err());
+
+        assert_eq!(attempts.swap(0, Ordering::Relaxed), 3);
+        assert!(started.elapsed() > Duration::from_secs(4));
+        assert!(started.elapsed() < Duration::from_secs(6));
+
+        let dir = tempfile::tempdir().unwrap();
+        let started = Instant::now();
+        let download = client
+            .download_to_file(
+                Request::get("http://localhost/file"),
+                &dir.path().join("file"),
+                1,
+                None,
+            )
+            .await;
+
+        assert!(download.is_err());
+        assert_eq!(attempts.load(Ordering::Relaxed), 6);
+        assert!(started.elapsed() >= Duration::from_secs(30));
+
+        // A network that says nothing: the connection is taken and never answered.
+        let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", silent.local_addr().unwrap());
+        let client = ReqwestClient::for_metadata(
+            Arc::new(NoopProgress),
+            Arc::new(
+                reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
+                    .with(retry_middleware())
+                    .build(),
+            ),
+            Arc::new(ApiSemaphore::default()),
+        );
+
+        let started = Instant::now();
+        // The outer limit makes a request that is never given up fail the test, not hang it.
+        let answer = tokio::time::timeout(
+            Duration::from_secs(60),
+            client.fetch_bytes(Request::get(url).with_retries(Retries::Brief)),
+        )
+        .await
+        .expect("the brief request was not given up");
+
+        assert!(
+            matches!(answer, Err(RequestError::Unanswered { .. })),
+            "{answer:?}"
+        );
+        assert_eq!(started.elapsed().as_secs(), 10);
+    }
 }

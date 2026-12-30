@@ -87,7 +87,6 @@ rfd = { version = "0.18", default-features = false, features = [
 ] }
 reqwest = { version = "0.13.5", features = ["json", "stream", "deflate", "gzip", "brotli"] }
 reqwest-middleware = "0.5.2"
-reqwest-retry = "0.9.1"
 toml = "1.2.3"
 windows-sys = "0.101.0"
 fontdb = "0.24.0"
@@ -101,5 +100,6 @@ tauri-build = { version = "2.8.1", features = ["codegen"] }
 workspace = true
 
 [dev-dependencies]
+reqwest-retry = "0.9.1"
 rstest = "0.29.1"
 tempfile = "3.27.0"
