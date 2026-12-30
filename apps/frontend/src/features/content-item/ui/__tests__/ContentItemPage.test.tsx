@@ -240,7 +240,7 @@ describe('ContentVersionsTab', () => {
     );
 
     expect(texts).toEqual(
-      expect.arrayContaining(['1.20.1', '1.21', 'fabric', 'quilt']),
+      expect.arrayContaining(['1.20.1', '1.21', 'Fabric', 'Quilt']),
     );
   });
 

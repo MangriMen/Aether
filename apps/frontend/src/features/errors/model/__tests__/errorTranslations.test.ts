@@ -825,7 +825,7 @@ describe('warnings', () => {
     } as const;
 
     expect(getTranslatedWarning(warning, tEn)).toBe(
-      'The icon could not be imported; the instance was created without it: access denied',
+      'The picture could not be imported; the instance was created without it: access denied',
     );
     expect(getReasonDetails(warning)).toBeUndefined();
   });
@@ -837,7 +837,7 @@ describe('warnings', () => {
     } as const;
 
     expect(getTranslatedWarning(warning, tRu)).toBe(
-      'Не удалось импортировать иконку, инстанс создан без неё',
+      'Не удалось импортировать картинку, инстанс создан без неё',
     );
     expect(getReasonDetails(warning)).toBe('Icon is not an image');
   });

@@ -6,6 +6,7 @@ import {
   useInstallInstance,
   type Instance,
 } from '@/features/instance';
+import { MOD_LOADER_NAMES } from '@/features/minecraft';
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry, SettingsGroup } from '@/shared/settings-layout';
@@ -54,8 +55,9 @@ export const RepairCard: Component<RepairCardProps> = (props) => {
             <div class='font-medium'>
               Minecraft {props.instance.gameVersion}
             </div>
-            <div class='text-muted-foreground capitalize'>
-              {props.instance.loader}&nbsp;{props.instance.loaderVersion}
+            <div class='text-muted-foreground'>
+              {MOD_LOADER_NAMES[props.instance.loader]}&nbsp;
+              {props.instance.loaderVersion}
             </div>
           </div>
           <Button

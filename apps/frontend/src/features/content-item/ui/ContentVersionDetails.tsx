@@ -4,6 +4,7 @@ import { For, Show, type Component, omit } from 'solid-js';
 
 import type { ContentVersion } from '@/features/content';
 
+import { MOD_LOADER_NAMES } from '@/features/minecraft';
 import { formatBytes, formatTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { Badge } from '@/shared/ui-kit';
@@ -59,8 +60,12 @@ export const ContentVersionDetails: Component<ContentVersionDetailsProps> = (
           </Show>
 
           <Show when={props.version.loaders.length > 0}>
-            <ContentField label={t('contentVersion.platforms')}>
-              <ContentVersionBadgeList items={props.version.loaders} />
+            <ContentField label={t('contentVersion.loaders')}>
+              <ContentVersionBadgeList
+                items={props.version.loaders.map(
+                  (loader) => MOD_LOADER_NAMES[loader],
+                )}
+              />
             </ContentField>
           </Show>
         </dl>

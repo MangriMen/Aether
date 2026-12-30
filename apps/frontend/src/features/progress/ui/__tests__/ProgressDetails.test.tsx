@@ -145,6 +145,18 @@ describe('ProgressDetails', () => {
     expect(container.textContent).not.toContain('boom');
   });
 
+  it('says a failure once when a folded bar failed with the error of its part', async () => {
+    const status = { type: 'failed', error: failure('boom') } as const;
+    const container = mount([
+      make('root', null, { status }),
+      make('a', 'root', { status }),
+    ]);
+
+    await expect.poll(() => container.textContent).toContain('boom');
+    expect(container.textContent.match(/Unexpected error/g)).toHaveLength(1);
+    expect(container.textContent.match(/boom/g)).toHaveLength(1);
+  });
+
   it.each([
     [
       'under a folded bar',
