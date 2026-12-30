@@ -47,7 +47,7 @@ export const PluginManifestDetails: Component<PluginManifestDetailsProps> = (
             authors={authors()}
           />
           {/* The name is whatever the plugin says; the id is what gets replaced. */}
-          <span class='text-xs text-muted-foreground'>
+          <span class='text-xs max-h-16 overflow-y-auto text-muted-foreground'>
             id: <TechnicalText value={props.manifest.id} />
           </span>
         </div>

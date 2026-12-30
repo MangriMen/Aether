@@ -58,8 +58,10 @@ export const PluginInfoHeader: Component<PluginInfoHeaderProps> = (props) => {
         <h2 class='line-clamp-2 min-w-0 text-lg font-semibold wrap-anywhere'>
           {cleanPluginText(props.name)}
         </h2>
-        <div class='gap-1 flex items-end'>
-          <span class='text-muted-foreground'>{props.version}</span>
+        <div class='min-w-0 gap-1 flex items-end'>
+          <span class='line-clamp-2 min-w-0 wrap-anywhere text-muted-foreground'>
+            <bdi>{props.version}</bdi>
+          </span>
           <Show when={props.apiVersion}>
             {(apiVersion) => (
               <PluginApiCompatibilityBadge
