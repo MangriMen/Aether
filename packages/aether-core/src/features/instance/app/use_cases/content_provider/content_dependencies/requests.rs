@@ -98,13 +98,12 @@ impl<'a> DependencyRequests<'a> {
         &self,
         wanted: &Wanted,
     ) -> Result<Option<InstallFileEntry>, InstanceError> {
-        if wanted.version.is_some() {
-            let named = self
-                .resolve(&wanted.content_id, wanted.version.clone())
-                .await?;
-            if named.is_some() {
-                return Ok(named);
-            }
+        if let Some(version) = &wanted.version
+            && let Some(file) = self
+                .resolve(&wanted.content_id, Some(version.clone()))
+                .await?
+        {
+            return Ok(Some(file));
         }
         self.resolve(&wanted.content_id, None).await
     }

@@ -36,9 +36,6 @@ use crate::{
     },
 };
 
-const SODIUM: &str = "AANobbMI";
-const FABRIC_API: &str = "P7dR8mSH";
-
 // ─── The catalog ───────────────────────────────────────────────
 
 /// A provider whose contents are put in by a test. It answers for those only: any other id is
@@ -132,7 +129,7 @@ impl Catalog {
             .insert(content_id.to_owned(), err);
     }
 
-    /// The ids whose plans were asked for, in any order, sorted.
+    /// The ids whose plans were asked for, sorted.
     fn asked(&self) -> Vec<String> {
         let asked = self.asked.lock().unwrap();
         let mut ids: Vec<_> = asked
@@ -415,11 +412,16 @@ async fn modrinth() -> (Fixture, Arc<Catalog>, Installer) {
     (fixture, catalog, installer)
 }
 
-fn modrinth_origin(content_id: &str) -> PlanOrigin {
-    PlanOrigin {
-        provider_id: modrinth_id(),
-        content_id: content_id.try_into().unwrap(),
-    }
+/// Put the file of `version` of a mod on Modrinth at `path`, and record it there.
+async fn put_mod(
+    fixture: &Fixture,
+    path: &str,
+    content_id: &str,
+    version: &str,
+    installed_by: PlanOrigin,
+) {
+    fixture.put(path, "installed");
+    record_mod(fixture, path, content_id, version, installed_by).await;
 }
 
 /// Record `version` of a mod on Modrinth at `path`, without a file.
@@ -445,10 +447,10 @@ async fn record_mod(
 
 fn missing_ids(outcome: &ContentInstallOutcome) -> Vec<&str> {
     let missing = outcome.missing_dependencies.iter();
-    missing.map(missing_id).collect()
+    missing.map(id_of).collect()
 }
 
-fn missing_id(dependency: &ContentDependency) -> &str {
+fn id_of(dependency: &ContentDependency) -> &str {
     dependency.content_id.as_deref().unwrap()
 }
 
@@ -582,8 +584,7 @@ async fn should_keep_a_library_when_the_mod_that_bundled_it_now_names_it_as_a_de
     #[case] bundled_at: &str,
 ) {
     let (fixture, catalog, installer) = modrinth().await;
-    fixture.put(bundled_at, "installed");
-    record_mod(&fixture, bundled_at, "lib", "l0", modrinth_origin(SODIUM)).await;
+    put_mod(&fixture, bundled_at, "lib", "l0", modrinth_origin(SODIUM)).await;
     catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs("lib")]));
     catalog.serve(
         "lib",
@@ -848,8 +849,7 @@ async fn assert_left_alone(
 async fn should_not_ask_for_a_dependency_when_it_is_installed() {
     let (fixture, catalog, installer) = modrinth().await;
     let path = path_of(FABRIC_API, "f1");
-    fixture.put(&path, "installed");
-    record_mod(
+    put_mod(
         &fixture,
         &path,
         FABRIC_API,
@@ -867,9 +867,8 @@ async fn should_not_ask_for_a_dependency_when_it_is_installed() {
 async fn should_leave_a_dependency_alone_when_a_pack_installed_it() {
     let (fixture, catalog, installer) = modrinth().await;
     let path = path_of(FABRIC_API, "f1");
-    fixture.put(&path, "installed");
     let pack = pack_of(&modrinth_id());
-    record_mod(&fixture, &path, FABRIC_API, "f1", pack).await;
+    put_mod(&fixture, &path, FABRIC_API, "f1", pack).await;
 
     assert_left_alone(&fixture, &catalog, &installer, &path).await;
 }
@@ -936,9 +935,8 @@ async fn should_leave_a_pack_file_alone_when_a_plugin_answers_with_the_same_proj
     let catalog = Catalog::new(plugin("mirror"), None);
     let installer = Installer::new(&fixture, &catalog).await;
     let path = path_of(FABRIC_API, "f1");
-    fixture.put(&path, "installed");
     let pack = pack_of(&modrinth_id());
-    record_mod(&fixture, &path, FABRIC_API, "f1", pack).await;
+    put_mod(&fixture, &path, FABRIC_API, "f1", pack).await;
     catalog.serve("mirror-sodium", mod_file(SODIUM, "s1", vec![needs("api")]));
     catalog.serve("api", mod_file(FABRIC_API, "f2", vec![]));
 
@@ -975,7 +973,7 @@ async fn should_leave_a_file_alone_when_it_is_at_the_path_of_a_dependency() {
 fn statuses(preview: &ContentInstallPreview) -> Vec<(&str, ContentDependencyStatus)> {
     let dependencies = preview.dependencies.iter();
     dependencies
-        .map(|dependency| (missing_id(dependency), dependency.status))
+        .map(|dependency| (id_of(dependency), dependency.status))
         .collect()
 }
 
@@ -1026,8 +1024,7 @@ async fn should_report_an_incompatible_mod_when_the_named_version_is_installed()
     let (fixture, catalog, installer) = modrinth().await;
     for id in ["optifabric", "indium"] {
         let path = path_of(id, "v1");
-        fixture.put(&path, "installed");
-        record_mod(&fixture, &path, id, "v1", modrinth_origin(id)).await;
+        put_mod(&fixture, &path, id, "v1", modrinth_origin(id)).await;
     }
     let clashes = |id, version| {
         let clash = ContentVersionDependencyType::Incompatible;
@@ -1048,8 +1045,7 @@ async fn should_report_an_incompatible_mod_when_the_named_version_is_installed()
 async fn should_preview_the_dependencies_of_the_beta_when_a_beta_is_installed() {
     let (fixture, catalog, installer) = modrinth().await;
     let path = path_of(SODIUM, "beta");
-    fixture.put(&path, "installed");
-    record_mod(&fixture, &path, SODIUM, "beta", modrinth_origin(SODIUM)).await;
+    put_mod(&fixture, &path, SODIUM, "beta", modrinth_origin(SODIUM)).await;
     catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![]));
     let beta = mod_file(SODIUM, "beta", vec![needs(FABRIC_API)]);
     catalog.serve_as(SODIUM, Some("beta"), beta);

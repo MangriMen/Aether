@@ -49,16 +49,17 @@ impl InstallRequest {
             });
         }
 
-        let (mut params, content_id) = resolve_params_of(install_params);
+        let mut params = resolve_params_of(install_params);
         if let ResolveTarget::Existing { instance_id, .. } = &params.target {
             params.installed_version =
-                installed_version(pack_storage, instance_id, provider_id, &content_id).await?;
+                installed_version(pack_storage, instance_id, provider_id, &params.content_id)
+                    .await?;
         }
 
         Ok(Self {
             provider,
+            content_id: params.content_id.clone(),
             params,
-            content_id,
         })
     }
 }
@@ -153,9 +154,8 @@ pub(super) fn own_identity<'a>(
 }
 
 /// What to ask the provider for: an atomic install goes into the instance the caller chose, a
-/// modpack into a new one; the installed version is looked up by the caller. Also the content id
-/// the caller named, which owns the installed files.
-fn resolve_params_of(params: &ContentInstallParams) -> (ResolveInstallPlanParams, ContentId) {
+/// modpack into a new one; the installed version is looked up by the caller.
+fn resolve_params_of(params: &ContentInstallParams) -> ResolveInstallPlanParams {
     match params {
         ContentInstallParams::Atomic(AtomicInstallParams {
             base,
@@ -164,30 +164,24 @@ fn resolve_params_of(params: &ContentInstallParams) -> (ResolveInstallPlanParams
             loader,
             content_type,
             skip_dependencies: _,
-        }) => (
-            ResolveInstallPlanParams {
-                content_id: base.content_id.clone(),
-                version: base.content_version.clone(),
-                installed_version: None,
-                content_type: Some(*content_type),
-                target: ResolveTarget::Existing {
-                    instance_id: instance_id.clone(),
-                    game_version: game_version.clone(),
-                    // A vanilla instance has no loader to match.
-                    loader: loader.filter(|loader| *loader != ModLoader::Vanilla),
-                },
+        }) => ResolveInstallPlanParams {
+            content_id: base.content_id.clone(),
+            version: base.content_version.clone(),
+            installed_version: None,
+            content_type: Some(*content_type),
+            target: ResolveTarget::Existing {
+                instance_id: instance_id.clone(),
+                game_version: game_version.clone(),
+                // A vanilla instance has no loader to match.
+                loader: loader.filter(|loader| *loader != ModLoader::Vanilla),
             },
-            base.content_id.clone(),
-        ),
-        ContentInstallParams::Modpack(ModpackInstallParams { base }) => (
-            ResolveInstallPlanParams {
-                content_id: base.content_id.clone(),
-                version: base.content_version.clone(),
-                installed_version: None,
-                content_type: None,
-                target: ResolveTarget::New,
-            },
-            base.content_id.clone(),
-        ),
+        },
+        ContentInstallParams::Modpack(ModpackInstallParams { base }) => ResolveInstallPlanParams {
+            content_id: base.content_id.clone(),
+            version: base.content_version.clone(),
+            installed_version: None,
+            content_type: None,
+            target: ResolveTarget::New,
+        },
     }
 }

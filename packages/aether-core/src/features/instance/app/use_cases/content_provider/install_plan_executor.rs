@@ -1736,19 +1736,22 @@ impl InstallPlanExecutor {
                 let same_bytes = records
                     .get(&entry.relative_path)
                     .filter(|record| record.hash == sha1);
-                let owner = entry.owner.map(|content_id| PlanOrigin {
-                    provider_id: origin.provider_id.clone(),
-                    content_id,
-                });
 
                 let mut pack_file = recorded_file(
-                    owner.as_ref().unwrap_or(origin),
+                    origin,
                     &entry.relative_path,
                     entry.name,
                     sha1,
                     entry.side,
                     same_bytes,
                 );
+
+                if let Some(content_id) = entry.owner {
+                    pack_file.installed_by = Some(PlanOrigin {
+                        provider_id: origin.provider_id.clone(),
+                        content_id,
+                    });
+                }
 
                 if let Some(resolved) = entry.resolved {
                     pack_file.update_provider_id = Some(resolved.provider_id.clone());

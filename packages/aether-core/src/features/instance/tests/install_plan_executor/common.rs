@@ -1070,6 +1070,17 @@ pub(super) fn modrinth_id() -> ProviderId {
     ProviderId::from_parts(ProviderId::BUILTIN_PLUGIN_ID, "modrinth").unwrap()
 }
 
+pub(super) const SODIUM: &str = "AANobbMI";
+pub(super) const FABRIC_API: &str = "P7dR8mSH";
+
+/// The origin of `content_id` of Modrinth installed on its own.
+pub(super) fn modrinth_origin(content_id: &str) -> PlanOrigin {
+    PlanOrigin {
+        provider_id: modrinth_id(),
+        content_id: content_id.try_into().unwrap(),
+    }
+}
+
 /// Update info naming `content_id` on the built-in Modrinth, as a ref's file is recorded.
 pub(super) fn modrinth_update(
     content_id: &str,

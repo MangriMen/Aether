@@ -137,8 +137,8 @@ impl InstallContentUseCase {
                         .of_plan(provider, &plan, &origin, content_id),
                 )
                 .await?;
-            // The files are written in the order of the plan: a run killed halfway leaves no mod
-            // without what it needs.
+            // The files are written in the order of the plan: a run killed halfway does not leave
+            // the mod asked for without what it needs.
             resolved.files.append(&mut plan.files);
             plan.files = resolved.files;
             missing_dependencies = resolved

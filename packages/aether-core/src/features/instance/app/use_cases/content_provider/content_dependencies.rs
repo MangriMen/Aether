@@ -15,10 +15,10 @@ use futures::{StreamExt, TryStreamExt, stream};
 use super::install_plan_executor::{TargetGame, file_key, is_selected};
 use crate::{
     features::instance::{
-        ContentDependency, ContentDependencyStatus, ContentFileService, ContentId, ContentIdentity,
-        ContentProvider, ContentSource, ContentVersionDependency, ContentVersionDependencyType,
-        ContentVersionId, InstallFileEntry, InstallPlan, InstallTarget, InstanceError,
-        InstanceStorage, PackStorage, PlanOrigin, PlatformId,
+        ContentDependency, ContentDependencyStatus, ContentFileService, ContentId, ContentProvider,
+        ContentSource, ContentVersionDependency, ContentVersionDependencyType, ContentVersionId,
+        InstallFileEntry, InstallPlan, InstallTarget, InstanceError, InstanceStorage, PackStorage,
+        PlanOrigin, PlatformId,
     },
     shared::{capability::CapabilityRegistry, limits::MAX_INSTALL_DEPENDENCIES},
 };
@@ -44,7 +44,8 @@ pub struct ContentDependencies {
 /// The dependencies of a plan.
 #[derive(Debug, Default)]
 pub(super) struct ResolvedDependencies {
-    /// The files to install before those of the plan, each after what it needs itself.
+    /// The files to install before those of the plan, those found last first: mostly a library
+    /// before what needs it.
     pub(super) files: Vec<InstallFileEntry>,
     /// Everything found, in the order it was named.
     pub(super) dependencies: Vec<ContentDependency>,
@@ -56,15 +57,6 @@ pub(super) struct ResolvedDependencies {
 struct ContentKey {
     platform: Option<PlatformId>,
     content_id: ContentId,
-}
-
-impl From<&ContentIdentity> for ContentKey {
-    fn from(identity: &ContentIdentity) -> Self {
-        Self {
-            platform: Some(identity.platform.clone()),
-            content_id: identity.content_id.clone(),
-        }
-    }
 }
 
 impl ContentDependencies {
@@ -145,17 +137,21 @@ impl ContentDependencies {
 
 /// The content a planned file is of, when its source tells.
 fn content_key(source: &ContentSource) -> Option<ContentKey> {
-    match source {
-        ContentSource::Direct { identity, .. } => identity.as_ref().map(ContentKey::from),
+    let (platform, content_id) = match source {
+        ContentSource::Direct { identity, .. } => {
+            let identity = identity.as_ref()?;
+            (&identity.platform, &identity.content_id)
+        }
         ContentSource::ProviderRef {
             platform,
             content_id,
             ..
-        } => Some(ContentKey {
-            platform: Some(platform.clone()),
-            content_id: content_id.clone(),
-        }),
-    }
+        } => (platform, content_id),
+    };
+    Some(ContentKey {
+        platform: Some(platform.clone()),
+        content_id: content_id.clone(),
+    })
 }
 
 /// One search for the dependencies of a plan, and what it has come across so far.
@@ -192,13 +188,13 @@ impl DependencySearch<'_> {
             level = Vec::new();
             for (wanted, file) in wanted.into_iter().zip(files) {
                 let needed = self.add(wanted, file).await;
-                level.extend(self.required(needed.into_iter()));
+                level.extend(self.required(needed));
             }
         }
 
         self.report_incompatible().await;
-        // What was found later is what the earlier ones need: a run killed while it writes leaves
-        // a library nobody uses rather than a mod without its library.
+        // A run killed while it writes then rather leaves a library nobody uses than a mod without
+        // its library. Not exact for a library that several need.
         self.found.files.reverse();
         Ok(self.found)
     }
@@ -206,15 +202,17 @@ impl DependencySearch<'_> {
     /// The required ones of `dependencies`; the incompatible are kept for the end of the search.
     fn required(
         &mut self,
-        dependencies: impl Iterator<Item = ContentVersionDependency>,
+        dependencies: impl IntoIterator<Item = ContentVersionDependency>,
     ) -> Vec<ContentVersionDependency> {
-        let (required, rest): (Vec<_>, Vec<_>) = dependencies.partition(|dependency| {
-            dependency.dependency_type == ContentVersionDependencyType::Required
-        });
-        self.incompatible
-            .extend(rest.into_iter().filter(|dependency| {
-                dependency.dependency_type == ContentVersionDependencyType::Incompatible
-            }));
+        let mut required = Vec::new();
+        for dependency in dependencies {
+            match dependency.dependency_type {
+                ContentVersionDependencyType::Required => required.push(dependency),
+                ContentVersionDependencyType::Incompatible => self.incompatible.push(dependency),
+                ContentVersionDependencyType::Optional | ContentVersionDependencyType::Embedded => {
+                }
+            }
+        }
         required
     }
 
@@ -226,21 +224,21 @@ impl DependencySearch<'_> {
     ) -> Vec<ContentVersionDependency> {
         let mut lacking = Vec::new();
         for dependency in level {
-            let standing = match (&dependency.content_id, &dependency.version_id) {
+            match (&dependency.content_id, &dependency.version_id) {
                 (Some(content_id), _) => {
                     let key = self.key(content_id);
-                    if !self.seen.insert(key.clone()) {
+                    if !self.is_lacking(key, &dependency).await {
                         continue;
                     }
-                    self.installed.find(&key).await
                 }
                 (None, Some(version_id)) => {
                     if !self.seen_versions.insert(version_id.clone()) {
                         continue;
                     }
-                    self.installed
-                        .find_version(self.platform.as_ref(), version_id)
-                        .await
+                    if let Some(standing) = self.installed.find_version(version_id).await {
+                        self.report_standing(&dependency, standing);
+                        continue;
+                    }
                 }
                 (None, None) => {
                     // Without any name there is nothing to tell the user either.
@@ -249,11 +247,9 @@ impl DependencySearch<'_> {
                     }
                     continue;
                 }
-            };
+            }
 
-            if let Some(standing) = standing {
-                self.report_standing(&dependency, standing);
-            } else if self.asked == MAX_INSTALL_DEPENDENCIES {
+            if self.asked == MAX_INSTALL_DEPENDENCIES {
                 tracing::warn!(
                     "More than {MAX_INSTALL_DEPENDENCIES} dependencies to resolve, {dependency:?} left out"
                 );
@@ -264,6 +260,18 @@ impl DependencySearch<'_> {
             }
         }
         lacking
+    }
+
+    /// Whether `key` is still to be had: neither settled before nor in the instance.
+    async fn is_lacking(&mut self, key: ContentKey, dependency: &ContentVersionDependency) -> bool {
+        if !self.seen.insert(key.clone()) {
+            return false;
+        }
+        let Some(standing) = self.installed.find(&key).await else {
+            return true;
+        };
+        self.report_standing(dependency, standing);
+        false
     }
 
     /// What to ask for, by what the versions named turned out to be. A dependency that names a
@@ -279,17 +287,10 @@ impl DependencySearch<'_> {
                 self.report_missing(&dependency);
                 continue;
             };
-            if dependency.content_id.is_none() {
-                let key = self.key(&wanted.content_id);
-                if !self.seen.insert(key.clone()) {
-                    continue;
-                }
-                if let Some(standing) = self.installed.find(&key).await {
-                    self.report_standing(&wanted.dependency, standing);
-                    continue;
-                }
+            let key = self.key(&wanted.content_id);
+            if dependency.content_id.is_some() || self.is_lacking(key, &wanted.dependency).await {
+                identified.push(wanted);
             }
-            identified.push(wanted);
         }
         identified
     }
@@ -320,14 +321,10 @@ impl DependencySearch<'_> {
             .map_or(requested.clone(), |key| key.content_id.clone());
         dependency.content_id = Some(owner.clone());
 
-        if let Some(answered) = answered.filter(|key| *key != self.key(&requested)) {
-            if !self.seen.insert(answered.clone()) {
-                return Vec::new();
-            }
-            if let Some(standing) = self.installed.find(&answered).await {
-                self.report_standing(&dependency, standing);
-                return Vec::new();
-            }
+        if let Some(answered) = answered.filter(|key| *key != self.key(&requested))
+            && !self.is_lacking(answered, &dependency).await
+        {
+            return Vec::new();
         }
 
         let path_key = file_key(file.relative_path.as_str());
@@ -358,7 +355,8 @@ impl DependencySearch<'_> {
                 ContentSource::Direct { identity, .. } => {
                     identity.as_ref().map(|identity| identity.version.clone())
                 }
-                ContentSource::ProviderRef { version, .. } => version.clone(),
+                // `DependencyRequests::file_of` leaves none.
+                ContentSource::ProviderRef { .. } => None,
             },
             file_name: Some(file.relative_path.file_name().to_owned()),
             content_path: None,
@@ -380,11 +378,7 @@ impl DependencySearch<'_> {
                     .find(&self.key(content_id))
                     .await
                     .filter(|standing| version_id.is_none() || standing.version == *version_id),
-                (None, Some(version_id)) => {
-                    self.installed
-                        .find_version(self.platform.as_ref(), version_id)
-                        .await
-                }
+                (None, Some(version_id)) => self.installed.find_version(version_id).await,
                 (None, None) => None,
             };
             let Some(standing) = standing.filter(|standing| !standing.disabled) else {

@@ -111,28 +111,32 @@ impl<'a> InstalledContents<'a> {
 
     pub(super) async fn find(&self, key: &ContentKey) -> Option<Standing> {
         let platform = key.platform.as_ref();
-        self.standing(platform, |record| self.is_of(record, key))
-            .await
+        self.standing(
+            platform,
+            |info| info.content_id == key.content_id,
+            |record| self.is_of(record, key),
+        )
+        .await
     }
 
-    /// The content whose version `version_id` is recorded.
-    pub(super) async fn find_version(
-        &self,
-        platform: Option<&PlatformId>,
-        version_id: &ContentVersionId,
-    ) -> Option<Standing> {
-        self.standing(platform, |record| {
-            self.infos_on(record, platform)
-                .any(|info| info.version.as_ref() == Some(version_id))
+    /// The content of the provider asked whose version `version_id` is recorded.
+    pub(super) async fn find_version(&self, version_id: &ContentVersionId) -> Option<Standing> {
+        let platform = self.platform.as_ref();
+        let is_named = |info: &ContentFileUpdateInfo| info.version.as_ref() == Some(version_id);
+        self.standing(platform, is_named, |record| {
+            self.infos_on(record, platform).any(is_named)
         })
         .await
     }
 
     /// The file of a record that `matches`; one that is enabled, when there are several. A record
     /// without its file is of a content the user deleted.
+    ///
+    /// A record may say what it is more than once: it is described by what `is_named`.
     async fn standing(
         &self,
         platform: Option<&PlatformId>,
+        is_named: impl Fn(&ContentFileUpdateInfo) -> bool,
         matches: impl Fn(&PackFile) -> bool,
     ) -> Option<Standing> {
         let mut matching: Vec<_> = self
@@ -155,7 +159,10 @@ impl<'a> InstalledContents<'a> {
                 }
             };
 
-            let info = self.infos_on(record, platform).next();
+            let info = self
+                .infos_on(record, platform)
+                .find(|info| is_named(info))
+                .or_else(|| self.infos_on(record, platform).next());
             let standing = Standing {
                 content_path,
                 content_id: info.map(|info| info.content_id.clone()),

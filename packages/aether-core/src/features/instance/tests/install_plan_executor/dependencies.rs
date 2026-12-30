@@ -1,19 +1,8 @@
 //! A dependency in the plan of a mod: written and rolled back with it, recorded on its own.
 
-use crate::features::instance::{InstallFileEntry, PackFile, PlanOrigin};
+use crate::features::instance::{InstallFileEntry, PackFile};
 
 use super::common::*;
-
-const SODIUM: &str = "AANobbMI";
-const FABRIC_API: &str = "P7dR8mSH";
-
-/// The plan of `content_id` installed on its own.
-fn plan_of(content_id: &str) -> PlanOrigin {
-    PlanOrigin {
-        provider_id: modrinth_id(),
-        content_id: content_id.try_into().unwrap(),
-    }
-}
 
 fn sodium(version: &str) -> InstallFileEntry {
     identified(
@@ -48,20 +37,23 @@ async fn should_record_a_dependency_under_its_own_content_when_installed_with_a_
     let fixture = fixture().await;
 
     fixture
-        .execute_as(existing(vec![fabric_api(), sodium("s1")]), plan_of(SODIUM))
+        .execute_as(
+            existing(vec![fabric_api(), sodium("s1")]),
+            modrinth_origin(SODIUM),
+        )
         .await
         .unwrap();
 
     let records = fixture.records(INSTANCE_ID).await;
     assert_eq!(
         records["mods/fabric-api.jar"].installed_by,
-        Some(plan_of(FABRIC_API))
+        Some(modrinth_origin(FABRIC_API))
     );
     let update = records["mods/fabric-api.jar"].update.as_ref().unwrap();
     assert_eq!(update[&modrinth_id()].content_id.as_str(), FABRIC_API);
     assert_eq!(
         records["mods/sodium-s1.jar"].installed_by,
-        Some(plan_of(SODIUM))
+        Some(modrinth_origin(SODIUM))
     );
 }
 
@@ -70,12 +62,15 @@ async fn should_record_a_dependency_under_its_own_content_when_installed_with_a_
 async fn should_keep_a_dependency_when_the_mod_it_came_with_is_updated() {
     let fixture = fixture().await;
     fixture
-        .execute_as(existing(vec![fabric_api(), sodium("s1")]), plan_of(SODIUM))
+        .execute_as(
+            existing(vec![fabric_api(), sodium("s1")]),
+            modrinth_origin(SODIUM),
+        )
         .await
         .unwrap();
 
     fixture
-        .execute_as(existing(vec![sodium("s2")]), plan_of(SODIUM))
+        .execute_as(existing(vec![sodium("s2")]), modrinth_origin(SODIUM))
         .await
         .unwrap();
 
@@ -99,7 +94,7 @@ async fn should_install_a_dependency_when_its_record_has_no_file() {
         .record(
             "mods/fabric-api-old.jar",
             PackFile {
-                installed_by: Some(plan_of(FABRIC_API)),
+                installed_by: Some(modrinth_origin(FABRIC_API)),
                 update_provider_id: Some(modrinth_id()),
                 update: Some(modrinth_update(FABRIC_API, "f0")),
                 ..PackFile::from_hash("fabric-api-old.jar".into(), sha1_hash("old"))
@@ -108,7 +103,10 @@ async fn should_install_a_dependency_when_its_record_has_no_file() {
         .await;
 
     fixture
-        .execute_as(existing(vec![fabric_api(), sodium("s1")]), plan_of(SODIUM))
+        .execute_as(
+            existing(vec![fabric_api(), sodium("s1")]),
+            modrinth_origin(SODIUM),
+        )
         .await
         .unwrap();
 
@@ -129,7 +127,7 @@ async fn should_change_nothing_when_a_dependency_fails_to_download() {
                 fabric_api_from("https://cdn.example/fail.jar"),
                 sodium("s1"),
             ]),
-            plan_of(SODIUM),
+            modrinth_origin(SODIUM),
         )
         .await;
 
@@ -152,7 +150,7 @@ async fn should_remove_the_new_dependencies_when_installing_the_mod_fails() {
                 fabric_api(),
                 hashed("https://cdn.example/shader.zip", "shaderpacks/shader.zip"),
             ]),
-            plan_of("shader"),
+            modrinth_origin("shader"),
         )
         .await;
 
