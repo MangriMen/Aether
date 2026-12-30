@@ -19,7 +19,6 @@ import { noop } from '@/shared/utils';
 
 import type { ContentItem, ProviderId } from '../model/contentItem';
 
-import { useContentInstallStore } from '../model/contentInstallStore';
 import { ContentType } from '../model/contentType';
 import { getInstallLoader } from '../model/getInstallLoader';
 import { contentKeys } from './contentQueryKeys';
@@ -43,14 +42,12 @@ export interface PendingContentInstall {
   contentId: string;
   /** `null` where no instance can be named: the content is installing everywhere. */
   instanceId: string | null;
-  /** The instance is still being made: it is none of these. */
+  /** The instance is made for the content, and is none of these. */
   notInstanceIds?: string[];
 }
 
 /** What is being installed now, from whichever page started it. */
 export const usePendingContentInstalls = () => {
-  const [running] = useContentInstallStore();
-
   const installs = useMutationState(() => ({
     filters: { mutationKey: contentKeys.install(), status: 'pending' },
     select: (mutation): PendingContentInstall => {
@@ -80,19 +77,7 @@ export const usePendingContentInstalls = () => {
     },
   }));
 
-  // From then on it is told of by the name of the instance.
-  const isTold = ({ contentId, notInstanceIds }: PendingContentInstall) =>
-    Object.values(running.installs).some(
-      (install) =>
-        install.contentId === contentId &&
-        install.instanceId &&
-        !notInstanceIds?.includes(install.instanceId),
-    );
-
-  return () => [
-    ...installs(),
-    ...forNewInstances().filter((install) => !isTold(install)),
-  ];
+  return () => [...installs(), ...forNewInstances()];
 };
 
 const installAndRefresh = async (

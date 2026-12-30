@@ -31,7 +31,6 @@ vi.mock('@/shared/ui-kit', async (importOriginal) => ({
   showToast,
 }));
 
-import { useContentInstallStore } from '../../model/contentInstallStore';
 import {
   useCreateAndInstallContent,
   usePendingContentInstalls,
@@ -88,12 +87,6 @@ beforeEach(() => {
   commands.installContent.mockReset();
   commands.list.mockReset().mockResolvedValue([]);
   showToast.mockReset();
-
-  const [, setStore] = useContentInstallStore();
-  setStore((store) => {
-    store.installs = {};
-  });
-  flush();
 });
 
 describe('useCreateAndInstallContent', () => {
@@ -111,22 +104,10 @@ describe('useCreateAndInstallContent', () => {
       ]),
     );
 
-    // The backend names the instance from here on.
-    const [, setStore] = useContentInstallStore();
-    setStore((store) => {
-      store.installs['first'] = {
-        installId: 'first',
-        providerId,
-        contentId: 'sodium',
-        instanceId: 'new-id',
-      };
-    });
-    flush();
-    expect(pending()).toEqual([]);
-
     creation.resolve(created(true));
 
     await waitUntil(() => expect(titles()).toContain('Installed: Sodium'));
+    expect(pending()).toEqual([]);
     expect(commands.createWithContent).toHaveBeenCalledExactlyOnceWith(
       request().instance,
       {

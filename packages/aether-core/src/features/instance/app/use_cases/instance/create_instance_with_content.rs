@@ -70,7 +70,7 @@ impl CreateInstanceWithContentUseCasePort for CreateInstanceWithContentUseCase {
 
         let content = match installed {
             Ok(outcome) => Some(outcome),
-            // Called off by the user, or the instance is being removed: nothing went wrong.
+            // Called off by the user or by the removal of the instance: nothing went wrong.
             Err(InstanceError::Cancelled) => None,
             Err(error) => {
                 tracing::warn!(

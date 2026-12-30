@@ -2,6 +2,8 @@ import type { Component } from 'solid-js';
 
 import { Show } from 'solid-js';
 
+import { CombinedTooltip, useIsOverflow } from '@/shared/ui-kit';
+
 export type ProgressNoteProps = {
   message: string | null | undefined;
   /** The instance the work is for, where the title does not name it. */
@@ -11,6 +13,8 @@ export type ProgressNoteProps = {
 
 /** The second line of a task: where it goes on and how. An error is shown whole. */
 export const ProgressNote: Component<ProgressNoteProps> = (props) => {
+  const [isPlaceOverflowed, placeRef, updatePlaceOverflow] = useIsOverflow();
+
   const separator = () => (props.place && props.message ? ' · ' : '');
 
   return (
@@ -20,7 +24,16 @@ export const ProgressNote: Component<ProgressNoteProps> = (props) => {
         <span class='text-muted-foreground flex min-w-0'>
           {/* A long name gives way to the stage. */}
           <Show when={props.place}>
-            <span class='truncate'>{props.place}</span>
+            <CombinedTooltip
+              label={props.place}
+              as='span'
+              ref={placeRef}
+              onPointerEnter={updatePlaceOverflow}
+              disableTooltip={!isPlaceOverflowed()}
+              class='truncate'
+            >
+              {props.place}
+            </CombinedTooltip>
             <span class='shrink-0 whitespace-pre'>{separator()}</span>
           </Show>
           <span class={props.place ? 'shrink-0' : 'truncate'}>
