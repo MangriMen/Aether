@@ -6,9 +6,10 @@ import type {
 
 import type { ContentVersion } from './contentItem';
 
+import { offeredVersions } from './contentFit';
 import { ContentType } from './contentType';
 
-export type ContentDependency = ContentDependencyDto;
+type ContentDependency = ContentDependencyDto;
 type ContentDependencyStatus = ContentDependencyStatusDto;
 export type InstallPreview = ContentInstallPreviewDto;
 
@@ -59,24 +60,19 @@ export const requiredDependencies = (
       dependencyType === 'required' && Boolean(contentId ?? fileName),
   );
 
-/** The version whose needs are told: the named one, else the newest release. */
-export const describedVersion = <
-  T extends Pick<ContentVersion, 'id' | 'versionType' | 'datePublished'>,
->(
-  versions: readonly T[],
+/** The version whose needs are told: the named one, else the newest release on offer. */
+export const describedVersion = (
+  versions: readonly ContentVersion[],
+  contentType: ContentType,
   askedId: string | undefined,
-): T | undefined => {
+): ContentVersion | undefined => {
   if (askedId) {
     return versions.find(({ id }) => id === askedId);
   }
 
-  // Dates of one format: as text they sort by time.
-  const newestFirst = [...versions].sort((a, b) =>
-    b.datePublished.localeCompare(a.datePublished),
-  );
+  const offered = offeredVersions(versions, contentType);
 
   return (
-    newestFirst.find(({ versionType }) => versionType === 'release') ??
-    newestFirst[0]
+    offered.find(({ versionType }) => versionType === 'release') ?? offered[0]
   );
 };

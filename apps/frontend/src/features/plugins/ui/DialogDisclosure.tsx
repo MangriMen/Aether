@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import type { ParentComponent } from 'solid-js';
 
-/** A folded part of a plugin's question. */
+/** A folded part of what a dialog tells or asks. */
 export const DialogDisclosure: ParentComponent<{
   label: JSX.Element;
   onToggle?: (isOpen: boolean) => void;

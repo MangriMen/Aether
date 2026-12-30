@@ -121,11 +121,9 @@ export const useCheckedInstall = () => {
       });
 
       if (isFit) {
-        if (previewed) {
-          await previewed(() => installHere(asked?.id));
-        } else {
-          installHere(asked?.id);
-        }
+        const install = () => installHere(asked?.id);
+
+        await (previewed ? previewed(install) : install());
 
         return;
       }

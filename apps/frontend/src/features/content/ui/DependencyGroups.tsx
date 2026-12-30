@@ -2,8 +2,8 @@ import { For, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 
-import type { useContentHrefParams } from '../lib/useContentHrefParams';
 import type { ProviderId } from '../model/contentItem';
+import type { ContentHrefParams } from '../model/contentSearchParams';
 
 import {
   groupDependencies,
@@ -14,7 +14,7 @@ import { DependencyList } from './DependencyList';
 export type DependencyGroupsProps = {
   preview: InstallPreview;
   providerId: ProviderId;
-  linkParams?: ReturnType<ReturnType<typeof useContentHrefParams>>;
+  linkParams?: ContentHrefParams;
 };
 
 /** What comes along with an install, what is there already and what is amiss. */

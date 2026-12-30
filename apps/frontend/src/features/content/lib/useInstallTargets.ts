@@ -110,8 +110,11 @@ export const useInstallTargets = (
       target: instance,
     });
 
-  // The one asked about: its row waits, a second press of it does nothing.
-  const [asking, setAsking] = createSignal<Instance['id']>();
+  // Those asked about: their rows wait, a second press does nothing.
+  const [asking, setAsking] = createSignal<ReadonlySet<Instance['id']>>(
+    new Set(),
+  );
+  // Beside the signal: a second press in the same tick does not see it yet.
   const inAsking = new Set<Instance['id']>();
 
   const installFitting = async (instance: Instance) => {
@@ -141,13 +144,13 @@ export const useInstallTargets = (
     }
 
     inAsking.add(instance.id);
-    setAsking(instance.id);
+    setAsking(new Set(inAsking));
 
     try {
       await previewed(install);
     } finally {
       inAsking.delete(instance.id);
-      setAsking((current) => (current === instance.id ? undefined : current));
+      setAsking(new Set(inAsking));
     }
   };
 
@@ -180,7 +183,7 @@ export const useInstallTargets = (
     sections,
     reason,
     install,
-    isAsking: (instance: Instance) => asking() === instance.id,
+    isAsking: (instance: Instance) => asking().has(instance.id),
     isLoading: () => instances.isLoading() || (check.isLoading() && !answers()),
   };
 };

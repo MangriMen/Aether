@@ -8,11 +8,10 @@ import type {
 
 import { useInstanceName } from '@/features/instance';
 import { cleanPluginText } from '@/features/plugins';
-import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { showToast } from '@/shared/ui-kit';
 
-import { contentKeys } from './contentQueryKeys';
+import { contentQuery } from './contentQueries';
 
 /** A toast holds a few names; the rest are counted. */
 const NAMED_AT_ONCE = 3;
@@ -38,12 +37,9 @@ export const useReportMissingDependencies = () => {
     let name: string | undefined;
 
     if (contentId) {
-      const params = { providerId, contentId };
-
       try {
         const content = await queryClient.fetchQuery({
-          queryKey: contentKeys.get(params),
-          queryFn: () => instanceCommands.getContent(params),
+          ...contentQuery({ providerId, contentId }),
           retry: false,
         });
 

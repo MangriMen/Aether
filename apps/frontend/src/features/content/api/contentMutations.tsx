@@ -31,7 +31,10 @@ import type { ContentItem, ProviderId } from '../model/contentItem';
 
 import { ContentType } from '../model/contentType';
 import { getInstallLoader } from '../model/getInstallLoader';
-import { getInstallPayload } from '../model/getInstallPayload';
+import {
+  getInstallPayload,
+  withoutDependencies,
+} from '../model/getInstallPayload';
 import {
   bringsDependencies,
   previewsDependencies,
@@ -249,13 +252,6 @@ const useCanInstallAlone = () => {
     return Boolean(preview && bringsDependencies(preview));
   };
 };
-
-const withoutDependencies = (
-  payload: ContentInstallParamsDto,
-): ContentInstallParamsDto =>
-  payload.type === 'atomic'
-    ? { type: 'atomic', data: { ...payload.data, skipDependencies: true } }
-    : payload;
 
 const useShowContentInstalled = () => {
   const [{ t }] = useTranslation();

@@ -3,8 +3,8 @@ import { Show, type Component } from 'solid-js';
 import { cleanPluginText } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 
-import type { useContentHrefParams } from '../lib/useContentHrefParams';
 import type { ProviderId } from '../model/contentItem';
+import type { ContentHrefParams } from '../model/contentSearchParams';
 
 import { useContent } from '../api/contentQueries';
 import { createContentPageHref } from '../model/contentSearchParams';
@@ -14,7 +14,7 @@ export type DependencyNameProps = {
   fileName: string | null | undefined;
   providerId: ProviderId;
   /** Where the page of the mod opens from here; none in a dialog. */
-  linkParams?: ReturnType<ReturnType<typeof useContentHrefParams>>;
+  linkParams?: ContentHrefParams;
 };
 
 /** A needed mod by name: the source is asked for it, its file name stands in. */

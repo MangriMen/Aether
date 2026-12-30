@@ -34,7 +34,11 @@ export const KnownDependencies: Component<KnownDependenciesProps> = (props) => {
   );
 
   const needed = () => {
-    const version = describedVersion(versions.data() ?? [], props.version?.id);
+    const version = describedVersion(
+      versions.data() ?? [],
+      props.item.contentType,
+      props.version?.id,
+    );
 
     return version ? requiredDependencies(version) : [];
   };

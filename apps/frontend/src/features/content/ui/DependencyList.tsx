@@ -2,8 +2,8 @@ import { createSignal, For, Show, type Component } from 'solid-js';
 
 import { DialogDisclosure, DialogScrollArea } from '@/features/plugins';
 
-import type { useContentHrefParams } from '../lib/useContentHrefParams';
 import type { ProviderId } from '../model/contentItem';
+import type { ContentHrefParams } from '../model/contentSearchParams';
 
 import { DependencyName } from './DependencyName';
 
@@ -17,7 +17,7 @@ export type DependencyListProps = {
     fileName?: string | null;
   }[];
   providerId: ProviderId;
-  linkParams?: ReturnType<ReturnType<typeof useContentHrefParams>>;
+  linkParams?: ContentHrefParams;
 };
 
 /** Needed mods under one heading that says what happens to them. */

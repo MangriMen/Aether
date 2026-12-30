@@ -5,8 +5,8 @@ import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
-import type { useContentHrefParams } from '../lib/useContentHrefParams';
 import type { ProviderId } from '../model/contentItem';
+import type { ContentHrefParams } from '../model/contentSearchParams';
 
 import { useInstallPreviewQuery } from '../api/installPreviewQueries';
 import { DependencyGroups } from './DependencyGroups';
@@ -15,7 +15,7 @@ export type InstallPreviewSummaryProps = {
   /** `undefined` shows nothing. */
   payload: ContentInstallParamsDto | undefined;
   providerId: ProviderId;
-  linkParams?: ReturnType<ReturnType<typeof useContentHrefParams>>;
+  linkParams?: ContentHrefParams;
   class?: string;
 };
 
