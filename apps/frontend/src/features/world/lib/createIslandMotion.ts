@@ -181,13 +181,6 @@ export const createIslandMotion = (pictures: Pictures) => {
       : undefined;
 
     const isDrawn = pictures.draw((gl, canvas, resources) => {
-      if (resources.isSoftware) {
-        pace.giveUp();
-        installPace.giveUp();
-
-        return false;
-      }
-
       paintMotionFrame(
         gl,
         canvas,
@@ -377,22 +370,14 @@ export const createIslandMotion = (pictures: Pictures) => {
     goOn(moving);
   };
 
-  /** Whether the island can be drawn in motion at all, by what draws it. */
+  /** Whether the island can be drawn in motion at all, by how the drawing keeps up. */
   const canTurn = (): boolean => {
     if (document.hidden || !pace.getQuality()) {
       return false;
     }
 
-    const isSoftware = pictures.draw((_gl, _canvas, resources) => {
-      return resources.isSoftware;
-    });
-
-    if (isSoftware) {
-      pace.giveUp();
-      installPace.giveUp();
-    }
-
-    return isSoftware === false;
+    // Not without a context to draw with.
+    return pictures.draw(() => true) === true;
   };
 
   /** Takes the canvas over when the install on it is to be seen; `false` if not. */

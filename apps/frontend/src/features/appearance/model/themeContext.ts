@@ -19,6 +19,7 @@ export type ThemeContextValue = {
   uiFont: UiFont;
   customFontFamily: string;
   islandMotion: IslandMotion;
+  isIslandMotionChosen: boolean;
   installStyle: StoredInstallStyle;
 };
 
