@@ -148,6 +148,8 @@ export const instanceCommands = {
   listContentVersion: instanceRawCommands.listContentVersion,
   getContentVersion: instanceRawCommands.getContentVersion,
   editIcon: withIdempotency(instanceRawCommands.editIcon),
+  previewIcon: withIdempotency(instanceRawCommands.previewIcon),
+  clearIconPreview: withIdempotency(instanceRawCommands.clearIconPreview),
   listContentInstalls: instanceRawCommands.listContentInstalls,
 };
 

@@ -58,6 +58,16 @@ export const commands = {
 	getContentVersion: (params: ContentGetVersionParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentVersionDto>("plugin:instance|get_content_version", { params }, options),
 	editIcon: (editInstanceIcon: EditInstanceIconDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|edit_icon", { editInstanceIcon, requestId }, options),
 	/**
+	 * Reads the picked image into memory, checked as `edit_icon` checks it, and returns the address
+	 * to show it by until the next preview or `clear_icon_preview`. A file that is refused leaves
+	 * the previous preview in place. `null` means that a later call was there first and there is
+	 * nothing to change.
+	 * 
+	 * Only for showing: an instance is created with the path of the file, not with this address.
+	 */
+	previewIcon: (path: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("plugin:instance|preview_icon", { path, requestId }, options),
+	clearIconPreview: (requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|clear_icon_preview", { requestId }, options),
+	/**
 	 * The content installs in progress. The page asks it when it opens, for an install that began
 	 * before it was reloaded; the events of [`ContentInstallEventDto`] tell the rest.
 	 */

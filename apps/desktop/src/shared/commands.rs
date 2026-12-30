@@ -87,6 +87,8 @@ macro_rules! instance_commands {
             list_content_version,
             get_content_version,
             edit_icon,
+            preview_icon,
+            clear_icon_preview,
             list_content_installs
         ]
     };
