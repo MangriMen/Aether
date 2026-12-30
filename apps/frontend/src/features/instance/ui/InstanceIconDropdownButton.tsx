@@ -19,6 +19,8 @@ import { InstanceIcon } from './InstanceIcon';
 
 export type InstanceIconDropdownButtonProps = ComponentProps<'div'> & {
   src?: string | undefined;
+  /** The size of the picture, when it is not the usual one. */
+  iconClass?: string;
   onSelectIcon?: () => void;
   onRemoveIcon?: () => void;
 };
@@ -26,7 +28,14 @@ export type InstanceIconDropdownButtonProps = ComponentProps<'div'> & {
 export const InstanceIconDropdownButton: Component<
   InstanceIconDropdownButtonProps
 > = (props) => {
-  const others = omit(props, 'src', 'onSelectIcon', 'onRemoveIcon', 'class');
+  const others = omit(
+    props,
+    'src',
+    'iconClass',
+    'onSelectIcon',
+    'onRemoveIcon',
+    'class',
+  );
 
   const [{ t }] = useTranslation();
 
@@ -47,7 +56,11 @@ export const InstanceIconDropdownButton: Component<
         placement='top'
         {...others}
       >
-        <InstanceIcon src={props.src} alt={t('instance.icon')} />
+        <InstanceIcon
+          class={props.iconClass}
+          src={props.src}
+          alt={t('instance.icon')}
+        />
         {/* The picture covers the whole button: its ring is drawn above the picture. */}
         <div
           class='

@@ -20,13 +20,27 @@ export type VirtualizedVersionSelectProps<Option extends { id: string }> =
     errorMessage?: string;
     /** What an option of the list shows; its id by default. */
     optionContent?: (version: Option) => JSX.Element;
+    /** The words of an option: in the closed select and for typing ahead. */
+    optionText?: (version: Option) => string;
+    /** Stays at the top of the open list. */
+    header?: () => JSX.Element;
   };
 
 /** A choice of one version out of a long list. */
 export const VirtualizedVersionSelect = <T extends { id: string }>(
   props: VirtualizedVersionSelectProps<T>,
 ) => {
-  const others = omit(props, 'value', 'errorMessage', 'optionContent', 'class');
+  const others = omit(
+    props,
+    'value',
+    'errorMessage',
+    'optionContent',
+    'optionText',
+    'header',
+    'class',
+  );
+
+  const textOf = (version: T) => props.optionText?.(version) ?? version.id;
 
   return (
     <Select
@@ -36,14 +50,21 @@ export const VirtualizedVersionSelect = <T extends { id: string }>(
       value={props.value ?? null}
       validationState={props.errorMessage ? 'invalid' : 'valid'}
       optionValue='id'
-      optionTextValue='id'
+      optionTextValue={textOf}
       {...others}
     >
       <SelectTrigger>
-        <SelectValue<T>>{(state) => state.selectedOption()?.id}</SelectValue>
+        <SelectValue<T>>
+          {(state) => {
+            const selected = state.selectedOption();
+
+            return selected && textOf(selected);
+          }}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent
-        class='h-42.5'
+        class={cn('h-42.5', { 'h-52': !!props.header })}
+        header={props.header}
         virtualized
         options={others.options}
         optionValue='id'

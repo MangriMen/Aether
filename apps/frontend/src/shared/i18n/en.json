@@ -604,29 +604,27 @@
     }
   },
   "validation": {
-    "nameRequired": "Name is required",
     "nameTooLong": "The name is too long (64 characters at most)",
-    "gameVersionRequired": "Select a game version",
-    "loaderRequired": "Select a mod loader",
-    "loaderVersionRequired": "Select a loader version",
     "pathRequired": "Enter a path",
     "hostRequired": "Enter a host name"
   },
   "createInstance": {
-    "custom": "Custom",
+    "custom": "From scratch",
     "gameVersionPlaceholder": "Select game version",
-    "hideAdvanced": "Hide advanced",
     "import": "Import",
-    "includeSnapshots": "Include snapshots",
+    "includeSnapshots": "Show snapshots",
     "loaderVersion": "Loader version",
     "loaderVersionLatest": "Latest",
-    "loaderVersionNoGameVersion": "Select a game version before you select a loader version",
-    "loaderVersionOther": "Other",
-    "loaderVersionPlaceholder": "Select loader version",
+    "loaderVersionNotNeeded": "Not needed",
     "loaderVersionStable": "Stable",
     "noImportConfigs": "No import configs available.\nYou can add it with plugins in the launcher settings.",
-    "showAdvanced": "Show advanced",
-    "title": "Create instance"
+    "noMods": "No mods",
+    "ownPicture": "Own picture",
+    "removePicture": "Remove picture",
+    "renameLater": "You can rename it later",
+    "snapshot": "snapshot",
+    "title": "Create instance",
+    "versionMissing": "{{loader}} is not available for {{version}}, using {{taken}}"
   },
   "createOfflineAccount": {
     "title": "Create offline account"

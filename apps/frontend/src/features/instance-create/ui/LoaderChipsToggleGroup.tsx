@@ -1,42 +1,61 @@
 import type { Component } from 'solid-js';
 
-import { For, omit } from 'solid-js';
+import { For } from 'solid-js';
 
 import type { ModLoader } from '@/features/minecraft';
-import type { ToggleGroupRootProps, Option } from '@/shared/ui-kit';
 
-import { ToggleGroup, ToggleGroupItem } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
+import { CombinedTooltip, ToggleGroup, ToggleGroupItem } from '@/shared/ui-kit';
 
-export type LoaderChipsToggleGroupProps = ToggleGroupRootProps & {
-  loaders: Option<ModLoader>[];
+import type { LoaderChoice } from '../model/instanceChoices';
+
+export type LoaderChipsToggleGroupProps = {
+  loaders: LoaderChoice[];
+  value: ModLoader;
   onChange: (value: ModLoader) => void;
 };
 
 export const LoaderChipsToggleGroup: Component<LoaderChipsToggleGroupProps> = (
   props,
 ) => {
-  const others = omit(props, 'loaders', 'onChange', 'class');
+  const find = (value: string) =>
+    props.loaders.find((loader) => loader.value === value);
 
   const handleChange = (value: string | string[] | null) => {
-    if (!value || typeof value === 'object') {
+    if (typeof value !== 'string') {
       return;
     }
 
-    props.onChange?.(value as ModLoader);
+    const loader = find(value);
+
+    if (loader && !loader.unavailableReason) {
+      props.onChange(loader.value);
+    }
   };
 
   return (
     <ToggleGroup
-      class={cn('justify-start', props.class)}
+      class='flex-wrap justify-start'
+      value={props.value}
       onChange={handleChange}
-      {...others}
     >
-      <For each={props.loaders}>
-        {(modLoader) => (
-          <ToggleGroupItem value={modLoader.value}>
-            {modLoader.name}
-          </ToggleGroupItem>
+      {/* By value: a chip keeps its focus while its reason changes. */}
+      <For each={props.loaders.map((loader) => loader.value)}>
+        {(value) => (
+          <CombinedTooltip
+            as={ToggleGroupItem}
+            value={value}
+            label={find(value)?.unavailableReason}
+            disableTooltip={!find(value)?.unavailableReason}
+            // Not `disabled`, which takes the focus and the hover that show the reason.
+            aria-disabled={find(value)?.unavailableReason ? 'true' : undefined}
+            aria-description={find(value)?.unavailableReason}
+            class='
+              aria-disabled:cursor-not-allowed aria-disabled:opacity-50
+              aria-disabled:hover:bg-transparent
+            '
+          >
+            {find(value)?.name}
+          </CombinedTooltip>
         )}
       </For>
     </ToggleGroup>

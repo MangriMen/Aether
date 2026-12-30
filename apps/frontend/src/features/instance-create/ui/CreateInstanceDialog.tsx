@@ -32,27 +32,29 @@ export const CreateInstanceDialog: Component<DialogRootProps> = (props) => {
 
   return (
     <Dialog {...props}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('createInstance.title')}</DialogTitle>
-        </DialogHeader>
+      <DialogContent class='max-w-180'>
         <Tabs defaultValue={TABS.Custom}>
-          <TabsList>
-            <For each={TAB_VALUES}>
-              {(tabValue) => (
-                <TabsTrigger value={tabValue}>
-                  {t(`createInstance.${tabValue}`)}
-                </TabsTrigger>
-              )}
-            </For>
-          </TabsList>
-          <Separator class='mt-2 mb-4' />
-          <div class='animate-tab-content-wrapper min-h-76.25 flex flex-1 flex-col'>
+          {/* One row with the title: the form has to fit into the lowest window. */}
+          <DialogHeader class='gap-4 pr-8 flex-row items-center justify-between space-y-0'>
+            <DialogTitle>{t('createInstance.title')}</DialogTitle>
+            <TabsList>
+              <For each={TAB_VALUES}>
+                {(tabValue) => (
+                  <TabsTrigger value={tabValue}>
+                    {t(`createInstance.${tabValue}`)}
+                  </TabsTrigger>
+                )}
+              </For>
+            </TabsList>
+          </DialogHeader>
+          <Separator class='mt-3 mb-2' />
+          <div class='animate-tab-content-wrapper'>
             <For each={TAB_VALUES}>
               {(tabValue) => (
                 <TabsContent
                   forceMount
-                  class='animate-tab-content flex flex-col'
+                  // The hidden tab keeps its height, so both are as high as the taller one.
+                  class='animate-tab-content flex max-h-none flex-col'
                   value={tabValue}
                   tabindex={-1}
                 >
