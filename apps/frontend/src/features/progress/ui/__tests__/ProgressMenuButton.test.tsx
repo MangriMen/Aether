@@ -3,6 +3,7 @@ import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { renderWithLanguage } from '@/test/renderWithLanguage';
 
 import type { ProgressEvent } from '../../model/progressEvent';
 
@@ -320,17 +321,7 @@ describe('ProgressMenuButton with errors', () => {
     flush();
   };
 
-  const mount = () => {
-    dispose = render(
-      () => (
-        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <ProgressMenuButton />
-        </I18nProvider>
-      ),
-      document.body,
-    );
-    flush();
-  };
+  const mount = () => renderWithLanguage(() => <ProgressMenuButton />);
 
   beforeEach(() => {
     vi.useFakeTimers();

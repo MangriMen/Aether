@@ -92,7 +92,7 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
       more > 0 ? `+${more}` : null,
       // Said aloud, so that the colour and the sign are not the only news of an error. The line
       // of several errors says it already.
-      failedCount() > 0 && text() !== errorsCount() ? errorsCount() : null,
+      named() && failedCount() > 0 ? errorsCount() : null,
     ];
   };
 
@@ -124,6 +124,7 @@ export const useTaskIndicator = (index: Accessor<ProgressIndex>) => {
     finished,
     isCollapsed,
     isDoneLine,
+    isFailed: () => finished() === 'failed',
     isEmpty: () => summary().type === 'none',
     hasError: () => failedCount() > 0,
   };

@@ -107,7 +107,7 @@ describe('summarizeTasks', () => {
 
     expect(
       summarize(install, ...shared('files', 'install', { status: 'failed' })),
-    ).toEqual({ type: 'failed', tasks: [install] });
+    ).toEqual({ type: 'failed', failed: [install] });
   });
 
   it('should_count_a_shared_download_nobody_waits_on_as_a_task', () => {

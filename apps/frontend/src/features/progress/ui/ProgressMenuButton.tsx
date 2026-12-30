@@ -36,7 +36,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
   const [isTextCut, textRef] = useTextOverflow(indicator.text);
 
   const variant = () => {
-    if (indicator.finished() === 'failed') {
+    if (indicator.isFailed()) {
       return 'destructive';
     }
 
@@ -90,7 +90,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
               percent={indicator.percent()}
               count={indicator.count()}
               hasError={indicator.hasError()}
-              isFailed={indicator.finished() === 'failed'}
+              isFailed={indicator.isFailed()}
               // Kept while the line fades out, so that the name does not jump.
               isDone={indicator.finished() === 'done'}
               isCollapsed={indicator.isCollapsed()}

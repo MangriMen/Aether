@@ -14,7 +14,7 @@ export const getNamedTask = (
   }
 
   if (summary.type === 'failed') {
-    return summary.tasks.length === 1 ? summary.tasks[0] : undefined;
+    return summary.failed.length === 1 ? summary.failed[0] : undefined;
   }
 
   if (summary.type !== 'done') {
@@ -33,23 +33,16 @@ export const getTaskCount = (summary: TaskSummary): number => {
       return summary.atWork.length;
     case 'done':
     case 'cancelled':
-    case 'failed':
       return summary.tasks.length;
+    case 'failed':
+      return summary.failed.length;
     default:
       return 0;
   }
 };
 
-const getFailedTasks = (summary: TaskSummary): ProgressEvent[] => {
-  switch (summary.type) {
-    case 'running':
-      return summary.failed;
-    case 'failed':
-      return summary.tasks;
-    default:
-      return [];
-  }
-};
+const getFailedTasks = (summary: TaskSummary): ProgressEvent[] =>
+  'failed' in summary ? summary.failed : [];
 
 export const getFailedCount = (summary: TaskSummary): number =>
   getFailedTasks(summary).length;
