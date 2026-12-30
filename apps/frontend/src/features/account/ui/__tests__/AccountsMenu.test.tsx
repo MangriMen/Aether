@@ -78,7 +78,7 @@ describe('AccountsMenu', () => {
 
     await answer(0, []);
     await waitUntil(() =>
-      expect(container.textContent).toContain('Accounts not found'),
+      expect(container.textContent).toContain('Add an account'),
     );
 
     expect(alert(container)).toBeNull();

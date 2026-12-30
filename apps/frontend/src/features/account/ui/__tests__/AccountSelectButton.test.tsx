@@ -149,7 +149,7 @@ describe('AccountSelectButton', () => {
   it('opens the offline account dialog from the menu', async () => {
     await openMenu();
 
-    button(document.body, 'Offline')!.click();
+    button(document.body, 'Add offline account')!.click();
 
     await waitUntil(() =>
       expect(document.body.textContent).toContain('Create offline account'),

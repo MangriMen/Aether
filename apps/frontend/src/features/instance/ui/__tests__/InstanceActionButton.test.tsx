@@ -57,7 +57,10 @@ describe('InstanceActionButton', () => {
 
     button(host, 'Play')!.click();
 
-    expect(actions.launch).toHaveBeenCalledExactlyOnceWith(instance);
+    expect(actions.launch).toHaveBeenCalledExactlyOnceWith(
+      instance,
+      expect.any(Function),
+    );
     expect(actions.stop).not.toHaveBeenCalled();
     expect(onParentClick).not.toHaveBeenCalled();
   });
