@@ -497,10 +497,10 @@
     "allFiles": "Все файлы"
   },
   "content": {
-    "addDataPackToWorld": "Чтобы он заработал, добавьте дата пак в мир.",
+    "addDataPackToWorld": "Чтобы он заработал, добавьте датапак в мир.",
     "backToInstance": "Вернуться к инстансу",
     "byAuthor": "от {{author}}",
-    "datapack": "Дата пак",
+    "datapack": "Датапак",
     "dataPacks": "Датапаки",
     "imported": "{{contentType}} успешно импортирован",
     "installed": "Установлено: {{name}}",
@@ -530,7 +530,7 @@
     "mods": "Моды",
     "provider": "Провайдер",
     "providerErrorOrNotFound": "Провайдер не найден или возникла ошибка получения контента",
-    "resourcepack": "Ресурс пак",
+    "resourcepack": "Ресурспак",
     "resourcePacks": "Ресурспаки",
     "searchCount": "Искать контент ({{count}})",
     "shaderpack": "Шейдер",
