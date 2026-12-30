@@ -86,7 +86,7 @@ describe('PluginInstallDetails', () => {
   it('warns that an enabled plugin starts the new build right away', () => {
     expect(
       textOf({ ...base, replaces: replaces({ enabled: true }) }),
-    ).toContain('the new build starts right away');
+    ).toContain('the new version starts right away');
   });
 
   it('lists the access the new build inherits', () => {
@@ -116,7 +116,7 @@ describe('PluginInstallDetails', () => {
 
   it('says only the cache is kept when no access was given', () => {
     expect(textOf({ ...base, replaces: replaces() })).toContain(
-      "The new build keeps the plugin's cache.",
+      "The new version keeps the plugin's cache.",
     );
   });
 

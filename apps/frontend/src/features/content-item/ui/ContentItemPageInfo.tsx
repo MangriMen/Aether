@@ -18,12 +18,21 @@ export type ContentItemPageInfoProps = {
   isLoading?: boolean;
   /** For a screen with buttons of its own: two installs are confusing. */
   hideActions?: boolean;
+  /** Above a list: in a low window the header gives its height to it. */
+  isCompact?: boolean;
 };
 
 export const ContentItemPageInfo: Component<
   ComponentProps<'div'> & ContentItemPageInfoProps
 > = (props) => {
-  const others = omit(props, 'item', 'isLoading', 'hideActions', 'class');
+  const others = omit(
+    props,
+    'item',
+    'isLoading',
+    'hideActions',
+    'isCompact',
+    'class',
+  );
 
   // Here and not with the buttons: an install still being checked takes their
   // disposal for leaving the page and drops its dialog.
@@ -44,17 +53,30 @@ export const ContentItemPageInfo: Component<
   return (
     <div class={cn('max-w-6xl gap-3 flex', props.class)} {...others}>
       <Image
-        class='size-24 aspect-square shrink-0'
+        class={cn('aspect-square shrink-0', {
+          'size-24': !props.isCompact,
+          'size-14 [@media(min-height:600px)]:size-24': props.isCompact,
+        })}
         src={props.item?.iconUrl || undefined}
       />
       <div class='min-w-0 gap-3 flex grow justify-between'>
         <div class='min-w-0 max-w-lg flex flex-col wrap-anywhere'>
-          <h1 class='text-2xl font-bold text-foreground'>
+          <h1
+            class={cn('font-bold text-foreground', {
+              'text-2xl': !props.isCompact,
+              'text-lg [@media(min-height:600px)]:text-2xl': props.isCompact,
+            })}
+          >
             <Show when={!itemIsLoading()} fallback={textSkeleton()}>
               {props.item?.name}
             </Show>
           </h1>
-          <span class='text-muted-foreground'>
+          <span
+            class={cn('text-muted-foreground', {
+              'line-clamp-1 [@media(min-height:600px)]:line-clamp-none':
+                props.isCompact,
+            })}
+          >
             <Show when={!itemIsLoading()} fallback={textSkeleton()}>
               {props.item?.description}
             </Show>

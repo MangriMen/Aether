@@ -98,7 +98,7 @@ describe('PlatformProviderEntry', () => {
     const { trigger, onChoose } = mount(null);
 
     await waitUntil(() =>
-      expect(trigger().textContent).toBe('Unknown provider (unavailable)'),
+      expect(trigger().textContent).toBe('Unknown source (unavailable)'),
     );
 
     await chooseOption(trigger(), 'Automatic');

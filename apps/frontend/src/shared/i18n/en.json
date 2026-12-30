@@ -115,7 +115,7 @@
       }
     },
     "instance": {
-      "CONTENT_PROVIDER_NOT_FOUND": "Content provider not found",
+      "CONTENT_PROVIDER_NOT_FOUND": "Content source not found",
       "CAPABILITY_OPERATION_ERROR": "Failed to execute component function",
       "INSTANCE_STILL_INSTALLING": "Instance is still installing",
       "PACK_NOT_DELIVERED": "The modpack is not fully installed",
@@ -143,12 +143,12 @@
       "PATH_ESCAPES_INSTANCE": "Path {{path}} points outside instance {{instanceId}}",
       "FILE_TOO_LARGE": "File {{path}} is too large ({{size}} bytes, limit {{limit}})",
       "CONTENT_DOWNLOAD_ERROR": "Failed to download instance content: {{reason}}",
-      "CONTENT_PROVIDER_ERROR": "Content provider error: {{reason}}",
+      "CONTENT_PROVIDER_ERROR": "Content source error: {{reason}}",
       "CONTENT_FOR_GAME_VERSION_NOT_FOUND": "No compatible content found for this game version",
       "UNSUPPORTED_CONTENT_TYPE": "Unsupported content type",
-      "UNSUPPORTED_OPERATION": "The content provider does not support this operation",
-      "PLATFORM_PROVIDER_NOT_FOUND": "No content provider is available for this platform",
-      "PLATFORM_PROVIDER_NOT_CHOSEN": "Choose a content provider for this platform",
+      "UNSUPPORTED_OPERATION": "The content source does not support this operation",
+      "PLATFORM_PROVIDER_NOT_FOUND": "No content source is available for this platform",
+      "PLATFORM_PROVIDER_NOT_CHOSEN": "Choose a content source for this platform",
       "GAME_CHANGE_NOT_ALLOWED": "The pack {{contentId}} ({{providerId}}) cannot change the game version or loader of instance {{instanceId}}",
       "IMPORTER_NOT_FOUND": "Importer {{importerId}} not found",
       "IMPORT_FAILED": "Failed to import instance via {{capabilityId}}",
@@ -199,8 +199,8 @@
           "TOO_LARGE": "it must be at most {{max}}"
         },
         "CONTENT_PROVIDER_ERROR": {
-          "WRONG_TARGET": "the provider {{providerId}} answered with a plan for another target than the one asked for",
-          "FOREIGN_PACK": "the provider {{providerId}} answered with a pack of another provider ({{packProviderId}})",
+          "WRONG_TARGET": "the source {{providerId}} answered with a plan for another target than the one asked for",
+          "FOREIGN_PACK": "the source {{providerId}} answered with a pack of another source ({{packProviderId}})",
           "TOO_MANY_FILES": "{{count}} files are listed, more than {{max}}",
           "TOO_MANY_OVERRIDES": "the overrides of the plan hold more than {{max}} files",
           "INVALID_OVERRIDES_ARCHIVE": "the archive with the overrides cannot be read",
@@ -208,22 +208,22 @@
           "NOT_A_MODPACK": "{{title}} is not a modpack: it installs into an existing instance",
           "NO_GAME_VERSION": "version {{versionId}} names no valid game version",
           "UNKNOWN_CONTENT_TYPE": "unknown content type {{contentType}}",
-          "INVALID_REQUEST": "the request to the provider could not be built",
-          "REQUEST": "the request to the provider failed",
-          "RESPONSE_INVALID_ID": "the provider answered with an invalid id {{value}}",
-          "RESPONSE_INVALID_URL": "the provider answered with an invalid address {{url}}",
-          "RESPONSE_INVALID_PAGINATION": "the provider answered with an invalid {{field}} {{value}}",
+          "INVALID_REQUEST": "the request to the source could not be built",
+          "REQUEST": "the request to the source failed",
+          "RESPONSE_INVALID_ID": "the source answered with an invalid id {{value}}",
+          "RESPONSE_INVALID_URL": "the source answered with an invalid address {{url}}",
+          "RESPONSE_INVALID_PAGINATION": "the source answered with an invalid {{field}} {{value}}",
           "PACK_UNREADABLE": "the pack file cannot be read",
           "PACK_INVALID_ARCHIVE": "the pack file is not a valid archive",
           "PACK_NO_INDEX": "the pack has no index ({{index}})",
           "PACK_INDEX_TOO_LARGE": "the index of the pack is larger than {{maxBytes}} bytes",
           "PACK_INDEX_MALFORMED": "the index of the pack is malformed",
           "PACK_WRONG_GAME": "the pack is for {{game}}, not Minecraft",
-          "PACK_OUTSIDE_PROVIDER_REACH": "the provider cannot read the pack file {{path}}: it has to be in the cache of the plugin or in an instance",
-          "INVALID_HASH": "the provider lists a file with an invalid checksum",
+          "PACK_OUTSIDE_PROVIDER_REACH": "the source cannot read the pack file {{path}}: it has to be in the cache of the plugin or in an instance",
+          "INVALID_HASH": "the source lists a file with an invalid checksum",
           "NO_ALLOWED_DOWNLOAD": "no download of {{path}} is on an allowed host",
           "INVALID_ANSWER": "the plugin answered {{handler}} with data the launcher cannot accept",
-          "PROVIDER": "the content provider failed"
+          "PROVIDER": "the content source failed"
         },
         "CONTENT_DOWNLOAD_ERROR": {
           "NO_FILES": "version {{versionId}} has no files",
@@ -331,7 +331,7 @@
       "CAPABILITY_REGISTRATION_FAILED": "Failed to register plugin functions",
       "CAPABILITY_CANCEL_REGISTRATION_FAILED": "Failed to unregister plugin functions",
       "ACCESS_VIOLATION": "Plugin access violation",
-      "FOREIGN_PROVIDER": "Plugin {{pluginId}} cannot create an instance of a pack from {{providerId}}: only from a provider of its own",
+      "FOREIGN_PROVIDER": "Plugin {{pluginId}} cannot create an instance of a pack from {{providerId}}: only from a source of its own",
       "INVALID_ALLOWED_PATH": "Folder {{path}} cannot be given to the plugin: the host path must be an absolute path to an existing folder other than a whole drive or the home folder (or one holding it), and the plugin path must start with / and stay clear of /cache and /instances. The folder itself must not be the plugin's own cache or the instances folder, nor lie inside or contain either",
       "INVALID_ALLOWED_HOST": "The host of {{url}} cannot be given to the plugin: only http and https addresses of public hosts are allowed, without wildcards",
       "INVALID_LOCAL_HOST": "The host of {{url}} cannot be given to the plugin as a local address: it must be one host in your own network or on this computer, and a name must resolve to such addresses only",
@@ -343,10 +343,10 @@
       "COMMAND_APPROVAL_ONCE_ONLY": "This command can be allowed once only",
       "HASH_COMPUTATION_FAILED": "Failed to compute plugin hash",
       "STORAGE": "Plugin storage error",
-      "PROVIDER_FETCH_ERROR": "Failed to fetch plugin info from provider {{sourceType}}: {{reason}}",
+      "PROVIDER_FETCH_ERROR": "Failed to fetch plugin info from source {{sourceType}}: {{reason}}",
       "PROVIDER_NO_ASSETS": "No suitable release assets found",
       "NO_REMOTE_SOURCE": "Plugin has no remote source configured",
-      "PROVIDER_RATE_LIMITED": "Provider rate limit exceeded. Please try again later.",
+      "PROVIDER_RATE_LIMITED": "Source rate limit exceeded. Please try again later.",
       "DOWNLOAD_FAILED": "Failed to download plugin from {{url}}: {{reason}}",
       "manifest": {
         "UNSUPPORTED_API": "The plugin manifest asks for an unsupported API version",
@@ -356,8 +356,8 @@
         "UNKNOWN_HOST_FUNCTIONS": "The plugin declares host functions this launcher does not provide: {{names}}. It was probably built for a newer version of the launcher",
         "HOST_FUNCTIONS_NOT_DECLARED": "The plugin manifest does not declare the host functions it needs (api.hostFunctions). The plugin was built for an older plugin API: rebuild it for the current one",
         "INVALID_ID": "The plugin manifest has an invalid id in {{field}}: \"{{value}}\". An id may contain only lowercase Latin letters, digits, \"_\" and \"-\", and must start with a letter or digit",
-        "RESERVED_PLUGIN_ID": "The plugin id is reserved for the providers built into Aether",
-        "PLATFORM_WITHOUT_RESOLVE_FILE": "The content provider \"{{capabilityId}}\" declares a platform but no resolveFile handler, which a platform requires"
+        "RESERVED_PLUGIN_ID": "The plugin id is reserved for the sources built into Aether",
+        "PLATFORM_WITHOUT_RESOLVE_FILE": "The content source \"{{capabilityId}}\" declares a platform but no resolveFile handler, which a platform requires"
       },
       "reason": {
         "LOAD_FAILED": {
@@ -386,18 +386,18 @@
         "PROVIDER_FETCH_ERROR": {
           "REQUEST": "the request failed",
           "TOO_LARGE": "the archive is larger than {{limit}} bytes",
-          "URL_NOT_ALLOWED": "the address is not served by the provider over https",
+          "URL_NOT_ALLOWED": "the address is not served by the source over https",
           "NO_RELEASES": "there are no releases",
-          "INVALID_URL": "{{url}} is not an address of a plugin on this provider",
-          "NOT_REGISTERED": "this provider is not supported"
+          "INVALID_URL": "{{url}} is not an address of a plugin on this source",
+          "NOT_REGISTERED": "this source is not supported"
         },
         "DOWNLOAD_FAILED": {
           "REQUEST": "the request failed",
           "TOO_LARGE": "the archive is larger than {{limit}} bytes",
-          "URL_NOT_ALLOWED": "the address is not served by the provider over https",
+          "URL_NOT_ALLOWED": "the address is not served by the source over https",
           "NO_RELEASES": "there are no releases",
-          "INVALID_URL": "{{url}} is not an address of a plugin on this provider",
-          "NOT_REGISTERED": "this provider is not supported"
+          "INVALID_URL": "{{url}} is not an address of a plugin on this source",
+          "NOT_REGISTERED": "this source is not supported"
         }
       }
     },
@@ -423,10 +423,10 @@
     "settings": {
       "NOT_FOUND": "Settings file not found",
       "STORAGE_FAILURE": "Settings storage failure",
-      "INVALID_PLATFORM_PROVIDER": "Invalid content provider choice for platform \"{{platform}}\": {{reason}}",
+      "INVALID_PLATFORM_PROVIDER": "Invalid content source choice for platform \"{{platform}}\": {{reason}}",
       "reason": {
         "INVALID_PLATFORM_PROVIDER": {
-          "FORMAT": "\"{{value}}\" is not a provider id: write it as plugin#capability",
+          "FORMAT": "\"{{value}}\" is not a source id: write it as plugin#capability",
           "INVALID_PART": "\"{{value}}\" is not a valid id: it may contain only lowercase Latin letters, digits, \"_\" and \"-\", and must start with a letter or digit"
         }
       },
@@ -537,8 +537,8 @@
     "modpacks": "Modpacks",
     "mod": "Mod",
     "mods": "Mods",
-    "provider": "Provider",
-    "providerErrorOrNotFound": "Provider not found or error getting content",
+    "provider": "Source",
+    "providerErrorOrNotFound": "Source not found or error getting content",
     "resourcepack": "Resource Pack",
     "resourcePacks": "Resource Packs",
     "searchCount": "Search contents ({{count}})",
@@ -668,8 +668,8 @@
         "updated": "Recently updated"
       }
     },
-    "providersError": "Failed to load content providers",
-    "noProviders": "No content providers are installed",
+    "providersError": "Failed to load content sources",
+    "noProviders": "No content sources are installed",
     "openPluginSettings": "Open plugin settings",
     "downloads": "Downloads: ",
     "updated": "Updated: ",
@@ -793,6 +793,16 @@
     "nothingRunningHint": "Installs and downloads will show up here.",
     "perSecond": "{{size}}/s",
     "waitingFor": "Waiting: {{name}}",
+    "step": {
+      "downloadingJava": "Downloading Java",
+      "downloadingMinecraft": "Downloading Minecraft",
+      "extractedJava": "Java is extracted",
+      "extractingJava": "Extracting Java",
+      "findingJava": "Looking for a Java version",
+      "finishedInstalling": "Finished installing",
+      "processingLoader": "Processing loader files",
+      "processingLoaderStep": "Processing loader files: {{current}} of {{total}}"
+    },
     "stage": {
       "by_plugin": "Done by a plugin",
       "downloading": "Downloading",
@@ -914,6 +924,10 @@
     "launch": "Play",
     "launchError": "Failed to launch instance {{name}}",
     "launchNotInstalled": "Cannot launch: the instance is not installed",
+    "installContentBlocked": {
+      "installing": "Content can be added once the install is finished",
+      "notInstalled": "Install the instance first to add content"
+    },
     "notInstalledTitle": "The instance is not installed",
     "notInstalledDescription": "Install it to play and add content.",
     "packInterruptedTitle": "The modpack install was interrupted",
@@ -974,6 +988,7 @@
     },
     "instanceSettings": {
       "currentlyInstalled": "Currently installed",
+      "notInstalledYet": "Not installed yet",
       "modpack": "Modpack",
       "repairTitle": "Repair this instance?",
       "repairDescription": "The game files and libraries will be downloaded and checked again. This can take a while.",
@@ -1060,6 +1075,7 @@
     "customHooksSettings": "Custom launch hooks",
     "enterArguments": "Enter arguments here (e.g. -Xmx1024m)",
     "enterVariables": "Enter variables here (e.g. JAVA_HOME=C:\\Program Files\\Java\\jdk-17)",
+    "enterVariablesUnix": "Enter variables here (e.g. JAVA_HOME=/usr/lib/jvm/java-17-openjdk)",
     "environmentVariables": "Environment variables",
     "javaArguments": "Java arguments",
     "memoryAllocation": "Memory allocation",
@@ -1090,6 +1106,9 @@
         "syntax": "Write the program, then its arguments, separated by spaces.",
         "quotes": "Put a path with spaces in double quotes: \"C:\\Program Files\\app.exe\" --flag. A backslash is written as is. To type a quote inside quotes, double it.",
         "builtins": "Built-in cmd commands (such as echo or del) need cmd /c in front.",
+        "builtinsUnix": "Shell syntax (built-in commands, |, &&, variables) needs sh -c with the whole line in double quotes: sh -c \"echo start >> hook.log\".",
+        "quotesUnix": "Put a path with spaces in double quotes: \"/opt/my tools/app\" --flag. A backslash is written as is. To type a quote inside quotes, double it.",
+        "wrapperUnix": "Use a program as the wrapper, such as gamemoderun or mangohud. A script needs a #! line and permission to run.",
         "wrapper": "Use an .exe or another real program as the wrapper. A .cmd or .bat file can fail, because the game's command line may be longer than the 8191 characters cmd allows.",
         "postExit": "The post-exit command runs after a normal game exit, while Aether is open."
       },
@@ -1157,13 +1176,13 @@
       "fromFile": "It was installed from a file. Updates will now come from {{next}}.",
       "fromOtherSource": "It was installed from {{identifier}}. Updates will now come from {{next}}.",
       "fromUnknownSource": "Where it was installed from is not recorded. Updates will now come from {{next}}.",
-      "enabled": "It is enabled, so the new build starts right away.",
-      "kept": "The new build keeps the access you allowed, and the plugin's cache:",
-      "keptCache": "The new build keeps the plugin's cache."
+      "enabled": "It is enabled, so the new version starts right away.",
+      "kept": "The new version keeps the access you allowed, and the plugin's cache:",
+      "keptCache": "The new version keeps the plugin's cache."
     },
     "restartRequired": {
       "title": "Plugin installed, restart needed",
-      "description": "{{name}} is installed. Restart the launcher to use the new build."
+      "description": "{{name}} is installed. Restart the launcher to use the new version."
     },
     "updateDialog": {
       "title": "Update {{name}}?",
@@ -1181,7 +1200,7 @@
       "capabilityKind": {
         "importer": "importer",
         "updater": "updater",
-        "content_provider": "content provider"
+        "content_provider": "content source"
       },
       "allPermissions": "Everything the new version asks for",
       "confirm": "Update"
@@ -1210,14 +1229,14 @@
     "contentProviders": {
       "automatic": "Automatic",
       "unavailable": "{{id}} (unavailable)",
-      "unknownUnavailable": "Unknown provider (unavailable)",
-      "entryDescription": "Several plugins serve {{platform}}. Choose which one is asked for its content. \"Automatic\" uses the built-in provider, or asks you to choose when there is none.",
+      "unknownUnavailable": "Unknown source (unavailable)",
+      "entryDescription": "Several plugins serve {{platform}}. Choose which one is asked for its content. \"Automatic\" uses the built-in source, or asks you to choose when there is none.",
       "nothingToChoose": "Each platform is served by a single content source, so there is nothing to choose. A choice appears here once a plugin adds another source for a platform.",
-      "loadFailed": "Could not load the content providers.",
-      "choose": "Choose provider"
+      "loadFailed": "Could not load the content sources.",
+      "choose": "Choose source"
     },
     "actionOnInstanceLaunch": "Launcher behavior on game launch",
-    "actionOnInstanceLaunchDescription": "Select an action to perform when launching an game:\n\"Do nothing\" will not hide the launcher on launch.\n\"Hide\" hide launcher window.\n\"Close\" will close the launcher window but will not close application (saves memory).",
+    "actionOnInstanceLaunchDescription": "Select what happens when a game is launched:\n\"Do nothing\" leaves the launcher window open.\n\"Hide\" hides the launcher window.\n\"Close\" closes the launcher window but keeps the app running (saves memory).",
     "animations": "Animations",
     "animationsDescription": "Smooth transitions and effects in the interface\nCan be disabled for better performance",
     "checkForUpdates": "Check for updates",
@@ -1395,13 +1414,13 @@
     "sourceGithub": "Installed from GitHub",
     "sourceGithubDescription": "Installed from a GitHub release: the integrity of its .wasm file is checked on every load.",
     "sourceLocal": "Local installation",
-    "sourceLocalDescription": "Installed from a local file, not through a provider: the integrity of its .wasm file is not checked.",
+    "sourceLocalDescription": "Installed from a local file, not through a source: the integrity of its .wasm file is not checked.",
     "forceEnableTitle": "Enable incompatible plugin?",
     "forceEnableDescription": "This plugin requires a newer version of the launcher API. It may not work correctly or could cause crashes. Do you want to enable it anyway?",
     "forceEnableConfirm": "Enable anyway",
     "forceEnableCancel": "Cancel",
     "updaters": "Updaters",
-    "contentProviders": "Content Providers",
+    "contentProviders": "Content sources",
     "hostFunctions": "Host functions",
     "hostFunctionsDescription": "What the plugin may ask the launcher to do. It is linked with these functions only.",
     "hostFunctionsNotDeclared": "Not declared. The plugin was built for an older launcher and cannot be enabled until it is rebuilt.",
@@ -1494,7 +1513,7 @@
       "incompatible": "Incompatible",
       "embedded": "Embedded"
     },
-    "unsupported": "This provider does not offer a page for a version",
+    "unsupported": "This source does not offer a page for a version",
     "loadFailed": "Failed to load the version"
   },
   "navigation": {
