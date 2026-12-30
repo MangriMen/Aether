@@ -2,7 +2,6 @@ import IconMdiHammer from '~icons/mdi/hammer';
 import { createMemo, type Component } from 'solid-js';
 
 import {
-  isInstalled,
   isInstallRunning,
   useInstallInstance,
   type Instance,
@@ -51,9 +50,10 @@ export const RepairCard: Component<RepairCardProps> = (props) => {
     <SettingsGroup>
       <SettingsEntry
         title={
-          isInstalled(props.instance.installStage)
-            ? t('instance.instanceSettings.currentlyInstalled')
-            : t('instance.instanceSettings.notInstalledYet')
+          // Not `isInstalled`: a repair of an installed instance is an install too.
+          props.instance.installStage === 'not_installed'
+            ? t('instance.instanceSettings.notInstalledYet')
+            : t('instance.instanceSettings.currentlyInstalled')
         }
       >
         <div class='gap-3 text-sm flex w-full items-center'>

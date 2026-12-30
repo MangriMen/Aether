@@ -1106,7 +1106,7 @@
         "syntax": "Write the program, then its arguments, separated by spaces.",
         "quotes": "Put a path with spaces in double quotes: \"C:\\Program Files\\app.exe\" --flag. A backslash is written as is. To type a quote inside quotes, double it.",
         "builtins": "Built-in cmd commands (such as echo or del) need cmd /c in front.",
-        "builtinsUnix": "Built-in shell commands (such as cd or export) need sh -c in front.",
+        "builtinsUnix": "Shell syntax (built-in commands, |, &&, variables) needs sh -c with the whole line in double quotes: sh -c \"echo start >> hook.log\".",
         "quotesUnix": "Put a path with spaces in double quotes: \"/opt/my tools/app\" --flag. A backslash is written as is. To type a quote inside quotes, double it.",
         "wrapperUnix": "Use a program as the wrapper, such as gamemoderun or mangohud. A script needs a #! line and permission to run.",
         "wrapper": "Use an .exe or another real program as the wrapper. A .cmd or .bat file can fail, because the game's command line may be longer than the 8191 characters cmd allows.",
