@@ -637,6 +637,7 @@ impl PluginStorage for FsPluginStorage {
         let replaced_dir = self.replaced_dir(plugin_id);
 
         if !replaced_dir.exists() {
+            warn!("No earlier version of plugin '{plugin_id}' is kept, none is put back");
             return Ok(());
         }
 

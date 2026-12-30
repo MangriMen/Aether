@@ -944,7 +944,7 @@ async fn should_refuse_the_update_when_the_access_changes_while_it_is_read() {
     assert_eq!(fixture.wasm().await, b"\0asm v1");
 }
 
-/// Someone writes over a file of the new version as soon as it is in place.
+/// Someone writes over the manifest of the new version once it has been checked.
 struct FilesChangeOnceInPlace(Arc<FsPluginSourceStorage>, std::path::PathBuf);
 
 #[async_trait]
@@ -958,16 +958,16 @@ impl PluginSourceStorage for FilesChangeOnceInPlace {
     }
 }
 
-/// The consent to the update must not pass to what someone put in its place.
+/// The consent is to the archive, and does not pass to what someone put in its place.
 #[tokio::test]
-async fn should_put_the_installed_version_back_when_the_new_files_were_changed_on_the_way() {
+async fn should_ask_about_the_plugin_when_its_manifest_was_changed_during_the_update() {
     let fixture = Fixture::installed().await;
     let manifest = fixture
         .location_info
         .plugin_dir(&plugin_id())
         .join("manifest.json");
 
-    let result = fixture
+    fixture
         .update_to_v2_with(
             plugin_zip(b"\0asm v2"),
             Seams {
@@ -978,13 +978,18 @@ async fn should_put_the_installed_version_back_when_the_new_files_were_changed_o
                 ..Seams::default()
             },
         )
-        .await;
+        .await
+        .unwrap();
 
+    let installed = fixture.storage().get(&plugin_id()).await.unwrap();
+    assert_eq!(
+        installed.manifest.runtime.allowed_hosts,
+        ["api.example.com", "*"]
+    );
     assert!(matches!(
-        result,
-        Err(PluginError::ReplacedPluginChanged { .. })
+        fixture.consents.check(&installed).await,
+        Err(PluginError::PermissionsNotConfirmed { .. })
     ));
-    fixture.assert_v1_untouched().await;
 }
 
 /// What the plugin's folder said when the release was looked for.

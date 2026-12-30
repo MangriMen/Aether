@@ -266,15 +266,17 @@ impl ReleaseInstaller {
             .await?;
         }
 
-        self.source_storage.save(plugin_id, source).await?;
-
         // Files changed on the way are not the build the user agreed to: it is not installed.
+        // Before the source is saved: the storage may drop the old version once it is, and an
+        // undo would have nothing to put back.
         let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
         if installed.hash != delivered.plugin.hash {
             return Err(PluginError::ReplacedPluginChanged {
                 plugin_id: plugin_id.clone(),
             });
         }
+
+        self.source_storage.save(plugin_id, source).await?;
 
         if let Some(access) = agreed_access {
             self.consents.agree(&delivered.plugin, access).await?;

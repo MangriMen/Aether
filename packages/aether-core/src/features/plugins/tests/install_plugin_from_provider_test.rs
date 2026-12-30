@@ -352,6 +352,13 @@ impl Fixture {
 
     /// Shows the update to `archive`, from wherever the plugin's folder says it came from.
     async fn preview_update(&self, archive: Vec<u8>) -> PluginUpdatePreview {
+        self.try_preview_update(archive).await.unwrap()
+    }
+
+    async fn try_preview_update(
+        &self,
+        archive: Vec<u8>,
+    ) -> Result<PluginUpdatePreview, PluginError> {
         PreviewPluginUpdateUseCase::new(
             Arc::new(ZipPluginExtractor::default()),
             self.storage(),
@@ -369,7 +376,6 @@ impl Fixture {
         )
         .execute(&plugin_id(), "v2")
         .await
-        .unwrap()
     }
 
     /// Updates to `archive` once the user agreed to it as it is shown.
@@ -669,20 +675,48 @@ async fn should_warn_of_the_change_again_when_the_update_from_there_cannot_be_re
     ));
 }
 
+struct UnreadableInstalls;
+
+#[async_trait]
+impl PluginInstallStorage for UnreadableInstalls {
+    async fn load(&self) -> Result<PluginInstallRecords, PluginError> {
+        Err(disk_full())
+    }
+    async fn save(&self, _: &PluginInstallRecords) -> Result<(), PluginError> {
+        unreachable!("a preview saves nothing")
+    }
+}
+
+/// A source that has changed would otherwise be shown as one that is only not known.
+#[tokio::test]
+async fn should_refuse_to_preview_an_update_when_the_installs_cannot_be_read() {
+    let mut fixture = Fixture::empty();
+    fixture.installs = installs_in(Arc::new(UnreadableInstalls), &fixture.location_info);
+    fixture.plant_plugin("owner/repo").await;
+
+    let result = fixture.try_preview_update(plugin_zip(b"\0asm v2")).await;
+
+    assert!(matches!(result, Err(PluginError::Storage(_))));
+}
+
 /// Someone writes into the plugin's folder as soon as the new version is in place.
 struct FileChangesOnceInPlace {
-    source: Arc<FsPluginSourceStorage>,
+    verification: Arc<FsPluginVerificationStorage>,
     file: std::path::PathBuf,
 }
 
 #[async_trait]
-impl PluginSourceStorage for FileChangesOnceInPlace {
-    async fn save(&self, plugin_id: &PluginId, source: &PluginSource) -> Result<(), PluginError> {
+impl PluginVerificationStorage for FileChangesOnceInPlace {
+    async fn save(
+        &self,
+        plugin_id: &PluginId,
+        verification: &PluginVerification,
+    ) -> Result<(), PluginError> {
         std::fs::write(&self.file, b"\0asm evil").unwrap();
-        self.source.save(plugin_id, source).await
+        self.verification.save(plugin_id, verification).await
     }
-    async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSource>, PluginError> {
-        self.source.get(plugin_id).await
+    async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginVerification>, PluginError> {
+        self.verification.get(plugin_id).await
     }
 }
 
@@ -690,16 +724,16 @@ impl PluginSourceStorage for FileChangesOnceInPlace {
 #[tokio::test]
 async fn should_not_confirm_the_origin_when_the_readme_was_changed_during_the_install() {
     let fixture = Fixture::empty();
-    let source = FileChangesOnceInPlace {
-        source: fixture.source.clone(),
+    let verification = FileChangesOnceInPlace {
+        verification: fixture.verification.clone(),
         file: fixture.plugin_dir().join("README.md"),
     };
 
     fixture
         .install_with(
             plugin_zip(b"\0asm v1"),
-            Arc::new(source),
-            fixture.verification.clone(),
+            fixture.source.clone(),
+            Arc::new(verification),
         )
         .await
         .unwrap();
@@ -710,16 +744,16 @@ async fn should_not_confirm_the_origin_when_the_readme_was_changed_during_the_in
 #[tokio::test]
 async fn should_install_nothing_when_the_binary_was_changed_during_the_install() {
     let fixture = Fixture::empty();
-    let source = FileChangesOnceInPlace {
-        source: fixture.source.clone(),
+    let verification = FileChangesOnceInPlace {
+        verification: fixture.verification.clone(),
         file: fixture.plugin_dir().join("plugin.wasm"),
     };
 
     let result = fixture
         .install_with(
             plugin_zip(b"\0asm v1"),
-            Arc::new(source),
-            fixture.verification.clone(),
+            fixture.source.clone(),
+            Arc::new(verification),
         )
         .await;
 
