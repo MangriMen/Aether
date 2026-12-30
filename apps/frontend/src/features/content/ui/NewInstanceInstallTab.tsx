@@ -69,7 +69,6 @@ export const NewInstanceInstallTab: Component<NewInstanceInstallTabProps> = (
           name={props.item.name}
           versionNumber={props.version?.versionNumber}
           canSubmit={canSubmit() && props.providerId !== undefined}
-          onCancel={() => props.onCloseDialog()}
         />
       )}
     />

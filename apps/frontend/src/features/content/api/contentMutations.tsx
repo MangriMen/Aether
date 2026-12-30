@@ -4,8 +4,9 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/solid-query';
+import { onFlush } from 'solid-js';
 
-import type { NewInstance } from '@/features/instance';
+import type { Instance, NewInstance } from '@/features/instance';
 import type {
   ContentInstallParamsDto,
   ContentTypeDto,
@@ -201,23 +202,16 @@ const useShowContentInstalled = () => {
   };
 };
 
-const getNewInstancePayload = ({
-  instance,
-  item,
-  providerId,
-  contentVersion,
-  createdId,
-}: NewInstanceInstall) => {
-  // Of the form: the list of instances may not have the new one yet.
+const getNewInstancePayload = (
+  { item, providerId, contentVersion, createdId }: NewInstanceInstall,
+  target: Pick<Instance, 'gameVersion' | 'loader'>,
+) => {
   const payload = getInstallPayload({
     item,
     contentVersion,
     providerId,
     instanceId: createdId,
-    instance: {
-      gameVersion: instance.gameVersion,
-      loader: instance.modLoader,
-    },
+    instance: target,
     filters: undefined,
   });
 
@@ -235,29 +229,44 @@ const getNewInstancePayload = ({
 export const useCreateAndInstallContent = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
+  const settingsParams = useSettingsSearchParams();
   const showContentInstalled = useShowContentInstalled();
 
   const mutation = useMutation(() => ({
     mutationKey: contentKeys.createAndInstall(),
     mutationFn: async (request: NewInstanceInstall) => {
-      // The create command answers only once the game is installed.
-      request.createdId ??= await instanceCommands.create(request.instance);
+      let target: Pick<Instance, 'gameVersion' | 'loader'>;
 
-      return installAndRefresh(queryClient, getNewInstancePayload(request));
+      if (request.createdId) {
+        // A retry: the instance may have been changed or removed since.
+        target = await instanceCommands.get(request.createdId);
+      } else {
+        const { gameVersion, modLoader } = request.instance;
+
+        // The create command answers only once the game is installed. The list of instances
+        // may not have the new one yet, so the form says what it runs.
+        request.createdId = await instanceCommands.create(request.instance);
+        target = { gameVersion, loader: modLoader };
+      }
+
+      const payload = getNewInstancePayload(request, target);
+      const installedAs = await installAndRefresh(queryClient, payload);
+
+      return { installedAs, payload };
     },
     onMutate: ({ createdId, instance, item }) => {
       if (!createdId) {
-        showToast({
-          title: t('content.target.creating', { instance: instance.name }),
-          description: t('content.target.installNext', { name: item.name }),
+        // A mutation holds its writes until it ends, the toast among them.
+        onFlush(() => {
+          showToast({
+            title: t('content.target.creating', { instance: instance.name }),
+            description: t('content.target.installNext', { name: item.name }),
+          });
         });
       }
     },
-    onSuccess: (installedAs, request) => {
-      showContentInstalled(installedAs, {
-        payload: getNewInstancePayload(request),
-        name: request.item.name,
-      });
+    onSuccess: ({ installedAs, payload }, request) => {
+      showContentInstalled(installedAs, { payload, name: request.item.name });
     },
     onError: (err, request) => {
       // Called off by the user: nothing to report, and nothing more to install.
@@ -275,6 +284,16 @@ export const useCreateAndInstallContent = () => {
         return;
       }
 
+      // Removed since: there is nothing to try again into.
+      if (isInstanceError(err, 'NOT_FOUND')) {
+        showError({
+          title: t('content.failedToInstall', { name: request.item.name }),
+          err,
+          t,
+        });
+        return;
+      }
+
       showContentNotInstalled({
         title: t('content.target.notInstalled', {
           instance: request.instance.name,
@@ -284,6 +303,9 @@ export const useCreateAndInstallContent = () => {
         t,
         // A failure is reported by this same handler.
         onRetry: () => void mutation.mutate({ ...request }).catch(noop),
+        onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
+          ? () => settingsParams.open(SettingsTab.ContentProviders)
+          : undefined,
       });
     },
   }));

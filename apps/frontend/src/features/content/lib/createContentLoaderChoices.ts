@@ -18,6 +18,7 @@ import {
   getContentSupport,
   supportsGameVersion,
 } from '../model/contentSupport';
+import { ContentType } from '../model/contentType';
 
 export type ContentLoaderChoicesOptions = {
   item: ContentItem;
@@ -92,9 +93,14 @@ export const createContentLoaderChoices = (
       const named: readonly string[] =
         (options.version ?? options.item).loaders ?? [];
 
-      return named
-        .filter(isModLoader)
-        .find((loader) => !unavailableReason(loader));
+      // A shader needs a mod to draw it: without one the instance does not even list shaders.
+      // Most name no loader the launcher knows.
+      const preferred: readonly ModLoader[] =
+        options.item.contentType === ContentType.ShaderPack ? ['fabric'] : [];
+
+      return [...named.filter(isModLoader), ...preferred].find(
+        (loader) => !unavailableReason(loader),
+      );
     },
     allGameVersions: () =>
       all

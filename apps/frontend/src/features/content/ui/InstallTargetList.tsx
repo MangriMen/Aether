@@ -62,7 +62,12 @@ export const InstallTargetList: Component<InstallTargetListProps> = (props) => {
         />
       </Show>
       {/* The padding of the scroll keeps a focused row from under a section heading. */}
-      <div class='-mx-6 px-6 flex min-h-0 flex-1 scroll-pt-8 flex-col overflow-y-auto'>
+      <div
+        class='
+          -mx-4 px-4 [@media(min-height:600px)]:-mx-6 [@media(min-height:600px)]:px-6 flex min-h-0
+          flex-1 scroll-pt-8 flex-col overflow-y-auto
+        '
+      >
         <Switch>
           <Match when={targets.isLoading()}>
             <Show when={showSkeleton()}>

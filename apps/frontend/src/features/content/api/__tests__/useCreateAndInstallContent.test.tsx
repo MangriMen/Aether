@@ -1,6 +1,7 @@
 import { flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as Settings from '@/features/settings';
 import type * as Ipc from '@/platform/ipc';
 import type * as UiKit from '@/shared/ui-kit';
 
@@ -12,6 +13,7 @@ const commands = vi.hoisted(() => ({
   create: vi.fn(),
   installContent: vi.fn(),
   list: vi.fn(),
+  get: vi.fn(),
 }));
 const toasts = vi.hoisted(() => ({ show: vi.fn(), close: vi.fn() }));
 
@@ -23,6 +25,11 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
     instanceCommands: { ...original.instanceCommands, ...commands },
   };
 });
+
+vi.mock('@/features/settings', async (importOriginal) => ({
+  ...(await importOriginal<typeof Settings>()),
+  useSettingsSearchParams: () => ({ open: vi.fn() }),
+}));
 
 vi.mock('@/shared/ui-kit', async (importOriginal) => ({
   ...(await importOriginal<typeof UiKit>()),
@@ -80,6 +87,7 @@ beforeEach(() => {
   commands.create.mockReset().mockResolvedValue('new-id');
   commands.installContent.mockReset().mockResolvedValue(null);
   commands.list.mockReset().mockResolvedValue([]);
+  commands.get.mockReset();
   toasts.show.mockReset().mockReturnValue(7);
   toasts.close.mockReset();
 });
@@ -144,6 +152,8 @@ describe('useCreateAndInstallContent', () => {
       ),
     );
 
+    // Updated since: the retry goes by what the instance runs now.
+    commands.get.mockResolvedValue({ gameVersion: '1.21.1', loader: 'fabric' });
     // The dialog that started it is long gone by now.
     queryTest.unmountAll();
     const action = lastToast().action as () => HTMLButtonElement;
@@ -154,6 +164,9 @@ describe('useCreateAndInstallContent', () => {
     expect(toasts.close).toHaveBeenCalledWith(7);
     expect(commands.create).toHaveBeenCalledOnce();
     expect(commands.installContent).toHaveBeenCalledTimes(2);
+    expect(commands.installContent.mock.lastCall?.[0]).toMatchObject({
+      data: { instanceId: 'new-id', gameVersion: '1.21.1' },
+    });
   });
 
   it('says nothing of an install the user called off', async () => {

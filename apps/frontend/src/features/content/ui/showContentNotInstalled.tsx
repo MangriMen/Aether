@@ -1,3 +1,5 @@
+import { Show } from 'solid-js';
+
 import { showError } from '@/features/errors';
 import { type TFunction } from '@/shared/i18n';
 import { Button, closeToast } from '@/shared/ui-kit';
@@ -8,27 +10,41 @@ export const showContentNotInstalled = ({
   err,
   t,
   onRetry,
+  onChooseProvider,
 }: {
   title: string | undefined;
   err: unknown;
   t: TFunction;
   onRetry: () => void;
+  /** Where a retry alone would fail the same way. */
+  onChooseProvider?: () => void;
 }) => {
   const toast = showError({
     title,
     err,
     t,
-    action: (
-      <Button
-        size='sm'
-        onClick={() => {
-          // Before the retry: a second press would start another install.
-          closeToast(toast);
-          onRetry();
-        }}
-      >
-        {t('common.retry')}
-      </Button>
+    buttons: () => (
+      <div class='gap-2 flex flex-wrap'>
+        <Button
+          size='sm'
+          onClick={() => {
+            // Before the retry: a second press would start another install.
+            closeToast(toast);
+            onRetry();
+          }}
+        >
+          {t('common.retry')}
+        </Button>
+        <Show when={onChooseProvider}>
+          <Button
+            size='sm'
+            variant='secondary'
+            onClick={() => onChooseProvider?.()}
+          >
+            {t('settings.contentProviders.choose')}
+          </Button>
+        </Show>
+      </div>
     ),
   });
 };

@@ -27,9 +27,24 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
   return (
     <Dialog {...others}>
       {/* Of one height whatever is listed: nothing jumps under the pointer. */}
-      <DialogContent class='gap-3 h-130 flex flex-col overflow-hidden sm:max-w-2xl'>
-        <DialogHeader class='pr-8 min-w-0'>
-          <DialogTitle class='line-clamp-2 leading-6 wrap-break-word'>
+      {/* The form of a new instance barely fits a low window: everything around it is tighter there. */}
+      <DialogContent
+        class='
+          gap-2 [@media(min-height:600px)]:gap-3 p-4 [@media(min-height:600px)]:p-6 h-130
+          flex flex-col overflow-hidden sm:max-w-2xl
+        '
+      >
+        <DialogHeader
+          class='
+            pr-8 gap-2 [@media(min-height:600px)]:gap-1.5 space-y-0 [@media(min-height:600px)]:flex-col
+            min-w-0 flex-row items-baseline [@media(min-height:600px)]:items-stretch
+          '
+        >
+          <DialogTitle
+            class='
+              line-clamp-1 [@media(min-height:600px)]:line-clamp-2 leading-6 wrap-break-word
+            '
+          >
             {t('content.target.title', { name: props.item.name })}
           </DialogTitle>
           <Show when={props.version?.versionNumber}>

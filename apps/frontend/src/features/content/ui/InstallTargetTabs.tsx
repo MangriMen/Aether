@@ -18,6 +18,11 @@ export type InstallTargetTabsProps = InstallTargetsOptions & {
 
 type TargetTab = 'existing' | 'new';
 
+const TRIGGER_CLASS = `
+  flex-1 data-[orientation=horizontal]:h-8
+  [@media(min-height:600px)]:data-[orientation=horizontal]:h-9
+`;
+
 /** Both panels lie in one cell, so the dialog is of one size on either of them. */
 const PANEL_CLASS = 'col-start-1 row-start-1 mt-0! flex min-h-0 flex-col';
 
@@ -52,15 +57,15 @@ export const InstallTargetTabs: Component<InstallTargetTabsProps> = (props) => {
 
   return (
     <Tabs
-      class='gap-3 flex min-h-0 flex-1 flex-col'
+      class='gap-2 [@media(min-height:600px)]:gap-3 flex min-h-0 flex-1 flex-col'
       value={tab()}
       onChange={(value) => choose(value as TargetTab)}
     >
-      <TabsList class='w-full shrink-0'>
-        <TabsTrigger class='flex-1' value='existing'>
+      <TabsList class='h-8 [@media(min-height:600px)]:h-10 w-full shrink-0'>
+        <TabsTrigger class={TRIGGER_CLASS} value='existing'>
           {t('content.target.existingTab')}
         </TabsTrigger>
-        <TabsTrigger class='flex-1' value='new'>
+        <TabsTrigger class={TRIGGER_CLASS} value='new'>
           {t('content.target.newTab')}
         </TabsTrigger>
       </TabsList>
@@ -86,9 +91,11 @@ export const InstallTargetTabs: Component<InstallTargetTabsProps> = (props) => {
             value='new'
             tabindex={-1}
             // The padding of the scroll keeps the focus ring of a field whole.
-            class={cn(PANEL_CLASS, '-mx-6 px-6 overflow-y-auto', {
-              invisible: tab() !== 'new',
-            })}
+            class={cn(
+              PANEL_CLASS,
+              '-mx-4 px-4 [@media(min-height:600px)]:-mx-6 [@media(min-height:600px)]:px-6 overflow-y-auto',
+              { invisible: tab() !== 'new' },
+            )}
             inert={tab() !== 'new'}
           >
             <NewInstanceInstallTab
