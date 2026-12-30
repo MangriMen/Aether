@@ -12,15 +12,14 @@ export const resolveContentFilters = (
 ): ContentFilters => {
   const isPaginationOnly =
     updates.page !== undefined && Object.keys(updates).length === 1;
-  // A new query is a new search, whatever comes with it.
+  // A new search starts from page 1; a new query is one, whatever comes with it.
   const isSameSearch = keepsPage && updates.query === undefined;
-  // Reset page to 1 if any filter other than page itself is changed
-  const resetPage = isSameSearch ? current?.page : defaults.page;
+  const otherPage = (isSameSearch && current?.page) || defaults.page;
 
   const next: ContentFilters = {
     ...current,
     ...updates,
-    page: isPaginationOnly ? updates.page : (resetPage ?? defaults.page),
+    page: isPaginationOnly ? updates.page : otherPage,
   };
 
   return {

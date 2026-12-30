@@ -141,10 +141,8 @@ export const offeredVersions = (
 };
 
 /**
- * The version to offer for the instance. Each preference narrows what the ones
- * before it left, and is passed over where nothing is left for it: the game
- * version of the instance, its loader, the filters of the page, a release. Of
- * what remains, the newest.
+ * The version to offer for the instance: the newest left after the preferences,
+ * in their order. One that would leave nothing is passed over.
  */
 export const pickDefaultVersion = (
   /** Newest first, see `offeredVersions`. */
@@ -155,6 +153,7 @@ export const pickDefaultVersion = (
 ): ContentVersion | undefined => {
   const preferences: ((version: ContentVersion) => boolean)[] = [
     (version) => version.gameVersions.includes(target.gameVersion),
+    // Without the game version: the loader counts where no version is for the instance's.
     ({ loaders, files }) =>
       !findMisfit(contentType, { loaders, files }, target),
     (version) =>
