@@ -9,6 +9,7 @@ import { cn } from '@/shared/utils';
 
 import type { EditAllowedItemProps } from '../model/allowedItem';
 
+import { useSaveAllowedHost } from '../lib/useSaveAllowedHost';
 import { AllowedHostSchema } from '../model/pluginSettingsSchema';
 
 export type EditAllowedHostProps = ComponentProps<'div'> &
@@ -25,6 +26,12 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
 
   const [emptyError, setEmptyError] = createSignal<string>();
 
+  const saveHost = useSaveAllowedHost({
+    saved: () => props.value,
+    onSave: (host) => props.onSave?.(host),
+    focusInput: () => inputRef?.focus(),
+  });
+
   // Checked here, so that an empty entry says why under the field and keeps the editor open.
   const handleSubmit = () => {
     const host = v.safeParse(AllowedHostSchema, value());
@@ -34,7 +41,7 @@ export const EditAllowedHost: Component<EditAllowedHostProps> = (props) => {
       return;
     }
 
-    props.onSave?.(value());
+    void saveHost(host.output);
   };
 
   // Kept as an effect and not a writable derived signal: the focus moves along with the reset.
