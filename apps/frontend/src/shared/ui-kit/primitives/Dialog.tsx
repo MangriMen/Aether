@@ -6,7 +6,7 @@ import type { Component } from 'solid-js';
 import * as DialogPrimitive from '@kobalte/core/dialog';
 import IconMdiClose from '~icons/mdi/close';
 import { cva } from 'class-variance-authority';
-import { createEffect, Show, omit } from 'solid-js';
+import { createContext, createEffect, omit, Show, useContext } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -24,9 +24,14 @@ type DialogProps = DialogPrimitive.DialogRootProps & {
   coversToasts?: boolean | undefined;
 };
 
+/** What had the focus before the dialog put the toasts out of its reach. */
+const FocusBeforeCoverContext = createContext<() => Element | null>(() => null);
+
 // Keeps the list of open dialogs, which Back closes from the top.
 const Dialog: Component<DialogProps> = (props) => {
   const rest = omit(props, 'urlBound', 'coversToasts');
+
+  let focusedBeforeCover: Element | null = null;
 
   createEffect(
     () => ({ open: props.open, urlBound: props.urlBound ?? false }),
@@ -41,10 +46,23 @@ const Dialog: Component<DialogProps> = (props) => {
 
   createEffect(
     () => Boolean(props.open && props.coversToasts),
-    (covers) => (covers ? toastCover.cover() : undefined),
+    (covers) => {
+      if (!covers) {
+        return;
+      }
+
+      // The question may come from a toast, whose button is about to lose the focus.
+      focusedBeforeCover = document.activeElement;
+
+      return toastCover.cover();
+    },
   );
 
-  return <DialogPrimitive.Root {...rest} />;
+  return (
+    <FocusBeforeCoverContext value={() => focusedBeforeCover}>
+      <DialogPrimitive.Root {...rest} />
+    </FocusBeforeCoverContext>
+  );
 };
 
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -181,12 +199,14 @@ const DialogContent = <T extends ValidComponent = 'div'>(
   // The dialogs are controlled, so there is no trigger for Kobalte to return focus to.
   // Focus is about to move into the dialog: this is where the user was.
   let previouslyFocused: HTMLElement | undefined;
+  const focusedBeforeCover = useContext(FocusBeforeCoverContext);
 
   const handleOpenAutoFocus = (e: Event) => {
-    previouslyFocused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : undefined;
+    const active =
+      document.activeElement === document.body
+        ? (focusedBeforeCover() ?? document.body)
+        : document.activeElement;
+    previouslyFocused = active instanceof HTMLElement ? active : undefined;
     props.onOpenAutoFocus?.(e);
   };
 
