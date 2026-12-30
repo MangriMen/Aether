@@ -97,6 +97,7 @@ export const RecentInstanceRow: Component<RecentInstanceRowProps> = (props) => {
                     'group-hover:pr-10 group-focus-within:pr-10':
                       props.isExpanded,
                   },
+                  // eslint-disable-next-line no-restricted-syntax -- the caller's class may be undefined, and then it cannot be an object key
                   props.isCurrent && props.currentClass,
                 )}
                 // The trigger of a card is a link by default, and this one is no link.

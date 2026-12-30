@@ -28,6 +28,16 @@ const localeFormattingSyntax = [
   },
 ];
 
+const cnConditionSyntax = {
+  selector:
+    "CallExpression[callee.name='cn'] > :matches(LogicalExpression, ConditionalExpression)",
+  message:
+    "Write a condition in cn() as an object, { 'class': condition }, not with && or a ternary.",
+};
+
+// no-restricted-syntax is replaced, not merged, by a later block: each block takes all of these.
+const restrictedSyntax = [...localeFormattingSyntax, cnConditionSyntax];
+
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   { files: ['**/*.{js,jsx,ts,tsx}'] },
@@ -122,7 +132,7 @@ export default [
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/shared/format/**', '**/__tests__/**'],
     rules: {
-      'no-restricted-syntax': ['error', ...localeFormattingSyntax],
+      'no-restricted-syntax': ['error', ...restrictedSyntax],
     },
   },
   {
@@ -134,7 +144,7 @@ export default [
       'no-restricted-syntax': [
         'error',
         // This block replaces the one above for model/ files, so its selectors come along.
-        ...localeFormattingSyntax,
+        ...restrictedSyntax,
         {
           selector:
             'ImportExpression[source.quasis.0.value.raw=/^@tauri-apps/]',

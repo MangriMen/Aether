@@ -5,7 +5,7 @@ import { hasOpenDialog } from '@/shared/ui-kit';
 
 import type { Account, AccountType } from '../model/account';
 
-import { useChangeAccount, useLogout } from '../api/accountQueries';
+import { useChangeAccount } from '../api/accountQueries';
 import {
   accountRequest,
   clearAccountRequest,
@@ -13,6 +13,7 @@ import {
   type AccountRequest,
 } from '../model/accountRequest';
 import { CreateOfflineAccountDialog } from '../ui/CreateOfflineAccountDialog';
+import { useRemoveAccountWithConfirmation } from './useRemoveAccountWithConfirmation';
 
 /** How often to look whether the menu that asked for an account has gone. */
 const MENU_CLOSE_POLL_MS = 50;
@@ -150,12 +151,13 @@ export const useAccountMenu = () => {
   };
 
   const { mutate: changeAccount } = useChangeAccount();
-  const { mutate: logout } = useLogout();
+  const removeWithConfirmation = useRemoveAccountWithConfirmation();
 
+  // As with a new account: the menu goes first, and the question gives the focus back to where
+  // the menu left it.
   const remove = (id: Account['id']) => {
-    // The pressed button leaves with its row: the menu keeps the focus.
-    document.activeElement?.closest<HTMLElement>('[role=dialog]')?.focus();
-    void logout(id);
+    afterClose = () => void removeWithConfirmation(id);
+    onOpenChange(false);
   };
 
   return {
