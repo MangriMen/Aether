@@ -34,6 +34,19 @@ const PROBLEMS: readonly ContentDependencyStatus[] = [
 export const previewsDependencies = (contentType: ContentType) =>
   contentType === ContentType.Mod || contentType === ContentType.DataPack;
 
+/** The disabled ones whose file has been enabled since the answer are there now. */
+export const markEnabled = (
+  dependencies: readonly ContentDependency[],
+  enabledPaths: ReadonlySet<string>,
+) =>
+  dependencies.map((dependency) =>
+    dependency.status === 'disabled' &&
+    dependency.contentPath &&
+    enabledPaths.has(dependency.contentPath)
+      ? { ...dependency, status: 'installed' as const }
+      : dependency,
+  );
+
 export const groupDependencies = (dependencies: readonly ContentDependency[]) =>
   STATUS_ORDER.map((status) => ({
     status,

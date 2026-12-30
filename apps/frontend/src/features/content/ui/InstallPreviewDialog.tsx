@@ -25,6 +25,7 @@ export type InstallPreviewDialogProps = DialogRootProps & {
   /** Of the content to be installed. */
   name: string;
   instanceName: string;
+  instanceId: string;
   providerId: ProviderId;
   preview: InstallPreview;
   onInstall: () => void;
@@ -39,6 +40,7 @@ export const InstallPreviewDialog: Component<InstallPreviewDialogProps> = (
     props,
     'name',
     'instanceName',
+    'instanceId',
     'providerId',
     'preview',
     'onInstall',
@@ -68,7 +70,9 @@ export const InstallPreviewDialog: Component<InstallPreviewDialogProps> = (
           label={t('content.dependencies.checkTitle')}
         >
           <DependencyGroups
+            class='gap-3'
             preview={props.preview}
+            instanceId={props.instanceId}
             providerId={props.providerId}
           />
         </DialogScrollArea>

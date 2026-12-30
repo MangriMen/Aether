@@ -572,6 +572,7 @@
       "checkTitle": "Проверьте перед установкой",
       "into": "«{{name}}» в инстанс «{{instance}}»",
       "installAlone": "Поставить без нужных модов",
+      "enableName": "Включить {{name}}",
       "missingTitle": "Не всё нашлось для «{{name}}»",
       "missingText": "Инстанс «{{instance}}». Не нашлись: {{names}}. Без них мод может не заработать.",
       "more": "ещё {{count}}"

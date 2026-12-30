@@ -36,24 +36,35 @@ export const InstallPreviewSummary: Component<InstallPreviewSummaryProps> = (
           {t('content.dependencies.previewFailed')}
         </p>
       </Match>
-      <Match when={props.payload && preview.data()?.dependencies.length}>
-        {/* Capped: a long list must not push what stands below it out of a low window. */}
-        <div
-          class={cn(
-            `
-              max-h-32 [@media(min-height:600px)]:max-h-56
-              [@media(min-height:900px)]:max-h-96 gap-1 text-sm flex min-w-0
-              shrink-0 flex-col overflow-y-auto pb-2.5
-            `,
-            props.class,
-          )}
-        >
-          <DependencyGroups
-            preview={preview.data()!}
-            providerId={props.providerId}
-            linkParams={props.linkParams}
-          />
-        </div>
+      <Match
+        when={
+          preview.data()?.dependencies.length &&
+          props.payload?.type === 'atomic'
+            ? props.payload.data.instanceId
+            : undefined
+        }
+      >
+        {(instanceId) => (
+          // Capped: a long list must not push what stands below it out of a low window.
+          <div
+            class={cn(
+              `
+                max-h-32 [@media(min-height:600px)]:max-h-56
+                [@media(min-height:900px)]:max-h-96 text-sm flex min-w-0
+                shrink-0 flex-col overflow-y-auto pb-2.5
+              `,
+              props.class,
+            )}
+          >
+            <DependencyGroups
+              class='gap-1'
+              preview={preview.data()!}
+              instanceId={instanceId()}
+              providerId={props.providerId}
+              linkParams={props.linkParams}
+            />
+          </div>
+        )}
       </Match>
     </Switch>
   );

@@ -1,4 +1,6 @@
-import { createSignal, For, Show, type Component } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+
+import { createSignal, For, Show, type Accessor } from 'solid-js';
 
 import { DialogDisclosure, DialogScrollArea } from '@/shared/ui-kit';
 
@@ -10,18 +12,21 @@ import { DependencyName } from './DependencyName';
 /** More names than this are folded under their number. */
 const SHOWN_AT_ONCE = 3;
 
-export type DependencyListProps = {
+export type DependencyListProps<Item> = {
   title: string | undefined;
-  items: readonly {
-    contentId?: string | null;
-    fileName?: string | null;
-  }[];
+  items: readonly Item[];
   providerId: ProviderId;
   linkParams?: ContentHrefParams;
+  /** What can be done about one of them, beside its name. */
+  action?: (item: Item, name: Accessor<string | undefined>) => JSX.Element;
 };
 
 /** Needed mods under one heading that says what happens to them. */
-export const DependencyList: Component<DependencyListProps> = (props) => {
+export const DependencyList = <
+  Item extends { contentId?: string | null; fileName?: string | null },
+>(
+  props: DependencyListProps<Item>,
+) => {
   const [wasOpened, setWasOpened] = createSignal(false);
 
   const names = () => (
@@ -33,6 +38,9 @@ export const DependencyList: Component<DependencyListProps> = (props) => {
             fileName={item.fileName}
             providerId={props.providerId}
             linkParams={props.linkParams}
+            action={
+              props.action && ((name) => props.action?.(item, name) ?? null)
+            }
           />
         )}
       </For>

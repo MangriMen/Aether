@@ -572,6 +572,7 @@
       "checkTitle": "Check before installing",
       "into": "“{{name}}” into instance “{{instance}}”",
       "installAlone": "Install without the needed mods",
+      "enableName": "Enable {{name}}",
       "missingTitle": "Not everything was found for “{{name}}”",
       "missingText": "Instance “{{instance}}”. Not found: {{names}}. It may not work without them.",
       "more": "{{count}} more"
