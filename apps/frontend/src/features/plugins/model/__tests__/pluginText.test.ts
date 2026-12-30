@@ -12,6 +12,7 @@ describe('showInvisible', () => {
     ['a\u{1D159}b\u{16FE4}c\u{13441}', 'a⟨U+1D159⟩b⟨U+16FE4⟩c⟨U+13441⟩'],
     ['a\uE000b\u{F0000}', 'a⟨U+E000⟩b⟨U+F0000⟩'],
     ['a\u0301\u0301\u0301\u0301\u0301', 'a\u0301\u0301\u0301⟨U+0301⟩⟨U+0301⟩'],
+    ['a\u0301\u0301\u0301\u302E\u0301', 'a\u0301\u0301\u0301⟨U+302E⟩⟨U+0301⟩'],
     // Ordinary writing stays as it is, composed or not.
     ['/cache/a b-1.jar', '/cache/a b-1.jar'],
     ['йё é Việt', 'йё é Việt'],

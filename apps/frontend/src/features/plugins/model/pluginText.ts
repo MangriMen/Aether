@@ -6,7 +6,10 @@
 const INVISIBLE = String.raw`[\p{Cc}\p{Cf}\p{Co}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\uFFFC\u{13441}\u{13442}\u{16FE4}\u{1D159}]|(?! )\p{Zs}`;
 
 // Writing puts no more than three marks on one letter; a longer stack covers the lines around.
-const EXCESS_MARK = String.raw`(?<=[\p{Mn}\p{Me}]{3})[\p{Mn}\p{Me}]`;
+// The few spacing marks listed change places with accents when text is drawn, so they would
+// otherwise split the count without splitting the stack.
+const MARK = String.raw`[\p{Mn}\p{Me}\u302E\u302F\u{1D165}\u{1D166}\u{1D16D}-\u{1D172}\u{16FF0}\u{16FF1}]`;
+const EXCESS_MARK = `(?<=${MARK}{3})${MARK}`;
 
 const UNREADABLE_CHAR = new RegExp(`${INVISIBLE}|${EXCESS_MARK}`, 'gu');
 const EXCESS_MARKS = new RegExp(EXCESS_MARK, 'gu');
