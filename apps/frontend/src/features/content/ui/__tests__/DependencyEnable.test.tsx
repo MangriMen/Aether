@@ -11,6 +11,9 @@ const commands = vi.hoisted(() => ({
     vi.fn<(payload: unknown) => Promise<ContentInstallPreviewDto>>(),
   enableContents: vi.fn<(id: string, paths: string[]) => Promise<void>>(),
   getContent: vi.fn(),
+  listContent: vi.fn(() =>
+    Promise.resolve({ 'mods/off.jar': { disabled: false } }),
+  ),
 }));
 
 const showError = vi.hoisted(() => vi.fn());
