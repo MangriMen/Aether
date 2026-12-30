@@ -44,7 +44,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
     props.instance.installStage === 'not_installed';
 
   return (
-    <div class='group relative'>
+    <div class='group relative' data-flight-scope={props.instance.id}>
       <InstanceMenu
         instance={props.instance}
         onOpenChange={props.onMenuOpenChange}
