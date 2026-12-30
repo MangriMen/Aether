@@ -7,6 +7,7 @@ import { WorldIsland } from '@/features/world';
 import { cn } from '@/shared/utils';
 
 import { useWorldLook, type WorldLookSource } from '../lib/useWorldLook';
+
 export type InstanceIslandProps = Omit<ComponentProps<'div'>, 'id'> &
   WorldLookSource & {
     /** Its game runs. */

@@ -70,6 +70,10 @@ describe('createIsland', () => {
         );
 
         expect(counts).toEqual([...counts].sort((a, b) => a - b));
+
+        if (group === HOMES) {
+          expect(counts.at(-1)).toBeGreaterThan(counts[0] as number);
+        }
       }
     }
   });
