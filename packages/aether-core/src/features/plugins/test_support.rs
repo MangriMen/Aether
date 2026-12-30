@@ -13,10 +13,12 @@ use async_trait::async_trait;
 use tokio::sync::Notify;
 
 use crate::features::{
+    events::test_support::NoOpEmitter,
     instance::PluginId,
     plugins::{
-        ExtractedPlugin, Plugin, PluginError, PluginRegistry, PluginSettings,
-        PluginSettingsStorage, PluginStorage, PluginSyncService, ReplacementReader,
+        ExtractedPlugin, Plugin, PluginConsentRecords, PluginConsentStorage, PluginConsents,
+        PluginError, PluginRegistry, PluginSettings, PluginSettingsStorage, PluginStorage,
+        PluginSyncService, ReplacementReader,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage,
@@ -61,6 +63,70 @@ pub(crate) fn replacement_reader(
         app_settings,
         location_info,
     )
+}
+
+/// What the user agreed to, held in memory.
+#[derive(Default)]
+pub(crate) struct MemoryConsentStorage(pub(crate) Mutex<Option<PluginConsentRecords>>);
+
+#[async_trait]
+impl PluginConsentStorage for MemoryConsentStorage {
+    async fn load(&self) -> Result<Option<PluginConsentRecords>, PluginError> {
+        Ok(self.0.lock().unwrap().clone())
+    }
+
+    async fn save(&self, records: &PluginConsentRecords) -> Result<(), PluginError> {
+        *self.0.lock().unwrap() = Some(records.clone());
+        Ok(())
+    }
+}
+
+/// Settings no plugin has.
+pub(crate) struct NoPluginSettings;
+
+#[async_trait]
+impl PluginSettingsStorage for NoPluginSettings {
+    async fn get(&self, _: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
+        Ok(None)
+    }
+
+    async fn upsert(&self, _: &PluginId, _: &PluginSettings) -> Result<(), PluginError> {
+        Ok(())
+    }
+}
+
+/// The consents of a user who agreed to all the plugins of `registry` may do when one is first
+/// checked, for tests of something else. The plugins' own settings give no access here.
+pub(crate) fn consents_trusting(registry: &Arc<PluginRegistry>) -> Arc<PluginConsents> {
+    // As at the first launch that remembers: what was enabled until then is agreed to.
+    let settings = MemorySettings::default();
+    for plugin_id in registry.get_ids() {
+        settings.enable(&plugin_id);
+    }
+
+    consents_over(MemoryConsentStorage::default(), registry, settings)
+}
+
+/// The consents of a user who agreed to nothing.
+pub(crate) fn consents_trusting_none() -> Arc<PluginConsents> {
+    consents_over(
+        MemoryConsentStorage(Mutex::new(Some(PluginConsentRecords::default()))),
+        &Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
+        MemorySettings::default(),
+    )
+}
+
+fn consents_over(
+    consents: MemoryConsentStorage,
+    registry: &Arc<PluginRegistry>,
+    settings: MemorySettings,
+) -> Arc<PluginConsents> {
+    Arc::new(PluginConsents::new(
+        Arc::new(consents),
+        RegistryStorage::mirroring(Arc::clone(registry)),
+        Arc::new(NoPluginSettings),
+        Arc::new(settings),
+    ))
 }
 
 /// The launcher's settings, held in memory.

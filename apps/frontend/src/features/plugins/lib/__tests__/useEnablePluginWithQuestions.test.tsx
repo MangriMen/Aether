@@ -29,11 +29,21 @@ vi.mock('@/shared/dialogs', async (importOriginal) => ({
   closeDialog,
 }));
 
-import { useForceEnablePluginWithDialog } from '../useForceEnablePluginWithDialog';
+import { ForceEnablePluginDialog } from '../../ui/ForceEnablePluginDialog';
+import { PluginPermissionsDialog } from '../../ui/PluginPermissionsDialog';
+import { useEnablePluginWithQuestions } from '../useEnablePluginWithQuestions';
 
 const INCOMPATIBLE = {
   type: 'plugin',
   payload: { code: 'INCOMPATIBLE_API_VERSION' },
+};
+
+const UNCONFIRMED = {
+  type: 'plugin',
+  payload: {
+    code: 'PERMISSIONS_NOT_CONFIRMED',
+    payload: { pluginId: 'packwiz' },
+  },
 };
 
 const plugin = {
@@ -47,12 +57,10 @@ const { mount } = setupQueryTest();
 /** The hook under an owner the test can dispose, as a toggle button is. */
 const mountToggle = () => {
   const [isShown, setIsShown] = createSignal(true);
-  let tryEnable!: ReturnType<
-    typeof useForceEnablePluginWithDialog
-  >['tryEnable'];
+  let tryEnable!: ReturnType<typeof useEnablePluginWithQuestions>['tryEnable'];
 
   const Toggle = () => {
-    ({ tryEnable } = useForceEnablePluginWithDialog());
+    ({ tryEnable } = useEnablePluginWithQuestions());
 
     return null;
   };
@@ -72,7 +80,7 @@ const mountToggle = () => {
   };
 };
 
-describe('useForceEnablePluginWithDialog', () => {
+describe('useEnablePluginWithQuestions', () => {
   beforeEach(() => {
     showError.mockClear();
     showDialog.mockClear();
@@ -106,6 +114,44 @@ describe('useForceEnablePluginWithDialog', () => {
       expect(commands.forceEnable.mock.calls[0]?.[0]).toBe('packwiz'),
     );
     expect(closeDialog).toHaveBeenCalledExactlyOnceWith(dialogId);
+  });
+
+  it('should_ask_about_the_permissions_when_the_user_has_not_agreed_to_them', async () => {
+    const toggle = mountToggle();
+
+    const enabled = toggle.enable();
+    await enabling.fail(0, UNCONFIRMED);
+    await enabled;
+
+    expect(showDialog).toHaveBeenCalledExactlyOnceWith(
+      expect.any(String),
+      PluginPermissionsDialog,
+      expect.objectContaining({
+        pluginId: 'packwiz',
+        pluginLabel: 'Packwiz (packwiz)',
+      }),
+    );
+    expect(showError).not.toHaveBeenCalled();
+    // Not enabled until the question is answered.
+    expect(enabling.count).toBe(1);
+  });
+
+  it('should_enable_again_and_then_offer_to_force_when_the_permissions_are_agreed_to', async () => {
+    const toggle = mountToggle();
+
+    const enabled = toggle.enable();
+    await enabling.fail(0, UNCONFIRMED);
+    await enabled;
+    const [dialogId, , props] = showDialog.mock.calls[0]!;
+    props.onConfirmed();
+
+    await vi.waitFor(() => expect(enabling.count).toBe(2));
+    expect(closeDialog).toHaveBeenCalledExactlyOnceWith(dialogId);
+
+    await enabling.fail(1, INCOMPATIBLE);
+    await vi.waitFor(() => expect(showDialog).toHaveBeenCalledTimes(2));
+    expect(showDialog.mock.calls[1]?.[1]).toBe(ForceEnablePluginDialog);
+    expect(commands.forceEnable).not.toHaveBeenCalled();
   });
 
   it('should_show_any_other_refusal_without_offering_to_force', async () => {

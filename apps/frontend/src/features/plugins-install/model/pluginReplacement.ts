@@ -8,22 +8,6 @@ import type {
 export type PluginPreview = PluginImportPreview | ProviderPluginPreview;
 export type PluginReplacement = NonNullable<PluginPreview['replaces']>;
 
-/** The access already given to the installed plugin, which the new build gets as it is. */
-export const getKeptAccess = (
-  settings: PluginReplacement['settings'],
-  t: TFunction,
-): { target: string; mode?: string }[] => [
-  ...[...(settings?.allowedHosts ?? []), ...(settings?.localHosts ?? [])].map(
-    (target) => ({ target }),
-  ),
-  ...(settings?.allowedPaths ?? []).map((path) => ({
-    target: path.hostPath,
-    mode: t(
-      path.readOnly ? 'pluginSettings.readOnly' : 'pluginSettings.readWrite',
-    ),
-  })),
-];
-
 /** What to say when the plugin would no longer come from where it came. */
 export const getSourceChangeWarning = (
   preview: PluginPreview,

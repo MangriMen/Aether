@@ -10,7 +10,7 @@ use crate::features::{
     settings::SettingsStorage,
 };
 
-use super::{plugin_enabler::PluginEnabler, ports::EnablePluginUseCasePort};
+use super::{PluginConsents, plugin_enabler::PluginEnabler, ports::EnablePluginUseCasePort};
 
 pub(crate) struct EnablePluginUseCase {
     enabler: PluginEnabler,
@@ -23,6 +23,7 @@ impl EnablePluginUseCase {
         plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
         settings_storage: Arc<dyn SettingsStorage>,
         plugin_storage: Arc<dyn PluginStorage>,
+        consents: Arc<PluginConsents>,
     ) -> Self {
         Self {
             enabler: PluginEnabler {
@@ -31,6 +32,7 @@ impl EnablePluginUseCase {
                 plugin_settings_storage,
                 settings_storage,
                 plugin_storage,
+                consents,
             },
         }
     }

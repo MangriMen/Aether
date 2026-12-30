@@ -157,6 +157,7 @@ pub enum PluginStateReasonDto {
     LoadFailed {
         reason: PluginLoadFailure,
     },
+    PermissionsNotConfirmed,
 }
 
 #[derive(Debug, Clone)]
@@ -364,6 +365,7 @@ impl From<&PluginStateReason> for PluginStateReasonDto {
             PluginStateReason::LoadFailed { reason } => Self::LoadFailed {
                 reason: reason.clone(),
             },
+            PluginStateReason::PermissionsNotConfirmed => Self::PermissionsNotConfirmed,
         }
     }
 }

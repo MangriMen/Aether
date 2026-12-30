@@ -8,7 +8,8 @@ use std::collections::BTreeSet;
 use super::host_function_risk::{HostFunctionClass, classify_host_function};
 use super::{
     AsCapabilityMetadata, HostFunctionRisk, PluginCapabilities, PluginContentProviderCapability,
-    PluginImporterCapability, PluginManifest, PluginUpdaterCapability, is_wide_allowed_host,
+    PluginImporterCapability, PluginManifest, PluginUpdaterCapability, host_function_risks,
+    is_wide_allowed_host,
 };
 
 /// A host function one version declares and the other does not.
@@ -73,21 +74,30 @@ impl PluginUpdateDiff {
         other: &PluginManifest,
         other_capabilities: Option<&PluginCapabilities>,
     ) -> Self {
-        let installed_functions = host_functions(installed);
-        let other_functions = host_functions(other);
-        let installed_risks: BTreeSet<_> =
-            installed.api.host_function_risks().into_iter().collect();
-        let installed_hosts = allowed_hosts(installed);
-        let other_hosts = allowed_hosts(other);
-        let installed_caps = capabilities(installed_capabilities);
-        let other_caps = capabilities(other_capabilities);
+        Self::between_requested(
+            RequestedPermissions::of(installed, installed_capabilities),
+            RequestedPermissions::of(other, other_capabilities),
+        )
+    }
+
+    pub(super) fn between_requested(
+        installed: RequestedPermissions<'_>,
+        other: RequestedPermissions<'_>,
+    ) -> Self {
+        let installed_functions = as_set(installed.host_functions);
+        let other_functions = as_set(other.host_functions);
+        let installed_risks: BTreeSet<_> = host_function_risks(installed.host_functions)
+            .into_iter()
+            .collect();
+        let installed_hosts = as_set(installed.allowed_hosts);
+        let other_hosts = as_set(other.allowed_hosts);
+        let installed_caps = capabilities(installed.capabilities);
+        let other_caps = capabilities(other.capabilities);
 
         Self {
             added_host_functions: function_changes(&other_functions, &installed_functions),
             removed_host_functions: function_changes(&installed_functions, &other_functions),
-            added_risks: other
-                .api
-                .host_function_risks()
+            added_risks: host_function_risks(other.host_functions)
                 .into_iter()
                 .filter(|risk| !installed_risks.contains(risk))
                 .collect(),
@@ -120,23 +130,29 @@ impl PluginUpdateDiff {
     }
 }
 
-fn host_functions(manifest: &PluginManifest) -> BTreeSet<&str> {
-    manifest
-        .api
-        .host_functions
-        .iter()
-        .flatten()
-        .map(String::as_str)
-        .collect()
+/// What a build asks for, as its manifest and `capabilities.json` spell it.
+#[derive(Clone, Copy)]
+pub(super) struct RequestedPermissions<'a> {
+    pub(super) host_functions: &'a [String],
+    pub(super) allowed_hosts: &'a [String],
+    pub(super) capabilities: Option<&'a PluginCapabilities>,
 }
 
-fn allowed_hosts(manifest: &PluginManifest) -> BTreeSet<&str> {
-    manifest
-        .runtime
-        .allowed_hosts
-        .iter()
-        .map(String::as_str)
-        .collect()
+impl<'a> RequestedPermissions<'a> {
+    pub(super) fn of(
+        manifest: &'a PluginManifest,
+        capabilities: Option<&'a PluginCapabilities>,
+    ) -> Self {
+        Self {
+            host_functions: manifest.api.host_functions.as_deref().unwrap_or_default(),
+            allowed_hosts: &manifest.runtime.allowed_hosts,
+            capabilities,
+        }
+    }
+}
+
+fn as_set(entries: &[String]) -> BTreeSet<&str> {
+    entries.iter().map(String::as_str).collect()
 }
 
 /// What `from` has that `to` lacks.

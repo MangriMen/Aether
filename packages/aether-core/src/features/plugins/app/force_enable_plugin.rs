@@ -11,7 +11,7 @@ use crate::features::{
     settings::SettingsStorage,
 };
 
-use super::{plugin_enabler::PluginEnabler, ports::ForceEnablePluginUseCasePort};
+use super::{PluginConsents, plugin_enabler::PluginEnabler, ports::ForceEnablePluginUseCasePort};
 
 /// Force-enables a plugin by skipping the API version compatibility check
 /// and persisting the user's choice in the plugin settings.
@@ -30,6 +30,7 @@ impl ForceEnablePluginUseCase {
         plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
         settings_storage: Arc<dyn SettingsStorage>,
         plugin_storage: Arc<dyn PluginStorage>,
+        consents: Arc<PluginConsents>,
     ) -> Self {
         Self {
             enabler: PluginEnabler {
@@ -38,6 +39,7 @@ impl ForceEnablePluginUseCase {
                 plugin_settings_storage,
                 settings_storage,
                 plugin_storage,
+                consents,
             },
         }
     }

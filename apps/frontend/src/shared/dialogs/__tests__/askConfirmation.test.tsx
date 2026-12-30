@@ -1,6 +1,7 @@
 import { render } from '@solidjs/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Toaster } from '@/shared/ui-kit';
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
 
@@ -22,13 +23,18 @@ afterEach(() => {
   settle();
 });
 
-const ask = async () => {
+const ask = async (options?: { grantsAccess: boolean }) => {
   dispose = render(
-    () => <GlobalDialogRenderer />,
+    () => (
+      <>
+        <GlobalDialogRenderer />
+        <Toaster />
+      </>
+    ),
     document.createElement('div'),
   );
   const answer = vi.fn();
-  void askConfirmation({ header: 'Sure?' }).then(answer);
+  void askConfirmation({ header: 'Sure?', ...options }).then(answer);
 
   await waitUntil(() => expect(document.body.textContent).toContain('Sure?'));
   expect(answer).not.toHaveBeenCalled();
@@ -59,4 +65,15 @@ describe('askConfirmation', () => {
 
     await waitUntil(() => expect(answer).toHaveBeenCalledWith(false));
   });
+
+  it.each([true, false])(
+    'should_put_the_toasts_out_of_reach_only_when_it_grants_access_(%s)',
+    async (grantsAccess) => {
+      await ask({ grantsAccess });
+
+      expect(document.querySelector('[role="region"][inert]') !== null).toBe(
+        grantsAccess,
+      );
+    },
+  );
 });

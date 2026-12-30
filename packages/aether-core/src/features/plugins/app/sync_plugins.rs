@@ -14,7 +14,7 @@ use crate::features::{
     settings::SettingsStorage,
 };
 
-use super::ports::EnablePluginUseCasePort;
+use super::{PluginConsents, ports::EnablePluginUseCasePort};
 
 /// Brings the registry in line with the plugins on disk. A plugin whose files changed is
 /// ended and put back as it now is; if it was enabled it is enabled again, so an update takes
@@ -26,6 +26,7 @@ pub(crate) struct SyncPluginsUseCase {
     enable_plugin_service: Arc<dyn EnablePluginUseCasePort>,
     settings_storage: Arc<dyn SettingsStorage>,
     event_emitter: SharedEventEmitter,
+    consents: Arc<PluginConsents>,
     /// Held while the disk is read and the registry brought in line with it, so that of two
     /// syncs neither acts on what the other has already changed. Not held while plugins are
     /// enabled again: one may wait minutes for the user, and every install waits for a sync.
@@ -40,6 +41,7 @@ impl SyncPluginsUseCase {
         enable_plugin_service: Arc<dyn EnablePluginUseCasePort>,
         settings_storage: Arc<dyn SettingsStorage>,
         event_emitter: SharedEventEmitter,
+        consents: Arc<PluginConsents>,
     ) -> Self {
         Self {
             plugin_storage,
@@ -48,6 +50,7 @@ impl SyncPluginsUseCase {
             enable_plugin_service,
             settings_storage,
             event_emitter,
+            consents,
             registry_lock: Mutex::default(),
         }
     }
@@ -74,6 +77,11 @@ impl SyncPluginsUseCase {
 
         for plugin_id in new_plugins.difference(&existing_plugins) {
             self.put_into_registry(plugin_id, &found_plugins[plugin_id]);
+        }
+
+        let held = self.plugin_registry.get_ids();
+        if let Err(err) = self.consents.forget_deleted(&held).await {
+            log::warn!("What was agreed to about deleted plugins is kept: {err}");
         }
 
         for plugin_id in &changed_plugins {

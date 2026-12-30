@@ -1,13 +1,13 @@
-import { For, Show, type Component } from 'solid-js';
-
-import { PluginUpdateDiffView, TechnicalText } from '@/features/plugins';
-import { useTranslation } from '@/shared/i18n';
-import { FieldLabel } from '@/shared/ui-kit';
+import { Show, type Component } from 'solid-js';
 
 import {
-  getKeptAccess,
-  type PluginReplacement,
-} from '../model/pluginReplacement';
+  getSettingsAccess,
+  PluginAccessList,
+  PluginUpdateDiffView,
+} from '@/features/plugins';
+import { useTranslation } from '@/shared/i18n';
+
+import type { PluginReplacement } from '../model/pluginReplacement';
 
 export type PluginReplacementNoticeProps = {
   replaces: PluginReplacement;
@@ -21,7 +21,8 @@ export const PluginReplacementNotice: Component<
 > = (props) => {
   const [{ t }] = useTranslation();
 
-  const access = () => getKeptAccess(props.replaces.settings, t);
+  // The access already given to the installed plugin, which the new build gets as it is.
+  const access = () => getSettingsAccess(props.replaces.settings, t);
 
   return (
     <div
@@ -61,19 +62,10 @@ export const PluginReplacementNotice: Component<
           <span class='text-sm'>{t('plugins.replacement.keptCache')}</span>
         }
       >
-        <div class='gap-1.5 flex flex-col'>
-          <FieldLabel>{t('plugins.replacement.kept')}</FieldLabel>
-          <ul class='text-sm'>
-            <For each={access()}>
-              {(entry) => (
-                <li class='wrap-anywhere'>
-                  <TechnicalText value={entry.target} />
-                  <Show when={entry.mode}>{(mode) => ` (${mode()})`}</Show>
-                </li>
-              )}
-            </For>
-          </ul>
-        </div>
+        <PluginAccessList
+          label={t('plugins.replacement.kept')}
+          access={access()}
+        />
       </Show>
 
       <Show when={props.replaces.installed}>

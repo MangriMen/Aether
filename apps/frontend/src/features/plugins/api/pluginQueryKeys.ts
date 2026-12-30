@@ -20,6 +20,8 @@ export const pluginKeys = {
     [...pluginKeys.all, 'preview', provider, identifier, tag] as const,
   // Outside `all`: a local file, read again only when asked, not with the installed plugins.
   importPreview: (path: string) => ['pluginImportPreview', path] as const,
+  // Outside `all` too: a question on screen must not change when the plugins are read again.
+  permissionsPreview: (id: string) => ['pluginPermissionsPreview', id] as const,
   /** Whether the core finds an `allowedHosts` entry wide; a pure function of the text. */
   wideHost: (entry: string) => [...pluginKeys.all, 'wideHost', entry] as const,
   providers: () => [...pluginKeys.all, 'providers'] as const,

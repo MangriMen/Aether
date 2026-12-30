@@ -1,4 +1,5 @@
 mod check_plugin_updates;
+mod consented_plugin_settings;
 mod di;
 mod disable_plugin;
 mod dtos;
@@ -19,7 +20,9 @@ mod list_plugins_dto;
 mod list_skipped_plugin_dirs;
 mod pending_command_approvals;
 mod plugin_access_grant;
+mod plugin_consents;
 mod plugin_enabler;
+mod plugin_permissions;
 mod plugin_provider;
 mod ports;
 mod preview_plugin_import;
@@ -38,6 +41,7 @@ mod temp_file;
 mod update_plugin;
 
 pub(crate) use check_plugin_updates::CheckForPluginUpdatesUseCase;
+pub(crate) use consented_plugin_settings::ConsentedPluginSettings;
 pub use di::PluginsFeature;
 pub(crate) use disable_plugin::DisablePluginUseCase;
 pub use dtos::{
@@ -66,19 +70,25 @@ pub(crate) use list_plugin_releases::ListPluginReleasesUseCase;
 pub(crate) use list_plugins_dto::ListPluginsDtoUseCase;
 pub(crate) use list_skipped_plugin_dirs::ListSkippedPluginDirsUseCase;
 pub use pending_command_approvals::PendingCommandApprovals;
+pub use plugin_consents::PluginConsentRecords;
+pub(crate) use plugin_consents::PluginConsents;
+pub(crate) use plugin_permissions::{
+    ConfirmPluginPermissionsUseCase, PreviewPluginPermissionsUseCase,
+};
 pub use plugin_provider::{PluginProvider, PluginProviderFactory};
 pub use ports::{
-    CheckForPluginUpdatesUseCasePort, CommandApprover, EditPluginSettingsUseCasePort,
-    EnablePluginUseCasePort, ForceEnablePluginUseCasePort, GetPluginApiVersionUseCasePort,
-    GetPluginDtoUseCasePort, GetPluginReadmeUseCasePort, GetPluginSettingsUseCasePort,
-    GrantPluginFolderAccessUseCasePort, GrantPluginHostAccessUseCasePort,
-    GrantPluginLocalHostAccessUseCasePort, ImportPluginUseCasePort,
-    InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCasePort, ListPluginsDtoUseCasePort,
-    ListSkippedPluginDirsUseCasePort, PluginDisableService, PluginExtractor, PluginLoader,
-    PluginSettingsStorage, PluginSourceStorage, PluginStorage, PluginSyncService,
-    PluginVerificationStorage, PreviewPluginImportUseCasePort, PreviewPluginReleaseUseCasePort,
-    PreviewPluginUpdateUseCasePort, ReloadPluginUseCasePort, RemovePluginUseCasePort,
-    UpdatePluginUseCasePort,
+    CheckForPluginUpdatesUseCasePort, CommandApprover, ConfirmPluginPermissionsUseCasePort,
+    EditPluginSettingsUseCasePort, EnablePluginUseCasePort, ForceEnablePluginUseCasePort,
+    GetPluginApiVersionUseCasePort, GetPluginDtoUseCasePort, GetPluginReadmeUseCasePort,
+    GetPluginSettingsUseCasePort, GrantPluginFolderAccessUseCasePort,
+    GrantPluginHostAccessUseCasePort, GrantPluginLocalHostAccessUseCasePort,
+    ImportPluginUseCasePort, InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCasePort,
+    ListPluginsDtoUseCasePort, ListSkippedPluginDirsUseCasePort, PluginConsentStorage,
+    PluginDisableService, PluginExtractor, PluginLoader, PluginSettingsStorage,
+    PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
+    PreviewPluginImportUseCasePort, PreviewPluginPermissionsUseCasePort,
+    PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCasePort, ReloadPluginUseCasePort,
+    RemovePluginUseCasePort, UpdatePluginUseCasePort,
 };
 pub(crate) use preview_plugin_import::PreviewPluginImportUseCase;
 pub(crate) use preview_plugin_release::PreviewPluginReleaseUseCase;

@@ -93,6 +93,15 @@ pub(crate) fn is_host_allowed(host: &str, allowed_hosts: &[String]) -> bool {
     })
 }
 
+/// The entries the user is warned about ([`is_wide_allowed_host`]).
+pub fn wide_allowed_hosts(entries: &[String]) -> Vec<String> {
+    entries
+        .iter()
+        .filter(|entry| is_wide_allowed_host(entry))
+        .cloned()
+        .collect()
+}
+
 /// Whether an `allowed_hosts` entry admits far more than one site, so that the user is warned.
 ///
 /// Read the way the matcher reads it ([`is_host_allowed`]): `*` crosses dots, a one-character
