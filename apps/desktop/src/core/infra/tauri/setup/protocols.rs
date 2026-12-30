@@ -131,7 +131,7 @@ mod tests {
         let temp = TempDir::new();
         std::fs::write(temp.assets().join("icon.png"), b"png").unwrap();
 
-        let resolved = resolve_asset_path(&temp.assets(), "/icon.png").unwrap();
+        let resolved = resolve_asset_path(&temp.assets(), "icon.png").unwrap();
 
         assert!(resolved.ends_with("icon.png"));
     }
@@ -158,7 +158,7 @@ mod tests {
     fn should_refuse_the_asset_when_it_does_not_exist() {
         let temp = TempDir::new();
 
-        assert_eq!(resolve_asset_path(&temp.assets(), "/missing.png"), None);
+        assert_eq!(resolve_asset_path(&temp.assets(), "missing.png"), None);
     }
 
     #[test]
