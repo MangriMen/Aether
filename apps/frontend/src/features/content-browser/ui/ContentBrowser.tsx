@@ -152,7 +152,8 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
       {...others}
     >
       <div class='gap-2 flex flex-col'>
-        <div class='gap-2 flex justify-between'>
+        {/* With a wider font the tabs and the provider do not fit in one row of a small window. */}
+        <div class='gap-2 flex flex-wrap justify-between'>
           <ContentTypeTabs
             items={types()}
             value={state.contentType()}
