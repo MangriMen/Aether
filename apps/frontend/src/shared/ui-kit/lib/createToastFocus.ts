@@ -60,10 +60,12 @@ export const createToastFocus = (stack: ToastStack) => {
     setList: (el: HTMLElement) => {
       list = el;
     },
+    leave: restore,
     onPointerDown: () => {
       byPointer = true;
     },
-    onKeyDown: () => {
+    // Of this press only: focus that comes later may well come from the keyboard.
+    onPointerUp: () => {
       byPointer = false;
     },
     onFocusIn: (event: FocusEvent) => {

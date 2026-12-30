@@ -10,7 +10,11 @@ import { getToastLimit } from '../model/toastStack';
 const LOW_WINDOW = '(max-height: 559px)';
 
 /** What the list of toasts does: folding, closing and keeping the newest in sight. */
-export const createToastList = (stack: ToastStack) => {
+export const createToastList = (
+  stack: ToastStack,
+  /** Gives the focus back to where it was before the list. */
+  leave: () => void,
+) => {
   const isLowWindow = createMediaQuery(LOW_WINDOW);
   let list: HTMLElement | undefined;
   let scroll: HTMLElement | undefined;
@@ -46,6 +50,7 @@ export const createToastList = (stack: ToastStack) => {
   };
 
   // A listener of the list itself: a dialog below listens on the document and would close too.
+  // Escape on a toast closes it, elsewhere in the list it leaves the list.
   const handleEscape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') {
       return;
@@ -56,10 +61,13 @@ export const createToastList = (stack: ToastStack) => {
       ?.getAttribute('data-toast-id');
     const entry = stack.entries().find((other) => String(other.id) === id);
 
+    event.stopPropagation();
+    event.preventDefault();
+
     if (entry) {
-      event.stopPropagation();
-      event.preventDefault();
       closeByUser(entry);
+    } else {
+      leave();
     }
   };
 
@@ -71,12 +79,14 @@ export const createToastList = (stack: ToastStack) => {
     setScroll: (el: HTMLElement) => {
       scroll = el;
     },
-    expand: () => {
+    expand: (event: MouseEvent) => {
       const first = stack.foldedIds()[0];
       stack.expand();
       flush();
 
-      if (first !== undefined) {
+      // A click from the keyboard only: after a mouse click the focus would stay inside the
+      // list and hold the timers once the pointer is gone.
+      if (first !== undefined && event.detail === 0) {
         find(first)?.focus();
       }
     },

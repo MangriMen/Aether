@@ -5,7 +5,7 @@ import { useUiKitLabels } from './UiKitLabels';
 
 export interface ToastOverflowControlsProps {
   foldedCount: number;
-  onExpand: () => void;
+  onExpand: (event: MouseEvent) => void;
   onCloseAll: () => void;
 }
 

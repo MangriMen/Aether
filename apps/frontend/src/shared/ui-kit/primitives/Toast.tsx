@@ -37,8 +37,8 @@ const Toaster = <T extends ValidComponent = 'div'>(
 ) => {
   const others = omit(props as ToastListProps, 'class');
   const labels = useUiKitLabels();
-  const toasts = createToastList(stack);
   const focus = createToastFocus(stack);
+  const toasts = createToastList(stack, focus.leave);
 
   const setList = (el: HTMLElement) => {
     toasts.setList(el);
@@ -62,7 +62,7 @@ const Toaster = <T extends ValidComponent = 'div'>(
           onFocusIn={focus.onFocusIn}
           onFocusOut={focus.onFocusOut}
           onPointerDown={focus.onPointerDown}
-          onKeyDown={focus.onKeyDown}
+          onPointerUp={focus.onPointerUp}
           expanded={stack.overflows() && stack.foldedIds().length === 0}
           scrollRef={toasts.setScroll}
           controls={
@@ -297,6 +297,7 @@ function showToastPromise<T, U>(
           </Match>
         </Switch>
       </div>
+      <ToastClose />
     </Toast>
   ));
 }
