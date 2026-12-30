@@ -69,10 +69,7 @@ export const useContentInstaller = (
     isInstalling: (contentId, instanceId) => {
       // The mutation tells at once, the store also of installs begun before a reload.
       const installs = [
-        ...pendingInstalls().map(({ type, data }) => ({
-          contentId: data.contentId,
-          instanceId: type === 'modpack' ? null : data.instanceId,
-        })),
+        ...pendingInstalls(),
         ...Object.values(runningInstalls.installs),
       ];
 

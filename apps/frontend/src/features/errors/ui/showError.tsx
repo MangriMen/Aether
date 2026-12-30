@@ -57,7 +57,7 @@ export const showError = ({
   // A way to fix the error that a feature registered, shown above the raw text.
   const fix = launcherError && findErrorAction(launcherError);
 
-  showToast({
+  return showToast({
     description,
     // The caller's own action wins; `action: undefined` from a caller must not wipe the others.
     action:

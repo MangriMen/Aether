@@ -2,9 +2,14 @@ import {
   useMutation,
   useMutationState,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/solid-query';
 
-import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
+import type { NewInstance } from '@/features/instance';
+import type {
+  ContentInstallParamsDto,
+  ContentTypeDto,
+} from '@/platform/bindings/instance';
 
 import {
   getTranslatedError,
@@ -18,8 +23,13 @@ import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 import { Button, showToast } from '@/shared/ui-kit';
+import { noop } from '@/shared/utils';
+
+import type { ContentItem, ProviderId } from '../model/contentItem';
 
 import { ContentType } from '../model/contentType';
+import { getInstallPayload } from '../model/getInstallPayload';
+import { showContentNotInstalled } from '../ui/showContentNotInstalled';
 import { contentKeys } from './contentQueryKeys';
 
 export const useDisableContents = () => {
@@ -93,62 +103,208 @@ interface ContentInstall {
   name: string;
 }
 
+/** A content install into an instance that is made for it first. */
+export interface NewInstanceInstall {
+  instance: NewInstance;
+  item: Pick<ContentItem, 'id' | 'name' | 'contentType'>;
+  providerId: ProviderId;
+  /** The version the user named; the provider picks one without it. */
+  contentVersion?: string;
+  /** Set once the instance exists: a retry installs into it and creates nothing. */
+  createdId?: string;
+}
+
+/** Stands for the instance that is still being made: no listed one has this id. */
+const INSTANCE_IN_THE_MAKING = 'in-the-making';
+
 /** What is being installed now, from whichever page started it. */
-export const usePendingContentInstalls = () =>
-  useMutationState(() => ({
+export const usePendingContentInstalls = () => {
+  const installs = useMutationState(() => ({
     filters: { mutationKey: contentKeys.install(), status: 'pending' },
-    select: (mutation) => (mutation.state.variables as ContentInstall).payload,
+    select: (mutation) => {
+      const { type, data } = (mutation.state.variables as ContentInstall)
+        .payload;
+
+      return {
+        contentId: data.contentId,
+        instanceId: type === 'modpack' ? null : data.instanceId,
+      };
+    },
   }));
+
+  // The backend hears of these only once the instance is made, which takes the game install.
+  const forNewInstances = useMutationState(() => ({
+    filters: { mutationKey: contentKeys.createAndInstall(), status: 'pending' },
+    select: (mutation) => {
+      const { item, createdId } = mutation.state
+        .variables as NewInstanceInstall;
+
+      return {
+        contentId: item.id,
+        instanceId: createdId ?? INSTANCE_IN_THE_MAKING,
+      };
+    },
+  }));
+
+  return () => [...installs(), ...forNewInstances()];
+};
+
+const installAndRefresh = async (
+  queryClient: QueryClient,
+  payload: ContentInstallParamsDto,
+) => {
+  const installedAs = await instanceCommands.installContent(payload);
+
+  if (payload.type === 'atomic') {
+    await instanceCache.invalidate.content(
+      queryClient,
+      payload.data.instanceId,
+    );
+  }
+
+  return installedAs;
+};
+
+const useShowContentInstalled = () => {
+  const [{ t }] = useTranslation();
+  const instanceName = useInstanceName();
+
+  return (
+    installedAs: ContentTypeDto | null,
+    { payload, name }: ContentInstall,
+  ) => {
+    const showInstalled = (description?: string) =>
+      showToast({
+        title: t('content.installed', { name }),
+        description,
+        variant: 'success',
+      });
+
+    // A modpack makes its own instance, named after it.
+    if (payload.type === 'modpack') {
+      showInstalled();
+      return;
+    }
+
+    // The backend says what was installed: a datapack may stand in for a mod.
+    const contentType = installedAs ?? payload.data.contentType;
+
+    void instanceName(payload.data.instanceId).then((instance) => {
+      const where = t('content.inInstance', { instance });
+
+      showInstalled(
+        contentType === ContentType.DataPack
+          ? `${where} ${t('content.addDataPackToWorld')}`
+          : where,
+      );
+    });
+  };
+};
+
+const getNewInstancePayload = ({
+  instance,
+  item,
+  providerId,
+  contentVersion,
+  createdId,
+}: NewInstanceInstall) => {
+  // Of the form: the list of instances may not have the new one yet.
+  const payload = getInstallPayload({
+    item,
+    contentVersion,
+    providerId,
+    instanceId: createdId,
+    instance: {
+      gameVersion: instance.gameVersion,
+      loader: instance.modLoader,
+    },
+    filters: undefined,
+  });
+
+  if (!payload) {
+    throw new Error('Content install data is missing');
+  }
+
+  return payload;
+};
+
+/**
+ * Creates an instance and installs content into it, one thing to the user. A failed creation
+ * leaves nothing to install into; a failed install leaves the instance, and can be tried again.
+ */
+export const useCreateAndInstallContent = () => {
+  const queryClient = useQueryClient();
+  const [{ t }] = useTranslation();
+  const showContentInstalled = useShowContentInstalled();
+
+  const mutation = useMutation(() => ({
+    mutationKey: contentKeys.createAndInstall(),
+    mutationFn: async (request: NewInstanceInstall) => {
+      // The create command answers only once the game is installed.
+      request.createdId ??= await instanceCommands.create(request.instance);
+
+      return installAndRefresh(queryClient, getNewInstancePayload(request));
+    },
+    onMutate: ({ createdId, instance, item }) => {
+      if (!createdId) {
+        showToast({
+          title: t('content.target.creating', { instance: instance.name }),
+          description: t('content.target.installNext', { name: item.name }),
+        });
+      }
+    },
+    onSuccess: (installedAs, request) => {
+      showContentInstalled(installedAs, {
+        payload: getNewInstancePayload(request),
+        name: request.item.name,
+      });
+    },
+    onError: (err, request) => {
+      // Called off by the user: nothing to report, and nothing more to install.
+      if (isCancelledError(err)) {
+        return;
+      }
+
+      if (!request.createdId) {
+        showError({ title: t('instance.createError'), err, t });
+        return;
+      }
+
+      if (isInstanceError(err, 'CONTENT_ALREADY_INSTALLING')) {
+        showToast({ title: getTranslatedError(err, t) });
+        return;
+      }
+
+      showContentNotInstalled({
+        title: t('content.target.notInstalled', {
+          instance: request.instance.name,
+          name: request.item.name,
+        }),
+        err,
+        t,
+        // A failure is reported by this same handler.
+        onRetry: () => void mutation.mutate({ ...request }).catch(noop),
+      });
+    },
+  }));
+
+  return mutation;
+};
 
 export const useInstallContent = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
   const settingsParams = useSettingsSearchParams();
   const instanceName = useInstanceName();
+  const showContentInstalled = useShowContentInstalled();
 
   return useMutation(() => ({
     mutationKey: contentKeys.install(),
     // The contents are read again inside the mutation: `usePendingContentInstalls` reads the
     // cache, where it is over as soon as this resolves, before `onSuccess` runs.
-    mutationFn: async ({ payload }: ContentInstall) => {
-      const installedAs = await instanceCommands.installContent(payload);
-
-      if (payload.type === 'atomic') {
-        await instanceCache.invalidate.content(
-          queryClient,
-          payload.data.instanceId,
-        );
-      }
-
-      return installedAs;
-    },
-    onSuccess: (installedAs, { payload, name }) => {
-      const showInstalled = (description?: string) =>
-        showToast({
-          title: t('content.installed', { name }),
-          description,
-          variant: 'success',
-        });
-
-      // A modpack makes its own instance, named after it.
-      if (payload.type === 'modpack') {
-        showInstalled();
-        return;
-      }
-
-      // The backend says what was installed: a datapack may stand in for a mod.
-      const contentType = installedAs ?? payload.data.contentType;
-
-      void instanceName(payload.data.instanceId).then((instance) => {
-        const where = t('content.inInstance', { instance });
-
-        showInstalled(
-          contentType === ContentType.DataPack
-            ? `${where} ${t('content.addDataPackToWorld')}`
-            : where,
-        );
-      });
-    },
+    mutationFn: ({ payload }: ContentInstall) =>
+      installAndRefresh(queryClient, payload),
+    onSuccess: showContentInstalled,
     onError: (err, { payload, name }) => {
       // Called off by the user: nothing to report.
       if (isCancelledError(err)) {
