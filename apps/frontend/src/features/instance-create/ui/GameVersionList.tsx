@@ -35,7 +35,8 @@ export const GameVersionList: Component<GameVersionListProps> = (props) => {
 
   return (
     <ComboboxContent<Version>
-      class='h-64 max-h-(--kb-popper-content-available-height)'
+      // As wide as the field: left alone it takes the width the search input asks for.
+      class='h-64 max-h-(--kb-popper-content-available-height) w-(--kb-popper-anchor-width)'
       virtualized
       onCloseAutoFocus={handleCloseAutoFocus}
       header={() => (

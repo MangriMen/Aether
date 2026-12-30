@@ -33,12 +33,20 @@ export const GameVersionSearch: Component<GameVersionSearchProps> = (props) => {
     !props.includesSnapshots &&
     props.allVersions.some((version) => matchesVersion(version.id, query()));
 
-  // The first match is highlighted, so that Enter takes it without an arrow pressed.
+  // The first match is highlighted, so that Enter takes it without an arrow pressed. The switch
+  // makes another list, which starts from its top too, not from wherever the old one stood.
   createEffect(
-    () => ({ query: query(), first: collection().getFirstKey() }),
-    ({ query, first }) => {
-      if (query) {
-        combobox.listState().selectionManager().setFocusedKey(first);
+    () => ({
+      query: query(),
+      includesSnapshots: props.includesSnapshots,
+      first: collection().getFirstKey(),
+    }),
+    (next, previous) => {
+      const isSwitched =
+        !!previous && previous.includesSnapshots !== next.includesSnapshots;
+
+      if (next.query || isSwitched) {
+        combobox.listState().selectionManager().setFocusedKey(next.first);
       }
     },
   );
