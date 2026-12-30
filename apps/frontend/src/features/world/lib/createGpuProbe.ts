@@ -99,14 +99,6 @@ export const createGpuProbe = (draw: Draw, isBusy: () => boolean) => {
       try {
         const sample = takeSample();
         const verdict = sample ? check.add(sample) : 'moves';
-        const log = ((globalThis as { __probe?: string[] }).__probe ??= []);
-        log.push(`${JSON.stringify(sample)} ${verdict}`);
-
-        if (log.length < 12) {
-          setTimeout(step, GAP_MS);
-
-          return;
-        }
 
         if (verdict === 'more') {
           setTimeout(step, GAP_MS);
