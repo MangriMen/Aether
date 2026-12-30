@@ -43,7 +43,7 @@ export const createProgram = (
 };
 
 // Renderers that work without a GPU. WebKitGTK reports a made-up name instead of the real one,
-// so there only the time of the frames protects.
+// so there only the time of the frames tells.
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render/i;
 
 export const isSoftwareRenderer = (gl: WebGL2RenderingContext): boolean => {

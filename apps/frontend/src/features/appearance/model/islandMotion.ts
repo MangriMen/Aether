@@ -20,12 +20,51 @@ type AnimationState = {
 export const isMotionForbidden = (theme: AnimationState): boolean =>
   theme.disableAnimations || theme.prefersReducedMotion;
 
-type MotionState = AnimationState & { islandMotion: IslandMotion };
+type ChosenMotion = {
+  islandMotion: IslandMotion;
+  /** Set once the user has picked a value: the GPU has no say from then on. */
+  isIslandMotionChosen: boolean;
+};
+
+type MotionState = AnimationState & ChosenMotion;
+
+/** The motion in effect: without a GPU it is off until the user chooses one. */
+export const getIslandMotion = (
+  theme: ChosenMotion,
+  isGpuMissing: boolean,
+): IslandMotion =>
+  isGpuMissing && !theme.isIslandMotionChosen
+    ? ISLAND_MOTIONS.Off
+    : theme.islandMotion;
+
+/** The line under the setting where there is no GPU; `undefined` where it has nothing to add. */
+export const getNoGpuNoteKey = (theme: MotionState, isGpuMissing: boolean) => {
+  if (!isGpuMissing || isMotionForbidden(theme)) {
+    return undefined;
+  }
+
+  if (!theme.isIslandMotionChosen) {
+    return 'settings.islandMotionNoGpuDefault' as const;
+  }
+
+  // Turned off by the user, there is no animation to load anything.
+  return theme.islandMotion === ISLAND_MOTIONS.Off
+    ? undefined
+    : ('settings.islandMotionNoGpu' as const);
+};
 
 /** Whether an island may move now. */
-export const isIslandMotionAllowed = (theme: MotionState): boolean =>
-  theme.islandMotion !== ISLAND_MOTIONS.Off && !isMotionForbidden(theme);
+export const isIslandMotionAllowed = (
+  theme: MotionState,
+  isGpuMissing: boolean,
+): boolean =>
+  getIslandMotion(theme, isGpuMissing) !== ISLAND_MOTIONS.Off &&
+  !isMotionForbidden(theme);
 
-/** Whether all the motion was asked for: turning by the mouse and building during an install. */
-export const isFullMotionAllowed = (theme: MotionState): boolean =>
-  theme.islandMotion === ISLAND_MOTIONS.Full && !isMotionForbidden(theme);
+/** Whether all the motion is in effect: turning by the mouse and building during an install. */
+export const isFullMotionAllowed = (
+  theme: MotionState,
+  isGpuMissing: boolean,
+): boolean =>
+  getIslandMotion(theme, isGpuMissing) === ISLAND_MOTIONS.Full &&
+  !isMotionForbidden(theme);

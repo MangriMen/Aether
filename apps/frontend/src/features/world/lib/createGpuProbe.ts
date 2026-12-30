@@ -119,6 +119,10 @@ export const createGpuProbe = (draw: Draw, isBusy: () => boolean) => {
       }
     };
 
+    step();
+  };
+
+  const start = (request: IslandPaintRequest): void => {
     // Where the browser names what draws, and it is no GPU, there is nothing to time.
     if (draw((_gl, _canvas, resources) => resources.isSoftware)) {
       markGpuMissing();
@@ -126,14 +130,18 @@ export const createGpuProbe = (draw: Draw, isBusy: () => boolean) => {
       return;
     }
 
-    step();
+    setTimeout(() => run(request), START_DELAY_MS);
   };
 
   return {
     /** Told of every island asked for: the first that may move starts the probe. */
     notice: (request: IslandPaintRequest): void => {
       if (check.claim(Boolean(request.isMoving || request.isAnimated))) {
-        setTimeout(() => run(request), START_DELAY_MS);
+        // The name is asked at once, but not before the page is shown: it takes a context
+        // and its programs. A frame's callback runs before the frame is painted.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => start(request)),
+        );
       }
     },
   };

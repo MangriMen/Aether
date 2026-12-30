@@ -18,8 +18,8 @@ import { useDocumentHidden } from './useDocumentHidden';
 export type WorldMotionFromThemeProps = { children?: JSX.Element };
 
 /**
- * Tells the worlds whether they may move: by the settings, the system, the window and whether
- * there is a GPU to draw them.
+ * Tells the worlds whether they may move: by the settings, the system, the window and, until
+ * the user chooses, whether there is a GPU to draw them.
  */
 export const WorldMotionFromTheme = (props: WorldMotionFromThemeProps) => {
   const [themeContext] = useThemeContext();
@@ -27,14 +27,12 @@ export const WorldMotionFromTheme = (props: WorldMotionFromThemeProps) => {
   const isHidden = useDocumentHidden();
   const isSeen = () => !isMinimized() && !isHidden();
 
-  // Without a GPU the worlds stand as if the setting said so, whatever it says.
-  const isAllMotion = () =>
-    !isGpuMissing() && isFullMotionAllowed(themeContext);
+  const isAllMotion = () => isFullMotionAllowed(themeContext, isGpuMissing());
 
   return (
     <WorldMotionContext
       value={() =>
-        !isMinimized() && !isGpuMissing() && isIslandMotionAllowed(themeContext)
+        !isMinimized() && isIslandMotionAllowed(themeContext, isGpuMissing())
       }
     >
       <WorldTurnContext value={() => !isMinimized() && isAllMotion()}>

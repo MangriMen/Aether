@@ -1309,6 +1309,8 @@
     "islandMotionDescription": "The mouse turns the island and it changes with the instance. During an install the island and the cubes are built before your eyes",
     "islandMotionForbidden": "The island and the cubes stand still while animations are disabled in the app or in the system",
     "islandMotionFull": "Full",
+    "islandMotionNoGpu": "No graphics card found: the processor draws the animation, which loads it",
+    "islandMotionNoGpuDefault": "No graphics card found, so the animation is off by default. You can turn it on, but it will load the processor",
     "islandMotionOff": "Off",
     "islandMotionSwap": "Only on instance change",
     "uiFont": "Interface font",
