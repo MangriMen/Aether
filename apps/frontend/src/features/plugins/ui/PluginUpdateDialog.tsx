@@ -1,7 +1,6 @@
 import IconMdiAlertOutline from '~icons/mdi/alert-outline';
 import { Show, type Component } from 'solid-js';
 
-import { InlineError } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -31,6 +30,7 @@ import {
 import { getPluginLabel } from '../model/plugin';
 import { PluginPermissionSections } from './PluginPermissionSections';
 import { PluginUpdateDiffView } from './PluginUpdateDiffView';
+import { PreviewPending } from './PreviewPending';
 
 const PluginUpdateBody: Component<{
   plugin: Plugin;
@@ -88,21 +88,11 @@ const PluginUpdateBody: Component<{
         <Show
           when={ready()}
           fallback={
-            <Show
-              when={!isFetching() && preview.error()}
-              fallback={
-                <p class='text-sm text-muted-foreground'>
-                  {t('common.loading')}
-                </p>
-              }
-            >
-              {(err) => (
-                <InlineError
-                  error={err()}
-                  fallback={t('plugins.updateDialog.previewError')}
-                />
-              )}
-            </Show>
+            <PreviewPending
+              isFetching={isFetching()}
+              error={preview.error()}
+              errorText={t('plugins.updateDialog.previewError')}
+            />
           }
         >
           {(data) => (

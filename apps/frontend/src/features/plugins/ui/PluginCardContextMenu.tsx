@@ -60,10 +60,8 @@ export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem
-          class='
-            hover:bg-destructive! hover:text-destructive-foreground
-            w-full
-          '
+          class='w-full'
+          variant='destructive'
           onSelect={props.onRemove}
           disabled={props.isLoading || props.isBusy}
         >
