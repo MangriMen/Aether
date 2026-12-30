@@ -66,8 +66,13 @@ export const findEntryToStepTo = (
 
   const further =
     leaving === 'forward' ? kept.filter((entry) => entry > index) : [];
-  // With nothing further on, Forward goes back to where it can.
-  const ahead = further.length ? further : behind;
+
+  // With nothing further on, Forward goes back to where it came from.
+  if (leaving === 'forward' && !further.length) {
+    return behind[0];
+  }
+
+  const ahead = leaving === 'forward' ? further : behind;
   const origin = entries[leaving === 'forward' ? index - 1 : index + 1];
   const elsewhere =
     origin && isHomeAddress(origin)
