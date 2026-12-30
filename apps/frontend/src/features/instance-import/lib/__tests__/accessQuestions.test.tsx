@@ -11,7 +11,7 @@ import { useAllowBlockedAddress } from '@/features/plugins';
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { settle } from '@/test/settle';
-import { waitUntil } from '@/test/waitUntil';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 const commands = vi.hoisted(() => ({
   grantHostAccess: vi.fn(),
@@ -145,6 +145,8 @@ describe('a question about access for a plugin', () => {
       await waitUntil(() =>
         expect(document.body.querySelector('[role=dialog]')).toBeNull(),
       );
+      // A grant would come only after the answer.
+      await letMutationsRun();
       expect(
         commands[command].mock.calls.filter(([, , dryRun]) => !dryRun),
       ).toEqual([]);
