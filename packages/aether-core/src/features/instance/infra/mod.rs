@@ -12,7 +12,9 @@ pub(crate) mod stored_hash;
 pub(crate) mod stored_side;
 mod universal_content_metadata_cache;
 
-pub use content_providers::{ModrinthContentProvider, MrpackCacheCleaner, mrpack_dir};
+pub use content_providers::{
+    MODRINTH_CATEGORIES_NAMESPACE, ModrinthContentProvider, MrpackCacheCleaner, mrpack_dir,
+};
 pub use event_emitting_instance_storage::EventEmittingInstanceStorage;
 pub use fs::LegacyInstanceScanner;
 pub use fs_content_icon_cache::{CONTENT_ICONS_FOLDER, FsContentIconCache, icon_redirect_policy};

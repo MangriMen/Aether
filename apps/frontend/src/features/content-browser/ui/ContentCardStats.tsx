@@ -1,12 +1,9 @@
 import IconMdiDownload from '~icons/mdi/download';
 import { Show, type Component } from 'solid-js';
 
-import type { ContentItem } from '@/features/content';
-
+import { type ContentItem, toKnownDate } from '@/features/content';
 import { formatCompactNumber, formatRelativeTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
-
-import { toKnownDate } from '../model/contentCardFacts';
 
 export type ContentCardStatsProps = {
   item: ContentItem;

@@ -10,7 +10,11 @@ use std::{
     collections::HashMap,
     io::Write,
     path::Path,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
 };
 
 use async_trait::async_trait;
@@ -18,24 +22,28 @@ use bytes::Bytes;
 use rstest::rstest;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha512};
+use sqlx::{SqlitePool, sqlite::SqlitePoolOptions};
 use tempfile::TempDir;
 
 use crate::{
+    core::migrations::run_migrations,
     features::{
         events::ProgressBarId,
         instance::{
             ContentAuthor, ContentCompatibilityCheckParams, ContentDownloadFailure,
             ContentIdentity, ContentItem, ContentLinks, ContentMetadata, ContentProvider,
-            ContentProviderRejection, ContentSource, ContentType, ContentVersionFile,
+            ContentProviderRejection, ContentSearchCapabilities, ContentSearchParams,
+            ContentSearchSort, ContentSource, ContentType, ContentVersionFile,
             ContentVersionMetadata, FileSide, InstallTarget, InstanceBuilder, InstanceError,
             InstanceGame, InstanceId, InstanceName, OverrideLocation, OverrideSource, PackInfo,
-            PackMetadata, PackSource, ProviderId, ResolveInstallPlanParams, ResolveTarget,
-            infra::ModrinthContentProvider,
+            PackMetadata, PackSource, PageIndex, PageSize, ProviderId, ResolveInstallPlanParams,
+            ResolveTarget, infra::ModrinthContentProvider,
         },
         minecraft::{LoaderVersionPreference, ModLoader},
         settings::LocationInfo,
     },
     shared::{
+        cache::infra::SqliteCache,
         hash::{FileHash, HashAlgorithm},
         limits::ContentInstallLimits,
         request_client::{
@@ -56,6 +64,8 @@ struct FakeHttp {
     requests: Mutex<Vec<String>>,
     /// The URLs asked for, query included.
     full_requests: Mutex<Vec<String>>,
+    /// Answers an hour late, as over a connection that hangs.
+    hangs: AtomicBool,
 }
 
 impl FakeHttp {
@@ -120,6 +130,9 @@ impl RequestClient for FakeHttp {
         request: Request,
         _: Option<(&ProgressBarId, f64)>,
     ) -> Result<Bytes, RequestError> {
+        if self.hangs.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_hours(1)).await;
+        }
         self.body(&request)
     }
 
@@ -162,6 +175,8 @@ struct Fixture {
     location_info: Arc<LocationInfo>,
     http: Arc<FakeHttp>,
     provider: ModrinthContentProvider<FakeHttp>,
+    /// Holds nothing until [`run_migrations`] gives it the table of the cache.
+    pool: SqlitePool,
 }
 
 impl Fixture {
@@ -176,11 +191,16 @@ impl Fixture {
             dir.path().to_path_buf(),
         ));
         let http = Arc::new(FakeHttp::default());
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_lazy("sqlite::memory:")
+            .unwrap();
         let provider = ModrinthContentProvider::new(
             location_info.clone(),
             None,
             http.clone(),
             http.clone(),
+            SqliteCache::new(pool.clone()),
             max_mrpack_bytes,
         );
 
@@ -189,6 +209,7 @@ impl Fixture {
             location_info,
             http,
             provider,
+            pool,
         }
     }
 
@@ -1718,4 +1739,86 @@ async fn should_refuse_the_check_without_a_request_when_the_slug_is_not_an_id() 
     ));
     assert_eq!(fixture.http.requests_to(&format!("{API}/user/someone")), 0);
     assert!(fixture.http.full_requests.lock().unwrap().is_empty());
+}
+
+fn group_ids(capabilities: &ContentSearchCapabilities) -> Vec<&str> {
+    let groups = capabilities.category_groups.iter();
+    groups.map(|group| group.id.as_str()).collect()
+}
+
+#[tokio::test]
+async fn should_ask_for_the_categories_once_when_they_are_cached() {
+    let fixture = Fixture::new();
+    run_migrations(&fixture.pool).await.unwrap();
+    let url = format!("{API}/tag/category");
+    fixture.http.serve_json(
+        &url,
+        &json!([
+            { "icon": "<svg/>", "name": "magic", "project_type": "mod", "header": "categories" },
+            { "icon": "<svg/>", "name": "bloom", "project_type": "shader", "header": "features" },
+        ]),
+    );
+
+    let mods = fixture.provider.search_capabilities(ContentType::Mod).await;
+    let shaders = fixture
+        .provider
+        .search_capabilities(ContentType::ShaderPack)
+        .await;
+
+    assert_eq!(group_ids(&mods), ["categories"]);
+    assert_eq!(group_ids(&shaders), ["features", "loaders"]);
+    assert_eq!(fixture.http.requests_to(&url), 1);
+}
+
+/// The categories fail while the search itself answers.
+#[tokio::test]
+async fn should_offer_the_other_filters_and_still_search_when_the_categories_cannot_be_fetched() {
+    let fixture = Fixture::new();
+    fixture.http.serve_json(
+        &format!("{API}/search"),
+        &json!({ "hits": [], "offset": 0, "limit": 20, "total_hits": 0 }),
+    );
+
+    let capabilities = fixture
+        .provider
+        .search_capabilities(ContentType::ShaderPack)
+        .await;
+    let found = fixture
+        .provider
+        .search(ContentSearchParams {
+            content_type: ContentType::ShaderPack,
+            provider_id: ModrinthContentProvider::provider_id(),
+            page: PageIndex::FIRST,
+            page_size: PageSize::parse(20).unwrap(),
+            query: None,
+            game_versions: None,
+            loaders: Vec::new(),
+            category_groups: vec![vec!["iris".to_owned()]],
+            environments: Vec::new(),
+            open_source: false,
+            sort: ContentSearchSort::Relevance,
+        })
+        .await;
+
+    assert!(capabilities.categories_unavailable);
+    assert!(capabilities.game_versions && capabilities.open_source);
+    assert_eq!(group_ids(&capabilities), ["loaders"]);
+    assert!(found.is_ok(), "{found:?}");
+}
+
+#[tokio::test]
+async fn should_give_up_on_the_categories_when_modrinth_does_not_answer() {
+    let fixture = Fixture::new();
+    fixture
+        .http
+        .serve_json(&format!("{API}/tag/category"), &json!([]));
+    // Opens the connection of the cache before the clock stops: its timeout would run out at once.
+    let answered = fixture.provider.search_capabilities(ContentType::Mod).await;
+    fixture.http.hangs.store(true, Ordering::SeqCst);
+    tokio::time::pause();
+
+    let given_up = fixture.provider.search_capabilities(ContentType::Mod).await;
+
+    assert!(!answered.categories_unavailable);
+    assert!(given_up.categories_unavailable);
 }

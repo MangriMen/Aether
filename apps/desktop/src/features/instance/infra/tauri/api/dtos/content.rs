@@ -1,9 +1,10 @@
 use aether_core::features::{
     instance::{
-        AtomicInstallParams, BaseContentParams, ContentEnvironment, ContentInstallParams,
-        ContentItem, ContentLicense, ContentLinks, ContentSearchParams, ContentSearchResult,
-        ContentSearchSort, ContentSideSupport, InstanceError, InstanceId, ModpackInstallParams,
-        PageIndex, PageSize, ProviderId,
+        AtomicInstallParams, BaseContentParams, ContentCategory, ContentCategoryGroup,
+        ContentEnvironment, ContentInstallParams, ContentItem, ContentLicense, ContentLinks,
+        ContentLoaderFilter, ContentSearchCapabilities, ContentSearchCapabilitiesParams,
+        ContentSearchParams, ContentSearchResult, ContentSearchSort, ContentSideSupport,
+        InstanceError, InstanceId, ModpackInstallParams, PageIndex, PageSize, ProviderId,
     },
     minecraft::GameVersion,
 };
@@ -91,6 +92,63 @@ pub struct ContentSearchResultDto {
     pub provider_id: ProviderIdDto,
 
     pub items: Vec<ContentItemDto>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentSearchCapabilitiesParamsDto {
+    pub provider_id: ProviderIdDto,
+    pub content_type: ContentTypeDto,
+}
+
+/// What the search of a provider can filter by for one type of content. A filter that is not here
+/// is not to be offered.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each filter is supported or not on its own"
+)]
+#[derive(Serialize, Deserialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentSearchCapabilitiesDto {
+    pub game_versions: bool,
+    pub loaders: ContentLoaderFilterDto,
+    /// What is picked in one group goes to the search as one group of `categoryGroups`.
+    pub category_groups: Vec<ContentCategoryGroupDto>,
+    /// There are more categories, but they could not be listed now. Worth asking again later.
+    pub categories_unavailable: bool,
+    pub environments: bool,
+    pub open_source: bool,
+    /// Never empty: `relevance` comes first.
+    pub sorts: Vec<ContentSearchSortDto>,
+    /// Whether the search tells `totalCount`.
+    pub total_count: bool,
+}
+
+/// How many loaders one search can ask for.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentLoaderFilterDto {
+    None,
+    One,
+    Several,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentCategoryGroupDto {
+    pub id: String,
+    /// The name the provider gives, if any. In its own language.
+    pub name: Option<String>,
+    pub categories: Vec<ContentCategoryDto>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentCategoryDto {
+    /// What the search takes in `categoryGroups`.
+    pub id: String,
+    /// The name the provider gives, if any. In its own language.
+    pub name: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Type)]
@@ -307,6 +365,73 @@ impl From<ContentSearchSortDto> for ContentSearchSort {
             ContentSearchSortDto::Follows => Self::Follows,
             ContentSearchSortDto::Newest => Self::Newest,
             ContentSearchSortDto::Updated => Self::Updated,
+        }
+    }
+}
+
+impl From<ContentSearchSort> for ContentSearchSortDto {
+    fn from(value: ContentSearchSort) -> Self {
+        match value {
+            ContentSearchSort::Relevance => Self::Relevance,
+            ContentSearchSort::Downloads => Self::Downloads,
+            ContentSearchSort::Follows => Self::Follows,
+            ContentSearchSort::Newest => Self::Newest,
+            ContentSearchSort::Updated => Self::Updated,
+        }
+    }
+}
+
+impl TryFrom<ContentSearchCapabilitiesParamsDto> for ContentSearchCapabilitiesParams {
+    type Error = InstanceError;
+
+    fn try_from(value: ContentSearchCapabilitiesParamsDto) -> Result<Self, Self::Error> {
+        Ok(Self {
+            provider_id: value.provider_id.try_into()?,
+            content_type: value.content_type.into(),
+        })
+    }
+}
+
+impl From<ContentSearchCapabilities> for ContentSearchCapabilitiesDto {
+    fn from(value: ContentSearchCapabilities) -> Self {
+        Self {
+            game_versions: value.game_versions,
+            loaders: value.loaders.into(),
+            category_groups: value.category_groups.into_iter().map(Into::into).collect(),
+            categories_unavailable: value.categories_unavailable,
+            environments: value.environments,
+            open_source: value.open_source,
+            sorts: value.sorts.into_iter().map(Into::into).collect(),
+            total_count: value.total_count,
+        }
+    }
+}
+
+impl From<ContentLoaderFilter> for ContentLoaderFilterDto {
+    fn from(value: ContentLoaderFilter) -> Self {
+        match value {
+            ContentLoaderFilter::None => Self::None,
+            ContentLoaderFilter::One => Self::One,
+            ContentLoaderFilter::Several => Self::Several,
+        }
+    }
+}
+
+impl From<ContentCategoryGroup> for ContentCategoryGroupDto {
+    fn from(value: ContentCategoryGroup) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            categories: value.categories.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+impl From<ContentCategory> for ContentCategoryDto {
+    fn from(value: ContentCategory) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
         }
     }
 }

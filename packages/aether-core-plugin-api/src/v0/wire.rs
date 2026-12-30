@@ -125,6 +125,7 @@ mod absent_value_tests {
     use crate::v0::{
         ContentFileUpdateInfoDto, ContentItemDto, ContentSearchParamsDto, ContentSearchResultDto,
         ContentSearchSortDto, ContentTypeDto, ContentVersionDto, ModLoaderDto, ProviderIdDto,
+        SearchCapabilitiesDto,
     };
 
     fn item() -> ContentItemDto {
@@ -240,6 +241,21 @@ mod absent_value_tests {
         assert_eq!(search.environments, []);
         assert!(!search.open_source);
         assert_eq!(search.sort, ContentSearchSortDto::Relevance);
+    }
+
+    /// Every key of the capabilities may be left out, so one can be added later.
+    #[test]
+    fn a_capability_that_is_left_out_reads_as_not_supported() {
+        let read = |answer| decode::<SearchCapabilitiesDto>(&encode(&answer).unwrap()).unwrap();
+
+        assert_eq!(read(json!({})), SearchCapabilitiesDto::default());
+        assert_eq!(
+            read(json!({ "openSource": true })),
+            SearchCapabilitiesDto {
+                open_source: true,
+                ..Default::default()
+            }
+        );
     }
 }
 

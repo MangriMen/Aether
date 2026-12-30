@@ -14,9 +14,9 @@ use aether_core::features::instance;
 use aether_core::features::instance::infra::{
     CONTENT_METADATA_NAMESPACES, EventEmittingInstanceStorage, FsContentFileService,
     FsContentIconCache, FsInstanceFileService, FsPackCopyService, InstanceEventHandler,
-    InstanceWatcherServiceImpl, LegacyInstanceScanner, ModrinthContentProvider, MrpackCacheCleaner,
-    SqliteDeliveredFileStorage, SqliteInstanceStorage, SqlitePackStorage,
-    UniversalContentMetadataCache, icon_redirect_policy, mrpack_dir,
+    InstanceWatcherServiceImpl, LegacyInstanceScanner, MODRINTH_CATEGORIES_NAMESPACE,
+    ModrinthContentProvider, MrpackCacheCleaner, SqliteDeliveredFileStorage, SqliteInstanceStorage,
+    SqlitePackStorage, UniversalContentMetadataCache, icon_redirect_policy, mrpack_dir,
 };
 use aether_core::features::instance::{
     ContentIconHousekeeping, ContentProvider, Importer, PluginId, Updater,
@@ -191,7 +191,8 @@ pub async fn build_container(
         SqliteCache::new(pool.clone()).with_clearable_namespaces(
             CONTENT_METADATA_NAMESPACES
                 .into_iter()
-                .chain(minecraft_metadata_namespaces()),
+                .chain(minecraft_metadata_namespaces())
+                .chain([MODRINTH_CATEGORIES_NAMESPACE]),
         ),
     );
     // In the background, as they read whole folders and tables. Their thresholds are their own.
@@ -428,6 +429,7 @@ pub async fn build_container(
             None,
             metadata_client.clone(),
             download_client.clone(),
+            SqliteCache::new(pool.clone()),
             content_limits.max_mrpack_bytes,
         ));
         let meta = provider.metadata();

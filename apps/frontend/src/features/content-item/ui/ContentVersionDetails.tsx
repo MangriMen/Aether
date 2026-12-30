@@ -1,4 +1,4 @@
-import type { ComponentProps, JSX } from '@solidjs/web';
+import type { ComponentProps } from '@solidjs/web';
 
 import { For, Show, type Component, omit } from 'solid-js';
 
@@ -9,6 +9,7 @@ import { useTranslation } from '@/shared/i18n';
 import { Badge } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
+import { ContentField } from './ContentField';
 import { ContentVersionBadgeList } from './ContentVersionBadgeList';
 import { ContentVersionDependencyItem } from './ContentVersionDependencyItem';
 
@@ -24,7 +25,7 @@ const Section: Component<ComponentProps<'section'> & { title?: string }> = (
   return (
     <section
       class={cn(
-        'gap-2 p-4 flex flex-col rounded-md border bg-card/card',
+        'gap-2 p-4 flex flex-col rounded-md border bg-surface',
         props.class,
       )}
       {...others}
@@ -34,14 +35,6 @@ const Section: Component<ComponentProps<'section'> & { title?: string }> = (
     </section>
   );
 };
-
-/** A label over its value, so that a long value has the whole width of the card. */
-const Field: Component<{ label?: string; children: JSX.Element }> = (props) => (
-  <div class='gap-1 flex flex-col'>
-    <dt class='text-sm text-muted-foreground'>{props.label}</dt>
-    <dd class='min-w-0'>{props.children}</dd>
-  </div>
-);
 
 /** What the provider says of the version besides its changelog: for the side of the page. */
 export const ContentVersionDetails: Component<ContentVersionDetailsProps> = (
@@ -55,20 +48,20 @@ export const ContentVersionDetails: Component<ContentVersionDetailsProps> = (
     <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
       <Section title={t('contentVersion.details')}>
         <dl class='gap-3 flex flex-col'>
-          <Field label={t('contentVersion.published')}>
+          <ContentField label={t('contentVersion.published')}>
             {formatTime(props.version.datePublished, locale())}
-          </Field>
+          </ContentField>
 
           <Show when={props.version.gameVersions.length > 0}>
-            <Field label={t('contentVersion.gameVersion')}>
+            <ContentField label={t('contentVersion.gameVersion')}>
               <ContentVersionBadgeList items={props.version.gameVersions} />
-            </Field>
+            </ContentField>
           </Show>
 
           <Show when={props.version.loaders.length > 0}>
-            <Field label={t('contentVersion.platforms')}>
+            <ContentField label={t('contentVersion.platforms')}>
               <ContentVersionBadgeList items={props.version.loaders} />
-            </Field>
+            </ContentField>
           </Show>
         </dl>
       </Section>

@@ -49,6 +49,9 @@
     "getContentsMetadataResult": {
       "$ref": "#/$defs/GetContentsMetadataResultDto"
     },
+    "getSearchCapabilitiesParams": {
+      "$ref": "#/$defs/GetSearchCapabilitiesParamsDto"
+    },
     "getVersionParams": {
       "$ref": "#/$defs/GetVersionParamsDto"
     },
@@ -134,6 +137,9 @@
     "resolvedFile": {
       "$ref": "#/$defs/ResolvedFileDto"
     },
+    "searchCapabilities": {
+      "$ref": "#/$defs/SearchCapabilitiesDto"
+    },
     "updateInstanceParams": {
       "$ref": "#/$defs/UpdateInstanceParamsDto"
     },
@@ -166,6 +172,7 @@
     "importInstance",
     "updateInstanceParams",
     "contentSearchParams",
+    "getSearchCapabilitiesParams",
     "getContentParams",
     "listVersionsParams",
     "getVersionParams",
@@ -177,6 +184,7 @@
     "getAuthorsParams",
     "checkCompatibilityParams",
     "contentSearchResult",
+    "searchCapabilities",
     "contentItem",
     "contentVersion",
     "listVersionsResult",
@@ -315,6 +323,54 @@
       "required": [
         "authorRef",
         "name"
+      ]
+    },
+    "ContentCategoryDto": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "What the search gets in `categoryGroups`.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name to show. Without it the launcher shows its own name for the id, or the id.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "ContentCategoryGroupDto": {
+      "description": "Categories of one kind, such as the resolutions of resource packs.",
+      "type": "object",
+      "properties": {
+        "categories": {
+          "description": "In the order to show them in.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContentCategoryDto"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "description": "The name to show. Without it the launcher shows its own name for the id, or the id.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "categories"
       ]
     },
     "ContentCompatibilityCheckParamsDto": {
@@ -1348,6 +1404,19 @@
       },
       "required": [
         "contents"
+      ]
+    },
+    "GetSearchCapabilitiesParamsDto": {
+      "description": "The input of `getSearchCapabilities`.",
+      "type": "object",
+      "properties": {
+        "contentType": {
+          "description": "The type of content that is searched for.",
+          "$ref": "#/$defs/ContentTypeDto"
+        }
+      },
+      "required": [
+        "contentType"
       ]
     },
     "GetVersionParamsDto": {
@@ -3214,6 +3283,63 @@
         "url",
         "fileName"
       ]
+    },
+    "SearchCapabilitiesDto": {
+      "description": "The answer of `getSearchCapabilities`: which filters of `ContentSearchParamsDto` the search\nheeds for one type of content. What is left out is not supported, and the user is not offered\nit.",
+      "type": "object",
+      "properties": {
+        "categoriesUnavailable": {
+          "description": "There are more categories, but they could not be listed now: the network is down, for one.",
+          "type": "boolean",
+          "default": false
+        },
+        "categoryGroups": {
+          "description": "The categories to offer. What the user picks in one group comes as one group of\n`categoryGroups` of the search.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ContentCategoryGroupDto"
+          }
+        },
+        "environments": {
+          "description": "The search reads `environments`.",
+          "type": "boolean",
+          "default": false
+        },
+        "gameVersions": {
+          "description": "The search reads `gameVersions`.",
+          "type": "boolean",
+          "default": false
+        },
+        "loader": {
+          "description": "The search reads `loader`: the user can pick one loader.",
+          "type": "boolean",
+          "default": false
+        },
+        "loaders": {
+          "description": "The search reads `loaders`: the user can pick several.",
+          "type": "boolean",
+          "default": false
+        },
+        "openSource": {
+          "description": "The search reads `openSource`.",
+          "type": "boolean",
+          "default": false
+        },
+        "sorts": {
+          "description": "The values of `sort` the search tells apart. `relevance` is offered always, as a search\nthat asks for no order has it.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ContentSearchSortDto"
+          }
+        },
+        "totalCount": {
+          "description": "The search answers with `totalCount`.",
+          "type": "boolean",
+          "default": false
+        }
+      }
     },
     "UpdateInstanceParamsDto": {
       "description": "The input of an updater's export.",

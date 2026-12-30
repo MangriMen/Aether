@@ -131,6 +131,17 @@ pub struct Hit {
     pub color: Option<i64>,
 }
 
+/// A category as `GET /tag/category` lists it and as it is cached, without its icon: that is SVG
+/// markup, which is not to reach the UI.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub(crate) struct CategoryResponse {
+    /// What a search takes in `categories`.
+    pub name: String,
+    pub project_type: String,
+    /// What kind of category it is: `categories`, `resolutions`, `performance impact`.
+    pub header: String,
+}
+
 /// A project as `GET /projects` lists it, cut to what [`ContentMetadata`] needs.
 ///
 /// Not [`ProjectResponse`]: one response carries a hundred projects, and a field of one of them

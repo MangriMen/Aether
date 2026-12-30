@@ -127,6 +127,7 @@ pub struct ProviderHandlersDto {
     pub get_versions_metadata: Option<String>,
     pub get_authors: Option<String>,
     pub get_version: Option<String>,
+    pub get_search_capabilities: Option<String>,
 }
 
 // ── PluginDto ──
@@ -288,6 +289,7 @@ impl From<ProviderHandlers> for ProviderHandlersDto {
             get_versions_metadata: v.get_versions_metadata,
             get_authors: v.get_authors,
             get_version: v.get_version,
+            get_search_capabilities: v.get_search_capabilities,
         }
     }
 }

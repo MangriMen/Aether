@@ -7,9 +7,9 @@ use crate::features::events::ProgressBarId;
 use crate::features::instance::app::PlanProgress;
 use crate::features::instance::app::{
     ChangeContentState, ContentCompatibilityCheckParams, ContentCompatibilityResult,
-    ContentGetParams, ContentGetVersionParams, ContentListVersionsParams, EditInstance,
-    EditInstanceIcon, ImportContent, ImportInstance, PackCopy, PackFileChoice, PackUpdate,
-    RemoveContent,
+    ContentGetParams, ContentGetVersionParams, ContentListVersionsParams,
+    ContentSearchCapabilitiesParams, EditInstance, EditInstanceIcon, ImportContent, ImportInstance,
+    PackCopy, PackFileChoice, PackUpdate, RemoveContent,
 };
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentProviderCapabilityMetadata,
@@ -17,7 +17,8 @@ use crate::features::instance::domain::{
     InstanceGame, InstanceId, NewInstance, PendingPack, PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
-    ContentId, ContentInstallParams, ContentSearchParams, ContentSearchResult, ContentVersionId,
+    ContentId, ContentInstallParams, ContentSearchCapabilities, ContentSearchParams,
+    ContentSearchResult, ContentVersionId,
 };
 use crate::features::process::MinecraftProcessMetadata;
 use crate::shared::capability::CapabilityEntry;
@@ -271,6 +272,14 @@ pub trait CheckContentCompatibilityUseCasePort: Send + Sync {
         instance_ids: HashSet<InstanceId>,
         check_params: ContentCompatibilityCheckParams,
     ) -> Result<HashMap<InstanceId, ContentCompatibilityResult>, InstanceError>;
+}
+
+#[async_trait]
+pub trait GetSearchCapabilitiesUseCasePort: Send + Sync {
+    async fn execute(
+        &self,
+        params: ContentSearchCapabilitiesParams,
+    ) -> Result<ContentSearchCapabilities, InstanceError>;
 }
 
 #[async_trait]
