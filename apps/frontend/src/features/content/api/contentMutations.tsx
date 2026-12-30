@@ -244,23 +244,29 @@ export const useInstallContent = () => {
         onFlush(() => withdrawTaskRetry(payload.data));
       }
     },
+    // The callbacks run as part of the mutation, and the installs running through one hook
+    // end together: what is told here without onFlush shows only once the last of them ends.
     onSuccess: (installedAs, { payload, name }) => {
-      showContentInstalled(
-        name,
-        payload.type === 'atomic'
-          ? {
-              instanceId: payload.data.instanceId,
-              // The backend says what was installed: a datapack may stand in for a mod.
-              contentType: installedAs ?? payload.data.contentType,
-            }
-          : undefined,
+      onFlush(() =>
+        showContentInstalled(
+          name,
+          payload.type === 'atomic'
+            ? {
+                instanceId: payload.data.instanceId,
+                // The backend says what was installed: a datapack may stand in for a mod.
+                contentType: installedAs ?? payload.data.contentType,
+              }
+            : undefined,
+        ),
       );
     },
     onError: (err, install) => {
-      reportFailure(
-        err,
-        install,
-        (again) => void mutation.mutate(again).catch(noop),
+      onFlush(() =>
+        reportFailure(
+          err,
+          install,
+          (again) => void mutation.mutate(again).catch(noop),
+        ),
       );
     },
   }));

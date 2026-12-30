@@ -504,7 +504,11 @@
     "imageFilter": "Изображение",
     "allFiles": "Все файлы",
     "dialogContent": "Подробности запроса",
-    "moreBelow": "Ниже есть ещё"
+    "moreBelow": "Ниже есть ещё",
+    "suggestions": "Варианты",
+    "showSuggestions": "Показать варианты",
+    "selected": "выбрано",
+    "optionCount": "Доступно вариантов: {{count}}"
   },
   "content": {
     "addDataPackToWorld": "Чтобы он заработал, добавьте датапак в мир.",
@@ -538,7 +542,7 @@
     "mod": "Мод",
     "mods": "Моды",
     "provider": "Источник",
-    "providerErrorOrNotFound": "Источник не найден или возникла ошибка получения контента",
+    "catalogLoadFailed": "Не удалось загрузить контент",
     "resourcepack": "Ресурспак",
     "resourcePacks": "Ресурспаки",
     "searchCount": "Искать контент ({{count}})",
@@ -560,7 +564,7 @@
     "dependencies": {
       "status": {
         "missing": "Не нашлось для этого инстанса",
-        "disabled": "Стоят, но выключены",
+        "disabled": "Установлено, но выключено",
         "incompatible": "Не работает вместе с",
         "install": "Вместе с ним поставятся",
         "other_version": "Уже стоят в другой версии",
@@ -578,10 +582,10 @@
       "enabled": "Включено",
       "notFound": "Не найдено файлов: {{count}}",
       "missingTitle": "Не всё нашлось для «{{name}}»",
-      "missingText": "Инстанс «{{instance}}». Не нашлись: {{names}}. Без них мод может не заработать.",
+      "missingText": "Инстанс «{{instance}}». Не найдено: {{names}}. Из-за этого мод может не заработать.",
       "disabledTitle": "Не всё включено для «{{name}}»",
-      "disabledText": "Инстанс «{{instance}}». Стоят, но выключены: {{names}}. Без них мод может не заработать.",
-      "missingAndDisabledText": "Инстанс «{{instance}}». Не нашлись: {{missing}}. Стоят, но выключены: {{disabled}}. Без них мод может не заработать.",
+      "disabledText": "Инстанс «{{instance}}». Установлено, но выключено: {{names}}. Из-за этого мод может не заработать.",
+      "missingAndDisabledText": "Инстанс «{{instance}}». Не найдено: {{missing}}. Установлено, но выключено: {{disabled}}. Из-за этого мод может не заработать.",
       "more": "ещё {{count}}"
     },
     "item": {
@@ -959,9 +963,8 @@
     "removeContentsTitle": "Удалить выбранный контент ({{count}})?",
     "removeContentTitle": "Удалить {{name}}?",
     "removeNeededBy": "Нужен для:",
-    "removeNeededByHint": "Без него они могут не запуститься.",
+    "removeNeededByHint": "После удаления возможны проблемы с запуском.",
     "removeSelectionNeededBy": "Удаляемое нужно для:",
-    "removeSelectionNeededByHint": "Без удаляемого они могут не запуститься.",
     "removeNeededByIncomplete": "Список может быть неполным.",
     "removeNeededByList": "Кому нужно удаляемое",
     "dependentDisabled": "выключен",

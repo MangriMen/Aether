@@ -162,7 +162,7 @@ describe('ContentActions remove', () => {
 
     await waitUntil(() =>
       expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-        'Needed by:Mod Menu (disabled)Without it they may not start.',
+        'Needed by:Mod Menu (disabled)Startup may fail after the removal.',
       ),
     );
     expect(mocks.dependents).toHaveBeenCalledWith('inst', ['mods/a.jar']);

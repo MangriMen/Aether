@@ -76,9 +76,7 @@ export const RemovalDependents: Component<RemovalDependentsProps> = (props) => {
               </ul>
             </DialogScrollArea>
             <p class='text-muted-foreground'>
-              {isSingle()
-                ? t('instance.removeNeededByHint')
-                : t('instance.removeSelectionNeededByHint')}
+              {t('instance.removeNeededByHint')}
               <Show when={!dependents.data()?.isComplete}>
                 {' '}
                 {t('instance.removeNeededByIncomplete')}

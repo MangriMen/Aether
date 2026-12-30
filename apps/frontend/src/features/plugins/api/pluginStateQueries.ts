@@ -42,6 +42,11 @@ export const useEnablePlugin = (options?: {
   return useMutation(() => ({
     mutationKey: pluginKeys.toggleAll(),
     mutationFn: pluginsCommands.enable,
+    // The refusal that opens the permissions question is not a failure for the log.
+    meta: {
+      isExpected: (err: unknown) =>
+        !!options?.asksAboutRefusal?.() && isUnconfirmedPermissionsError(err),
+    },
     onSuccess: (_, id) => pluginsCache.invalidate.full(queryClient, id),
     onError: (err) => {
       if (
