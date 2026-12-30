@@ -6,7 +6,7 @@ import { createSignal, Show } from 'solid-js';
 import {
   BrokenInstanceExplanation,
   BrokenInstanceRemoveDialog,
-  InstanceIcon,
+  InstanceIsland,
   type BrokenInstance,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
@@ -39,12 +39,7 @@ export const BrokenInstanceView: Component<BrokenInstanceViewProps> = (
     <div class='min-h-0 flex grow flex-col overflow-y-auto'>
       <div class='max-w-md gap-4 m-auto flex w-full flex-col'>
         <div class='gap-4 flex items-center'>
-          <InstanceIcon
-            class='size-16'
-            id={props.instance.id}
-            isBroken
-            alt=''
-          />
+          <InstanceIsland class='h-16' id={props.instance.id} isBroken />
           <div class='min-w-0 flex flex-col'>
             <h1 class='text-xl font-semibold wrap-break-word'>
               {props.instance.id}

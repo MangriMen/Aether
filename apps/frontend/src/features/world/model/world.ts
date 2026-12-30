@@ -1,6 +1,13 @@
 /** `absent` is an instance that is not installed yet. */
 export type WorldState = 'ready' | 'absent' | 'installing' | 'broken';
 
+// An install is drawn in steps: a picture for every percent would be too many.
+const PROGRESS_STEPS = 50;
+
+/** A share of an install, in the steps it is drawn in. */
+export const toProgressStep = (progress: number): number =>
+  Math.round(progress * PROGRESS_STEPS) / PROGRESS_STEPS;
+
 /** How the blocks of an install arrive: they fall from above, or appear in place. */
 export type InstallStyle = 'fall' | 'set';
 

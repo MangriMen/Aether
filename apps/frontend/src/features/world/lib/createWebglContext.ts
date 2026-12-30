@@ -81,10 +81,18 @@ export const createWebglContext = <T>(options: WebglContextOptions<T>) => {
       return undefined;
     }
 
-    const result = render(context, canvas, resources);
+    try {
+      const result = render(context, canvas, resources);
 
-    // The loss is told later than it happens: what was drawn meanwhile is empty.
-    return context.isContextLost() ? undefined : result;
+      // The loss is told later than it happens: what was drawn meanwhile is empty.
+      return context.isContextLost() ? undefined : result;
+    } catch (err: unknown) {
+      if (context.isContextLost()) {
+        return undefined;
+      }
+
+      throw err;
+    }
   };
 
   return { isAvailable, draw };

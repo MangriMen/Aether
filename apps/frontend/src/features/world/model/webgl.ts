@@ -24,14 +24,14 @@ const compile = (
   gl.attachShader(program, shader);
 };
 
-/** A program that runs the fragment shader on every pixel of the viewport. */
-export const createFullscreenProgram = (
+export const createProgram = (
   gl: WebGL2RenderingContext,
+  vertexSource: string,
   fragmentSource: string,
 ): WebGLProgram => {
   const program = gl.createProgram();
 
-  compile(gl, program, gl.VERTEX_SHADER, FULLSCREEN_VERTEX_SHADER);
+  compile(gl, program, gl.VERTEX_SHADER, vertexSource);
   compile(gl, program, gl.FRAGMENT_SHADER, fragmentSource);
   gl.linkProgram(program);
 
@@ -41,3 +41,9 @@ export const createFullscreenProgram = (
 
   return program;
 };
+
+/** A program that runs the fragment shader on every pixel of the viewport. */
+export const createFullscreenProgram = (
+  gl: WebGL2RenderingContext,
+  fragmentSource: string,
+): WebGLProgram => createProgram(gl, FULLSCREEN_VERTEX_SHADER, fragmentSource);
