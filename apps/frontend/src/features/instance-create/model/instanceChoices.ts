@@ -14,6 +14,8 @@ export type LoaderChoice = {
 /** What the creation form offers. Its owner decides, the form only shows. */
 export type CreateInstanceChoices = {
   loaders: () => LoaderChoice[];
+  /** Taken until the person chooses a loader; `vanilla` without it. */
+  defaultLoader?: () => ModLoader | undefined;
   /** Every game version the form may default to, newest first. */
   allGameVersions: () => Version[];
   /** The game versions a loader can be chosen with, snapshots included. */

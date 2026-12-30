@@ -18,13 +18,16 @@ import { filterGameVersions } from '../model/versions';
 export const createInstanceSelection = (
   choices: Accessor<CreateInstanceChoices>,
 ) => {
-  const [wantedLoader, setWantedLoader] = createSignal<ModLoader>('vanilla');
+  const [wantedLoader, setWantedLoader] = createSignal<ModLoader>();
   const [wantedVersion, setWantedVersion] = createSignal<string>();
   const [asksSnapshots, setAsksSnapshots] = createSignal(false);
   const [versionPick, setVersionPick] = createSignal<LoaderVersionPick>();
 
   const loader = createMemo(() =>
-    resolveLoader(wantedLoader(), choices().loaders()),
+    resolveLoader(
+      wantedLoader() ?? choices().defaultLoader?.() ?? 'vanilla',
+      choices().loaders(),
+    ),
   );
 
   const isLoading = () => choices().isLoading(loader());
