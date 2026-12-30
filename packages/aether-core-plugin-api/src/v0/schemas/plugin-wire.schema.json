@@ -800,7 +800,7 @@
           "$ref": "#/$defs/ContentTypeDto"
         },
         "environments": {
-          "description": "The sides the content runs on, whether it is needed there or only may be there.",
+          "description": "The sides asked for. One alone: content that runs there with nothing installed on the\nother. Both: content with a use on the two together.",
           "type": "array",
           "default": [],
           "items": {

@@ -4,7 +4,6 @@ use async_trait::async_trait;
 
 use crate::{
     features::minecraft::{MetadataStorage, MinecraftDomainError, ModLoader, modded, vanilla},
-    shared::io::domain::IoError,
     shared::request_client::{Request, RequestClient, RequestClientExt},
 };
 
@@ -33,13 +32,7 @@ impl<RC: RequestClient> MetadataStorage for ModrinthMetadataStorage<RC> {
             .fetch_json::<daedalus::minecraft::VersionManifest>(Request::get(
                 daedalus::minecraft::VERSION_MANIFEST_URL,
             ))
-            .await
-            .map_err(|err| {
-                IoError::from(std::io::Error::new(
-                    std::io::ErrorKind::NetworkUnreachable,
-                    err,
-                ))
-            })?
+            .await?
             .into())
     }
 
@@ -50,13 +43,7 @@ impl<RC: RequestClient> MetadataStorage for ModrinthMetadataStorage<RC> {
         Ok(self
             .request_client
             .fetch_json::<daedalus::modded::Manifest>(Request::get(get_loader_manifest_url(loader)))
-            .await
-            .map_err(|err| {
-                IoError::from(std::io::Error::new(
-                    std::io::ErrorKind::NetworkUnreachable,
-                    err,
-                ))
-            })?
+            .await?
             .into())
     }
 }

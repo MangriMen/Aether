@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::LoaderVersionPreference;
-use crate::shared::io::domain::IoError;
+use crate::shared::{io::domain::IoError, request_client::RequestError};
 
 /// What a path the launch needs is the path of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,6 +114,10 @@ pub enum MinecraftDomainError {
 
     #[error("Storage failure: {0}")]
     StorageFailure(#[source] IoError),
+
+    /// The server of the files could not be reached, or its answer was cut off.
+    #[error("Could not reach the download server: {0}")]
+    Network(#[source] RequestError),
 
     /// A name from the version's metadata (a library's coordinate, say) that would put a file
     /// outside the directory it belongs in. `value` is the name as the metadata spelled it.

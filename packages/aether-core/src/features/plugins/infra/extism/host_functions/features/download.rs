@@ -23,13 +23,16 @@ use std::{
 };
 
 use aether_core_plugin_api::v0::{CachedFileDto, DownloadToCacheParamsDto};
-use reqwest_retry::{RetryTransientMiddleware, policies::ExponentialBackoff};
+use reqwest_retry::{
+    DefaultRetryableStrategy, Jitter, RetryTransientMiddleware, Retryable, RetryableStrategy,
+    policies::ExponentialBackoff,
+};
 
 use crate::{
     features::{
         events::ProgressService,
         instance::PluginId,
-        plugins::{PluginDownloadError, infra::plugin_utils::PLUGIN_CACHE_MOUNT},
+        plugins::{PluginDownloadError, PluginHttpError, infra::plugin_utils::PLUGIN_CACHE_MOUNT},
     },
     shared::{
         fetch::FetchSemaphore,
@@ -252,8 +255,11 @@ pub(crate) async fn download_vetted(
 pub(crate) fn vetted_download_client(
     network: &PluginNetwork<'_>,
 ) -> Result<VettedDownloadClient, PluginDownloadError> {
-    let retries = RetryTransientMiddleware::new_with_policy(
-        ExponentialBackoff::builder().build_with_max_retries(DOWNLOAD_MAX_RETRIES),
+    let retries = RetryTransientMiddleware::new_with_policy_and_strategy(
+        ExponentialBackoff::builder()
+            .jitter(Jitter::None)
+            .build_with_max_retries(DOWNLOAD_MAX_RETRIES),
+        RetryUnresolved,
     );
     let client = vetted_client(
         network.hosts,
@@ -270,6 +276,29 @@ pub(crate) fn vetted_download_client(
         Arc::new(client),
         network.semaphore.clone(),
     ))
+}
+
+/// A name that does not resolve is how a lost connection looks here, as the policy looks it
+/// up itself, so it is retried; every other refusal of the policy is final.
+struct RetryUnresolved;
+
+impl RetryableStrategy for RetryUnresolved {
+    fn handle(
+        &self,
+        result: &Result<reqwest::Response, reqwest_middleware::Error>,
+    ) -> Option<Retryable> {
+        match result {
+            Err(reqwest_middleware::Error::Middleware(err))
+                if matches!(
+                    err.downcast_ref(),
+                    Some(PluginHttpError::ResolveFailed { .. })
+                ) =>
+            {
+                Some(Retryable::Transient)
+            }
+            _ => DefaultRetryableStrategy.handle(result),
+        }
+    }
 }
 
 /// A client from [`vetted_download_client`].
