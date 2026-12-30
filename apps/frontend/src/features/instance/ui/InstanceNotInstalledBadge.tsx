@@ -17,7 +17,16 @@ export const InstanceNotInstalledBadge: Component = () => {
         group-hover:opacity-0
       '
     >
-      <span class='bg-background/hard px-1.5 py-0.5 text-xs text-muted-foreground max-w-full truncate rounded-sm'>
+      {/* By day the fill of the page is all but that of a card, so it is shaded; at night it is
+          darker than a card as it is. */}
+      <span
+        class='
+          bg-background/hard from-secondary/secondary to-secondary/secondary
+          px-1.5 py-0.5 text-xs text-muted-foreground max-w-full truncate
+          rounded-sm bg-linear-to-b
+          dark:bg-none
+        '
+      >
         {t('instance.notInstalled')}
       </span>
     </span>
