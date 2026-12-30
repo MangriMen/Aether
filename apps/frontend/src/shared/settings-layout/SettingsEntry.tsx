@@ -58,8 +58,9 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
         class={cn(
           `
             min-h-15 gap-3 px-4 py-3
-            @md/settings-pane:flex-row @md/settings-pane:items-center
-            @md/settings-pane:gap-6
+            @md/settings-pane:flex-row @md/settings-pane:flex-wrap
+            @md/settings-pane:content-center @md/settings-pane:items-center
+            @md/settings-pane:justify-start @md/settings-pane:gap-x-6
             flex w-full flex-col items-start justify-center
           `,
           props.class,
@@ -68,7 +69,8 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
         aria-labelledby={labelId()}
         {...others}
       >
-        <div class='min-w-0 text-pretty @md/settings-pane:flex-1'>
+        {/* A floor in a row, so that a wide control wraps below before the words are crushed. */}
+        <div class='min-w-0 text-pretty @md/settings-pane:min-w-40 @md/settings-pane:flex-1'>
           <Show when={props.title}>
             <FieldLabel id={titleId()} class='text-sm font-medium'>
               {props.title}
