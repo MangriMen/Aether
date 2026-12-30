@@ -37,7 +37,8 @@ export const contentKeys = {
       'capabilities',
       contentType,
     ] as const,
-  // By its place in `capabilities`: after the provider.
+  // By their place in `search` and `capabilities`: after the provider.
+  isSearch: (key: readonly unknown[]) => key[4] === 'search',
   isCapabilities: (key: readonly unknown[]) => key[4] === 'capabilities',
   compatibility: (
     ids: Instance['id'][],

@@ -5,7 +5,7 @@ import { areAnimationsDisabled } from '@/shared/utils';
 
 import { findSource, PAGE_SELECTOR } from './flightElements';
 import { createFlightTransition } from './flightTransition';
-import { getFlyingInstance, getPageIdentity } from './pageIdentity';
+import { getFlyingSubject, getPageIdentity } from './pageIdentity';
 
 const FADE_MS = 160;
 
@@ -69,15 +69,15 @@ export const createPageTurn = (options: PageTurnOptions) => {
       return false;
     }
 
-    const instanceId = getFlyingInstance(from, next);
+    const subjectId = getFlyingSubject(from, next);
     const source =
-      instanceId && !isCovered() && !options.isSidebarOver()
-        ? findSource(instanceId, press)
+      subjectId && !isCovered() && !options.isSidebarOver()
+        ? findSource(subjectId, press)
         : {};
 
-    if (instanceId && (source.picture || source.island || source.action)) {
+    if (subjectId && (source.picture || source.island || source.action)) {
       flight.start({
-        instanceId,
+        subjectId,
         from: source,
         navigate,
         isPop,

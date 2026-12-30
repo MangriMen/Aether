@@ -83,19 +83,19 @@ const readPlace = (scope: Element): FlightPlace<HTMLElement> => {
   return place;
 };
 
-const isOfInstance = (scope: Element, instanceId: string): boolean =>
-  scope.getAttribute('data-flight-scope') === instanceId;
+const isOfSubject = (scope: Element, subjectId: string): boolean =>
+  scope.getAttribute('data-flight-scope') === subjectId;
 
-/** Where the instance is seen on the page now. */
+/** Where the instance or the mod is seen on the page now. */
 export const findPlaceOnPage = (
-  instanceId: string,
+  subjectId: string,
 ): FlightPlace<HTMLElement> => {
   const scopes = document
     .querySelector(PAGE_SELECTOR)
     ?.querySelectorAll(SCOPE_SELECTOR);
 
   for (const scope of scopes ?? []) {
-    if (isOfInstance(scope, instanceId)) {
+    if (isOfSubject(scope, subjectId)) {
       const place = readPlace(scope);
 
       if (place.picture || place.island) {
@@ -112,19 +112,21 @@ export const findPlaceOnPage = (
  * the page. A picture not drawn yet does not fly.
  */
 export const findSource = (
-  instanceId: string,
+  subjectId: string,
   pressed: Element | undefined,
 ): FlightPlace<HTMLElement> => {
   const scope = pressed?.isConnected ? pressed.closest(SCOPE_SELECTOR) : null;
   const place =
-    scope && isOfInstance(scope, instanceId)
+    scope && isOfSubject(scope, subjectId)
       ? readPlace(scope)
-      : findPlaceOnPage(instanceId);
+      : findPlaceOnPage(subjectId);
 
   for (const part of FLIGHT_PARTS) {
     const canvas = place[part]?.querySelector('canvas');
+    const image = place[part]?.querySelector('img');
 
-    if (canvas && isBlank(canvas)) {
+    // Neither does a picture still on its way.
+    if ((canvas && isBlank(canvas)) || image?.complete === false) {
       delete place[part];
     }
   }

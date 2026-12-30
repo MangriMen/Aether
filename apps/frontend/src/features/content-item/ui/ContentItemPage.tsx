@@ -17,6 +17,7 @@ import {
   useContent,
   useContentContext,
   useContentHrefParams,
+  useListedContentIcon,
 } from '@/features/content';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -75,14 +76,16 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
     );
   };
 
-  const content = useContent(() =>
+  const contentParams = () =>
     params.contentId && context.providerId
       ? {
           contentId: params.contentId,
           providerId: context.providerId,
         }
-      : undefined,
-  );
+      : undefined;
+
+  const content = useContent(contentParams);
+  const listedIconUrl = useListedContentIcon(contentParams);
 
   const openVersion = useOpenVersion(() => params.versionId);
 
@@ -124,6 +127,8 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
           isLoading={content.isLoading()}
           hideActions={hideActions()}
           isCompact={activeTab() === ContentItemPageTab.Versions}
+          contentId={params.contentId}
+          listedIconUrl={listedIconUrl()}
         />
 
         <Tabs

@@ -10,7 +10,8 @@ import { passPress } from './passPress';
 const UPDATE_WAIT_MS = 100;
 
 export type FlightStart = {
-  instanceId: string;
+  /** The id of the instance or the mod that flies. */
+  subjectId: string;
   from: FlightPlace<HTMLElement>;
   /** Performs the navigation. */
   navigate: () => void;
@@ -65,7 +66,7 @@ export const createFlightTransition = () => {
   };
 
   const start = ({
-    instanceId,
+    subjectId,
     from,
     navigate,
     isPop,
@@ -92,7 +93,7 @@ export const createFlightTransition = () => {
       flush();
       onArrived();
 
-      const flights = pairFlights(from, findPlaceOnPage(instanceId));
+      const flights = pairFlights(from, findPlaceOnPage(subjectId));
 
       if (!flights.length) {
         transition.skipTransition();
