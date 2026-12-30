@@ -546,6 +546,26 @@
     "noResultsFound": "No results found",
     "noMatchingInstances": "No matching instances found",
     "openInBrowser": "Open in browser",
+    "dependencies": {
+      "status": {
+        "missing": "Not found for this instance",
+        "disabled": "Installed, but disabled",
+        "incompatible": "Does not work with",
+        "install": "Installed along with it",
+        "other_version": "Installed in another version",
+        "installed": "Already installed"
+      },
+      "needs": "It needs",
+      "usuallyNeeds": "It usually needs",
+      "unnamed": "a mod without a name",
+      "previewFailed": "Could not learn what gets installed along with it.",
+      "checkTitle": "Check before installing",
+      "into": "“{{name}}” into instance “{{instance}}”",
+      "installAlone": "Install without the needed mods",
+      "missingTitle": "Not everything was found for “{{name}}”",
+      "missingText": "Instance “{{instance}}”. Not found: {{names}}. It may not work without them.",
+      "more": "{{count}} more"
+    },
     "item": {
       "description": "Description",
       "versions": "Versions",

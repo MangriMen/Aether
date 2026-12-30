@@ -38,6 +38,7 @@ export const InstallTargetList: Component<InstallTargetListProps> = (props) => {
       instance={instance}
       manager={props.manager}
       reason={isUnfit ? targets.reason(instance) : undefined}
+      isAsking={targets.isAsking(instance)}
       onInstall={() => targets.install(instance)}
       onCloseDialog={props.onCloseDialog}
     />

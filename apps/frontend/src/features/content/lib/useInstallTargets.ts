@@ -1,4 +1,4 @@
-import { createMemo, snapshot, type Accessor } from 'solid-js';
+import { createMemo, createSignal, snapshot, type Accessor } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 
@@ -21,6 +21,7 @@ import {
 import { findInstances } from '../model/installTargets';
 import { getMisfitText } from '../model/misfitText';
 import { showUnsuitableContent } from '../ui/showUnsuitableContent';
+import { usePreviewedInstall } from './usePreviewedInstall';
 
 export type InstallTargetsOptions = {
   item: ContentItem;
@@ -40,6 +41,7 @@ export const useInstallTargets = (
 ) => {
   const [{ t, locale }] = useTranslation();
   const instances = useInstances();
+  const previewInstall = usePreviewedInstall();
 
   // Copies: they go into a command and a dialog, where reading a store proxy is untracked.
   const providerId = (): ProviderId | undefined =>
@@ -108,9 +110,50 @@ export const useInstallTargets = (
       target: instance,
     });
 
+  // The one asked about: its row waits, a second press of it does nothing.
+  const [asking, setAsking] = createSignal<Instance['id']>();
+  const inAsking = new Set<Instance['id']>();
+
+  const installFitting = async (instance: Instance) => {
+    const provider = providerId();
+    const { manager } = options;
+    const item = snapshot(options.item);
+    const install = () => manager.installContent(item, instance.id);
+
+    const previewed =
+      provider &&
+      previewInstall({
+        item,
+        contentVersion: options.version?.id,
+        providerId: provider,
+        instanceId: instance.id,
+        instance: snapshot(instance),
+      });
+
+    if (!previewed) {
+      install();
+
+      return;
+    }
+
+    if (inAsking.has(instance.id)) {
+      return;
+    }
+
+    inAsking.add(instance.id);
+    setAsking(instance.id);
+
+    try {
+      await previewed(install);
+    } finally {
+      inAsking.delete(instance.id);
+      setAsking((current) => (current === instance.id ? undefined : current));
+    }
+  };
+
   const install = (instance: Instance) => {
     if (isFit(instance)) {
-      options.manager.installContent(options.item, instance.id);
+      void installFitting(instance);
 
       return;
     }
@@ -123,6 +166,7 @@ export const useInstallTargets = (
       item,
       version,
       instance,
+      instanceId: instance.id,
       providerId: providerId()!,
       filters: options.filters,
       onInstall: (versionId) =>
@@ -136,6 +180,7 @@ export const useInstallTargets = (
     sections,
     reason,
     install,
+    isAsking: (instance: Instance) => asking() === instance.id,
     isLoading: () => instances.isLoading() || (check.isLoading() && !answers()),
   };
 };

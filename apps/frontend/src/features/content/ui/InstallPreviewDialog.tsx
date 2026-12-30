@@ -1,0 +1,87 @@
+import type { DialogRootProps } from '@kobalte/core/dialog';
+
+import IconMdiDownload from '~icons/mdi/download';
+import { omit, type Component } from 'solid-js';
+
+import { DialogScrollArea } from '@/features/plugins';
+import { useTranslation } from '@/shared/i18n';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui-kit';
+
+import type { ProviderId } from '../model/contentItem';
+import type { InstallPreview } from '../model/installPreview';
+
+import { DependencyGroups } from './DependencyGroups';
+
+export type InstallPreviewDialogProps = DialogRootProps & {
+  /** Of the content to be installed. */
+  name: string;
+  instanceName: string;
+  providerId: ProviderId;
+  preview: InstallPreview;
+  onInstall: () => void;
+};
+
+/** Something the content needs is amiss: says what before it is installed. */
+export const InstallPreviewDialog: Component<InstallPreviewDialogProps> = (
+  props,
+) => {
+  const others = omit(
+    props,
+    'name',
+    'instanceName',
+    'providerId',
+    'preview',
+    'onInstall',
+  );
+  const [{ t }] = useTranslation();
+
+  const handleInstall = () => {
+    props.onInstall();
+    others.onOpenChange?.(false);
+  };
+
+  return (
+    <Dialog {...others}>
+      <DialogContent>
+        <DialogHeader class='min-w-0'>
+          <DialogTitle>{t('content.dependencies.checkTitle')}</DialogTitle>
+          <DialogDescription class='wrap-anywhere'>
+            {t('content.dependencies.into', {
+              name: props.name,
+              instance: props.instanceName,
+            })}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogScrollArea
+          class='max-h-60 text-sm'
+          label={t('content.dependencies.checkTitle')}
+        >
+          <DependencyGroups
+            preview={props.preview}
+            providerId={props.providerId}
+          />
+        </DialogScrollArea>
+        <DialogFooter>
+          <Button onClick={handleInstall}>
+            <IconMdiDownload />
+            {t('common.install')}
+          </Button>
+          <Button
+            variant='secondary'
+            onClick={() => others.onOpenChange?.(false)}
+          >
+            {t('common.cancel')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};

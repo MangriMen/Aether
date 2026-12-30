@@ -546,6 +546,26 @@
     "noResultsFound": "Результаты не найдены",
     "noMatchingInstances": "Инстансы не найдены",
     "openInBrowser": "Открыть в браузере",
+    "dependencies": {
+      "status": {
+        "missing": "Не нашлось для этого инстанса",
+        "disabled": "Стоят, но выключены",
+        "incompatible": "Не работает вместе с",
+        "install": "Вместе с ним поставятся",
+        "other_version": "Уже стоят в другой версии",
+        "installed": "Уже стоят"
+      },
+      "needs": "Ему нужны",
+      "usuallyNeeds": "Обычно ему нужны",
+      "unnamed": "мод без названия",
+      "previewFailed": "Не удалось узнать, что поставится вместе с ним.",
+      "checkTitle": "Проверьте перед установкой",
+      "into": "«{{name}}» в инстанс «{{instance}}»",
+      "installAlone": "Поставить без нужных модов",
+      "missingTitle": "Не всё нашлось для «{{name}}»",
+      "missingText": "Инстанс «{{instance}}». Не нашлись: {{names}}. Без них мод может не заработать.",
+      "more": "ещё {{count}}"
+    },
     "item": {
       "description": "Описание",
       "versions": "Версии",

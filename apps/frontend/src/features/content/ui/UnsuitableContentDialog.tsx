@@ -29,14 +29,18 @@ import type {
 import { useVersionChoice } from '../lib/useVersionChoice';
 import { findMisfit, type ContentFitFacts } from '../model/contentFit';
 import { ContentType } from '../model/contentType';
+import { getPreviewPayload } from '../model/getPreviewPayload';
 import { loaderSetup } from '../model/loaderSetup';
 import { ContentVersionField } from './ContentVersionField';
+import { InstallPreviewSummary } from './InstallPreviewSummary';
 
 export type UnsuitableContentDialogProps = DialogRootProps & {
   item: ContentItem;
   /** The version the user pressed; without it the item as a whole was asked for. */
   version?: Pick<ContentVersion, 'id'> & ContentFitFacts;
   instance: Pick<Instance, 'name' | 'gameVersion' | 'loader'>;
+  /** For telling what comes along. */
+  instanceId: string;
   providerId: ProviderId;
   filters?: ContentFilters;
   /** Without an id where the provider lists no versions: it picks one itself. */
@@ -52,6 +56,7 @@ export const UnsuitableContentDialog: Component<
     'item',
     'version',
     'instance',
+    'instanceId',
     'providerId',
     'filters',
     'onInstall',
@@ -122,6 +127,21 @@ export const UnsuitableContentDialog: Component<
         })
       : loaderSetup(props.instance);
 
+  // Once a version is known: without one there is nothing to ask about yet.
+  const previewPayload = () => {
+    const versionId = choice.versionId();
+
+    return versionId === undefined && !choice.isUnlisted()
+      ? undefined
+      : getPreviewPayload({
+          item: props.item,
+          contentVersion: versionId,
+          providerId: props.providerId,
+          instanceId: props.instanceId,
+          instance: props.instance,
+        });
+  };
+
   const handleInstall = () => {
     props.onInstall(choice.versionId());
     others.onOpenChange?.(false);
@@ -148,6 +168,10 @@ export const UnsuitableContentDialog: Component<
           {reason()} {choice.isFitting() ? '' : t('content.unsuitable.risk')}
         </p>
         <ContentVersionField choice={choice} />
+        <InstallPreviewSummary
+          payload={previewPayload()}
+          providerId={props.providerId}
+        />
         <DialogFooter>
           <Button
             variant={choice.isFitting() ? 'default' : 'warning'}

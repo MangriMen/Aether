@@ -32,9 +32,14 @@ import type { ContentItem, ProviderId } from '../model/contentItem';
 import { ContentType } from '../model/contentType';
 import { getInstallLoader } from '../model/getInstallLoader';
 import { getInstallPayload } from '../model/getInstallPayload';
-import { ChooseProviderButton } from '../ui/ChooseProviderButton';
+import {
+  bringsDependencies,
+  previewsDependencies,
+} from '../model/installPreview';
 import { showContentNotInstalled } from '../ui/showContentNotInstalled';
+import { showInstallFailed } from '../ui/showInstallFailed';
 import { contentKeys } from './contentQueryKeys';
+import { useFetchInstallPreview } from './installPreviewQueries';
 
 export const useDisableContents = () => {
   const queryClient = useQueryClient();
@@ -129,6 +134,10 @@ export interface NewInstanceInstall {
   contentVersion?: string;
   /** Set once the instance exists: a retry installs into it and creates nothing. */
   createdId?: string;
+  /** What was asked of the backend last, set with it. */
+  payload?: ContentInstallParamsDto;
+  /** The content alone, without what it needs. */
+  skipDependencies?: boolean;
   /** The instances there were before this one, set as the mutation starts. */
   earlierIds?: string[];
 }
@@ -179,6 +188,10 @@ const installAndRefresh = async (
   const installedAs = await instanceCommands.installContent(payload);
 
   if (payload.type === 'atomic') {
+    // What is there has changed, so what would come along has too.
+    void queryClient.invalidateQueries({
+      queryKey: contentKeys.previews(payload.data.instanceId),
+    });
     await instanceCache.invalidate.content(
       queryClient,
       payload.data.instanceId,
@@ -212,6 +225,37 @@ const forInstanceNow = async (
     },
   };
 };
+
+/**
+ * After a failed install: whether trying without what the content needs makes sense. The failure
+ * does not name the file, so any content that brings something gets the way round.
+ */
+const useCanInstallAlone = () => {
+  const fetchPreview = useFetchInstallPreview();
+
+  return async (payload: ContentInstallParamsDto, err: unknown) => {
+    if (
+      payload.type !== 'atomic' ||
+      payload.data.skipDependencies ||
+      !previewsDependencies(payload.data.contentType) ||
+      isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN') ||
+      isInstanceError(err, 'NOT_FOUND')
+    ) {
+      return false;
+    }
+
+    const preview = await fetchPreview(payload);
+
+    return Boolean(preview && bringsDependencies(preview));
+  };
+};
+
+const withoutDependencies = (
+  payload: ContentInstallParamsDto,
+): ContentInstallParamsDto =>
+  payload.type === 'atomic'
+    ? { type: 'atomic', data: { ...payload.data, skipDependencies: true } }
+    : payload;
 
 const useShowContentInstalled = () => {
   const [{ t }] = useTranslation();
@@ -250,7 +294,13 @@ const useShowContentInstalled = () => {
 };
 
 const getNewInstancePayload = (
-  { item, providerId, contentVersion, createdId }: NewInstanceInstall,
+  {
+    item,
+    providerId,
+    contentVersion,
+    createdId,
+    skipDependencies,
+  }: NewInstanceInstall,
   target: Pick<Instance, 'gameVersion' | 'loader'>,
 ) => {
   const payload = getInstallPayload({
@@ -266,7 +316,7 @@ const getNewInstancePayload = (
     throw new Error('Content install data is missing');
   }
 
-  return payload;
+  return skipDependencies ? withoutDependencies(payload) : payload;
 };
 
 /**
@@ -278,6 +328,7 @@ export const useCreateAndInstallContent = () => {
   const [{ t }] = useTranslation();
   const settingsParams = useSettingsSearchParams();
   const showContentInstalled = useShowContentInstalled();
+  const canInstallAlone = useCanInstallAlone();
 
   const mutation = useMutation(() => ({
     mutationKey: contentKeys.createAndInstall(),
@@ -297,6 +348,7 @@ export const useCreateAndInstallContent = () => {
       }
 
       const payload = getNewInstancePayload(request, target);
+      request.payload = payload;
       const installedAs = await installAndRefresh(queryClient, payload);
 
       return { installedAs, payload };
@@ -356,18 +408,32 @@ export const useCreateAndInstallContent = () => {
         { instanceId: request.createdId, contentId: request.item.id },
         retry,
       );
-      showContentNotInstalled({
-        title: t('content.target.notInstalled', {
-          instance: request.instance.name,
-          name: request.item.name,
-        }),
-        err,
-        t,
-        onRetry: retry,
-        onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
-          ? () => settingsParams.open(SettingsTab.ContentProviders)
-          : undefined,
-      });
+      const report = (canSkip: boolean) =>
+        showContentNotInstalled({
+          title: t('content.target.notInstalled', {
+            instance: request.instance.name,
+            name: request.item.name,
+          }),
+          err,
+          t,
+          onRetry: retry,
+          onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
+            ? () => settingsParams.open(SettingsTab.ContentProviders)
+            : undefined,
+          onInstallAlone: canSkip
+            ? () =>
+                void mutation
+                  .mutate({ ...request, skipDependencies: true })
+                  .catch(noop)
+            : undefined,
+        });
+
+      if (request.payload) {
+        void canInstallAlone(request.payload, err).then(report);
+        return;
+      }
+
+      report(false);
     },
   }));
 
@@ -380,6 +446,7 @@ export const useInstallContent = () => {
   const settingsParams = useSettingsSearchParams();
   const instanceName = useInstanceName();
   const showContentInstalled = useShowContentInstalled();
+  const canInstallAlone = useCanInstallAlone();
 
   const mutation = useMutation(() => ({
     mutationKey: contentKeys.install(),
@@ -416,16 +483,24 @@ export const useInstallContent = () => {
         );
       }
 
-      const showFailed = (title: string | undefined) =>
-        showError({
+      const showFailed = (title: string | undefined, canSkip = false) =>
+        showInstallFailed({
           title,
           err,
           t,
-          action: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN') ? (
-            <ChooseProviderButton
-              onClick={() => settingsParams.open(SettingsTab.ContentProviders)}
-            />
-          ) : undefined,
+          onChooseProvider: isInstanceError(err, 'PLATFORM_PROVIDER_NOT_CHOSEN')
+            ? () => settingsParams.open(SettingsTab.ContentProviders)
+            : undefined,
+          onInstallAlone: canSkip
+            ? () =>
+                void mutation
+                  .mutate({
+                    payload: withoutDependencies(payload),
+                    name,
+                    isRetry: true,
+                  })
+                  .catch(noop)
+            : undefined,
         });
 
       if (payload.type === 'modpack') {
@@ -433,9 +508,13 @@ export const useInstallContent = () => {
         return;
       }
 
-      void instanceName(payload.data.instanceId).then((instance) =>
+      void Promise.all([
+        instanceName(payload.data.instanceId),
+        canInstallAlone(payload, err),
+      ]).then(([instance, canSkip]) =>
         showFailed(
           t('content.failedToInstallIntoInstance', { name, instance }),
+          canSkip,
         ),
       );
     },

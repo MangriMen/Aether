@@ -1,3 +1,5 @@
+import type { JSX } from '@solidjs/web';
+
 import { render } from '@solidjs/web';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,14 +9,20 @@ import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 import type * as UiKit from '@/shared/ui-kit';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { button } from '@/test/dom';
 import { waitUntil } from '@/test/waitUntil';
 
 const installContent = vi.hoisted(() => vi.fn());
 const list = vi.hoisted(() => vi.fn());
 const showToast = vi.hoisted(() => vi.fn());
+const previewContentInstall = vi.hoisted(() => vi.fn());
+// The retry reads the instance anew.
+const get = vi.hoisted(() =>
+  vi.fn(() => Promise.resolve({ gameVersion: '1.21.1', loader: 'fabric' })),
+);
 
 vi.mock('@/platform/ipc', () => ({
-  instanceCommands: { installContent, list },
+  instanceCommands: { installContent, list, previewContentInstall, get },
 }));
 
 vi.mock('@/features/settings', async (importOriginal) => ({
@@ -30,6 +38,7 @@ vi.mock('@/shared/ui-kit', async (importOriginal) => ({
 import { useInstallContent } from '../contentMutations';
 
 let dispose: (() => void) | undefined;
+let disposeToast: (() => void) | undefined;
 
 const mountInstall = () => {
   let install!: ReturnType<typeof useInstallContent>;
@@ -80,6 +89,8 @@ const toastShown = async () => {
 afterEach(() => {
   dispose?.();
   dispose = undefined;
+  disposeToast?.();
+  disposeToast = undefined;
   vi.clearAllMocks();
   document.body.replaceChildren();
 });
@@ -139,6 +150,42 @@ describe('useInstallContent', () => {
 
     await expect(toastShown()).resolves.toMatchObject({
       description: 'No compatible content found for this game version',
+    });
+  });
+
+  it('leaves the needed mods out only when asked to after a failure', async () => {
+    installContent.mockRejectedValueOnce('boom').mockResolvedValue('mod');
+    list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
+    previewContentInstall.mockResolvedValue({
+      dependencies: [{ contentId: 'library', status: 'install' }],
+    });
+
+    await mountInstall()
+      .mutate({ payload: mod, name: 'Sodium' })
+      ?.catch(() => {});
+    const { action } = await toastShown();
+
+    // What the toast renders under the error.
+    const toast = document.createElement('div');
+    document.body.append(toast);
+    disposeToast = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          {(action as () => JSX.Element)()}
+        </I18nProvider>
+      ),
+      toast,
+    );
+
+    expect(installContent).toHaveBeenCalledExactlyOnceWith(mod);
+    await waitUntil(() =>
+      expect(button(toast, 'Install without the needed mods')).toBeDefined(),
+    );
+    button(toast, 'Install without the needed mods')!.click();
+
+    await waitUntil(() => expect(installContent).toHaveBeenCalledTimes(2));
+    expect(installContent.mock.lastCall?.[0]).toMatchObject({
+      data: { contentId: 'sodium', skipDependencies: true },
     });
   });
 

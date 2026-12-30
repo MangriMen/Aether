@@ -5,6 +5,7 @@ import { instanceKeys } from '@/features/instance';
 
 import type { ContentCompatibilityCheckParams } from '../model/compatibility';
 import type {
+  AtomicInstallParams,
   ContentGetParams,
   ContentGetVersionParams,
   ContentListVersionParams,
@@ -67,6 +68,20 @@ export const contentKeys = {
       ...contentKeys.byProvider(params.providerId),
       'getVersion',
       params.versionId,
+    ] as const,
+  // Not under the contents of the instance: rereading those would wait for every preview.
+  previews: (instanceId: string) =>
+    [...contentKeys.all, 'installPreview', instanceId] as const,
+  installPreview: (data: AtomicInstallParams) =>
+    [
+      ...contentKeys.previews(data.instanceId),
+      data.providerId.pluginId,
+      data.providerId.capabilityId,
+      data.contentId,
+      data.contentType,
+      data.contentVersion,
+      data.gameVersion,
+      data.loader,
     ] as const,
   /**
    * The key of a query with no parameters yet (`skipToken`). Never fetch it: an error stored on it

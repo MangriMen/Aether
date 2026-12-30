@@ -15,6 +15,7 @@ import {
 import { DIALOG_BLEED_CLASS } from '../model/dialogBleed';
 import { InstallTargetList } from './InstallTargetList';
 import { InstallTargetPanel } from './InstallTargetPanel';
+import { KnownDependencies } from './KnownDependencies';
 import { NewInstanceInstallTab } from './NewInstanceInstallTab';
 
 export type InstallTargetTabsProps = InstallTargetsOptions & {
@@ -71,6 +72,12 @@ export const InstallTargetTabs: Component<InstallTargetTabsProps> = (props) => {
           </InstallTargetPanel>
         </Show>
       </div>
+      {/* Of both tabs: below their buttons, out of the form. */}
+      <KnownDependencies
+        item={props.item}
+        version={props.version}
+        providerId={props.manager.providerId()}
+      />
     </Tabs>
   );
 };
