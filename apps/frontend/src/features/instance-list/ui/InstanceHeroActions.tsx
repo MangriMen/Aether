@@ -37,10 +37,7 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
   return (
     <div class='gap-2 flex items-center'>
       <Show when={!isMissing()}>
-        <InstanceLaunchTextButton
-          data-flight='action'
-          instance={props.instance}
-        />
+        <InstanceLaunchTextButton instance={props.instance} />
       </Show>
       <Button
         size='sm'

@@ -5,6 +5,18 @@ export const PAGE_SELECTOR = '[data-page]';
 
 const SCOPE_SELECTOR = '[data-flight-scope]';
 
+/**
+ * Whether what follows a sticky bar has gone under it. A flight is drawn above everything, so
+ * from there it would start on top of the bar.
+ */
+const isCoveredAt = (element: Element, y: number): boolean =>
+  [...document.querySelectorAll('[data-flight-cover]')].some(
+    (cover) =>
+      cover.compareDocumentPosition(element) ===
+        Node.DOCUMENT_POSITION_FOLLOWING &&
+      y < cover.getBoundingClientRect().bottom,
+  );
+
 /** Whether the middle of the element is on the screen, not scrolled or filtered away. */
 const isSeen = (element: Element): boolean => {
   const rect = element.getBoundingClientRect();
@@ -29,7 +41,13 @@ const isSeen = (element: Element): boolean => {
     parent = parent.parentElement;
   }
 
-  return x >= 0 && x <= window.innerWidth && y >= 0 && y <= window.innerHeight;
+  return (
+    x >= 0 &&
+    x <= window.innerWidth &&
+    y >= 0 &&
+    y <= window.innerHeight &&
+    !isCoveredAt(element, y)
+  );
 };
 
 // A canvas nothing was drawn on still has the size every canvas is born with.

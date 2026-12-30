@@ -13,6 +13,8 @@ export type FlightStart = {
   from: FlightPlace<HTMLElement>;
   /** Performs the navigation. */
   navigate: () => void;
+  /** Back or Forward: the address has changed already, and the router waits to be told. */
+  isPop: boolean;
   /** Runs right after the new page is in place. */
   onArrived: () => void;
 };
@@ -26,6 +28,7 @@ export const createFlightTransition = () => {
   let current: ViewTransition | undefined;
   // The navigation that has not been performed yet: only the last one asked for is.
   let waiting: (() => void) | undefined;
+  let waitingPop: (() => void) | undefined;
 
   const name = (element: HTMLElement, value: string) => {
     element.style.viewTransitionName = value;
@@ -40,15 +43,31 @@ export const createFlightTransition = () => {
     named = [];
   };
 
-  /** Drops the flight going on and the navigation waiting for it. */
-  const cancel = () => {
+  /**
+   * Drops the flight going on and the navigation waiting for it. A waiting Back or Forward is
+   * performed at once, unless `isToldAnyway`: a later one tells the router where it is.
+   */
+  const cancel = (isToldAnyway = false) => {
+    const pop = waitingPop;
     waiting = undefined;
+    waitingPop = undefined;
     current?.skipTransition();
     current = undefined;
     unname();
+
+    if (pop && !isToldAnyway) {
+      pop();
+      flush();
+    }
   };
 
-  const start = ({ instanceId, from, navigate, onArrived }: FlightStart) => {
+  const start = ({
+    instanceId,
+    from,
+    navigate,
+    isPop,
+    onArrived,
+  }: FlightStart) => {
     cancel();
 
     for (const [part, element] of Object.entries(from)) {
@@ -66,6 +85,7 @@ export const createFlightTransition = () => {
       }
 
       waiting = undefined;
+      waitingPop = undefined;
       // The old state is captured by now, and an element kept on screen must not keep a name
       // that is about to be given to another.
       unname();
@@ -88,6 +108,7 @@ export const createFlightTransition = () => {
     };
 
     waiting = update;
+    waitingPop = isPop ? navigate : undefined;
     const timer = setTimeout(() => {
       update();
       transition.skipTransition();

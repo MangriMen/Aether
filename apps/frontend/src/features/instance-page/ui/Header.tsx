@@ -58,11 +58,7 @@ export const Header: Component<HeaderProps> = (props) => {
         timePlayed={props.instance.timePlayed}
       />
       <div class='gap-2 flex shrink-0 items-center'>
-        <InstanceLaunchTextButton
-          data-flight='action'
-          class='h-10 px-4'
-          instance={props.instance}
-        />
+        <InstanceLaunchTextButton class='h-10 px-4' instance={props.instance} />
         <InstanceMoreButton
           instance={props.instance}
           label={t('common.moreActions')}

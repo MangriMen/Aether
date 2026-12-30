@@ -1,5 +1,5 @@
 /** What a place of an instance may show, as marked by `data-flight`. */
-export const FLIGHT_PARTS = ['picture', 'island', 'title', 'action'] as const;
+export const FLIGHT_PARTS = ['picture', 'island', 'title'] as const;
 
 type FlightPart = (typeof FLIGHT_PARTS)[number];
 

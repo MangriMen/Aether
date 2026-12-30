@@ -22,7 +22,8 @@ const isCovered = (): boolean =>
 const fadeIn = () => {
   document
     .querySelector(PAGE_SELECTOR)
-    ?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+    // Not from nothing: a transparent window would blink to what is behind it.
+    ?.animate?.([{ opacity: 0.4 }, { opacity: 1 }], {
       duration: FADE_MS,
       easing: 'ease-out',
     });
@@ -42,11 +43,11 @@ export const createPageTurn = (options: PageTurnOptions) => {
 
   /**
    * Call before the page changes. `true`: a flight has taken `navigate` over and calls it
-   * itself; `false`: the caller goes on as usual.
+   * itself; `false`: the caller goes on as usual. `isPop`: Back or Forward.
    */
-  const turn = (to: string, navigate: () => void): boolean => {
+  const turn = (to: string, navigate: () => void, isPop = false): boolean => {
     // Whatever was on the way gives way to the last one asked for.
-    flight.cancel();
+    flight.cancel(isPop);
 
     const press = pressed;
     pressed = undefined;
@@ -54,7 +55,12 @@ export const createPageTurn = (options: PageTurnOptions) => {
     const from = getPageIdentity(options.getPath());
     const next = getPageIdentity(to);
 
-    if (from.key === next.key || !canAnimate()) {
+    // Two instances share one page component: its island changes in place, in its own motion.
+    if (
+      from.key === next.key ||
+      (from.instanceId && next.instanceId) ||
+      !canAnimate()
+    ) {
       return false;
     }
 
@@ -65,7 +71,13 @@ export const createPageTurn = (options: PageTurnOptions) => {
         : {};
 
     if (instanceId && (source.picture || source.island)) {
-      flight.start({ instanceId, from: source, navigate, onArrived: fadeIn });
+      flight.start({
+        instanceId,
+        from: source,
+        navigate,
+        isPop,
+        onArrived: fadeIn,
+      });
 
       return true;
     }
@@ -80,6 +92,7 @@ export const createPageTurn = (options: PageTurnOptions) => {
     press: (element: Element) => {
       pressed = element;
     },
-    cancel: flight.cancel,
+    // On the way out: there is no router to tell.
+    cancel: () => flight.cancel(true),
   };
 };

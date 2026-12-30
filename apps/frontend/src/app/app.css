@@ -457,17 +457,14 @@
     animation-duration: var(--transition-duration-small);
   }
 
-  /* A button or a line of text is as tall as it is, not as wide as the group. */
+  /* A line of text is as tall as its group, not as wide. */
   ::view-transition-old(flight-title),
-  ::view-transition-new(flight-title),
-  ::view-transition-old(flight-action),
-  ::view-transition-new(flight-action) {
+  ::view-transition-new(flight-title) {
     width: auto;
   }
 
-  /* With nowhere to go a name or a button would linger over the new page. */
-  ::view-transition-old(flight-title):only-child,
-  ::view-transition-old(flight-action):only-child {
+  /* With nowhere to go a name would linger over the new page. */
+  ::view-transition-old(flight-title):only-child {
     display: none;
   }
 

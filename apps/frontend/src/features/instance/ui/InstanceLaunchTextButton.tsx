@@ -16,8 +16,6 @@ import { useLaunchControl } from '../lib/useLaunchControl';
 export type InstanceLaunchTextButtonProps = {
   instance: Instance;
   class?: string;
-  /** Marks what flies between pages, see `app/shell/transitions`. */
-  'data-flight'?: 'action';
 };
 
 /**
@@ -38,7 +36,6 @@ export const InstanceLaunchTextButton: Component<
   return (
     <Button
       size='sm'
-      data-flight={props['data-flight']}
       variant={isStop() ? 'destructive' : 'success'}
       class={cn('gap-1.5', props.class)}
       disabled={!isStop() && (isBusy() || control() === 'blocked')}

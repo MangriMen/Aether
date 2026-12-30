@@ -41,7 +41,7 @@ export const PageTransitions: Component = () => {
 
     window.addEventListener('click', handleClick, true);
     const resetPopHandler = setPopHandler((show) => {
-      if (!page.turn(window.location.pathname, show)) {
+      if (!page.turn(window.location.pathname, show, true)) {
         show();
       }
     });
