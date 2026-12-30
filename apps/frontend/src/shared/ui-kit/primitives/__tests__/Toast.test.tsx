@@ -3,6 +3,7 @@ import { render } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { toastCover } from '../../lib/createToastCover';
 import { Dialog, DialogContent, DialogTitle } from '../Dialog';
 import { closeToast, showToast, Toaster } from '../Toast';
 
@@ -44,6 +45,7 @@ const stubWindowHeight = (isLow: boolean) => {
 afterEach(() => {
   // The store is one for the whole file.
   toaster.clear();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   dispose?.();
@@ -283,5 +285,97 @@ describe('showToast', () => {
 
     expect(document.activeElement?.contains(toast())).toBe(true);
     expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it('should_stay_under_and_out_of_reach_of_a_dialog_that_covers_toasts', async () => {
+    const [open, setOpen] = createSignal(true);
+    dispose = render(
+      () => (
+        <>
+          <Dialog open={open()} coversToasts>
+            <DialogContent>
+              <DialogTitle>allow?</DialogTitle>
+              <button type='button'>refuse</button>
+            </DialogContent>
+          </Dialog>
+          <Toaster />
+        </>
+      ),
+      document.body,
+    );
+    showToast({ description: 'failed', variant: 'error' });
+    await expect.poll(toast).not.toBeNull();
+    const list = toast()!.closest('.fixed')!;
+    const before = document.activeElement;
+
+    press(document.body, 'F8');
+
+    expect(toast()!.closest('[inert]')).not.toBeNull();
+    expect(list.classList).toContain('z-40');
+    expect(document.activeElement).toBe(before);
+
+    setOpen(false);
+    flush();
+
+    expect(toast()!.closest('[inert]')).toBeNull();
+    expect(list.classList).toContain('z-100');
+  });
+
+  it('should_get_the_focus_back_when_the_dialog_it_opened_closes', async () => {
+    const [open, setOpen] = createSignal(false);
+    const { cover } = toastCover;
+    // A browser takes the focus out of what became inert, and may do so before the dialog has it.
+    vi.spyOn(toastCover, 'cover').mockImplementation(() => {
+      const uncover = cover();
+      (document.activeElement as HTMLElement).blur();
+      return uncover;
+    });
+    dispose = render(
+      () => (
+        <>
+          <Dialog open={open()} coversToasts>
+            <DialogContent>
+              <DialogTitle>allow?</DialogTitle>
+            </DialogContent>
+          </Dialog>
+          <Toaster />
+        </>
+      ),
+      document.body,
+    );
+    showToast({ description: 'refused', variant: 'error' });
+    await expect.poll(closeButton).not.toBeNull();
+    closeButton()!.focus();
+
+    setOpen(true);
+    flush();
+    await expect
+      .poll(() => document.activeElement?.closest('[role=dialog]'))
+      .toBeTruthy();
+    setOpen(false);
+    flush();
+
+    await expect.poll(() => document.activeElement).toBe(closeButton());
+  });
+
+  it('should_stay_over_an_ordinary_dialog', async () => {
+    dispose = render(
+      () => (
+        <>
+          <Dialog open>
+            <DialogContent>
+              <DialogTitle>settings</DialogTitle>
+            </DialogContent>
+          </Dialog>
+          <Toaster />
+        </>
+      ),
+      document.body,
+    );
+    showToast({ description: 'failed', variant: 'error' });
+    await expect.poll(toast).not.toBeNull();
+
+    expect(toast()!.closest('[inert]')).toBeNull();
+    expect(toast()!.closest('.fixed')!.classList).toContain('z-100');
   });
 });

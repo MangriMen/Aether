@@ -5,7 +5,9 @@ use async_trait::async_trait;
 
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
-use crate::features::plugins::test_support::{MemorySettings, RegistryStorage, SlowPluginSettings};
+use crate::features::plugins::test_support::{
+    MemorySettings, RegistryStorage, SlowPluginSettings, consents_trusting,
+};
 use crate::features::plugins::{
     ApiConfig, EnablePluginUseCase, ForceEnablePluginUseCase, GrantPluginHostAccessUseCase,
     LoadConfig, LoadConfigType, ManifestError, PLUGIN_API_VERSION, PathMapping, Plugin,
@@ -171,6 +173,7 @@ impl Harness {
             self.plugin_settings_storage.clone(),
             self.settings_storage.clone(),
             RegistryStorage::mirroring(self.plugin_registry.clone()),
+            consents_trusting(&self.plugin_registry),
         )
     }
 
@@ -181,6 +184,7 @@ impl Harness {
             self.plugin_settings_storage.clone(),
             self.settings_storage.clone(),
             RegistryStorage::mirroring(self.plugin_registry.clone()),
+            consents_trusting(&self.plugin_registry),
         )
     }
 }
@@ -501,6 +505,7 @@ async fn should_check_the_build_on_disk_when_the_registry_holds_an_older_one() {
         harness.plugin_settings_storage.clone(),
         harness.settings_storage.clone(),
         storage,
+        consents_trusting(&harness.plugin_registry),
     )
     .execute(plugin_id.clone())
     .await;
@@ -532,6 +537,7 @@ async fn should_keep_a_host_granted_when_it_is_granted_during_a_force_enable() {
         settings.clone(),
         harness.settings_storage.clone(),
         RegistryStorage::mirroring(harness.plugin_registry.clone()),
+        consents_trusting(&harness.plugin_registry),
     );
     let grant =
         GrantPluginHostAccessUseCase::new(harness.plugin_registry.clone(), settings.clone());

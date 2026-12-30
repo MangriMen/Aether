@@ -10,7 +10,10 @@ use crate::features::settings::SettingsStorage;
 use crate::shared::hash::infra::sha256_hex;
 use crate::shared::update_action::UpdateAction;
 
-use super::record_plugin_verification;
+use super::{
+    plugin_consents::{PluginConsents, installed_plugin},
+    record_plugin_verification,
+};
 
 /// Before a first install: the id may still be among the enabled plugins, left there by one
 /// that is gone, and what is installed now would then start on its own.
@@ -81,13 +84,20 @@ pub(super) struct ReleaseInstaller {
     pub(super) storage: Arc<dyn PluginStorage>,
     pub(super) source_storage: Arc<dyn PluginSourceStorage>,
     pub(super) verification_storage: Arc<dyn PluginVerificationStorage>,
+    /// As they are on disk: they go over to the new version whole, and what of the access they
+    /// give the user has agreed to is found out from all of it.
     pub(super) settings_storage: Arc<dyn PluginSettingsStorage>,
+    pub(super) consents: Arc<PluginConsents>,
 }
 
 impl ReleaseInstaller {
     /// `known_installed` is for a caller that has the plugin installed already; otherwise it is
     /// found out under the lock, once nothing else can remove or replace it. A failure of a first
     /// install removes what it wrote instead of putting files back.
+    ///
+    /// `previewed` also says that the user was shown all the new build may do, the access it
+    /// inherits included, and so has agreed to it. An update shows them what it adds to the
+    /// installed version: they have agreed to the new one if they had to that one.
     pub(super) async fn install(
         &self,
         extracted: ExtractedPlugin,
@@ -104,6 +114,7 @@ impl ReleaseInstaller {
         // until the old directory is dropped or back, so that a grant made meanwhile is neither
         // saved over nor lost with the directory.
         let _settings_lock = self.registry.lock_settings(&plugin_id).await;
+        let is_agreed = previewed.is_some() || self.is_installed_agreed(&plugin_id).await;
         if let Some(previewed) = previewed {
             let state = replaced_state(
                 self.storage.as_ref(),
@@ -122,7 +133,7 @@ impl ReleaseInstaller {
 
         self.storage.replace(extracted).await?;
 
-        match self.complete(&plugin_id, settings, source).await {
+        match self.complete(&plugin_id, settings, source, is_agreed).await {
             Ok(()) => {
                 // The new version is complete without it: a leftover is only disk space.
                 if let Err(err) = self.storage.discard_replaced(&plugin_id).await {
@@ -181,14 +192,29 @@ impl ReleaseInstaller {
         }
     }
 
-    /// Writes the core's files about the new version into its directory. The source goes last:
-    /// it names the installed release, and must not name the new one before the rest is there.
+    /// A plugin that cannot be read counts as not agreed to: an update may still repair it, and
+    /// the user is then asked about all of it.
+    async fn is_installed_agreed(&self, plugin_id: &PluginId) -> bool {
+        match installed_plugin(self.storage.as_ref(), plugin_id).await {
+            Ok(installed) => self.consents.check(&installed).await.is_ok(),
+            Err(_) => false,
+        }
+    }
+
+    /// Writes the core's files about the new version into its directory. The source goes last of
+    /// them: it names the installed release, and must not name the new one before the rest is
+    /// there. After it only the consent is left, which is not in the directory: an undo has
+    /// nothing to take back of it.
     async fn complete(
         &self,
         plugin_id: &PluginId,
         settings: Option<PluginSettings>,
         source: &PluginSource,
+        is_agreed: bool,
     ) -> Result<(), PluginError> {
+        // What was read before the replacement, and not the file as it is by the end of it: that
+        // is the access the user was shown.
+        let access = settings.clone().unwrap_or_default();
         if let Some(mut settings) = settings {
             settings.force_enabled_at_api_version = None;
             self.settings_storage.upsert(plugin_id, &settings).await?;
@@ -206,6 +232,12 @@ impl ReleaseInstaller {
             .await?;
         }
 
-        self.source_storage.save(plugin_id, source).await
+        self.source_storage.save(plugin_id, source).await?;
+
+        if is_agreed {
+            let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
+            self.consents.agree(&installed, access).await?;
+        }
+        Ok(())
     }
 }

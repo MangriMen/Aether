@@ -87,24 +87,25 @@ export const useGithubPluginInstall = (onInstalled: () => void) => {
 
   const isUrlPending = () => url() !== debouncedUrl();
 
-  const { ready: readyPreview, confirm: install } = usePreviewConfirmation(
-    previewQuery,
-    {
-      isCurrent: ({ tag }) => tag === selectedTag() && !isUrlPending(),
-      onConfirm: async (shown) => {
-        await installMutation.mutate({
-          id: shown.manifest.id,
-          name: shown.manifest.name,
-          sourceType: PROVIDER,
-          identifier: debouncedUrl(),
-          tagName: shown.tag,
-          archiveSha256: shown.archiveSha256,
-          replacesToken: shown.replaces?.token ?? null,
-        });
-        onInstalled();
-      },
+  const {
+    ready: readyPreview,
+    canConfirm: canInstall,
+    confirm: install,
+  } = usePreviewConfirmation(previewQuery, {
+    isCurrent: ({ tag }) => tag === selectedTag() && !isUrlPending(),
+    onConfirm: async (shown) => {
+      await installMutation.mutate({
+        id: shown.manifest.id,
+        name: shown.manifest.name,
+        sourceType: PROVIDER,
+        identifier: debouncedUrl(),
+        tagName: shown.tag,
+        archiveSha256: shown.archiveSha256,
+        replacesToken: shown.replaces?.token ?? null,
+      });
+      onInstalled();
     },
-  );
+  });
 
   return {
     url,
@@ -118,6 +119,7 @@ export const useGithubPluginInstall = (onInstalled: () => void) => {
     isPreviewLoading: () => previewQuery.isFetching() || isUrlPending(),
     /** Of the list, else of the preview. */
     failure: () => releasesQuery.error() ?? previewQuery.error(),
+    canInstall,
     install,
     isInstalling: () => installMutation.isPending,
   };

@@ -54,6 +54,11 @@ pub enum PluginError {
     #[error("Plugin \"{plugin_id}\" has changed since the preview")]
     ReplacedPluginChanged { plugin_id: PluginId },
 
+    /// The plugin may do something the user has not been shown: it was put into the plugins
+    /// folder by hand, or its files were changed there.
+    #[error("Plugin \"{plugin_id}\" has permissions the user has not agreed to")]
+    PermissionsNotConfirmed { plugin_id: PluginId },
+
     #[error("Failed to load plugin \"{plugin_id}\": {reason}")]
     LoadFailed {
         plugin_id: PluginId,

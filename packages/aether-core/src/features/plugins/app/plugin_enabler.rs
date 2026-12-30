@@ -3,13 +3,15 @@ use std::sync::Arc;
 use crate::features::{
     instance::PluginId,
     plugins::{
-        Compatibility, FolderMounts, LoadConfigType, PLUGIN_API_VERSION, PluginError,
+        Compatibility, FolderMounts, LoadConfigType, PLUGIN_API_VERSION, Plugin, PluginError,
         PluginLoadFailure, PluginLoaderRegistry, PluginManifest, PluginRegistry,
         PluginSettingsStorage, PluginState, PluginStateReason, PluginStorage,
     },
     settings::SettingsStorage,
 };
 use crate::shared::update_action::UpdateAction;
+
+use super::plugin_consents::{PluginConsents, installed_plugin};
 
 /// The steps enabling a plugin takes whether or not the user forces it: what differs between
 /// [`EnablePluginUseCase`](super::EnablePluginUseCase) and
@@ -20,25 +22,17 @@ pub(super) struct PluginEnabler {
     pub plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
     pub settings_storage: Arc<dyn SettingsStorage>,
     pub plugin_storage: Arc<dyn PluginStorage>,
+    pub consents: Arc<PluginConsents>,
 }
 
 impl PluginEnabler {
     /// Takes what the registry holds about the plugin from its files, so that what is checked
     /// and loaded is the build on disk: a replacement whose sync failed leaves the registry
     /// with the manifest of the old one, and so with rights the new one never declared.
-    pub(super) async fn refresh(
-        &self,
-        plugin_id: &PluginId,
-    ) -> Result<PluginManifest, PluginError> {
-        let on_disk = self.plugin_storage.get(plugin_id).await?;
-        // The folder of this id holds another plugin's manifest: there is none of this id.
-        if on_disk.manifest.metadata.id != *plugin_id {
-            return Err(PluginError::NotFound {
-                plugin_id: plugin_id.to_string(),
-            });
-        }
+    pub(super) async fn refresh(&self, plugin_id: &PluginId) -> Result<Plugin, PluginError> {
+        let on_disk = installed_plugin(self.plugin_storage.as_ref(), plugin_id).await?;
 
-        let manifest = on_disk.manifest.clone();
+        let refreshed = on_disk.clone();
         self.plugin_registry
             .upsert_with(plugin_id, |plugin| {
                 plugin.manifest = on_disk.manifest;
@@ -48,12 +42,13 @@ impl PluginEnabler {
                 Ok(())
             })
             .await?;
-        Ok(manifest)
+        Ok(refreshed)
     }
 
     /// Takes the plugin to `Loading`, checks the build on disk, the API version included
     /// unless the user is forcing it, and loads it. A plugin that may not load is left as it
-    /// was, or `Incompatible`.
+    /// was, or says why: `Incompatible`, or `Failed` when the user has yet to agree to what an
+    /// enabled one may do.
     pub(super) async fn check_and_load(
         &self,
         plugin_id: &PluginId,
@@ -63,35 +58,70 @@ impl PluginEnabler {
         let _files_lock = self.plugin_registry.lock_files(plugin_id).await;
 
         let checked = async {
-            let manifest = self.refresh(plugin_id).await?;
-            if check_api_version {
-                self.check_may_load(plugin_id, &manifest).await?;
-            } else {
-                self.check_requirements(plugin_id, &manifest).await?;
-            }
-            Ok::<_, PluginError>(manifest)
+            let plugin = self.refresh(plugin_id).await?;
+            self.check_may_load(&plugin, check_api_version).await?;
+            Ok::<_, PluginError>(plugin.manifest)
         }
         .await;
         match checked {
             Ok(manifest) => self.load(plugin_id, &manifest).await,
             Err(err) => {
+                let state = if matches!(err, PluginError::PermissionsNotConfirmed { .. })
+                    && self.is_enabled(plugin_id).await
+                {
+                    PluginState::Failed(failure_reason(&err))
+                } else {
+                    previous
+                };
                 self.plugin_registry
-                    .abandon_loading(plugin_id, previous)
+                    .abandon_loading(plugin_id, state)
                     .await?;
                 Err(err)
             }
         }
     }
 
-    /// The manifest's requirements and the API version, unless the user forced this version.
+    /// Whether the plugin is to be running, so that one that is not has something to explain.
+    async fn is_enabled(&self, plugin_id: &PluginId) -> bool {
+        self.settings_storage
+            .get()
+            .await
+            .is_ok_and(|settings| settings.is_plugin_enabled(plugin_id.as_str()))
+    }
+
+    /// All that has to hold before a plugin is loaded, whoever asks for it: every load goes
+    /// through here. Forcing skips the API version only.
     pub(super) async fn check_may_load(
+        &self,
+        plugin: &Plugin,
+        check_api_version: bool,
+    ) -> Result<(), PluginError> {
+        let plugin_id = &plugin.manifest.metadata.id;
+        self.check_requirements(plugin_id, &plugin.manifest).await?;
+        self.check_consent(plugin).await?;
+
+        if check_api_version {
+            self.check_api_version(plugin_id, &plugin.manifest).await?;
+        }
+        Ok(())
+    }
+
+    /// Whether the user agreed to all `plugin`, the build on disk, may do.
+    pub(super) async fn check_consent(&self, plugin: &Plugin) -> Result<(), PluginError> {
+        // A change of the settings saves what is agreed to and the file one after the other.
+        let _settings_lock = self
+            .plugin_registry
+            .lock_settings(&plugin.manifest.metadata.id)
+            .await;
+        self.consents.check(plugin).await
+    }
+
+    /// The API version, unless the user forced this one.
+    async fn check_api_version(
         &self,
         plugin_id: &PluginId,
         manifest: &PluginManifest,
     ) -> Result<(), PluginError> {
-        // Must hold unconditionally, even for plugins the user force-enabled.
-        self.check_requirements(plugin_id, manifest).await?;
-
         // Check if plugin was force-enabled by user (persisted in plugin settings)
         let plugin_settings = self.plugin_settings_storage.get(plugin_id).await?;
         let is_force_enabled = plugin_settings
@@ -127,7 +157,7 @@ impl PluginEnabler {
     /// What holds for every plugin, forced or not: the runtime restrictions (e.g. no absolute
     /// `allowed_paths`) and the host function declaration. A plugin failing them is marked
     /// `Incompatible`.
-    pub(super) async fn check_requirements(
+    async fn check_requirements(
         &self,
         plugin_id: &PluginId,
         manifest: &PluginManifest,
@@ -145,7 +175,7 @@ impl PluginEnabler {
         Ok(())
     }
 
-    pub(super) async fn mark_incompatible(
+    async fn mark_incompatible(
         &self,
         plugin_id: &PluginId,
         reason: PluginStateReason,
@@ -197,7 +227,7 @@ impl PluginEnabler {
             }
             Err(err) => {
                 let state = match &err {
-                    PluginError::LoadFailed { .. } => PluginState::Failed(load_failure(&err)),
+                    PluginError::LoadFailed { .. } => PluginState::Failed(failure_reason(&err)),
                     _ => PluginState::NotLoaded,
                 };
                 self.set_state(plugin_id, state).await?;
@@ -223,8 +253,11 @@ impl PluginEnabler {
 
 /// The loader's own explanation when it has one: the plugin id and "failed to load" around it
 /// are already said by the state the reason goes with.
-pub(super) fn load_failure(err: &PluginError) -> PluginStateReason {
+pub(super) fn failure_reason(err: &PluginError) -> PluginStateReason {
     let reason = match err {
+        PluginError::PermissionsNotConfirmed { .. } => {
+            return PluginStateReason::PermissionsNotConfirmed;
+        }
         PluginError::LoadFailed { reason, .. } => reason.clone(),
         // Only the loader's own failures are build failures; settings or storage errors are not.
         other => PluginLoadFailure::Other(other.to_string()),

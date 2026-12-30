@@ -64,22 +64,25 @@ use crate::features::{
     },
     plugins::{
         CheckForPluginUpdatesUseCase, CheckForPluginUpdatesUseCasePort, CommandApprover,
-        DisablePluginUseCase, EditPluginSettingsUseCase, EditPluginSettingsUseCasePort,
-        EnablePluginUseCase, EnablePluginUseCasePort, ForceEnablePluginUseCase,
-        ForceEnablePluginUseCasePort, GetPluginApiVersionUseCase, GetPluginApiVersionUseCasePort,
-        GetPluginDtoUseCase, GetPluginDtoUseCasePort, GetPluginReadmeUseCase,
-        GetPluginReadmeUseCasePort, GetPluginSettingsUseCase, GetPluginSettingsUseCasePort,
-        GrantPluginFolderAccessUseCase, GrantPluginFolderAccessUseCasePort,
-        GrantPluginHostAccessUseCase, GrantPluginHostAccessUseCasePort,
-        GrantPluginLocalHostAccessUseCase, GrantPluginLocalHostAccessUseCasePort,
-        ImportPluginUseCase, ImportPluginUseCasePort, InstallPluginFromProviderUseCase,
-        InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCase,
-        ListPluginReleasesUseCasePort, ListPluginsDtoUseCase, ListPluginsDtoUseCasePort,
-        ListSkippedPluginDirsUseCase, ListSkippedPluginDirsUseCasePort, LoadConfigType,
-        PluginDisableService, PluginExtractor, PluginLoader, PluginLoaderRegistry,
-        PluginProviderFactory, PluginRegistry, PluginSettingsStorage, PluginSourceStorage,
-        PluginStorage, PluginSyncService, PluginVerificationStorage, PluginsFeature,
-        PreviewPluginImportUseCase, PreviewPluginImportUseCasePort, PreviewPluginReleaseUseCase,
+        ConfirmPluginPermissionsUseCase, ConfirmPluginPermissionsUseCasePort,
+        ConsentedPluginSettings, DisablePluginUseCase, EditPluginSettingsUseCase,
+        EditPluginSettingsUseCasePort, EnablePluginUseCase, EnablePluginUseCasePort,
+        ForceEnablePluginUseCase, ForceEnablePluginUseCasePort, GetPluginApiVersionUseCase,
+        GetPluginApiVersionUseCasePort, GetPluginDtoUseCase, GetPluginDtoUseCasePort,
+        GetPluginReadmeUseCase, GetPluginReadmeUseCasePort, GetPluginSettingsUseCase,
+        GetPluginSettingsUseCasePort, GrantPluginFolderAccessUseCase,
+        GrantPluginFolderAccessUseCasePort, GrantPluginHostAccessUseCase,
+        GrantPluginHostAccessUseCasePort, GrantPluginLocalHostAccessUseCase,
+        GrantPluginLocalHostAccessUseCasePort, ImportPluginUseCase, ImportPluginUseCasePort,
+        InstallPluginFromProviderUseCase, InstallPluginFromProviderUseCasePort,
+        ListPluginReleasesUseCase, ListPluginReleasesUseCasePort, ListPluginsDtoUseCase,
+        ListPluginsDtoUseCasePort, ListSkippedPluginDirsUseCase, ListSkippedPluginDirsUseCasePort,
+        LoadConfigType, PluginConsentStorage, PluginConsents, PluginDisableService,
+        PluginExtractor, PluginLoader, PluginLoaderRegistry, PluginProviderFactory, PluginRegistry,
+        PluginSettingsStorage, PluginSourceStorage, PluginStorage, PluginSyncService,
+        PluginVerificationStorage, PluginsFeature, PreviewPluginImportUseCase,
+        PreviewPluginImportUseCasePort, PreviewPluginPermissionsUseCase,
+        PreviewPluginPermissionsUseCasePort, PreviewPluginReleaseUseCase,
         PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCase,
         PreviewPluginUpdateUseCasePort, ReleaseArchiveCache, ReloadPluginUseCase,
         ReloadPluginUseCasePort, RemovePluginUseCase, RemovePluginUseCasePort, ReplacementReader,
@@ -134,6 +137,8 @@ struct UseCaseCache {
     install_instance_uc: OnceLock<Arc<dyn InstanceInstallService>>,
     disable_plugin_uc: OnceLock<Arc<dyn PluginDisableService>>,
     sync_plugins_uc: OnceLock<Arc<dyn PluginSyncService>>,
+    /// One for the whole app: its lock keeps two changes of the records apart.
+    plugin_consents: OnceLock<Arc<PluginConsents>>,
     release_archive_cache: Arc<ReleaseArchiveCache>,
     health_service: OnceLock<Arc<dyn MinecraftHealthService>>,
     launch_command_service: OnceLock<Arc<dyn MinecraftLaunchCommandService>>,
@@ -157,6 +162,7 @@ impl UseCaseCache {
             install_instance_uc: OnceLock::new(),
             disable_plugin_uc: OnceLock::new(),
             sync_plugins_uc: OnceLock::new(),
+            plugin_consents: OnceLock::new(),
             release_archive_cache: Arc::new(ReleaseArchiveCache::new()),
             health_service: OnceLock::new(),
             launch_command_service: OnceLock::new(),
@@ -213,7 +219,10 @@ pub struct PluginParams {
     pub storage: Arc<dyn PluginStorage>,
     pub source_storage: Arc<dyn PluginSourceStorage>,
     pub verification_storage: Arc<dyn PluginVerificationStorage>,
-    pub settings_storage: Arc<dyn PluginSettingsStorage>,
+    /// Whatever the files say, agreed to or not. What acts on the settings takes
+    /// [`PluginsFeature::plugin_settings_storage`] instead.
+    pub settings_on_disk: Arc<dyn PluginSettingsStorage>,
+    pub consent_storage: Arc<dyn PluginConsentStorage>,
     pub provider_factory: Arc<PluginProviderFactory>,
     pub extractor: Arc<dyn PluginExtractor>,
     /// Asks the user whether a plugin may run a command. The registry holds the same one.
@@ -604,6 +613,21 @@ impl AetherContainer {
                     self.enable_plugin_use_case(),
                     self.storage().settings_storage.clone(),
                     self.event_emitter().clone(),
+                    self.plugin_consents(),
+                ))
+            })
+            .clone()
+    }
+
+    fn plugin_consents(&self) -> Arc<PluginConsents> {
+        self.cache
+            .plugin_consents
+            .get_or_init(|| {
+                Arc::new(PluginConsents::new(
+                    self.plugins().consent_storage.clone(),
+                    self.plugins().storage.clone(),
+                    self.plugins().settings_on_disk.clone(),
+                    self.storage().settings_storage.clone(),
                 ))
             })
             .clone()
@@ -614,7 +638,7 @@ impl AetherContainer {
             self.plugins().registry.clone(),
             self.plugins().storage.clone(),
             self.plugins().source_storage.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugins().settings_on_disk.clone(),
             self.storage().settings_storage.clone(),
             self.location_info(),
         )
@@ -1029,7 +1053,7 @@ impl ContentProviderPort for AetherContainer {
                 Arc::new(ProviderContentDownloader::new(
                     self.params.request_client.clone(),
                     self.plugins().registry.clone(),
-                    self.plugins().settings_storage.clone(),
+                    self.plugin_settings_storage(),
                     self.fetch_semaphore(),
                     self.progress_service(),
                     self.content_limits(),
@@ -1170,7 +1194,7 @@ impl PluginsFeature for AetherContainer {
     fn edit_plugin_settings_use_case(&self) -> Arc<dyn EditPluginSettingsUseCasePort> {
         Arc::new(EditPluginSettingsUseCase::new(
             self.plugins().registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
             self.location_info(),
         ))
     }
@@ -1178,27 +1202,30 @@ impl PluginsFeature for AetherContainer {
         Arc::new(EnablePluginUseCase::new(
             self.plugins().registry.clone(),
             self.plugins().loader_registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
             self.storage().settings_storage.clone(),
             self.plugins().storage.clone(),
+            self.plugin_consents(),
         ))
     }
     fn force_enable_plugin_use_case(&self) -> Arc<dyn ForceEnablePluginUseCasePort> {
         Arc::new(ForceEnablePluginUseCase::new(
             self.plugins().registry.clone(),
             self.plugins().loader_registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
             self.storage().settings_storage.clone(),
             self.plugins().storage.clone(),
+            self.plugin_consents(),
         ))
     }
     fn reload_plugin_use_case(&self) -> Arc<dyn ReloadPluginUseCasePort> {
         Arc::new(ReloadPluginUseCase::new(
             self.plugins().registry.clone(),
             self.plugins().loader_registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
             self.storage().settings_storage.clone(),
             self.plugins().storage.clone(),
+            self.plugin_consents(),
         ))
     }
     fn get_plugin_api_version_use_case(&self) -> Arc<dyn GetPluginApiVersionUseCasePort> {
@@ -1207,7 +1234,7 @@ impl PluginsFeature for AetherContainer {
     fn get_plugin_dto_use_case(&self) -> Arc<dyn GetPluginDtoUseCasePort> {
         Arc::new(GetPluginDtoUseCase::new(
             self.plugins().registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
         ))
     }
     fn get_plugin_readme_use_case(&self) -> Arc<dyn GetPluginReadmeUseCasePort> {
@@ -1215,13 +1242,13 @@ impl PluginsFeature for AetherContainer {
     }
     fn get_plugin_settings_use_case(&self) -> Arc<dyn GetPluginSettingsUseCasePort> {
         Arc::new(GetPluginSettingsUseCase::new(
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
         ))
     }
     fn grant_plugin_folder_access_use_case(&self) -> Arc<dyn GrantPluginFolderAccessUseCasePort> {
         Arc::new(GrantPluginFolderAccessUseCase::new(
             self.plugins().registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
             self.reload_plugin_use_case(),
             self.location_info(),
         ))
@@ -1229,7 +1256,7 @@ impl PluginsFeature for AetherContainer {
     fn grant_plugin_host_access_use_case(&self) -> Arc<dyn GrantPluginHostAccessUseCasePort> {
         Arc::new(GrantPluginHostAccessUseCase::new(
             self.plugins().registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
         ))
     }
     fn grant_plugin_local_host_access_use_case(
@@ -1237,13 +1264,13 @@ impl PluginsFeature for AetherContainer {
     ) -> Arc<dyn GrantPluginLocalHostAccessUseCasePort> {
         Arc::new(GrantPluginLocalHostAccessUseCase::new(
             self.plugins().registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
         ))
     }
     fn import_plugin_use_case(&self) -> Arc<dyn ImportPluginUseCasePort> {
         Arc::new(ImportPluginUseCase::new(
             self.plugins().registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugins().settings_on_disk.clone(),
             self.plugins().extractor.clone(),
             self.plugins().storage.clone(),
             self.plugins().source_storage.clone(),
@@ -1251,6 +1278,7 @@ impl PluginsFeature for AetherContainer {
             self.sync_plugins_service(),
             self.storage().settings_storage.clone(),
             self.location_info(),
+            self.plugin_consents(),
         ))
     }
     fn preview_plugin_import_use_case(&self) -> Arc<dyn PreviewPluginImportUseCasePort> {
@@ -1263,7 +1291,7 @@ impl PluginsFeature for AetherContainer {
     fn list_plugins_dto_use_case(&self) -> Arc<dyn ListPluginsDtoUseCasePort> {
         Arc::new(ListPluginsDtoUseCase::new(
             self.plugins().registry.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugin_settings_storage(),
         ))
     }
     fn list_skipped_plugin_dirs_use_case(&self) -> Arc<dyn ListSkippedPluginDirsUseCasePort> {
@@ -1288,11 +1316,12 @@ impl PluginsFeature for AetherContainer {
             self.plugins().storage.clone(),
             self.plugins().source_storage.clone(),
             self.plugins().verification_storage.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugins().settings_on_disk.clone(),
             self.plugins().provider_factory.clone(),
             self.sync_plugins_service(),
             self.release_archive_cache(),
             self.storage().settings_storage.clone(),
+            self.plugin_consents(),
         ))
     }
     fn preview_plugin_release_use_case(&self) -> Arc<dyn PreviewPluginReleaseUseCasePort> {
@@ -1316,10 +1345,27 @@ impl PluginsFeature for AetherContainer {
             self.plugins().storage.clone(),
             self.plugins().source_storage.clone(),
             self.plugins().verification_storage.clone(),
-            self.plugins().settings_storage.clone(),
+            self.plugins().settings_on_disk.clone(),
             self.plugins().provider_factory.clone(),
             self.sync_plugins_service(),
             self.release_archive_cache(),
+            self.plugin_consents(),
+        ))
+    }
+    fn preview_plugin_permissions_use_case(&self) -> Arc<dyn PreviewPluginPermissionsUseCasePort> {
+        Arc::new(PreviewPluginPermissionsUseCase::new(
+            self.plugins().registry.clone(),
+            self.plugins().storage.clone(),
+            self.plugins().settings_on_disk.clone(),
+            self.plugin_consents(),
+        ))
+    }
+    fn confirm_plugin_permissions_use_case(&self) -> Arc<dyn ConfirmPluginPermissionsUseCasePort> {
+        Arc::new(ConfirmPluginPermissionsUseCase::new(
+            self.plugins().registry.clone(),
+            self.plugins().storage.clone(),
+            self.plugins().settings_on_disk.clone(),
+            self.plugin_consents(),
         ))
     }
     fn preview_plugin_update_use_case(&self) -> Arc<dyn PreviewPluginUpdateUseCasePort> {
@@ -1360,7 +1406,10 @@ impl PluginsFeature for AetherContainer {
         self.plugins().storage.clone()
     }
     fn plugin_settings_storage(&self) -> Arc<dyn PluginSettingsStorage> {
-        self.plugins().settings_storage.clone()
+        Arc::new(ConsentedPluginSettings::new(
+            self.plugins().settings_on_disk.clone(),
+            self.plugin_consents(),
+        ))
     }
     fn plugin_extractor(&self) -> Arc<dyn PluginExtractor> {
         self.plugins().extractor.clone()

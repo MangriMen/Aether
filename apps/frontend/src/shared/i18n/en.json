@@ -317,6 +317,7 @@
       "ARCHIVE_CHANGED_SINCE_PREVIEW": "The release changed after the preview. Refresh the preview and try again",
       "ARCHIVE_TOO_LARGE": "The plugin archive is larger than {{limit}} bytes",
       "REPLACED_PLUGIN_CHANGED": "Plugin \"{{pluginId}}\" changed after the preview. Check it again",
+      "PERMISSIONS_NOT_CONFIRMED": "Plugin {{pluginId}} asks for what you have not allowed it. To see the list and answer, enable the plugin; if it is running, disable it first",
       "LOAD_FAILED": "Failed to load plugin {{pluginId}}: {{reason}}",
       "FUNCTION_CALL_FAILED": "Failed to call function {{functionName}} of plugin {{pluginId}}: {{reason}}",
       "MANIFEST_NOT_FOUND": "Plugin manifest not found",
@@ -1213,6 +1214,20 @@
       "title": "Plugin installed, restart needed",
       "description": "{{name}} is installed. Restart the launcher to use the new version."
     },
+    "permissionsDialog": {
+      "title": "Enable {{name}}?",
+      "description": "You have not allowed this plugin what it asks for yet. Check the list and enable the plugin only if you trust it.",
+      "changed": "The plugin's files or settings changed: they now give it more than you allowed. Enable it only if you trust the plugin.",
+      "addsRisk": "The plugin asks for more than you allowed.",
+      "access": "Access written in the plugin's settings. It takes effect right away:",
+      "newAccess": "New access written in the plugin's settings. It takes effect right away:",
+      "allPermissions": "All the plugin's access",
+      "previewError": "Could not read what the plugin asks for",
+      "stale": "The plugin changed after it was shown. Check it again and confirm.",
+      "saveError": "Could not save your permission",
+      "cancel": "Do not enable",
+      "confirm": "Allow and enable"
+    },
     "updateDialog": {
       "title": "Update {{name}}?",
       "description": "Version {{from}} will be replaced with {{to}}. Check what the new version asks for before you update.",
@@ -1442,7 +1457,8 @@
     "stateReason": {
       "INCOMPATIBLE_API_VERSION": "The plugin requires API {{required}}, this launcher provides {{host}}",
       "INVALID_MANIFEST": "The plugin manifest failed validation",
-      "LOAD_FAILED": "The plugin failed to load"
+      "LOAD_FAILED": "The plugin failed to load",
+      "PERMISSIONS_NOT_CONFIRMED": "The plugin asks for what you have not allowed it. Press Enable to see the list and answer"
     },
     "restart": "Restart",
     "restartFailed": "Could not restart the plugin",
@@ -1468,6 +1484,7 @@
       "writes_instance_files": "This plugin can put files into your game instances, such as a mod that runs with the game, without asking.",
       "installs_java": "This plugin can install a Java runtime, and programs it asks to run may be started from it."
     },
+    "accessRunsProgram": "Runs without asking",
     "allowedHosts": "Network access",
     "allowedHostsDescription": "The sites the plugin may contact.",
     "allowedHostsNone": "None — the plugin makes no network requests.",
@@ -1488,6 +1505,9 @@
     "folderAccessConfirmDescription": "{{name}} will be able to read the files in {{folder}}, but not change them. The plugin restarts to see the folder. You can take the access back in the plugin settings.",
     "hostAccessConfirmTitle": "Let {{name}} connect to {{host}}?",
     "hostAccessConfirmDescription": "{{name}} will be able to send data to {{host}} and download from it. You can take the access back in the plugin settings.",
+    "wideHostConfirmTitle": "Let the plugin reach almost any site?",
+    "wideHostConfirmDescription": "\"{{host}}\" matches almost any site: the plugin will be able to send data anywhere. If it needs one site, enter its full address, for example example.com.",
+    "hostCheckFailed": "Could not check the address, so it was not saved",
     "accessConfirmAllow": "Allow",
     "accessConfirmDeny": "Don't allow",
     "hostAccessGranted": "The plugin can now connect to this host",
