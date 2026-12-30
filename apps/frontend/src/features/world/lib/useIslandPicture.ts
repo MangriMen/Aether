@@ -8,6 +8,7 @@ import {
 import type { IslandPaintRequest } from './createIslandMotion';
 
 import { toProgressStep, type WorldLook } from '../model/world';
+import { WorldInstallContext } from '../model/worldInstall';
 import { WorldMotionContext } from '../model/worldMotion';
 import { useIslandRenderer } from './useIslandRenderer';
 import { usePicture } from './usePicture';
@@ -34,14 +35,23 @@ export const useIslandPicture = (
     },
   );
 
+  const install = useContext(WorldInstallContext);
+
   const picture = usePicture<IslandPaintRequest>({
     renderer,
+    isSeen: () => install().isSeen,
     getRequest: ({ width, height, pixelRatio, isNight }) => {
-      const current = look();
+      const { progress, ...current } = look();
+      const { style, isIslandAnimated } = install();
 
       return {
         ...current,
-        progress: toProgressStep(current.progress),
+        progress: isIslandAnimated
+          ? (progress ?? 0)
+          : toProgressStep(progress ?? 0),
+        isKnown: progress !== null,
+        style,
+        isAnimated: isIslandAnimated,
         width: Math.round(width),
         height: Math.round(height),
         pixelRatio,

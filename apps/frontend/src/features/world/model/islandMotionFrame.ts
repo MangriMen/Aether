@@ -62,6 +62,8 @@ export const paintMotionFrame = (
   compose: (request: IslandRequest) => IslandScene,
   quality: MotionQuality,
   elapsed: number,
+  /** The shadow on the page may be left as it was drawn last. */
+  isFloorDrawn?: boolean,
 ): void => {
   const view = getIslandView(motion.request, quality.scale);
   const buffers = fitBuffers(gl, motion, view, quality);
@@ -73,7 +75,7 @@ export const paintMotionFrame = (
     buffers,
     motion.frame,
     { ...view, yaw: motion.turn.angle },
-    !motion.swap || motion.frames % quality.floorEvery === 0,
+    isFloorDrawn ?? (!motion.swap || motion.frames % quality.floorEvery === 0),
   );
   motion.frames += 1;
 };

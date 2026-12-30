@@ -35,6 +35,11 @@ export const BLOCK = {
 export const RAW_BLOCK = 32 + BLOCK.grass;
 /** Added to a block that stands as grey ground before the install starts. */
 export const BASE_FLAG = 64;
+/**
+ * Added in a scene to a block that is still falling to its place: it hides nothing, and its
+ * height above the place is in the data of its column.
+ */
+export const FLYING_FLAG = 128;
 
 export type Point3 = readonly [number, number, number];
 

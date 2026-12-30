@@ -5,7 +5,13 @@ import {
   FLOOR_WIDTH,
   SHADOW_RAYS,
 } from './islandCamera';
-import { BLOCK, ISLAND_DEPTH, ISLAND_HEIGHT, ISLAND_WIDTH } from './islandGrid';
+import {
+  BLOCK,
+  FLYING_FLAG,
+  ISLAND_DEPTH,
+  ISLAND_HEIGHT,
+  ISLAND_WIDTH,
+} from './islandGrid';
 import { BLOCK_KINDS, MAX_LAMPS, SCENE_LOOKS } from './islandScene';
 
 // Texture pixels along a block edge.
@@ -26,12 +32,12 @@ layout(location=0) in uvec4 a;
 ${isDepth ? '' : 'out vec3 h;out vec2 uv;flat out vec3 n,e1,e2;flat out vec4 ao,rim;flat out ivec4 c;flat out int look;'}
 uint cell(ivec3 v){return v.z<0||v.z>=G.z?0u:texelFetch(V,v,0).r;}
 bool inside(ivec2 i){return i.x>=0&&i.y>=0&&i.x<G.x&&i.y<G.y;}
-float full(vec3 p){ivec2 i=ivec2(floor(p.xy));if(!inside(i))return 0.;vec2 q=texelFetch(P,i,0).rg;float z=p.z-q.x;return z<q.y&&cell(ivec3(i,int(floor(z))))>0u?1.:0.;}
+float full(vec3 p){ivec2 i=ivec2(floor(p.xy));if(!inside(i))return 0.;vec2 q=texelFetch(P,i,0).rg;float z=p.z-q.x;if(z>=q.y)return 0.;uint u=cell(ivec3(i,int(floor(z))));return u>0u&&u<${FLYING_FLAG}u?1.:0.;}
 void main(){
-  gl_Position=vec4(2.,2.,2.,1.);ivec3 v=ivec3(a.xyz);int D=int(a.w);vec3 q=texelFetch(P,v.xy,0).rgb;
+  gl_Position=vec4(2.,2.,2.,1.);ivec3 v=ivec3(a.xyz);int D=int(a.w);vec4 q=texelFetch(P,v.xy,0);
   uint u=cell(v);if(u==0u)return;
   vec3 b0=vec3(v),N=D==0?vec3(0,0,1):D==1?vec3(1,0,0):D==2?vec3(-1,0,0):D==3?vec3(0,1,0):vec3(0,-1,0);
-  float off=q.x,z1=q.y>.01?min(b0.z+1.,q.y):0.;if(z1<=b0.z)return;
+  float off=q.x+(u<${FLYING_FLAG}u?0.:q.w),z1=q.y>.01?min(b0.z+1.,q.y):0.;if(z1<=b0.z)return;
   vec3 E1=D<3?vec3(0,1,0):vec3(1,0,0),E2=D==0?vec3(1,0,0):vec3(0,0,1);vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1);
   // What has sunk under the floor goes into it
   float hh=z1-b0.z,low=max(0.,-b0.z-off);if(low>=hh)return;if(D>0)k.y=mix(low,hh,k.y);

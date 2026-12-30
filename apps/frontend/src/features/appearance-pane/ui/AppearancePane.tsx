@@ -7,6 +7,7 @@ import { SettingsGroup, SettingsPane } from '@/shared/settings-layout';
 
 import { ChangeLanguageEntry } from './ChangeLanguageEntry';
 import { DisableAnimationsEntry } from './DisableAnimationsEntry';
+import { InstallStyleEntry } from './InstallStyleEntry';
 import { IslandMotionEntry } from './IslandMotionEntry';
 import { SelectActionOnInstanceLaunchEntry } from './SelectActionOnInstanceLaunchEntry';
 import { ThemeEntry } from './ThemeEntry';
@@ -26,6 +27,7 @@ export const AppearancePane: Component<AppearancePaneProps> = (props) => {
         <UiFontEntry />
         <DisableAnimationsEntry />
         <IslandMotionEntry />
+        <InstallStyleEntry />
         <SelectActionOnInstanceLaunchEntry />
         <ChangeLanguageEntry />
       </SettingsGroup>

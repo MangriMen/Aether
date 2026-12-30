@@ -1,11 +1,25 @@
 import type { createPictureRenderer, PaintNote } from './createPictureRenderer';
 
-import { createFrameLoop, type FrameTime } from '../model/frameLoop';
+import { createFrameLoop, FRAME_MS, type FrameTime } from '../model/frameLoop';
+import { INSTALL_FRAME_MS, installPace } from '../model/installPace';
+import { isSeenAsInstall } from '../model/installShow';
 import { isBlockSeenAt } from '../model/islandHit';
+import {
+  followInstall,
+  getInstallRequest,
+  isInstallResting,
+  type InstallPart,
+} from '../model/islandInstallPart';
 import {
   paintMotionFrame,
   type MotionFrames,
 } from '../model/islandMotionFrame';
+import {
+  dropInstall,
+  isInstallOnly,
+  stepInstall,
+  toStillRequest,
+} from '../model/islandMotionInstall';
 import { createSceneCache, redirectSwap } from '../model/islandMoving';
 import { getIslandOutput, type IslandRequest } from '../model/islandPicture';
 import {
@@ -28,6 +42,10 @@ type Pictures = ReturnType<
 const MAX_AGE_MS = 1200;
 // What the first frame of a turn moves by: no time has passed yet.
 const FIRST_STEP_MS = 16;
+// The shadow on the page is soft and dear: an install draws it now and then.
+const INSTALL_FLOOR_EVERY = 6;
+// The buffers of an install that waits this long for its next report are given back.
+const FREE_AFTER_MS = 2000;
 
 type OnError = (err: unknown) => void;
 
@@ -43,12 +61,20 @@ interface Motion extends MotionFrames {
   isSampled: boolean;
   /** None while nothing changes, as when a turned island is held still. */
   loop?: ReturnType<typeof createFrameLoop> | undefined;
+  /** Set while the island is seen being installed. */
+  install?: InstallPart | undefined;
+  /** The island has changed since the frame drawn last. */
+  isDirty: boolean;
+  /** The shadow on the page is older than the island. */
+  isFloorStale?: boolean;
+  /** Frees the buffers of an install that rests. */
+  idle?: ReturnType<typeof setTimeout> | undefined;
 }
 
 /**
  * Puts islands on canvases. When a canvas that shows the island of one world is asked for
- * that of another, the island swaps in a short motion; the pointer can turn it; otherwise
- * the picture just changes.
+ * that of another, the island swaps in a short motion; the pointer can turn it; an install
+ * builds it; otherwise the picture just changes.
  */
 export const createIslandMotion = (pictures: Pictures) => {
   const pace = createMotionPace();
@@ -70,8 +96,25 @@ export const createIslandMotion = (pictures: Pictures) => {
     request: IslandRequest,
     onError: OnError,
   ) => {
-    pictures.paint(target, request, onError, {
-      onShown: () => shown.set(target, request),
+    const still =
+      request.state === 'installing' || request.frame
+        ? toStillRequest(request)
+        : request;
+
+    pictures.paint(target, still, onError, {
+      onShown: () => shown.set(target, still),
+    });
+  };
+
+  const freeBuffers = (moving: Motion): void => {
+    pictures.draw((gl, canvas) => {
+      if (moving.buffers) {
+        deleteIslandBuffers(gl, moving.buffers.held);
+        moving.buffers = undefined;
+      }
+
+      canvas.width = 1;
+      canvas.height = 1;
     });
   };
 
@@ -82,14 +125,8 @@ export const createIslandMotion = (pictures: Pictures) => {
 
     if (stopped) {
       stopped.loop?.stop();
-      pictures.draw((gl, canvas) => {
-        if (stopped.buffers) {
-          deleteIslandBuffers(gl, stopped.buffers.held);
-        }
-
-        canvas.width = 1;
-        canvas.height = 1;
-      });
+      clearTimeout(stopped.idle);
+      freeBuffers(stopped);
       stopped.onHalt?.();
     }
 
@@ -104,7 +141,7 @@ export const createIslandMotion = (pictures: Pictures) => {
       return;
     }
 
-    if (!finished.isSampled) {
+    if (!finished.isSampled && !finished.install) {
       pace.addMotion(finished.intervals);
     }
 
@@ -113,70 +150,127 @@ export const createIslandMotion = (pictures: Pictures) => {
     showStill(finished.target, finished.request, finished.onError);
   };
 
+  const countInterval = (moving: Motion, interval: number): void => {
+    if (isInstallOnly(moving)) {
+      installPace.count(interval);
+
+      return;
+    }
+
+    moving.intervals.push(interval);
+
+    if (pace.addFrames(moving.intervals)) {
+      moving.intervals = [];
+      moving.isSampled = true;
+    }
+  };
+
+  /** Draws the frame; `false` when the motion cannot go on. */
+  const render = (moving: Motion, elapsed: number): boolean => {
+    const isAlone = isInstallOnly(moving);
+    const quality = isAlone ? installPace.getQuality() : pace.getQuality();
+
+    if (!quality) {
+      return false;
+    }
+
+    // Drawn for the last time before a rest, the shadow on the page is made to agree.
+    const isFloorDrawn = isAlone
+      ? isInstallResting(moving.install!) ||
+        moving.frames % INSTALL_FLOOR_EVERY === 0
+      : undefined;
+
+    const isDrawn = pictures.draw((gl, canvas, resources) => {
+      if (resources.isSoftware) {
+        pace.giveUp();
+        installPace.giveUp();
+
+        return false;
+      }
+
+      paintMotionFrame(
+        gl,
+        canvas,
+        resources,
+        moving,
+        compose,
+        quality,
+        elapsed,
+        isFloorDrawn,
+      );
+
+      const output = getIslandOutput(moving.request);
+      replacePicture(moving.target, canvas, output.width, output.height);
+
+      return true;
+    });
+
+    // The context is gone: nothing to end with, and the motion is not taken up again.
+    if (isDrawn === undefined) {
+      stop();
+    } else {
+      shown.set(moving.target, moving.request);
+      moving.isDirty = false;
+      moving.isFloorStale = isFloorDrawn === false;
+    }
+
+    return isDrawn ?? false;
+  };
+
+  /** Stops asking for frames while keeping what the island is. */
+  const sleep = (moving: Motion): void => {
+    moving.loop = undefined;
+
+    if (moving.install && !moving.onHalt) {
+      moving.idle = setTimeout(() => freeBuffers(moving), FREE_AFTER_MS);
+    }
+  };
+
   /** Draws one frame; `false` when nothing is left to move for now. */
   const drawFrame = ({ elapsed, interval, age }: FrameTime): boolean => {
     const moving = motion;
 
-    if (moving && interval !== undefined) {
-      moving.intervals.push(interval);
-
-      if (pace.addFrames(moving.intervals)) {
-        moving.intervals = [];
-        moving.isSampled = true;
-      }
-    }
-
-    const quality = pace.getQuality();
-
-    if (!moving || !quality) {
-      finish();
-
+    if (!moving) {
       return false;
     }
 
+    if (interval !== undefined) {
+      countInterval(moving, interval);
+    }
+
+    if (moving.install && !installPace.getQuality()) {
+      dropInstall(moving);
+    }
+
+    stepInstall(moving, interval);
+    const isTurning = !isTurnSettled(moving.turn);
     moving.turn = stepTurn(moving.turn, interval ?? FIRST_STEP_MS);
 
-    try {
-      const isDrawn = pictures.draw((gl, canvas, resources) => {
-        if (resources.isSoftware) {
-          pace.giveUp();
+    // An install on its own is drawn only when a block has moved.
+    const isFloorOwed =
+      moving.isFloorStale === true &&
+      moving.install !== undefined &&
+      isInstallResting(moving.install);
+
+    if (
+      moving.isDirty ||
+      moving.swap ||
+      isTurning ||
+      isFloorOwed ||
+      !moving.install
+    ) {
+      try {
+        if (!render(moving, elapsed)) {
+          finish();
 
           return false;
         }
-
-        paintMotionFrame(
-          gl,
-          canvas,
-          resources,
-          moving,
-          compose,
-          quality,
-          elapsed,
-        );
-
-        const output = getIslandOutput(moving.request);
-        replacePicture(moving.target, canvas, output.width, output.height);
-
-        return true;
-      });
-
-      if (isDrawn === undefined) {
-        // The context is gone: nothing to end with, and the motion is not taken up again.
+      } catch (err: unknown) {
         stop();
+        moving.onError(err);
 
         return false;
       }
-
-      if (!isDrawn) {
-        finish();
-
-        return false;
-      }
-    } catch (err: unknown) {
-      stop();
-      moving.onError(err);
-
-      return false;
     }
 
     if (moving.swap && (elapsed >= SWAP_MS || age >= MAX_AGE_MS)) {
@@ -184,16 +278,26 @@ export const createIslandMotion = (pictures: Pictures) => {
 
       // Cut short, the frame drawn is still a mix: the next one shows the island that came.
       if (elapsed < SWAP_MS) {
+        moving.isDirty = true;
+
         return true;
       }
     }
 
-    if (moving.swap || !isTurnSettled(moving.turn)) {
+    return carryOn(moving);
+  };
+
+  /** After a frame: `false` when the next one is not needed, yet or at all. */
+  const carryOn = (moving: Motion): boolean => {
+    const isBuilding =
+      moving.install !== undefined && !isInstallResting(moving.install);
+
+    if (moving.swap || !isTurnSettled(moving.turn) || isBuilding) {
       return true;
     }
 
-    if (moving.onHalt) {
-      moving.loop = undefined;
+    if (moving.onHalt || moving.install) {
+      sleep(moving);
     } else {
       finish();
     }
@@ -202,7 +306,10 @@ export const createIslandMotion = (pictures: Pictures) => {
   };
 
   const wake = (moving: Motion): void => {
-    moving.loop ??= createFrameLoop(drawFrame);
+    clearTimeout(moving.idle);
+    moving.loop ??= createFrameLoop(drawFrame, () =>
+      isInstallOnly(moving) ? INSTALL_FRAME_MS : FRAME_MS,
+    );
   };
 
   const start = (
@@ -223,32 +330,27 @@ export const createIslandMotion = (pictures: Pictures) => {
       frames: 0,
       intervals: [],
       isSampled: false,
+      isDirty: true,
     };
 
     return motion;
   };
 
-  /** Ends a motion with nothing left to swap, turn back or hold; else draws on. */
+  /** Ends a motion with nothing left to swap, turn back, hold or build; else draws on. */
   const goOn = (moving: Motion): void => {
     const isStanding =
       isTurnSettled(moving.turn) && moving.turn.angle === 0 && !moving.onHalt;
 
-    if (isStanding && !moving.swap) {
+    if (isStanding && !moving.swap && !moving.install) {
       finish();
     } else {
+      moving.isDirty = true;
       wake(moving);
     }
   };
 
-  /** Something else is asked of the canvas whose island moves. */
-  const update = (moving: Motion, request: IslandRequest): void => {
-    if (request.seed === moving.request.seed) {
-      moving.request = request;
-      wake(moving);
-
-      return;
-    }
-
+  /** Another world is asked of the canvas whose island moves. */
+  const swapTo = (moving: Motion, request: IslandRequest): void => {
     redirectSwap(moving, request);
 
     if (moving.swap) {
@@ -259,8 +361,92 @@ export const createIslandMotion = (pictures: Pictures) => {
         moving.intervals = [];
       }
     }
+  };
 
+  /** Something else is asked of the canvas whose island moves. */
+  const update = (moving: Motion, request: IslandRequest): void => {
+    if (request.seed === moving.request.seed) {
+      moving.request = request;
+      moving.isDirty = true;
+      wake(moving);
+
+      return;
+    }
+
+    swapTo(moving, request);
     goOn(moving);
+  };
+
+  /** Whether the island can be drawn in motion at all, by what draws it. */
+  const canTurn = (): boolean => {
+    if (document.hidden || !pace.getQuality()) {
+      return false;
+    }
+
+    const isSoftware = pictures.draw((_gl, _canvas, resources) => {
+      return resources.isSoftware;
+    });
+
+    if (isSoftware) {
+      pace.giveUp();
+      installPace.giveUp();
+    }
+
+    return isSoftware === false;
+  };
+
+  /** Takes the canvas over when the install on it is to be seen; `false` if not. */
+  const paintInstall = (
+    target: HTMLCanvasElement,
+    request: IslandRequest,
+    onError: OnError,
+    isMoving: boolean,
+    isAfresh: boolean,
+  ): boolean => {
+    let moving = getMotion(target);
+    const isInstall = isSeenAsInstall(
+      request.state,
+      moving?.install?.seed === request.seed,
+    );
+
+    if (
+      !request.isAnimated ||
+      !isInstall ||
+      !installPace.getQuality() ||
+      !canTurn()
+    ) {
+      return false;
+    }
+
+    const standing = isAfresh ? undefined : shown.get(target);
+
+    if (!moving) {
+      const isSwap = isMoving && standing && standing.seed !== request.seed;
+      moving = start(
+        target,
+        request,
+        onError,
+        isSwap ? { previous: standing, look: 1 } : undefined,
+      );
+    }
+
+    const part = followInstall(moving.install, request, standing);
+    const next = getInstallRequest(part);
+    moving.install = part;
+    moving.onError = onError;
+
+    if (next.seed !== moving.request.seed && isMoving) {
+      swapTo(moving, next);
+    } else {
+      // A swap on its way goes on towards the island as it is now.
+      moving.swap = isMoving ? moving.swap : undefined;
+      moving.request = next;
+    }
+
+    moving.isDirty = true;
+    wake(moving);
+
+    return true;
   };
 
   const paint = (
@@ -270,14 +456,23 @@ export const createIslandMotion = (pictures: Pictures) => {
     { isAfresh }: PaintNote = {},
   ): void => {
     asked.set(target, { request, onError });
+
+    if (paintInstall(target, request, onError, isMoving, Boolean(isAfresh))) {
+      return;
+    }
+
     const canMove = isMoving && !document.hidden && pace.getQuality();
     const moving = getMotion(target);
 
     if (moving) {
+      moving.install = undefined;
       const { width, height } = moving.request;
 
       if (canMove && width === request.width && height === request.height) {
-        update(moving, request);
+        update(
+          moving,
+          request.state === 'installing' ? toStillRequest(request) : request,
+        );
       } else {
         moving.request = request;
         finish();
@@ -295,23 +490,6 @@ export const createIslandMotion = (pictures: Pictures) => {
     }
   };
 
-  /** Whether the island can be turned at all, by what draws it. */
-  const canTurn = (): boolean => {
-    if (document.hidden || !pace.getQuality()) {
-      return false;
-    }
-
-    const isSoftware = pictures.draw((_gl, _canvas, resources) => {
-      return resources.isSoftware;
-    });
-
-    if (isSoftware) {
-      pace.giveUp();
-    }
-
-    return isSoftware === false;
-  };
-
   // Frames are not drawn to a page nobody sees, nor buffers held for it.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -319,9 +497,31 @@ export const createIslandMotion = (pictures: Pictures) => {
     }
   });
 
+  const cancel = (target: HTMLCanvasElement): void => {
+    pictures.cancel(target);
+    const moving = getMotion(target);
+
+    if (moving) {
+      // The canvas is leaving, and whatever held its island with it.
+      moving.onHalt = undefined;
+      stop();
+    }
+  };
+
   return {
     paint,
     canTurn,
+    cancel,
+    /** The canvas is out of sight; true when it has to be painted anew. */
+    rest: (target: HTMLCanvasElement): boolean => {
+      const isInstalling = Boolean(getMotion(target)?.install);
+
+      if (isInstalling) {
+        cancel(target);
+      }
+
+      return isInstalling;
+    },
     /** Whether a block of the island is seen at this point of the canvas, in CSS pixels. */
     isOn: (target: HTMLCanvasElement, x: number, y: number): boolean => {
       const request = asked.get(target)?.request;
@@ -389,16 +589,6 @@ export const createIslandMotion = (pictures: Pictures) => {
         moving.onHalt = undefined;
         moving.turn = STANDING;
         goOn(moving);
-      }
-    },
-    cancel: (target: HTMLCanvasElement): void => {
-      pictures.cancel(target);
-      const moving = getMotion(target);
-
-      if (moving) {
-        // The canvas is leaving, and whatever held its island with it.
-        moving.onHalt = undefined;
-        stop();
       }
     },
     /** Ends the motion on this canvas, when it may not move any more. */

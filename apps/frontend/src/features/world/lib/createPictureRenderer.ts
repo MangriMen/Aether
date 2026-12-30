@@ -68,14 +68,20 @@ export const copyPicture = (
 };
 
 /**
- * Puts `source`, scaled to this size, in place of what the canvas shows. For the frames of
- * a motion: the size of the canvas is not set anew each time.
+ * Puts `source`, or a part of it, scaled to this size, in place of what the canvas shows. For
+ * the frames of a motion: the size of the canvas is not set anew each time.
  */
 export const replacePicture = (
   target: HTMLCanvasElement,
   source: HTMLCanvasElement,
   width: number,
   height: number,
+  [x, y, partWidth, partHeight]: readonly [number, number, number, number] = [
+    0,
+    0,
+    source.width,
+    source.height,
+  ],
 ): void => {
   if (target.width !== width || target.height !== height) {
     target.width = width;
@@ -84,17 +90,7 @@ export const replacePicture = (
 
   const context = getContext2d(target);
   context.globalCompositeOperation = 'copy';
-  context.drawImage(
-    source,
-    0,
-    0,
-    source.width,
-    source.height,
-    0,
-    0,
-    width,
-    height,
-  );
+  context.drawImage(source, x, y, partWidth, partHeight, 0, 0, width, height);
 };
 
 /**

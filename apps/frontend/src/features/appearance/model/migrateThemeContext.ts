@@ -3,6 +3,7 @@ import { isNil } from '@/shared/utils';
 
 import type { ThemeContextValue } from './themeContext';
 
+import { isInstallStyle } from './installStyle';
 import { isIslandMotion } from './islandMotion';
 import { DEFAULT_THEME_CONTEXT_VALUE } from './themeConstants';
 import { isUiFont } from './uiFont';
@@ -39,6 +40,9 @@ export const migrateThemeContext = (value: unknown): ThemeContextValue => {
     islandMotion: isIslandMotion(stored.islandMotion)
       ? stored.islandMotion
       : defaults.islandMotion,
+    installStyle: isInstallStyle(stored.installStyle)
+      ? stored.installStyle
+      : defaults.installStyle,
   };
 };
 

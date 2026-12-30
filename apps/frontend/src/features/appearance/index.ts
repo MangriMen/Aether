@@ -1,5 +1,6 @@
 export * from './lib/useMicaUpdateListener';
 export * from './lib/useTransparencyUpdateListener';
+export * from './model/installStyle';
 export * from './model/islandMotion';
 export * from './model/resolveMicaEffect';
 export * from './model/setFallbackAttributes';
