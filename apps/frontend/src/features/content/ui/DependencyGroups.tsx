@@ -35,7 +35,7 @@ export const DependencyGroups: Component<DependencyGroupsProps> = (props) => {
       tabindex={-1}
       class={cn(
         `
-          flex min-w-0 shrink-0 flex-col rounded-sm
+          flex min-w-0 shrink-0 flex-col rounded-sm px-1
           focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none
         `,
         props.class,
