@@ -11,6 +11,7 @@ import {
   getStateReasonDetails,
   getTranslatedStateReason,
 } from '../model/pluginState';
+import { cleanPluginText } from '../model/pluginText';
 import { PluginApiCompatibilityBadge } from './PluginApiCompatibilityBadge';
 import { PluginSourceBadge } from './PluginSourceBadge';
 
@@ -53,8 +54,10 @@ export const PluginInfoHeader: Component<PluginInfoHeaderProps> = (props) => {
   return (
     <div class={cn('flex flex-col', props.class)}>
       {/* Title + version + badge */}
-      <div class='gap-2 flex items-end'>
-        <h2 class='text-xl font-bold'>{props.name}</h2>
+      <div class='gap-x-2 flex flex-wrap items-end'>
+        <h2 class='line-clamp-2 min-w-0 text-lg font-semibold wrap-anywhere'>
+          {cleanPluginText(props.name)}
+        </h2>
         <div class='gap-1 flex items-end'>
           <span class='text-muted-foreground'>{props.version}</span>
           <Show when={props.apiVersion}>
@@ -93,13 +96,17 @@ export const PluginInfoHeader: Component<PluginInfoHeaderProps> = (props) => {
       </Show>
       {/* Authors */}
       <Show when={props.authors}>
-        <div class='gap-4 flex'>
-          <span>{props.authors}</span>
-        </div>
+        {(authors) => (
+          <span class='line-clamp-2 text-sm wrap-anywhere text-muted-foreground'>
+            {cleanPluginText(authors())}
+          </span>
+        )}
       </Show>
       {/* Description */}
       <Show when={props.description}>
-        <span class='my-1'>{props.description}</span>
+        <span class='my-1 wrap-anywhere overflow-hidden'>
+          {props.description}
+        </span>
       </Show>
     </div>
   );

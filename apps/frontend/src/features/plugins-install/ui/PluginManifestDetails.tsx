@@ -1,6 +1,12 @@
+import type { JSX } from '@solidjs/web';
+
 import { Show, type Component } from 'solid-js';
 
-import { PluginInfoHeader, PluginPermissionSections } from '@/features/plugins';
+import {
+  PluginInfoHeader,
+  PluginPermissionSections,
+  TechnicalText,
+} from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 import { Image, Separator } from '@/shared/ui-kit';
 
@@ -11,9 +17,14 @@ export type PluginManifestDetailsProps = {
   capabilities: ProviderPluginPreview['capabilities'];
   /** Shown while the plugin has no name of its own. */
   fallbackName: string;
+  /** What installing it does to the launcher, read before what it asks for. */
+  children?: JSX.Element;
 };
 
-/** What a plugin is and asks for, as shown before any install of it. */
+/**
+ * What a plugin is and asks for, as shown before any install of it: who it is, what it asks,
+ * and only then what it says about itself.
+ */
 export const PluginManifestDetails: Component<PluginManifestDetailsProps> = (
   props,
 ) => {
@@ -26,29 +37,48 @@ export const PluginManifestDetails: Component<PluginManifestDetailsProps> = (
 
   return (
     <>
-      <div class='gap-4 flex items-center'>
-        <Image class='h-31 w-max' />
-        <PluginInfoHeader
-          class='flex-1'
-          name={props.manifest.name || props.fallbackName}
-          version={props.manifest.version}
-          apiVersion={props.manifest.apiVersion ?? null}
-          authors={authors()}
-          description={props.manifest.description ?? null}
-        />
+      <div class='gap-3 flex shrink-0 items-start'>
+        <Image class='size-12 shrink-0' />
+        <div class='min-w-0 flex flex-1 flex-col'>
+          <PluginInfoHeader
+            name={props.manifest.name || props.fallbackName}
+            version={props.manifest.version}
+            apiVersion={props.manifest.apiVersion ?? null}
+            authors={authors()}
+          />
+          {/* The name is whatever the plugin says; the id is what gets replaced. */}
+          <span class='text-xs text-muted-foreground'>
+            id: <TechnicalText value={props.manifest.id} />
+          </span>
+        </div>
       </div>
 
-      <Separator />
+      {props.children}
+
+      <Separator class='shrink-0' />
 
       <PluginPermissionSections
         manifest={props.manifest}
         capabilities={props.capabilities}
       />
 
+      <Show when={props.manifest.description}>
+        {(description) => (
+          <div class='gap-1 flex shrink-0 flex-col'>
+            <span class='text-xs text-muted-foreground'>
+              {t('plugins.authorDescription')}
+            </span>
+            <p class='rounded-md px-3 py-2 text-sm wrap-anywhere overflow-hidden border'>
+              {description()}
+            </p>
+          </div>
+        )}
+      </Show>
+
       <Show when={props.manifest.license}>
         {(license) => (
-          <span class='text-sm text-muted-foreground'>
-            {t('plugins.pluginLicense')}: {license()}
+          <span class='text-sm wrap-anywhere text-muted-foreground'>
+            {t('plugins.pluginLicense')}: <bdi>{license()}</bdi>
           </span>
         )}
       </Show>

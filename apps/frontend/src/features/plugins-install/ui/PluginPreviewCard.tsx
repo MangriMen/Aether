@@ -32,24 +32,8 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
   const hasReleases = () => props.releaseOptions.length > 0;
 
   return (
-    <div class='gap-4 rounded-lg p-4 flex flex-col border'>
-      {/* keyed: the preview goes away while its sections still read it, and the accessor of an
-          unkeyed Show throws then (stale value) */}
-      <Show
-        when={props.preview}
-        keyed
-        fallback={
-          <Show when={props.isPreviewLoading}>
-            <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
-          </Show>
-        }
-      >
-        {(preview) => (
-          <PluginInstallDetails preview={preview} fallbackName={props.repo} />
-        )}
-      </Show>
-
-      {/* Version selector */}
+    <div class='gap-4 rounded-lg bg-surface p-4 flex flex-col border'>
+      {/* Version selector: above the details, so it stays put while they load */}
       <Show when={hasReleases()}>
         <div class='gap-2 flex flex-col'>
           <FieldLabel>{t('plugins.selectVersion')}</FieldLabel>
@@ -66,8 +50,29 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
         </div>
       </Show>
 
-      {/* Actions row */}
-      <div class='gap-2 flex justify-end'>
+      {/* keyed: the preview goes away while its sections still read it, and the accessor of an
+          unkeyed Show throws then (stale value) */}
+      <Show
+        when={props.preview}
+        keyed
+        fallback={
+          <Show when={props.isPreviewLoading}>
+            <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
+          </Show>
+        }
+      >
+        {(preview) => (
+          <PluginInstallDetails preview={preview} fallbackName={props.repo} />
+        )}
+      </Show>
+
+      {/* Actions row: it stays at the bottom while what is asked for scrolls under it */}
+      <div
+        class='
+          -bottom-6 -mx-4 -mb-4 gap-2 rounded-b-lg bg-background/hard px-4 py-3
+          sticky flex justify-end border-t
+        '
+      >
         <Button variant='secondary' onClick={props.onClear}>
           {t('common.clear')}
         </Button>

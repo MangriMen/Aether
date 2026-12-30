@@ -2,7 +2,11 @@ import { createSignal, Show, type Component } from 'solid-js';
 
 import { InlineError } from '@/features/errors';
 import {
+  DialogScrollArea,
   isStalePreviewError,
+  PLUGIN_DIALOG_CLASS,
+  PLUGIN_DIALOG_TITLE_CLASS,
+  showInvisible,
   useImportPlugin,
   usePluginImportPreview,
   usePreviewConfirmation,
@@ -16,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui-kit';
+import { cn } from '@/shared/utils';
 
 import { PluginInstallDetails } from './PluginInstallDetails';
 
@@ -24,6 +29,7 @@ const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 const PluginImportBody: Component<{
   path: string;
   importPlugin: ReturnType<typeof useImportPlugin>;
+  cancelRef: (button: HTMLButtonElement) => void;
   onClose: () => void;
 }> = (props) => {
   const [{ t }] = useTranslation();
@@ -56,12 +62,14 @@ const PluginImportBody: Component<{
   return (
     <>
       <DialogHeader>
-        <DialogTitle class='break-all'>
-          {t('plugins.importDialog.title', { name: fileName(props.path) })}
+        <DialogTitle class={PLUGIN_DIALOG_TITLE_CLASS}>
+          {t('plugins.importDialog.title', {
+            name: showInvisible(fileName(props.path)),
+          })}
         </DialogTitle>
       </DialogHeader>
 
-      <div class='min-h-0 gap-4 flex flex-col overflow-y-auto'>
+      <DialogScrollArea class='gap-4'>
         <Show when={isStale()}>
           <p role='alert' class='text-sm text-warning-soft-foreground'>
             {t('plugins.importDialog.changed')}
@@ -97,10 +105,11 @@ const PluginImportBody: Component<{
             />
           )}
         </Show>
-      </div>
+      </DialogScrollArea>
 
       <DialogFooter>
         <Button
+          ref={props.cancelRef}
           variant='outline'
           disabled={props.importPlugin.isPending}
           onClick={() => props.onClose()}
@@ -134,6 +143,14 @@ export const PluginImportDialog: Component<PluginImportDialogProps> = (
 ) => {
   const importPlugin = useImportPlugin();
 
+  let cancelButton: HTMLButtonElement | undefined;
+
+  // The refusal holds the focus, not the scrolling part that comes before it.
+  const focusCancel = (event: Event) => {
+    event.preventDefault();
+    cancelButton?.focus();
+  };
+
   return (
     <Dialog
       open={props.path !== null}
@@ -144,12 +161,16 @@ export const PluginImportDialog: Component<PluginImportDialogProps> = (
         }
       }}
     >
-      <DialogContent class='max-h-[85vh] grid-rows-[auto_minmax(0,1fr)_auto]'>
+      <DialogContent
+        class={cn(PLUGIN_DIALOG_CLASS, 'max-h-[85vh]')}
+        onOpenAutoFocus={focusCancel}
+      >
         <Show when={props.path} keyed>
           {(path) => (
             <PluginImportBody
               path={path}
               importPlugin={importPlugin}
+              cancelRef={(button) => (cancelButton = button)}
               onClose={props.onClose}
             />
           )}
