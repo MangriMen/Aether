@@ -19,7 +19,7 @@ export const useDisableContents = () => {
       void instanceCache.invalidate.content(queryClient, id);
     },
     onError: (err) => {
-      // The switch stays as it was.
+      // The list shows what did and did not switch.
       showError({
         title: t('content.failedToDisable'),
         err,

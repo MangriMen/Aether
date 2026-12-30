@@ -230,12 +230,12 @@ const useShowContentInstalled = () => {
       const where = t('content.inInstance', { instance });
 
       // A data pack does nothing until it is added to a world: the words about it wait.
-      if (contentType === ContentType.DataPack) {
-        showInstalled(`${where} ${t('content.addDataPackToWorld')}`, true);
-        return;
-      }
+      const isDataPack = contentType === ContentType.DataPack;
 
-      showInstalled(where);
+      showInstalled(
+        isDataPack ? `${where} ${t('content.addDataPackToWorld')}` : where,
+        isDataPack,
+      );
     });
   };
 };
