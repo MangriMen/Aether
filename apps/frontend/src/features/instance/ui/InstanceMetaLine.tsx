@@ -1,18 +1,18 @@
 import type { Component } from 'solid-js';
 
-import {
-  getInstanceState,
-  useRunningInstancesContext,
-  type Instance,
-} from '@/features/instance';
 import { MOD_LOADER_NAMES } from '@/features/minecraft';
 import { formatPlayedHours, formatRelativeTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 
-export type InstanceHeroMetaProps = { instance: Instance };
+import type { Instance } from '../model/instance';
+
+import { getInstanceState } from '../model/instanceState';
+import { useRunningInstancesContext } from '../model/runningInstancesContext';
+
+export type InstanceMetaLineProps = { instance: Instance };
 
 /** What the instance is, what goes on with it or when it was played, and for how long. */
-export const InstanceHeroMeta: Component<InstanceHeroMetaProps> = (props) => {
+export const InstanceMetaLine: Component<InstanceMetaLineProps> = (props) => {
   const [{ t, locale }] = useTranslation();
   const [, { get }] = useRunningInstancesContext();
 
