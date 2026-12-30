@@ -15,7 +15,14 @@ const useInstallBars = () => {
     const bar: ProgressEvent | undefined = bars().get(instanceId);
 
     return bar && hasProgressPercent(bar)
-      ? { id: bar.progressBarId, fraction: getShownFraction(index(), bar) }
+      ? {
+          id: bar.progressBarId,
+          fraction: getShownFraction(index(), bar),
+          // A running bar that says no share is shown as full elsewhere.
+          isUnknown:
+            bar.status.type === 'running' &&
+            (bar.fraction === null || bar.fraction === undefined),
+        }
       : null;
   };
 };
@@ -35,8 +42,9 @@ export const useInstallFraction = () => {
 const furthest = new Map<string, number>();
 
 /**
- * The same, and never less than the bar has already said: for what is built by it, which is
- * not to come apart when a count jumps back. A new bar starts over.
+ * The same for what is built by it: never less than the bar has already said, so that it does
+ * not come apart when a count jumps back, and `null` while the bar says no share. A new bar
+ * starts over.
  */
 export const useBuiltFraction = () => {
   const getBar = useInstallBars();
@@ -44,7 +52,7 @@ export const useBuiltFraction = () => {
   return (instanceId: string): number | null => {
     const bar = getBar(instanceId);
 
-    if (!bar) {
+    if (!bar || bar.isUnknown) {
       return null;
     }
 
