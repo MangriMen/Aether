@@ -26,6 +26,16 @@ describe('createGpuCheck', () => {
     ]);
   });
 
+  it('should_leave_a_weak_gpu_room_over_its_slowest_deciding_frame', () => {
+    // An HD 620 on battery: counted frames as slow as 59 ms, then a deciding one of 30 ms at
+    // the slowest. Here it comes 10 ms later still.
+    expect(verdicts([59, 59, 59, 59, 59, 40]).at(-1)).toBe('moves');
+  });
+
+  it('should_stand_the_island_at_the_frames_of_llvmpipe', () => {
+    expect(verdicts([78, 52, 52, 52, 52, 52]).at(-1)).toBe('stands');
+  });
+
   it('should_not_ask_for_more_of_frames_too_slow_to_doubt', () => {
     expect(verdicts([750, 750, 750, 750]).at(-1)).toBe('stands');
   });
