@@ -1,4 +1,4 @@
-import { For, type Component } from 'solid-js';
+import { For, Show, type Component } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -8,6 +8,11 @@ export type CommandDetailProps = {
   label: string | undefined;
   /** One per line, so that where an argument ends is seen. */
   values: (string | undefined)[];
+  /**
+   * The app's own words after a value. Apart from it: a formatted size holds a no-break space,
+   * which the technical text would mark as a hidden character.
+   */
+  note?: string;
   warn?: boolean;
 };
 
@@ -24,6 +29,9 @@ export const CommandDetail: Component<CommandDetailProps> = (props) => (
       {(value) => (
         <dd class='text-sm'>
           <TechnicalText value={value ?? ''} />
+          <Show when={props.note}>
+            {(note) => <span class='font-mono'> ({note()})</span>}
+          </Show>
         </dd>
       )}
     </For>

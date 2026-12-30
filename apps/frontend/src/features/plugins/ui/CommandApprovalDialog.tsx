@@ -84,9 +84,13 @@ const CommandApprovalBody: Component<{
       );
     }
 
-    return jar.size
-      ? `${jar.pluginPath} (${formatBytes(jar.size, locale())})`
-      : jar.pluginPath;
+    return jar.pluginPath;
+  };
+
+  const programSize = () => {
+    const size = props.approval.jar?.size;
+
+    return size ? formatBytes(size, locale()) : undefined;
   };
 
   // Without a jar the core has read no file: the line is the plugin's own words.
@@ -133,6 +137,7 @@ const CommandApprovalBody: Component<{
                 : 'plugin.commandApproval.program',
             )}
             values={[program()]}
+            note={programSize()}
             warn={isUnverified()}
           />
         </dl>
@@ -226,11 +231,7 @@ export const CommandApprovalDialog: Component = () => {
                 }
               }}
             >
-              {/* The body focuses the refusal itself: nothing else may take it first. */}
-              <DialogContent
-                class={PLUGIN_DIALOG_CLASS}
-                onOpenAutoFocus={(event: Event) => event.preventDefault()}
-              >
+              <DialogContent class={PLUGIN_DIALOG_CLASS}>
                 <CommandApprovalBody
                   approval={approval()}
                   queued={pending().length - 1}

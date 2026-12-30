@@ -66,13 +66,8 @@ export const PluginPreviewCard: Component<PluginPreviewCardProps> = (props) => {
         )}
       </Show>
 
-      {/* Actions row: it stays at the bottom while what is asked for scrolls under it */}
-      <div
-        class='
-          -bottom-6 -mx-4 -mb-4 gap-2 rounded-b-lg bg-background/hard px-4 py-3
-          backdrop-blur-lg sticky flex justify-end border-t
-        '
-      >
+      {/* Actions row: after what is asked for, so that Install is not pressed unread */}
+      <div class='gap-2 flex justify-end'>
         <Button variant='secondary' onClick={props.onClear}>
           {t('common.clear')}
         </Button>
