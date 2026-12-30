@@ -34,6 +34,7 @@ export * from './ui/InstanceCard';
 export * from './ui/InstanceHeaderInfo';
 export * from './ui/InstanceIcon';
 export * from './ui/InstanceIconDropdownButton';
+export * from './ui/InstanceIsland';
 export * from './ui/InstanceLaunchTextButton';
 export * from './ui/InstanceMenu';
 export * from './ui/InstanceMetaLine';

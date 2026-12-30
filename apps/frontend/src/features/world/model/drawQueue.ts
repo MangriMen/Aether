@@ -3,9 +3,13 @@ const FRAME_BUDGET_MS = 6;
 
 /**
  * Draws spread over frames, so that a page of pictures does not stall it. A new job for a
- * target takes the place of the one still waiting.
+ * target takes the place of the one still waiting. `schedule` says when a portion runs.
  */
-export const createDrawQueue = <T>() => {
+export const createDrawQueue = <T>(
+  schedule: (run: () => void) => void = (run) => {
+    requestAnimationFrame(run);
+  },
+) => {
   const jobs = new Map<T, () => void>();
   let isScheduled = false;
 
@@ -24,7 +28,7 @@ export const createDrawQueue = <T>() => {
     isScheduled = jobs.size > 0;
 
     if (isScheduled) {
-      requestAnimationFrame(run);
+      schedule(run);
     }
   };
 
@@ -34,7 +38,7 @@ export const createDrawQueue = <T>() => {
 
       if (!isScheduled) {
         isScheduled = true;
-        requestAnimationFrame(run);
+        schedule(run);
       }
     },
     remove: (target: T): void => {
