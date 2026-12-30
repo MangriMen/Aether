@@ -358,6 +358,38 @@ describe('showToast', () => {
     await expect.poll(() => document.activeElement).toBe(closeButton());
   });
 
+  it('should_give_the_focus_to_the_toast_in_sight_when_the_one_that_had_it_was_folded_away', async () => {
+    stubWindowHeight(true);
+    const [open, setOpen] = createSignal(false);
+    dispose = render(
+      () => (
+        <>
+          <Dialog open={open()} coversToasts>
+            <DialogContent>
+              <DialogTitle>allow?</DialogTitle>
+            </DialogContent>
+          </Dialog>
+          <Toaster />
+        </>
+      ),
+      document.body,
+    );
+    showToast({ description: 'refused', variant: 'error' });
+    await expect.poll(closeButton).not.toBeNull();
+    closeButton()!.focus();
+
+    setOpen(true);
+    flush();
+    showToast({ description: 'crashed', variant: 'error' });
+    await expect.poll(shown).toEqual(['crashed']);
+    setOpen(false);
+    flush();
+
+    await expect
+      .poll(() => document.activeElement?.closest('[role=status]')?.textContent)
+      .toBe('crashed');
+  });
+
   it('should_stay_over_an_ordinary_dialog', async () => {
     dispose = render(
       () => (
