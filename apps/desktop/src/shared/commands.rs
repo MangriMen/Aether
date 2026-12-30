@@ -82,6 +82,7 @@ macro_rules! instance_commands {
             remove_contents,
             list_content_providers,
             search_content,
+            get_search_capabilities,
             check_compatibility,
             get_content,
             list_content_version,

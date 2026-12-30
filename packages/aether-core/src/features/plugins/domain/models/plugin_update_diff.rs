@@ -483,6 +483,7 @@ mod tests {
                 get_versions_metadata: None,
                 get_authors: None,
                 get_version: None,
+                get_search_capabilities: None,
             },
         }
     }

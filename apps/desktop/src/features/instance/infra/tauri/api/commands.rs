@@ -21,7 +21,8 @@ use crate::{
             ContentCompatibilityResultDto, ContentFileDto, ContentGetParamsDto,
             ContentGetVersionParamsDto, ContentInstallDto, ContentInstallEventDto,
             ContentInstallParamsDto, ContentItemDto, ContentListVersionParamsDto,
-            ContentProviderCapabilityMetadataDto, ContentSearchParamsDto, ContentSearchResultDto,
+            ContentProviderCapabilityMetadataDto, ContentSearchCapabilitiesDto,
+            ContentSearchCapabilitiesParamsDto, ContentSearchParamsDto, ContentSearchResultDto,
             ContentTypeDto, ContentVersionDto, EditInstanceDto, EditInstanceIconDto,
             ImportInstanceDto, ImporterCapabilityMetadataDto, InstanceDto, InstanceEventDto,
             NewInstanceDto, PackCopyDto, PackFileChoiceDto, PackUpdateDto,
@@ -620,6 +621,21 @@ async fn search_content(
     Ok(container
         .search_content_use_case()
         .execute(ContentSearchParams::try_from(payload).map_err(aether_core::Error::from)?)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn get_search_capabilities(
+    params: ContentSearchCapabilitiesParamsDto,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<ContentSearchCapabilitiesDto> {
+    let container = container.0.clone();
+    Ok(container
+        .get_search_capabilities_use_case()
+        .execute(params.try_into().map_err(aether_core::Error::from)?)
         .await
         .map_err(aether_core::Error::from)?
         .into())

@@ -210,6 +210,7 @@ impl From<aether_core::features::plugins::ProviderHandlersDto> for ProviderHandl
             get_versions_metadata: dto.get_versions_metadata,
             get_authors: dto.get_authors,
             get_version: dto.get_version,
+            get_search_capabilities: dto.get_search_capabilities,
         }
     }
 }
