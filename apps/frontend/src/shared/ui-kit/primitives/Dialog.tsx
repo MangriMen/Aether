@@ -11,6 +11,7 @@ import { createEffect, Show, omit } from 'solid-js';
 import { cn } from '@/shared/utils';
 
 import { createResizableWidth } from '../lib/createResizableWidth';
+import { toastCover } from '../lib/createToastCover';
 import { returnFocus } from '../lib/focusReturn';
 import { registerOpenDialog } from '../lib/openDialogs';
 import { IconButton } from './IconButton';
@@ -19,11 +20,13 @@ import { useUiKitLabels } from './UiKitLabels';
 type DialogProps = DialogPrimitive.DialogRootProps & {
   /** The URL opens and closes this dialog. */
   urlBound?: boolean;
+  /** While this dialog is open, no toast is drawn over it or takes a press or the focus. */
+  coversToasts?: boolean | undefined;
 };
 
 // Keeps the list of open dialogs, which Back closes from the top.
 const Dialog: Component<DialogProps> = (props) => {
-  const rest = omit(props, 'urlBound');
+  const rest = omit(props, 'urlBound', 'coversToasts');
 
   createEffect(
     () => ({ open: props.open, urlBound: props.urlBound ?? false }),
@@ -34,6 +37,11 @@ const Dialog: Component<DialogProps> = (props) => {
             dismiss: () => props.onOpenChange?.(false),
           })
         : undefined,
+  );
+
+  createEffect(
+    () => Boolean(props.open && props.coversToasts),
+    (covers) => (covers ? toastCover.cover() : undefined),
   );
 
   return <DialogPrimitive.Root {...rest} />;

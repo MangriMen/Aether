@@ -284,4 +284,59 @@ describe('showToast', () => {
     expect(document.activeElement?.contains(toast())).toBe(true);
     expect(document.activeElement).not.toBe(document.body);
   });
+
+  it('should_stay_under_and_out_of_reach_of_a_dialog_that_covers_toasts', async () => {
+    const [open, setOpen] = createSignal(true);
+    dispose = render(
+      () => (
+        <>
+          <Dialog open={open()} coversToasts>
+            <DialogContent>
+              <DialogTitle>allow?</DialogTitle>
+              <button type='button'>refuse</button>
+            </DialogContent>
+          </Dialog>
+          <Toaster />
+        </>
+      ),
+      document.body,
+    );
+    showToast({ description: 'failed', variant: 'error' });
+    await expect.poll(toast).not.toBeNull();
+    const list = toast()!.closest('.fixed')!;
+    const before = document.activeElement;
+
+    press(document.body, 'F8');
+
+    expect(toast()!.closest('[inert]')).not.toBeNull();
+    expect(list.classList).toContain('z-40');
+    expect(document.activeElement).toBe(before);
+
+    setOpen(false);
+    flush();
+
+    expect(toast()!.closest('[inert]')).toBeNull();
+    expect(list.classList).toContain('z-100');
+  });
+
+  it('should_stay_over_an_ordinary_dialog', async () => {
+    dispose = render(
+      () => (
+        <>
+          <Dialog open>
+            <DialogContent>
+              <DialogTitle>settings</DialogTitle>
+            </DialogContent>
+          </Dialog>
+          <Toaster />
+        </>
+      ),
+      document.body,
+    );
+    showToast({ description: 'failed', variant: 'error' });
+    await expect.poll(toast).not.toBeNull();
+
+    expect(toast()!.closest('[inert]')).toBeNull();
+    expect(toast()!.closest('.fixed')!.classList).toContain('z-100');
+  });
 });

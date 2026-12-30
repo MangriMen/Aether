@@ -8,6 +8,7 @@ import { Match, Switch, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
+import { toastCover } from '../lib/createToastCover';
 import { createToastFocus } from '../lib/createToastFocus';
 import { createToastHold } from '../lib/createToastHold';
 import { createToastList } from '../lib/createToastList';
@@ -53,8 +54,11 @@ const Toaster = <T extends ValidComponent = 'div'>(
       <ToastPrimitive.Region
         limit={Number.POSITIVE_INFINITY}
         duration={TOAST_DURATION}
+        inert={toastCover.isCovered()}
         // Only with toasts: an empty list with the focus would hold the timers of the next ones.
-        hotkey={stack.entries().length > 0 ? ['F8'] : []}
+        hotkey={
+          stack.entries().length > 0 && !toastCover.isCovered() ? ['F8'] : []
+        }
         translations={{
           notifications: () => `${labels.notifications} (F8)`,
         }}
@@ -82,9 +86,14 @@ const Toaster = <T extends ValidComponent = 'div'>(
             `
               group/toasts right-0 bottom-0 gap-1
               max-h-[calc(100vh-var(--spacing-titlebar))] w-[min(--spacing(103),100%)]
-              pointer-events-none fixed z-100 flex flex-col outline-none
+              pointer-events-none fixed flex flex-col outline-none
             `,
-            { 'pointer-events-auto': hold.isPointed() },
+            {
+              'pointer-events-auto': hold.isPointed(),
+              // Over the dialogs, or under them: a dialog is at 50.
+              'z-100': !toastCover.isCovered(),
+              'z-40': toastCover.isCovered(),
+            },
             props.class,
           )}
           {...others}
