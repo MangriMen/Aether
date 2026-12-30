@@ -51,7 +51,7 @@ export const ContentItemPageInfo: Component<
   );
 
   return (
-    <div class={cn('max-w-6xl gap-3 flex', props.class)} {...others}>
+    <div class={cn('gap-3 flex', props.class)} {...others}>
       <Image
         class={cn('aspect-square shrink-0', {
           'size-24': !props.isCompact,

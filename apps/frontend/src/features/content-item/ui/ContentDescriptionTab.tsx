@@ -33,22 +33,24 @@ export const ContentDescriptionTab: Component<ContentDescriptionTabProps> = (
         <Show when={props.item}>
           {(item) => (
             <div
-              class={cn('max-w-6xl gap-4 grid grid-cols-1 items-start', {
+              class={cn('gap-6 grid grid-cols-1 items-start', {
                 '@3xl:grid-cols-[minmax(0,1fr)_16rem]': Boolean(facts()),
               })}
             >
-              <article class='min-w-0 rounded-md border bg-surface'>
+              {/* Only the text is narrowed: a wider line is hard to read. */}
+              <article class='min-w-0 max-w-200'>
                 <Show
                   when={item().longDescription?.trim()}
                   fallback={
-                    <p class='p-4 text-muted-foreground'>
+                    <p class='text-muted-foreground'>
                       {t('content.item.noDescription')}
                     </p>
                   }
                 >
                   {/* Untrimmed: a leading indent makes a code block. */}
                   <MarkdownRenderer
-                    class='p-4'
+                    // Room for the focus ring of a link at the edge: the block clips.
+                    class='px-0.5'
                     children={item().longDescription ?? ''}
                   />
                 </Show>
