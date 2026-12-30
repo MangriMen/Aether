@@ -77,7 +77,7 @@ export const InstanceIconDropdownButton: Component<
               hover:bg-popover/50
               group-focus-visible:bg-popover/50
               absolute flex size-full items-center justify-center opacity-0
-              transition-opacity
+              transition-opacity group-focus-visible:transition-none
               group-focus-visible:opacity-100 group-focus-visible:ring-2
               group-focus-visible:ring-inset
               hover:opacity-100
