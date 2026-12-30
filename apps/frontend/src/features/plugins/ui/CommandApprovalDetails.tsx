@@ -5,6 +5,7 @@ import { useTranslation } from '@/shared/i18n';
 import type { PendingCommandApproval } from '../model/commandApproval';
 
 import { CommandDetail } from './CommandDetail';
+import { DialogDisclosure } from './DialogDisclosure';
 
 /** The rest of the command, folded: it can hold a token. */
 export const CommandApprovalDetails: Component<{
@@ -13,27 +14,7 @@ export const CommandApprovalDetails: Component<{
   const [{ t }] = useTranslation();
 
   return (
-    // `shrink-0`: in the scrolling column it must be scrolled, not squeezed.
-    // `tabindex`: the dialog's focus trap counts `details` itself as a stop and would put it
-    // first, where focusing it does nothing and Tab never wraps. Focusable, it keeps its place.
-    <details
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabindex={0}
-      class='
-        rounded-sm text-sm shrink-0
-        focus-visible:ring-ring focus-visible:ring-2
-        focus-visible:outline-none focus-visible:ring-inset
-      '
-    >
-      <summary
-        class='
-          rounded-sm cursor-pointer text-muted-foreground
-          focus-visible:ring-ring focus-visible:ring-2
-          focus-visible:outline-none focus-visible:ring-inset
-        '
-      >
-        {t('plugin.commandApproval.details')}
-      </summary>
+    <DialogDisclosure label={t('plugin.commandApproval.details')}>
       <dl class='mt-3 gap-3 flex flex-col'>
         <Show when={props.approval.jar}>
           {(jar) => (
@@ -66,6 +47,6 @@ export const CommandApprovalDetails: Component<{
           />
         </Show>
       </dl>
-    </details>
+    </DialogDisclosure>
   );
 };

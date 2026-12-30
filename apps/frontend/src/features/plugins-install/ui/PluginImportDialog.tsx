@@ -7,6 +7,7 @@ import {
   PLUGIN_DIALOG_CLASS,
   PLUGIN_DIALOG_TITLE_CLASS,
   showInvisible,
+  useCancelFocus,
   useImportPlugin,
   usePluginImportPreview,
   usePreviewConfirmation,
@@ -143,13 +144,7 @@ export const PluginImportDialog: Component<PluginImportDialogProps> = (
 ) => {
   const importPlugin = useImportPlugin();
 
-  let cancelButton: HTMLButtonElement | undefined;
-
-  // The refusal holds the focus, not the scrolling part that comes before it.
-  const focusCancel = (event: Event) => {
-    event.preventDefault();
-    cancelButton?.focus();
-  };
+  const { cancelRef, onOpenAutoFocus } = useCancelFocus();
 
   return (
     <Dialog
@@ -163,14 +158,14 @@ export const PluginImportDialog: Component<PluginImportDialogProps> = (
     >
       <DialogContent
         class={cn(PLUGIN_DIALOG_CLASS, 'max-h-[85vh]')}
-        onOpenAutoFocus={focusCancel}
+        onOpenAutoFocus={onOpenAutoFocus}
       >
         <Show when={props.path} keyed>
           {(path) => (
             <PluginImportBody
               path={path}
               importPlugin={importPlugin}
-              cancelRef={(button) => (cancelButton = button)}
+              cancelRef={cancelRef}
               onClose={props.onClose}
             />
           )}

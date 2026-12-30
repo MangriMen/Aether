@@ -20,12 +20,14 @@ import {
   usePluginUpdatePreview,
   useUpdatePlugin,
 } from '../api/pluginUpdateQueries';
+import { useCancelFocus } from '../lib/useCancelFocus';
 import { usePreviewConfirmation } from '../lib/usePreviewConfirmation';
 import {
   PLUGIN_DIALOG_CLASS,
   PLUGIN_DIALOG_TITLE_CLASS,
 } from '../model/dialogLayout';
 import { getPluginLabel } from '../model/plugin';
+import { DialogDisclosure } from './DialogDisclosure';
 import { DialogScrollArea } from './DialogScrollArea';
 import { PluginPermissionSections } from './PluginPermissionSections';
 import { PluginUpdateDiffView } from './PluginUpdateDiffView';
@@ -104,23 +106,16 @@ const PluginUpdateBody: Component<{
           {(data) => (
             <>
               <PluginUpdateDiffView diff={data().diff} />
-              <details class='text-sm shrink-0'>
-                <summary
-                  class='
-                    rounded-sm cursor-pointer text-muted-foreground
-                    focus-visible:ring-ring focus-visible:ring-2
-                    focus-visible:outline-none focus-visible:ring-inset
-                  '
-                >
-                  {t('plugins.updateDialog.allPermissions')}
-                </summary>
+              <DialogDisclosure
+                label={t('plugins.updateDialog.allPermissions')}
+              >
                 <div class='mt-3 gap-4 flex flex-col'>
                   <PluginPermissionSections
                     manifest={data().release.manifest}
                     capabilities={data().release.capabilities}
                   />
                 </div>
-              </details>
+              </DialogDisclosure>
             </>
           )}
         </Show>
@@ -167,13 +162,7 @@ export const PluginUpdateDialog: Component<PluginUpdateDialogProps> = (
     () => props.plugin.manifest.metadata.id,
   );
 
-  let cancelButton: HTMLButtonElement | undefined;
-
-  // The refusal holds the focus, not the scrolling part that comes before it.
-  const focusCancel = (event: Event) => {
-    event.preventDefault();
-    cancelButton?.focus();
-  };
+  const { cancelRef, onOpenAutoFocus } = useCancelFocus();
 
   return (
     <Dialog
@@ -186,13 +175,16 @@ export const PluginUpdateDialog: Component<PluginUpdateDialogProps> = (
         }
       }}
     >
-      <DialogContent class={PLUGIN_DIALOG_CLASS} onOpenAutoFocus={focusCancel}>
+      <DialogContent
+        class={PLUGIN_DIALOG_CLASS}
+        onOpenAutoFocus={onOpenAutoFocus}
+      >
         <Show when={props.tag} keyed>
           {(tag) => (
             <PluginUpdateBody
               plugin={props.plugin}
               tag={tag}
-              cancelRef={(button) => (cancelButton = button)}
+              cancelRef={cancelRef}
               onClose={props.onClose}
             />
           )}

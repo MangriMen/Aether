@@ -11,6 +11,7 @@ export * from './api/pluginUpdateQueries';
 export * from './api/usePluginEventListener';
 export * from './lib/useAllowBlockedAddress';
 export * from './lib/useAllowRefusedHost';
+export * from './lib/useCancelFocus';
 export * from './lib/usePluginStates';
 export * from './lib/usePreviewConfirmation';
 export * from './lib/useTogglePlugin';
