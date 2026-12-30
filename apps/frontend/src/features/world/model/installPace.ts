@@ -20,7 +20,6 @@ const createInstallPace = () => {
 
   return {
     getQuality: pace.getQuality,
-    giveUp: pace.giveUp,
     /** Takes in the time since the frame before, in milliseconds. */
     count: (interval: number): void => {
       // The thresholds are those of a motion at 60 frames: only the time over count.

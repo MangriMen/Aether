@@ -43,9 +43,14 @@ export const getNoGpuNoteKey = (theme: MotionState, isGpuMissing: boolean) => {
     return undefined;
   }
 
-  return theme.isIslandMotionChosen
-    ? ('settings.islandMotionNoGpu' as const)
-    : ('settings.islandMotionNoGpuDefault' as const);
+  if (!theme.isIslandMotionChosen) {
+    return 'settings.islandMotionNoGpuDefault' as const;
+  }
+
+  // Turned off by the user, there is no animation to load anything.
+  return theme.islandMotion === ISLAND_MOTIONS.Off
+    ? undefined
+    : ('settings.islandMotionNoGpu' as const);
 };
 
 /** Whether an island may move now. */

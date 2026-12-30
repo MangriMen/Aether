@@ -78,7 +78,6 @@ export const createMotionPace = () => {
   return {
     /** `undefined`: the island is not to move. */
     getQuality: (): MotionQuality | undefined => STEPS[step],
-    giveUp,
     addMotion,
     /**
      * For a motion that goes on: counts its frames once there are enough of them, and says
