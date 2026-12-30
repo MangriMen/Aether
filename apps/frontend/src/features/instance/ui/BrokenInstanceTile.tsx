@@ -54,7 +54,9 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
       {...others}
     >
       <InstanceIcon
-        class={cn(getInstanceCardIconClass(props.view), 'opacity-50 grayscale')}
+        class={getInstanceCardIconClass(props.view)}
+        id={props.instance.id}
+        isBroken
         alt=''
       />
       <div class={cn('flex flex-col select-none', { contents: isRow() })}>

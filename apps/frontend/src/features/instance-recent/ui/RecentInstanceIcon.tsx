@@ -2,11 +2,16 @@ import type { Component } from 'solid-js';
 
 import { Show } from 'solid-js';
 
-import { InstanceIcon, type InstanceState } from '@/features/instance';
+import {
+  getInstanceIconProps,
+  InstanceIcon,
+  type Instance,
+  type InstanceState,
+} from '@/features/instance';
 import { cn } from '@/shared/utils';
 
 export type RecentInstanceIconProps = {
-  iconPath: string | null | undefined;
+  instance: Instance;
   state: InstanceState | undefined;
   /** 0 to 100; `null` when nothing counts the install. */
   installPercent: number | null;
@@ -19,9 +24,11 @@ export const RecentInstanceIcon: Component<RecentInstanceIconProps> = (
   <span class='relative shrink-0'>
     <InstanceIcon
       class={cn('size-6 rounded-sm', {
-        'opacity-50 grayscale': props.state === 'notInstalled',
+        // The cube of an instance that is not installed says so itself.
+        'opacity-50 grayscale':
+          props.state === 'notInstalled' && Boolean(props.instance.iconPath),
       })}
-      src={props.iconPath ?? undefined}
+      {...getInstanceIconProps(props.instance)}
       alt=''
     />
     <Show when={props.state === 'launching' || props.state === 'running'}>
