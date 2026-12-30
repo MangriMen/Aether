@@ -43,6 +43,7 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
         'group hover:from-secondary/hover hover:to-secondary/hover relative hover:bg-linear-to-b',
         props.class,
       )}
+      data-flight-scope={props.item.id}
       {...others}
     >
       <ContentItemInfo
