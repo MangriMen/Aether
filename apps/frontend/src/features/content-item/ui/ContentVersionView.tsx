@@ -67,7 +67,10 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
     createContentVersionsHref(props.item?.id ?? '', hrefParams());
 
   return (
-    <div class={cn('gap-4 flex flex-col', props.class)} {...others}>
+    <div
+      class={cn('max-w-6xl gap-4 @container flex flex-col', props.class)}
+      {...others}
+    >
       <nav class='gap-1 text-muted-foreground flex items-center'>
         <a href={versionsHref()} class='hover:text-foreground hover:underline'>
           {t('content.item.versions')}
@@ -104,35 +107,37 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
           {(data) => (
             <>
               <div class='gap-3 flex flex-wrap items-center justify-between'>
-                <div class='gap-3 flex min-w-0 items-center'>
-                  <div class='gap-1 flex min-w-0 flex-col'>
-                    <div class='gap-2 flex flex-wrap items-center'>
-                      <h1 class='text-2xl font-bold text-foreground'>
-                        {data().name || data().versionNumber}
-                      </h1>
-                      <ContentVersionTypeBadge
-                        type={data().versionType}
-                        label={t(
-                          `contentVersion.channels.${data().versionType}`,
-                        )}
-                      />
-                    </div>
-                    <span class='text-muted-foreground'>
-                      {data().versionNumber}
-                    </span>
+                <div class='gap-1 flex min-w-0 flex-col wrap-anywhere'>
+                  <div class='gap-2 flex flex-wrap items-center'>
+                    <h2 class='text-xl font-semibold text-foreground'>
+                      {data().name || data().versionNumber}
+                    </h2>
+                    <ContentVersionTypeBadge
+                      type={data().versionType}
+                      label={t(`contentVersion.channels.${data().versionType}`)}
+                    />
                   </div>
+                  <span class='text-muted-foreground'>
+                    {data().versionNumber}
+                  </span>
                 </div>
 
-                <div class='gap-1 flex flex-col items-end'>
+                <div class='gap-1 ml-auto flex flex-col items-end'>
                   <div class='gap-2 flex'>
                     <Button
+                      class='max-w-80'
                       variant={misfit() ? 'warning' : 'default'}
                       onClick={install}
                       loading={isInstalling()}
                       disabled={isCurrentVersionInstalled() || !props.item}
                     >
-                      <Dynamic component={misfit() ? IconMdiAlert : icon()} />
-                      {installLabel()}
+                      <Dynamic
+                        class='shrink-0'
+                        component={misfit() ? IconMdiAlert : icon()}
+                      />
+                      <span class='truncate'>
+                        {installLabel(data().versionNumber)}
+                      </span>
                     </Button>
                     <Show when={data().webUrl}>
                       {(href) => (
@@ -157,8 +162,8 @@ export const ContentVersionView: Component<ContentVersionViewProps> = (
                 </div>
               </div>
 
-              <div class='gap-4 lg:grid-cols-[1fr_20rem] grid grid-cols-1 items-start'>
-                <section class='min-w-0 rounded-md border bg-card/card'>
+              <div class='gap-4 @3xl:grid-cols-[minmax(0,1fr)_16rem] grid grid-cols-1 items-start'>
+                <section class='min-w-0 rounded-md border bg-surface'>
                   <h2 class='px-4 pt-4 text-base font-semibold'>
                     {t('contentVersion.changelog')}
                   </h2>

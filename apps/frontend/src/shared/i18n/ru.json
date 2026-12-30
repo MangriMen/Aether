@@ -1409,6 +1409,8 @@
       "incompatible": "Несовместима",
       "embedded": "Встроена"
     },
+    "installNumber": "Установить {{number}}",
+    "swapNumber": "Переключиться на {{number}}",
     "unsupported": "Этот источник не показывает страницу версии",
     "loadFailed": "Не удалось загрузить версию"
   },

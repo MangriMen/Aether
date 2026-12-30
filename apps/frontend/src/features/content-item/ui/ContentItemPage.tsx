@@ -21,7 +21,6 @@ import {
 import { useTranslation } from '@/shared/i18n';
 import {
   LoadError,
-  Separator,
   Tabs,
   TabsContent,
   TabsList,
@@ -112,8 +111,8 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
         <ContentItemPageInfo
           item={sectionItem()}
           isLoading={content.isLoading()}
+          hideActions={Boolean(params.versionId)}
         />
-        <Separator />
 
         <Tabs
           class='flex flex-col overflow-hidden'
