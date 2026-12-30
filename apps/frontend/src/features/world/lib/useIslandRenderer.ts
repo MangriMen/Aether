@@ -6,6 +6,7 @@ import {
 } from '../model/islandPicture';
 import { drawIsland, setupIsland } from '../model/islandProgram';
 import { composeIsland } from '../model/islandScene';
+import { createGpuProbe } from './createGpuProbe';
 import { createIslandMotion } from './createIslandMotion';
 import { copyPicture, createPictureRenderer } from './createPictureRenderer';
 
@@ -54,10 +55,17 @@ const createIslandRenderer = () =>
 const createRenderer = () => {
   const pictures = createIslandRenderer();
 
+  const motion = createIslandMotion(pictures);
+  const probe = createGpuProbe(pictures.draw, motion.isBusy);
+
   return {
     isAvailable: pictures.isAvailable,
     getKey: pictures.getKey,
-    ...createIslandMotion(pictures),
+    ...motion,
+    paint: (...args: Parameters<typeof motion.paint>): void => {
+      probe.notice(args[1]);
+      motion.paint(...args);
+    },
   };
 };
 
