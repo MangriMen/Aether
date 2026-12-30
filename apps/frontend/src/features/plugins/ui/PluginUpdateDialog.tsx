@@ -21,13 +21,19 @@ import {
   useUpdatePlugin,
 } from '../api/pluginUpdateQueries';
 import { usePreviewConfirmation } from '../lib/usePreviewConfirmation';
+import {
+  PLUGIN_DIALOG_CLASS,
+  PLUGIN_DIALOG_TITLE_CLASS,
+} from '../model/dialogLayout';
 import { getPluginLabel } from '../model/plugin';
+import { DialogScrollArea } from './DialogScrollArea';
 import { PluginPermissionSections } from './PluginPermissionSections';
 import { PluginUpdateDiffView } from './PluginUpdateDiffView';
 
 const PluginUpdateBody: Component<{
   plugin: Plugin;
   tag: string;
+  cancelRef: (button: HTMLButtonElement) => void;
   onClose: () => void;
 }> = (props) => {
   const [{ t }] = useTranslation();
@@ -54,7 +60,7 @@ const PluginUpdateBody: Component<{
   return (
     <>
       <DialogHeader>
-        <DialogTitle>
+        <DialogTitle class={PLUGIN_DIALOG_TITLE_CLASS}>
           {t('plugins.updateDialog.title', {
             name: getPluginLabel(
               pluginId(),
@@ -74,44 +80,55 @@ const PluginUpdateBody: Component<{
         </Show>
       </DialogHeader>
 
-      <Show
-        when={ready()}
-        fallback={
-          <Show
-            when={!isFetching() && preview.error()}
-            fallback={
-              <p class='text-sm text-muted-foreground'>{t('common.loading')}</p>
-            }
-          >
-            {(err) => (
-              <InlineError
-                error={err()}
-                fallback={t('plugins.updateDialog.previewError')}
-              />
-            )}
-          </Show>
-        }
-      >
-        {(data) => (
-          <>
-            <PluginUpdateDiffView diff={data().diff} />
-            <details class='text-sm'>
-              <summary class='cursor-pointer text-muted-foreground'>
-                {t('plugins.updateDialog.allPermissions')}
-              </summary>
-              <div class='mt-3 gap-4 flex flex-col'>
-                <PluginPermissionSections
-                  manifest={data().release.manifest}
-                  capabilities={data().release.capabilities}
+      <DialogScrollArea>
+        <Show
+          when={ready()}
+          fallback={
+            <Show
+              when={!isFetching() && preview.error()}
+              fallback={
+                <p class='text-sm text-muted-foreground'>
+                  {t('common.loading')}
+                </p>
+              }
+            >
+              {(err) => (
+                <InlineError
+                  error={err()}
+                  fallback={t('plugins.updateDialog.previewError')}
                 />
-              </div>
-            </details>
-          </>
-        )}
-      </Show>
+              )}
+            </Show>
+          }
+        >
+          {(data) => (
+            <>
+              <PluginUpdateDiffView diff={data().diff} />
+              <details class='text-sm shrink-0'>
+                <summary
+                  class='
+                    rounded-sm cursor-pointer text-muted-foreground
+                    focus-visible:ring-ring focus-visible:ring-2
+                    focus-visible:outline-none focus-visible:ring-inset
+                  '
+                >
+                  {t('plugins.updateDialog.allPermissions')}
+                </summary>
+                <div class='mt-3 gap-4 flex flex-col'>
+                  <PluginPermissionSections
+                    manifest={data().release.manifest}
+                    capabilities={data().release.capabilities}
+                  />
+                </div>
+              </details>
+            </>
+          )}
+        </Show>
+      </DialogScrollArea>
 
       <DialogFooter>
         <Button
+          ref={props.cancelRef}
           variant='outline'
           disabled={updatePlugin.isPending}
           onClick={() => props.onClose()}
@@ -150,6 +167,14 @@ export const PluginUpdateDialog: Component<PluginUpdateDialogProps> = (
     () => props.plugin.manifest.metadata.id,
   );
 
+  let cancelButton: HTMLButtonElement | undefined;
+
+  // The refusal holds the focus, not the scrolling part that comes before it.
+  const focusCancel = (event: Event) => {
+    event.preventDefault();
+    cancelButton?.focus();
+  };
+
   return (
     <Dialog
       open={props.tag !== null}
@@ -161,12 +186,13 @@ export const PluginUpdateDialog: Component<PluginUpdateDialogProps> = (
         }
       }}
     >
-      <DialogContent>
+      <DialogContent class={PLUGIN_DIALOG_CLASS} onOpenAutoFocus={focusCancel}>
         <Show when={props.tag} keyed>
           {(tag) => (
             <PluginUpdateBody
               plugin={props.plugin}
               tag={tag}
+              cancelRef={(button) => (cancelButton = button)}
               onClose={props.onClose}
             />
           )}

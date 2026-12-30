@@ -1,34 +1,12 @@
 import { For, Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
-import { Badge, FieldLabel } from '@/shared/ui-kit';
 import { isNil } from '@/shared/utils';
 
 import type { PluginUpdateDiff } from '../model/plugin';
 
-const ChangeList: Component<{
-  label: string | undefined;
-  /** Shown only when it has items. */
-  items: { text: string; warn?: boolean; mono?: boolean }[];
-}> = (props) => (
-  <Show when={props.items.length > 0}>
-    <div class='gap-1.5 flex flex-col'>
-      <FieldLabel>{props.label}</FieldLabel>
-      <div class='gap-1.5 flex flex-wrap'>
-        <For each={props.items}>
-          {(item) => (
-            <Badge
-              variant={item.warn ? 'warning' : 'outline'}
-              class={item.mono ? 'font-mono' : undefined}
-            >
-              {item.text}
-            </Badge>
-          )}
-        </For>
-      </div>
-    </div>
-  </Show>
-);
+import { cleanPluginText } from '../model/pluginText';
+import { PluginChangeList } from './PluginChangeList';
 
 /** What the new version asks for against the installed one, as the core compared it. */
 export const PluginUpdateDiffView: Component<{ diff: PluginUpdateDiff }> = (
@@ -39,7 +17,7 @@ export const PluginUpdateDiffView: Component<{ diff: PluginUpdateDiff }> = (
   const capability = (c: PluginUpdateDiff['addedCapabilities'][number]) => {
     const kind = t(`plugins.updateDialog.capabilityKind.${c.kind}`);
 
-    return { text: `${c.name} (${kind})` };
+    return { text: `${cleanPluginText(c.name)} (${kind})` };
   };
 
   const warnings = (): (string | undefined)[] => [
@@ -54,7 +32,10 @@ export const PluginUpdateDiffView: Component<{ diff: PluginUpdateDiff }> = (
       when={!props.diff.isEmpty}
       fallback={<p class='text-sm'>{t('plugins.updateDialog.noChanges')}</p>}
     >
-      <div class='gap-3 flex flex-col' data-testid='plugin-update-diff'>
+      <div
+        class='gap-3 flex shrink-0 flex-col'
+        data-testid='plugin-update-diff'
+      >
         <Show when={props.diff.addsRisk}>
           <div
             role='alert'
@@ -70,45 +51,45 @@ export const PluginUpdateDiffView: Component<{ diff: PluginUpdateDiff }> = (
             </For>
           </div>
         </Show>
-        <ChangeList
+        <PluginChangeList
           label={t('plugins.updateDialog.addedHostFunctions')}
           items={props.diff.addedHostFunctions.map((f) => ({
             text: f.name,
             warn: !isNil(f.risk),
-            mono: true,
+            technical: true,
           }))}
         />
-        <ChangeList
+        <PluginChangeList
           label={t('plugins.updateDialog.addedHosts')}
           items={props.diff.addedAllowedHosts.map((host) => ({
             text: host.entry,
             warn: host.wide,
-            mono: true,
+            technical: true,
           }))}
         />
-        <ChangeList
+        <PluginChangeList
           label={t('plugins.updateDialog.addedCapabilities')}
           items={props.diff.addedCapabilities.map(capability)}
         />
-        <ChangeList
+        <PluginChangeList
           label={t('plugins.updateDialog.changedCapabilities')}
           items={props.diff.changedCapabilities.map(capability)}
         />
-        <ChangeList
+        <PluginChangeList
           label={t('plugins.updateDialog.removedHostFunctions')}
           items={props.diff.removedHostFunctions.map((f) => ({
             text: f.name,
-            mono: true,
+            technical: true,
           }))}
         />
-        <ChangeList
+        <PluginChangeList
           label={t('plugins.updateDialog.removedHosts')}
           items={props.diff.removedAllowedHosts.map((entry) => ({
             text: entry,
-            mono: true,
+            technical: true,
           }))}
         />
-        <ChangeList
+        <PluginChangeList
           label={t('plugins.updateDialog.removedCapabilities')}
           items={props.diff.removedCapabilities.map(capability)}
         />
