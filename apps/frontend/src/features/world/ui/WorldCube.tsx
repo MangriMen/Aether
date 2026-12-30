@@ -14,10 +14,10 @@ import { CubeCanvas } from './CubeCanvas';
 
 export type WorldCubeProps = ComponentProps<'div'> & {
   seed: number;
-  state?: WorldState;
-  secondsPlayed?: number;
+  state: WorldState;
+  secondsPlayed: number;
   /** From 0 to 1, while installing. */
-  progress?: number;
+  progress: number;
 };
 
 /**
@@ -59,9 +59,9 @@ export const WorldCube: Component<WorldCubeProps> = (props) => {
         class={props.class}
         look={{
           seed: props.seed,
-          state: props.state ?? 'ready',
-          secondsPlayed: props.secondsPlayed ?? 0,
-          progress: props.progress ?? 0,
+          state: props.state,
+          secondsPlayed: props.secondsPlayed,
+          progress: props.progress,
         }}
         onDrawError={() => setHasFailed(true)}
         {...others}

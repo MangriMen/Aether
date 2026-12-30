@@ -2,7 +2,7 @@ import { createSignal } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
-export type WebglContextOptions<T> = {
+type WebglContextOptions<T> = {
   /** Programs and textures; made again after the context comes back. */
   setup: (gl: WebGL2RenderingContext) => T;
   /** What was drawn before is not to be trusted any more. */

@@ -21,13 +21,13 @@ export type InstanceCubeProps = Omit<ComponentProps<'div'>, 'id'> & {
 export const InstanceCube: Component<InstanceCubeProps> = (props) => {
   const others = omit(props, 'id', 'installStage', 'timePlayed', 'isBroken');
 
-  const state = () => getCubeState(props.installStage, props.isBroken ?? false);
-
-  const isInstalling = createMemo(() => state() === 'installing');
+  const state = createMemo(() =>
+    getCubeState(props.installStage, props.isBroken ?? false),
+  );
 
   // Reading the bars follows them: only the cube of an install does.
   const getFraction = createMemo(() =>
-    isInstalling() ? useInstallFraction() : undefined,
+    state() === 'installing' ? useInstallFraction() : undefined,
   );
 
   return (
