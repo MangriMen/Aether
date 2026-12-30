@@ -1,12 +1,10 @@
 import type { ParentComponent } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
-import { createMemo, Show, untrack } from 'solid-js';
+import { createMemo, untrack } from 'solid-js';
 
 import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
-import { useTranslation } from '@/shared/i18n';
 import { logError } from '@/shared/log';
-import { CombinedDialog, CombinedTooltip } from '@/shared/ui-kit';
 
 import type { Instance } from '../model/instance';
 
@@ -15,11 +13,11 @@ import { useAfterMenuClosed } from '../lib/useAfterMenuClosed';
 import { useInstanceActions } from '../lib/useInstanceActions';
 import { useLaunchControl } from '../lib/useLaunchControl';
 import { useRemovalQuestion } from '../lib/useRemovalQuestion';
-import { isInstalled } from '../model/installStage';
 import { INSTANCE_ROUTES } from '../model/instanceRoutes';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 import { InstanceContextMenu } from './InstanceContextMenu';
 import { InstanceDropdownMenu } from './InstanceDropdownMenu';
+import { InstanceRemoveDialog } from './InstanceRemoveDialog';
 
 export type InstanceMenuProps = {
   instance: Instance;
@@ -30,6 +28,8 @@ export type InstanceMenuProps = {
   settingsHref?: string;
   /** Under a button, not on a right click: the children are a trigger of a dropdown. */
   isDropdown?: boolean;
+  /** Where Play and Stop stand as a button beside the menu. */
+  hasNoLaunch?: boolean;
 };
 
 /**
@@ -38,8 +38,6 @@ export type InstanceMenuProps = {
  */
 export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
   const navigate = useNavigate();
-
-  const [{ t }] = useTranslation();
 
   const removal = useRemovalQuestion(
     () => props.instance.id,
@@ -112,6 +110,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
         launchControl={control()}
+        hasNoLaunch={props.hasNoLaunch}
         onPlay={handlePlay}
         onStop={stop}
         onOpenFolder={handleOpenFolder}
@@ -121,31 +120,11 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
         {props.children}
       </Menu>
 
-      <CombinedDialog
-        variant='destructive'
+      <InstanceRemoveDialog
+        instance={props.instance}
         open={removal.isOpen()}
         onOpenChange={removal.setOpen}
-        header={
-          <CombinedTooltip
-            label={props.instance.name}
-            as='span'
-            class='line-clamp-2'
-          >
-            {t('instance.removeTitle', { name: props.instance.name })}
-          </CombinedTooltip>
-        }
-        description={
-          <>
-            {t('instance.removeDescription')}
-            <Show when={!isInstalled(props.instance.installStage)}>
-              <span class='mt-2 block'>{t('instance.removeUnfinished')}</span>
-            </Show>
-          </>
-        }
-        buttonOkVariant='destructive'
-        buttonOkText={t('common.remove')}
-        onOk={handleRemove}
-        onCancel={closeRemoveModal}
+        onConfirm={handleRemove}
       />
     </>
   );

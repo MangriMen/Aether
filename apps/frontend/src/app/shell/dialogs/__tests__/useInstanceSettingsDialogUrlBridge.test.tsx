@@ -13,12 +13,17 @@ import { settle } from '@/test/settle';
 
 vi.mock('@/features/instance-edit', () => ({
   InstanceSettingsDialog: (
-    props: DialogRootProps & { instanceId: string; urlBound?: boolean },
+    props: DialogRootProps & {
+      instanceId: string;
+      urlBound?: boolean;
+      onRemoved?: () => void;
+    },
   ) => (
     <button
       data-testid='dialog'
       data-url-bound={String(props.urlBound === true)}
       onClick={() => props.onOpenChange?.(false)}
+      onDblClick={() => props.onRemoved?.()}
     >
       {props.open ? props.instanceId : ''}
     </button>
@@ -95,6 +100,16 @@ describe('useInstanceSettingsDialogUrlBridge', () => {
 
     window.history.forward();
     await expectDialog(find, 'a b');
+  });
+
+  it('should_go_home_when_the_instance_is_removed_from_the_settings_over_home', async () => {
+    const find = mount('/instance-settings/a');
+    await expectDialog(find, 'a');
+
+    find()?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe('/'));
+    await expectDialog(find, '');
   });
 
   it.each([
