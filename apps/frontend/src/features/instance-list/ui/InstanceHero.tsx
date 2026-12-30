@@ -55,7 +55,9 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
       class={cn('gap-4 mb-3 flex shrink-0', {
         'h-33 [@media(min-height:600px)]:h-39 [@media(min-height:900px)]:h-59':
           isUsual(),
-        'h-39 [@media(min-height:600px)]:h-52 [@media(min-height:900px)]:h-76':
+        // With only a few instances it takes what their cards leave of the page, and is never
+        // lower than this.
+        'grow basis-39 [@media(min-height:600px)]:basis-52 [@media(min-height:900px)]:basis-76':
           props.isLarge,
       })}
     >
