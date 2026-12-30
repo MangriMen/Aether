@@ -54,8 +54,8 @@ use crate::{
         capability::{CapabilityRegistry, infra::MemoryCapabilityRegistry},
         hash::{FileHash, HashAlgorithm},
         limits::{
-            MAX_PLUGIN_CATEGORIES, MAX_PLUGIN_CATEGORY_GROUPS, MAX_PLUGIN_CATEGORY_ID_LEN,
-            MAX_PLUGIN_CATEGORY_NAME_CHARS,
+            CATEGORIES_TIMEOUT, MAX_PLUGIN_CATEGORIES, MAX_PLUGIN_CATEGORY_GROUPS,
+            MAX_PLUGIN_CATEGORY_ID_LEN, MAX_PLUGIN_CATEGORY_NAME_CHARS,
         },
     },
 };
@@ -183,6 +183,7 @@ struct Fixture {
     root: tempfile::TempDir,
     location_info: Arc<LocationInfo>,
     calls: Calls,
+    plugin: PluginHandle,
     proxy: PluginContentProviderProxy,
 }
 
@@ -194,18 +195,18 @@ impl Fixture {
             root.path().join("config"),
         ));
         let calls = Calls::default();
-        let plugin = RecordingPlugin {
+        let plugin = PluginHandle::new(RecordingPlugin {
             answers: answers
                 .into_iter()
                 .map(|(name, answer)| (name.to_owned(), answer))
                 .collect(),
             calls: calls.clone(),
             last_answer: vec![],
-        };
+        });
 
         let proxy = PluginContentProviderProxy::new(
             plugin_id(),
-            PluginHandle::new(plugin),
+            plugin.clone(),
             provider_capability(capabilities_json),
             location_info.clone(),
         );
@@ -214,6 +215,7 @@ impl Fixture {
             root,
             location_info,
             calls,
+            plugin,
             proxy,
         }
     }
@@ -1439,6 +1441,56 @@ async fn should_offer_the_basic_filters_and_tell_when_the_answer_cannot_be_read(
         }
     );
     assert_eq!(fixture.called(), ["cf_get_search_capabilities"]);
+}
+
+#[tokio::test]
+async fn should_offer_the_basic_filters_when_the_named_function_is_not_exported() {
+    let fixture = Fixture::new(RESOLVE_ONLY_CAPABILITIES, vec![]);
+
+    let capabilities = fixture.proxy.search_capabilities(ContentType::Mod).await;
+
+    assert_eq!(
+        capabilities,
+        ContentSearchCapabilities::basic(ContentType::Mod)
+    );
+}
+
+#[tokio::test]
+async fn should_offer_the_basic_filters_and_tell_when_the_plugin_is_busy_for_too_long() {
+    let fixture = Fixture::new(
+        RESOLVE_ONLY_CAPABILITIES,
+        vec![(
+            "cf_get_search_capabilities",
+            encode(SearchCapabilitiesDto::default()),
+        )],
+    );
+    let (release, held) = std::sync::mpsc::channel::<()>();
+    let plugin = fixture.plugin.clone();
+    let install = tokio::spawn(async move { plugin.run("install", move |_| held.recv()).await });
+    while !fixture.plugin.is_busy() {
+        tokio::task::yield_now().await;
+    }
+    tokio::time::pause();
+
+    let (capabilities, ()) = tokio::join!(
+        // Without a limit of its own the query would wait for the install.
+        tokio::time::timeout(
+            CATEGORIES_TIMEOUT * 2,
+            fixture.proxy.search_capabilities(ContentType::Mod)
+        ),
+        tokio::time::advance(CATEGORIES_TIMEOUT * 3),
+    );
+
+    assert_eq!(
+        capabilities.expect("the filters should not wait for the plugin"),
+        ContentSearchCapabilities {
+            categories_unavailable: true,
+            ..ContentSearchCapabilities::basic(ContentType::Mod)
+        }
+    );
+    drop(release);
+    install.await.unwrap().unwrap().unwrap_err();
+    assert!(fixture.called().is_empty());
 }
 
 #[tokio::test]

@@ -282,7 +282,8 @@ cuts a `name` to 128 characters.
 Answer quickly: the calls of one plugin run in turn, so a search waits for this one to end. Keep a
 list that comes from the network in `/cache`. When it cannot be fetched, answer with the rest and set
 `categoriesUnavailable`. If the call fails or takes longer than 5 seconds, the launcher offers what
-it does without the function, as if with `categoriesUnavailable`; a late call still runs to its end.
+it does without the function, as if with `categoriesUnavailable`. A call that has started still runs
+to its end; one that waits for its turn is dropped.
 
 ## When a host function fails
 

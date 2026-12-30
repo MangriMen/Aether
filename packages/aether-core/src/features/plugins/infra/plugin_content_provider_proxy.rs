@@ -506,8 +506,8 @@ impl ContentProvider for PluginContentProviderProxy {
             content_type: content_type.into(),
         };
         let call = self.call_plugin("get_search_capabilities", handler, params);
-        // A call given up on runs to its end, so what the plugin fetched is in its cache by the
-        // next time.
+        // Giving up is safe: a call that has started runs to its end, so the plugin can still keep
+        // what it fetched, and one waiting for its turn leaves the line.
         let answer = tokio::time::timeout(CATEGORIES_TIMEOUT, call).await;
         if answer.is_err() {
             tracing::warn!(
