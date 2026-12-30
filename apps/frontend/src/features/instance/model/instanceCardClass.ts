@@ -12,7 +12,7 @@ const SHELL_CLASS = `
 `;
 
 const GRID_CLASS = `
-  flex h-max flex-col gap-2 p-2 drop-shadow-md
+  flex h-max flex-col gap-2 p-2
   active:animate-bump-out
 `;
 

@@ -20,10 +20,13 @@ import { InstanceFilters } from './InstanceFilters';
 import { InstanceGrid } from './InstanceGrid';
 import { InstanceHero } from './InstanceHero';
 
-export type InstancesPanelProps = ComponentProps<'div'>;
+export type InstancesPanelProps = Omit<ComponentProps<'div'>, 'ref'> & {
+  /** Gets the element that scrolls. */
+  scrollerRef?: (element: HTMLDivElement) => void;
+};
 
 export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
-  const others = omit(props, 'class');
+  const others = omit(props, 'class', 'scrollerRef');
 
   const [{ t }] = useTranslation();
 
@@ -84,7 +87,10 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   return (
     <div
-      ref={(element: HTMLDivElement) => (root = element)}
+      ref={(element: HTMLDivElement) => {
+        root = element;
+        props.scrollerRef?.(element);
+      }}
       // The one that scrolls.
       class={cn(
         `
