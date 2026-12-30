@@ -13,6 +13,7 @@ import {
 } from '@/features/instance-defaults';
 import { useTranslation } from '@/shared/i18n';
 import {
+  SettingsPane,
   SettingsTabsContent,
   SettingsTabsList,
   SettingsTabsTrigger,
@@ -55,14 +56,12 @@ export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
       onChange={handleOnTabChange}
       {...(others as TabsProps<T>)}
     >
-      {/* Scrolls by itself: the tabs stay in reach in a low window. */}
-      <SettingsTabsList class='min-h-0 w-52 gap-0.5 shrink-0 overflow-y-auto'>
+      <SettingsTabsList class='w-52 shrink-0'>
         <For each={INSTANCE_SETTINGS_TABS_TRIGGER}>
           {(tab) => (
             <SettingsTabsTrigger
               value={tab.value}
               as={Button}
-              class='h-auto shrink-0'
               variant={null}
               leadingIcon={tab.icon}
             >
@@ -84,12 +83,11 @@ export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
           );
 
           return (
-            // The rows of a tab lay themselves out by the width of this pane. `relative`: the
-            // hidden inputs of checkboxes are absolute, and focusing one that is not held here
-            // scrolls the whole window instead of the pane.
             <SettingsTabsContent
               value={tabContent.value}
-              class='pl-4 pr-6 pb-6 min-w-0 @container/settings-pane relative'
+              as={SettingsPane}
+              // The pane pads itself wider on a wide screen.
+              class='md:pl-4'
             >
               {/* Only the tabs that show the inherited values wait for them; their forms take
                   the values once, as they mount. */}

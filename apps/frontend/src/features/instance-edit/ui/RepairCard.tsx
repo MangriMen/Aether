@@ -58,17 +58,16 @@ export const RepairCard: Component<RepairCardProps> = (props) => {
               {props.instance.loader}&nbsp;{props.instance.loaderVersion}
             </div>
           </div>
-          <div class='gap-1 ml-auto flex items-center'>
-            <Button
-              size='sm'
-              variant='ghostWarning'
-              leadingIcon={IconMdiHammer}
-              onClick={() => void handleRepair()}
-              disabled={isRepairBlocked()}
-            >
-              {t('common.repair')}
-            </Button>
-          </div>
+          <Button
+            class='ml-auto'
+            size='sm'
+            variant='ghostWarning'
+            leadingIcon={IconMdiHammer}
+            onClick={() => void handleRepair()}
+            disabled={isRepairBlocked()}
+          >
+            {t('common.repair')}
+          </Button>
         </div>
       </SettingsEntry>
     </SettingsGroup>

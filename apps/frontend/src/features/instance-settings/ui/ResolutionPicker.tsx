@@ -10,8 +10,8 @@ import { cn } from '@/shared/utils';
 
 import type { WindowSettingsSchema } from '../model/windowSettingsSchema';
 
-import { ResolutionInput } from './ResolutionInput';
 import { ResolutionSelectButton } from './ResolutionSelectButton';
+import { ResolutionSideField } from './ResolutionSideField';
 
 export type ResolutionFieldProps = Omit<
   ComponentProps<'div'>,
@@ -92,47 +92,29 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
   return (
     <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
       <div class='gap-2 flex items-center'>
-        <Field of={props.form} path={['resolution', 'width']}>
-          {(field) => (
-            <ResolutionInput
-              value={getDisplayValue(
-                field.input as string | undefined,
-                props.defaultWidth,
-              )}
-              disabled={props.disabled}
-              inputProps={{
-                'aria-label': t('instanceSettings.resolutionWidth'),
-                ...field.props,
-                onBlur: () => {
-                  field.props.onBlur?.();
-                  void handleResolutionSubmit();
-                },
-              }}
-            />
-          )}
-        </Field>
+        <ResolutionSideField
+          form={props.form}
+          side='width'
+          label={t('instanceSettings.resolutionWidth')}
+          disabled={props.disabled}
+          getDisplayValue={(value) =>
+            getDisplayValue(value, props.defaultWidth)
+          }
+          onBlur={() => void handleResolutionSubmit()}
+        />
 
         <span class='text-sm text-muted-foreground select-none'>&times;</span>
 
-        <Field of={props.form} path={['resolution', 'height']}>
-          {(field) => (
-            <ResolutionInput
-              value={getDisplayValue(
-                field.input as string | undefined,
-                props.defaultHeight,
-              )}
-              disabled={props.disabled}
-              inputProps={{
-                'aria-label': t('instanceSettings.resolutionHeight'),
-                ...field.props,
-                onBlur: () => {
-                  field.props.onBlur?.();
-                  void handleResolutionSubmit();
-                },
-              }}
-            />
-          )}
-        </Field>
+        <ResolutionSideField
+          form={props.form}
+          side='height'
+          label={t('instanceSettings.resolutionHeight')}
+          disabled={props.disabled}
+          getDisplayValue={(value) =>
+            getDisplayValue(value, props.defaultHeight)
+          }
+          onBlur={() => void handleResolutionSubmit()}
+        />
 
         <ResolutionSelectButton
           disabled={props.disabled}

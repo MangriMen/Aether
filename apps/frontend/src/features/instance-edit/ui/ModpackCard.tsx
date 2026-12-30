@@ -20,7 +20,7 @@ import {
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry, SettingsGroup } from '@/shared/settings-layout';
-import { Button, Image, Skeleton } from '@/shared/ui-kit';
+import { Button, Image } from '@/shared/ui-kit';
 
 import {
   getGameChange,
@@ -28,6 +28,7 @@ import {
   isDowngrade,
   type GameChange,
 } from '../model/packUpdateTexts';
+import { ModpackSummary } from './ModpackSummary';
 import { PackVersionsDialog } from './PackVersionsDialog';
 
 export type ModpackCardProps = {
@@ -200,45 +201,16 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
         <div class='gap-3 text-sm flex w-full flex-wrap items-center'>
           <Image class='size-12 p-1' src={content.data()?.iconUrl} />
 
-          <div class='min-w-40 flex flex-1 flex-col'>
-            <span class='font-medium wrap-anywhere capitalize'>
-              <Show
-                when={!content.isLoading()}
-                fallback={
-                  <Skeleton class='rounded-sm w-full' height={18} width={128} />
-                }
-              >
-                {content.data()?.name ?? props.packInfo.modpackId}
-              </Show>
-            </span>
-            <span class='text-muted-foreground'>
-              {currentVersion()?.versionNumber ?? props.packInfo.version}
-            </span>
-            <Show when={status()}>
-              {(text) => <span class='text-muted-foreground'>{text()}</span>}
-            </Show>
-            <Show when={check.isFailed()}>
-              <span class='gap-1 text-muted-foreground flex items-center'>
-                {t('instance.instanceSettings.updateCheckFailed')}
-                <Button size='sm' variant='link' onClick={check.refetch}>
-                  {t('common.retry')}
-                </Button>
-              </span>
-            </Show>
-            <Show when={packFiles.data()?.length}>
-              {(count) => (
-                <Button
-                  size='sm'
-                  variant='link'
-                  // Room between the ring and the letters, the text stays where it was.
-                  class='px-1 -mx-1 h-auto w-fit'
-                  onClick={() => showPackFiles(props.instance.id)}
-                >
-                  {t('instance.packFiles.available', { count: count() })}
-                </Button>
-              )}
-            </Show>
-          </div>
+          <ModpackSummary
+            name={content.data()?.name ?? props.packInfo.modpackId}
+            isNameLoading={content.isLoading()}
+            version={currentVersion()?.versionNumber ?? props.packInfo.version}
+            status={status()}
+            isCheckFailed={check.isFailed()}
+            onRetryCheck={check.refetch}
+            packFilesCount={packFiles.data()?.length}
+            onShowPackFiles={() => showPackFiles(props.instance.id)}
+          />
           <div class='gap-1 ml-auto flex shrink-0 items-center'>
             <Show when={canChooseVersion()}>
               <Button

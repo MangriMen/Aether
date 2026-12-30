@@ -26,9 +26,8 @@ export const GeneralTab: Component<GeneralTabProps> = (props) => {
   });
 
   return (
-    <SettingsGroup>
+    <SettingsGroup class='p-4'>
       <GeneralSettingsForm
-        class='p-4'
         realIconSrc={props.instance.iconPath ?? undefined}
         initialValues={initialValues}
         onRename={onRename}
