@@ -21,6 +21,32 @@ const toWebUrl = (url: string | null | undefined): string | undefined => {
   return protocol === 'https:' || protocol === 'http:' ? href : undefined;
 };
 
+/** The sites of the ids Modrinth names; a provider may send any other. */
+const DONATION_SITES: Partial<Record<string, string>> = {
+  patreon: 'Patreon',
+  bmac: 'Buy Me a Coffee',
+  paypal: 'PayPal',
+  github: 'GitHub Sponsors',
+  'ko-fi': 'Ko-fi',
+};
+
+/** A donation page asks for money, so only a page served securely is offered. */
+const toDonations = (links: ContentItem['links'] | undefined) =>
+  (links?.donations ?? []).flatMap(({ platform, url }) => {
+    const webUrl = toWebUrl(url);
+
+    return webUrl?.startsWith('https:')
+      ? [
+          {
+            site: Object.hasOwn(DONATION_SITES, platform)
+              ? DONATION_SITES[platform]
+              : undefined,
+            url: webUrl,
+          },
+        ]
+      : [];
+  });
+
 const toLicense = (license: ContentItem['license']) => {
   const id = license?.id.trim();
   const name =
@@ -62,6 +88,7 @@ export const getContentFacts = (item: ContentItem) => {
 
       return url ? [{ kind, url }] : [];
     }),
+    donations: toDonations(item.links),
   };
 };
 
@@ -76,4 +103,5 @@ export const hasContentFacts = (facts: ContentFactsData): boolean =>
   facts.loaders.length > 0 ||
   facts.gameVersions.length > 0 ||
   facts.categories.length > 0 ||
-  facts.links.length > 0;
+  facts.links.length > 0 ||
+  facts.donations.length > 0;

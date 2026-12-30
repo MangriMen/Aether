@@ -41,6 +41,19 @@ pub struct ContentLinksDto {
     pub wiki: Option<String>,
     #[serde(default)]
     pub discord: Option<String>,
+    /// Where the authors take support.
+    #[serde(default)]
+    pub donations: Vec<ContentDonationLinkDto>,
+}
+
+/// A page where the authors of a content item take support.
+#[derive(Debug, Clone, Serialize, JsonSchema, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentDonationLinkDto {
+    /// `patreon`, `bmac`, `paypal`, `github` or `ko-fi`; the launcher shows any other as "Other".
+    pub platform: String,
+    /// An `https` URL. An entry with any other value is dropped by the host.
+    pub url: String,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema, Deserialize)]

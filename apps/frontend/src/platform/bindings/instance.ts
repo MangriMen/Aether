@@ -237,6 +237,11 @@ export type ContentDependencyStatusDto =
 /**  Installed, and does not work with the content. */
 "incompatible";
 
+export type ContentDonationLinkDto = {
+	platform: string,
+	url: string,
+};
+
 export type ContentEnvironmentDto = "client" | "server";
 
 export type ContentFileDto = {
@@ -365,6 +370,7 @@ export type ContentLinksDto = {
 	source?: string | null,
 	wiki?: string | null,
 	discord?: string | null,
+	donations: ContentDonationLinkDto[],
 };
 
 export type ContentListVersionParamsDto = {

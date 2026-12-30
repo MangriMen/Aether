@@ -1,19 +1,20 @@
 use crate::features::{
     instance::{
-        ContentEnvironment, ContentId, ContentIdentity, ContentItem, ContentLicense, ContentLinks,
-        ContentMetadata, ContentProviderRejection, ContentSearchParams, ContentSearchResult,
-        ContentSearchSort, ContentSideSupport, ContentType, ContentVersion,
-        ContentVersionDependency, ContentVersionDependencyType, ContentVersionFile,
-        ContentVersionId, ContentVersionMetadata, ContentVersionStatus, ContentVersionType,
-        PageIndex, PageSize, PlatformId, ProviderId, RequestedContentVersionStatus,
+        ContentDonationLink, ContentEnvironment, ContentId, ContentIdentity, ContentItem,
+        ContentLicense, ContentLinks, ContentMetadata, ContentProviderRejection,
+        ContentSearchParams, ContentSearchResult, ContentSearchSort, ContentSideSupport,
+        ContentType, ContentVersion, ContentVersionDependency, ContentVersionDependencyType,
+        ContentVersionFile, ContentVersionId, ContentVersionMetadata, ContentVersionStatus,
+        ContentVersionType, PageIndex, PageSize, PlatformId, ProviderId,
+        RequestedContentVersionStatus,
         app::PublishedFile,
         infra::ModrinthContentProvider,
         infra::content_providers::modrinth::api_client::{
             FileVersionResponse, Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse,
-            ModrinthDependencyType, ModrinthRequestedStatus, ModrinthVersionStatus,
-            ModrinthVersionType, ProjectMetadataResponse, ProjectResponse, ProjectSearchParams,
-            ProjectSearchResponse, ProjectVersionResponse, SearchIndex, VersionFileKindResponse,
-            VersionMetadataResponse,
+            ModrinthDependencyType, ModrinthDonationResponse, ModrinthRequestedStatus,
+            ModrinthVersionStatus, ModrinthVersionType, ProjectMetadataResponse, ProjectResponse,
+            ProjectSearchParams, ProjectSearchResponse, ProjectVersionResponse, SearchIndex,
+            VersionFileKindResponse, VersionMetadataResponse,
         },
     },
     minecraft::{GameVersion, ModLoader},
@@ -118,6 +119,16 @@ fn mod_loaders(tags: &[String]) -> Vec<ModLoader> {
         .filter_map(|tag| tag.parse().ok())
         .filter(|loader| *loader != ModLoader::Vanilla)
         .collect()
+}
+
+/// `None` for an entry of a shape not expected, or one without an `https` address.
+fn donation_link(entry: serde_json::Value) -> Option<ContentDonationLink> {
+    let ModrinthDonationResponse { id, url } = serde_json::from_value(entry).ok()?;
+
+    Some(ContentDonationLink {
+        platform: id,
+        url: display_url("donation page of a Modrinth project", Some(url))?,
+    })
 }
 
 /// `None` for `unknown`, which Modrinth says of projects that have not told, and for any value
@@ -404,6 +415,7 @@ impl TryFrom<ProjectResponse> for ContentItem {
             source_url,
             wiki_url,
             discord_url,
+            donation_urls,
             ..
         } = value;
         categories.extend(additional_categories);
@@ -443,6 +455,11 @@ impl TryFrom<ProjectResponse> for ContentItem {
                 source: display_url("source of a Modrinth project", source_url),
                 wiki: display_url("wiki of a Modrinth project", wiki_url),
                 discord: display_url("Discord invite of a Modrinth project", discord_url),
+                donations: donation_urls
+                    .into_iter()
+                    .flatten()
+                    .filter_map(donation_link)
+                    .collect(),
             },
         })
     }
@@ -765,7 +782,13 @@ mod tests {
             "license": { "id": "LicenseRef-Own", "name": "", "url": "https://example.com/l" },
             "client_side": "optional", "server_side": "unknown",
             "issues_url": "https://example.com/issues", "source_url": "",
-            "wiki_url": "javascript:alert(1)", "discord_url": null
+            "wiki_url": "javascript:alert(1)", "discord_url": null,
+            "donation_urls": [
+                { "id": "patreon", "platform": "Patreon", "url": "https://patreon.com/sodium" },
+                { "id": "paypal", "url": "http://example.com/plain" },
+                { "id": "other", "url": "javascript:alert(1)" },
+                null
+            ]
         }));
 
         assert_eq!(item.downloads, Some(42));
@@ -793,6 +816,13 @@ mod tests {
             (item.links.source, item.links.wiki, item.links.discord),
             (None, None, None)
         );
+        let donations: Vec<_> = item
+            .links
+            .donations
+            .iter()
+            .map(|link| (link.platform.as_str(), link.url.as_str()))
+            .collect();
+        assert_eq!(donations, [("patreon", "https://patreon.com/sodium")]);
     }
 
     #[test]

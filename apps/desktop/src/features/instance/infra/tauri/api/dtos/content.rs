@@ -1,10 +1,11 @@
 use aether_core::features::{
     instance::{
         AtomicInstallParams, BaseContentParams, ContentCategory, ContentCategoryGroup,
-        ContentEnvironment, ContentInstallParams, ContentItem, ContentLicense, ContentLinks,
-        ContentLoaderFilter, ContentSearchCapabilities, ContentSearchCapabilitiesParams,
-        ContentSearchParams, ContentSearchResult, ContentSearchSort, ContentSideSupport,
-        InstanceError, InstanceId, ModpackInstallParams, PageIndex, PageSize, ProviderId,
+        ContentDonationLink, ContentEnvironment, ContentInstallParams, ContentItem, ContentLicense,
+        ContentLinks, ContentLoaderFilter, ContentSearchCapabilities,
+        ContentSearchCapabilitiesParams, ContentSearchParams, ContentSearchResult,
+        ContentSearchSort, ContentSideSupport, InstanceError, InstanceId, ModpackInstallParams,
+        PageIndex, PageSize, ProviderId,
     },
     minecraft::GameVersion,
 };
@@ -246,6 +247,14 @@ pub struct ContentLinksDto {
     pub source: Option<String>,
     pub wiki: Option<String>,
     pub discord: Option<String>,
+    pub donations: Vec<ContentDonationLinkDto>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentDonationLinkDto {
+    pub platform: String,
+    pub url: String,
 }
 
 impl From<ContentLicense> for ContentLicenseDto {
@@ -295,6 +304,14 @@ impl From<ContentLinks> for ContentLinksDto {
             source: value.source.map(String::from),
             wiki: value.wiki.map(String::from),
             discord: value.discord.map(String::from),
+            donations: value
+                .donations
+                .into_iter()
+                .map(|link| ContentDonationLinkDto {
+                    platform: link.platform,
+                    url: link.url.into(),
+                })
+                .collect(),
         }
     }
 }
@@ -309,6 +326,19 @@ impl From<ContentLinksDto> for ContentLinks {
                 "Discord invite of a content item from the UI",
                 value.discord,
             ),
+            donations: value
+                .donations
+                .into_iter()
+                .filter_map(|link| {
+                    Some(ContentDonationLink {
+                        platform: link.platform,
+                        url: display_url(
+                            "donation page of a content item from the UI",
+                            Some(link.url),
+                        )?,
+                    })
+                })
+                .collect(),
         }
     }
 }
@@ -713,6 +743,7 @@ mod tests {
                 source: url("source"),
                 wiki: url("wiki"),
                 discord: url("discord"),
+                donations: Vec::new(),
             },
         });
         let page = |name: &str| Some(format!("https://example.com/{name}"));

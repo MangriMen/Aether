@@ -183,4 +183,13 @@ pub struct ContentLinks {
     pub source: Option<HttpUrl>,
     pub wiki: Option<HttpUrl>,
     pub discord: Option<HttpUrl>,
+    /// Where the authors take support.
+    pub donations: Vec<ContentDonationLink>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ContentDonationLink {
+    /// The provider's id of the site, such as `patreon`.
+    pub platform: String,
+    pub url: HttpsUrl,
 }

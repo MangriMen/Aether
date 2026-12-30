@@ -1,9 +1,12 @@
 use aether_core_plugin_api::v0::{
-    ContentItemDto, ContentLicenseDto, ContentLinksDto, ContentSideSupportDto, ModLoaderDto,
+    ContentDonationLinkDto, ContentItemDto, ContentLicenseDto, ContentLinksDto,
+    ContentSideSupportDto, ModLoaderDto,
 };
 
 use super::UnknownValue;
-use crate::features::instance::{ContentItem, ContentLicense, ContentLinks, ContentSideSupport};
+use crate::features::instance::{
+    ContentDonationLink, ContentItem, ContentLicense, ContentLinks, ContentSideSupport,
+};
 use crate::features::minecraft::{GameVersion, ModLoader};
 use crate::shared::web_url::{display_icon_url, display_url};
 
@@ -54,6 +57,14 @@ impl From<ContentLinks> for ContentLinksDto {
             source: value.source.map(String::from),
             wiki: value.wiki.map(String::from),
             discord: value.discord.map(String::from),
+            donations: value
+                .donations
+                .into_iter()
+                .map(|link| ContentDonationLinkDto {
+                    platform: link.platform,
+                    url: link.url.into(),
+                })
+                .collect(),
         }
     }
 }
@@ -65,6 +76,19 @@ impl From<ContentLinksDto> for ContentLinks {
             source: display_url("source of a plugin's content item", value.source),
             wiki: display_url("wiki of a plugin's content item", value.wiki),
             discord: display_url("Discord invite of a plugin's content item", value.discord),
+            donations: value
+                .donations
+                .into_iter()
+                .filter_map(|link| {
+                    Some(ContentDonationLink {
+                        platform: link.platform,
+                        url: display_url(
+                            "donation page of a plugin's content item",
+                            Some(link.url),
+                        )?,
+                    })
+                })
+                .collect(),
         }
     }
 }
@@ -244,6 +268,16 @@ mod tests {
                 source: Some("https://example.com/source".into()),
                 wiki: Some("https://example.com/wiki".into()),
                 discord: Some("https://example.com/discord".into()),
+                donations: vec![
+                    ContentDonationLinkDto {
+                        platform: "ko-fi".into(),
+                        url: "https://example.com/donate".into(),
+                    },
+                    ContentDonationLinkDto {
+                        platform: "paypal".into(),
+                        url: "http://example.com/plain".into(),
+                    },
+                ],
             }),
             ..dto(None, None)
         })
@@ -266,6 +300,13 @@ mod tests {
         assert_eq!(url(&item.links.source), page("source"));
         assert_eq!(url(&item.links.wiki), page("wiki"));
         assert_eq!(url(&item.links.discord), page("discord"));
+        let donations: Vec<_> = item
+            .links
+            .donations
+            .iter()
+            .map(|link| (link.platform.as_str(), link.url.as_str()))
+            .collect();
+        assert_eq!(donations, [("ko-fi", "https://example.com/donate")]);
     }
 
     #[test]

@@ -9,6 +9,7 @@ import { cn } from '@/shared/utils';
 
 import type { ContentFactsData } from '../model/contentFacts';
 
+import { ContentDonationsField } from './ContentDonationsField';
 import { ContentExternalLink } from './ContentExternalLink';
 import { ContentField } from './ContentField';
 import { ContentVersionBadgeList } from './ContentVersionBadgeList';
@@ -104,6 +105,9 @@ export const ContentFacts: Component<ContentFactsProps> = (props) => {
               </For>
             </ul>
           </ContentField>
+        </Show>
+        <Show when={props.facts.donations.length > 0}>
+          <ContentDonationsField donations={props.facts.donations} />
         </Show>
       </dl>
     </aside>

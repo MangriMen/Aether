@@ -154,6 +154,27 @@ describe('ContentItemPage', () => {
     expect(container.querySelector('aside')?.textContent).toContain(
       'Source code',
     );
+    expect(container.textContent).not.toContain('Support the author');
+  });
+
+  it('should_offer_the_secure_donation_pages_by_the_names_of_their_sites', async () => {
+    const { container } = mount(() => <ContentItemPage />);
+
+    await items.answer(0, {
+      ...item('First'),
+      links: {
+        donations: [
+          { platform: 'ko-fi', url: 'https://example.com/kofi' },
+          { platform: 'constructor', url: 'https://example.com/own' },
+          { platform: 'paypal', url: 'http://example.com/plain' },
+        ],
+      },
+    });
+    await waitForText(container, 'Support the author');
+
+    const links = [...container.querySelectorAll('aside a')];
+
+    expect(links.map((link) => link.textContent)).toEqual(['Ko-fi', 'Other']);
   });
 
   it.each([
