@@ -1,8 +1,8 @@
 use aether_core::features::{
     instance::{
-        AtomicInstallParams, BaseContentParams, ContentInstallParams, ContentItem,
-        ContentSearchParams, ContentSearchResult, InstanceError, InstanceId, ModpackInstallParams,
-        PageIndex, PageSize, ProviderId,
+        AtomicInstallParams, BaseContentParams, ContentInstallParams, ContentItem, ContentLicense,
+        ContentLinks, ContentSearchParams, ContentSearchResult, ContentSideSupport, InstanceError,
+        InstanceId, ModpackInstallParams, PageIndex, PageSize, ProviderId,
     },
     minecraft::GameVersion,
 };
@@ -102,6 +102,7 @@ pub enum ContentInstallParamsDto {
     Modpack(ModpackInstallParamsDto),
 }
 
+#[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ContentItemDto {
@@ -115,6 +116,107 @@ pub struct ContentItemDto {
     pub icon_url: String,
     pub versions: Vec<String>,
     pub content_type: ContentTypeDto,
+    #[specta(type = Option<String>)]
+    #[serde_as(as = "Option<DisplayFromStr>")]
+    pub downloads: Option<u64>,
+    pub date_updated: Option<String>,
+    pub categories: Vec<String>,
+    pub loaders: Vec<ModLoaderDto>,
+    pub game_versions: Vec<String>,
+    pub license: Option<ContentLicenseDto>,
+    pub client_side: Option<ContentSideSupportDto>,
+    pub server_side: Option<ContentSideSupportDto>,
+    pub links: ContentLinksDto,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentLicenseDto {
+    pub id: String,
+    pub name: Option<String>,
+    pub url: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentSideSupportDto {
+    Required,
+    Optional,
+    Unsupported,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentLinksDto {
+    pub issues: Option<String>,
+    pub source: Option<String>,
+    pub wiki: Option<String>,
+    pub discord: Option<String>,
+}
+
+impl From<ContentLicense> for ContentLicenseDto {
+    fn from(value: ContentLicense) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            url: value.url.map(String::from),
+        }
+    }
+}
+
+impl From<ContentLicenseDto> for ContentLicense {
+    fn from(value: ContentLicenseDto) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            url: display_url("license of a content item from the UI", value.url),
+        }
+    }
+}
+
+impl From<ContentSideSupport> for ContentSideSupportDto {
+    fn from(value: ContentSideSupport) -> Self {
+        match value {
+            ContentSideSupport::Required => Self::Required,
+            ContentSideSupport::Optional => Self::Optional,
+            ContentSideSupport::Unsupported => Self::Unsupported,
+        }
+    }
+}
+
+impl From<ContentSideSupportDto> for ContentSideSupport {
+    fn from(value: ContentSideSupportDto) -> Self {
+        match value {
+            ContentSideSupportDto::Required => Self::Required,
+            ContentSideSupportDto::Optional => Self::Optional,
+            ContentSideSupportDto::Unsupported => Self::Unsupported,
+        }
+    }
+}
+
+impl From<ContentLinks> for ContentLinksDto {
+    fn from(value: ContentLinks) -> Self {
+        Self {
+            issues: value.issues.map(String::from),
+            source: value.source.map(String::from),
+            wiki: value.wiki.map(String::from),
+            discord: value.discord.map(String::from),
+        }
+    }
+}
+
+impl From<ContentLinksDto> for ContentLinks {
+    fn from(value: ContentLinksDto) -> Self {
+        Self {
+            issues: display_url("issue tracker of a content item from the UI", value.issues),
+            source: display_url("source of a content item from the UI", value.source),
+            wiki: display_url("wiki of a content item from the UI", value.wiki),
+            discord: display_url(
+                "Discord invite of a content item from the UI",
+                value.discord,
+            ),
+        }
+    }
 }
 
 impl TryFrom<ContentSearchParamsDto> for ContentSearchParams {
@@ -236,6 +338,15 @@ impl From<ContentItem> for ContentItemDto {
             icon_url: value.icon_url.map_or_default(String::from),
             versions: value.versions,
             content_type: value.content_type.into(),
+            downloads: value.downloads,
+            date_updated: value.date_updated,
+            categories: value.categories,
+            loaders: value.loaders.into_iter().map(Into::into).collect(),
+            game_versions: value.game_versions.into_iter().map(String::from).collect(),
+            license: value.license.map(Into::into),
+            client_side: value.client_side.map(Into::into),
+            server_side: value.server_side.map(Into::into),
+            links: value.links.into(),
         }
     }
 }
@@ -254,12 +365,24 @@ impl From<ContentItemDto> for ContentItem {
             icon_url: display_url("icon of a content item from the UI", Some(value.icon_url)),
             versions: value.versions,
             content_type: value.content_type.into(),
+            downloads: value.downloads,
+            date_updated: value.date_updated,
+            categories: value.categories,
+            loaders: value.loaders.into_iter().map(Into::into).collect(),
+            game_versions: GameVersion::parse_list(value.game_versions, "content item from the UI"),
+            license: value.license.map(Into::into),
+            client_side: value.client_side.map(Into::into),
+            server_side: value.server_side.map(Into::into),
+            links: value.links.into(),
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use aether_core::features::{instance::ContentType, minecraft::ModLoader};
+    use aether_core::shared::web_url::HttpUrl;
+
     use super::*;
 
     fn base(content_id: &str, content_version: Option<&str>) -> BaseContentParamsDto {
@@ -355,6 +478,65 @@ mod tests {
         let params = ContentSearchParams::try_from(search(&["1.21.1", "24w14a"])).unwrap();
 
         assert_eq!(params.game_versions.unwrap(), ["1.21.1", "24w14a"]);
+    }
+
+    #[test]
+    fn should_keep_each_catalog_field_in_its_place_when_an_item_goes_to_the_ui() {
+        let url = |name: &str| HttpUrl::parse(&format!("https://example.com/{name}")).ok();
+        let dto = ContentItemDto::from(ContentItem {
+            id: "AANobbMI".into(),
+            slug: "sodium".into(),
+            name: "Sodium".into(),
+            description: None,
+            long_description: None,
+            author: "jellysquid3".into(),
+            url: None,
+            icon_url: None,
+            versions: vec!["IZskON6d".into()],
+            content_type: ContentType::Mod,
+            downloads: Some(42),
+            date_updated: Some("2024-05-01T00:00:00Z".into()),
+            categories: vec!["utility".into()],
+            loaders: vec![ModLoader::Fabric],
+            game_versions: vec![GameVersion::from_static("1.21.1")],
+            license: Some(ContentLicense {
+                id: "MIT".into(),
+                name: Some("MIT License".into()),
+                url: url("license"),
+            }),
+            client_side: Some(ContentSideSupport::Required),
+            server_side: Some(ContentSideSupport::Unsupported),
+            links: ContentLinks {
+                issues: url("issues"),
+                source: url("source"),
+                wiki: url("wiki"),
+                discord: url("discord"),
+            },
+        });
+        let page = |name: &str| Some(format!("https://example.com/{name}"));
+
+        assert_eq!(dto.versions, ["IZskON6d"]);
+        assert_eq!(dto.downloads, Some(42));
+        assert_eq!(dto.date_updated.as_deref(), Some("2024-05-01T00:00:00Z"));
+        assert_eq!(dto.categories, ["utility"]);
+        assert_eq!(dto.loaders, [ModLoaderDto::Fabric]);
+        assert_eq!(dto.game_versions, ["1.21.1"]);
+        let license = dto.license.unwrap();
+        assert_eq!(license.id, "MIT");
+        assert_eq!(license.name.as_deref(), Some("MIT License"));
+        assert_eq!(license.url, page("license"));
+        assert!(matches!(
+            dto.client_side,
+            Some(ContentSideSupportDto::Required)
+        ));
+        assert!(matches!(
+            dto.server_side,
+            Some(ContentSideSupportDto::Unsupported)
+        ));
+        assert_eq!(dto.links.issues, page("issues"));
+        assert_eq!(dto.links.source, page("source"));
+        assert_eq!(dto.links.wiki, page("wiki"));
+        assert_eq!(dto.links.discord, page("discord"));
     }
 
     #[test]

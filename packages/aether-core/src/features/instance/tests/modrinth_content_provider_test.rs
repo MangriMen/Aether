@@ -25,7 +25,7 @@ use crate::{
         events::ProgressBarId,
         instance::{
             ContentAuthor, ContentCompatibilityCheckParams, ContentDownloadFailure,
-            ContentIdentity, ContentItem, ContentMetadata, ContentProvider,
+            ContentIdentity, ContentItem, ContentLinks, ContentMetadata, ContentProvider,
             ContentProviderRejection, ContentSource, ContentType, ContentVersionFile,
             ContentVersionMetadata, FileSide, InstallTarget, InstanceBuilder, InstanceError,
             InstanceGame, InstanceId, InstanceName, OverrideLocation, OverrideSource, PackInfo,
@@ -274,6 +274,31 @@ fn version(
         "version_type": "release", "loaders": loaders, "featured": false, "status": "listed",
         "date_published": "2024-01-01T00:00:00Z", "downloads": 0, "files": Value::Array(vec![file])
     })
+}
+
+/// A content item to ask about, with none of the optional catalog fields.
+fn sodium_item() -> ContentItem {
+    ContentItem {
+        id: "AANobbMI".to_owned(),
+        slug: "sodium".to_owned(),
+        name: "Sodium".to_owned(),
+        description: None,
+        long_description: None,
+        author: "jellysquid3".to_owned(),
+        url: None,
+        icon_url: None,
+        versions: vec![],
+        content_type: ContentType::Mod,
+        downloads: None,
+        date_updated: None,
+        categories: vec![],
+        loaders: vec![],
+        game_versions: vec![],
+        license: None,
+        client_side: None,
+        server_side: None,
+        links: ContentLinks::default(),
+    }
 }
 
 /// A `.mrpack`: two files in its index and one override.
@@ -1534,18 +1559,7 @@ async fn should_answer_for_the_named_version_alone_when_checking_compatibility()
     .build();
     let mut params = ContentCompatibilityCheckParams {
         provider_id: ProviderId::from_parts("plugin", "modrinth").unwrap(),
-        content_item: ContentItem {
-            id: "AANobbMI".to_owned(),
-            slug: "sodium".to_owned(),
-            name: "Sodium".to_owned(),
-            description: None,
-            long_description: None,
-            author: "jellysquid3".to_owned(),
-            url: None,
-            icon_url: None,
-            versions: vec![],
-            content_type: ContentType::Mod,
-        },
+        content_item: sodium_item(),
         version_id: None,
     };
 
@@ -1690,16 +1704,8 @@ async fn should_refuse_the_check_without_a_request_when_the_slug_is_not_an_id() 
     let params = ContentCompatibilityCheckParams {
         provider_id: ProviderId::from_parts("plugin", "modrinth").unwrap(),
         content_item: ContentItem {
-            id: "AANobbMI".to_owned(),
             slug: "../user/someone".to_owned(),
-            name: "Sodium".to_owned(),
-            description: None,
-            long_description: None,
-            author: "jellysquid3".to_owned(),
-            url: None,
-            icon_url: None,
-            versions: vec![],
-            content_type: ContentType::Mod,
+            ..sodium_item()
         },
         version_id: None,
     };

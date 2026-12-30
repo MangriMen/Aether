@@ -7,6 +7,7 @@ impl From<ContentCompatibilityCheckParams> for ContentCompatibilityCheckParamsDt
         Self {
             provider_id: value.provider_id.into(),
             content_item: value.content_item.into(),
+            version_id: value.version_id.map(String::from),
         }
     }
 }
