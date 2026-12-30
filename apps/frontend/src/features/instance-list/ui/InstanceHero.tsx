@@ -2,7 +2,7 @@ import type { Component } from 'solid-js';
 
 import { createEffect } from 'solid-js';
 
-import { InstanceIcon } from '@/features/instance';
+import { InstanceIcon, InstanceMetaLine } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
@@ -11,7 +11,6 @@ import {
   InstanceHeroActions,
   type InstanceHeroActionsProps,
 } from './InstanceHeroActions';
-import { InstanceHeroMeta } from './InstanceHeroMeta';
 import { InstanceHeroName } from './InstanceHeroName';
 
 export type InstanceHeroProps = InstanceHeroActionsProps & {
@@ -54,7 +53,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
     >
       <div class='gap-1 min-w-0 flex flex-1 flex-col'>
         <InstanceHeroName name={props.instance.name} />
-        <InstanceHeroMeta instance={props.instance} />
+        <InstanceMetaLine instance={props.instance} />
         <InstanceHeroActions
           instance={props.instance}
           onMenuOpenChange={props.onMenuOpenChange}

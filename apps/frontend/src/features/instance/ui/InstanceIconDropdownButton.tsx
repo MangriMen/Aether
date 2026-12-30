@@ -5,7 +5,6 @@ import IconMdiDownload from '~icons/mdi/download';
 import IconMdiImageEditOutline from '~icons/mdi/image-edit-outline';
 import { Show, type Component, omit } from 'solid-js';
 
-import { InstanceIcon } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import {
   Button,
@@ -16,8 +15,12 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui-kit';
 
+import { InstanceIcon } from './InstanceIcon';
+
 export type InstanceIconDropdownButtonProps = ComponentProps<'div'> & {
   src?: string | undefined;
+  /** The size of the picture, when it is not the usual one. */
+  iconClass?: string;
   onSelectIcon?: () => void;
   onRemoveIcon?: () => void;
 };
@@ -25,7 +28,14 @@ export type InstanceIconDropdownButtonProps = ComponentProps<'div'> & {
 export const InstanceIconDropdownButton: Component<
   InstanceIconDropdownButtonProps
 > = (props) => {
-  const others = omit(props, 'src', 'onSelectIcon', 'onRemoveIcon', 'class');
+  const others = omit(
+    props,
+    'src',
+    'iconClass',
+    'onSelectIcon',
+    'onRemoveIcon',
+    'class',
+  );
 
   const [{ t }] = useTranslation();
 
@@ -46,7 +56,11 @@ export const InstanceIconDropdownButton: Component<
         placement='top'
         {...others}
       >
-        <InstanceIcon src={props.src} alt={t('instance.icon')} />
+        <InstanceIcon
+          class={props.iconClass}
+          src={props.src}
+          alt={t('instance.icon')}
+        />
         {/* The picture covers the whole button: its ring is drawn above the picture. */}
         <div
           class='

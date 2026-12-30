@@ -1,6 +1,7 @@
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type * as Instance from '@/features/instance';
 import type * as Ipc from '@/platform/ipc';
 
 import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
@@ -29,8 +30,10 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
 
 const createInstance = vi.hoisted(() => vi.fn());
 
-vi.mock('@/features/instance', () => ({
+vi.mock('@/features/instance', async (importOriginal) => ({
+  ...(await importOriginal<typeof Instance>()),
   useCreateInstance: () => ({ mutate: createInstance }),
+  useInstances: () => ({ data: () => [] }),
 }));
 
 import { CreateCustomInstance } from '../CreateCustomInstance';
@@ -124,10 +127,12 @@ const button = (container: HTMLElement, text: string) =>
     (element) => element.textContent === text,
   )!;
 
-/** The select that shows `placeholder`. */
-const select = (container: HTMLElement, placeholder: string) =>
-  [...container.querySelectorAll('button')].find((element) =>
-    element.textContent?.startsWith(placeholder),
+/** The select that shows `text`. */
+const select = (container: HTMLElement, text: string) =>
+  [...container.querySelectorAll('button')].find(
+    (element) =>
+      element.getAttribute('aria-haspopup') === 'listbox' &&
+      element.textContent?.startsWith(text),
   )!;
 
 const unstableForgeManifest = {
@@ -160,16 +165,14 @@ const mountLoaded = async (forge = forgeManifest) => {
   return container;
 };
 
-const chooseGameVersion = (container: HTMLElement) =>
-  chooseOption(select(container, 'Select game version'), '1.21');
+const chooseLoader = (container: HTMLElement, name: string) => {
+  button(container, name).click();
+  flush();
+};
 
-const chooseForgeOther = async (container: HTMLElement) => {
-  button(container, 'Forge').click();
-  await chooseGameVersion(container);
-  button(container, 'Show advanced').click();
-  flush();
-  button(container, 'Other').click();
-  flush();
+const chooseForgeVersion = async (container: HTMLElement, version: string) => {
+  chooseLoader(container, 'Forge');
+  await chooseOption(select(container, 'Stable'), version);
 };
 
 const submitted = async (container: HTMLElement) => {
@@ -187,33 +190,11 @@ describe('CreateCustomInstance submit', () => {
 
   afterEach(() => restoreLayout());
 
-  it('should_ask_for_a_game_version_before_a_loader_version', async () => {
-    const container = await mountLoaded();
-    const hint = 'Select a game version before you select a loader version';
-
-    button(container, 'Forge').click();
-    flush();
-    button(container, 'Show advanced').click();
-    flush();
-    button(container, 'Other').click();
-    flush();
-
-    expect(container.textContent).toContain(hint);
-    expect(select(container, 'Select loader version')).toBeUndefined();
-
-    await chooseGameVersion(container);
-
-    expect(container.textContent).not.toContain(hint);
-    expect(select(container, 'Select loader version')).toBeDefined();
-    queryTest.expectNothingLeaked();
-  });
-
-  it('should_send_vanilla_although_the_hidden_section_still_asks_for_a_version', async () => {
+  it('should_send_vanilla_after_a_forge_version_was_picked', async () => {
     const container = await mountLoaded();
 
-    await chooseForgeOther(container);
-    button(container, 'Vanilla').click();
-    flush();
+    await chooseForgeVersion(container, '51.0.1');
+    chooseLoader(container, 'No mods');
 
     expect(await submitted(container)).toEqual({
       name: 'My instance',
@@ -226,8 +207,7 @@ describe('CreateCustomInstance submit', () => {
   it('should_send_the_picked_loader_version', async () => {
     const container = await mountLoaded();
 
-    await chooseForgeOther(container);
-    await chooseOption(select(container, 'Select loader version'), '51.0.1');
+    await chooseForgeVersion(container, '51.0.1');
 
     expect(await submitted(container)).toEqual({
       name: 'My instance',
@@ -241,13 +221,11 @@ describe('CreateCustomInstance submit', () => {
   it.each([
     ['Stable', undefined],
     ['Latest', 'latest'],
-  ])('should_request_the_loader_version_for_%s', async (chip, requested) => {
+  ])('should_request_the_loader_version_for_%s', async (choice, requested) => {
     const container = await mountLoaded();
 
-    await chooseForgeOther(container);
-    await chooseOption(select(container, 'Select loader version'), '51.0.1');
-    button(container, chip).click();
-    flush();
+    await chooseForgeVersion(container, '51.0.1');
+    await chooseOption(select(container, '51.0.1'), choice);
 
     expect(await submitted(container)).toHaveProperty(
       'loaderVersion',
@@ -258,15 +236,9 @@ describe('CreateCustomInstance submit', () => {
   it('should_show_latest_when_there_is_no_stable_version', async () => {
     const container = await mountLoaded(unstableForgeManifest);
 
-    button(container, 'Forge').click();
-    await chooseGameVersion(container);
-    button(container, 'Show advanced').click();
-    flush();
+    chooseLoader(container, 'Forge');
 
-    expect(button(container, 'Stable').disabled).toBe(true);
-    expect(button(container, 'Latest').getAttribute('aria-pressed')).toBe(
-      'true',
-    );
+    expect(select(container, 'Latest')).toBeDefined();
     // The core takes the latest one by default.
     expect(await submitted(container)).toHaveProperty(
       'loaderVersion',
@@ -274,21 +246,17 @@ describe('CreateCustomInstance submit', () => {
     );
   });
 
-  it.each(['Hide advanced', 'Vanilla'])(
-    'should_drop_latest_after_%s',
-    async (chip) => {
-      const container = await mountLoaded();
+  it('should_drop_latest_after_another_loader', async () => {
+    const container = await mountLoaded();
 
-      await chooseForgeOther(container);
-      button(container, 'Latest').click();
-      flush();
-      button(container, chip).click();
-      flush();
+    chooseLoader(container, 'Forge');
+    await chooseOption(select(container, 'Stable'), 'Latest');
+    chooseLoader(container, 'No mods');
+    chooseLoader(container, 'Forge');
 
-      expect(await submitted(container)).toHaveProperty(
-        'loaderVersion',
-        undefined,
-      );
-    },
-  );
+    expect(await submitted(container)).toHaveProperty(
+      'loaderVersion',
+      undefined,
+    );
+  });
 });

@@ -2,12 +2,14 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
 
 import { getInput, Form, Field } from '@formisch/solid/v2';
-import { open } from '@tauri-apps/plugin-dialog';
 import { createSignal, type Component, omit, onFlush } from 'solid-js';
 
+import {
+  InstanceIconDropdownButton,
+  pickInstanceIcon,
+} from '@/features/instance';
 import { revertOnFailure } from '@/features/instance-settings';
 import { translateFormError, useTranslation } from '@/shared/i18n';
-import { logError } from '@/shared/log';
 import { CombinedTextField } from '@/shared/ui-kit';
 import { cn, noop } from '@/shared/utils';
 
@@ -18,7 +20,6 @@ import {
   useResetGeneralSettingsFormValues,
 } from '../lib/useGeneralSettingsForm';
 import { validateInstanceName } from '../model/nameValidation';
-import { InstanceIconDropdownButton } from './InstanceIconDropdownButton';
 
 export type GeneralSettingsFormProps = Omit<
   ComponentProps<'form'>,
@@ -74,23 +75,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
   };
 
   const handleSelectIcon = async () => {
-    let file: string | null;
-
-    try {
-      file = await open({
-        multiple: false,
-        directory: false,
-        filters: [
-          {
-            name: t('common.imageFilter') ?? '',
-            extensions: ['png', 'jpg', 'jpeg', 'svg', 'webp', 'gif'],
-          },
-        ],
-      });
-    } catch (error) {
-      logError('Failed to pick an icon:', error);
-      return;
-    }
+    const file = await pickInstanceIcon(t('common.imageFilter') ?? '');
 
     if (!file) {
       return;
