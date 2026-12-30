@@ -50,7 +50,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
         }
       >
         <ContentVersionsTable
-          class={cn({ hidden: Boolean(params.versionId) })}
+          class={cn('max-w-6xl', { hidden: Boolean(params.versionId) })}
           data={versionsData()}
           item={props.item}
           isLoading={versions.isLoading()}
