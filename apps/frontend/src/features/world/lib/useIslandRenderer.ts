@@ -6,6 +6,7 @@ import {
 } from '../model/islandPicture';
 import { drawIsland, setupIsland } from '../model/islandProgram';
 import { composeIsland } from '../model/islandScene';
+import { createIslandMotion } from './createIslandMotion';
 import { copyPicture, createPictureRenderer } from './createPictureRenderer';
 
 // 16 MB of pictures: a few of the largest, dozens of the usual size.
@@ -50,7 +51,17 @@ const createIslandRenderer = () =>
     schedule: afterPaint,
   });
 
-let renderer: ReturnType<typeof createIslandRenderer> | undefined;
+const createRenderer = () => {
+  const pictures = createIslandRenderer();
+
+  return {
+    isAvailable: pictures.isAvailable,
+    getKey: pictures.getKey,
+    ...createIslandMotion(pictures),
+  };
+};
+
+let renderer: ReturnType<typeof createRenderer> | undefined;
 
 /** The one renderer of the islands, with a context of its own beside that of the cubes. */
-export const useIslandRenderer = () => (renderer ??= createIslandRenderer());
+export const useIslandRenderer = () => (renderer ??= createRenderer());

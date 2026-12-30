@@ -4,6 +4,8 @@ import { createEffect, createSignal, onCleanup } from 'solid-js';
 
 import { logError } from '@/shared/log';
 
+import type { PaintNote } from './createPictureRenderer';
+
 import { createVisibility } from './createVisibility';
 import { usePixelRatio } from './usePixelRatio';
 
@@ -23,6 +25,7 @@ export type PictureOptions<Request> = {
       target: HTMLCanvasElement,
       request: Request,
       onError: (err: unknown) => void,
+      note?: PaintNote,
     ) => void;
     cancel: (target: HTMLCanvasElement) => void;
   };
@@ -50,6 +53,7 @@ export const usePicture = <Request>(options: PictureOptions<Request>) => {
   let drawnKey: string | undefined;
   let drawnSize: string | undefined;
   let drawnAt = 0;
+  let isAway = false;
 
   createEffect(
     () => {
@@ -58,6 +62,8 @@ export const usePicture = <Request>(options: PictureOptions<Request>) => {
 
       // A box hidden by a filter has no size: it keeps its picture.
       if (!isVisible() || !width || !height) {
+        isAway = drawnKey !== undefined;
+
         return undefined;
       }
 
@@ -81,6 +87,8 @@ export const usePicture = <Request>(options: PictureOptions<Request>) => {
 
       const draw = () => {
         const key = options.renderer.getKey(request);
+        const isAfresh = isAway;
+        isAway = false;
 
         if (key === drawnKey) {
           return;
@@ -89,10 +97,15 @@ export const usePicture = <Request>(options: PictureOptions<Request>) => {
         drawnKey = key;
         drawnSize = size;
         drawnAt = performance.now();
-        options.renderer.paint(target, request, (err) => {
-          logError('Could not draw a picture of a world', err);
-          options.onError();
-        });
+        options.renderer.paint(
+          target,
+          request,
+          (err) => {
+            logError('Could not draw a picture of a world', err);
+            options.onError();
+          },
+          { isAfresh },
+        );
       };
 
       const isResizing =

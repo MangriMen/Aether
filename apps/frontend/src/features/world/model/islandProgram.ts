@@ -24,10 +24,21 @@ import {
 } from './islandShaders';
 import { createFullscreenProgram, createProgram } from './webgl';
 
-const SHADOW_SIZE = 1024;
 const FLOOR_SIZE = 512;
+
+/** How finely a picture is drawn: a motion on a weak GPU takes less. */
+export interface IslandDetail {
+  /** Samples per pixel; 0 is no smoothing. */
+  samples: number;
+  shadowSize: number;
+}
+
 // The canvas itself is not asked to smooth: some Intel drivers turn that off.
-const SAMPLES = 4;
+export const FULL_DETAIL: IslandDetail = { samples: 4, shadowSize: 1024 };
+
+// Renderers that work without a GPU. WebKitGTK reports a made-up name instead of the real one,
+// so there only the time of the frames protects.
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render/i;
 
 /** The picture to draw: its size and the room kept clear, in its own pixels. */
 export interface IslandView {
@@ -101,7 +112,7 @@ const assertComplete = (gl: WebGL2RenderingContext): void => {
 };
 
 /** A layer of depth for every ray of the sun. */
-const createShadows = (gl: WebGL2RenderingContext) => {
+const createShadows = (gl: WebGL2RenderingContext, size: number) => {
   const maps = createTexture(gl, 2, gl.TEXTURE_2D_ARRAY, gl.LINEAR);
   clampToEdge(gl, gl.TEXTURE_2D_ARRAY);
   gl.texParameteri(
@@ -114,12 +125,12 @@ const createShadows = (gl: WebGL2RenderingContext) => {
     gl.TEXTURE_2D_ARRAY,
     1,
     gl.DEPTH_COMPONENT24,
-    SHADOW_SIZE,
-    SHADOW_SIZE,
+    size,
+    size,
     SHADOW_VIEWS.length,
   );
 
-  return { maps, frame: gl.createFramebuffer() };
+  return { maps, frame: gl.createFramebuffer(), size };
 };
 
 const setupFloor = (gl: WebGL2RenderingContext) => {
@@ -184,11 +195,12 @@ const copyToCanvas = (
 const createTarget = (
   gl: WebGL2RenderingContext,
   { width, height }: IslandView,
+  wanted: number,
 ) => {
   const frame = gl.createFramebuffer();
   const color = gl.createRenderbuffer();
   const depth = gl.createRenderbuffer();
-  const samples = Math.min(SAMPLES, gl.getParameter(gl.MAX_SAMPLES) as number);
+  const samples = Math.min(wanted, gl.getParameter(gl.MAX_SAMPLES) as number);
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
 
   for (const [buffer, format, attachment] of [
@@ -223,7 +235,13 @@ export const setupIsland = (gl: WebGL2RenderingContext) => {
 
   setupGrid(gl);
 
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const renderer = String(
+    gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+  );
+
   return {
+    isSoftware: SOFTWARE_RENDERER.test(renderer),
     faces,
     buffer,
     body: toProgram(
@@ -306,7 +324,7 @@ const drawShadows = (
   faces: IslandFaces,
 ): void => {
   gl.bindFramebuffer(gl.FRAMEBUFFER, shadows.frame);
-  gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+  gl.viewport(0, 0, shadows.size, shadows.size);
   gl.useProgram(shadowPass.program);
   gl.enable(gl.POLYGON_OFFSET_FILL);
   gl.polygonOffset(1.5, 2);
@@ -398,8 +416,11 @@ const drawView = (
   gl.uniform3f(body.at('cz'), ...camera.toViewer);
   gl.uniform1f(body.at('unit'), camera.scale);
   gl.uniform1f(body.at('night'), night);
-  gl.uniform1f(body.at('on'), scene.isLit ? 1 : 0);
-  gl.uniform1f(body.at('dead'), scene.dead);
+  gl.uniform1fv(
+    body.at('on'),
+    scene.glow.map((glow) => glow * night),
+  );
+  gl.uniform1fv(body.at('dead'), scene.dead);
   gl.uniform3fv(body.at('C'), scene.colors);
   gl.uniform4fv(body.at('L'), scene.lamps);
   gl.uniform1i(body.at('nL'), scene.lampCount);
@@ -407,9 +428,77 @@ const drawView = (
 };
 
 /**
- * Draws the island onto the canvas of the context, which takes the size of the view. The big
- * buffers live for one draw: a picture is drawn once, and nothing is held while it stands.
+ * The big buffers of a picture: a shadow map per ray and the samples. Kept for as long as
+ * pictures of one size follow each other, and freed after.
  */
+export const createIslandBuffers = (
+  gl: WebGL2RenderingContext,
+  view: IslandView,
+  { samples, shadowSize }: IslandDetail = FULL_DETAIL,
+) => ({
+  shadows: createShadows(gl, shadowSize),
+  target: createTarget(gl, view, samples),
+  width: view.width,
+  height: view.height,
+});
+
+export type IslandBuffers = ReturnType<typeof createIslandBuffers>;
+
+export const deleteIslandBuffers = (
+  gl: WebGL2RenderingContext,
+  { shadows, target }: IslandBuffers,
+): void => {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteTexture(shadows.maps);
+  gl.deleteFramebuffer(shadows.frame);
+  gl.deleteFramebuffer(target.frame);
+  gl.deleteRenderbuffer(target.color);
+  gl.deleteRenderbuffer(target.depth);
+};
+
+/**
+ * Draws a scene onto the canvas of the context, which takes the size of the view. The shadow
+ * on the page may be left as it was drawn last (`isFloorDrawn`).
+ */
+export const paintIsland = (
+  gl: WebGL2RenderingContext,
+  canvas: HTMLCanvasElement,
+  resources: IslandResources,
+  { shadows, target }: IslandBuffers,
+  scene: IslandScene,
+  view: IslandView,
+  isFloorDrawn = true,
+): void => {
+  const { width, height } = view;
+  const faces = pickFaces(scene);
+
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+
+  gl.bindVertexArray(resources.faces);
+  upload(gl, resources, scene, faces);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  // Another picture may have been drawn in between, with maps of its own.
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, shadows.maps);
+
+  drawShadows(gl, resources, shadows, faces);
+
+  if (isFloorDrawn) {
+    drawFloorShadow(gl, resources, faces);
+  }
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);
+  assertComplete(gl);
+  drawView(gl, resources, scene, faces, view);
+  copyToCanvas(gl, target.frame, view);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+};
+
+/** Draws one picture: nothing is held while it stands. */
 export const drawIsland = (
   gl: WebGL2RenderingContext,
   canvas: HTMLCanvasElement,
@@ -417,34 +506,12 @@ export const drawIsland = (
   scene: IslandScene,
   view: IslandView,
 ): void => {
-  const { width, height } = view;
-  const faces = pickFaces(scene);
-
-  canvas.width = width;
-  canvas.height = height;
-
-  gl.bindVertexArray(resources.faces);
-  upload(gl, resources, scene, faces);
-  gl.enable(gl.DEPTH_TEST);
-  gl.disable(gl.BLEND);
-
-  const shadows = createShadows(gl);
-  const target = createTarget(gl, view);
+  const buffers = createIslandBuffers(gl, view);
 
   // A failed draw must not keep the buffers: the next island would have even less memory.
   try {
-    drawShadows(gl, resources, shadows, faces);
-    drawFloorShadow(gl, resources, faces);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);
-    assertComplete(gl);
-    drawView(gl, resources, scene, faces, view);
-    copyToCanvas(gl, target.frame, view);
+    paintIsland(gl, canvas, resources, buffers, scene, view);
   } finally {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.deleteTexture(shadows.maps);
-    gl.deleteFramebuffer(shadows.frame);
-    gl.deleteFramebuffer(target.frame);
-    gl.deleteRenderbuffer(target.color);
-    gl.deleteRenderbuffer(target.depth);
+    deleteIslandBuffers(gl, buffers);
   }
 };
