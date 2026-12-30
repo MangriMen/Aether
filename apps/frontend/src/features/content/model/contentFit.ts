@@ -40,7 +40,7 @@ const mainFileName = (files: ContentFitFacts['files']): string =>
  * Only mods depend on a loader. A project may be both a mod and a datapack, and a
  * version of it tells which by its file: a datapack is a zip, a mod a jar.
  */
-const dependsOnLoader = (
+export const dependsOnLoader = (
   contentType: ContentType,
   facts: ContentFitFacts,
 ): boolean => {
