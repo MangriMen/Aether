@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContentContextType, ContentFilters } from '@/features/content';
 import type { ContentSearchResultDto } from '@/platform/bindings/instance';
 
-import { deferredCalls, hasSkeleton, setupQueryTest } from '@/test/queryTest';
+import {
+  deferredCalls,
+  hasSkeleton,
+  retryButton,
+  setupQueryTest,
+} from '@/test/queryTest';
 import { waitForText } from '@/test/waitUntil';
 
 const searchContent = vi.hoisted(() =>
@@ -235,6 +240,21 @@ describe('ContentBrowser', () => {
 
     expect(writes).toEqual([]);
     expect(input.value).toBe('');
+  });
+
+  it('should_offer_a_retry_and_no_pages_to_wait_for_when_the_search_failed', async () => {
+    const { container } = mount({ providers: PROVIDERS });
+
+    await searches.fail(0);
+    await waitForText(container, 'error getting content');
+
+    expect(hasSkeleton(container)).toBe(false);
+
+    retryButton(container).click();
+    await searches.answer(1, page('First'));
+    await waitForText(container, 'First');
+
+    queryTest.expectNothingLeaked();
   });
 
   it('should_keep_the_pagination_when_a_page_failed_to_load', async () => {

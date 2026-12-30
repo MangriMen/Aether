@@ -6,7 +6,7 @@ import type { ContentItem } from '@/features/content';
 
 import { useSettingsSearchParams, SettingsTab } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { Button, EmptyState } from '@/shared/ui-kit';
+import { Button, EmptyState, LoadError } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { CONTENT_GRID_CLASS } from '../model/contentCardLayout';
@@ -19,6 +19,7 @@ export type ContentListProps = ComponentProps<'div'> & {
   isError?: boolean;
   isProvidersError?: boolean;
   hasNoProviders?: boolean;
+  onRetry?: () => void;
 };
 
 export const ContentList: Component<ContentListProps> = (props) => {
@@ -29,6 +30,7 @@ export const ContentList: Component<ContentListProps> = (props) => {
     'isError',
     'isProvidersError',
     'hasNoProviders',
+    'onRetry',
     'class',
   );
 
@@ -70,14 +72,11 @@ export const ContentList: Component<ContentListProps> = (props) => {
         </Match>
 
         <Match when={props.isError}>
-          <span
-            class='
-              text-xl font-medium text-muted-foreground flex grow items-center
-              justify-center
-            '
-          >
-            {t('content.providerErrorOrNotFound')}
-          </span>
+          <LoadError
+            class='m-auto'
+            message={t('content.providerErrorOrNotFound')}
+            onRetry={() => props.onRetry?.()}
+          />
         </Match>
 
         <Match when={!props.items || props.items.length === 0}>

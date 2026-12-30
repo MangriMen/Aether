@@ -133,6 +133,7 @@ export const ContentBrowser: Component<ContentBrowserProps> = (props) => {
         isProvidersError={props.isProvidersError}
         hasNoProviders={props.providers.length === 0}
         items={content.data()?.items}
+        onRetry={content.refetch}
       />
     </div>
   );

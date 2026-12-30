@@ -63,11 +63,14 @@ export const ContentSearchCard: Component<ContentFiltersProps> = (props) => {
         <Show
           when={props.pageCount !== undefined}
           fallback={
-            <div class='gap-1 flex h-full'>
-              <For each={DEFAULT_PAGINATION_COUNT_ARRAY}>
-                {() => <Skeleton width={40} radius={6} />}
-              </For>
-            </div>
+            // A search that failed has no pages to wait for.
+            <Show when={props.isLoading}>
+              <div class='gap-1 flex h-full'>
+                <For each={DEFAULT_PAGINATION_COUNT_ARRAY}>
+                  {() => <Skeleton width={40} radius={6} />}
+                </For>
+              </div>
+            </Show>
           }
         >
           <CombinedPagination
