@@ -186,17 +186,16 @@ export const useCheckCompatibility = (
     retryOnMount: false,
   }));
 
-export const useContent = (params: Accessor<ContentGetParams | undefined>) => {
-  return useAnsweredQuery(() => {
-    const params_ = params();
-
-    return {
-      queryKey: params_ ? contentKeys.get(params_) : contentKeys.idle(),
-      queryFn: params_ ? () => instanceCommands.getContent(params_) : skipToken,
-      enabled: Boolean(params_),
-    };
+export const contentQuery = (params: ContentGetParams | undefined) =>
+  // `queryOptions` keeps `skipToken` from widening to `symbol`.
+  queryOptions({
+    queryKey: params ? contentKeys.get(params) : contentKeys.idle(),
+    queryFn: params ? () => instanceCommands.getContent(params) : skipToken,
+    enabled: Boolean(params),
   });
-};
+
+export const useContent = (params: Accessor<ContentGetParams | undefined>) =>
+  useAnsweredQuery(() => contentQuery(params()));
 
 export const useContentVersion = (
   params: Accessor<ContentGetVersionParams | undefined>,

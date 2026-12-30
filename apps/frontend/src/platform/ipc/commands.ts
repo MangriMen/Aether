@@ -138,6 +138,7 @@ export const instanceCommands = {
   listContent: instanceRawCommands.listContent,
   listContents: instanceRawCommands.listContents,
   installContent: withIdempotency(instanceRawCommands.installContent),
+  previewContentInstall: instanceRawCommands.previewContentInstall,
   enableContents: withIdempotency(instanceRawCommands.enableContents),
   disableContents: withIdempotency(instanceRawCommands.disableContents),
   removeContents: withIdempotency(instanceRawCommands.removeContents),

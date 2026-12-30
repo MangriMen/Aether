@@ -5,6 +5,7 @@ import { type TFunction } from '@/shared/i18n';
 import { Button, closeToast } from '@/shared/ui-kit';
 
 import { ChooseProviderButton } from './ChooseProviderButton';
+import { InstallAloneButton, type InstallAlone } from './InstallAloneButton';
 
 /** The instance is there and the content is not: says so, and offers to try again. */
 export const showContentNotInstalled = ({
@@ -13,6 +14,7 @@ export const showContentNotInstalled = ({
   t,
   onRetry,
   onChooseProvider,
+  installAlone,
 }: {
   title: string | undefined;
   err: unknown;
@@ -20,6 +22,8 @@ export const showContentNotInstalled = ({
   onRetry: () => void;
   /** Where a retry alone would fail the same way. */
   onChooseProvider?: () => void;
+  /** Where something the content needs may be what failed. */
+  installAlone?: InstallAlone;
 }) => {
   const toast = showError({
     title,
@@ -38,6 +42,17 @@ export const showContentNotInstalled = ({
         >
           {t('common.retry')}
         </Button>
+        <Show when={installAlone}>
+          {(alone) => (
+            <InstallAloneButton
+              offered={alone().offered}
+              onClick={() => {
+                closeToast(toast);
+                onFlush(() => installAlone?.onClick());
+              }}
+            />
+          )}
+        </Show>
         <Show when={onChooseProvider}>
           <ChooseProviderButton
             variant='secondary'

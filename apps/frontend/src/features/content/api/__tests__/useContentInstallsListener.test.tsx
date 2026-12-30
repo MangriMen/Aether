@@ -22,13 +22,25 @@ const ipc = await vi.hoisted(async () => {
   return {
     events: createFakeEvent<ContentInstallEventKindDto>(),
     listContentInstalls: vi.fn<() => Promise<ContentInstallDto[]>>(),
+    getContent: vi.fn(),
+    list: vi.fn(),
   };
 });
+const showToast = vi.hoisted(() => vi.fn());
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<typeof Ipc>()),
   instanceEvents: { contentInstallEventDto: ipc.events.event },
-  instanceCommands: { listContentInstalls: ipc.listContentInstalls },
+  instanceCommands: {
+    listContentInstalls: ipc.listContentInstalls,
+    getContent: ipc.getContent,
+    list: ipc.list,
+  },
+}));
+
+vi.mock('@/shared/ui-kit', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  showToast,
 }));
 
 vi.mock('@/shared/log', async (importOriginal) => ({
@@ -108,6 +120,34 @@ describe('useContentInstallsListener', () => {
 
     await waitUntil(() => expect(installs()).toEqual(['second']));
     expect(reread).toHaveBeenCalledWith(expect.anything(), 'instance');
+  });
+
+  it('tells by name what an ended install went without', async () => {
+    ipc.listContentInstalls.mockResolvedValue([]);
+    vi.spyOn(instanceCache.invalidate, 'content').mockResolvedValue();
+    ipc.getContent.mockImplementation(({ contentId }: { contentId: string }) =>
+      contentId === 'gone'
+        ? Promise.reject(new Error('not found'))
+        : Promise.resolve({ name: `Name of ${contentId}` }),
+    );
+    ipc.list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
+    mount();
+    await register();
+
+    ipc.events.send({
+      ...install,
+      type: 'finished',
+      missingDependencies: [{ contentId: 'library' }, { contentId: 'gone' }],
+    });
+
+    await waitUntil(() =>
+      expect(showToast).toHaveBeenCalledExactlyOnceWith({
+        title: 'Not everything was found for “Name of sodium”',
+        description:
+          'Instance “Survival”. Not found: Name of library, a mod without a name. It may not work without them.',
+        variant: 'warning',
+      }),
+    );
   });
 
   it('removes the install when the contents cannot be read again', async () => {
