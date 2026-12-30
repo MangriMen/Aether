@@ -1,6 +1,6 @@
 use std::{path::PathBuf, sync::Arc};
 
-use aether_core::features::settings::LocationInfo;
+use aether_core::{features::settings::LocationInfo, shared::cache::infra::AssetPreview};
 use sqlx::SqlitePool;
 use tauri::{AppHandle, Manager};
 
@@ -47,6 +47,7 @@ pub fn register_state<R: tauri::Runtime>(
     app_handle.manage(prevent_exit_state);
     app_handle.manage(CloseConfirmationState::default());
     app_handle.manage(idempotency_manager);
+    app_handle.manage(AssetPreview::default());
 }
 
 pub fn create_location_info<R: tauri::Runtime>(app_handle: &AppHandle<R>) -> LocationInfo {

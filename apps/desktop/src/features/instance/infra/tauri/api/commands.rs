@@ -5,6 +5,7 @@ use aether_core::features::instance::{
     EditInstanceIcon, ImportContent, ImportInstance, InstanceCrudPort, InstanceError, InstanceId,
     InstanceLifecyclePort, InstanceServicesPort, NewInstance, PackCopy, RemoveContent,
 };
+use aether_core::shared::cache::infra::AssetPreview;
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
@@ -13,7 +14,7 @@ use tauri::State;
 
 use crate::{
     FrontendResult,
-    core::ContainerState,
+    core::{ContainerState, format_asset_url},
     features::{
         instance::infra::{
             BrokenInstanceDto, CapabilityEntryDto, ContentCompatibilityCheckParamsDto,
@@ -716,6 +717,43 @@ async fn edit_icon(
         .await
         .map_err(aether_core::Error::from)?;
 
+    Ok(())
+}
+
+/// Reads the picked image into memory, checked as `edit_icon` checks it, and returns the address
+/// to show it by until the next preview or `clear_icon_preview`. A file that is refused leaves
+/// the previous preview in place. `null` means that a later call was there first and there is
+/// nothing to change.
+///
+/// Only for showing: an instance is created with the path of the file, not with this address.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn preview_icon(
+    path: PathBuf,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    preview: State<'_, AssetPreview>,
+) -> FrontendResult<Option<String>> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let name = preview
+        .show(&path)
+        .await
+        .map_err(InstanceError::from)
+        .map_err(aether_core::Error::from)?;
+    Ok(name.as_deref().map(format_asset_url))
+}
+
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn clear_icon_preview(
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    preview: State<'_, AssetPreview>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    preview.clear();
     Ok(())
 }
 
