@@ -12,6 +12,10 @@
     "microsoft": "Microsoft",
     "neededToLaunch": "To launch “{{name}}” you need an account. The game starts right after you add it.",
     "removeAccount": "Remove Account",
+    "removeActiveNote": "It is the current account: another one will become current.",
+    "removeDescription": "The account will be removed from the launcher. Your instances and worlds stay. You can add it again later.",
+    "removeLastNote": "It is the only account: to play you will have to add one.",
+    "removeTitle": "Remove the account “{{name}}”?",
     "signIn": "Sign in",
     "signInMinecraft": "Sign in Minecraft Account"
   },
