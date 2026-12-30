@@ -13,8 +13,7 @@
     "neededToLaunch": "Чтобы запустить «{{name}}», нужен аккаунт. Игра начнётся сразу после добавления.",
     "removeAccount": "Удалить аккаунт",
     "signIn": "Войти",
-    "signInMinecraft": "Войти в аккаунт Minecraft",
-    "title": "Аккаунт"
+    "signInMinecraft": "Войти в аккаунт Minecraft"
   },
   "errors": {
     "app_settings": {
@@ -496,7 +495,9 @@
     "maximize": "Развернуть",
     "edit": "Изменить",
     "imageFilter": "Изображение",
-    "allFiles": "Все файлы"
+    "allFiles": "Все файлы",
+    "dialogContent": "Подробности запроса",
+    "moreBelow": "Ниже есть ещё"
   },
   "content": {
     "addDataPackToWorld": "Чтобы он заработал, добавьте датапак в мир.",
@@ -1382,8 +1383,6 @@
     "restart": "Перезапустить",
     "restartFailed": "Не удалось перезапустить плагин",
     "restartNeeded": "Папки применятся после перезапуска плагина",
-    "dialogContent": "Подробности запроса",
-    "moreBelow": "Ниже есть ещё",
     "enableError": "Не удалось включить плагин",
     "disableError": "Не удалось отключить плагин",
     "sourceGithub": "Установлен с GitHub",

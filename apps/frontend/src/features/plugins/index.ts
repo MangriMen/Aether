@@ -24,8 +24,6 @@ export * from './model/pluginSource';
 export * from './model/pluginText';
 export * from './model/skippedPluginDir';
 export * from './ui/CommandApprovalDialog';
-export * from './ui/DialogDisclosure';
-export * from './ui/DialogScrollArea';
 export * from './ui/PluginAllowedHostsSection';
 export * from './ui/PluginCapabilitiesSection';
 export * from './ui/PluginCard';

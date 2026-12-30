@@ -254,6 +254,43 @@ pub struct VersionMetadataResponse {
     pub name: Option<String>,
 }
 
+/// The files to look up by `POST /version_files`.
+#[derive(Serialize, Debug)]
+pub struct VersionFilesRequest<'a> {
+    /// Hex digests, all of `algorithm`.
+    pub hashes: &'a [&'a str],
+    pub algorithm: &'a str,
+}
+
+/// The version a file is of, as `POST /version_files` tells it, cut to what it is.
+#[derive(Deserialize, Debug)]
+pub struct FileVersionResponse {
+    pub id: String,
+    pub project_id: String,
+    pub loaders: Vec<String>,
+    pub files: Vec<VersionFileKindResponse>,
+}
+
+/// A file of a version, cut to what it is for.
+#[derive(Deserialize, Debug)]
+pub struct VersionFileKindResponse {
+    pub hashes: Hashes,
+    /// What an additional file is (`sources-jar`, `required-resource-pack`); none for the mod.
+    pub file_type: Option<String>,
+}
+
+impl FileVersionResponse {
+    /// The file with this digest, unless it is known to come along with the mod and not be it.
+    pub fn main_file(&self, sha1: &str) -> Option<&VersionFileKindResponse> {
+        let file = self.files.iter().find(|file| file.hashes.sha1 == sha1)?;
+        let is_main = file
+            .file_type
+            .as_deref()
+            .is_none_or(|kind| kind == "unknown");
+        is_main.then_some(file)
+    }
+}
+
 /// An entry of a list the API answers, parsed if it can be: an entry of an unexpected shape is
 /// [`Self::Odd`] rather than failing the whole list.
 #[derive(Deserialize, Debug)]

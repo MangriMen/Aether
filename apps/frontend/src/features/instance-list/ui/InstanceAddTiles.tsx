@@ -13,9 +13,9 @@ import { useAddInstance } from '../lib/useAddInstance';
 const TILE_CLASS = `
   gap-2 p-2 min-h-40 flex flex-col items-center justify-center rounded-md
   border text-center text-sm font-medium text-muted-foreground outline-none
-  hover:bg-card/hover hover:text-foreground
+  hover:bg-secondary/hover hover:text-foreground
   focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset
-  active:bg-card/active
+  active:bg-secondary/active
 `;
 
 type AddTileProps = {

@@ -49,6 +49,12 @@ export const UiKitLabelsFromI18n = (props: UiKitLabelsFromI18nProps) => {
     get closeAll() {
       return t('toasts.closeAll');
     },
+    get dialogContent() {
+      return t('common.dialogContent');
+    },
+    get moreBelow() {
+      return t('common.moreBelow');
+    },
     moreNotifications: (count: number) =>
       t('toasts.more', { count }) ?? `+${count}`,
   };

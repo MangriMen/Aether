@@ -13,8 +13,7 @@
     "neededToLaunch": "To launch “{{name}}” you need an account. The game starts right after you add it.",
     "removeAccount": "Remove Account",
     "signIn": "Sign in",
-    "signInMinecraft": "Sign in Minecraft Account",
-    "title": "Account"
+    "signInMinecraft": "Sign in Minecraft Account"
   },
   "errors": {
     "app_settings": {
@@ -496,7 +495,9 @@
     "maximize": "Maximize",
     "edit": "Edit",
     "imageFilter": "Image",
-    "allFiles": "All files"
+    "allFiles": "All files",
+    "dialogContent": "Details of the request",
+    "moreBelow": "More below"
   },
   "content": {
     "addDataPackToWorld": "To use it, add the data pack to a world.",
@@ -1382,8 +1383,6 @@
     "restart": "Restart",
     "restartFailed": "Could not restart the plugin",
     "restartNeeded": "Folders will apply after the plugin restarts",
-    "dialogContent": "Details of the request",
-    "moreBelow": "More below",
     "enableError": "Failed to enable the plugin",
     "disableError": "Failed to disable the plugin",
     "sourceGithub": "Installed from GitHub",

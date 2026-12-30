@@ -11,6 +11,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogScrollArea,
   DialogTitle,
 } from '@/shared/ui-kit';
 import { cn, isNil } from '@/shared/utils';
@@ -33,7 +34,6 @@ import {
 import { getPluginLabel } from '../model/plugin';
 import { CommandApprovalDetails } from './CommandApprovalDetails';
 import { CommandProgramPlate } from './CommandProgramPlate';
-import { DialogScrollArea } from './DialogScrollArea';
 
 /** How long an allow stays out of reach once a question shows. */
 const ARM_DELAY_MS = 700;

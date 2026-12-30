@@ -20,9 +20,7 @@ export type ResolutionFieldProps = Omit<
   form: FormStore<typeof WindowSettingsSchema>;
   defaultWidth?: number | string;
   defaultHeight?: number | string;
-  forceDefaultValuesOnDisabled?: boolean;
   disabled?: boolean;
-  errorMessage?: string;
   onSubmit?: (width: number, height: number) => void;
 };
 
@@ -33,9 +31,7 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
     'defaultWidth',
     'defaultHeight',
     'onSubmit',
-    'forceDefaultValuesOnDisabled',
     'disabled',
-    'errorMessage',
     'class',
   );
 
@@ -82,7 +78,8 @@ export const ResolutionPicker: Component<ResolutionFieldProps> = (props) => {
   ) => {
     const fallback = defaultValue?.toString() ?? '';
 
-    if (props.disabled && props.forceDefaultValuesOnDisabled) {
+    // A disabled picker shows what is inherited, not what was typed before.
+    if (props.disabled) {
       return fallback;
     }
 

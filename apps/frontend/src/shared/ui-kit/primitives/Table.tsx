@@ -54,7 +54,7 @@ const TableRow: Component<ComponentProps<'tr'>> = (props) => {
     <tr
       class={cn(
         `
-          hover:bg-card/hover
+          hover:bg-secondary/hover
           data-[state=selected]:bg-secondary/secondary
           border-b transition-colors
         `,

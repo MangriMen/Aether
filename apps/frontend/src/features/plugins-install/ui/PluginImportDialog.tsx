@@ -2,7 +2,6 @@ import { createSignal, Show, type Component } from 'solid-js';
 
 import { InlineError } from '@/features/errors';
 import {
-  DialogScrollArea,
   isStalePreviewError,
   PLUGIN_DIALOG_CLASS,
   PLUGIN_DIALOG_TITLE_CLASS,
@@ -19,6 +18,7 @@ import {
   DialogContent,
   DialogFooter,
   DialogHeader,
+  DialogScrollArea,
   DialogTitle,
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';

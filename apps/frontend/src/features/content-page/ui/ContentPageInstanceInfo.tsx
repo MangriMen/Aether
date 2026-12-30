@@ -40,7 +40,7 @@ export const ContentPageInstanceInfo: Component<
   return (
     <div class={cn('gap-3 flex', props.class)} {...others}>
       <InstanceIcon {...getInstanceIconProps(props.instance)} />
-      <InstanceHeaderInfo instance={props.instance} showTimePlayed={false} />
+      <InstanceHeaderInfo instance={props.instance} />
       <div class='ml-auto flex items-center'>
         <Button
           class='ml-auto min-w-max'

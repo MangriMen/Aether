@@ -1,8 +1,8 @@
 import { Show, type Component } from 'solid-js';
 
-import { useHasMoreBelow } from '../lib/useHasMoreBelow';
+import { MoreBelowSign, useHasMoreBelow } from '@/shared/ui-kit';
+
 import { CommandDetail } from './CommandDetail';
-import { MoreBelowSign } from './MoreBelowSign';
 
 export type CommandProgramPlateProps = {
   label: string | undefined;

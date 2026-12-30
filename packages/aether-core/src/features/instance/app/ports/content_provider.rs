@@ -6,12 +6,14 @@ use crate::features::instance::app::dtos::{
     ContentCompatibilityCheckParams, ContentCompatibilityResult,
 };
 use crate::features::instance::domain::{
-    ContentAuthor, ContentId, ContentItem, ContentMetadata, ContentProviderCapabilityMetadata,
-    ContentSearchCapabilities, ContentSearchParams, ContentSearchResult, ContentType,
-    ContentVersion, ContentVersionId, ContentVersionMetadata, InstallPlan, Instance, InstanceError,
-    InstanceId, PackMetadata, PackSource, ProviderId, ResolveInstallPlanParams, ResolvedFile,
+    ContentAuthor, ContentId, ContentIdentity, ContentItem, ContentMetadata,
+    ContentProviderCapabilityMetadata, ContentSearchCapabilities, ContentSearchParams,
+    ContentSearchResult, ContentType, ContentVersion, ContentVersionId, ContentVersionMetadata,
+    InstallPlan, Instance, InstanceError, InstanceId, PackMetadata, PackSource, ProviderId,
+    ResolveInstallPlanParams, ResolvedFile,
 };
-use crate::features::minecraft::GameVersion;
+use crate::features::minecraft::{GameVersion, ModLoader};
+use crate::shared::hash::FileHash;
 
 /// What a provider says of the download it makes while it resolves a plan (a pack's archive).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +24,17 @@ pub enum DownloadEvent {
     Expected(u64),
     /// Bytes more received.
     Received(u64),
+}
+
+/// What a provider knows a file by its hash to be ([`ContentProvider::identify_files`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PublishedFile {
+    pub identity: ContentIdentity,
+    /// The loaders its version is for, without those not known here. The same bytes may also be
+    /// in a version for another loader, which is not told.
+    pub loaders: Vec<ModLoader>,
+    /// Its digests, by each algorithm the provider has one of.
+    pub hashes: Vec<FileHash>,
 }
 
 /// Told of the downloads made while a plan is resolved, for the bar of the run.
@@ -167,6 +180,27 @@ pub trait ContentProvider: Send + Sync {
     ) -> Result<Vec<ContentVersionMetadata>, InstanceError> {
         let _ = version_ids;
         Err(self.unsupported("get_versions_metadata"))
+    }
+
+    /// Whether [`Self::identify_files`] is implemented, to be asked before the files are read to
+    /// hash them.
+    fn identifies_files(&self) -> bool {
+        false
+    }
+
+    /// Which contents the files with these sha1 digests are, asked in one go for a whole instance:
+    /// for files whose source nobody recorded (imported, shipped by a pack as they are, put there
+    /// by hand).
+    ///
+    /// Any version of a content is told, not only the current one. A digest the provider does not
+    /// know is left out, not an error, and so is one of a file that is not the content itself but
+    /// comes along with it (its sources, a resource pack).
+    async fn identify_files(
+        &self,
+        sha1s: &[FileHash],
+    ) -> Result<HashMap<FileHash, PublishedFile>, InstanceError> {
+        let _ = sha1s;
+        Err(self.unsupported("identify_files"))
     }
 
     async fn check_compatibility(
