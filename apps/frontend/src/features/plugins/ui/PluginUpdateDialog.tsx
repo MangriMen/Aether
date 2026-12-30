@@ -72,7 +72,9 @@ const PluginUpdateBody: Component<{
         </DialogTitle>
         <Show when={ready()}>
           {(data) => (
-            <DialogDescription>
+            // The version is the plugin's and has no length limit: it must not push out the
+            // warning and the buttons.
+            <DialogDescription class='max-h-16 wrap-anywhere overflow-y-auto'>
               {t('plugins.updateDialog.description', {
                 from: data().installedVersion,
                 to: data().release.manifest.version,
