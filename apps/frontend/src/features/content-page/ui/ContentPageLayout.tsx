@@ -12,6 +12,7 @@ import {
 
 import type { ContentFilters, FiltersChangeOptions } from '@/features/content';
 
+import { unlockedPicks } from '@/features/content';
 import { useInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { LoadError, Separator } from '@/shared/ui-kit';
@@ -61,10 +62,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
     setParams(
       {
         ...filters,
-        // A locked filter is given by the instance: a copy in the URL would outlive its change.
-        ...(instanceId &&
-          !filters.unlockedGameVersion && { gameVersions: undefined }),
-        ...(instanceId && !filters.unlockedLoader && { loaders: undefined }),
+        ...(instanceId && unlockedPicks(filters)),
         instanceId,
       },
       options,

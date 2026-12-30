@@ -55,9 +55,7 @@ export const useFilterGroups = (
   const instanceValue = (ref: FilterGroupRef) => {
     const value = groupLock(ref, lock())?.value;
 
-    return value !== undefined && isModLoader(value)
-      ? MOD_LOADER_NAMES[value]
-      : value;
+    return value === undefined ? undefined : pickedLabel(ref, value);
   };
 
   const group = (

@@ -4,13 +4,15 @@ import type {
   ContentPageSearchParams,
 } from '@/features/content';
 
+import { unlockedPicks } from '@/features/content';
+
 export const getFiltersFromSearchParams = (
   searchParams: ContentPageSearchParams,
 ): {
   filters?: ContentFilters;
   filtersLock?: ContentFiltersLock;
 } => {
-  const { instanceId, unlockedGameVersion, unlockedLoader } = searchParams;
+  const { instanceId } = searchParams;
 
   return {
     filters: {
@@ -21,13 +23,12 @@ export const getFiltersFromSearchParams = (
       contentType: searchParams.contentType,
       // In the catalog of an instance these two are its own, whatever the address says,
       // until their lock is taken off.
-      ...((!instanceId || unlockedGameVersion) && {
-        gameVersions: searchParams.gameVersions,
-      }),
-      ...((!instanceId || unlockedLoader) && {
-        loaders: searchParams.loaders,
-      }),
-      ...(instanceId && { unlockedGameVersion, unlockedLoader }),
+      ...(instanceId
+        ? unlockedPicks(searchParams)
+        : {
+            gameVersions: searchParams.gameVersions,
+            loaders: searchParams.loaders,
+          }),
       categories: searchParams.categories,
       environments: searchParams.environments,
       openSource: searchParams.openSource,

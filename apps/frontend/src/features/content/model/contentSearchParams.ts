@@ -140,8 +140,11 @@ type ContentHrefParams = {
   filters?: ContentFilters;
 };
 
-// A locked filter stays out: its value is the instance's, not a pick to be kept.
-const unlockedPicks = ({
+/**
+ * What of the two filters an instance gives is the user's to keep in an address. A locked one
+ * stays out: a copy of the instance's value would outlive its change.
+ */
+export const unlockedPicks = ({
   unlockedGameVersion,
   unlockedLoader,
   gameVersions,
