@@ -1,6 +1,7 @@
 import type { Component } from 'solid-js';
 
 import {
+  getInstanceIconProps,
   InstanceIcon,
   INSTANCE_ROUTES,
   type Instance,
@@ -52,7 +53,7 @@ export const InstallContentDialogListItem: Component<
     <li class='gap-3 py-2 flex items-center'>
       <InstanceIcon
         class='size-9'
-        src={props.instance.iconPath ?? undefined}
+        {...getInstanceIconProps(props.instance)}
         alt=''
       />
       <div class='min-w-0 flex-1'>

@@ -4,7 +4,11 @@ import IconMdiChevronRight from '~icons/mdi/chevron-right';
 // import IconMdiMenu from '~icons/mdi/menu';
 import { type Component, omit } from 'solid-js';
 
-import { type Instance, InstanceIcon } from '@/features/instance';
+import {
+  getInstanceIconProps,
+  type Instance,
+  InstanceIcon,
+} from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { DialogHeader, DialogTitle } from '@/shared/ui-kit';
 
@@ -39,7 +43,7 @@ export const InstanceSettingsDialogHeader: Component<
           <div class='gap-2 flex items-center'>
             <InstanceIcon
               class='size-8'
-              src={props.instance.iconPath ?? undefined}
+              {...getInstanceIconProps(props.instance)}
             />
             <span class='leading-8 line-clamp-1 [word-break:break-word]'>
               {props.instance.name}

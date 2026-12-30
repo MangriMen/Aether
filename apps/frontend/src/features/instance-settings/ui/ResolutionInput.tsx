@@ -13,12 +13,12 @@ export const ResolutionInput: Component<ResolutionInputProps> = (props) => {
 
   return (
     <CombinedTextField
-      class={cn('w-[6ch]', props.class)}
+      // Five digits and the field's padding.
+      class={cn('w-[9ch]', props.class)}
       inputProps={{
         type: 'text',
         inputmode: 'numeric',
-        class:
-          'border-none bg-transparent focus:bg-transparent grow focus-visible:ring-none focus-visible:ring-0 focus-visible:shadow-none text-center px-0',
+        class: 'text-center',
         maxlength: 5,
         ...props.inputProps,
       }}

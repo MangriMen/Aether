@@ -64,7 +64,7 @@ export const PackVersionRow: Component<PackVersionRowProps> = (props) => {
         <CombinedTooltip
           label={formatTime(props.version.datePublished, locale())}
           as='span'
-          class='text-xs w-fit text-muted-foreground'
+          class='w-fit text-muted-foreground'
         >
           {formatRelativeTime(props.version.datePublished, locale())}
         </CombinedTooltip>

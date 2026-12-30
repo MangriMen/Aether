@@ -15,10 +15,11 @@ export const SettingsTabsList = <T extends ValidComponent = 'div'>(
 ) => (
   <TabsList
     {...props}
+    // Scrolls by itself: the tabs stay in reach in a low window.
     class={cn(
       `
-        min-w-40 p-0
-        justify-start
+        min-h-0 min-w-40 gap-0.5 p-0
+        justify-start overflow-y-auto
       `,
       props.class,
     )}
@@ -30,7 +31,7 @@ export const SettingsTabsTrigger = <T extends ValidComponent = 'button'>(
 ) => (
   <TabsTrigger
     {...props}
-    class={cn('gap-2 w-full justify-start', props.class)}
+    class={cn('gap-2 h-auto w-full shrink-0 justify-start', props.class)}
   />
 );
 
@@ -41,8 +42,8 @@ export const SettingsTabsContent = <T extends ValidComponent = 'div'>(
     {...props}
     class={cn(
       `
-        pl-6 ease-custom-expo animate-in fade-in slide-in-from-bottom-12 flex-1
-        duration-small overflow-y-auto
+        min-w-0 pl-4 ease-custom-expo animate-in fade-in slide-in-from-bottom-12
+        duration-small flex-1 overflow-y-auto
         data-[orientation=vertical]:mx-auto
       `,
       props.class,

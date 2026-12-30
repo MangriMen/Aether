@@ -64,14 +64,12 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
         orientation='vertical'
       >
         <div class='w-52 pb-4 min-h-0 flex shrink-0 flex-col'>
-          {/* Scrolls by itself: the tabs stay in reach in a low window. */}
-          <SettingsTabsList class='min-h-0 gap-0.5 w-full overflow-y-auto data-[orientation=vertical]:h-auto'>
+          <SettingsTabsList class='w-full data-[orientation=vertical]:h-auto'>
             <For each={tabs()}>
               {(tab) => (
                 <SettingsTabsTrigger
                   value={tab.value}
                   as={Button}
-                  class='h-auto shrink-0'
                   variant={null}
                   leadingIcon={tab.icon}
                   children={
@@ -95,7 +93,8 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
             <SettingsTabsContent
               value={tabContent.value}
               as={tabContent.component}
-              class='pl-4 md:pl-4 min-w-0'
+              // The pane pads itself wider on a wide screen.
+              class='md:pl-4'
             />
           )}
         </For>

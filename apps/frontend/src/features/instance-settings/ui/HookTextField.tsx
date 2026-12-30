@@ -10,7 +10,8 @@ import {
 import { type Accessor, type Component } from 'solid-js';
 
 import { translateFormError, useTranslation } from '@/shared/i18n';
-import { CombinedTextField, LabeledField } from '@/shared/ui-kit';
+import { SettingsEntry } from '@/shared/settings-layout';
+import { CombinedTextField } from '@/shared/ui-kit';
 
 import type { HookFieldConfig } from '../model/hooksFields';
 import type {
@@ -36,10 +37,11 @@ export const HookTextField: Component<HookTextFieldProps> = (props) => {
   const [{ t }] = useTranslation();
 
   return (
-    <LabeledField label={t(props.fieldConfig.labelKey)}>
+    <SettingsEntry title={t(props.fieldConfig.labelKey)}>
       <Field of={props.form} path={[props.fieldConfig.key]}>
         {(field) => (
           <CombinedTextField
+            class='w-full'
             disabled={props.isDisabled()}
             value={getHookDisplayValue(
               props.defaultValues,
@@ -85,6 +87,6 @@ export const HookTextField: Component<HookTextFieldProps> = (props) => {
           />
         )}
       </Field>
-    </LabeledField>
+    </SettingsEntry>
   );
 };

@@ -18,7 +18,7 @@ export const InstallationTab: Component<InstallationTabProps> = (props) => {
   const others = omit(props, ...INSTANCE_SETTINGS_TAB_PROP_KEYS, 'class');
 
   return (
-    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
+    <div class={cn('gap-3 flex flex-col', props.class)} {...others}>
       <RepairCard instance={props.instance} />
 
       <Show when={props.instance.packInfo}>

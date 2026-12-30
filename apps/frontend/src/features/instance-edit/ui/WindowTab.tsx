@@ -3,6 +3,7 @@ import type { Component } from 'solid-js';
 import { omit } from 'solid-js';
 
 import { WindowSettingsForm } from '@/features/instance-settings';
+import { SettingsGroup } from '@/shared/settings-layout';
 
 import { useWindowSettingsHandler } from '../lib/useWindowSettingsHandler';
 import {
@@ -22,12 +23,14 @@ export const WindowTab: Component<WindowTabProps> = (props) => {
   });
 
   return (
-    <WindowSettingsForm
-      overridable
-      initialValues={initialValues}
-      defaultValues={defaultValues}
-      onChangePartial={onChange}
-      {...others}
-    />
+    <SettingsGroup>
+      <WindowSettingsForm
+        overridable
+        initialValues={initialValues}
+        defaultValues={defaultValues}
+        onChangePartial={onChange}
+        {...others}
+      />
+    </SettingsGroup>
   );
 };

@@ -872,7 +872,7 @@
       }
     },
     "instanceSettings": {
-      "currentlyInstalled": "CurrentlyInstalled",
+      "currentlyInstalled": "Currently installed",
       "modpack": "Modpack",
       "repairTitle": "Repair this instance?",
       "repairDescription": "The game files and libraries will be downloaded and checked again. This can take a while.",
