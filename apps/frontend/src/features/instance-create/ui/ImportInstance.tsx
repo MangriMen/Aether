@@ -28,12 +28,6 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
-  const catalogLink = () => (
-    <Show when={props.onOpenModpacks}>
-      {(open) => <ModpackCatalogLink onClick={open()} />}
-    </Show>
-  );
-
   return (
     <div class={cn('flex flex-col', props.class)} {...others}>
       <QueryBoundary
@@ -66,7 +60,9 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
                     {t('createInstance.openPlugins')}
                   </Button>
                 </div>
-                <DialogFooter>{catalogLink()}</DialogFooter>
+                <DialogFooter>
+                  <ModpackCatalogLink onClick={props.onOpenModpacks} />
+                </DialogFooter>
               </div>
             }
           >
@@ -74,7 +70,7 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
               importers={list()}
               footerButtons={(isSubmitting) => (
                 <DialogFooter>
-                  {catalogLink()}
+                  <ModpackCatalogLink onClick={props.onOpenModpacks} />
                   <Button type='submit' loading={isSubmitting()}>
                     {t('createInstance.import')}
                   </Button>
