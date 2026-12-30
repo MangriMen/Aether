@@ -3,6 +3,7 @@ import { createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Dialog, DialogContent } from '../Dialog';
+import { UiKitLabelsProvider } from '../UiKitLabels';
 
 const KEY = 'test:dialog-width';
 
@@ -52,6 +53,28 @@ afterEach(() => {
   dispose?.();
   dispose = undefined;
   document.body.innerHTML = '';
+});
+
+describe('DialogContent', () => {
+  it('should_name_its_close_button_with_the_label_of_the_app', () => {
+    dispose = render(
+      () => (
+        <UiKitLabelsProvider labels={{ close: 'Закрыть' }}>
+          <Dialog open>
+            <DialogContent>body</DialogContent>
+          </Dialog>
+        </UiKitLabelsProvider>
+      ),
+      document.body,
+    );
+    flush();
+
+    expect(
+      document
+        .querySelector('[role="dialog"] button')!
+        .getAttribute('aria-label'),
+    ).toBe('Закрыть');
+  });
 });
 
 describe('resizable DialogContent', () => {

@@ -1,4 +1,4 @@
-import { createMemo, type Accessor } from 'solid-js';
+import { createMemo, createSignal, type Accessor } from 'solid-js';
 
 import { useInstances } from '@/features/instance';
 import { MOD_LOADER_NAMES } from '@/features/minecraft';
@@ -26,16 +26,32 @@ export const createInstanceName = (
     return loader === 'vanilla' ? 'Minecraft' : MOD_LOADER_NAMES[loader];
   };
 
-  const defaultName = () => {
-    const version = selection.gameVersion().id;
+  // While an instance is being made it takes the default name itself, and the form, still on the
+  // screen, must not move on to the next one. A plain flag: a signal written before the creation
+  // would be held until it ends. The signal only makes the name be worked out anew.
+  let isHeld = false;
+  const [releases, setReleases] = createSignal(0);
 
-    return version
+  const defaultName = createMemo<string>((previous) => {
+    releases();
+
+    const version = selection.gameVersion().id;
+    const next = version
       ? defaultInstanceName(loaderName(), version, takenNames())
       : '';
-  };
+
+    return isHeld && previous !== undefined ? previous : next;
+  });
 
   return {
     defaultName,
+    hold: () => {
+      isHeld = true;
+    },
+    release: () => {
+      isHeld = false;
+      setReleases((count) => count + 1);
+    },
     shownName: () => typed() || defaultName(),
     subtitle: () =>
       typed()

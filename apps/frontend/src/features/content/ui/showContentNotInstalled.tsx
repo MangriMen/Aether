@@ -32,6 +32,7 @@ export const showContentNotInstalled = ({
     title,
     err,
     t,
+    shortUrls: true,
     buttons: () => (
       <div class='gap-2 flex flex-wrap'>
         <Button

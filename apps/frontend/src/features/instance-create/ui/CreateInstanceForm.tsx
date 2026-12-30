@@ -26,7 +26,10 @@ import { LoaderChipsToggleGroup } from './LoaderChipsToggleGroup';
 
 export type CreateInstanceFormProps = {
   choices: CreateInstanceChoices;
-  /** The form creates nothing itself; it stays busy until this settles. */
+  /**
+   * The form creates nothing itself; it stays busy until this settles. `false` says that nothing
+   * was made and the form is to go on as before.
+   */
   onSubmit: (instance: NewInstance) => Promise<unknown> | void;
   /** The buttons under the fields, with a `type='submit'` one among them. */
   footer: (canSubmit: Accessor<boolean>) => JSX.Element;
@@ -64,16 +67,20 @@ export const CreateInstanceForm: Component<CreateInstanceFormProps> = (
       return;
     }
 
-    await props.onSubmit(
-      buildNewInstance({
-        name,
-        defaultName: instanceName.defaultName(),
-        loader: selection.loader(),
-        gameVersion,
-        loaderVersion: selection.loaderVersion(),
-        iconPath: icon.path(),
-      }),
-    );
+    const instance = buildNewInstance({
+      name,
+      defaultName: instanceName.defaultName(),
+      loader: selection.loader(),
+      gameVersion,
+      loaderVersion: selection.loaderVersion(),
+      iconPath: icon.path(),
+    });
+
+    instanceName.hold();
+
+    if ((await props.onSubmit(instance)) === false) {
+      instanceName.release();
+    }
   };
 
   return (

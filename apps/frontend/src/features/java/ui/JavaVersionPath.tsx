@@ -15,10 +15,11 @@ export type JavaVersionPathProps = CombinedTextFieldProps & {
 };
 
 const JAVA_PATH_EXAMPLES = {
-  windows: 'C:\\Program Files\\Java\\jdk-21\\bin\\javaw.exe',
-  unix: '/usr/lib/jvm/java-21-openjdk/bin/java',
-  macos:
-    '/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/java',
+  windows: (version: number) =>
+    `C:\\Program Files\\Java\\jdk-${version}\\bin\\javaw.exe`,
+  unix: (version: number) => `/usr/lib/jvm/java-${version}-openjdk/bin/java`,
+  macos: (version: number) =>
+    `/Library/Java/JavaVirtualMachines/temurin-${version}.jdk/Contents/Home/bin/java`,
 } as const;
 
 export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
@@ -85,15 +86,15 @@ export const JavaVersionPath: Component<JavaVersionPathProps> = (props) => {
   const pathPlaceholder = createMemo(() => {
     switch (getOsPlatform()) {
       case 'windows': {
-        return JAVA_PATH_EXAMPLES.windows;
+        return JAVA_PATH_EXAMPLES.windows(props.majorVersion);
       }
 
       case 'macos': {
-        return JAVA_PATH_EXAMPLES.macos;
+        return JAVA_PATH_EXAMPLES.macos(props.majorVersion);
       }
 
       default: {
-        return JAVA_PATH_EXAMPLES.unix;
+        return JAVA_PATH_EXAMPLES.unix(props.majorVersion);
       }
     }
   });

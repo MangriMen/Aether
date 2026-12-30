@@ -13,8 +13,42 @@ import { cn } from '@/shared/utils';
 import type { CollectionAccessor } from '../model/collection';
 
 import { createVirtualizer } from '../lib/createVirtualizer';
+import { useUiKitLabels } from './UiKitLabels';
 
-const Combobox = ComboboxPrimitive.Root;
+/** Kobalte's root, with what it tells a screen reader in the language of the app. */
+const Combobox = <Option, OptGroup = never, T extends ValidComponent = 'div'>(
+  props: PolymorphicProps<
+    T,
+    ComboboxPrimitive.ComboboxRootProps<Option, OptGroup, T> & {
+      class?: string | undefined;
+      children?: JSX.Element;
+    }
+  >,
+) => {
+  const labels = useUiKitLabels();
+
+  // Getters, so that the words follow the locale.
+  const translations = {
+    focusAnnouncement: (option: string, isSelected: boolean) =>
+      isSelected ? `${option}, ${labels.selected}` : option,
+    countAnnouncement: (count: number) => labels.optionCount(count),
+    selectedAnnouncement: (option: string) => `${option}, ${labels.selected}`,
+    get triggerLabel() {
+      return labels.showSuggestions;
+    },
+    get listboxLabel() {
+      return labels.suggestions;
+    },
+  };
+
+  return (
+    <ComboboxPrimitive.Root<Option, OptGroup, T>
+      translations={translations}
+      {...(props as ComboboxPrimitive.ComboboxRootProps<Option, OptGroup, T>)}
+    />
+  );
+};
+
 const ComboboxHiddenSelect = ComboboxPrimitive.HiddenSelect;
 /** The state of the combobox around the caller: its input, list and highlighted row. */
 const useComboboxContext = ComboboxPrimitive.useComboboxContext;
@@ -252,7 +286,13 @@ const ComboboxListboxVirtualized = <Option,>(
           },
           overscan: 5,
           getScrollElement: () => listboxRef ?? null,
-          getItemKey: (index: number) => keys()[index] ?? index,
+          // A new function for other keys: the virtualizer keeps the keys of its rows until
+          // the count or this function changes, and a list may only be put in another order.
+          get getItemKey() {
+            const current = keys();
+
+            return (index: number) => current[index] ?? index;
+          },
           estimateSize: () => ESTIMATED_ROW_HEIGHT,
         });
 

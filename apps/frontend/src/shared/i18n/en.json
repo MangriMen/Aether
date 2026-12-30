@@ -504,7 +504,11 @@
     "imageFilter": "Image",
     "allFiles": "All files",
     "dialogContent": "Details of the request",
-    "moreBelow": "More below"
+    "moreBelow": "More below",
+    "suggestions": "Suggestions",
+    "showSuggestions": "Show suggestions",
+    "selected": "selected",
+    "optionCount": "Options available: {{count}}"
   },
   "content": {
     "addDataPackToWorld": "To use it, add the data pack to a world.",
@@ -538,7 +542,7 @@
     "mod": "Mod",
     "mods": "Mods",
     "provider": "Source",
-    "providerErrorOrNotFound": "Source not found or error getting content",
+    "catalogLoadFailed": "Failed to load the content",
     "resourcepack": "Resource Pack",
     "resourcePacks": "Resource Packs",
     "searchCount": "Search contents ({{count}})",
@@ -578,10 +582,10 @@
       "enabled": "Enabled",
       "notFound": "Files not found: {{count}}",
       "missingTitle": "Not everything was found for “{{name}}”",
-      "missingText": "Instance “{{instance}}”. Not found: {{names}}. It may not work without them.",
+      "missingText": "Instance “{{instance}}”. Not found: {{names}}. The mod may not work because of this.",
       "disabledTitle": "Not everything is enabled for “{{name}}”",
-      "disabledText": "Instance “{{instance}}”. Installed, but disabled: {{names}}. It may not work without them.",
-      "missingAndDisabledText": "Instance “{{instance}}”. Not found: {{missing}}. Installed, but disabled: {{disabled}}. It may not work without them.",
+      "disabledText": "Instance “{{instance}}”. Installed, but disabled: {{names}}. The mod may not work because of this.",
+      "missingAndDisabledText": "Instance “{{instance}}”. Not found: {{missing}}. Installed, but disabled: {{disabled}}. The mod may not work because of this.",
       "more": "{{count}} more"
     },
     "item": {
@@ -959,9 +963,8 @@
     "removeContentsTitle": "Remove the selected content ({{count}})?",
     "removeContentTitle": "Remove {{name}}?",
     "removeNeededBy": "Needed by:",
-    "removeNeededByHint": "Without it they may not start.",
+    "removeNeededByHint": "Startup may fail after the removal.",
     "removeSelectionNeededBy": "What you remove is needed by:",
-    "removeSelectionNeededByHint": "Without it they may not start.",
     "removeNeededByIncomplete": "The list may be incomplete.",
     "removeNeededByList": "What needs the removed content",
     "dependentDisabled": "disabled",
