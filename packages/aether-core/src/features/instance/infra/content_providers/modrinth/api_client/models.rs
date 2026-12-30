@@ -254,6 +254,21 @@ pub struct VersionMetadataResponse {
     pub name: Option<String>,
 }
 
+/// The files to look up by `POST /version_files`.
+#[derive(Serialize, Debug)]
+pub struct VersionFilesRequest<'a> {
+    /// Hex digests, all of `algorithm`.
+    pub hashes: &'a [&'a str],
+    pub algorithm: &'a str,
+}
+
+/// The version a file is of, as `POST /version_files` tells it, cut to what it is.
+#[derive(Deserialize, Debug)]
+pub struct FileVersionResponse {
+    pub id: String,
+    pub project_id: String,
+}
+
 /// An entry of a list the API answers, parsed if it can be: an entry of an unexpected shape is
 /// [`Self::Odd`] rather than failing the whole list.
 #[derive(Deserialize, Debug)]

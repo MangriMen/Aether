@@ -1,16 +1,17 @@
 use crate::features::{
     instance::{
-        ContentEnvironment, ContentId, ContentItem, ContentLicense, ContentLinks, ContentMetadata,
-        ContentProviderRejection, ContentSearchParams, ContentSearchResult, ContentSearchSort,
-        ContentSideSupport, ContentType, ContentVersion, ContentVersionDependency,
-        ContentVersionDependencyType, ContentVersionFile, ContentVersionId, ContentVersionMetadata,
-        ContentVersionStatus, ContentVersionType, PageIndex, PageSize, ProviderId,
-        RequestedContentVersionStatus,
+        ContentEnvironment, ContentId, ContentIdentity, ContentItem, ContentLicense, ContentLinks,
+        ContentMetadata, ContentProviderRejection, ContentSearchParams, ContentSearchResult,
+        ContentSearchSort, ContentSideSupport, ContentType, ContentVersion,
+        ContentVersionDependency, ContentVersionDependencyType, ContentVersionFile,
+        ContentVersionId, ContentVersionMetadata, ContentVersionStatus, ContentVersionType,
+        PageIndex, PageSize, PlatformId, ProviderId, RequestedContentVersionStatus,
+        infra::ModrinthContentProvider,
         infra::content_providers::modrinth::api_client::{
-            Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse, ModrinthDependencyType,
-            ModrinthRequestedStatus, ModrinthVersionStatus, ModrinthVersionType,
-            ProjectMetadataResponse, ProjectResponse, ProjectSearchParams, ProjectSearchResponse,
-            ProjectVersionResponse, SearchIndex, VersionMetadataResponse,
+            FileVersionResponse, Hit, MODRINTH_WEB_URL, ModrinthDependencyResponse,
+            ModrinthDependencyType, ModrinthRequestedStatus, ModrinthVersionStatus,
+            ModrinthVersionType, ProjectMetadataResponse, ProjectResponse, ProjectSearchParams,
+            ProjectSearchResponse, ProjectVersionResponse, SearchIndex, VersionMetadataResponse,
         },
     },
     minecraft::{GameVersion, ModLoader},
@@ -468,6 +469,18 @@ impl TryFrom<VersionMetadataResponse> for ContentVersionMetadata {
             version_id: ContentVersionId::try_from(value.id)?,
             version_number: value.version_number,
             name: value.name.filter(|name| !name.is_empty()),
+        })
+    }
+}
+
+impl TryFrom<&FileVersionResponse> for ContentIdentity {
+    type Error = ContentProviderRejection;
+
+    fn try_from(value: &FileVersionResponse) -> Result<Self, Self::Error> {
+        Ok(Self {
+            platform: PlatformId::from_static(ModrinthContentProvider::PLATFORM),
+            content_id: ContentId::try_from(value.project_id.as_str())?,
+            version: ContentVersionId::try_from(value.id.as_str())?,
         })
     }
 }

@@ -1,11 +1,15 @@
+use std::{collections::HashMap, sync::Arc};
+
+use reqwest::header::{CONTENT_TYPE, HeaderValue};
+
 use crate::features::instance::ContentProviderRejection;
-use crate::shared::request_client::{Request, RequestClient, RequestClientExt};
-use std::sync::Arc;
+use crate::shared::hash::HashAlgorithm;
+use crate::shared::request_client::{Method, Request, RequestClient, RequestClientExt};
 
 use super::models::{
-    CategoryResponse, Lenient, OrganizationResponse, ProjectMetadataResponse, ProjectResponse,
-    ProjectSearchParams, ProjectSearchResponse, ProjectVersionResponse, ProjectVersionsRequest,
-    TeamMemberResponse, VersionMetadataResponse,
+    CategoryResponse, FileVersionResponse, Lenient, OrganizationResponse, ProjectMetadataResponse,
+    ProjectResponse, ProjectSearchParams, ProjectSearchResponse, ProjectVersionResponse,
+    ProjectVersionsRequest, TeamMemberResponse, VersionFilesRequest, VersionMetadataResponse,
 };
 
 pub(crate) struct ModrinthApiClient<RC> {
@@ -133,6 +137,32 @@ impl<RC: RequestClient> ModrinthApiClient<RC> {
         let request = self.prepare_request("versions", Some(ids_query(ids)?));
         let entries: Vec<Lenient<VersionMetadataResponse>> = self.fetch(request).await?;
         Ok(entries.into_iter().filter_map(Lenient::parsed).collect())
+    }
+
+    /// The versions the files with these sha1 digests are of, by the digest, in one request: they
+    /// go in its body, which has no limit such as a URL has. A digest Modrinth does not know is
+    /// left out, and so is an entry of a shape not expected.
+    pub(crate) async fn get_versions_of_files(
+        &self,
+        sha1s: &[&str],
+    ) -> Result<HashMap<String, FileVersionResponse>, ContentProviderRejection> {
+        let body = VersionFilesRequest {
+            hashes: sha1s,
+            algorithm: HashAlgorithm::Sha1.name(),
+        };
+        let mut request = self.prepare_request("version_files", None);
+        request.method = Method::Post;
+        request.body = Some(serde_json::to_vec(&body).map_err(invalid_request)?);
+        request
+            .headers
+            .get_or_insert_default()
+            .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
+
+        let entries: HashMap<String, Lenient<FileVersionResponse>> = self.fetch(request).await?;
+        Ok(entries
+            .into_iter()
+            .filter_map(|(sha1, version)| Some((sha1, version.parsed()?)))
+            .collect())
     }
 
     pub(crate) async fn get_project_version(
