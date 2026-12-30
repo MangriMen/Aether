@@ -1,11 +1,10 @@
 import type { Component } from 'solid-js';
 
-import type { ContentItem } from '@/features/content';
-
 import {
   ContentInstallButton,
   ContentMisfitNote,
-  useContentItemActions,
+  type ContentItem,
+  type useContentItemActions,
 } from '@/features/content';
 
 import { ContentOpenInBrowserButton } from './ContentOpenInBrowserButton';
@@ -14,28 +13,24 @@ import { ContentOpenInBrowserButton } from './ContentOpenInBrowserButton';
 export const ContentItemPageActions: Component<{
   item: ContentItem | undefined;
   isLoading: boolean;
-}> = (props) => {
-  const { isInstalled, isInstalling, isPrefetching, misfit, requestInstall } =
-    useContentItemActions(() => props.item);
+  actions: ReturnType<typeof useContentItemActions>;
+}> = (props) => (
+  <div class='gap-1 flex flex-col items-end'>
+    <div class='gap-2 flex'>
+      <ContentInstallButton
+        isInstalled={props.actions.isInstalled()}
+        isInstalling={props.actions.isInstalling()}
+        isLoading={props.isLoading || props.actions.isPrefetching()}
+        misfit={props.actions.misfit()}
+        disabled={props.actions.isInstalled() || !props.item}
+        onClick={props.actions.requestInstall}
+      />
 
-  return (
-    <div class='gap-1 flex flex-col items-end'>
-      <div class='gap-2 flex'>
-        <ContentInstallButton
-          isInstalled={isInstalled()}
-          isInstalling={isInstalling()}
-          isLoading={props.isLoading || isPrefetching()}
-          misfit={misfit()}
-          disabled={isInstalled() || !props.item}
-          onClick={requestInstall}
-        />
-
-        <ContentOpenInBrowserButton
-          href={props.item?.url}
-          loading={props.isLoading}
-        />
-      </div>
-      <ContentMisfitNote misfit={misfit()} />
+      <ContentOpenInBrowserButton
+        href={props.item?.url}
+        loading={props.isLoading}
+      />
     </div>
-  );
-};
+    <ContentMisfitNote misfit={props.actions.misfit()} />
+  </div>
+);

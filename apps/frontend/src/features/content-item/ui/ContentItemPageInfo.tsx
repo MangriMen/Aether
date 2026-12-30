@@ -3,8 +3,7 @@ import type { Component } from 'solid-js';
 
 import { createMemo, Show, omit } from 'solid-js';
 
-import type { ContentItem } from '@/features/content';
-
+import { type ContentItem, useContentItemActions } from '@/features/content';
 import { Image, Skeleton } from '@/shared/ui-kit';
 import { cn, createDelayedFlag } from '@/shared/utils';
 
@@ -21,6 +20,10 @@ export const ContentItemPageInfo: Component<
   ComponentProps<'div'> & ContentItemPageInfoProps
 > = (props) => {
   const others = omit(props, 'item', 'isLoading', 'hideActions', 'class');
+
+  // Here and not with the buttons: an install still being checked takes their
+  // disposal for leaving the page and drops its dialog.
+  const actions = useContentItemActions(() => props.item);
 
   const itemIsLoading = createMemo(() => !props.item && !!props.isLoading);
   const showSkeleton = createDelayedFlag(itemIsLoading);
@@ -57,6 +60,7 @@ export const ContentItemPageInfo: Component<
           <ContentItemPageActions
             item={props.item}
             isLoading={itemIsLoading()}
+            actions={actions}
           />
         </Show>
       </div>
