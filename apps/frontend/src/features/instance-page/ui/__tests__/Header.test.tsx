@@ -4,14 +4,20 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Instance } from '@/features/instance';
 
 import { renderWithLanguage } from '@/test/renderWithLanguage';
+import { waitUntil } from '@/test/waitUntil';
+
+const commands = vi.hoisted(() => ({
+  listLaunching: vi.fn(() => Promise.resolve([])),
+  getDir: vi.fn(() => Promise.resolve('C:/instances/a')),
+}));
 
 vi.mock('@/platform/ipc', () => ({
   authCommands: {},
-  instanceCommands: {
-    listLaunching: () => Promise.resolve([]),
-  },
+  instanceCommands: commands,
   instanceEvents: {},
-  applicationCommands: {},
+  applicationCommands: {
+    revealInExplorer: () => Promise.resolve(),
+  },
   pluginsCommands: {},
   importersCommands: {},
   useSnapshotListener: () => {},
@@ -28,7 +34,7 @@ import { RunningInstancesProvider } from '@/features/instance';
 import { Header } from '../Header';
 
 describe('Header', () => {
-  it('should_offer_play_the_folder_and_the_settings_with_no_menu', () => {
+  it('should_offer_play_the_folder_and_the_settings_with_no_menu', async () => {
     // jsdom has no canvas for the island.
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
@@ -57,5 +63,11 @@ describe('Header', () => {
     );
 
     expect(names).toEqual(['Play', 'Open folder', 'Settings']);
+
+    host
+      .querySelector<HTMLButtonElement>('[aria-label="Open folder"]')!
+      .click();
+
+    await waitUntil(() => expect(commands.getDir).toHaveBeenCalledWith('a'));
   });
 });
