@@ -28,7 +28,7 @@ export const RemovalDependents: Component<RemovalDependentsProps> = (props) => {
   const items = createMemo(() =>
     toRemovalDependents(
       dependents.data()?.contentPaths ?? [],
-      Object.values(contents.data() ?? {}),
+      contents.data() ?? {},
     ),
   );
   const hasItems = () => items().length > 0;
@@ -37,10 +37,14 @@ export const RemovalDependents: Component<RemovalDependentsProps> = (props) => {
   return (
     // Unfolds, so that the buttons of an open dialog glide and do not jump.
     <div
-      class={cn('min-h-0 grid transition-[grid-template-rows] duration-200', {
-        'grid-rows-[0fr]': !hasItems(),
-        'grid-rows-[1fr]': hasItems(),
-      })}
+      // In a low window the list gives up its height before the warning above it does.
+      class={cn(
+        'min-h-0 shrink-999 grid transition-[grid-template-rows] duration-200',
+        {
+          'grid-rows-[0fr]': !hasItems(),
+          'grid-rows-[1fr]': hasItems(),
+        },
+      )}
       aria-live='polite'
     >
       <div class='min-h-0 flex flex-col overflow-hidden'>
@@ -52,7 +56,7 @@ export const RemovalDependents: Component<RemovalDependentsProps> = (props) => {
                 : t('instance.removeSelectionNeededBy')}
             </p>
             <DialogScrollArea
-              class='max-h-36 gap-1'
+              class='max-h-36'
               label={t('instance.removeNeededByList')}
             >
               <ul>

@@ -11,13 +11,11 @@ export type RemovalDependent = {
 /** The files that need what is removed, by the names the content list shows them under. */
 export const toRemovalDependents = (
   contentPaths: readonly string[],
-  contents: readonly ContentFile[],
-): RemovalDependent[] => {
-  const byPath = new Map(contents.map((file) => [file.contentPath, file]));
-
-  return contentPaths
+  contents: Readonly<Partial<Record<string, ContentFile>>>,
+): RemovalDependent[] =>
+  contentPaths
     .map((contentPath) => {
-      const file = byPath.get(contentPath);
+      const file = contents[contentPath];
 
       return {
         contentPath,
@@ -29,4 +27,3 @@ export const toRemovalDependents = (
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
-};
