@@ -182,7 +182,12 @@ describe('ContentItemPage', () => {
     queryTest.expectNothingLeaked();
   });
 
-  it('should_offer_one_numbered_install_on_the_screen_of_a_version', async () => {
+  const installButtons = (container: HTMLElement) =>
+    [...container.querySelectorAll('button')].filter((button) =>
+      button.textContent?.includes('Install'),
+    );
+
+  it('should_offer_one_install_on_the_screen_of_a_version', async () => {
     route.params = { contentId: 'c1', versionId: 'v1' };
 
     const { container } = mount(() => <ContentItemPage />);
@@ -191,13 +196,28 @@ describe('ContentItemPage', () => {
     await versions.answer(0, version('v1', 'Version one'));
     await waitForText(container, 'Version one');
 
-    const installs = [...container.querySelectorAll('button')].filter(
-      (button) => button.textContent?.includes('Install'),
-    );
+    expect(
+      installButtons(container).map((button) => [
+        button.textContent?.trim(),
+        button.getAttribute('aria-label'),
+      ]),
+    ).toEqual([['Install', 'Install, v1']]);
+  });
 
-    expect(installs.map((button) => button.textContent?.trim())).toEqual([
-      'Install v1',
-    ]);
+  it('should_offer_the_install_of_the_project_when_the_version_failed_to_load', async () => {
+    route.params = { contentId: 'c1', versionId: 'v1' };
+
+    const { container } = mount(() => <ContentItemPage />);
+
+    await items.answer(0, item('First'));
+    await waitForText(container, 'First');
+    expect(installButtons(container)).toEqual([]);
+
+    await versions.fail(0);
+    await waitUntil(() => expect(installButtons(container)).toHaveLength(1));
+
+    // The one in the header: the screen of the version has only its retry.
+    expect(installButtons(container)[0]!.getAttribute('aria-label')).toBeNull();
   });
 });
 

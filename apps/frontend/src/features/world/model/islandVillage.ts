@@ -9,9 +9,9 @@ import {
 } from './islandGrid';
 import { buildHouse } from './islandHouse';
 import { buildLandmark } from './islandLandmarks';
-import { placeLampPost, takePlot, type Site } from './islandSite';
+import { buildLampPost, takeLampSpot, takePlot, type Site } from './islandSite';
 import { isDry } from './islandTerrain';
-import { buildBoat, buildBridge } from './islandWaterfront';
+import { buildBoat, buildBridge, reserveBridge } from './islandWaterfront';
 
 /** Across the island: where the village stands, away from the water. */
 const getVillageX = (site: Site): number => {
@@ -123,52 +123,50 @@ const pavePath = (site: Site, from: Point3, to: Point3): void => {
   }
 };
 
-const connectDoors = (
-  site: Site,
-  doors: readonly Point3[],
-  level: BuildLevel,
-): void => {
+const connectDoors = (site: Site, doors: readonly Point3[]): void => {
   doors.slice(1).forEach((door, i) => {
     pavePath(site, doors[i] as Point3, door);
   });
-
-  const first = doors[0];
-  const last = doors.at(-1);
-
-  if (!first || !last || level === 0) {
-    return;
-  }
-
-  placeLampPost(site, first[0] + 2, first[1]);
-
-  if (level > 1) {
-    placeLampPost(site, last[0] - 2, last[1]);
-  }
 };
 
-/** Everything people built: more of it the higher the level. */
+/**
+ * Everything people built: more of it the higher the level. The small things take their
+ * places first and the homes fit around them, so what stands at one level stays at the next.
+ */
 export const buildVillage = (
   site: Site,
   seed: number,
   level: BuildLevel,
 ): void => {
+  if (level === 0) {
+    return;
+  }
+
+  // Kept from the first level on: the boat must not move when the bridge comes.
+  const crossing = reserveBridge(site);
+  const lampSpot =
+    crossing && takeLampSpot(site, crossing.from - 2, crossing.y);
+  buildBoat(site);
+
+  const isGrown = level > 1;
+
+  if (isGrown) {
+    buildField(site);
+  }
+
   const doors = buildHomes(site, seed, level);
 
-  if (level > 1) {
-    doors.push(buildBridge(site));
-  }
-
-  if (level > 0) {
-    buildBoat(site);
-  }
-
-  if (level > 1) {
-    buildField(site);
+  if (isGrown && crossing) {
+    doors.push(buildBridge(site, crossing));
   }
 
   connectDoors(
     site,
     doors.filter((door): door is Point3 => door !== null),
-    level,
   );
+
+  // Built after the homes: their lights come first among those that shine.
+  if (isGrown && lampSpot) {
+    buildLampPost(site, lampSpot);
+  }
 };

@@ -80,6 +80,17 @@ describe('ContentListItem', () => {
     expect(container.textContent).toContain('a few seconds ago');
   });
 
+  it('should_open_the_project_from_its_date_without_a_tab_stop', () => {
+    const container = mount({ dateUpdated: new Date().toISOString() });
+
+    const [title, date] = container.querySelectorAll('a');
+
+    expect(date!.getAttribute('href')).toBe(title!.getAttribute('href'));
+    expect(date!.tabIndex).toBe(-1);
+    expect(date!.getAttribute('aria-hidden')).toBe('true');
+    expect(date!.parentElement!.textContent).toBe('Updated: a few seconds ago');
+  });
+
   it('should_leave_no_empty_labels_when_the_source_has_no_catalog_fields', () => {
     const container = mount({});
 
