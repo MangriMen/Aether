@@ -9,4 +9,6 @@ export interface ContentManager extends Pick<
   'installContent' | 'isInstalling' | 'isInstalled'
 > {
   providerId: Accessor<ProviderId | undefined>;
+  /** With one version asked for: whether another one is there instead. */
+  hasOtherVersion?: (contentId: string, instanceId: string) => boolean;
 }

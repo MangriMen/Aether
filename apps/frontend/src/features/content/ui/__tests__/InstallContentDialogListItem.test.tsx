@@ -6,65 +6,68 @@ import type { Instance } from '@/features/instance';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
-import type { ContentItem } from '../../model/contentItem';
 import type { ContentManager } from '../../model/contentManager';
 
 import { InstallContentDialogListItem } from '../InstallContentDialogListItem';
 
 const queryTest = setupQueryTest();
 
-const item = { id: 'c1', contentType: 'mod' } as ContentItem;
-const instance = { id: 'a', name: 'a' } as Instance;
+const instance = {
+  id: 'a',
+  name: 'a',
+  loader: 'fabric',
+  gameVersion: '1.21.4',
+} as Instance;
 
 describe('InstallContentDialogListItem', () => {
-  it('should_offer_no_install_once_the_build_turns_out_incompatible', async () => {
-    const [isLoading, setIsLoading] = createSignal(true);
+  it('should_warn_on_the_button_once_the_instance_turns_out_unfit', async () => {
+    const [reason, setReason] = createSignal<string>();
     const manager = {
-      installContent: vi.fn(),
       isInstalling: () => false,
       isInstalled: () => false,
     } as unknown as ContentManager;
 
     const { container } = queryTest.mount(() => (
       <InstallContentDialogListItem
-        item={item}
+        contentId='c1'
         instance={instance}
         manager={manager}
-        checkCompatibilityData={
-          isLoading() ? undefined : { a: { isCompatible: false } as never }
-        }
-        isLoadingCheckCompatibilityData={isLoading()}
+        reason={reason()}
+        onInstall={() => {}}
       />
     ));
-    expect(container.querySelector('button')).not.toBeNull();
+    const button = () => container.querySelector('button')!;
+    expect(button().getAttribute('aria-label')).toBeNull();
 
-    setIsLoading(false);
+    setReason('Needs Forge');
 
-    await waitUntil(() => expect(container.querySelector('button')).toBeNull());
+    await waitUntil(() =>
+      expect(button().getAttribute('aria-label')).toBe('Install. Needs Forge'),
+    );
+    expect(button().disabled).toBe(false);
   });
 
   it('should_follow_the_manager_when_the_install_starts_and_ends', async () => {
     const [isInstalling, setIsInstalling] = createSignal(false);
     const [isInstalled, setIsInstalled] = createSignal(false);
-    const installContent = vi.fn();
+    const onInstall = vi.fn();
     const manager = {
-      installContent,
       isInstalling: () => isInstalling(),
       isInstalled: () => isInstalled(),
     } as unknown as ContentManager;
 
     const { container } = queryTest.mount(() => (
       <InstallContentDialogListItem
-        item={item}
+        contentId='c1'
         instance={instance}
         manager={manager}
-        checkCompatibilityData={{ a: { isCompatible: true } as never }}
+        onInstall={onInstall}
       />
     ));
     const button = () => container.querySelector('button')!;
 
     button().click();
-    expect(installContent).toHaveBeenCalledWith(item, 'a');
+    expect(onInstall).toHaveBeenCalledOnce();
     expect(button().textContent).toBe('Install');
 
     setIsInstalling(true);
