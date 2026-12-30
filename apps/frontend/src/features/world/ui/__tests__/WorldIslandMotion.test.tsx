@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
 import { renderWithLanguage } from '@/test/renderWithLanguage';
 
-import { WorldMotionContext } from '../../model/worldMotion';
+import { WorldMotionContext, WorldTurnContext } from '../../model/worldMotion';
 import { WorldIsland } from '../WorldIsland';
 
 vi.mock('@kobalte/core/color-mode', () => ({
@@ -14,6 +14,7 @@ vi.mock('@kobalte/core/color-mode', () => ({
 const blits = vi.fn();
 // The colors of every frame drawn, the only thing here that tells worlds apart.
 const palettes: Float32Array[] = [];
+const rights: number[] = [];
 
 // A context that takes every call and reports success: nothing is really drawn.
 const gl = new Proxy(
@@ -22,6 +23,20 @@ const gl = new Proxy(
     get: (_, name: string) => {
       if (name === 'blitFramebuffer') {
         return blits;
+      }
+
+      // Uniforms are told apart by their names.
+      if (name === 'getUniformLocation') {
+        return (_program: unknown, uniform: string) => uniform;
+      }
+
+      // The way to the right of the viewer: how far the island is turned.
+      if (name === 'uniform3f') {
+        return (location: string, x: number) => {
+          if (location === 'cx') {
+            rights.push(x);
+          }
+        };
       }
 
       if (name === 'uniform3fv') {
@@ -137,6 +152,49 @@ describe('WorldIsland in motion', () => {
     expect(drawn).toBeGreaterThan(10);
     expect(lastColors()).toEqual(await stillColors(3));
 
+    runFrames();
+    expect(blits).toHaveBeenCalledTimes(drawn);
+  });
+
+  it('should_bring_a_turned_island_back_when_the_pointer_is_cancelled', async () => {
+    const { host } = renderWithLanguage(() => (
+      <WorldTurnContext value={() => true}>
+        <WorldIsland seed={1} state='ready' secondsPlayed={0} progress={0} />
+      </WorldTurnContext>
+    ));
+    await settle();
+    runFrames(5);
+    const standing = rights.at(-1)!;
+    const box = host.querySelector('canvas')!.parentElement!;
+    // jsdom knows no pointer that is down, and would refuse to capture it.
+    box.setPointerCapture = () => {};
+    box.hasPointerCapture = () => false;
+
+    const point = (type: string, x: number) => {
+      box.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerType: 'mouse',
+          button: 0,
+          buttons: 1,
+          // The middle of the slot, where the ground of the island is.
+          clientX: x,
+          clientY: 100,
+        }),
+      );
+      flush();
+    };
+
+    point('pointerdown', 90);
+    point('pointermove', -10);
+    runFrames();
+    expect(Math.abs(rights.at(-1)! - standing)).toBeGreaterThan(0.2);
+
+    point('pointercancel', -10);
+    runFrames();
+    expect(rights.at(-1)).toBeCloseTo(standing, 2);
+
+    const drawn = blits.mock.calls.length;
     runFrames();
     expect(blits).toHaveBeenCalledTimes(drawn);
   });

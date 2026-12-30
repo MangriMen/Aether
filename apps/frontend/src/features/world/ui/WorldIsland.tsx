@@ -33,7 +33,8 @@ export const WorldIsland: Component<WorldIslandProps> = (props) => {
 
   return (
     <div
-      // Decoration: the name of the instance is beside it, and presses go past it.
+      // Decoration: the name of the instance is beside it. Presses go past it, save where
+      // the mouse may turn the island.
       aria-hidden='true'
       class={cn('relative pointer-events-none', props.class)}
       {...others}
