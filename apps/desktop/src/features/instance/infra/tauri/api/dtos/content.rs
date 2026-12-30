@@ -86,6 +86,8 @@ pub struct ContentSearchResultDto {
     #[serde_as(as = "DisplayFromStr")]
     pub page_count: i64,
 
+    pub total_count: Option<u32>,
+
     pub provider_id: ProviderIdDto,
 
     pub items: Vec<ContentItemDto>,
@@ -319,6 +321,7 @@ impl From<ContentSearchResult> for ContentSearchResultDto {
             page: value.page.into(),
             page_size: value.page_size.into(),
             page_count: i64::from(value.page_count),
+            total_count: value.total_count,
             provider_id: value.provider_id.into(),
             items: value.items.into_iter().map(Into::into).collect(),
         }

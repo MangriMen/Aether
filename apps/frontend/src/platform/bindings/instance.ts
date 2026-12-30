@@ -354,6 +354,7 @@ export type ContentSearchResultDto = {
 	page: string,
 	pageSize: string,
 	pageCount: string,
+	totalCount?: number | null,
 	providerId: ProviderIdDto,
 	items: ContentItemDto[],
 };

@@ -57,6 +57,8 @@ pub struct ContentSearchResult {
     pub page: PageIndex,
     pub page_size: PageSize,
     pub page_count: u32,
+    /// How many items fit the search on all its pages. `None` when the provider does not say.
+    pub total_count: Option<u32>,
     pub provider_id: ProviderId,
     pub items: Vec<ContentItem>,
 }

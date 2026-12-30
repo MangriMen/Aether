@@ -61,6 +61,7 @@ impl From<ContentSearchResult> for ContentSearchResultDto {
             page: value.page.get(),
             page_size: value.page_size.get(),
             page_count: value.page_count,
+            total_count: value.total_count,
             provider_id: value.provider_id.into(),
             items: value.items.into_iter().map(Into::into).collect(),
         }

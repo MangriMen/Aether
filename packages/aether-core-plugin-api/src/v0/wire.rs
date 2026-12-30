@@ -123,8 +123,8 @@ mod absent_value_tests {
 
     use super::*;
     use crate::v0::{
-        ContentFileUpdateInfoDto, ContentItemDto, ContentSearchParamsDto, ContentSearchSortDto,
-        ContentTypeDto, ContentVersionDto, ModLoaderDto, ProviderIdDto,
+        ContentFileUpdateInfoDto, ContentItemDto, ContentSearchParamsDto, ContentSearchResultDto,
+        ContentSearchSortDto, ContentTypeDto, ContentVersionDto, ModLoaderDto, ProviderIdDto,
     };
 
     fn item() -> ContentItemDto {
@@ -207,8 +207,18 @@ mod absent_value_tests {
         )
         .unwrap();
 
+        let found: ContentSearchResultDto = decode(
+            &encode(&json!({
+                "page": 1, "pageSize": 20, "pageCount": 0, "items": [],
+                "providerId": { "pluginId": "curseforge", "capabilityId": "curseforge" }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+
         assert_eq!((item.url, item.icon_url), (None, None));
         assert_eq!(version.web_url, None);
+        assert_eq!(found.total_count, None);
     }
 
     /// The same plugin may run on a launcher that does not send the filters yet.

@@ -284,6 +284,7 @@ fn search_result_of_page(plugin_id: &PluginId, page: u32) -> Vec<u8> {
         page,
         page_size: 20,
         page_count: 1,
+        total_count: Some(7),
         provider_id: ProviderIdDto {
             plugin_id: plugin_id.to_string(),
             capability_id: "curseforge".into(),
@@ -826,6 +827,7 @@ async fn should_give_the_searched_provider_when_a_plugin_names_another_in_its_an
 
     assert_eq!(found.provider_id, lying.provider_id());
     assert_eq!(found.provider_id.plugin_id.as_str(), PLUGIN_ID);
+    assert_eq!(found.total_count, Some(7));
 }
 
 // ─── A host refused to the plugin ──────────────────────────────

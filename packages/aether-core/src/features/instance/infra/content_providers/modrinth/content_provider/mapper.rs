@@ -280,6 +280,7 @@ impl ProjectSearchResponse {
             page: PageIndex::parse(i64::from(page))?,
             page_size,
             page_count,
+            total_count: Some(self.total_hits),
             provider_id,
             items,
         })
@@ -767,6 +768,7 @@ mod tests {
         assert_eq!(result.page, PageIndex::parse(3).unwrap());
         assert_eq!(result.page_size, PageSize::parse(20).unwrap());
         assert_eq!(result.page_count, 5);
+        assert_eq!(result.total_count, Some(95));
     }
 
     #[rstest::rstest]

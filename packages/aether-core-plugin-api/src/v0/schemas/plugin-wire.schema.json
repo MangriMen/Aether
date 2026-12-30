@@ -845,6 +845,16 @@
         "providerId": {
           "description": "Not read by the host: the result is always the provider's that was searched, whatever\nthis names. Echo the `providerId` of the search.",
           "$ref": "#/$defs/ProviderIdDto"
+        },
+        "totalCount": {
+          "description": "How many items fit the search on all its pages. Absent when unknown.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "default": null,
+          "minimum": 0
         }
       },
       "required": [
