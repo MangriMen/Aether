@@ -45,7 +45,10 @@ export const toSectionContentItem = (
 ): ContentItem =>
   section === ContentType.DataPack &&
   item.contentType === ContentType.Mod &&
-  isSameProvider(providerId, { pluginId: 'aether', capabilityId: 'modrinth' })
+  isSameProvider(providerId, {
+    pluginId: BUILT_IN_PLUGIN_ID,
+    capabilityId: 'modrinth',
+  })
     ? { ...item, contentType: ContentType.DataPack }
     : item;
 

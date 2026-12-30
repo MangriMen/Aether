@@ -2,11 +2,10 @@ import type { DialogRootProps } from '@kobalte/core/dialog';
 
 import IconMdiAlert from '~icons/mdi/alert';
 import IconMdiDownload from '~icons/mdi/download';
-import { createMemo, createSignal, Show, type Component, omit } from 'solid-js';
+import { Show, type Component, omit } from 'solid-js';
 
 import type { Instance } from '@/features/instance';
 
-import { isUnsupportedOperationError } from '@/features/errors';
 import { MOD_LOADER_NAMES } from '@/features/minecraft';
 import { formatAlternatives } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
@@ -18,8 +17,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  LoadError,
-  Skeleton,
 } from '@/shared/ui-kit';
 
 import type {
@@ -29,15 +26,11 @@ import type {
   ProviderId,
 } from '../model/contentItem';
 
-import { useContentVersions } from '../api/contentQueries';
-import {
-  findMisfit,
-  offeredVersions,
-  pickDefaultVersion,
-  type ContentFitFacts,
-} from '../model/contentFit';
+import { useVersionChoice } from '../lib/useVersionChoice';
+import { findMisfit, type ContentFitFacts } from '../model/contentFit';
 import { ContentType } from '../model/contentType';
-import { ContentVersionSelect } from './ContentVersionSelect';
+import { loaderSetup } from '../model/loaderSetup';
+import { ContentVersionField } from './ContentVersionField';
 
 export type UnsuitableContentDialogProps = DialogRootProps & {
   item: ContentItem;
@@ -66,47 +59,23 @@ export const UnsuitableContentDialog: Component<
 
   const [{ t, locale }] = useTranslation();
 
-  const list = useContentVersions(() => ({
-    contentId: props.item.id,
-    providerId: { ...props.providerId },
-  }));
-
-  const isUnlisted = () =>
-    list.isFailed() && isUnsupportedOperationError(list.error());
-
-  const versions = createMemo(() =>
-    offeredVersions(
-      list.data() ?? [],
-      props.item.contentType,
-      props.version?.id,
-    ),
-  );
-
-  const [chosen, setChosen] = createSignal<ContentVersion>();
-
-  const selected = createMemo(
-    () =>
-      chosen() ??
-      versions().find(({ id }) => id === props.version?.id) ??
-      pickDefaultVersion(
-        versions(),
-        props.item.contentType,
-        props.filters,
-        props.instance,
-      ),
-  );
-
-  // A version from the list that does fit is installed with no warning.
-  const isFitting = () => {
-    const version = selected();
-
-    return (
-      version !== undefined &&
-      version.id !== props.version?.id &&
-      version.gameVersions.length > 0 &&
-      !findMisfit(props.item.contentType, version, props.instance)
-    );
-  };
+  const choice = useVersionChoice({
+    get item() {
+      return props.item;
+    },
+    get providerId() {
+      return props.providerId;
+    },
+    get filters() {
+      return props.filters;
+    },
+    get instance() {
+      return props.instance;
+    },
+    get askedId() {
+      return props.version?.id;
+    },
+  });
 
   const reason = () => {
     const { gameVersion, loader } = props.instance;
@@ -137,18 +106,21 @@ export const UnsuitableContentDialog: Component<
     // Only mods depend on a loader.
     const target =
       props.item.contentType === ContentType.Mod && loader !== 'vanilla'
-        ? `${MOD_LOADER_NAMES[loader]} ${gameVersion}`
+        ? loaderSetup(props.instance)
         : gameVersion;
 
     return t('content.unsuitable.noVersion', { version: target });
   };
 
-  // The version named by the button needs no list to be installed.
-  const versionId = () => selected()?.id ?? props.version?.id;
-  const canInstall = () => isUnlisted() || versionId() !== undefined;
+  const setup = () =>
+    props.instance.loader === 'vanilla'
+      ? t('content.unsuitable.vanilla', {
+          version: props.instance.gameVersion,
+        })
+      : loaderSetup(props.instance);
 
   const handleInstall = () => {
-    props.onInstall(versionId());
+    props.onInstall(choice.versionId());
     others.onOpenChange?.(false);
   };
 
@@ -165,54 +137,24 @@ export const UnsuitableContentDialog: Component<
             {t('content.unsuitable.into', {
               name: props.item.name,
               instance: props.instance.name,
-              setup:
-                props.instance.loader === 'vanilla'
-                  ? t('content.unsuitable.vanilla', {
-                      version: props.instance.gameVersion,
-                    })
-                  : `${MOD_LOADER_NAMES[props.instance.loader]} ${props.instance.gameVersion}`,
+              setup: setup(),
             })}
           </DialogDescription>
         </DialogHeader>
         <p>
-          {reason()} {isFitting() ? '' : t('content.unsuitable.risk')}
+          {reason()} {choice.isFitting() ? '' : t('content.unsuitable.risk')}
         </p>
-        <Show when={!isUnlisted()}>
-          <Show
-            when={!list.isFailed()}
-            fallback={
-              <LoadError
-                variant='inline'
-                message={t('content.unsuitable.versionsFailed')}
-                onRetry={list.refetch}
-              />
-            }
-          >
-            <div class='gap-1 flex min-w-0 flex-col'>
-              <span class='text-sm font-medium'>
-                {t('content.unsuitable.version')}
-              </span>
-              <Show when={list.data()} fallback={<Skeleton height={36} />}>
-                <ContentVersionSelect
-                  versions={versions()}
-                  value={selected()}
-                  onChange={setChosen}
-                  label={t('content.unsuitable.version')}
-                />
-              </Show>
-            </div>
-          </Show>
-        </Show>
+        <ContentVersionField choice={choice} />
         <DialogFooter>
           <Button
-            variant={isFitting() ? 'default' : 'warning'}
-            disabled={!canInstall()}
+            variant={choice.isFitting() ? 'default' : 'warning'}
+            disabled={!choice.canInstall()}
             onClick={handleInstall}
           >
-            <Show when={!isFitting()} fallback={<IconMdiDownload />}>
+            <Show when={!choice.isFitting()} fallback={<IconMdiDownload />}>
               <IconMdiAlert />
             </Show>
-            {isFitting()
+            {choice.isFitting()
               ? t('common.install')
               : t('content.unsuitable.installAnyway')}
           </Button>

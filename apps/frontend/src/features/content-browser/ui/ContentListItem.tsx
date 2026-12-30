@@ -48,7 +48,7 @@ export const ContentListItem: Component<ContentListItemProps> = (props) => {
       <ContentItemInfo
         item={props.item}
         href={contentPageHref()}
-        misfit={isInstalled() || isInstalling() ? undefined : misfit()}
+        misfit={misfit()}
       />
       <div class='flex flex-col items-end justify-between'>
         <ContentCardStats item={props.item} />

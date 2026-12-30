@@ -30,10 +30,6 @@ export const ContentItemPageInfo: Component<
   const { isInstalled, isInstalling, isPrefetching, misfit, requestInstall } =
     useContentItemActions(() => props.item);
 
-  // The button says nothing of a misfit once there is nothing to install.
-  const shownMisfit = () =>
-    isInstalled() || isInstalling() ? undefined : misfit();
-
   const itemIsLoading = createMemo(() => !props.item && !!props.isLoading);
   const showSkeleton = createDelayedFlag(itemIsLoading);
 
@@ -72,7 +68,7 @@ export const ContentItemPageInfo: Component<
                 isInstalled={isInstalled()}
                 isInstalling={isInstalling()}
                 isLoading={itemIsLoading() || isPrefetching()}
-                misfit={shownMisfit()}
+                misfit={misfit()}
                 disabled={isInstalled() || !props.item}
                 onClick={requestInstall}
               />
@@ -93,7 +89,7 @@ export const ContentItemPageInfo: Component<
                 />
               </CombinedTooltip>
             </div>
-            <ContentMisfitNote misfit={shownMisfit()} />
+            <ContentMisfitNote misfit={misfit()} />
           </div>
         </div>
       </div>

@@ -48,7 +48,8 @@ export const useContentItemActions = (
     isInstalling,
     /** Asking the provider what fits, before an install or the dialog of one. */
     isPrefetching: () => isPrefetching() || isChecking(),
-    misfit,
+    // Nothing is left to warn about once it is there, or on its way.
+    misfit: () => (isInstalled() || isInstalling() ? undefined : misfit()),
     requestInstall,
   };
 };

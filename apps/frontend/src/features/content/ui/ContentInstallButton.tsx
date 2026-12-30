@@ -47,21 +47,17 @@ export const ContentInstallButton: Component<
   const isLoading = createMemo(() => props.isInstalling || props.isLoading);
   const isDisabled = createMemo(() => props.isInstalled || props.isLoading);
 
-  // Nothing is left to warn about once it is there, or on its way.
-  const misfit = () =>
-    props.isInstalled || props.isInstalling ? undefined : props.misfit;
-
   return (
     <Button
       class='px-3'
-      variant={misfit() ? 'warning' : 'default'}
-      aria-label={misfit() && `${installButtonText()}. ${misfit()}`}
+      variant={props.misfit ? 'warning' : 'default'}
+      aria-label={props.misfit && `${installButtonText()}. ${props.misfit}`}
       leadingIcon={() => (
         <Switch fallback={<IconMdiDownload />}>
           <Match when={props.isInstalled}>
             <IconMdiCheck />
           </Match>
-          <Match when={misfit()}>
+          <Match when={props.misfit}>
             <IconMdiAlert />
           </Match>
         </Switch>
