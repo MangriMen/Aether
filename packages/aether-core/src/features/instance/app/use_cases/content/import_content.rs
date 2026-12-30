@@ -11,8 +11,8 @@ use crate::{
     features::{
         events::{EventEmitterExt, InstanceEvent, InstanceEventType, SharedEventEmitter},
         instance::{
-            ContentPath, ContentType, InstanceError, InstanceId, InstanceLocks, PackFile,
-            PackStorage,
+            ContentPath, ContentType, InstallReason, InstanceError, InstanceId, InstanceLocks,
+            PackFile, PackStorage,
             app::{DISABLED_SUFFIX, path_in_folder},
         },
         settings::LocationInfo,
@@ -151,7 +151,10 @@ impl ImportContentUseCase {
 
         Ok((
             content_path,
-            PackFile::from_hash(file_name.to_owned(), hash),
+            PackFile {
+                install_reason: Some(InstallReason::Requested),
+                ..PackFile::from_hash(file_name.to_owned(), hash)
+            },
         ))
     }
 

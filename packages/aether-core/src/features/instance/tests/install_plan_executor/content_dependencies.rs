@@ -30,10 +30,11 @@ use crate::{
             ContentProviderRejection, ContentSearchParams, ContentSearchResult, ContentSource,
             ContentType, ContentVersion, ContentVersionDependency, ContentVersionDependencyType,
             ContentVersionId, ContentVersionStatus, ContentVersionType, InstallContentUseCase,
-            InstallFileEntry, InstallPlan, InstallPlanExecutor, InstallPlanExecutorPort, Instance,
-            InstanceError, InstanceId, InstanceLocks, ModpackInstallParams, PackFile, PendingPack,
-            PlanOrigin, PlatformId, PreviewContentInstallUseCase, ProviderId, PublishedFile,
-            ResolveInstallPlanParams, ResolveTarget, ResolvedFile,
+            InstallFileEntry, InstallPlan, InstallPlanExecutor, InstallPlanExecutorPort,
+            InstallReason, Instance, InstanceError, InstanceId, InstanceLocks,
+            ModpackInstallParams, PackFile, PendingPack, PlanOrigin, PlatformId,
+            PreviewContentInstallUseCase, ProviderId, PublishedFile, ResolveInstallPlanParams,
+            ResolveTarget, ResolvedFile,
             app::PlanProgress,
             infra::FsContentFileService,
             tests::hooked_files::{HookedFiles, MoveInHook},
@@ -476,6 +477,7 @@ impl Installer {
                 fixture.instance_storage(),
                 executor.clone(),
                 dependencies,
+                Arc::new(FsContentFileService::new(fixture.location_info.clone())),
                 Arc::new(InstanceLocks::new()),
             ),
             executor,
@@ -1075,6 +1077,121 @@ async fn should_tell_a_dependency_is_disabled_when_the_pack_ships_it_disabled(
             status: ContentDependencyStatus::Disabled,
         }]
     );
+}
+
+/// Not found and disabled are two different things to the user. A disabled one is told by the path
+/// it is enabled by.
+#[rstest]
+#[case::disabled("mods/fabric-api.jar.disabled", &[(FABRIC_API, "mods/fabric-api.jar")])]
+#[case::enabled("mods/fabric-api.jar", &[])]
+#[tokio::test]
+async fn should_tell_what_the_mod_needs_is_disabled_when_it_is_installed(
+    #[case] library_at: &str,
+    #[case] disabled: &[(&str, &str)],
+) {
+    let (fixture, catalog, installer) = modrinth().await;
+    fixture.put(library_at, "installed");
+    let origin = modrinth_origin(FABRIC_API);
+    record_mod(&fixture, "mods/fabric-api.jar", FABRIC_API, "f1", origin).await;
+    let named = vec![needs(FABRIC_API), needs("gone")];
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", named));
+
+    let outcome = installer.install(SODIUM).await.unwrap();
+
+    let told: Vec<_> = outcome
+        .disabled_dependencies
+        .iter()
+        .map(|library| {
+            let path = library.content_path.as_ref().unwrap();
+            (id_of(library), path.as_str())
+        })
+        .collect();
+    assert_eq!(told, disabled);
+    assert_eq!(missing_ids(&outcome), ["gone"]);
+}
+
+/// `f1` of the library in the instance, recorded as there for `reason`.
+async fn put_library(fixture: &Fixture, reason: Option<InstallReason>) {
+    let path = path_of(FABRIC_API, "f1");
+    fixture.put(&path, "installed");
+    let library = PackFile {
+        installed_by: Some(modrinth_origin(FABRIC_API)),
+        update_provider_id: Some(modrinth_id()),
+        update: Some(modrinth_update(FABRIC_API, "f1")),
+        install_reason: reason,
+        ..PackFile::from_hash(file_name(&path), sha1_hash("installed"))
+    };
+    fixture.record(&path, library).await;
+}
+
+#[tokio::test]
+async fn should_tell_a_library_from_the_mod_when_the_mod_brings_it() {
+    let (fixture, catalog, installer) = modrinth().await;
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs(FABRIC_API)]));
+    catalog.serve(FABRIC_API, mod_file(FABRIC_API, "f1", vec![]));
+
+    installer.install(SODIUM).await.unwrap();
+
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(
+        records[&path_of(SODIUM, "s1")].install_reason,
+        Some(InstallReason::Requested)
+    );
+    assert_eq!(
+        records[&path_of(FABRIC_API, "f1")].install_reason,
+        Some(InstallReason::Dependency)
+    );
+}
+
+#[tokio::test]
+async fn should_leave_a_library_the_users_choice_when_a_mod_needs_it() {
+    let (fixture, catalog, installer) = modrinth().await;
+    put_library(&fixture, Some(InstallReason::Requested)).await;
+    catalog.serve(SODIUM, mod_file(SODIUM, "s1", vec![needs(FABRIC_API)]));
+
+    installer.install(SODIUM).await.unwrap();
+
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(
+        records[&path_of(FABRIC_API, "f1")].install_reason,
+        Some(InstallReason::Requested)
+    );
+}
+
+#[tokio::test]
+async fn should_make_a_library_the_users_choice_when_they_install_it() {
+    let (fixture, catalog, installer) = modrinth().await;
+    put_library(&fixture, Some(InstallReason::Dependency)).await;
+    catalog.serve(FABRIC_API, mod_file(FABRIC_API, "f2", vec![]));
+
+    installer.install(FABRIC_API).await.unwrap();
+
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(
+        records[&path_of(FABRIC_API, "f2")].install_reason,
+        Some(InstallReason::Requested)
+    );
+}
+
+#[rstest]
+#[case::dependency(Some(InstallReason::Dependency))]
+#[case::requested(Some(InstallReason::Requested))]
+#[case::unknown(None)]
+#[tokio::test]
+async fn should_keep_the_reason_when_another_version_is_named(
+    #[case] reason: Option<InstallReason>,
+) {
+    let (fixture, catalog, installer) = modrinth().await;
+    put_library(&fixture, reason).await;
+    catalog.serve_as(FABRIC_API, Some("f2"), mod_file(FABRIC_API, "f2", vec![]));
+    let mut params = installer.params(FABRIC_API);
+    params.base.content_version = Some("f2".try_into().unwrap());
+
+    installer.install_with(params).await.unwrap();
+
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[&path_of(FABRIC_API, "f2")].install_reason, reason);
 }
 
 /// A plugin with ids of its own that hands out files of Modrinth.

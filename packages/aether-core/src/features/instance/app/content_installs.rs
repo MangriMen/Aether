@@ -125,12 +125,12 @@ impl InstallContentUseCasePort for TrackedContentInstall {
 
         // Before the end is told: a page that asks for the list on that must not find it.
         drop(registered);
+        let outcome = result.as_ref().cloned().unwrap_or_default();
         self.event_emitter
             .emit_safe(ContentInstallEvent::Finished {
                 install,
-                missing_dependencies: result
-                    .as_ref()
-                    .map_or_default(|outcome| outcome.missing_dependencies.clone()),
+                missing_dependencies: outcome.missing_dependencies,
+                disabled_dependencies: outcome.disabled_dependencies,
             })
             .await;
 
@@ -171,21 +171,22 @@ mod tests {
                 Err(InstanceError::Cancelled)
             } else {
                 Ok(ContentInstallOutcome {
-                    missing_dependencies: vec![missing_library()],
+                    missing_dependencies: vec![library(ContentDependencyStatus::Missing)],
+                    disabled_dependencies: vec![library(ContentDependencyStatus::Disabled)],
                     ..ContentInstallOutcome::default()
                 })
             }
         }
     }
 
-    /// What every install that does not fail goes without.
-    fn missing_library() -> ContentDependency {
+    /// What every install that does not fail tells of.
+    fn library(status: ContentDependencyStatus) -> ContentDependency {
         ContentDependency {
             content_id: Some(ContentId::try_from("library").unwrap()),
             version_id: None,
             file_name: None,
             content_path: None,
-            status: ContentDependencyStatus::Missing,
+            status,
         }
     }
 
@@ -347,6 +348,7 @@ mod tests {
                 ContentInstallEvent::Finished {
                     install: finished,
                     missing_dependencies,
+                    disabled_dependencies,
                 },
                 at_end,
             ),
@@ -356,7 +358,14 @@ mod tests {
         };
         assert_eq!(at_start, std::slice::from_ref(started));
         assert_eq!(finished, started);
-        assert_eq!(missing_dependencies.as_slice(), [missing_library()]);
+        assert_eq!(
+            missing_dependencies.as_slice(),
+            [library(ContentDependencyStatus::Missing)]
+        );
+        assert_eq!(
+            disabled_dependencies.as_slice(),
+            [library(ContentDependencyStatus::Disabled)]
+        );
         assert!(at_end.is_empty());
     }
 }
