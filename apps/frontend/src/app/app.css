@@ -194,7 +194,6 @@
     opacity 0.2s,
     visibility 0.2s;
 
-  max-height: 0;
   opacity: 0;
   visibility: hidden;
 
@@ -202,21 +201,16 @@
     transform: translateX(0);
     opacity: 1;
     visibility: visible;
-    max-height: 100%;
   }
 
   &[data-selected] ~ & {
     transform: translateX(100%);
   }
 
-  /* A hidden tab stays mounted for the animation, but must not take up room in the shared
-     grid cell: margin and padding (e.g. `mt-2` from TabsContent) would still size the row. */
+  /* A hidden tab keeps its room in the shared grid cell: the cell is as high as the tallest
+     tab, and the dialog does not jump when the tab changes. */
   &:not([data-selected]) {
     transform: translateX(-100%);
-    height: 0 !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
     pointer-events: none;
   }
 }

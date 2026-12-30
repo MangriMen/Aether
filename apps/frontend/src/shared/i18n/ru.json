@@ -621,29 +621,27 @@
     }
   },
   "validation": {
-    "nameRequired": "Введите название",
     "nameTooLong": "Слишком длинное название (не больше 64 символов)",
-    "gameVersionRequired": "Выберите версию игры",
-    "loaderRequired": "Выберите загрузчика",
-    "loaderVersionRequired": "Выберите версию загрузчика",
     "pathRequired": "Введите путь",
     "hostRequired": "Введите имя хоста"
   },
   "createInstance": {
-    "custom": "Пользовательский",
+    "custom": "С нуля",
     "gameVersionPlaceholder": "Выберите версию игры",
-    "hideAdvanced": "Скрыть расширенные",
     "import": "Импорт",
-    "includeSnapshots": "Включить снапшоты",
+    "includeSnapshots": "Показывать снапшоты",
     "loaderVersion": "Версия загрузчика",
     "loaderVersionLatest": "Последняя",
-    "loaderVersionNoGameVersion": "Выберите версию игры перед выбором версии загрузчика",
-    "loaderVersionOther": "Другое",
-    "loaderVersionPlaceholder": "Выберите версию загрузчика",
+    "loaderVersionNotNeeded": "Не нужна",
     "loaderVersionStable": "Стабильная",
     "noImportConfigs": "Нет конфигураций для импорта.\nВы можете добавить их с помощью плагинов в настройках лаунчера.",
-    "showAdvanced": "Показать расширенные",
-    "title": "Создать инстанс"
+    "noMods": "Без модов",
+    "ownPicture": "Своя картинка",
+    "removePicture": "Убрать картинку",
+    "renameLater": "Имя можно сменить потом",
+    "snapshot": "снапшот",
+    "title": "Создать инстанс",
+    "versionMissing": "{{loader}} нет для {{version}}, взяли {{taken}}"
   },
   "createOfflineAccount": {
     "title": "Создать оффлайн аккаунт"

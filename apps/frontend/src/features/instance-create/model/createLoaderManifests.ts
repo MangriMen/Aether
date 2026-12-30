@@ -10,10 +10,10 @@ import {
 import { loaderManifestToMapped } from './loaderManifestToMapped';
 
 /**
- * The game version manifest and every loader manifest, with the load state of those the
- * selected loader needs.
+ * The game version manifest and every loader manifest, with the load state of those a loader
+ * needs.
  */
-export const createLoaderManifests = (loader: () => ModLoader | undefined) => {
+export const createLoaderManifests = () => {
   const versionManifest = useMinecraftVersionManifest();
 
   const loaderQueries = {
@@ -44,22 +44,21 @@ export const createLoaderManifests = (loader: () => ModLoader | undefined) => {
 
   const gameVersions = createMemo(() => versionManifest.data()?.versions ?? []);
 
-  // Only the manifests the selected loader needs matter for the select.
-  const activeQueries = () => {
-    const selected = loader();
-
-    return selected && selected !== 'vanilla'
-      ? [versionManifest, loaderQueries[selected]]
-      : [versionManifest];
-  };
+  // Only the manifests the loader needs matter for the selects.
+  const queriesOf = (loader: ModLoader) =>
+    loader === 'vanilla'
+      ? [versionManifest]
+      : [versionManifest, loaderQueries[loader]];
 
   // A failed refetch keeps the manifest, and the form goes on with it.
-  const hasLoadError = () => activeQueries().some((q) => q.isFailed());
-  const isLoading = () =>
-    !hasLoadError() && activeQueries().some((q) => q.data() === undefined);
+  const hasLoadError = (loader: ModLoader) =>
+    queriesOf(loader).some((q) => q.isFailed());
+  const isLoading = (loader: ModLoader) =>
+    !hasLoadError(loader) &&
+    queriesOf(loader).some((q) => q.data() === undefined);
 
-  const retry = () => {
-    for (const { refetch, error } of activeQueries()) {
+  const retry = (loader: ModLoader) => {
+    for (const { refetch, error } of queriesOf(loader)) {
       if (error()) {
         refetch();
       }
