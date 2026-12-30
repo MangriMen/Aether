@@ -1,54 +1,93 @@
 import { useContext } from 'solid-js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as Appearance from '@/features/appearance';
-import type { IslandMotion } from '@/features/appearance';
+import type * as World from '@/features/world';
 
-import { WorldInstallContext } from '@/features/world';
+import {
+  ColorModeProvider,
+  ThemeProvider,
+  type IslandMotion,
+} from '@/features/appearance';
+import { WorldInstallContext, WorldMotionContext } from '@/features/world';
 import { renderWithLanguage } from '@/test/renderWithLanguage';
 
 import { WorldMotionFromTheme } from '../WorldMotionFromTheme';
 
-const theme = vi.hoisted(() => ({
-  islandMotion: 'full' as IslandMotion,
-  installStyle: 'fall',
-  disableAnimations: false,
-  prefersReducedMotion: false,
-}));
+const gpu = vi.hoisted(() => ({ isMissing: false }));
 
-vi.mock('@/features/appearance', async (importOriginal) => ({
-  ...(await importOriginal<typeof Appearance>()),
-  useThemeContext: () => [theme],
+vi.mock('@/features/world', async (importOriginal) => ({
+  ...(await importOriginal<typeof World>()),
+  isGpuMissing: () => gpu.isMissing,
 }));
 
 vi.mock('@/platform/window', () => ({
   useMinimizeObserver: () => () => false,
 }));
 
-const isAnimated = (islandMotion: IslandMotion) => {
-  theme.islandMotion = islandMotion;
-  let read: boolean | undefined;
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({ setTheme: () => Promise.resolve() }),
+}));
+
+/** What the app tells the worlds, started with this theme in its storage. */
+const startWith = (stored: {
+  islandMotion?: IslandMotion;
+  isIslandMotionChosen?: boolean;
+}) => {
+  localStorage.setItem('theme-state', JSON.stringify(stored));
+  let isMoving: boolean | undefined;
+  let isAnimated: boolean | undefined;
 
   const Probe = () => {
-    const install = useContext(WorldInstallContext);
-    read = install().isAnimated;
+    isMoving = useContext(WorldMotionContext)();
+    isAnimated = useContext(WorldInstallContext)().isAnimated;
 
     return null;
   };
 
   renderWithLanguage(() => (
-    <WorldMotionFromTheme>
-      <Probe />
-    </WorldMotionFromTheme>
+    <ColorModeProvider>
+      <ThemeProvider>
+        <WorldMotionFromTheme>
+          <Probe />
+        </WorldMotionFromTheme>
+      </ThemeProvider>
+    </ColorModeProvider>
   ));
 
-  return read;
+  return { isMoving, isAnimated };
 };
 
 describe('WorldMotionFromTheme', () => {
+  beforeEach(() => {
+    gpu.isMissing = false;
+  });
+
   it('should_build_cubes_and_islands_in_motion_only_with_all_of_the_motion', () => {
-    expect(isAnimated('full')).toBe(true);
-    expect(isAnimated('swap')).toBe(false);
-    expect(isAnimated('off')).toBe(false);
+    expect(startWith({})).toEqual({ isMoving: true, isAnimated: true });
+    expect(startWith({ islandMotion: 'swap' })).toEqual({
+      isMoving: true,
+      isAnimated: false,
+    });
+    expect(startWith({ islandMotion: 'off' })).toEqual({
+      isMoving: false,
+      isAnimated: false,
+    });
+  });
+
+  it('should_hold_the_worlds_still_without_a_gpu_until_a_motion_is_chosen', () => {
+    gpu.isMissing = true;
+
+    expect(startWith({ islandMotion: 'full' })).toEqual({
+      isMoving: false,
+      isAnimated: false,
+    });
+  });
+
+  it('should_move_without_a_gpu_by_a_choice_read_back_from_the_storage', () => {
+    gpu.isMissing = true;
+
+    expect(
+      startWith({ islandMotion: 'full', isIslandMotionChosen: true }),
+    ).toEqual({ isMoving: true, isAnimated: true });
   });
 });

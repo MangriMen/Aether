@@ -51,6 +51,19 @@ describe('migrateThemeContext', () => {
     );
   });
 
+  it('takes an earlier island motion for a choice unless it is the default', () => {
+    const isChosen = (stored: object) =>
+      migrateThemeContext(stored).isIslandMotionChosen;
+
+    expect(isChosen({ islandMotion: 'swap' })).toBe(true);
+    expect(isChosen({ islandMotion: 'off' })).toBe(true);
+    expect(isChosen({ islandMotion: 'full' })).toBe(false);
+    expect(isChosen({})).toBe(false);
+    expect(isChosen({ islandMotion: 'full', isIslandMotionChosen: true })).toBe(
+      true,
+    );
+  });
+
   it('keeps a known install style and gives one to a save without it', () => {
     expect(migrateThemeContext({ installStyle: 'set' }).installStyle).toBe(
       'set',

@@ -6,7 +6,7 @@ import {
   getCubePixels,
   type CubeRequest,
 } from '../model/cubePicture';
-import { installPace } from '../model/installPace';
+import { markGpuMissing } from '../model/gpuMissing';
 import { toProgressStep } from '../model/world';
 import { createCubeShows } from './createCubeShows';
 import {
@@ -72,10 +72,9 @@ const createCubeRenderer = () => {
   const shows = createCubeShows({
     draw: (target, request, moment, quality) => {
       pictures.draw((gl, source, uniforms) => {
+        // A cube may be built before any island was asked for.
         if (uniforms.isSoftware) {
-          installPace.giveUp();
-
-          return;
+          markGpuMissing();
         }
 
         const width = drawCube(
