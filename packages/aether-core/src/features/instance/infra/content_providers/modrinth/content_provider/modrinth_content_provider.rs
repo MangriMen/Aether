@@ -445,10 +445,11 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
                 .await?
             }
             None => {
+                // Not by the loader: the tags of a resource pack or a shader name no mod loader.
                 self.get_project_version_for_game_version(
                     &project.id,
                     game_version,
-                    loader,
+                    None,
                     installed,
                 )
                 .await?
@@ -457,6 +458,11 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
 
         let content_type = installs_as(&version, content_type);
         let resolved = Self::resolved_file(&version)?;
+        let dependencies = version
+            .dependencies
+            .iter()
+            .filter_map(|dependency| map_or_skip("dependency of", &version.id, dependency.clone()))
+            .collect();
         let entry = InstallFileEntry {
             size: resolved.size,
             name: resolved.name,
@@ -466,6 +472,7 @@ impl<RC: RequestClient> ModrinthContentProvider<RC> {
                 version_number: version.version_number.clone(),
                 name: Some(version.name.clone()).filter(|name| !name.is_empty()),
             }),
+            dependencies,
             ..InstallFileEntry::new(
                 ContentSource::Direct {
                     url: resolved.url,

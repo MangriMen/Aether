@@ -33,11 +33,12 @@ use crate::{
             ContentAuthor, ContentCompatibilityCheckParams, ContentDownloadFailure,
             ContentIdentity, ContentItem, ContentLinks, ContentMetadata, ContentProvider,
             ContentProviderRejection, ContentSearchCapabilities, ContentSearchParams,
-            ContentSearchSort, ContentSource, ContentType, ContentVersionFile,
-            ContentVersionMetadata, FileSide, InstallTarget, InstanceBuilder, InstanceError,
-            InstanceGame, InstanceId, InstanceName, OverrideLocation, OverrideSource, PackInfo,
-            PackMetadata, PackSource, PageIndex, PageSize, ProviderId, ResolveInstallPlanParams,
-            ResolveTarget, infra::ModrinthContentProvider,
+            ContentSearchSort, ContentSource, ContentType, ContentVersionDependency,
+            ContentVersionDependencyType, ContentVersionFile, ContentVersionMetadata, FileSide,
+            InstallTarget, InstanceBuilder, InstanceError, InstanceGame, InstanceId, InstanceName,
+            OverrideLocation, OverrideSource, PackInfo, PackMetadata, PackSource, PageIndex,
+            PageSize, ProviderId, ResolveInstallPlanParams, ResolveTarget,
+            infra::ModrinthContentProvider,
         },
         minecraft::{LoaderVersionPreference, ModLoader},
         settings::LocationInfo,
@@ -1656,6 +1657,114 @@ async fn planned_path(
         .await?;
 
     Ok(plan.files[0].relative_path.as_str().to_owned())
+}
+
+/// Sodium with these dependencies, as `modrinth` lists them.
+fn serve_sodium_with(fixture: &Fixture, dependencies: Value) {
+    fixture.serve_sodium();
+    let mut sodium = version(
+        "IZskON6d",
+        "AANobbMI",
+        &["1.21.1"],
+        &["fabric"],
+        file(SODIUM_URL, "sodium.jar", b"sodium"),
+    );
+    sodium["dependencies"] = dependencies;
+    fixture
+        .http
+        .serve_json(&format!("{API}/project/AANobbMI/version"), &json!([sodium]));
+}
+
+#[tokio::test]
+async fn should_name_the_dependencies_of_the_version_when_resolving_a_mod() {
+    let fixture = Fixture::new();
+    serve_sodium_with(
+        &fixture,
+        json!([
+            { "version_id": "FAPIV001", "project_id": "P7dR8mSH", "file_name": null, "dependency_type": "required" },
+            { "version_id": null, "project_id": "OPTIFINE", "file_name": null, "dependency_type": "incompatible" }
+        ]),
+    );
+
+    let plan = fixture
+        .provider
+        .resolve_install_plan(params("sodium", existing_fabric()), &|_| {})
+        .await
+        .unwrap();
+
+    assert_eq!(
+        plan.files[0].dependencies,
+        [
+            ContentVersionDependency {
+                version_id: Some(ContentVersionId::try_from("FAPIV001").unwrap()),
+                content_id: Some(ContentId::try_from("P7dR8mSH").unwrap()),
+                file_name: None,
+                dependency_type: ContentVersionDependencyType::Required,
+            },
+            ContentVersionDependency {
+                version_id: None,
+                content_id: Some(ContentId::try_from("OPTIFINE").unwrap()),
+                file_name: None,
+                dependency_type: ContentVersionDependencyType::Incompatible,
+            },
+        ]
+    );
+}
+
+#[tokio::test]
+async fn should_plan_a_mod_when_one_of_its_dependencies_is_malformed() {
+    let fixture = Fixture::new();
+    serve_sodium_with(
+        &fixture,
+        json!([
+            { "version_id": null, "project_id": "", "file_name": null, "dependency_type": "required" },
+            { "version_id": null, "project_id": "P7dR8mSH", "file_name": null, "dependency_type": "required" }
+        ]),
+    );
+
+    let plan = fixture
+        .provider
+        .resolve_install_plan(params("sodium", existing_fabric()), &|_| {})
+        .await
+        .unwrap();
+
+    let named: Vec<_> = plan.files[0]
+        .dependencies
+        .iter()
+        .map(|dependency| dependency.content_id.as_deref())
+        .collect();
+    assert_eq!(named, [Some("P7dR8mSH")]);
+}
+
+/// The files of a resource pack are tagged `minecraft`, never with the loader of the instance.
+#[tokio::test]
+async fn should_ignore_the_loader_when_resolving_a_resource_pack() {
+    let fixture = Fixture::new();
+    fixture.http.serve_json(
+        &format!("{API}/project/faithful"),
+        &project("FAITHFUL", "faithful", "resourcepack"),
+    );
+    fixture.http.serve_json(
+        &format!("{API}/project/FAITHFUL/version"),
+        &json!([version(
+            "FAITHV01",
+            "FAITHFUL",
+            &["1.21.1"],
+            &["minecraft"],
+            file(SODIUM_URL, "faithful.zip", b"faithful"),
+        )]),
+    );
+
+    let plan = fixture
+        .provider
+        .resolve_install_plan(params("faithful", existing_fabric()), &|_| {})
+        .await
+        .unwrap();
+
+    assert_eq!(
+        plan.files[0].relative_path.as_str(),
+        "resourcepacks/faithful.zip"
+    );
 }
 
 #[rstest]

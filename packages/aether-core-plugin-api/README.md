@@ -180,9 +180,10 @@ not know reads as `unknown` there, so the call still decodes; a plugin must not 
 `unknown` of these six, the launcher refuses it, except in the `loaders` of a content item and the
 `sorts` of the search capabilities, where it drops the entry. (`unknown` of `ContentVersionStatusDto`, the
 `status` of a content version, is not a fallback but an ordinary value a provider may write and
-the launcher accepts; that enum has no fallback.) `ContentSideSupportDto`, the `clientSide` and
-`serverSide` of a content item, has a fallback for the other direction too: the launcher reads a
-value it does not know as none. `HostError` and the `error` of its `http` kind
+the launcher accepts; that enum has no fallback.) Two enums have a fallback for the other direction
+too: the launcher reads a value it does not know of `ContentSideSupportDto`, the `clientSide` and
+`serverSide` of a content item, as none, and of `ContentVersionDependencyTypeDto`, the kind of a
+dependency, as `optional`. `HostError` and the `error` of its `http` kind
 (`HttpErrorDto`) have one too: a kind a plugin does not know reads as `unknown`, whatever its `data` (see "When a host
 function fails"). Every other enum is strict
 (`HashAlgorithmDto` and the other enums with data, `{"type", "data"}`, have none): a new
@@ -284,6 +285,27 @@ list that comes from the network in `/cache`. When it cannot be fetched, answer 
 `categoriesUnavailable`. If the call fails or takes longer than 5 seconds, the launcher offers what
 it does without the function, as if with `categoriesUnavailable`. A call that has started still runs
 to its end; one that waits for its turn is dropped.
+
+## Dependencies of a mod
+
+When a single mod (a resource pack, a shader) is installed, the launcher also installs what it
+requires. It goes by the `dependencies` of the files in the plan, in the shape `getVersion` lists
+them; a plan without them installs its files only, as before.
+
+* **`required`** is installed, with what it requires itself, unless the instance has it in any
+  version. The launcher asks `resolveInstallPlan` of the same provider for it, with the game and the
+  loader of the instance. Give a `contentId`: by a `versionId` alone the launcher has to ask
+  `getVersion` which content it is, and by a `fileName` alone nothing is found.
+* **`versionId`** of a required dependency is taken when `getVersion` says it fits the instance,
+  or when the provider has no `getVersion`. Otherwise the provider is asked for the version it would
+  pick.
+* **`incompatible`** is shown to the user when it is installed. It does not stop the install.
+* **`optional`** and **`embedded`** are not installed.
+
+The plan of a dependency has to be one file, without a `game` or `overrides`: a `direct` source, or a
+`providerRef` to the provider's own platform with a `version`. Any other answer, or an error, means
+"not found": the mod is installed without it, and the user is told. Up to 64 dependencies are
+resolved for one install. The `dependencies` of the files of a modpack are not read.
 
 ## When a host function fails
 

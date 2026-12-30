@@ -13,7 +13,7 @@ pub enum ContentVersionDependencyType {
     Embedded,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContentVersionDependency {
     pub version_id: Option<ContentVersionId>,
     pub content_id: Option<ContentId>,
