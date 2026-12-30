@@ -60,6 +60,12 @@ export const ContentTable: Component<ContentTableProps> = (props) => {
       </span>
       <DataTable
         ref={(element) => (tableElement = element)}
+        class='rounded-lg bg-surface'
+        // The rows have no fill of their own: the backing is that of the whole table.
+        tableClass='
+          [&_tbody_tr]:bg-transparent [&_tbody_tr:hover]:bg-card/hover
+          [&_tbody_tr[data-state=selected]]:bg-secondary/secondary
+        '
         table={table}
         headerBar={{
           afterColumn: 'select',

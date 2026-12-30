@@ -24,6 +24,8 @@ export const Body: Component<BodyProps> = (props) => {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = createSignal(InstancePageTabs.Content);
+  // The place beside the tabs, for the controls of the one that is open.
+  const [controlsSlot, setControlsSlot] = createSignal<HTMLElement>();
 
   // A one-time request, dropped from the URL: going back must not switch the tab again.
   createEffect(
@@ -43,20 +45,24 @@ export const Body: Component<BodyProps> = (props) => {
       onChange={setTab}
       {...others}
     >
-      <TabsList class='self-start'>
-        <TabsTrigger value={InstancePageTabs.Content}>
-          {t('instance.content')}
-        </TabsTrigger>
-        <TabsTrigger value={InstancePageTabs.Logs}>
-          {t('logs.title')}
-        </TabsTrigger>
-      </TabsList>
+      <div class='gap-2 flex items-center'>
+        <TabsList class='shrink-0'>
+          <TabsTrigger value={InstancePageTabs.Content}>
+            {t('instance.content')}
+          </TabsTrigger>
+          <TabsTrigger value={InstancePageTabs.Logs}>
+            {t('logs.title')}
+          </TabsTrigger>
+        </TabsList>
+        <div ref={setControlsSlot} class='min-w-0 flex-1' />
+      </div>
       <TabsContent
         value={InstancePageTabs.Content}
         as={ContentTab}
         class='flex-1 overflow-y-auto'
         instance={props.instance}
         instancePath={props.instancePath}
+        controlsSlot={controlsSlot()}
       />
       <TabsContent
         value={InstancePageTabs.Logs}

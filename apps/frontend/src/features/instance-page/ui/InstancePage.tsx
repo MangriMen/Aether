@@ -6,10 +6,11 @@ import { createMemo, Match, Show, Switch, omit } from 'solid-js';
 
 import { useInstance, useInstanceDir } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { LoadError, Separator, Skeleton } from '@/shared/ui-kit';
+import { LoadError, Skeleton } from '@/shared/ui-kit';
 import { createDelayedFlag } from '@/shared/utils';
 
 import { Body } from './Body';
+import { GoHome } from './GoHome';
 import { Header } from './Header';
 import { NotInstalledNotice } from './NotInstalledNotice';
 
@@ -30,17 +31,29 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
   const instancePath = useInstanceDir(() => id());
   const showSkeleton = createDelayedFlag(instance.isLoading);
 
+  // The last instance the page has had on screen.
+  const shownId = createMemo<string | undefined>(
+    (previous) => instance.data()?.id ?? previous,
+  );
+
   return (
-    <div class='gap-4 p-page flex size-full flex-col' {...others}>
+    <div
+      class='gap-3 [@media(min-height:600px)]:gap-4 p-page flex size-full flex-col'
+      {...others}
+    >
       <Show
         when={instance.data()}
         fallback={
           <Switch>
             <Match when={instance.isLoading()}>
               <Show when={showSkeleton()}>
-                <Skeleton class='w-full' height={96} radius={8} />
+                <Skeleton class='w-full' height={84} radius={8} />
                 <Skeleton class='grow' radius={8} />
               </Show>
+            </Match>
+            {/* Removed while on screen; an address that never led to one keeps saying so. */}
+            <Match when={instance.isNotFound() && shownId() === id()}>
+              <GoHome />
             </Match>
             <Match when={instance.isNotFound()}>
               <h2
@@ -60,8 +73,7 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
       >
         {(instance) => (
           <>
-            <Header instance={instance()} instancePath={instancePath.data()} />
-            <Separator />
+            <Header instance={instance()} />
             <Show when={instance().installStage === 'not_installed'}>
               <NotInstalledNotice instance={instance()} />
             </Show>

@@ -33,4 +33,6 @@ export * from './ui/InstanceIcon';
 export * from './ui/InstanceIconDropdownButton';
 export * from './ui/InstanceLaunchTextButton';
 export * from './ui/InstanceMenu';
+export * from './ui/InstanceMetaLine';
+export * from './ui/InstanceMoreButton';
 export * from './ui/RunningInstancesProvider';
