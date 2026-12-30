@@ -4,6 +4,7 @@ import type { Component } from 'solid-js';
 import { omit } from 'solid-js';
 
 import {
+  getInstanceIconProps,
   INSTANCE_ROUTES,
   InstanceIcon,
   InstanceLaunchTextButton,
@@ -49,7 +50,7 @@ export const Header: Component<HeaderProps> = (props) => {
       {/* The place of the island; the picture of the instance stands in until it is drawn. */}
       <InstanceIcon
         class='size-16'
-        src={props.instance.iconPath ?? undefined}
+        {...getInstanceIconProps(props.instance)}
         alt=''
       />
     </div>
