@@ -46,6 +46,8 @@ export interface IslandView {
   height: number;
   pad: Padding;
   isNight: boolean;
+  /** How far the island is turned from the way it stands, in radians. */
+  yaw?: number;
 }
 
 type Uniforms = (name: string) => WebGLUniformLocation | null;
@@ -226,6 +228,12 @@ const createTarget = (
   return { frame, color, depth };
 };
 
+interface LitScene {
+  scene: IslandScene;
+  shadows: ReturnType<typeof createShadows>;
+  faces: IslandFaces;
+}
+
 export const setupIsland = (gl: WebGL2RenderingContext) => {
   const faces = gl.createVertexArray();
   const buffer = gl.createBuffer();
@@ -242,6 +250,10 @@ export const setupIsland = (gl: WebGL2RenderingContext) => {
 
   return {
     isSoftware: SOFTWARE_RENDERER.test(renderer),
+    /** The scene the blocks and shadow maps on the GPU are of, if any was drawn. */
+    lit: undefined as LitScene | undefined,
+    /** The scene the shadow on the page is of. */
+    floored: undefined as IslandScene | undefined,
     faces,
     buffer,
     body: toProgram(
@@ -384,8 +396,8 @@ const drawView = (
   view: IslandView,
 ): void => {
   const { floor, body } = resources;
-  const { width, height, pad, isNight } = view;
-  const camera = getCamera(width, height, pad);
+  const { width, height, pad, isNight, yaw } = view;
+  const camera = getCamera(width, height, pad, yaw);
   const night = isNight ? 1 : 0;
 
   gl.viewport(0, 0, width, height);
@@ -470,7 +482,6 @@ export const paintIsland = (
   isFloorDrawn = true,
 ): void => {
   const { width, height } = view;
-  const faces = pickFaces(scene);
 
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
@@ -478,17 +489,29 @@ export const paintIsland = (
   }
 
   gl.bindVertexArray(resources.faces);
-  upload(gl, resources, scene, faces);
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.BLEND);
   // Another picture may have been drawn in between, with maps of its own.
   gl.activeTexture(gl.TEXTURE2);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, shadows.maps);
 
-  drawShadows(gl, resources, shadows, faces);
+  // A turn shows one scene from many sides: the sun stays with the island, so the blocks
+  // and their shadows are as they were.
+  const isLit =
+    resources.lit?.scene === scene && resources.lit.shadows === shadows;
+  const faces = isLit ? resources.lit!.faces : pickFaces(scene);
 
-  if (isFloorDrawn) {
+  if (isLit) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, resources.buffer);
+  } else {
+    upload(gl, resources, scene, faces);
+    drawShadows(gl, resources, shadows, faces);
+    resources.lit = { scene, shadows, faces };
+  }
+
+  if (isFloorDrawn && resources.floored !== scene) {
     drawFloorShadow(gl, resources, faces);
+    resources.floored = scene;
   }
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);

@@ -20,6 +20,7 @@ export const IslandMotionEntry: Component<IslandMotionEntryProps> = (props) => {
   const [themeContext, { setIslandMotion }] = useThemeContext();
 
   const options = createMemo<Option<IslandMotion>[]>(() => [
+    { value: ISLAND_MOTIONS.Full, name: t('settings.islandMotionFull') ?? '' },
     { value: ISLAND_MOTIONS.Swap, name: t('settings.islandMotionSwap') ?? '' },
     { value: ISLAND_MOTIONS.Off, name: t('settings.islandMotionOff') ?? '' },
   ]);
