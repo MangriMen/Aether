@@ -532,6 +532,23 @@
       "description": "Description",
       "versions": "Versions"
     },
+    "unsuitable": {
+      "needs": "Needs {{loaders}}",
+      "noGameVersion": "No version for {{version}}",
+      "notFor": "Not for {{version}}",
+      "title": "No suitable version",
+      "versionTitle": "This version does not fit",
+      "into": "“{{name}}” into instance “{{instance}}”, {{setup}}",
+      "vanilla": "no mods, {{version}}",
+      "needsLoader": "It needs {{loaders}}, and the instance is on {{loader}}.",
+      "needsLoaderVanilla": "It needs {{loaders}}, and the instance has no mod loader.",
+      "noVersion": "The author has no version for {{version}}.",
+      "versionNotFor": "This version is not for {{version}}.",
+      "risk": "It may not work, or the game will not start.",
+      "version": "Version",
+      "versionsFailed": "Failed to load the versions",
+      "installAnyway": "Install anyway"
+    },
     "providersError": "Failed to load content providers",
     "noProviders": "No content providers are installed",
     "openPluginSettings": "Open plugin settings",
