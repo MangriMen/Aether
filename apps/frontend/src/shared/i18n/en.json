@@ -996,7 +996,7 @@
     "removeWhileLaunching": "The game is launching. Stop the launch, or try again once it has started.",
     "instanceNotFound": "Instance not found",
     "searchInstance": "Search instance",
-    "changeIcon": "Change icon",
+    "changeIcon": "Change picture",
     "broken": {
       "title": "Damaged instance",
       "removeTitle": "Delete the damaged instance {{id}}?",
@@ -1034,9 +1034,9 @@
       "folder": "Folder",
       "noFolder": "None: its id names no folder"
     },
-    "icon": "Instance icon",
-    "selectIcon": "Select icon",
-    "removeIcon": "Remove icon"
+    "icon": "Instance picture",
+    "selectIcon": "Select picture",
+    "removeIcon": "Remove picture"
   },
   "instanceSettings": {
     "tab": {
