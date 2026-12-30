@@ -35,6 +35,8 @@ import { resolveContentFilters } from '../model/resolveContentFilters';
 export const useContentBrowserFilters = (
   providers: Accessor<Option<ContentProviderEntry>[]>,
   types: Accessor<readonly ContentType[]>,
+  /** The user asked for something else: what is listed is to be read from its start. */
+  onNewResults: () => void,
 ) => {
   const [context, { setFilters: onFiltersChange }] = useContentContext();
 
@@ -67,6 +69,11 @@ export const useContentBrowserFilters = (
 
     if (!isFiltersEqual(context.filters, final)) {
       onFiltersChange?.(final, options);
+
+      // Over the current entry only typing is the user's: the rest corrects the address.
+      if (!options?.keepsPage && (!options?.replace || 'query' in updates)) {
+        onNewResults();
+      }
     }
   };
 
