@@ -380,6 +380,9 @@ impl From<ContentItemDto> for ContentItem {
 
 #[cfg(test)]
 mod tests {
+    use aether_core::features::{instance::ContentType, minecraft::ModLoader};
+    use aether_core::shared::web_url::HttpUrl;
+
     use super::*;
 
     fn base(content_id: &str, content_version: Option<&str>) -> BaseContentParamsDto {
@@ -475,6 +478,65 @@ mod tests {
         let params = ContentSearchParams::try_from(search(&["1.21.1", "24w14a"])).unwrap();
 
         assert_eq!(params.game_versions.unwrap(), ["1.21.1", "24w14a"]);
+    }
+
+    #[test]
+    fn should_keep_each_catalog_field_in_its_place_when_an_item_goes_to_the_ui() {
+        let url = |name: &str| HttpUrl::parse(&format!("https://example.com/{name}")).ok();
+        let dto = ContentItemDto::from(ContentItem {
+            id: "AANobbMI".into(),
+            slug: "sodium".into(),
+            name: "Sodium".into(),
+            description: None,
+            long_description: None,
+            author: "jellysquid3".into(),
+            url: None,
+            icon_url: None,
+            versions: vec!["IZskON6d".into()],
+            content_type: ContentType::Mod,
+            downloads: Some(42),
+            date_updated: Some("2024-05-01T00:00:00Z".into()),
+            categories: vec!["utility".into()],
+            loaders: vec![ModLoader::Fabric],
+            game_versions: vec![GameVersion::from_static("1.21.1")],
+            license: Some(ContentLicense {
+                id: "MIT".into(),
+                name: Some("MIT License".into()),
+                url: url("license"),
+            }),
+            client_side: Some(ContentSideSupport::Required),
+            server_side: Some(ContentSideSupport::Unsupported),
+            links: ContentLinks {
+                issues: url("issues"),
+                source: url("source"),
+                wiki: url("wiki"),
+                discord: url("discord"),
+            },
+        });
+        let page = |name: &str| Some(format!("https://example.com/{name}"));
+
+        assert_eq!(dto.versions, ["IZskON6d"]);
+        assert_eq!(dto.downloads, Some(42));
+        assert_eq!(dto.date_updated.as_deref(), Some("2024-05-01T00:00:00Z"));
+        assert_eq!(dto.categories, ["utility"]);
+        assert_eq!(dto.loaders, [ModLoaderDto::Fabric]);
+        assert_eq!(dto.game_versions, ["1.21.1"]);
+        let license = dto.license.unwrap();
+        assert_eq!(license.id, "MIT");
+        assert_eq!(license.name.as_deref(), Some("MIT License"));
+        assert_eq!(license.url, page("license"));
+        assert!(matches!(
+            dto.client_side,
+            Some(ContentSideSupportDto::Required)
+        ));
+        assert!(matches!(
+            dto.server_side,
+            Some(ContentSideSupportDto::Unsupported)
+        ));
+        assert_eq!(dto.links.issues, page("issues"));
+        assert_eq!(dto.links.source, page("source"));
+        assert_eq!(dto.links.wiki, page("wiki"));
+        assert_eq!(dto.links.discord, page("discord"));
     }
 
     #[test]

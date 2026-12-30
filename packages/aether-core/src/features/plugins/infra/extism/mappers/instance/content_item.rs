@@ -225,6 +225,50 @@ mod tests {
     }
 
     #[test]
+    fn should_keep_each_catalog_field_in_its_place_when_the_plugin_sends_all_of_them() {
+        let item = ContentItem::try_from(ContentItemDto {
+            downloads: Some(42),
+            date_updated: Some("2024-05-01T00:00:00Z".into()),
+            categories: vec!["utility".into()],
+            loaders: vec![ModLoaderDto::Fabric],
+            game_versions: vec!["1.21.1".into()],
+            license: Some(ContentLicenseDto {
+                id: "MIT".into(),
+                name: Some("MIT License".into()),
+                url: Some("https://example.com/license".into()),
+            }),
+            client_side: Some(ContentSideSupportDto::Required),
+            server_side: Some(ContentSideSupportDto::Unsupported),
+            links: Some(ContentLinksDto {
+                issues: Some("https://example.com/issues".into()),
+                source: Some("https://example.com/source".into()),
+                wiki: Some("https://example.com/wiki".into()),
+                discord: Some("https://example.com/discord".into()),
+            }),
+            ..dto(None, None)
+        })
+        .unwrap();
+        let url = |value: &Option<HttpUrl>| value.as_ref().map(HttpUrl::as_str).map(str::to_owned);
+        let page = |name: &str| Some(format!("https://example.com/{name}"));
+
+        assert_eq!(item.downloads, Some(42));
+        assert_eq!(item.date_updated.as_deref(), Some("2024-05-01T00:00:00Z"));
+        assert_eq!(item.categories, ["utility"]);
+        assert_eq!(item.loaders, [ModLoader::Fabric]);
+        assert_eq!(item.game_versions, ["1.21.1"]);
+        let license = item.license.unwrap();
+        assert_eq!(license.id, "MIT");
+        assert_eq!(license.name.as_deref(), Some("MIT License"));
+        assert_eq!(url(&license.url), page("license"));
+        assert_eq!(item.client_side, Some(ContentSideSupport::Required));
+        assert_eq!(item.server_side, Some(ContentSideSupport::Unsupported));
+        assert_eq!(url(&item.links.issues), page("issues"));
+        assert_eq!(url(&item.links.source), page("source"));
+        assert_eq!(url(&item.links.wiki), page("wiki"));
+        assert_eq!(url(&item.links.discord), page("discord"));
+    }
+
+    #[test]
     fn should_send_no_link_as_absent_when_mapped_for_a_plugin() {
         let item = ContentItem::try_from(dto(None, None)).unwrap();
 
