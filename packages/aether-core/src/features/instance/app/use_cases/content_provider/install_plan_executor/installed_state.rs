@@ -84,17 +84,19 @@ pub(super) fn without_separate_installs(
                 return true;
             }
 
-            let separate = records
+            // More than one when a run was cut short before it removed the old version.
+            let before = left_out_for.len();
+            for (content_path, _) in records
                 .iter()
-                .find(|(_, record)| resolved.is_separate_install(record));
-            if let Some((content_path, _)) = separate {
+                .filter(|(_, record)| resolved.is_separate_install(record))
+            {
                 tracing::info!(
                     "\"{}\" left out: \"{content_path}\" is that content, installed on its own",
                     entry.relative_path
                 );
                 left_out_for.push(content_path.clone());
             }
-            separate.is_none()
+            left_out_for.len() == before
         })
         .collect();
     (entries, left_out_for)

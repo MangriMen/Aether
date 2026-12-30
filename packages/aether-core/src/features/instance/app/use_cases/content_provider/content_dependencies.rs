@@ -18,7 +18,7 @@ use crate::{
         ContentDependency, ContentDependencyStatus, ContentFileService, ContentId, ContentProvider,
         ContentSource, ContentVersionDependency, ContentVersionDependencyType, ContentVersionId,
         InstallFileEntry, InstallPlan, InstallReason, InstallTarget, InstanceError,
-        InstanceStorage, PackStorage, PlanOrigin, PlatformId,
+        InstanceStorage, PackStorage, PlanOrigin, PlatformId, app::enabled_path,
     },
     shared::{
         capability::CapabilityRegistry,
@@ -399,8 +399,11 @@ impl DependencySearch<'_> {
             .own_disabled(&file.relative_path, &answered)
             .await;
         self.report(match kept_disabled {
-            Some(standing) => standing.described(&dependency, ContentDependencyStatus::Disabled),
-            None => ContentDependency {
+            Some(standing) if self.purpose == SearchPurpose::Preview => {
+                standing.described(&dependency, ContentDependencyStatus::Disabled)
+            }
+            // The file planned takes the place of the disabled one, and is told as it will be there.
+            kept_disabled => ContentDependency {
                 content_id: Some(owner.clone()),
                 version_id: match &file.source {
                     ContentSource::Direct { identity, .. } => {
@@ -410,8 +413,14 @@ impl DependencySearch<'_> {
                     ContentSource::ProviderRef { .. } => None,
                 },
                 file_name: Some(file.relative_path.file_name().to_owned()),
-                content_path: None,
-                status: ContentDependencyStatus::Install,
+                content_path: kept_disabled
+                    .is_some()
+                    .then(|| enabled_path(&file.relative_path)),
+                status: if kept_disabled.is_some() {
+                    ContentDependencyStatus::Disabled
+                } else {
+                    ContentDependencyStatus::Install
+                },
             },
         });
         file.owner = Some(owner);

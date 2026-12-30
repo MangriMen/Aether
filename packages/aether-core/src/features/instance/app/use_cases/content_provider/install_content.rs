@@ -1,19 +1,19 @@
 use async_trait::async_trait;
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use super::{
     content_dependencies::{ContentDependencies, SearchPurpose},
-    install_plan_executor::{PlanProgress, is_installed_by, is_pack_of},
+    install_plan_executor::{PlanProgress, is_installed_by, is_pack_of, override_key},
     install_request::{InstallRequest, origin_of},
 };
 use crate::features::instance::app::ports::{InstallContentUseCasePort, InstallPlanExecutorPort};
 use crate::{
     features::instance::{
         ContentDependencyStatus, ContentFileService, ContentId, ContentInstallOutcome,
-        ContentInstallParams, ContentPath, ContentProvider, ContentVersionId, InstallPlan,
-        InstallReason, InstallTarget, InstanceError, InstanceId, InstanceInstallStage,
-        InstanceLocks, InstanceStorage, PackStorage, PendingPack, PlanOrigin, ResolveTarget,
-        app::extensions::InstanceStorageExt,
+        ContentInstallParams, ContentPath, ContentProvider, ContentSource, ContentVersionId,
+        InstallFileEntry, InstallPlan, InstallReason, InstallTarget, InstanceError, InstanceId,
+        InstanceInstallStage, InstanceLocks, InstanceStorage, PackStorage, PendingPack, PlanOrigin,
+        ResolveTarget, app::extensions::InstanceStorageExt,
     },
     shared::capability::CapabilityRegistry,
 };
@@ -137,10 +137,16 @@ impl InstallContentUseCase {
             _ => None,
         };
 
-        // Of a pack nothing is told: its files are neither the user's choice nor needed by a mod.
+        // A pack goes into a new instance, and nothing is told of its files: they are neither the
+        // user's choice one by one nor needed by a mod.
         if let InstallTarget::Existing { instance_id, .. } = &plan.target {
             let reason = self
-                .reason_of(instance_id, &origin, options.named_version.as_ref())
+                .reason_of(
+                    instance_id,
+                    &origin,
+                    &plan.files,
+                    options.named_version.as_ref(),
+                )
                 .await?;
             for file in &mut plan.files {
                 file.reason = reason;
@@ -190,15 +196,17 @@ impl InstallContentUseCase {
         Ok(outcome)
     }
 
-    /// Why the content of `origin` is in the instance once the caller has it installed.
+    /// Why the content of `origin` is in the instance once its `files` are installed.
     ///
     /// Asking for content is choosing it, also when the launcher had installed it for a mod. Only
     /// a named version over another one is no choice of the content: it changes the version of
-    /// what is there, and keeps what was recorded about it.
+    /// what is there, and keeps what was recorded about it. A file that is not known to be another
+    /// version, such as one the user put at the path of the new one, does not count as that.
     async fn reason_of(
         &self,
         instance_id: &InstanceId,
         origin: &PlanOrigin,
+        files: &[InstallFileEntry],
         named_version: Option<&ContentVersionId>,
     ) -> Result<Option<InstallReason>, InstanceError> {
         let chosen = Some(InstallReason::Requested);
@@ -206,21 +214,41 @@ impl InstallContentUseCase {
             return Ok(chosen);
         };
 
+        let planned_paths: HashSet<_> = files
+            .iter()
+            .map(|file| override_key(&file.relative_path))
+            .collect();
+        // A provider with ids of its own may hand out files of another platform, which are
+        // recorded with the versions of that one.
+        let planned_versions: HashSet<_> = files
+            .iter()
+            .filter_map(|file| match &file.source {
+                ContentSource::Direct { identity, .. } => Some(&identity.as_ref()?.version),
+                ContentSource::ProviderRef { version, .. } => version.as_ref(),
+            })
+            .chain([named_version])
+            .collect();
+
         let mut recorded = Vec::new();
         for (content_path, record) in self.pack_storage.get_pack_files(instance_id).await? {
-            let standing = record
-                .update
-                .as_ref()
-                .and_then(|update| update.get(&origin.provider_id))
-                .filter(|info| info.content_id == origin.content_id);
-            let is_own = standing.is_some() || is_installed_by(&record, origin);
-            if !is_own || !self.is_on_disk(instance_id, &content_path).await {
+            let updates = record.update.as_ref();
+            let is_own = is_installed_by(&record, origin)
+                || updates
+                    .and_then(|updates| updates.get(&origin.provider_id))
+                    .is_some_and(|info| info.content_id == origin.content_id);
+            let is_replaced = is_own || planned_paths.contains(&override_key(&content_path));
+            if !is_replaced || !self.is_on_disk(instance_id, &content_path).await {
                 continue;
             }
 
-            let is_other_version = standing
-                .and_then(|info| info.version.as_ref())
-                .is_some_and(|version| version != named_version);
+            let is_other_version = updates.is_some_and(|updates| {
+                is_own
+                    && !updates.is_empty()
+                    && updates.values().all(|info| {
+                        let version = info.version.as_ref();
+                        version.is_some_and(|version| !planned_versions.contains(version))
+                    })
+            });
             if !is_other_version {
                 return Ok(chosen);
             }
@@ -238,12 +266,13 @@ impl InstallContentUseCase {
     }
 
     /// Whether the file of a record is there, enabled or not. One that cannot be looked at counts
-    /// as gone, which makes its content the user's choice.
+    /// as there: what its record tells is not lost.
     async fn is_on_disk(&self, instance_id: &InstanceId, content_path: &ContentPath) -> bool {
-        self.content_file_service
+        let located = self
+            .content_file_service
             .locate_content_file(instance_id, content_path)
-            .await
-            .is_ok_and(|located| located.is_some())
+            .await;
+        !matches!(located, Ok(None))
     }
 
     /// A pack's instance stays `PackInstalling` until a plan of that very pack has run through:
