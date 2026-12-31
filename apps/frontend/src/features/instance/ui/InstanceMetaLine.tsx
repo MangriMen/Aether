@@ -55,7 +55,8 @@ export const InstanceMetaLine: Component<InstanceMetaLineProps> = (props) => {
         when={props.isSplit}
         fallback={
           <>
-            {what()}
+            {MOD_LOADER_NAMES[props.instance.loader]}{' '}
+            {props.instance.gameVersion}
             {' · '}
             {activity()}
           </>

@@ -2,22 +2,24 @@ import { createEffect, createSignal, onSettled } from 'solid-js';
 
 import { fitNameWidth, getMaxNameSize, MEASURE_SIZE } from '../model/fitName';
 
-/** Until the block has been measured. */
+/** Until the name has been measured. */
 const UNMEASURED = { size: 24, isClipped: false, widthIndex: 0 };
 
 /**
- * The size of a name in a block of a given height, and the width of the column it stands in.
- * Counted from the widths of the words, so the page is not laid out over and over.
+ * The size of a name in its room. Counted from the widths of the words, so the page is not laid
+ * out over and over.
  *
- * The block is sized by the window alone. `stack` is what stands in it, the name among the
- * rest, and `actions` the narrowest the column can be.
+ * The room is the box of the name (`setBox`). With `shares` it is instead the column the hook
+ * picks a width for, in a block sized by the window alone: `stack` is what stands in it, the
+ * name among the rest, and `actions` the narrowest the column can be.
  */
 export const useFitName = (
   name: () => string,
-  /** The widths to try as shares of the block, narrow first; none leaves the box as it is. */
+  /** The widths to try as shares of the block, narrow first; none takes the box of the name. */
   shares: () => readonly number[] | undefined,
 ) => {
   let block: HTMLElement | undefined;
+  let box: HTMLElement | undefined;
   let stack: HTMLElement | undefined;
   let actions: HTMLElement | undefined;
   let text: HTMLElement | undefined;
@@ -33,8 +35,9 @@ export const useFitName = (
 
   const measure = (value: string, ofBlock: readonly number[] | undefined) => {
     context ??= document.createElement('canvas').getContext('2d');
+    const frame = ofBlock ? block : box;
 
-    if (!block || !stack || !text || !context || !text.clientWidth) {
+    if (!frame?.clientWidth || !stack || !text || !context) {
       return;
     }
 
@@ -51,29 +54,32 @@ export const useFitName = (
     const widthOf = (part: string) =>
       ctx.measureText(part).width + spacing * part.length;
 
-    const blockWidth = block.clientWidth;
     const narrowest = actions?.offsetWidth ?? 0;
     const widths = ofBlock?.map((share) =>
-      Math.max(share * blockWidth, narrowest),
-    ) ?? [text.clientWidth];
+      Math.max(share * frame.clientWidth, narrowest),
+    ) ?? [frame.clientWidth];
+    // What the rest of the stack takes of the height.
+    const rest = ofBlock ? stack.offsetHeight - text.offsetHeight : 0;
+    const max = read('--name-size-max');
 
     setFit(
       fitNameWidth(
         {
           wordWidths: value.trim().split(/\s+/).map(widthOf),
           spaceWidth: widthOf(' '),
-          // What the rest of the stack leaves of the block.
-          height: block.clientHeight - (stack.offsetHeight - text.offsetHeight),
+          height: frame.clientHeight - rest,
           min: read('--name-size-min'),
-          max: getMaxNameSize(
-            read('--name-size-max'),
-            read('--name-size-of-block'),
-            block.clientHeight,
-          ),
+          max: ofBlock
+            ? getMaxNameSize(
+                max,
+                read('--name-size-of-block'),
+                frame.clientHeight,
+              )
+            : max,
           lineHeight: parseFloat(style.lineHeight) / fontSize,
         },
         // Rounded, so the real one may be narrower: a name that fits only the rounded one
-        // wraps to a second line, and the block has no height for it.
+        // wraps to a second line, and there is no height for it.
         widths.map((width) => width - 1),
         read('--name-size-comfort'),
       ),
@@ -85,7 +91,7 @@ export const useFitName = (
   onSettled(() => {
     const observer = new ResizeObserver(remeasure);
 
-    for (const element of [block, stack, actions]) {
+    for (const element of [block, box, stack, actions]) {
       if (element) {
         observer.observe(element);
       }
@@ -112,6 +118,7 @@ export const useFitName = (
   return {
     fit,
     setBlock: (element: HTMLElement) => (block = element),
+    setBox: (element: HTMLElement) => (box = element),
     setStack: (element: HTMLElement) => (stack = element),
     setActions: (element: HTMLElement) => (actions = element),
     setName: (element: HTMLElement) => (text = element),
