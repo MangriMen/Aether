@@ -13,6 +13,8 @@ export type PluginReplacementNoticeProps = {
   replaces: PluginReplacement;
   /** Said when the plugin would no longer come from where it came. */
   sourceChange?: string;
+  /** Said when it seems to come from the same place, and that is not certain. */
+  sourceNote?: string;
 };
 
 /** What installing over an installed plugin replaces, and what the new build inherits. */
@@ -50,6 +52,9 @@ export const PluginReplacementNotice: Component<
             {warning()}
           </span>
         )}
+      </Show>
+      <Show when={props.sourceNote}>
+        {(note) => <span class='text-sm text-muted-foreground'>{note()}</span>}
       </Show>
 
       <Show when={props.replaces.enabled}>

@@ -10,7 +10,8 @@ use async_trait::async_trait;
 
 use crate::features::plugins::{
     PluginError, PluginProvider, PluginProviderError, PluginSourceType, ProviderFailure,
-    ProviderPluginPreview, ProviderUpdateInfo, ReleaseArchiveCache, download_to_temp_file,
+    ProviderPluginPreview, ProviderUpdateInfo, ReleaseArchiveCache, RepositoryArchive,
+    download_to_temp_file,
 };
 
 /// A provider that counts its downloads, and can be told to fail.
@@ -28,6 +29,10 @@ struct Counting {
 #[async_trait]
 impl PluginProvider for Counting {
     async fn fetch_preview(&self, _: &str) -> Result<ProviderPluginPreview, PluginProviderError> {
+        unimplemented!()
+    }
+
+    async fn fetch_repository_id(&self, _: &str) -> Result<String, PluginProviderError> {
         unimplemented!()
     }
 
@@ -98,9 +103,14 @@ async fn get(
     cache: &Arc<ReleaseArchiveCache>,
     provider: &Counting,
     url: &str,
-) -> Result<Arc<crate::features::plugins::DownloadedArchive>, PluginError> {
+) -> Result<Arc<RepositoryArchive>, PluginError> {
     cache
-        .get_or_download(url, || download_to_temp_file(provider, url))
+        .get_or_download(url, || async {
+            Ok(RepositoryArchive {
+                file: download_to_temp_file(provider, url).await?,
+                repository_id: "1".to_owned(),
+            })
+        })
         .await
 }
 
@@ -150,8 +160,8 @@ async fn should_keep_the_file_of_an_archive_held_while_the_cache_lets_it_go() {
         get(&cache, &provider, url).await.unwrap();
     }
 
-    assert!(held.path().exists());
-    let path = held.path().to_owned();
+    assert!(held.file.path().exists());
+    let path = held.file.path().to_owned();
     drop(held);
     assert!(!path.exists());
 }
@@ -243,7 +253,9 @@ async fn should_keep_the_result_of_a_waiting_request_when_the_download_before_it
 async fn should_drop_an_expired_archive_when_swept_without_anyone_asking_for_it() {
     let (cache, clock) = cache_with_clock();
     let provider = Counting::default();
-    let path = get(&cache, &provider, "u").await.unwrap().path().to_owned();
+    let archive = get(&cache, &provider, "u").await.unwrap();
+    let path = archive.file.path().to_owned();
+    drop(archive);
 
     clock.store(10 * 60 - 1, Ordering::SeqCst);
     cache.sweep();

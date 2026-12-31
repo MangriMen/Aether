@@ -4,8 +4,10 @@ import { PluginSourceWarning } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 
 import {
+  getOtherRepositoryWarning,
   getRedirectWarning,
   getSourceChangeWarning,
+  getSourceNote,
   type PluginPreview,
 } from '../model/pluginReplacement';
 import { PluginManifestDetails } from './PluginManifestDetails';
@@ -27,13 +29,23 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
     // trust, and must not push it out of sight.
     <>
       <Show when={getRedirectWarning(props.preview, t)}>
-        {(redirect) => <PluginSourceWarning {...redirect()} />}
+        {(redirect) => (
+          <PluginSourceWarning
+            {...redirect()}
+            // Of the two, the next one matters more.
+            isQuiet={getOtherRepositoryWarning(props.preview, t) !== undefined}
+          />
+        )}
+      </Show>
+      <Show when={getOtherRepositoryWarning(props.preview, t)}>
+        {(other) => <PluginSourceWarning {...other()} />}
       </Show>
       <Show when={props.preview.replaces}>
         {(replaces) => (
           <PluginReplacementNotice
             replaces={replaces()}
             sourceChange={getSourceChangeWarning(props.preview, t)}
+            sourceNote={getSourceNote(props.preview, t)}
           />
         )}
       </Show>

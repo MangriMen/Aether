@@ -100,6 +100,7 @@ export const useGithubPluginInstall = (onInstalled: () => void) => {
         sourceType: PROVIDER,
         // Not the URL: that may lead to a repository called otherwise.
         identifier: shown.identifier,
+        repositoryId: shown.repositoryId,
         tagName: shown.tag,
         archiveSha256: shown.archiveSha256,
         replacesToken: shown.replaces?.token ?? null,

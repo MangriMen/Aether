@@ -611,7 +611,7 @@ async fn preview_plugin_release(
 }
 
 /// Installs the release `preview_plugin_release` showed, or nothing: `identifier`,
-/// `archive_sha256` and `replaces_token` are those it gave.
+/// `repository_id`, `archive_sha256` and `replaces_token` are those it gave.
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
 #[expect(
@@ -621,6 +621,7 @@ async fn preview_plugin_release(
 async fn install_plugin_from_provider(
     source_type: PluginSourceTypeDto,
     identifier: String,
+    repository_id: String,
     tag_name: String,
     archive_sha256: String,
     replaces_token: Option<String>,
@@ -636,6 +637,7 @@ async fn install_plugin_from_provider(
         .execute(
             source_type.into(),
             &identifier,
+            &repository_id,
             &tag_name,
             &archive_sha256,
             replaces_token.as_deref(),

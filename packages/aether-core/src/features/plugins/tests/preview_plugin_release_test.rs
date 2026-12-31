@@ -10,7 +10,7 @@ use async_trait::async_trait;
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
-use crate::features::plugins::test_support::{MemorySettings, replacement_reader};
+use crate::features::plugins::test_support::{MemorySettings, no_installs, replacement_reader};
 use crate::features::plugins::{
     ListPluginReleasesUseCase, PluginProvider, PluginProviderError, PluginProviderFactory,
     PluginRegistry, PluginSourceType, PreviewPluginReleaseUseCase, ProviderPluginPreview,
@@ -109,6 +109,10 @@ impl PluginProvider for Releases {
         })
     }
 
+    async fn fetch_repository_id(&self, _: &str) -> Result<String, PluginProviderError> {
+        Ok("1".into())
+    }
+
     async fn fetch_latest_version(
         &self,
         _: &str,
@@ -165,18 +169,23 @@ fn use_case_counting(downloads: Arc<AtomicUsize>) -> PreviewPluginReleaseUseCase
         }),
         Arc::new(ReleaseArchiveCache::new()),
         nothing_installed(),
+        no_installs(&no_such_launcher()),
     )
 }
 
-/// Reads a launcher folder that does not exist: no preview here replaces anything.
-fn nothing_installed() -> ReplacementReader {
+/// A launcher folder that does not exist: no preview here replaces anything.
+fn no_such_launcher() -> Arc<LocationInfo> {
     let root = std::env::temp_dir().join("aether-no-such-launcher");
+    Arc::new(LocationInfo::new(
+        root.join("settings"),
+        root.join("config"),
+    ))
+}
+
+fn nothing_installed() -> ReplacementReader {
     replacement_reader(
         Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
-        Arc::new(LocationInfo::new(
-            root.join("settings"),
-            root.join("config"),
-        )),
+        no_such_launcher(),
         Arc::new(MemorySettings::default()),
     )
 }
@@ -238,6 +247,7 @@ fn list_and_preview(
             factory,
             cache,
             nothing_installed(),
+            no_installs(&no_such_launcher()),
         ),
     )
 }

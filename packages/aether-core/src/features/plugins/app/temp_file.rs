@@ -170,6 +170,10 @@ mod tests {
             unimplemented!()
         }
 
+        async fn fetch_repository_id(&self, _: &str) -> Result<String, PluginProviderError> {
+            unimplemented!()
+        }
+
         async fn fetch_latest_version(
             &self,
             _: &str,

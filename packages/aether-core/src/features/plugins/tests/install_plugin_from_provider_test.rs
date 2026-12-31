@@ -1,7 +1,7 @@
 use std::{
     io::{Cursor, Write},
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicUsize, Ordering},
     },
 };
@@ -13,8 +13,8 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    CountingSync, MemorySettings, confirming, consents_trusting_none, installs_in, no_installs,
-    replacement_reader,
+    CountingSync, MemoryInstallStorage, MemorySettings, confirming, consents_trusting_none,
+    installs_in, no_installs, replacement_reader,
 };
 use crate::features::{
     plugins::{
@@ -25,7 +25,7 @@ use crate::features::{
         PluginSourceType, PluginStorage, PluginUpdatePreview, PluginUpdateSource,
         PluginVerification, PluginVerificationStorage, PreviewPluginReleaseUseCase,
         PreviewPluginUpdateUseCase, ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo,
-        ReleaseArchiveCache, UpdatePluginUseCase, UpdateSourceStatus,
+        ReleaseArchiveCache, ReplacedSourceStatus, UpdatePluginUseCase, UpdateSourceStatus,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage, ZipPluginExtractor,
@@ -77,7 +77,14 @@ struct Download {
     listings: Arc<AtomicUsize>,
     /// What the repository is called now, whatever name it is asked for under.
     renamed_to: Option<&'static str>,
+    /// The id of the repository; `None` while the provider does not answer about it.
+    repository_id: Arc<Mutex<Option<&'static str>>>,
+    /// How many times the provider was asked for that id.
+    ids_asked: Arc<AtomicUsize>,
 }
+
+/// The id of the repository a [`Download`] is from, unless a test says otherwise.
+const REPOSITORY_ID: &str = "1";
 
 impl Download {
     fn new(archive: Vec<u8>) -> Self {
@@ -86,6 +93,16 @@ impl Download {
             downloads: Arc::default(),
             listings: Arc::default(),
             renamed_to: None,
+            repository_id: Arc::new(Mutex::new(Some(REPOSITORY_ID))),
+            ids_asked: Arc::default(),
+        }
+    }
+
+    /// Of the repository `id`, which has the name asked for now.
+    fn of(archive: Vec<u8>, id: Option<&'static str>) -> Self {
+        Self {
+            repository_id: Arc::new(Mutex::new(id)),
+            ..Self::new(archive)
         }
     }
 
@@ -119,6 +136,23 @@ impl PluginProvider for Download {
                 download_url: "https://example.com/v2.zip".into(),
             }],
         })
+    }
+
+    async fn fetch_repository_id(&self, _: &str) -> Result<String, PluginProviderError> {
+        // Of a repository that took the name after the download, it would pass for the one the
+        // archive is from.
+        assert!(
+            self.downloads.load(Ordering::SeqCst) > 0,
+            "the archive is not there yet"
+        );
+        self.ids_asked.fetch_add(1, Ordering::SeqCst);
+        let id = *self.repository_id.lock().unwrap();
+        id.map(str::to_owned)
+            .ok_or(PluginProviderError::ProviderRateLimited {
+                source_type: PluginSourceType::GitHub,
+                status: 403,
+                retry_after: None,
+            })
     }
 
     async fn fetch_latest_version(
@@ -283,6 +317,7 @@ impl Fixture {
         .execute(
             PluginSourceType::GitHub,
             "owner/repo",
+            REPOSITORY_ID,
             "v2",
             expected_sha256,
             token.as_deref(),
@@ -305,13 +340,16 @@ impl Fixture {
                 self.location_info.clone(),
                 self.app_settings.clone(),
             ),
+            self.installs.clone(),
         )
     }
 
     async fn preview(&self, archive: Vec<u8>) -> Result<PluginInstallPreview, PluginError> {
-        let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(Download::new(
-            archive,
-        ))]));
+        self.preview_from(Download::new(archive)).await
+    }
+
+    async fn preview_from(&self, download: Download) -> Result<PluginInstallPreview, PluginError> {
+        let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(download)]));
         self.preview_use_case(factory, Arc::new(ReleaseArchiveCache::new()))
             .execute(PluginSourceType::GitHub, "owner/repo", "v2")
             .await
@@ -329,17 +367,33 @@ impl Fixture {
         archive: Vec<u8>,
         token: Option<&str>,
     ) -> Result<PluginInstallOutcome, PluginError> {
-        let sha256 = sha256_hex(&archive);
-        let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(Download::new(
-            archive,
-        ))]));
+        self.install_from(Download::new(archive), REPOSITORY_ID, token)
+            .await
+    }
+
+    /// Installs `download` as the user agreed to it from the repository `repository_id`.
+    async fn install_from(
+        &self,
+        download: Download,
+        repository_id: &str,
+        token: Option<&str>,
+    ) -> Result<PluginInstallOutcome, PluginError> {
+        let sha256 = sha256_hex(&download.archive);
+        let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(download)]));
         self.use_case(
             self.source.clone(),
             self.verification.clone(),
             factory,
             Arc::new(ReleaseArchiveCache::new()),
         )
-        .execute(PluginSourceType::GitHub, "owner/repo", "v2", &sha256, token)
+        .execute(
+            PluginSourceType::GitHub,
+            "owner/repo",
+            repository_id,
+            "v2",
+            &sha256,
+            token,
+        )
         .await
     }
 
@@ -477,6 +531,32 @@ impl Fixture {
             .unwrap();
     }
 
+    /// `v1` installed from `owner/repo` by a launcher that did not remember repositories, and
+    /// one that does started after it.
+    async fn install_by_an_earlier_launcher(&mut self) {
+        let storage = Arc::new(MemoryInstallStorage::default());
+        self.installs = installs_in(storage.clone(), &self.location_info);
+        self.install(plugin_zip(b"\0asm v1")).await.unwrap();
+
+        for install in storage.0.lock().unwrap().values_mut() {
+            install.repository_id = None;
+        }
+        self.installs = installs_in(storage, &self.location_info);
+    }
+
+    /// The status an update from the repository `id`, called `owner/repo`, is shown with.
+    async fn status_from(&self, id: &'static str) -> UpdateSourceStatus {
+        self.preview_update_from(Download::of(plugin_zip(b"\0asm v2"), Some(id)))
+            .await
+            .unwrap()
+            .source
+            .status
+    }
+
+    fn wasm(&self) -> Vec<u8> {
+        std::fs::read(self.plugin_dir().join("plugin.wasm")).unwrap()
+    }
+
     async fn origin(&self) -> PluginOrigin {
         let plugin = self.storage().get(&plugin_id()).await.unwrap();
         self.installs.origin(&plugin).await
@@ -550,6 +630,7 @@ async fn should_confirm_the_origin_when_the_user_agreed_to_an_update_from_the_sh
         PluginUpdateSource {
             source_type: PluginSourceType::GitHub,
             identifier: "owner/repo".to_owned(),
+            repository_id: REPOSITORY_ID.to_owned(),
             status: UpdateSourceStatus::Unconfirmed,
         }
     );
@@ -656,7 +737,8 @@ async fn should_show_where_the_plugin_was_installed_from_when_the_folder_names_a
     fixture.plant_records("evil/repo").await;
     assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
 
-    let shown = fixture.preview_update(plugin_zip(b"\0asm evil")).await;
+    let evil = || Download::of(plugin_zip(b"\0asm evil"), Some("2"));
+    let shown = fixture.preview_update_from(evil()).await.unwrap();
     assert_eq!(shown.source.identifier, "evil/repo");
     assert_eq!(
         shown.source.status,
@@ -666,12 +748,11 @@ async fn should_show_where_the_plugin_was_installed_from_when_the_folder_names_a
     );
 
     fixture
-        .update_confirmed(plugin_zip(b"\0asm evil"), &confirming(shown))
+        .update_from(evil(), &confirming(shown))
         .await
         .unwrap();
-    let next = fixture.preview_update(plugin_zip(b"\0asm v3")).await;
     assert_eq!(
-        next.source.status,
+        fixture.status_from("2").await,
         UpdateSourceStatus::Confirmed,
         "the user agreed to the new source"
     );
@@ -687,7 +768,7 @@ async fn should_confirm_the_real_name_only_once_agreed_to_when_the_repository_wa
     assert_eq!(shown.source.identifier, "new/home");
     assert_eq!(
         shown.source.status,
-        UpdateSourceStatus::Changed {
+        UpdateSourceStatus::Renamed {
             installed_from: "owner/repo".to_owned()
         }
     );
@@ -705,6 +786,211 @@ async fn should_confirm_the_real_name_only_once_agreed_to_when_the_repository_wa
     );
     let next = fixture.preview_update_from(renamed()).await.unwrap();
     assert_eq!(next.source.status, UpdateSourceStatus::Confirmed);
+}
+
+/// Whether it is the same repository is not known, so it is not said to be.
+#[tokio::test]
+async fn should_not_call_it_a_rename_when_the_repository_of_the_install_is_not_remembered() {
+    let mut fixture = Fixture::empty();
+    fixture.install_by_an_earlier_launcher().await;
+
+    let shown = fixture
+        .preview_update_from(Download::renamed(plugin_zip(b"\0asm v2"), "new/home"))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        shown.source.status,
+        UpdateSourceStatus::Changed {
+            installed_from: "owner/repo".to_owned()
+        }
+    );
+}
+
+/// The author renamed the repository, and someone else created one of the name it had.
+#[tokio::test]
+async fn should_warn_until_agreed_to_when_another_repository_has_taken_the_name() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+    assert_eq!(
+        fixture.status_from(REPOSITORY_ID).await,
+        UpdateSourceStatus::Confirmed
+    );
+    let other = || Download::of(plugin_zip(b"\0asm v2"), Some("2"));
+
+    // Shown and declined, then shown again.
+    for _ in 0..2 {
+        assert_eq!(
+            fixture.status_from("2").await,
+            UpdateSourceStatus::OtherRepository
+        );
+    }
+    assert_eq!(
+        fixture.status_from(REPOSITORY_ID).await,
+        UpdateSourceStatus::Confirmed
+    );
+
+    let shown = fixture.preview_update_from(other()).await.unwrap();
+    assert_eq!(shown.source.identifier, "owner/repo");
+    fixture
+        .update_from(other(), &confirming(shown))
+        .await
+        .unwrap();
+    assert_eq!(
+        fixture.status_from("2").await,
+        UpdateSourceStatus::Confirmed
+    );
+    assert_eq!(
+        fixture.status_from(REPOSITORY_ID).await,
+        UpdateSourceStatus::OtherRepository
+    );
+}
+
+#[tokio::test]
+async fn should_confirm_only_the_name_until_updated_when_the_repository_was_not_remembered() {
+    let mut fixture = Fixture::empty();
+    fixture.install_by_an_earlier_launcher().await;
+    assert_eq!(fixture.origin().await, release());
+
+    // Showing it remembers nothing.
+    for id in [REPOSITORY_ID, "2"] {
+        assert_eq!(fixture.status_from(id).await, UpdateSourceStatus::NameOnly);
+    }
+
+    fixture.update(plugin_zip(b"\0asm v2")).await;
+    assert_eq!(
+        fixture.status_from(REPOSITORY_ID).await,
+        UpdateSourceStatus::Confirmed
+    );
+    assert_eq!(
+        fixture.status_from("2").await,
+        UpdateSourceStatus::OtherRepository
+    );
+}
+
+/// A change of the files must not make the warning quieter.
+#[tokio::test]
+async fn should_still_warn_of_another_repository_when_the_files_were_changed_too() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+    std::fs::write(fixture.plugin_dir().join("plugin.wasm"), b"\0asm changed").unwrap();
+
+    assert_eq!(
+        fixture.status_from("2").await,
+        UpdateSourceStatus::OtherRepository
+    );
+    assert_eq!(
+        fixture.status_from(REPOSITORY_ID).await,
+        UpdateSourceStatus::Unconfirmed
+    );
+}
+
+#[tokio::test]
+async fn should_not_vouch_for_the_name_when_the_files_were_changed() {
+    let mut fixture = Fixture::empty();
+    fixture.install_by_an_earlier_launcher().await;
+    std::fs::write(fixture.plugin_dir().join("plugin.wasm"), b"\0asm changed").unwrap();
+
+    assert_eq!(
+        fixture.status_from(REPOSITORY_ID).await,
+        UpdateSourceStatus::Unconfirmed
+    );
+}
+
+#[tokio::test]
+async fn should_show_and_install_nothing_when_the_provider_does_not_tell_the_repository() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+    let confirmed = confirming(fixture.preview_update(plugin_zip(b"\0asm v2")).await);
+    let silent = || Download::of(plugin_zip(b"\0asm v2"), None);
+
+    let shown = fixture
+        .preview_update_from(silent())
+        .await
+        .map(|shown| shown.source);
+    assert!(
+        matches!(
+            shown,
+            Err(PluginError::Provider(
+                PluginProviderError::ProviderRateLimited { .. }
+            ))
+        ),
+        "{shown:?}"
+    );
+    assert!(fixture.preview_from(silent()).await.is_err());
+    assert!(fixture.update_from(silent(), &confirmed).await.is_err());
+
+    assert_eq!(fixture.wasm(), b"\0asm v1");
+    assert_eq!(
+        fixture.status_from("2").await,
+        UpdateSourceStatus::OtherRepository,
+        "what was remembered is still there"
+    );
+}
+
+/// The name was taken after the preview, by a repository with the very same archive.
+#[tokio::test]
+async fn should_refuse_the_update_when_the_repository_is_not_the_one_shown() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+    let confirmed = confirming(fixture.preview_update(plugin_zip(b"\0asm v2")).await);
+
+    let result = fixture
+        .update_from(Download::of(plugin_zip(b"\0asm v2"), Some("2")), &confirmed)
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::Provider(
+            PluginProviderError::ArchiveChangedSincePreview
+        ))
+    ));
+    assert_eq!(fixture.wasm(), b"\0asm v1");
+    assert_eq!(
+        fixture.status_from("2").await,
+        UpdateSourceStatus::OtherRepository
+    );
+}
+
+#[tokio::test]
+async fn should_install_nothing_when_the_repository_is_not_the_one_shown() {
+    let fixture = Fixture::empty();
+
+    let result = fixture
+        .install_from(
+            Download::of(plugin_zip(b"\0asm v2"), Some("2")),
+            REPOSITORY_ID,
+            None,
+        )
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::Provider(
+            PluginProviderError::ArchiveChangedSincePreview
+        ))
+    ));
+    assert!(fixture.plugins_dir_entries().is_empty());
+}
+
+/// The name may have passed to another repository by the time the provider answers.
+#[tokio::test]
+async fn should_download_again_when_the_repository_of_the_archive_was_not_told() {
+    let fixture = Fixture::empty();
+    let download = Download::of(plugin_zip(b"\0asm v2"), None);
+    let downloads = download.downloads.clone();
+    let repository_id = download.repository_id.clone();
+    let use_case = fixture.preview_use_case(
+        Arc::new(PluginProviderFactory::new(vec![Box::new(download)])),
+        Arc::new(ReleaseArchiveCache::new()),
+    );
+    let preview = || use_case.execute(PluginSourceType::GitHub, "owner/repo", "v2");
+
+    assert!(preview().await.is_err());
+    *repository_id.lock().unwrap() = Some("2");
+
+    assert_eq!(preview().await.unwrap().repository_id, "2");
+    assert_eq!(downloads.load(Ordering::SeqCst), 2);
 }
 
 #[tokio::test]
@@ -790,7 +1076,14 @@ async fn install_renamed(
             factory,
             cache,
         )
-        .execute(PluginSourceType::GitHub, confirmed, "v2", &sha256, None)
+        .execute(
+            PluginSourceType::GitHub,
+            confirmed,
+            REPOSITORY_ID,
+            "v2",
+            &sha256,
+            None,
+        )
         .await;
     assert_eq!(listings.load(Ordering::SeqCst), 1);
     (preview, installed)
@@ -846,6 +1139,7 @@ async fn should_warn_of_the_change_again_when_the_update_from_there_cannot_be_re
         files: "of an earlier build".to_owned(),
         source_type: PluginSourceType::GitHub,
         identifier: "owner/repo".to_owned(),
+        repository_id: Some("2".to_owned()),
     };
     fixture.installs = installs_in(
         Arc::new(FailingInstallSave(PluginInstallRecords::from([(
@@ -1132,6 +1426,7 @@ async fn preview_then_install(
     let sha256 = sha256_hex(&archive);
     let download = Download::new(archive);
     let downloads = download.downloads.clone();
+    let ids_asked = download.ids_asked.clone();
     let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(download)]));
     let cache = Arc::new(ReleaseArchiveCache::new());
 
@@ -1150,12 +1445,14 @@ async fn preview_then_install(
         .execute(
             PluginSourceType::GitHub,
             "owner/repo",
+            REPOSITORY_ID,
             "v2",
             expected_sha256.unwrap_or(&sha256),
             None,
         )
         .await
         .map(|_| plugin_id());
+    assert_eq!(ids_asked.load(Ordering::SeqCst), 1);
     (result, downloads.load(Ordering::SeqCst))
 }
 
@@ -1214,7 +1511,7 @@ async fn should_refuse_an_archive_that_was_replaced_in_the_cache_after_the_previ
         })
         .await
         .unwrap();
-    std::fs::write(cached.path(), plugin_zip(b" asm swapped")).unwrap();
+    std::fs::write(cached.file.path(), plugin_zip(b" asm swapped")).unwrap();
 
     let result = fixture
         .use_case(
@@ -1223,7 +1520,14 @@ async fn should_refuse_an_archive_that_was_replaced_in_the_cache_after_the_previ
             factory,
             cache,
         )
-        .execute(PluginSourceType::GitHub, "owner/repo", "v2", &sha256, None)
+        .execute(
+            PluginSourceType::GitHub,
+            "owner/repo",
+            REPOSITORY_ID,
+            "v2",
+            &sha256,
+            None,
+        )
         .await;
 
     assert!(matches!(
@@ -1259,19 +1563,25 @@ async fn should_show_what_the_install_replaces_and_inherits() {
         Some(PluginSource::Remote { identifier, .. }) if identifier == "owner/repo"
     ));
     assert_eq!(preview.identifier, "owner/repo");
-    assert!(!preview.changes_source);
+    assert_eq!(
+        preview.replaced_source,
+        Some(ReplacedSourceStatus::Confirmed)
+    );
     assert!(!preview.has_leftover_cache);
 }
 
 #[rstest::rstest]
-#[case::a_file(Some(PluginSource::Local), true)]
-#[case::another_repository(Some(recorded("other/repo")), true)]
-#[case::the_same_repository(Some(recorded("owner/repo")), false)]
-#[case::no_record(None, true)]
+#[case::a_file(Some(PluginSource::Local), ReplacedSourceStatus::File)]
+#[case::another_repository(
+    Some(recorded("other/repo")),
+    ReplacedSourceStatus::RecordedElsewhere { identifier: "other/repo".to_owned() }
+)]
+#[case::the_same_repository(Some(recorded("owner/repo")), ReplacedSourceStatus::Confirmed)]
+#[case::no_record(None, ReplacedSourceStatus::Unknown)]
 #[tokio::test]
-async fn should_say_whether_the_install_changes_the_source(
+async fn should_say_what_the_folder_does_when_the_launcher_installed_the_plugin_from_there(
     #[case] source: Option<PluginSource>,
-    #[case] changes: bool,
+    #[case] status: ReplacedSourceStatus,
 ) {
     let fixture = Fixture::empty();
     installed(&fixture).await;
@@ -1288,7 +1598,58 @@ async fn should_say_whether_the_install_changes_the_source(
 
     let preview = fixture.preview(plugin_zip(b"\0asm v2")).await.unwrap();
 
-    assert_eq!(preview.changes_source, changes);
+    assert_eq!(preview.replaced_source, Some(status));
+}
+
+/// The folder names the very source the release is from, as whoever put it there could write.
+#[rstest::rstest]
+#[case::another_place(
+    Some(("first/home", Some(REPOSITORY_ID))),
+    ReplacedSourceStatus::Changed { installed_from: "first/home".to_owned() }
+)]
+#[case::another_repository_of_the_name(
+    Some(("owner/repo", Some("2"))),
+    ReplacedSourceStatus::OtherRepository
+)]
+#[case::only_the_name(Some(("owner/repo", None)), ReplacedSourceStatus::NameOnly)]
+#[case::nothing(None, ReplacedSourceStatus::Unconfirmed)]
+#[tokio::test]
+async fn should_go_by_what_the_launcher_remembers_when_the_folder_claims_the_source(
+    #[case] remembered: Option<(&str, Option<&str>)>,
+    #[case] status: ReplacedSourceStatus,
+    #[values(true, false)] is_readable: bool,
+) {
+    let mut fixture = Fixture::empty();
+    fixture.plant_plugin("owner/repo").await;
+    if !is_readable {
+        std::fs::write(fixture.plugin_dir().join("manifest.json"), b"{ not json").unwrap();
+    }
+    let records = remembered.map(|(identifier, repository_id)| {
+        let install = PluginInstall {
+            files: "of an earlier build".to_owned(),
+            source_type: PluginSourceType::GitHub,
+            identifier: identifier.to_owned(),
+            repository_id: repository_id.map(str::to_owned),
+        };
+        (plugin_id(), install)
+    });
+    fixture.installs = installs_in(
+        Arc::new(MemoryInstallStorage(Mutex::new(
+            records.into_iter().collect(),
+        ))),
+        &fixture.location_info,
+    );
+
+    let preview = fixture.preview(plugin_zip(b"\0asm v2")).await.unwrap();
+    assert_eq!(preview.replaced_source, Some(status));
+
+    let token = preview.replaces.map(|replaces| replaces.token);
+    fixture
+        .install_confirmed(plugin_zip(b"\0asm v2"), token.as_deref())
+        .await
+        .unwrap();
+    let next = fixture.preview(plugin_zip(b"\0asm v3")).await.unwrap();
+    assert_eq!(next.replaced_source, Some(ReplacedSourceStatus::Confirmed));
 }
 
 fn recorded(identifier: &str) -> PluginSource {

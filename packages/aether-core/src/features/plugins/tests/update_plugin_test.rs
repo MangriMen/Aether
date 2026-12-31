@@ -152,6 +152,10 @@ impl PluginProvider for OneRelease {
         })
     }
 
+    async fn fetch_repository_id(&self, _: &str) -> Result<String, PluginProviderError> {
+        Ok("1".into())
+    }
+
     async fn fetch_latest_version(
         &self,
         _: &str,
@@ -1270,7 +1274,7 @@ async fn should_refuse_the_update_when_the_cached_archive_was_replaced_after_the
         })
         .await
         .unwrap();
-    std::fs::write(cached.path(), wider_v2_zip()).unwrap();
+    std::fs::write(cached.file.path(), wider_v2_zip()).unwrap();
 
     let result = fixture
         .update_use_case(factory, cache, Seams::default())

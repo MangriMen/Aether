@@ -1,6 +1,6 @@
 use aether_core::features::plugins::{
     PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginPermissionsPreview,
-    PluginReplacement, ReplacedPlugin,
+    PluginReplacement, ReplacedPlugin, ReplacedSourceStatus,
 };
 use serde::Serialize;
 use specta::Type;
@@ -37,7 +37,7 @@ impl From<PluginImportPreview> for PluginImportPreviewDto {
 }
 
 /// A provider's release as shown before it is installed. The install is given `identifier`,
-/// `archive_sha256` and `replaces.token` back.
+/// `repository_id`, `archive_sha256` and `replaces.token` back.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginInstallPreviewDto {
@@ -45,13 +45,15 @@ pub struct PluginInstallPreviewDto {
     pub release: ProviderPluginPreviewDto,
     /// What the provider calls the place the release comes from.
     pub identifier: String,
+    /// The provider's own id of the repository, which stays whatever it is called.
+    pub repository_id: String,
     /// What the user entered, if the provider answers for it with `identifier`: the plugin was
     /// renamed or given to someone else.
     pub redirected_from: Option<String>,
-    /// The replaced plugin is not recorded as coming from this source: it came from another one
-    /// or a file, or nothing readable says.
-    pub changes_source: bool,
     pub replaces: Option<PluginReplacementDto>,
+    /// Where the replaced plugin came from, against where the release comes from; absent when
+    /// nothing is replaced.
+    pub replaced_source: Option<ReplacedSourceStatusDto>,
     /// A cache left by a removed plugin of the same id goes to this one.
     pub has_leftover_cache: bool,
 }
@@ -61,10 +63,55 @@ impl From<PluginInstallPreview> for PluginInstallPreviewDto {
         Self {
             release: value.release.into(),
             identifier: value.identifier,
+            repository_id: value.repository_id,
             redirected_from: value.redirected_from,
-            changes_source: value.changes_source,
             replaces: value.replaces.map(Into::into),
+            replaced_source: value.replaced_source.map(Into::into),
             has_leftover_cache: value.has_leftover_cache,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(
+    tag = "type",
+    rename_all = "snake_case",
+    rename_all_fields = "camelCase"
+)]
+pub enum ReplacedSourceStatusDto {
+    /// The launcher last installed the plugin from there.
+    Confirmed,
+    /// The launcher last installed the plugin from a repository of that name, and does not
+    /// remember which one it was.
+    NameOnly,
+    /// Only the plugin's folder says it is from there.
+    Unconfirmed,
+    /// The launcher last installed the plugin from another place, or from this one when it was
+    /// called otherwise.
+    Changed { installed_from: String },
+    /// The launcher last installed the plugin from another repository, which had this name.
+    OtherRepository,
+    /// The plugin's folder names another place.
+    RecordedElsewhere { identifier: String },
+    /// The plugin's folder says it is from a file.
+    File,
+    /// Nothing readable says.
+    Unknown,
+}
+
+impl From<ReplacedSourceStatus> for ReplacedSourceStatusDto {
+    fn from(value: ReplacedSourceStatus) -> Self {
+        match value {
+            ReplacedSourceStatus::Confirmed => Self::Confirmed,
+            ReplacedSourceStatus::NameOnly => Self::NameOnly,
+            ReplacedSourceStatus::Unconfirmed => Self::Unconfirmed,
+            ReplacedSourceStatus::Changed { installed_from } => Self::Changed { installed_from },
+            ReplacedSourceStatus::OtherRepository => Self::OtherRepository,
+            ReplacedSourceStatus::RecordedElsewhere { identifier } => {
+                Self::RecordedElsewhere { identifier }
+            }
+            ReplacedSourceStatus::File => Self::File,
+            ReplacedSourceStatus::Unknown => Self::Unknown,
         }
     }
 }

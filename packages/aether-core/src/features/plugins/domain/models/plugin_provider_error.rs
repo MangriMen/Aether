@@ -90,7 +90,7 @@ pub enum PluginProviderError {
     ProviderNoAssets { source_type: PluginSourceType },
 
     /// The archive downloaded for the install is not the one the preview was made from, or the
-    /// provider now calls the place it comes from something else.
+    /// place it comes from is called something else by now, or is another one of the same name.
     #[error("The release's archive has changed since it was previewed")]
     ArchiveChangedSincePreview,
 
