@@ -21,6 +21,10 @@ export type ThemeContextValue = {
   islandMotion: IslandMotion;
   isIslandMotionChosen: boolean;
   installStyle: StoredInstallStyle;
+  /** Page flights on Linux; elsewhere they are always on and this says nothing. */
+  pageFlights: boolean;
+  /** Set when the flights turned themselves off: the app went down during one. */
+  isPageFlightsStopped: boolean;
 };
 
 export type ThemeContextActions = {
@@ -33,6 +37,7 @@ export type ThemeContextActions = {
   setCustomFontFamily: (customFontFamily: string) => void;
   setIslandMotion: (islandMotion: IslandMotion) => void;
   setInstallStyle: (installStyle: StoredInstallStyle) => void;
+  setPageFlights: (pageFlights: boolean) => void;
 };
 
 export type ThemeContextType = [ThemeContextValue, ThemeContextActions];

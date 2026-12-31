@@ -17,7 +17,10 @@ use crate::{
     },
 };
 
-use super::{PluginSettingsV1, plugin_settings_text::without_access};
+use super::{
+    PluginSettingsV1,
+    plugin_settings_text::{with_settings, without_access},
+};
 
 pub struct FsPluginSettingsStorage {
     location_info: Arc<LocationInfo>,
@@ -55,6 +58,11 @@ impl FsPluginSettingsStorage {
     }
 }
 
+async fn read_text(path: &Path) -> Result<String, IoError> {
+    String::from_utf8(read_async(path).await?)
+        .map_err(|err| IoError::DeserializationError(err.to_string()))
+}
+
 #[async_trait]
 impl PluginSettingsStorage for FsPluginSettingsStorage {
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
@@ -68,9 +76,22 @@ impl PluginSettingsStorage for FsPluginSettingsStorage {
         plugin_id: &PluginId,
         settings: &PluginSettings,
     ) -> Result<(), PluginError> {
+        let path = self.get_plugin_settings_path(plugin_id);
+
+        // Without a file, or with one that cannot be read, there is nothing to keep.
+        if let Ok(text) = read_text(&path).await {
+            match with_settings(&text, settings) {
+                Ok(edited) if edited == text => return Ok(()),
+                Ok(edited) => return Ok(write_replacing_async(&path, edited.into_bytes()).await?),
+                Err(err) => tracing::warn!(
+                    "Settings of plugin '{plugin_id}' are written anew, without the comments and \
+                     unknown keys the file had: {err}"
+                ),
+            }
+        }
+
         let dto = PluginSettingsV1::from(settings.clone());
-        self.write(&self.get_plugin_settings_path(plugin_id), &dto)
-            .await
+        self.write(&path, &dto).await
     }
 }
 
@@ -83,8 +104,7 @@ impl PluginSettingsEditor for FsPluginSettingsStorage {
         agreed: &PluginSettings,
     ) -> Result<(), PluginError> {
         let path = self.get_plugin_settings_path(plugin_id);
-        let text = String::from_utf8(read_async(&path).await?)
-            .map_err(|err| IoError::DeserializationError(err.to_string()))?;
+        let text = read_text(&path).await?;
         let edited = without_access(&text, withdrawn, agreed)?;
 
         Ok(write_replacing_async(&path, edited.into_bytes()).await?)
@@ -95,6 +115,26 @@ impl PluginSettingsEditor for FsPluginSettingsStorage {
 mod tests {
     use super::*;
     use crate::features::plugins::{CommandApproval, CommandIdentity, partition_mountable};
+
+    fn storage_with_file(
+        text: &str,
+    ) -> (
+        tempfile::TempDir,
+        FsPluginSettingsStorage,
+        PluginId,
+        PathBuf,
+    ) {
+        let root = tempfile::tempdir().unwrap();
+        let storage = FsPluginSettingsStorage::new(Arc::new(LocationInfo::new(
+            root.path().join("settings"),
+            root.path().join("config"),
+        )));
+        let plugin_id = PluginId::from_static("packwiz");
+        let file = storage.get_plugin_settings_path(&plugin_id);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, text).unwrap();
+        (root, storage, plugin_id, file)
+    }
 
     #[tokio::test]
     async fn should_keep_a_bad_folder_in_the_file_when_an_unrelated_upsert_is_saved() {
@@ -133,6 +173,34 @@ mod tests {
         let (mountable, _) = partition_mountable(&reread.allowed_paths, &[]);
         assert_eq!(mountable.len(), 1);
         assert_eq!(mountable[0].plugin.as_str(), "/good");
+    }
+
+    /// Two entries of one folder in another order cannot be had by adding and removing.
+    #[tokio::test]
+    async fn should_write_the_file_anew_when_it_cannot_be_changed_in_place() {
+        let (_root, storage, plugin_id, file) = storage_with_file(
+            "# mine\nallowedHosts = [\"evil.example.com\"]\nallowedPaths = [[\"C:/a\", \"/first\"], [\"C:/a\", \"/second\"]]\n",
+        );
+
+        let mut settings = storage.get(&plugin_id).await.unwrap().unwrap();
+        settings.allowed_hosts.clear();
+        settings.allowed_paths.reverse();
+        storage.upsert(&plugin_id, &settings).await.unwrap();
+
+        let text = std::fs::read_to_string(&file).unwrap();
+        let written = toml::to_string(&PluginSettingsV1::from(settings)).unwrap();
+        assert_eq!(text, written);
+    }
+
+    #[tokio::test]
+    async fn should_not_change_the_file_when_the_same_settings_are_saved_again() {
+        let text = "\u{feff}# mine\r\nallowedPaths = [ [\"C:/a\", \"/a\"] ,\n]\nallowedHosts=['a.example.com']\nmyOwnKey = 1";
+        let (_root, storage, plugin_id, file) = storage_with_file(text);
+
+        let settings = storage.get(&plugin_id).await.unwrap().unwrap();
+        storage.upsert(&plugin_id, &settings).await.unwrap();
+
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
     }
 
     #[tokio::test]

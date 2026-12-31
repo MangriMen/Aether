@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Linux:** Page flights can be turned on in Settings → Appearance. They are off by default: on some computers they close or freeze the app, and it then turns them off by itself at the next start.
+
 ## [0.11.1] - 2026-12-28
 
 ### Fixed

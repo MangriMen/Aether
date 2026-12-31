@@ -588,7 +588,7 @@ async fn should_neither_take_up_nor_lose_access_written_by_hand_when_something_e
     let preview = launcher.preview().await;
     assert_eq!(
         preview.settings.unwrap().allowed_hosts,
-        ["kept.example.com", "new.example.com", "by-hand.example.com"]
+        ["kept.example.com", "by-hand.example.com", "new.example.com"]
     );
     assert_eq!(
         preview.new_access.unwrap().allowed_hosts,

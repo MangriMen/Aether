@@ -150,8 +150,8 @@ pub trait PluginSettingsStorage: Send + Sync {
     ) -> Result<(), PluginError>;
 }
 
-/// Changes a plugin's settings file in place, where [`PluginSettingsStorage::upsert`] writes it
-/// anew: what the user wrote around the entries stays.
+/// Takes single entries out of a plugin's settings file as it is by then, those too that nobody
+/// agreed to and [`PluginSettingsStorage::upsert`] would carry over.
 #[async_trait]
 pub trait PluginSettingsEditor: Send + Sync {
     /// Takes the access in `withdrawn` out of the file. A folder `agreed` lets the plugin read
