@@ -20,13 +20,13 @@ use crate::features::{
     plugins::{
         ConfirmPluginPermissionsUseCase, ConsentedPluginSettings, DeclineNewPluginAccessUseCase,
         DisablePluginUseCase, EditPluginSettings, EditPluginSettingsUseCase, EnablePluginUseCase,
-        ForceEnablePluginUseCase, GrantPluginHostAccessUseCase, ImportPluginUseCase,
-        LoadConfigType, PluginConsentRecords, PluginConsents, PluginError, PluginLoader,
-        PluginLoaderRegistry, PluginPermissionsPreview, PluginRegistry, PluginReplacement,
-        PluginSettings, PluginSettingsEditor, PluginSettingsStorage, PluginState,
-        PluginStateReason, PluginStorage, PluginSyncService, PreviewPluginImportUseCase,
-        PreviewPluginPermissionsUseCase, ReloadPluginUseCase, RemovePluginUseCase,
-        SyncPluginsUseCase,
+        ForceEnablePluginUseCase, GetPluginSettingsUseCase, GrantPluginHostAccessUseCase,
+        ImportPluginUseCase, LoadConfigType, PluginConsentRecords, PluginConsents, PluginError,
+        PluginLoader, PluginLoaderRegistry, PluginPermissionsPreview, PluginRegistry,
+        PluginReplacement, PluginSettings, PluginSettingsEditor, PluginSettingsStorage,
+        PluginSettingsView, PluginState, PluginStateReason, PluginStorage, PluginSyncService,
+        PreviewPluginImportUseCase, PreviewPluginPermissionsUseCase, ReloadPluginUseCase,
+        RemovePluginUseCase, SyncPluginsUseCase,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage, ZipPluginExtractor,
@@ -654,6 +654,63 @@ async fn should_only_let_the_plugin_read_when_the_user_gives_a_folder_the_file_l
     let saved = launcher.settings_on_disk.get(&plugin_id()).await;
     assert_eq!(saved.unwrap().unwrap().allowed_paths, [folder]);
     launcher.enable().await.unwrap();
+}
+
+// ─── What the settings screen shows ────────────────────────────
+
+impl Launcher {
+    async fn view(&self) -> PluginSettingsView {
+        GetPluginSettingsUseCase::new(self.settings_on_disk.clone(), self.consents.clone())
+            .execute(plugin_id())
+            .await
+            .unwrap()
+    }
+}
+
+#[tokio::test]
+async fn should_tell_all_the_access_is_unagreed_when_nobody_agreed_to_the_plugin() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    disk.copy_in_settings(WRITTEN_BY_HAND);
+    let launcher = disk.launch().await;
+
+    // A save of the screen as it is agrees to nothing.
+    launcher
+        .save_hosts(&["kept.example.com", "by-hand.example.com"])
+        .await;
+
+    let view = launcher.view().await;
+    let hosts = ["kept.example.com", "by-hand.example.com"];
+    assert_eq!(view.settings.unwrap().allowed_hosts, hosts);
+    assert_eq!(view.unagreed.allowed_hosts, hosts);
+    assert!(view.agreed_manifest_hosts.is_empty());
+
+    launcher.agree().await;
+
+    let view = launcher.view().await;
+    assert!(view.unagreed.allowed_hosts.is_empty());
+    assert_eq!(view.agreed_manifest_hosts, [HOST]);
+}
+
+#[tokio::test]
+async fn should_tell_only_writing_is_unagreed_when_it_was_added_to_an_agreed_folder() {
+    let disk = Disk::new();
+    let launcher = with_writing_by_hand(&disk).await;
+
+    launcher.save_hosts(&["given.example.com"]).await;
+
+    let view = launcher.view().await;
+    let [given] = view.settings.unwrap().allowed_paths.try_into().unwrap();
+    let [unagreed] = view.unagreed.allowed_paths.try_into().unwrap();
+    assert!(given.read_only);
+    assert!(!unagreed.read_only);
+    assert!(given.is_same_folder(&unagreed));
+    assert!(view.unagreed.allowed_hosts.is_empty());
+
+    let shown = launcher.preview().await;
+    launcher.decline(&shown.token).await.unwrap();
+
+    assert!(launcher.view().await.unagreed.allowed_paths.is_empty());
 }
 
 // ─── Enabled without the new access ────────────────────────────

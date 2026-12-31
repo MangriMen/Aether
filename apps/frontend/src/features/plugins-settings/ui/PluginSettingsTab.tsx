@@ -31,9 +31,7 @@ export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
         fallback={<SkeletonList itemsCount={2} class='h-20 rounded-md' />}
         errorVariant='inline'
       >
-        {(settings) => (
-          <PluginSettingsBody plugin={props.plugin} settings={settings()} />
-        )}
+        {(view) => <PluginSettingsBody plugin={props.plugin} view={view()} />}
       </QueryBoundary>
     </div>
   );

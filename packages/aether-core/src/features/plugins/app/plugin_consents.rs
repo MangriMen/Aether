@@ -8,8 +8,8 @@ use tokio::sync::{Mutex, MutexGuard, OnceCell};
 use crate::features::{
     instance::PluginId,
     plugins::{
-        Plugin, PluginConsent, PluginError, PluginSettings, PluginSettingsStorage, PluginStorage,
-        PluginUpdateDiff,
+        Plugin, PluginConsent, PluginError, PluginSettings, PluginSettingsStorage,
+        PluginSettingsView, PluginStorage, PluginUpdateDiff,
     },
     settings::SettingsStorage,
 };
@@ -172,6 +172,27 @@ impl PluginConsents {
             .await?
             .get(plugin_id)
             .map(|consent| settings.beyond(&consent.access)))
+    }
+
+    /// The `saved` settings as their screen shows them, with what of their access, and of the
+    /// manifest's hosts, nobody agreed to.
+    pub(super) async fn view(
+        &self,
+        plugin_id: &PluginId,
+        saved: Option<PluginSettings>,
+    ) -> Result<PluginSettingsView, PluginError> {
+        let records = self.records().await?;
+        let consent = records.get(plugin_id);
+        let agreed = consent.map_or_default(|consent| consent.access.clone());
+
+        Ok(PluginSettingsView {
+            unagreed: saved.clone().unwrap_or_default().beyond(&agreed),
+            settings: saved.map(|saved| match consent {
+                Some(_) => saved.within(&agreed),
+                None => saved,
+            }),
+            agreed_manifest_hosts: consent.map_or_default(|consent| consent.allowed_hosts.clone()),
+        })
     }
 
     /// Takes over the access the user gave the plugin, or took back, in the launcher. A plugin

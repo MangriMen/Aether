@@ -1,7 +1,11 @@
 import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Plugin, PluginSettings } from '@/features/plugins';
+import type {
+  Plugin,
+  PluginSettings,
+  PluginSettingsView,
+} from '@/features/plugins';
 
 import { deferred } from '@/test/deferred';
 import { button as findButton, group } from '@/test/dom';
@@ -30,6 +34,7 @@ vi.mock('@/features/errors', async (importOriginal) => ({
 }));
 
 import { showError } from '@/features/errors';
+import { pluginsCache } from '@/features/plugins';
 import {
   dismissDialogsWithoutUrl,
   GlobalDialogRenderer,
@@ -68,6 +73,23 @@ const folder = (hostPath: string) => ({
   readOnly: true,
 });
 
+const nothing = (): PluginSettings => ({
+  allowedHosts: [],
+  localHosts: [],
+  allowedPaths: [],
+  ignoredPaths: [],
+  commandApprovals: [],
+});
+
+const view = (
+  settings: PluginSettings,
+  unagreed: Partial<PluginSettings> = {},
+): PluginSettingsView => ({
+  settings,
+  unagreed: { ...nothing(), ...unagreed },
+  agreedManifestHosts: [],
+});
+
 let saved: PluginSettings;
 
 beforeEach(() => {
@@ -78,7 +100,7 @@ beforeEach(() => {
     ignoredPaths: [],
     commandApprovals: [],
   };
-  commands.getSettings.mockImplementation(() => Promise.resolve(saved));
+  commands.getSettings.mockImplementation(() => Promise.resolve(view(saved)));
   commands.isWideAllowedHost.mockResolvedValue(false);
 });
 
@@ -252,13 +274,13 @@ describe('PluginSettingsTab', () => {
     expect(locked(second)).toBe(true);
 
     // The save is over only when the settings were read back, not when the command returned.
-    const read = deferred<PluginSettings>();
+    const read = deferred<PluginSettingsView>();
     commands.getSettings.mockClear().mockReturnValue(read.promise);
     await edits.answer(0, undefined);
     await vi.waitFor(() => expect(commands.getSettings).toHaveBeenCalled());
     expect(locked(second)).toBe(true);
 
-    read.resolve({ ...saved, allowedPaths: [] });
+    read.resolve(view({ ...saved, allowedPaths: [] }));
     await waitUntil(() => expect(locked(second)).toBe(false));
     expect(rows(second, 'folders')).toHaveLength(0);
   });
@@ -396,6 +418,50 @@ describe('PluginSettingsTab', () => {
     await waitUntil(() => expect(rows(container, 'hosts')).toHaveLength(1));
 
     expect(pathInput(folders, 'host').value).toBe('D:/typed');
+  });
+
+  it('should_mark_the_access_the_user_has_not_agreed_to', async () => {
+    commands.getSettings.mockResolvedValue(
+      view(saved, {
+        allowedHosts: ['by-hand.com'],
+        allowedPaths: [{ ...folder('C:/a'), readOnly: false }],
+      }),
+    );
+    const container = await mount();
+    const texts = (kind: keyof typeof SECTIONS) =>
+      [...list(container, kind).querySelectorAll('li')].map(
+        (row) => row.textContent,
+      );
+
+    const [agreed, byHand] = texts('hosts');
+    expect(agreed).not.toContain('Not allowed yet');
+    expect(byHand).toContain('by-hand.com');
+    expect(byHand).toContain('Not allowed yet');
+    expect(texts('folders')).toEqual([
+      expect.stringContaining('Writing not allowed yet'),
+    ]);
+    expect(container.textContent).toContain('the next time you enable');
+
+    // What the plugin gets none of is not sent back: a save would agree to it.
+    addHost(container, 'next.com');
+    await vi.waitFor(() => expect(edits.count).toBe(1));
+    expect(sentHosts(0)).toEqual(['good.com', 'next.com']);
+  });
+
+  it('should_drop_the_mark_once_the_settings_are_read_with_the_access_agreed', async () => {
+    commands.getSettings.mockResolvedValue(
+      view(saved, { allowedHosts: ['good.com'] }),
+    );
+    const client = newQueryClient();
+    const container = await mountScreen(client);
+    expect(container.textContent).toContain('Not allowed yet');
+
+    commands.getSettings.mockResolvedValue(view(saved));
+    await pluginsCache.invalidate.settings(client, 'a');
+
+    await waitUntil(() =>
+      expect(container.textContent).not.toContain('Not allowed yet'),
+    );
   });
 
   it('should_close_the_row_editor_when_another_row_is_removed', async () => {

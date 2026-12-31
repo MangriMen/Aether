@@ -15,8 +15,8 @@ use crate::features::plugins::{
     CommandGrant, ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin, PendingCommandApproval,
     Plugin, PluginConsentRecords, PluginError, PluginImportPreview, PluginInstallOutcome,
     PluginInstallPreview, PluginManifest, PluginPermissionsPreview, PluginProviderError,
-    PluginReleaseListing, PluginSettings, PluginSource, PluginSourceType, PluginUpdatePreview,
-    PluginVerification, ProviderUpdateInfo, SkippedPluginDir,
+    PluginReleaseListing, PluginSettings, PluginSettingsView, PluginSource, PluginSourceType,
+    PluginUpdatePreview, PluginVerification, ProviderUpdateInfo, SkippedPluginDir,
 };
 
 #[async_trait]
@@ -292,7 +292,7 @@ pub trait GetPluginReadmeUseCasePort: Send + Sync {
 
 #[async_trait]
 pub trait GetPluginSettingsUseCasePort: Send + Sync {
-    async fn execute(&self, plugin_id: PluginId) -> Result<Option<PluginSettings>, PluginError>;
+    async fn execute(&self, plugin_id: PluginId) -> Result<PluginSettingsView, PluginError>;
 }
 
 #[async_trait]

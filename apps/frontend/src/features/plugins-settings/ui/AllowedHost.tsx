@@ -10,11 +10,12 @@ import type { AllowedItemProps } from '../model/allowedItem';
 
 import { AllowedItemLeadingItems } from './AllowedItemLeadingItems';
 import { AllowedTruncatedText } from './AllowedTruncatedText';
+import { UnagreedNote } from './UnagreedNote';
 
 export type AllowedHostProps = ComponentProps<'div'> & AllowedItemProps<string>;
 
 export const AllowedHost: Component<AllowedHostProps> = (props) => {
-  const others = omit(props, 'value', 'leadingItems', 'class');
+  const others = omit(props, 'value', 'leadingItems', 'mark', 'class');
   const [{ t }] = useTranslation();
   const isWide = useIsWideAllowedHost(() => props.value ?? '');
 
@@ -30,6 +31,7 @@ export const AllowedHost: Component<AllowedHostProps> = (props) => {
         <AllowedTruncatedText value={props.value} />
         <AllowedItemLeadingItems items={props.leadingItems} />
       </div>
+      <UnagreedNote mark={props.mark} />
       <Show when={isWide.data()}>
         <span class='px-2 text-sm text-warning-soft-foreground'>
           {t('plugin.allowedHostsWide')}

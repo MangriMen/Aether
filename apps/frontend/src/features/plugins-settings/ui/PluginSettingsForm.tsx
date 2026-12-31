@@ -3,7 +3,7 @@ import type { Accessor } from 'solid-js';
 import { Form } from '@formisch/solid/v2';
 import { type Component, omit, onFlush } from 'solid-js';
 
-import type { RuntimeConfig } from '@/features/plugins';
+import type { PluginSettingsView, RuntimeConfig } from '@/features/plugins';
 
 import { useTranslation } from '@/shared/i18n';
 import { cn, noop } from '@/shared/utils';
@@ -13,6 +13,7 @@ import type {
   PluginSettingsSchemaInput,
 } from '../model/pluginSettingsSchema';
 
+import { useAccessMarks } from '../lib/useAccessMarks';
 import {
   usePluginSettingsForm,
   useResetPluginSettingsFormValues,
@@ -42,6 +43,8 @@ const toPath = (input: unknown): AllowedPathValue => {
 export type PluginSettingsFormProps = {
   initialValues: Accessor<PluginSettingsSchemaInput | undefined>;
   runtimeConfig: RuntimeConfig;
+  /** Tells which of the entries the user has not agreed to. */
+  view: PluginSettingsView;
   disabled?: boolean;
   /** Resolves to whether `initialValues` were read back after the save. */
   onChangePartial?: (values: PluginSettingsSchemaInput) => Promise<boolean>;
@@ -55,12 +58,17 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
     props,
     'initialValues',
     'runtimeConfig',
+    'view',
     'disabled',
     'onChangePartial',
     'class',
   );
 
   const [{ t }] = useTranslation();
+
+  const { hidden, hostMark, manifestHostMark, pathMark } = useAccessMarks(
+    () => props.view,
+  );
 
   const form = usePluginSettingsForm();
   const refill = useResetPluginSettingsFormValues(form, props.initialValues);
@@ -98,6 +106,7 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
               <FixedItemsList
                 items={props.runtimeConfig.allowedHosts}
                 item={AllowedHost}
+                markOf={manifestHostMark}
               />
             ) : undefined
           }
@@ -108,6 +117,8 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
               item={AllowedHost}
               editItem={EditAllowedHost}
               toValue={toHost}
+              markOf={hostMark}
+              unagreedItems={hidden().allowedHosts}
               onChangePartial={save}
             />
           }
@@ -123,6 +134,8 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
               item={AllowedPath}
               editItem={EditAllowedPath}
               toValue={toPath}
+              markOf={pathMark}
+              unagreedItems={hidden().allowedPaths}
               onChangePartial={save}
             />
           }

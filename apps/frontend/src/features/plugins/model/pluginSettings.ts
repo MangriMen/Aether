@@ -3,11 +3,15 @@ import type {
   CommandApprovalDto,
   EditPluginSettingsDto,
   PluginSettingsDto,
+  PluginSettingsViewDto,
 } from '@/platform/bindings/plugin';
 
 export type PluginSettings = PluginSettingsDto;
 
 export type EditPluginSettings = EditPluginSettingsDto;
+
+/** The saved settings as their screen shows them, with what of them was not agreed to. */
+export type PluginSettingsView = PluginSettingsViewDto;
 
 /** A program the user let the plugin run for good. */
 export type CommandApproval = CommandApprovalDto;

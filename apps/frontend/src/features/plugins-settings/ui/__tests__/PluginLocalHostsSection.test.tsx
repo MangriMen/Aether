@@ -36,6 +36,8 @@ describe('PluginLocalHostsSection', () => {
     const container = mount(() => (
       <PluginLocalHostsSection
         localHosts={['192.168.1.10:8080', '[::1]:25565']}
+        unagreed={[]}
+        withheld={[]}
         onRevoke={onRevoke}
       />
     ));
@@ -55,6 +57,8 @@ describe('PluginLocalHostsSection', () => {
     const container = mount(() => (
       <PluginLocalHostsSection
         localHosts={['localhost:443']}
+        unagreed={[]}
+        withheld={[]}
         onRevoke={onRevoke}
         disabled
       />

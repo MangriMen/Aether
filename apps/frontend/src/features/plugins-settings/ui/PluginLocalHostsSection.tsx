@@ -7,9 +7,16 @@ import { useTranslation } from '@/shared/i18n';
 import { Button, FieldLabel } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
+import { getEntryMark } from '../model/unagreedAccess';
+import { UnagreedNote } from './UnagreedNote';
+
 export type PluginLocalHostsSectionProps = ComponentProps<'div'> & {
   /** `host` or `host:port`, as the settings list them. */
   localHosts: readonly string[];
+  /** Those of the saved ones the user has not agreed to. */
+  unagreed: readonly string[];
+  /** Saved ones `localHosts` leaves out, as the plugin gets none of them: nothing to take back. */
+  withheld: readonly string[];
   /** Takes one back: the plugin's requests there are refused again. */
   onRevoke: (localHost: string) => void;
   disabled?: boolean;
@@ -22,7 +29,15 @@ export type PluginLocalHostsSectionProps = ComponentProps<'div'> & {
 export const PluginLocalHostsSection: Component<
   PluginLocalHostsSectionProps
 > = (props) => {
-  const others = omit(props, 'localHosts', 'onRevoke', 'disabled', 'class');
+  const others = omit(
+    props,
+    'localHosts',
+    'unagreed',
+    'withheld',
+    'onRevoke',
+    'disabled',
+    'class',
+  );
   const [{ t }] = useTranslation();
 
   return (
@@ -35,7 +50,13 @@ export const PluginLocalHostsSection: Component<
         <For each={props.localHosts}>
           {(localHost) => (
             <li class='gap-3 px-3 py-2 flex items-center justify-between'>
-              <TechnicalText class='min-w-0 text-sm' value={localHost} />
+              <div class='min-w-0 flex flex-col'>
+                <TechnicalText class='text-sm' value={localHost} />
+                <UnagreedNote
+                  class='px-0'
+                  mark={getEntryMark(props.unagreed, localHost)}
+                />
+              </div>
               <Button
                 size='sm'
                 variant='outline'
@@ -44,6 +65,14 @@ export const PluginLocalHostsSection: Component<
               >
                 {t('pluginSettings.localHosts.revoke')}
               </Button>
+            </li>
+          )}
+        </For>
+        <For each={props.withheld}>
+          {(localHost) => (
+            <li class='px-3 py-2 min-w-0 flex flex-col'>
+              <TechnicalText class='text-sm' value={localHost} />
+              <UnagreedNote class='px-0' mark='access' />
             </li>
           )}
         </For>

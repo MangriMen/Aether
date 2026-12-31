@@ -37,7 +37,7 @@ export const commands = {
 	 * the middle of a call refuses with `Busy` and goes on as it was.
 	 */
 	reload: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:plugin|reload", { id, requestId }, options),
-	getSettings: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginSettingsDto | null>("plugin:plugin|get_settings", { id }, options),
+	getSettings: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginSettingsViewDto>("plugin:plugin|get_settings", { id }, options),
 	getReadme: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("plugin:plugin|get_readme", { id }, options),
 	editSettings: (id: string, editSettings: EditPluginSettingsDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginSettingsDto>("plugin:plugin|edit_settings", { id, editSettings, requestId }, options),
 	/**
@@ -604,6 +604,19 @@ export type PluginSettingsDto = {
 	ignoredPaths: IgnoredAllowedPathDto[],
 	/**  Programs the user let the plugin run for good, to take back from the settings screen. */
 	commandApprovals: CommandApprovalDto[],
+};
+
+/**  The saved settings of a plugin as their screen shows them. */
+export type PluginSettingsViewDto = {
+	/**
+	 *  Only with the access the user agreed to; with all of it when nothing was agreed to about
+	 *  the plugin. `null` when none are saved.
+	 */
+	settings?: PluginSettingsDto | null,
+	/**  The access the saved settings give that nobody agreed to: the plugin does not get it. */
+	unagreed: PluginSettingsDto,
+	/**  The hosts of the plugin's manifest the user agreed to. */
+	agreedManifestHosts: string[],
 };
 
 export type PluginSourceDto = { source: "remote"; sourceType: PluginSourceTypeDto; identifier: string; currentTag: string; currentVersion: string } | { source: "local" };
