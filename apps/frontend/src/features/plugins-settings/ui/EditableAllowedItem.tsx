@@ -18,7 +18,11 @@ export const EditableAllowedItem = <T,>(props: EditableAllowedItemProps<T>) => {
     <Show
       when={props.editing}
       fallback={
-        <props.item leadingItems={leadingItems()} value={props.value} />
+        <props.item
+          leadingItems={leadingItems()}
+          value={props.value}
+          mark={props.mark}
+        />
       }
     >
       <props.editItem

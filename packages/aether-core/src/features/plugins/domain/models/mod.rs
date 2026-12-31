@@ -86,7 +86,7 @@ pub use plugin_provider::{
     ProviderReleaseInfo, ProviderUpdateInfo, UpdateSourceStatus,
 };
 pub use plugin_provider_error::{ManifestFormatError, PluginProviderError, ProviderFailure};
-pub use plugin_settings::PluginSettings;
+pub use plugin_settings::{PluginSettings, PluginSettingsView};
 pub use plugin_source::{PluginManifestPreview, PluginSource};
 pub use plugin_update_diff::{
     AllowedHostChange, CapabilityChange, CapabilityKind, HostFunctionChange, PluginUpdateDiff,

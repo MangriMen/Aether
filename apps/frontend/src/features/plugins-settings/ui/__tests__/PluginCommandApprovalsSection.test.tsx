@@ -47,6 +47,8 @@ describe('PluginCommandApprovalsSection', () => {
     const container = mount(() => (
       <PluginCommandApprovalsSection
         approvals={[approval(), approval({ jar: '/cache/other.jar' })]}
+        unagreed={[]}
+        withheld={[]}
         onRevoke={vi.fn()}
       />
     ));
@@ -61,6 +63,8 @@ describe('PluginCommandApprovalsSection', () => {
     const container = mount(() => (
       <PluginCommandApprovalsSection
         approvals={[approval({ jvmOptions: ['-Xmx2G'] })]}
+        unagreed={[]}
+        withheld={[]}
         onRevoke={vi.fn()}
       />
     ));
@@ -77,6 +81,8 @@ describe('PluginCommandApprovalsSection', () => {
     const container = mount(() => (
       <PluginCommandApprovalsSection
         approvals={[approval(), second]}
+        unagreed={[]}
+        withheld={[]}
         onRevoke={onRevoke}
       />
     ));
@@ -91,6 +97,8 @@ describe('PluginCommandApprovalsSection', () => {
     const container = mount(() => (
       <PluginCommandApprovalsSection
         approvals={[approval()]}
+        unagreed={[]}
+        withheld={[]}
         onRevoke={onRevoke}
         disabled
       />

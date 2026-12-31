@@ -1,7 +1,7 @@
 import { createSignal, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Plugin, PluginSettings } from '@/features/plugins';
+import type { Plugin, PluginSettingsView } from '@/features/plugins';
 
 import { group } from '@/test/dom';
 import {
@@ -57,7 +57,7 @@ import { PluginsPane } from '../PluginsPane';
 type Provider = { sourceType: 'github'; name: string };
 
 const list = deferredCalls<Plugin[]>(commands.list);
-const settings = deferredCalls<PluginSettings | null>(commands.getSettings);
+const settings = deferredCalls<PluginSettingsView>(commands.getSettings);
 const providers = deferredCalls<Provider[]>(commands.getAvailableProviders);
 
 const queryTest = setupQueryTest();
@@ -96,13 +96,24 @@ const plugin = (id: string): Plugin => ({
   hostFunctionRisks: [],
 });
 
-const savedSettings = (hostPath: string): PluginSettings => ({
-  allowedHosts: [],
-  localHosts: [],
-  allowedPaths: [{ hostPath, pluginPath: '/mnt/packs', readOnly: true }],
-  ignoredPaths: [],
-  commandApprovals: [],
-});
+const savedSettings = (hostPath: string): PluginSettingsView => {
+  const nothing = {
+    allowedHosts: [],
+    localHosts: [],
+    allowedPaths: [],
+    ignoredPaths: [],
+    commandApprovals: [],
+  };
+
+  return {
+    settings: {
+      ...nothing,
+      allowedPaths: [{ hostPath, pluginPath: '/mnt/packs', readOnly: true }],
+    },
+    unagreed: nothing,
+    agreedManifestHosts: [],
+  };
+};
 
 const mount = (client = newQueryClient({ staleTime: 60_000 })) =>
   queryTest.mount(() => <PluginsPane />, client);

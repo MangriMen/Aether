@@ -25,12 +25,12 @@ pub use domain::{
     PluginInstallOutcome, PluginInstallPreview, PluginLoadFailure, PluginManifest,
     PluginManifestPreview, PluginMetadata, PluginOrigin, PluginPermissionsPreview,
     PluginProviderError, PluginProviderInfo, PluginReleaseListing, PluginReleasePreview,
-    PluginReplacement, PluginSettings, PluginSource, PluginSourceType, PluginUpdateDiff,
-    PluginUpdatePreview, PluginUpdateSource, PluginUpdaterCapability, ProviderFailure,
-    ProviderHandlers, ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo,
-    ReplacedPlugin, ReplacedSourceStatus, RuntimeConfig, SkippedPluginDir, SkippedPluginDirReason,
-    UpdateSourceStatus, host_function_risks, is_wide_allowed_host, manifest_has_class_path,
-    parse_jar_launch,
+    PluginReplacement, PluginSettings, PluginSettingsView, PluginSource, PluginSourceType,
+    PluginUpdateDiff, PluginUpdatePreview, PluginUpdateSource, PluginUpdaterCapability,
+    ProviderFailure, ProviderHandlers, ProviderPluginPreview, ProviderReleaseInfo,
+    ProviderUpdateInfo, ReplacedPlugin, ReplacedSourceStatus, RuntimeConfig, SkippedPluginDir,
+    SkippedPluginDirReason, UpdateSourceStatus, host_function_risks, is_wide_allowed_host,
+    manifest_has_class_path, parse_jar_launch,
 };
 pub(crate) use domain::{
     ArchiveMetadata, AsCapabilityMetadata, Compatibility, CoreMount, DeliveredPlugin,
