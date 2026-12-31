@@ -8,9 +8,12 @@ import type * as Settings from '@/features/settings';
 import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 import type * as UiKit from '@/shared/ui-kit';
 
+import { isTaskHeldByGame, type ProgressEvent } from '@/features/progress';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { button } from '@/test/dom';
+import { type RunningGameState } from '@/test/runningInstances';
 import { waitUntil } from '@/test/waitUntil';
+import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 const installContent = vi.hoisted(() => vi.fn());
 const list = vi.hoisted(() => vi.fn());
@@ -40,7 +43,7 @@ import { useInstallContent } from '../contentMutations';
 let dispose: (() => void) | undefined;
 let disposeToast: (() => void) | undefined;
 
-const mountInstall = () => {
+const mountInstall = (running?: Record<string, RunningGameState>) => {
   let install!: ReturnType<typeof useInstallContent>;
   const container = document.createElement('div');
   document.body.append(container);
@@ -48,10 +51,12 @@ const mountInstall = () => {
     () => (
       <QueryClientProvider client={new QueryClient()}>
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          {(() => {
-            install = useInstallContent();
-            return null;
-          })()}
+          <WithRunningInstances running={running}>
+            {(() => {
+              install = useInstallContent();
+              return null;
+            })()}
+          </WithRunningInstances>
         </I18nProvider>
       </QueryClientProvider>
     ),
@@ -188,6 +193,47 @@ describe('useInstallContent', () => {
       data: { contentId: 'sodium', skipDependencies: true },
     });
   });
+
+  it.each([
+    [true, 'The file is in use by the running game. Close it and try again'],
+    [false, 'Instance storage error: the file is in use by another program'],
+  ])(
+    'blames the game for a busy file only while it runs (running: %s)',
+    async (isRunning, description) => {
+      installContent.mockRejectedValue({
+        type: 'instance',
+        payload: {
+          code: 'STORAGE',
+          payload: { cause: { type: 'io', kind: 'resource_busy' } },
+        },
+      });
+      list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
+      previewContentInstall.mockResolvedValue({ dependencies: [] });
+
+      // A content of its own: what is told of a task outlives the test.
+      const contentId = `held-${isRunning}`;
+
+      await mountInstall({ instance: { isLoading: false, isRunning } })
+        .mutate({
+          payload: { ...mod, data: { ...mod.data, contentId } },
+          name: 'Sodium',
+        })
+        ?.catch(() => {});
+
+      await expect(toastShown()).resolves.toMatchObject({ description });
+      // The task of the install says the same.
+      expect(
+        isTaskHeldByGame({
+          event: {
+            type: 'pack_download',
+            instancePath: 'instance',
+            packId: contentId,
+          },
+          status: { type: 'failed' },
+        } as ProgressEvent),
+      ).toBe(isRunning);
+    },
+  );
 
   it('tells without an error that the content is already being installed', async () => {
     installContent.mockRejectedValue({

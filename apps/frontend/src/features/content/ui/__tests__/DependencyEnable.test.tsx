@@ -5,6 +5,7 @@ import type * as Ipc from '@/platform/ipc';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitForText, waitUntil } from '@/test/waitUntil';
+import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 const commands = vi.hoisted(() => ({
   previewContentInstall:
@@ -42,21 +43,23 @@ const mount = async () => {
   );
 
   const { container } = queryTest.mount(() => (
-    <InstallPreviewSummary
-      payload={{
-        type: 'atomic',
-        data: {
-          instanceId: 'instance',
-          gameVersion: '1.21.1',
-          loader: 'fabric',
-          contentId: 'mod',
-          contentType: 'mod',
-          contentVersion: undefined,
-          providerId,
-        },
-      }}
-      providerId={providerId}
-    />
+    <WithRunningInstances>
+      <InstallPreviewSummary
+        payload={{
+          type: 'atomic',
+          data: {
+            instanceId: 'instance',
+            gameVersion: '1.21.1',
+            loader: 'fabric',
+            contentId: 'mod',
+            contentType: 'mod',
+            contentVersion: undefined,
+            providerId,
+          },
+        }}
+        providerId={providerId}
+      />
+    </WithRunningInstances>
   ));
 
   await previews.answer(0, {

@@ -21,6 +21,7 @@ import {
 } from '../model/progressCard';
 import { useProgressIndex } from '../model/progressStore';
 import { getShownFraction } from '../model/progressTask';
+import { isTaskHeldByGame } from '../model/taskRetry';
 import { ProgressNote } from './ProgressNote';
 import { TaskActions } from './TaskActions';
 
@@ -49,7 +50,12 @@ export const ProgressCard: Component<ProgressCardProps> = (props) => {
       : getProgressName(props.payload, t),
   );
 
-  const message = createMemo(() => getProgressMessage(props.payload, t));
+  // In the past tense: the task stays in the list after the game is closed.
+  const message = createMemo(() =>
+    isTaskHeldByGame(props.payload)
+      ? t('events.failedHeldByGame')
+      : getProgressMessage(props.payload, t),
+  );
 
   const isRunning = () => props.payload.status.type === 'running';
   const isFailed = () => props.payload.status.type === 'failed';

@@ -14,6 +14,7 @@ import { instanceCache } from '@/features/instance';
 import { deferred } from '@/test/deferred';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
+import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 import { useContentInstallStore } from '../../model/contentInstallStore';
 import { useContentInstallsListener } from '../useContentInstallsListener';
@@ -76,7 +77,12 @@ const Listener = () => {
   return <div />;
 };
 
-const mount = () => view.mount(() => <Listener />);
+const mount = () =>
+  view.mount(() => (
+    <WithRunningInstances>
+      <Listener />
+    </WithRunningInstances>
+  ));
 
 const installs = () => {
   const [store] = useContentInstallStore();
