@@ -1,8 +1,20 @@
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{Mutex, PoisonError},
+    time::Duration,
+};
 
+use tokio::time::Instant;
 use tracing::warn;
 
-use crate::shared::cache::domain::{Cache, CacheKey, CachedValue};
+use crate::shared::{
+    cache::domain::{Cache, CacheKey, CachedValue},
+    request_client::Retries,
+};
+
+/// How long after a failed refresh a stale value stands in without another try, so that the
+/// steps of one launch do not each wait for a network that is not there.
+const FAILED_REFRESH_PAUSE: Duration = Duration::from_mins(5);
 
 /// How long a row outlives its `ttl` before the cache drops it.
 ///
@@ -15,11 +27,92 @@ const STALE_ROW_LIFETIME: Duration = Duration::from_hours(90 * 24);
 /// value is fetched again, and returned still when that fetch fails.
 pub struct CachedResource<C: Cache> {
     cache: C,
+    /// When the last refresh of a key failed, kept for this process only.
+    failed_refreshes: Mutex<HashMap<String, Instant>>,
 }
 
 impl<C: Cache> CachedResource<C> {
     pub fn new(cache: C) -> Self {
-        Self { cache }
+        Self {
+            cache,
+            failed_refreshes: Mutex::default(),
+        }
+    }
+
+    /// [`Self::get_cached`] for a value someone waits on. A stale one is refreshed with
+    /// [`Retries::Brief`], having itself to fall back on; with nothing cached the fetch gets
+    /// `retries`.
+    ///
+    /// `stands_in` says whether the stale value has what the caller is after. If it does and
+    /// the refresh failed lately, it is returned without another try. `None` always tries:
+    /// the caller wants the newest.
+    pub async fn get_or_stale<T, Fetch, Fut, E>(
+        &self,
+        key: CacheKey<CachedValue<T>>,
+        fetch: Fetch,
+        retries: Retries,
+        stands_in: Option<&(dyn Fn(&T) -> bool + Send + Sync)>,
+        context: &str,
+        ttl: Duration,
+    ) -> Result<T, E>
+    where
+        T: serde::Serialize + serde::de::DeserializeOwned + Clone + Send + Sync + 'static,
+        Fetch: FnOnce(Retries) -> Fut,
+        Fut: std::future::Future<Output = Result<T, E>>,
+        E: std::fmt::Display,
+    {
+        let Some(cached) = self.cache.get::<CachedValue<T>>(&key).await else {
+            let value = fetch(retries).await?;
+            self.store(&key, &value, ttl).await;
+            return Ok(value);
+        };
+
+        if !cached.is_expired(ttl) {
+            return Ok(cached.value);
+        }
+
+        let id = format!("{}/{}", key.namespace(), key.id().as_ref());
+        let failed_lately = self
+            .failed_refreshes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&id)
+            .is_some_and(|at| at.elapsed() < FAILED_REFRESH_PAUSE);
+        if failed_lately && stands_in.is_some_and(|has| has(&cached.value)) {
+            return Ok(cached.value);
+        }
+
+        let fetched = fetch(Retries::Brief).await;
+        {
+            let mut failed = self
+                .failed_refreshes
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            match &fetched {
+                Ok(_) => failed.remove(&id),
+                Err(_) => failed.insert(id, Instant::now()),
+            };
+        }
+        match fetched {
+            Ok(value) => {
+                self.store(&key, &value, ttl).await;
+                Ok(value)
+            }
+            Err(err) => {
+                warn!("Could not refresh {context}, using the cached copy: {err}");
+                Ok(cached.value)
+            }
+        }
+    }
+
+    async fn store<T>(&self, key: &CacheKey<CachedValue<T>>, value: &T, ttl: Duration)
+    where
+        T: serde::Serialize + Clone + Send + Sync,
+    {
+        let row_ttl = ttl.saturating_add(STALE_ROW_LIFETIME);
+        self.cache
+            .set(key, &CachedValue::new(value.clone()), row_ttl)
+            .await;
     }
 
     pub async fn get_cached<T, Fut, KeyFn, ContextFn, E>(
@@ -46,10 +139,7 @@ impl<C: Cache> CachedResource<C> {
 
         match fetch_fn.await {
             Ok(value) => {
-                let row_ttl = ttl.saturating_add(STALE_ROW_LIFETIME);
-                self.cache
-                    .set(&key, &CachedValue::new(value.clone()), row_ttl)
-                    .await;
+                self.store(&key, &value, ttl).await;
                 Ok(value)
             }
             Err(err) => {

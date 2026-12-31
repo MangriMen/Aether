@@ -109,7 +109,7 @@ impl InstallMinecraftUseCase {
 
         let version_manifest = self
             .get_version_manifest_use_case
-            .execute(Retries::Full)
+            .execute(Retries::Full, Some(&game_version))
             .await?;
 
         let (version, minecraft_updated) =
@@ -407,6 +407,7 @@ mod tests {
         async fn execute(
             &self,
             _: Retries,
+            _: Option<&GameVersion>,
         ) -> Result<vanilla::VersionManifest, MinecraftApplicationError> {
             Ok(vanilla::VersionManifest {
                 latest: vanilla::LatestVersion {
