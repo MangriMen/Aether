@@ -39,6 +39,7 @@ const previewOf = (sha: string) => ({
     installed: null,
     source: null,
     settings: null,
+    hasUnagreedAccess: false,
     enabled: false,
   },
 });

@@ -6,7 +6,7 @@ use std::{
 };
 
 use async_trait::async_trait;
-use tokio::io::AsyncReadExt;
+use tokio::{io::AsyncReadExt, sync::Mutex};
 use tracing::{error, warn};
 
 use crate::shared::limits::MAX_PLUGIN_README_BYTES;
@@ -263,6 +263,9 @@ pub struct FsPluginStorage {
     location_info: Arc<LocationInfo>,
     verification_storage: Arc<dyn PluginVerificationStorage>,
     constants: FsPluginStorageConstants,
+    /// The plugins put in place whose earlier version may still be needed back. A listing settles
+    /// a copy left aside only with this locked, and none of these.
+    being_replaced: Mutex<HashSet<PluginId>>,
 }
 
 impl FsPluginStorage {
@@ -275,6 +278,7 @@ impl FsPluginStorage {
             location_info,
             verification_storage,
             constants: constants.unwrap_or_default(),
+            being_replaced: Mutex::default(),
         }
     }
 
@@ -487,15 +491,15 @@ impl FsPluginStorage {
     }
 
     /// Settles the copies a replacement left aside, so that a process killed in the middle of
-    /// one does not lose the plugin. Only what is certain is done, since an update may be under
-    /// way as this runs:
+    /// one does not lose the plugin. That of a replacement under way is not touched: until it is
+    /// over, it may have to be put back. Of the others:
     ///
     /// - No plugin in place, and a complete one aside: the replacement was cut off between its
     ///   two renames (the only moment the plugin is not in place), so the aside copy goes back.
-    /// - A plugin in place whose update was completed (the source record is written last), and
-    ///   one aside: the copy aside is only disk space, and goes.
-    /// - Anything else is an update still being made, or one cut off after the new files were
-    ///   in place and before they were complete: the copy aside is the only whole one, and stays.
+    /// - A plugin in place whose update was completed (the source record is the last file
+    ///   written), and one aside: the copy aside is only disk space, and goes.
+    /// - Anything else was cut off after the new files were in place and before they were
+    ///   complete: the copy aside is the only whole one, and stays.
     async fn settle_replaced(&self, plugins_dir: &Path) -> Result<(), PluginError> {
         let mut dir_entries = read_dir(plugins_dir).await?;
 
@@ -508,6 +512,12 @@ impl FsPluginStorage {
             else {
                 continue;
             };
+
+            // Until this copy is settled, so that no replacement begins in the middle of it.
+            let being_replaced = self.being_replaced.lock().await;
+            if being_replaced.contains(&plugin_id) {
+                continue;
+            }
 
             let replaced_dir = dir_entry.path();
             let target_dir = self.location_info.plugin_dir(&plugin_id);
@@ -576,18 +586,8 @@ impl FsPluginStorage {
             state: PluginState::Failed(PluginStateReason::InvalidManifest { error: refusal }),
         })
     }
-}
 
-#[async_trait]
-impl PluginStorage for FsPluginStorage {
-    async fn add(&self, extracted_plugin: ExtractedPlugin) -> Result<(), PluginError> {
-        let target_dir = self.location_info.plugin_dir(&extracted_plugin.plugin_id);
-        create_dir_all(&target_dir).await?;
-
-        Ok(copy_extracted(extracted_plugin, target_dir).await?)
-    }
-
-    async fn replace(&self, extracted_plugin: ExtractedPlugin) -> Result<(), PluginError> {
+    async fn put_in_place(&self, extracted_plugin: ExtractedPlugin) -> Result<(), PluginError> {
         let plugin_id = extracted_plugin.plugin_id.clone();
         let target_dir = self.location_info.plugin_dir(&plugin_id);
         let staged_dir = self.staged_dir(&plugin_id);
@@ -632,7 +632,7 @@ impl PluginStorage for FsPluginStorage {
         Ok(())
     }
 
-    async fn restore_replaced(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
+    async fn put_back(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
         let target_dir = self.location_info.plugin_dir(plugin_id);
         let replaced_dir = self.replaced_dir(plugin_id);
 
@@ -671,8 +671,42 @@ impl PluginStorage for FsPluginStorage {
         Ok(())
     }
 
+    /// The replacement of the plugin is over, whichever version is in place.
+    async fn end_replacement(&self, plugin_id: &PluginId) {
+        self.being_replaced.lock().await.remove(plugin_id);
+    }
+}
+
+#[async_trait]
+impl PluginStorage for FsPluginStorage {
+    async fn add(&self, extracted_plugin: ExtractedPlugin) -> Result<(), PluginError> {
+        let target_dir = self.location_info.plugin_dir(&extracted_plugin.plugin_id);
+        create_dir_all(&target_dir).await?;
+
+        Ok(copy_extracted(extracted_plugin, target_dir).await?)
+    }
+
+    async fn replace(&self, extracted_plugin: ExtractedPlugin) -> Result<(), PluginError> {
+        let plugin_id = extracted_plugin.plugin_id.clone();
+        self.being_replaced.lock().await.insert(plugin_id.clone());
+
+        let result = self.put_in_place(extracted_plugin).await;
+        if result.is_err() {
+            self.end_replacement(&plugin_id).await;
+        }
+        result
+    }
+
+    async fn restore_replaced(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
+        let result = self.put_back(plugin_id).await;
+        self.end_replacement(plugin_id).await;
+        result
+    }
+
     async fn discard_replaced(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
-        Ok(remove_dir_if_present(&self.replaced_dir(plugin_id)).await?)
+        let result = remove_dir_if_present(&self.replaced_dir(plugin_id)).await;
+        self.end_replacement(plugin_id).await;
+        Ok(result?)
     }
 
     async fn list(&self) -> Result<HashMap<PluginId, Plugin>, PluginError> {
@@ -707,6 +741,7 @@ impl PluginStorage for FsPluginStorage {
 
     async fn remove(&self, plugin_id: &PluginId) -> Result<(), PluginError> {
         let plugin_dir = self.location_info.plugin_dir(plugin_id);
+        self.end_replacement(plugin_id).await;
 
         // The copies of an update stay behind otherwise, and `settle_replaced` would put the
         // removed plugin back from `.replaced` at the next listing.
@@ -808,16 +843,16 @@ mod tests {
                 b"allowed_hosts = []\n",
             )
             .unwrap();
-            let storage = FsPluginStorage::new(
-                location_info.clone(),
-                Arc::new(FsPluginVerificationStorage::new(location_info.clone())),
-                None,
-            );
+            let storage = storage_in(&location_info);
             Self {
                 _temp: temp,
                 location_info,
                 storage,
             }
+        }
+
+        fn storage_of_next_start(&self) -> FsPluginStorage {
+            storage_in(&self.location_info)
         }
 
         fn plugin_dir(&self) -> PathBuf {
@@ -830,6 +865,14 @@ mod tests {
                 .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
                 .collect()
         }
+    }
+
+    fn storage_in(location_info: &Arc<LocationInfo>) -> FsPluginStorage {
+        FsPluginStorage::new(
+            Arc::clone(location_info),
+            Arc::new(FsPluginVerificationStorage::new(Arc::clone(location_info))),
+            None,
+        )
     }
 
     fn write_plugin(dir: &Path, version: &str) {
@@ -1254,14 +1297,35 @@ mod tests {
     async fn should_drop_the_replaced_copy_when_listing_finds_the_update_completed() {
         let fixture = Fixture::installed();
         fixture.storage.replace(extracted("0.2.0")).await.unwrap();
-        // The source record is what completing an update writes last.
+        // The source record is the last file completing an update writes.
         std::fs::write(fixture.plugin_dir().join(SOURCE_FILE_NAME), b"{}").unwrap();
 
-        let plugins = fixture.storage.list().await.unwrap();
+        let plugins = fixture.storage_of_next_start().list().await.unwrap();
 
         assert_eq!(
             plugins[&test_plugin()].manifest.metadata.version,
             semver::Version::new(0, 2, 0)
+        );
+        assert_eq!(fixture.plugins_dir_entries(), ["test-plugin"]);
+    }
+
+    /// The consent is saved after the source record, and may fail to be.
+    #[tokio::test]
+    async fn should_put_the_replaced_plugin_back_when_a_listing_ran_after_the_source_was_saved() {
+        let fixture = Fixture::installed();
+        fixture.storage.replace(extracted("0.2.0")).await.unwrap();
+        std::fs::write(fixture.plugin_dir().join(SOURCE_FILE_NAME), b"{}").unwrap();
+
+        fixture.storage.list().await.unwrap();
+        fixture
+            .storage
+            .restore_replaced(&test_plugin())
+            .await
+            .unwrap();
+
+        assert_eq!(
+            std::fs::read(fixture.plugin_dir().join("plugin.wasm")).unwrap(),
+            b"0.1.0"
         );
         assert_eq!(fixture.plugins_dir_entries(), ["test-plugin"]);
     }
@@ -1271,15 +1335,12 @@ mod tests {
         let fixture = Fixture::installed();
         fixture.storage.replace(extracted("0.2.0")).await.unwrap();
 
-        fixture.storage.list().await.unwrap();
+        let storage = fixture.storage_of_next_start();
+        storage.list().await.unwrap();
 
-        // It may be an update under way, or one cut off before the new files were complete:
-        // either way the copy aside is what a rollback has.
-        fixture
-            .storage
-            .restore_replaced(&test_plugin())
-            .await
-            .unwrap();
+        // The update was cut off before the new files were complete: the copy aside is what a
+        // rollback has.
+        storage.restore_replaced(&test_plugin()).await.unwrap();
         assert_eq!(
             std::fs::read(fixture.plugin_dir().join("plugin.wasm")).unwrap(),
             b"0.1.0"

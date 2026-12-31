@@ -13,8 +13,8 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    CountingSync, MemoryInstallStorage, MemorySettings, confirming, consents_trusting_none,
-    installs_in, no_installs, replacement_reader,
+    CountingSync, MemoryInstallStorage, MemorySettings, confirming, consents_giving,
+    consents_trusting_none, installs_in, no_installs, replacement_reader,
 };
 use crate::features::{
     plugins::{
@@ -339,6 +339,7 @@ impl Fixture {
                 self.registry.clone(),
                 self.location_info.clone(),
                 self.app_settings.clone(),
+                consents_giving(plugin_id(), &["extra.example.com"]),
             ),
             self.installs.clone(),
         )
@@ -454,6 +455,7 @@ impl Fixture {
                 self.registry.clone(),
                 self.location_info.clone(),
                 self.app_settings.clone(),
+                consents_giving(plugin_id(), &["extra.example.com"]),
             ),
             self.installs.clone(),
         )
@@ -1493,7 +1495,7 @@ async fn should_refuse_an_archive_from_the_cache_that_hashes_to_something_else()
 #[tokio::test]
 async fn should_refuse_an_archive_that_was_replaced_in_the_cache_after_the_preview() {
     let fixture = Fixture::empty();
-    let archive = plugin_zip(b" asm v2");
+    let archive = plugin_zip(b"\0asm v2");
     let sha256 = sha256_hex(&archive);
     let download = Download::new(archive);
     let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(download)]));
@@ -1511,7 +1513,7 @@ async fn should_refuse_an_archive_that_was_replaced_in_the_cache_after_the_previ
         })
         .await
         .unwrap();
-    std::fs::write(cached.file.path(), plugin_zip(b" asm swapped")).unwrap();
+    std::fs::write(cached.file.path(), plugin_zip(b"\0asm swapped")).unwrap();
 
     let result = fixture
         .use_case(

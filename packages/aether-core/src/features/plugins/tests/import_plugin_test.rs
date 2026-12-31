@@ -12,7 +12,7 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    MemorySettings, consents_trusting_none, no_installs, replacement_reader,
+    MemorySettings, consents_giving, consents_trusting_none, no_installs, replacement_reader,
 };
 use crate::features::{
     plugins::{
@@ -173,6 +173,7 @@ impl Harness {
                 self.registry.clone(),
                 self.location_info.clone(),
                 self.app_settings.clone(),
+                consents_giving(plugin_id(), &["kept.example.com"]),
             ),
             self.location_info.clone(),
         )

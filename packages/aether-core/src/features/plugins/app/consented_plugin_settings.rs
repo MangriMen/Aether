@@ -49,15 +49,29 @@ impl PluginSettingsStorage for ConsentedPluginSettings {
         let saved = settings_to_edit(self.inner.as_ref(), plugin_id)
             .await?
             .unwrap_or_default();
-        let unagreed = self.consents.beyond(plugin_id, saved).await?;
+        let shown = self.consents.limit(plugin_id, saved.clone()).await?;
+        let mut unagreed = self
+            .consents
+            .beyond(plugin_id, saved)
+            .await?
+            .unwrap_or_default();
+        // A folder the user lets the plugin only read was read here as such, whatever the file
+        // says. Missing from `settings`, it was taken away, and goes from the file as well.
+        unagreed.allowed_paths.retain(|path| {
+            let has = |settings: &PluginSettings| {
+                settings
+                    .allowed_paths
+                    .iter()
+                    .any(|other| other.is_same_folder(path))
+            };
+            has(settings) || !has(&shown)
+        });
 
         // First, so that a failure in between leaves the plugin with less than was agreed to, or
         // agreed to what it does not have, and never with access nobody agreed to.
         self.consents.set_access(plugin_id, settings).await?;
 
-        let settings = settings
-            .clone()
-            .with_access_of(unagreed.unwrap_or_default());
+        let settings = settings.clone().with_access_of(unagreed);
         self.inner.upsert(plugin_id, &settings).await
     }
 }

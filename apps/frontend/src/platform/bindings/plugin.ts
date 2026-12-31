@@ -577,7 +577,13 @@ export type PluginReplacementDto = {
 	/**  Absent when the installed plugin cannot be read. */
 	installed?: ReplacedPluginDto | null,
 	source?: PluginSourceDto | null,
+	/**  With only the access the user agreed to. */
 	settings?: PluginSettingsDto | null,
+	/**
+	 *  The settings file gives more than that: the new build does not start until the user is
+	 *  asked about it.
+	 */
+	hasUnagreedAccess: boolean,
 	enabled: boolean,
 };
 
@@ -666,6 +672,11 @@ export type PluginUpdatePreviewDto = {
 	diff: PluginUpdateDiffDto,
 	/**  The access the user gave the installed version, which the release inherits. */
 	settings?: PluginSettingsDto | null,
+	/**
+	 *  The settings file gives more than that: the new build does not start until the user is
+	 *  asked about it.
+	 */
+	hasUnagreedAccess: boolean,
 	token: string,
 };
 

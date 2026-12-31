@@ -75,9 +75,12 @@ pub(super) async fn replaced_state(
 pub(super) struct Previewed<'a> {
     /// From [`replaced_state`]; `None` when nothing was installed.
     pub(super) token: Option<&'a str>,
-    /// Whether it showed all the new build may do, the access it inherits included: the user has
-    /// then agreed to it. An update shows only what it adds to the installed version: they have
-    /// agreed to the new one if they had to that one.
+    /// Whether it showed all the new build asks for: the user has then agreed to that. An update
+    /// shows only what it adds to the installed version: they have agreed to the new one if they
+    /// had to that one.
+    ///
+    /// Neither shows access in the settings file that nobody agreed to, so an install never makes
+    /// it agreed to: the user is asked about it when the plugin is enabled.
     pub(super) shows_all_permissions: bool,
 }
 
@@ -122,8 +125,13 @@ impl ReleaseInstaller {
         // Only for the comments and unknown keys in it: what it gives is not taken from here.
         let settings_text = self.settings_storage.get_text(&plugin_id).await;
         let access = settings.clone().unwrap_or_default();
-        let is_agreed =
-            previewed.shows_all_permissions || self.is_installed_agreed(&plugin_id, &access).await;
+        let agreed_access = if previewed.shows_all_permissions {
+            Some(self.consents.agreed_of(&plugin_id, access).await?)
+        } else if self.is_installed_agreed(&plugin_id, &access).await {
+            Some(access)
+        } else {
+            None
+        };
         // Once more after the reads: the locks keep out only the launcher, and what was read is
         // about to be agreed to as what the user was shown.
         self.ensure_as_previewed(&plugin_id, &previewed).await?;
@@ -133,7 +141,6 @@ impl ReleaseInstaller {
 
         self.storage.replace(extracted).await?;
 
-        let agreed_access = is_agreed.then_some(access);
         match self
             .complete(
                 &delivered,

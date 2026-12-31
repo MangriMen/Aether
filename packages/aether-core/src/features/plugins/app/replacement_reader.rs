@@ -7,14 +7,19 @@ use crate::features::plugins::{
 };
 use crate::features::settings::{LocationInfo, SettingsStorage};
 
-use super::release_installer::{ReplacedState, replaced_state};
+use super::{
+    PluginConsents,
+    release_installer::{ReplacedState, replaced_state},
+};
 
 /// Reads what installing a build would replace, or inherit, for a preview to show.
 pub(crate) struct ReplacementReader {
     registry: Arc<PluginRegistry>,
     storage: Arc<dyn PluginStorage>,
     source_storage: Arc<dyn PluginSourceStorage>,
+    /// As they are on disk: `consents` tells what of the access they give was agreed to.
     settings_storage: Arc<dyn PluginSettingsStorage>,
+    consents: Arc<PluginConsents>,
     app_settings_storage: Arc<dyn SettingsStorage>,
     location_info: Arc<LocationInfo>,
 }
@@ -32,6 +37,7 @@ impl ReplacementReader {
         storage: Arc<dyn PluginStorage>,
         source_storage: Arc<dyn PluginSourceStorage>,
         settings_storage: Arc<dyn PluginSettingsStorage>,
+        consents: Arc<PluginConsents>,
         app_settings_storage: Arc<dyn SettingsStorage>,
         location_info: Arc<LocationInfo>,
     ) -> Self {
@@ -40,6 +46,7 @@ impl ReplacementReader {
             storage,
             source_storage,
             settings_storage,
+            consents,
             app_settings_storage,
             location_info,
         }
@@ -100,7 +107,15 @@ impl ReplacementReader {
                 None
             });
 
-        let settings = self.settings_storage.get(plugin_id).await?;
+        let on_disk = self.settings_storage.get(plugin_id).await?;
+        let (settings, has_unagreed_access) = match on_disk {
+            Some(on_disk) => {
+                let agreed = self.consents.agreed_of(plugin_id, on_disk.clone()).await?;
+                let has_more = !on_disk.is_within(&agreed);
+                (Some(agreed), has_more)
+            }
+            None => (None, false),
+        };
 
         let is_unchanged = self
             .state(plugin_id)
@@ -117,6 +132,7 @@ impl ReplacementReader {
             installed,
             source,
             settings,
+            has_unagreed_access,
             enabled: state.enabled,
         }))
     }

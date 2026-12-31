@@ -381,6 +381,7 @@ impl Fixture {
                 self.storage(),
                 self.source.clone(),
                 seams.settings.unwrap_or_else(|| self.settings.clone()),
+                self.consents.clone(),
                 self.app_settings.clone(),
                 self.location_info.clone(),
             ),

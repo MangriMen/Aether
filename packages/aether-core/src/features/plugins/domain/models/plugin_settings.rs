@@ -24,15 +24,41 @@ pub struct PluginSettings {
 }
 
 impl PluginSettings {
-    /// These settings with only the access `agreed` gives too. What gives nothing stays: the
-    /// folders that were not read, and the force-enable.
+    /// These settings with only the access `agreed` gives too: a folder it lets the plugin only
+    /// read is to be read only. What gives nothing stays: the folders that were not read, and the
+    /// force-enable.
     #[must_use]
     pub fn within(self, agreed: &Self) -> Self {
-        self.with_access_agreed(agreed, true)
+        let mut allowed_paths: Vec<AllowedPath> = Vec::new();
+        for path in &self.allowed_paths {
+            if let Some(path) = agreed.given_of(path)
+                && !allowed_paths.contains(&path)
+            {
+                allowed_paths.push(path);
+            }
+        }
+
+        Self {
+            allowed_paths,
+            ..self.with_access_agreed(agreed, true)
+        }
     }
 
-    /// These settings with only the access `agreed` does not give: what [`Self::within`] leaves
-    /// out.
+    /// What these settings give of `path`: the folder with the same rights, only to be read, or
+    /// nothing.
+    #[must_use]
+    pub fn given_of(&self, path: &AllowedPath) -> Option<AllowedPath> {
+        let to_read = AllowedPath {
+            read_only: true,
+            ..path.clone()
+        };
+        [path.clone(), to_read]
+            .into_iter()
+            .find(|path| self.allowed_paths.iter().any(|had| had.covers(path)))
+    }
+
+    /// These settings with only the access `agreed` does not give. A folder it lets the plugin
+    /// only read is here with all its rights, as it is in the settings.
     #[must_use]
     pub fn beyond(self, agreed: &Self) -> Self {
         self.with_access_agreed(agreed, false)
@@ -66,8 +92,9 @@ impl PluginSettings {
             && beyond.command_approvals.is_empty()
     }
 
-    /// These settings with the access of `other` too. A folder of `other` mounted where one of
-    /// these is goes: the plugin can see only one of them there.
+    /// These settings with the access of `other` too. A folder both have gets the wider rights.
+    /// Another folder of `other` mounted where one of these is goes: the plugin can see only one
+    /// of them there.
     #[must_use]
     pub fn with_access_of(mut self, other: Self) -> Self {
         let added = other.beyond(&self);
@@ -77,13 +104,24 @@ impl PluginSettings {
         self.command_approvals.extend(added.command_approvals);
         let free: Vec<_> = added
             .allowed_paths
-            .into_iter()
+            .iter()
             .filter(|path| {
                 self.allowed_paths
                     .iter()
                     .all(|own| own.plugin != path.plugin)
             })
+            .cloned()
             .collect();
+        for own in &mut self.allowed_paths {
+            // What is added of a folder these have is the right to write.
+            if added
+                .allowed_paths
+                .iter()
+                .any(|path| path.is_same_folder(own))
+            {
+                own.read_only = false;
+            }
+        }
         self.allowed_paths.extend(free);
         self
     }

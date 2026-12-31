@@ -16,9 +16,10 @@ use crate::features::{
     events::test_support::NoOpEmitter,
     instance::PluginId,
     plugins::{
-        ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin, Plugin, PluginConsentRecords,
-        PluginConsentStorage, PluginConsents, PluginError, PluginInstallRecords,
-        PluginInstallStorage, PluginInstalls, PluginRegistry, PluginSettings,
+        ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin, Plugin, PluginConsent,
+        PluginConsentRecords, PluginConsentStorage, PluginConsents, PluginError, PluginHandle,
+        PluginInstallRecords, PluginInstallStorage, PluginInstalls, PluginInstance,
+        PluginInternalEvent, PluginLoader, PluginManifest, PluginRegistry, PluginSettings,
         PluginSettingsStorage, PluginStorage, PluginSyncService, PluginUpdatePreview,
         ReplacementReader,
         infra::{
@@ -52,6 +53,7 @@ pub(crate) fn replacement_reader(
     registry: Arc<PluginRegistry>,
     location_info: Arc<LocationInfo>,
     app_settings: Arc<dyn SettingsStorage>,
+    consents: Arc<PluginConsents>,
 ) -> ReplacementReader {
     ReplacementReader::new(
         registry,
@@ -62,9 +64,47 @@ pub(crate) fn replacement_reader(
         )),
         Arc::new(FsPluginSourceStorage::new(location_info.clone())),
         Arc::new(FsPluginSettingsStorage::new(location_info.clone())),
+        consents,
         app_settings,
         location_info,
     )
+}
+
+struct InertPlugin(PluginId);
+
+impl PluginInstance for InertPlugin {
+    fn get_id(&self) -> PluginId {
+        self.0.clone()
+    }
+    fn supports(&self, _: &str) -> bool {
+        false
+    }
+    fn call_bytes<'b>(&'b mut self, _: &str, _: &[u8]) -> Result<&'b [u8], PluginError> {
+        Ok(&[])
+    }
+    fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<(), PluginError> {
+        Ok(())
+    }
+}
+
+/// Loads every plugin, as one that does nothing, and offers it these host functions.
+pub(crate) struct InertLoader(pub(crate) &'static [&'static str]);
+
+#[async_trait]
+impl PluginLoader for InertLoader {
+    async fn load(
+        &self,
+        manifest: &PluginManifest,
+        _: Option<&PluginSettings>,
+    ) -> Result<PluginHandle, PluginError> {
+        Ok(PluginHandle::new(InertPlugin(manifest.metadata.id.clone())))
+    }
+    async fn unload(&self, _: PluginHandle) -> Result<(), PluginError> {
+        Ok(())
+    }
+    fn host_functions(&self) -> Vec<&'static str> {
+        self.0.to_vec()
+    }
 }
 
 /// The user agrees to the update as `preview` shows it.
@@ -172,8 +212,26 @@ pub(crate) fn consents_trusting_with(
 
 /// The consents of a user who agreed to nothing.
 pub(crate) fn consents_trusting_none() -> Arc<PluginConsents> {
+    consents_remembering(PluginConsentRecords::default())
+}
+
+/// The consents of a user who gave the plugin access to `hosts` in its settings.
+pub(crate) fn consents_giving(plugin_id: PluginId, hosts: &[&str]) -> Arc<PluginConsents> {
+    let consent = PluginConsent {
+        host_functions: vec![],
+        allowed_hosts: vec![],
+        capabilities: None,
+        access: PluginSettings {
+            allowed_hosts: hosts.iter().map(|&host| host.to_owned()).collect(),
+            ..PluginSettings::default()
+        },
+    };
+    consents_remembering(HashMap::from([(plugin_id, consent)]))
+}
+
+fn consents_remembering(records: PluginConsentRecords) -> Arc<PluginConsents> {
     consents_over(
-        MemoryConsentStorage(Mutex::new(Some(PluginConsentRecords::default()))),
+        MemoryConsentStorage(Mutex::new(Some(records))),
         &Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
         Arc::new(NoPluginSettings),
         MemorySettings::default(),

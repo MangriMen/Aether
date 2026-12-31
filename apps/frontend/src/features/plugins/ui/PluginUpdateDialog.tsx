@@ -148,6 +148,11 @@ const PluginUpdateBody: Component<{
                 settings={data().settings}
                 isQuiet={isStale()}
               />
+              <Show when={data().hasUnagreedAccess}>
+                <p class='text-sm text-warning-soft-foreground'>
+                  {t('plugins.replacement.unagreedAccess')}
+                </p>
+              </Show>
               <PluginUpdateDiffView diff={data().diff} />
               <DialogDisclosure
                 label={t('plugins.updateDialog.allPermissions')}

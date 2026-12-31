@@ -32,6 +32,7 @@ const replaces = (overrides: Partial<Replaces> = {}): Replaces => ({
   installed: null,
   source: null,
   settings: null,
+  hasUnagreedAccess: false,
   enabled: false,
   ...overrides,
 });
@@ -119,6 +120,16 @@ describe('PluginInstallDetails', () => {
     ]) {
       expect(text).toContain(entry);
     }
+  });
+
+  it('says an enabled plugin does not start while access is not agreed to', () => {
+    const text = textOf({
+      ...base,
+      replaces: replaces({ enabled: true, hasUnagreedAccess: true }),
+    });
+
+    expect(text).toContain('also hold access you have not allowed');
+    expect(text).not.toContain('starts right away');
   });
 
   it('says only the cache is kept when no access was given', () => {
