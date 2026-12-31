@@ -105,12 +105,7 @@ impl GitHubPluginFetcher {
         max_results: u32,
     ) -> Result<Vec<GitHubReleaseInfo>, PluginProviderError> {
         if !is_github_name(owner) || !is_github_name(repo) {
-            return Err(PluginProviderError::ProviderFetchError {
-                source_type: PluginSourceType::GitHub,
-                reason: ProviderFailure::InvalidUrl {
-                    url: format!("{owner}/{repo}"),
-                },
-            });
+            return Err(refused_identifier(&format!("{owner}/{repo}")));
         }
         let url =
             format!("https://api.github.com/repos/{owner}/{repo}/releases?per_page={max_results}");
@@ -337,10 +332,31 @@ impl GitHubPluginFetcher {
     }
 }
 
+/// How much of a refused identifier an error carries.
+pub(super) const SHOWN_IDENTIFIER_LENGTH: usize = 100;
+
+/// All but plain characters are escaped: the text is anyone's, and must not reorder or imitate
+/// the text the error is shown in.
+pub(super) fn refused_identifier(identifier: &str) -> PluginProviderError {
+    PluginProviderError::ProviderFetchError {
+        source_type: PluginSourceType::GitHub,
+        reason: ProviderFailure::InvalidUrl {
+            url: identifier
+                .escape_default()
+                .take(SHOWN_IDENTIFIER_LENGTH)
+                .collect(),
+        },
+    }
+}
+
+/// The longest name of a repository; that of a user is shorter.
+const MAX_GITHUB_NAME_LENGTH: usize = 100;
+
 /// A user or repository name as GitHub allows it: nothing that would change the path or the
 /// query of the request it is put in.
-fn is_github_name(name: &str) -> bool {
+pub(super) fn is_github_name(name: &str) -> bool {
     !name.is_empty()
+        && name.len() <= MAX_GITHUB_NAME_LENGTH
         && name != "."
         && name != ".."
         && name

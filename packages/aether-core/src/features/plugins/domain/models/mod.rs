@@ -49,7 +49,7 @@ pub use command_approval::{
     PendingCommandApproval, manifest_has_class_path, parse_jar_launch,
 };
 pub(crate) use constants::PLUGIN_API_VERSION;
-pub use extracted_plugin::{ArchiveMetadata, ExtractedPlugin, PluginContent};
+pub use extracted_plugin::{ArchiveMetadata, DeliveredPlugin, ExtractedPlugin, PluginContent};
 #[cfg(test)]
 pub(crate) use host_function_risk::classify_host_function;
 pub use host_function_risk::{HostFunctionRisk, host_function_risks};
@@ -81,8 +81,9 @@ pub use plugin_network_error::{PluginDownloadError, PluginHttpError};
 pub use plugin_origin::{PluginInstall, PluginOrigin};
 pub(crate) use plugin_path::PluginPath;
 pub use plugin_provider::{
-    PluginProviderInfo, PluginReleaseListing, PluginReleasePreview, PluginSourceType,
-    PluginUpdatePreview, ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo,
+    ConfirmedPluginUpdate, PluginProviderInfo, PluginReleaseListing, PluginReleasePreview,
+    PluginSourceType, PluginUpdatePreview, PluginUpdateSource, ProviderPluginPreview,
+    ProviderReleaseInfo, ProviderUpdateInfo, UpdateSourceStatus,
 };
 pub use plugin_provider_error::{ManifestFormatError, PluginProviderError, ProviderFailure};
 pub use plugin_settings::PluginSettings;

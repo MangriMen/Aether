@@ -14,9 +14,9 @@ use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::consents_trusting_none;
 use crate::features::plugins::{
-    DisablePluginUseCase, EnablePluginUseCase, ExtractedPlugin, Plugin, PluginDisableService,
-    PluginError, PluginState, PluginStorage, PluginSyncService, RemovePluginUseCase,
-    SyncPluginsUseCase,
+    DeliveredPlugin, DisablePluginUseCase, EnablePluginUseCase, ExtractedPlugin, Plugin,
+    PluginDisableService, PluginError, PluginState, PluginStorage, PluginSyncService,
+    RemovePluginUseCase, SyncPluginsUseCase,
 };
 
 use super::common::*;
@@ -68,8 +68,8 @@ impl PluginStorage for FakeStorage {
     async fn fingerprint(&self, _: &PluginId) -> Result<Option<String>, PluginError> {
         unimplemented!("the remove and the sync do not fingerprint")
     }
-    async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
-        unimplemented!("the remove and the sync do not hash")
+    async fn read_extracted(&self, _: &ExtractedPlugin) -> Result<DeliveredPlugin, PluginError> {
+        unimplemented!("the remove and the sync do not install")
     }
 }
 

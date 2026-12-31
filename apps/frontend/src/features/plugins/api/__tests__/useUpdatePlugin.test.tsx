@@ -71,8 +71,13 @@ const mount = () => {
     update: () =>
       updatePlugin.mutate({
         id: 'packwiz',
-        tag: 'v2.0.0',
-        archiveSha256: 'hash',
+        update: {
+          sourceType: 'github',
+          identifier: 'owner/repo',
+          tag: 'v2.0.0',
+          archiveSha256: 'hash',
+          token: 'token',
+        },
       }),
   };
 };
@@ -89,6 +94,24 @@ describe('useUpdatePlugin', () => {
     expect(updates()).toBeUndefined();
     expect(showError).not.toHaveBeenCalled();
     queryTest.expectNothingLeaked();
+  });
+
+  it('should_report_the_failure_unless_what_was_shown_no_longer_holds', async () => {
+    const { update } = mount();
+
+    commands.updatePlugin.mockRejectedValueOnce({
+      type: 'plugin',
+      payload: {
+        code: 'REPLACED_PLUGIN_CHANGED',
+        payload: { pluginId: 'packwiz' },
+      },
+    });
+    await expect(update()).rejects.toBeDefined();
+    expect(showError).not.toHaveBeenCalled();
+
+    commands.updatePlugin.mockRejectedValueOnce(new Error('network'));
+    await expect(update()).rejects.toBeDefined();
+    expect(showError).toHaveBeenCalledTimes(1);
   });
 
   it('should_show_what_the_check_after_an_update_finds', async () => {

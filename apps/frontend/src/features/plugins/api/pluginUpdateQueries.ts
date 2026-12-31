@@ -6,7 +6,10 @@ import {
   useQueryClient,
 } from '@tanstack/solid-query';
 
-import type { PluginUpdateInfoDto } from '@/platform/bindings/plugin';
+import type {
+  ConfirmedPluginUpdateDto,
+  PluginUpdateInfoDto,
+} from '@/platform/bindings/plugin';
 
 import { showError } from '@/features/errors';
 import { pluginsCommands } from '@/platform/ipc';
@@ -15,6 +18,7 @@ import { useAnsweredQuery } from '@/shared/query';
 
 import type { PluginId } from '../model/pluginManifest';
 
+import { isStalePreviewError } from './pluginImportQueries';
 import { pluginKeys } from './pluginQueryKeys';
 import { pluginsCache, pluginsQueries } from './pluginsCache';
 import { warnIfRestartRequired } from './warnIfRestartRequired';
@@ -77,8 +81,8 @@ export const usePluginUpdatePreview = (
 ) => useAnsweredQuery(() => pluginsQueries.updatePreview(id(), tag()));
 
 /**
- * Installs release `tag` over the plugin. `archiveSha256` is the hash of the archive the user
- * saw in the update preview: the core installs that archive or nothing.
+ * Installs over the plugin the update the user saw in its preview, every part as it was given
+ * there: the core installs that or nothing. A stale preview is left to the caller to report.
  */
 export const useUpdatePlugin = () => {
   const [{ t }] = useTranslation();
@@ -88,13 +92,11 @@ export const useUpdatePlugin = () => {
     mutationKey: pluginKeys.updateAll(),
     mutationFn: ({
       id,
-      tag,
-      archiveSha256,
+      update,
     }: {
-      id: string;
-      tag: string;
-      archiveSha256: string;
-    }) => pluginsCommands.updatePlugin(id, tag, archiveSha256),
+      id: PluginId;
+      update: ConfirmedPluginUpdateDto;
+    }) => pluginsCommands.updatePlugin(id, update),
     onSuccess: async (outcome, { id }) => {
       warnIfRestartRequired(
         outcome,
@@ -105,6 +107,10 @@ export const useUpdatePlugin = () => {
       await pluginsCache.refresh.updates(queryClient, id);
     },
     onError: (err, { id }) => {
+      if (isStalePreviewError(err)) {
+        return;
+      }
+
       showError({
         title: t('plugins.failedToUpdatePlugin', {
           name: pluginsCache.getData.label(queryClient, id),

@@ -7,7 +7,7 @@ use crate::features::plugins::{
 };
 use crate::features::settings::{LocationInfo, SettingsStorage};
 
-use super::release_installer::replaced_state;
+use super::release_installer::{ReplacedState, replaced_state};
 
 /// Reads what installing a build would replace, or inherit, for a preview to show.
 pub(crate) struct ReplacementReader {
@@ -61,23 +61,18 @@ impl ReplacementReader {
         })
     }
 
-    async fn replacement(
+    pub(super) async fn replacement(
         &self,
         plugin_id: &PluginId,
         manifest: &PluginManifest,
         capabilities: Option<&PluginCapabilities>,
     ) -> Result<Option<PluginReplacement>, PluginError> {
-        // So that what is shown and what the token stands for are one state.
+        // So that what is shown and what the token stands for are one state. The locks keep out
+        // only the launcher: files changed from outside meanwhile refuse the read.
         let _files_lock = self.registry.lock_files(plugin_id).await;
         let _settings_lock = self.registry.lock_settings(plugin_id).await;
 
-        let Some(state) = replaced_state(
-            self.storage.as_ref(),
-            self.app_settings_storage.as_ref(),
-            plugin_id,
-        )
-        .await?
-        else {
+        let Some(state) = self.state(plugin_id).await? else {
             return Ok(None);
         };
 
@@ -105,13 +100,34 @@ impl ReplacementReader {
                 None
             });
 
+        let settings = self.settings_storage.get(plugin_id).await?;
+
+        let is_unchanged = self
+            .state(plugin_id)
+            .await?
+            .is_some_and(|now| now.token == state.token);
+        if !is_unchanged {
+            return Err(PluginError::ReplacedPluginChanged {
+                plugin_id: plugin_id.clone(),
+            });
+        }
+
         Ok(Some(PluginReplacement {
             token: state.token,
             installed,
             source,
-            settings: self.settings_storage.get(plugin_id).await?,
+            settings,
             enabled: state.enabled,
         }))
+    }
+
+    async fn state(&self, plugin_id: &PluginId) -> Result<Option<ReplacedState>, PluginError> {
+        replaced_state(
+            self.storage.as_ref(),
+            self.app_settings_storage.as_ref(),
+            plugin_id,
+        )
+        .await
     }
 }
 

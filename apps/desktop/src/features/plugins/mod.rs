@@ -6,6 +6,7 @@ pub use infra::tauri::commands::get_specta_events;
 pub(crate) use infra::tauri::commands::init;
 pub use infra::tauri::dtos::AllowedPathRejectionDto;
 pub use infra::tauri::dtos::ApiConfigDto;
+pub use infra::tauri::dtos::ConfirmedPluginUpdateDto;
 pub use infra::tauri::dtos::EditPluginSettingsDto;
 pub use infra::tauri::dtos::FolderAccessDto;
 pub use infra::tauri::dtos::HostAccessDto;

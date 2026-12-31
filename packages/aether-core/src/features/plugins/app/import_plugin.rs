@@ -30,7 +30,6 @@ pub(crate) struct ImportPluginUseCase {
     plugin_extractor: Arc<dyn PluginExtractor>,
     installer: ReleaseInstaller,
     sync_plugins_service: Arc<dyn PluginSyncService>,
-    app_settings_storage: Arc<dyn SettingsStorage>,
     location_info: Arc<LocationInfo>,
 }
 
@@ -63,9 +62,9 @@ impl ImportPluginUseCase {
                 settings_storage: plugin_settings_storage,
                 consents,
                 installs,
+                app_settings_storage,
             },
             sync_plugins_service,
-            app_settings_storage,
             location_info,
         }
     }
@@ -83,16 +82,16 @@ impl ImportPluginUseCase {
 
         forget_leftover_enabled(
             self.installer.storage.as_ref(),
-            self.app_settings_storage.as_ref(),
+            self.installer.app_settings_storage.as_ref(),
             &plugin_id,
         )
         .await?;
         let previewed = Previewed {
-            app_settings_storage: self.app_settings_storage.as_ref(),
             token: replaces_token,
+            shows_all_permissions: true,
         };
         self.installer
-            .install(extracted, &PluginSource::Local, false, Some(previewed))
+            .install(extracted, &PluginSource::Local, previewed)
             .await?;
 
         Ok(self

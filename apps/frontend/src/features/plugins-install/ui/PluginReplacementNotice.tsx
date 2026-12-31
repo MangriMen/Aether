@@ -46,7 +46,9 @@ export const PluginReplacementNotice: Component<
 
       <Show when={props.sourceChange}>
         {(warning) => (
-          <span class='text-sm text-warning-soft-foreground'>{warning()}</span>
+          <span class='text-sm wrap-anywhere text-warning-soft-foreground'>
+            {warning()}
+          </span>
         )}
       </Show>
 

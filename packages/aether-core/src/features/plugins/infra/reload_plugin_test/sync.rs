@@ -19,8 +19,8 @@ use crate::features::events::{
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::consents_trusting_none;
 use crate::features::plugins::{
-    ExtractedPlugin, Plugin, PluginError, PluginLoadFailure, PluginState, PluginStateReason,
-    PluginStorage, PluginSyncService, SyncPluginsUseCase,
+    DeliveredPlugin, ExtractedPlugin, Plugin, PluginError, PluginLoadFailure, PluginState,
+    PluginStateReason, PluginStorage, PluginSyncService, SyncPluginsUseCase,
 };
 use crate::shared::io::domain::IoError;
 
@@ -88,7 +88,7 @@ impl PluginStorage for OnDisk {
     async fn fingerprint(&self, _: &PluginId) -> Result<Option<String>, PluginError> {
         unimplemented!("the sync only lists")
     }
-    async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
+    async fn read_extracted(&self, _: &ExtractedPlugin) -> Result<DeliveredPlugin, PluginError> {
         unimplemented!("the sync only lists")
     }
 }
