@@ -19,8 +19,8 @@ export type PluginInfoHeaderProps = {
   name: string;
   version: string;
   apiVersion?: string | null;
-  /** Omit when verification does not apply (e.g. a not yet installed plugin). */
-  verified?: boolean;
+  /** Omit for a plugin that is not installed yet. */
+  origin?: Plugin['origin'];
   authors?: string | null;
   description?: string | null;
   /** Installed plugin whose refusal reason (`Incompatible`/`Failed`) is shown. */
@@ -70,15 +70,9 @@ export const PluginInfoHeader: Component<PluginInfoHeaderProps> = (props) => {
               />
             )}
           </Show>
-          <Show
-            when={
-              props.verified === undefined
-                ? undefined
-                : { value: props.verified }
-            }
-          >
-            {(verified) => (
-              <PluginSourceBadge class='mb-0.75' verified={verified().value} />
+          <Show when={props.origin}>
+            {(origin) => (
+              <PluginSourceBadge class='mb-0.75' origin={origin()} />
             )}
           </Show>
         </div>

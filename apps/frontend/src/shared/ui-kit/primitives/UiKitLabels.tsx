@@ -23,6 +23,11 @@ export type UiKitLabels = {
   dialogContent: string;
   moreBelow: string;
   moreNotifications: (count: number) => string;
+  suggestions: string;
+  showSuggestions: string;
+  /** Said after an option that is the chosen one. */
+  selected: string;
+  optionCount: (count: number) => string;
 };
 
 const DEFAULT_UI_KIT_LABELS: UiKitLabels = {
@@ -42,6 +47,10 @@ const DEFAULT_UI_KIT_LABELS: UiKitLabels = {
   dialogContent: 'Details of the request',
   moreBelow: 'More below',
   moreNotifications: (count) => `${count} more`,
+  suggestions: 'Suggestions',
+  showSuggestions: 'Show suggestions',
+  selected: 'selected',
+  optionCount: (count) => `Options available: ${count}`,
 };
 
 const UiKitLabelsContext = createContext<UiKitLabels>(DEFAULT_UI_KIT_LABELS);

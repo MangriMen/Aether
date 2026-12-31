@@ -8,13 +8,16 @@ use async_trait::async_trait;
 use crate::{
     features::{
         instance::PluginId,
-        plugins::{PluginError, PluginSettings, PluginSettingsStorage},
+        plugins::{PluginError, PluginSettings, PluginSettingsEditor, PluginSettingsStorage},
         settings::LocationInfo,
     },
-    shared::io::infra::{read_toml_async, write_toml_async},
+    shared::io::{
+        domain::IoError,
+        infra::{read_async, read_toml_async, write_replacing_async, write_toml_async},
+    },
 };
 
-use super::PluginSettingsV1;
+use super::{PluginSettingsV1, plugin_settings_text::without_access};
 
 pub struct FsPluginSettingsStorage {
     location_info: Arc<LocationInfo>,
@@ -68,6 +71,23 @@ impl PluginSettingsStorage for FsPluginSettingsStorage {
         let dto = PluginSettingsV1::from(settings.clone());
         self.write(&self.get_plugin_settings_path(plugin_id), &dto)
             .await
+    }
+}
+
+#[async_trait]
+impl PluginSettingsEditor for FsPluginSettingsStorage {
+    async fn withdraw_access(
+        &self,
+        plugin_id: &PluginId,
+        withdrawn: &PluginSettings,
+        agreed: &PluginSettings,
+    ) -> Result<(), PluginError> {
+        let path = self.get_plugin_settings_path(plugin_id);
+        let text = String::from_utf8(read_async(&path).await?)
+            .map_err(|err| IoError::DeserializationError(err.to_string()))?;
+        let edited = without_access(&text, withdrawn, agreed)?;
+
+        Ok(write_replacing_async(&path, edited.into_bytes()).await?)
     }
 }
 

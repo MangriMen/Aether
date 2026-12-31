@@ -58,6 +58,23 @@ describe('showError', () => {
     );
   });
 
+  it.each([
+    [true, 'download a.jar'],
+    [undefined, 'download https://cdn.example/mods/a.jar'],
+  ])(
+    'should_tell_an_address_by_its_file_only_when_asked: %s',
+    (shortUrls, description) => {
+      const translate = (() =>
+        'download https://cdn.example/mods/a.jar') as unknown as TFunction;
+
+      showError({ err: refused, t: translate, shortUrls });
+
+      expect(showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ description }),
+      );
+    },
+  );
+
   it('should show a registered fix above the details', () => {
     const unregister = registerErrorAction(() => () => <>Allow host</>);
 

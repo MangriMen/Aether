@@ -1,6 +1,7 @@
 import { flush } from 'solid-js';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { closeToast, showToast, Toaster } from '@/shared/ui-kit';
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
@@ -163,6 +164,32 @@ describe('CommandApprovalDialog', () => {
       ),
     );
     await calls.answer(1, []);
+  });
+
+  it('should_stand_above_the_toasts_until_it_is_answered', async () => {
+    queryTest.mount(() => (
+      <>
+        <CommandApprovalDialog />
+        <Toaster />
+      </>
+    ));
+    const toastId = showToast({ description: 'failed', variant: 'error' });
+    onTestFinished(() => void closeToast(toastId));
+    const toast = () => document.querySelector('[role=status]');
+    await waitUntil(() => expect(toast()).toBeTruthy());
+    expect(toast()?.closest('.fixed')?.classList).toContain('z-100');
+
+    await calls.answer(0, [approval()]);
+    await waitUntil(() => expect(button('Deny')).toBeDefined());
+
+    expect(toast()?.closest('.fixed')?.classList).toContain('z-40');
+    expect(toast()?.closest('[inert]')).toBeTruthy();
+
+    button('Deny')!.click();
+    await calls.answer(1, []);
+
+    await waitUntil(() => expect(toast()?.closest('[inert]')).toBeNull());
+    expect(toast()?.closest('.fixed')?.classList).toContain('z-100');
   });
 
   it('should_disable_every_button_while_an_answer_is_on_its_way', async () => {

@@ -124,7 +124,7 @@ describe('PluginInstallDetails', () => {
     expect(
       textOf({ ...base, replaces: replaces({ source: remote }) }),
     ).toContain(
-      'It was installed from old/repo. Installed from a file, it is no longer updated from there.',
+      'Its updates come from old/repo now. Installed from a file, it is no longer updated from there.',
     );
   });
 
@@ -132,7 +132,7 @@ describe('PluginInstallDetails', () => {
     [
       'another repository',
       remote,
-      'It was installed from old/repo. Updates will now come from new/repo.',
+      'Its updates come from old/repo now. After this they will come from new/repo.',
     ],
     [
       'a file',

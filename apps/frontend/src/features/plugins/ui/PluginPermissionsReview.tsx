@@ -18,12 +18,13 @@ export const PluginPermissionsReview: Component<{
 }> = (props) => {
   const [{ t }] = useTranslation();
 
-  const all = () => (
+  const all = (accessNote?: string) => (
     <>
       <PluginSettingsAccess
         label={t('plugins.permissionsDialog.access')}
         settings={props.preview.settings}
         wideHosts={props.preview.wideSettingsHosts}
+        note={accessNote}
       />
       <PluginPermissionSections
         manifest={props.preview.manifest}
@@ -33,7 +34,10 @@ export const PluginPermissionsReview: Component<{
   );
 
   return (
-    <Show when={props.preview.diff} fallback={all()}>
+    <Show
+      when={props.preview.diff}
+      fallback={all(t('plugins.permissionsDialog.accessNotDeclinable'))}
+    >
       {(diff) => (
         <>
           <Show when={!diff().isEmpty}>
@@ -46,6 +50,11 @@ export const PluginPermissionsReview: Component<{
             label={t('plugins.permissionsDialog.newAccess')}
             settings={props.preview.newAccess}
             wideHosts={props.preview.wideSettingsHosts}
+            note={t(
+              props.preview.canDeclineNewAccess
+                ? 'plugins.permissionsDialog.accessDeclinable'
+                : 'plugins.permissionsDialog.accessNotDeclinable',
+            )}
           />
           <DialogDisclosure
             label={t('plugins.permissionsDialog.allPermissions')}

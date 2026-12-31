@@ -79,6 +79,9 @@ pub struct PluginPermissionsPreviewDto {
     /// What of the access in `settings` the user has not agreed to; absent when nothing was
     /// agreed to, and so all of it is new.
     pub new_access: Option<PluginSettingsDto>,
+    /// `decline_new_plugin_access` would let the plugin be enabled without `new_access`: the
+    /// plugin asks for nothing new itself.
+    pub can_decline_new_access: bool,
     /// Against what the user agreed to before; absent when nothing was.
     pub diff: Option<PluginUpdateDiffDto>,
     pub token: String,
@@ -92,6 +95,7 @@ impl From<PluginPermissionsPreview> for PluginPermissionsPreviewDto {
             settings: value.settings.map(Into::into),
             wide_settings_hosts: value.wide_settings_hosts,
             new_access: value.new_access.map(Into::into),
+            can_decline_new_access: value.can_decline_new_access,
             diff: value.diff.map(Into::into),
             token: value.token,
         }

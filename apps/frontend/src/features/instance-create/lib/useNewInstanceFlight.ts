@@ -16,7 +16,8 @@ export type NewInstanceFlight = {
 
 /**
  * Creates an instance with the dialog held until the new one is on the page, and flies the
- * picture there. The dialog closes as usual when there is nothing to fly to.
+ * picture there. The dialog closes as usual when there is nothing to fly to. Answers as `create`
+ * does.
  */
 export const useNewInstanceFlight = () => {
   const waitForCard = useNewInstanceCard();
@@ -40,6 +41,6 @@ export const useNewInstanceFlight = () => {
       close();
     }
 
-    await created;
+    return created;
   };
 };

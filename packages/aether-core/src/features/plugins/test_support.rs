@@ -17,8 +17,8 @@ use crate::features::{
     instance::PluginId,
     plugins::{
         ExtractedPlugin, Plugin, PluginConsentRecords, PluginConsentStorage, PluginConsents,
-        PluginError, PluginRegistry, PluginSettings, PluginSettingsStorage, PluginStorage,
-        PluginSyncService, ReplacementReader,
+        PluginError, PluginInstallRecords, PluginInstallStorage, PluginInstalls, PluginRegistry,
+        PluginSettings, PluginSettingsStorage, PluginStorage, PluginSyncService, ReplacementReader,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage,
@@ -79,6 +79,35 @@ impl PluginConsentStorage for MemoryConsentStorage {
         *self.0.lock().unwrap() = Some(records.clone());
         Ok(())
     }
+}
+
+/// What the launcher installed, held in memory.
+#[derive(Default)]
+struct MemoryInstallStorage(Mutex<PluginInstallRecords>);
+
+#[async_trait]
+impl PluginInstallStorage for MemoryInstallStorage {
+    async fn load(&self) -> Result<PluginInstallRecords, PluginError> {
+        Ok(self.0.lock().unwrap().clone())
+    }
+
+    async fn save(&self, records: &PluginInstallRecords) -> Result<(), PluginError> {
+        records.clone_into(&mut self.0.lock().unwrap());
+        Ok(())
+    }
+}
+
+/// The installs of a launcher that remembers none yet.
+pub(crate) fn no_installs(location_info: &Arc<LocationInfo>) -> Arc<PluginInstalls> {
+    Arc::new(PluginInstalls::new(
+        Arc::new(MemoryInstallStorage::default()),
+        Arc::new(FsPluginStorage::new(
+            Arc::clone(location_info),
+            Arc::new(FsPluginVerificationStorage::new(Arc::clone(location_info))),
+            None,
+        )),
+        Arc::new(FsPluginSourceStorage::new(Arc::clone(location_info))),
+    ))
 }
 
 /// Settings no plugin has.

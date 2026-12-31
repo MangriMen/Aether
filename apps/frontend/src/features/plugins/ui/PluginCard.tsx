@@ -54,7 +54,7 @@ export const PluginCard: Component<PluginCardProps> = (props) => {
           />
           <PluginUpdateBadge plugin={props.plugin} />
           <PluginStateBadge plugin={props.plugin} />
-          <PluginSourceBadge class='text-sm' verified={props.plugin.verified} />
+          <PluginSourceBadge class='text-sm' origin={props.plugin.origin} />
         </span>
         <span class='w-full truncate text-muted-foreground'>
           <bdi>{metadata().description}</bdi>

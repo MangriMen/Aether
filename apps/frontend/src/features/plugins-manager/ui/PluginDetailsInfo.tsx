@@ -21,7 +21,7 @@ export const PluginDetailsInfo: Component<PluginDetailsInfoProps> = (props) => {
         name={metadata().name}
         version={metadata().version}
         apiVersion={props.plugin.manifest.api.version}
-        verified={props.plugin.verified}
+        origin={props.plugin.origin}
         plugin={props.plugin}
         authors={authorsStr()}
         description={metadata().description}

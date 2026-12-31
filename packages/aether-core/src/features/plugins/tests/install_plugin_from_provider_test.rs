@@ -13,15 +13,16 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    CountingSync, MemorySettings, consents_trusting_none, replacement_reader,
+    CountingSync, MemorySettings, consents_trusting_none, no_installs, replacement_reader,
 };
 use crate::features::{
     plugins::{
         InstallPluginFromProviderUseCase, PluginError, PluginInstallOutcome, PluginInstallPreview,
-        PluginProvider, PluginProviderError, PluginProviderFactory, PluginRegistry, PluginSettings,
-        PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginSourceType,
-        PluginVerification, PluginVerificationStorage, PreviewPluginReleaseUseCase,
-        ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo, ReleaseArchiveCache,
+        PluginInstalls, PluginOrigin, PluginProvider, PluginProviderError, PluginProviderFactory,
+        PluginRegistry, PluginSettings, PluginSettingsStorage, PluginSource, PluginSourceStorage,
+        PluginSourceType, PluginStorage, PluginVerification, PluginVerificationStorage,
+        PreviewPluginReleaseUseCase, ProviderPluginPreview, ProviderReleaseInfo,
+        ProviderUpdateInfo, ReleaseArchiveCache, UpdatePluginUseCase,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage, ZipPluginExtractor,
@@ -168,6 +169,7 @@ struct Fixture {
     verification: Arc<FsPluginVerificationStorage>,
     sync: Arc<CountingSync>,
     app_settings: Arc<MemorySettings>,
+    installs: Arc<PluginInstalls>,
 }
 
 impl Fixture {
@@ -184,6 +186,7 @@ impl Fixture {
             verification: Arc::new(FsPluginVerificationStorage::new(location_info.clone())),
             sync: Arc::default(),
             app_settings: Arc::default(),
+            installs: no_installs(&location_info),
             location_info,
             _temp: temp,
         }
@@ -309,11 +312,7 @@ impl Fixture {
         InstallPluginFromProviderUseCase::new(
             self.registry.clone(),
             Arc::new(ZipPluginExtractor::default()),
-            Arc::new(FsPluginStorage::new(
-                self.location_info.clone(),
-                self.verification.clone(),
-                None,
-            )),
+            self.storage(),
             source,
             verification,
             self.settings.clone(),
@@ -322,7 +321,68 @@ impl Fixture {
             cache,
             self.app_settings.clone(),
             consents_trusting_none(),
+            self.installs.clone(),
         )
+    }
+
+    fn storage(&self) -> Arc<FsPluginStorage> {
+        Arc::new(FsPluginStorage::new(
+            self.location_info.clone(),
+            self.verification.clone(),
+            None,
+        ))
+    }
+
+    /// Updates to `archive`, from wherever the plugin's folder says it came from.
+    async fn update(&self, archive: Vec<u8>) {
+        let sha256 = sha256_hex(&archive);
+        UpdatePluginUseCase::new(
+            self.registry.clone(),
+            Arc::new(ZipPluginExtractor::default()),
+            self.storage(),
+            self.source.clone(),
+            self.verification.clone(),
+            self.settings.clone(),
+            Arc::new(PluginProviderFactory::new(vec![Box::new(Download::new(
+                archive,
+            ))])),
+            self.sync.clone(),
+            Arc::new(ReleaseArchiveCache::new()),
+            consents_trusting_none(),
+            self.installs.clone(),
+        )
+        .execute(&plugin_id(), "v2", &sha256)
+        .await
+        .unwrap();
+    }
+
+    /// Writes the core's files into the plugin's folder, as whoever made the folder could.
+    async fn plant_records(&self, identifier: &str) {
+        let wasm = std::fs::read(self.plugin_dir().join("plugin.wasm")).unwrap();
+        self.verification
+            .save(
+                &plugin_id(),
+                &PluginVerification::new(sha256_hex(&wasm), PluginSourceType::GitHub),
+            )
+            .await
+            .unwrap();
+        self.source
+            .save(
+                &plugin_id(),
+                &PluginSource::Remote {
+                    source_type: PluginSourceType::GitHub,
+                    identifier: identifier.to_owned(),
+                    current_tag: "v1".to_owned(),
+                    current_version: "0.1.0".to_owned(),
+                },
+            )
+            .await
+            .unwrap();
+    }
+
+    async fn origin(&self) -> PluginOrigin {
+        let plugin = self.storage().get(&plugin_id()).await.unwrap();
+        self.installs.origin(&plugin).await
     }
 
     fn plugin_dir(&self) -> std::path::PathBuf {
@@ -362,6 +422,77 @@ async fn should_record_the_release_and_sync_when_a_plugin_is_installed() {
         Some(PluginSource::Remote { current_tag, .. }) if current_tag == "v2"
     ));
     assert_eq!(fixture.sync.0.load(Ordering::SeqCst), 1);
+}
+
+fn release() -> PluginOrigin {
+    PluginOrigin::Release {
+        identifier: "owner/repo".to_owned(),
+    }
+}
+
+#[tokio::test]
+async fn should_confirm_the_origin_when_the_launcher_installed_and_updated_the_plugin() {
+    let fixture = Fixture::empty();
+
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+    assert_eq!(fixture.origin().await, release());
+
+    fixture.update(plugin_zip(b"\0asm v2")).await;
+    assert_eq!(fixture.origin().await, release());
+}
+
+/// A folder copied in with all the launcher writes there, and one a launcher installed before
+/// it began to remember, look the same: neither is confirmed, nor by an update from where the
+/// folder says. Updates work, and an install by link confirms the origin.
+#[tokio::test]
+async fn should_not_confirm_the_origin_when_only_the_folder_tells_of_it() {
+    let fixture = Fixture::empty();
+    std::fs::create_dir_all(fixture.plugin_dir()).unwrap();
+    std::fs::write(fixture.plugin_dir().join("manifest.json"), MANIFEST).unwrap();
+    std::fs::write(fixture.plugin_dir().join("plugin.wasm"), b"\0asm v1").unwrap();
+    fixture.plant_records("owner/repo").await;
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+
+    fixture.update(plugin_zip(b"\0asm v2")).await;
+    assert_eq!(
+        std::fs::read(fixture.plugin_dir().join("plugin.wasm")).unwrap(),
+        b"\0asm v2"
+    );
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+
+    fixture.install(plugin_zip(b"\0asm v2")).await.unwrap();
+    assert_eq!(fixture.origin().await, release());
+}
+
+#[rstest::rstest]
+#[case::the_binary("plugin.wasm", "\0asm evil".to_owned())]
+#[case::the_manifest("manifest.json", MANIFEST.replace("0.2.0", "0.2.1"))]
+#[case::the_capabilities("capabilities.json", "{}".to_owned())]
+#[case::the_readme("README.md", "Get the update at evil.example.com".to_owned())]
+#[tokio::test]
+async fn should_not_confirm_the_origin_when_the_installed_files_were_replaced(
+    #[case] file: &str,
+    #[case] content: String,
+) {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+
+    std::fs::write(fixture.plugin_dir().join(file), content).unwrap();
+    fixture.plant_records("owner/repo").await;
+
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+}
+
+#[tokio::test]
+async fn should_not_confirm_the_origin_when_the_folder_names_another_source() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+
+    fixture.plant_records("evil/repo").await;
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+
+    fixture.update(plugin_zip(b"\0asm evil")).await;
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
 }
 
 #[tokio::test]

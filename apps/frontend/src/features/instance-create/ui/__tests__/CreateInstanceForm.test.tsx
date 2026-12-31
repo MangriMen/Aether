@@ -1,4 +1,4 @@
-import { flush } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Instance from '@/features/instance';
@@ -35,11 +35,14 @@ const instance = vi.hoisted(() => ({
   names: [] as string[],
 }));
 
+/** The names of the instances there are; a test may give a signal to change them. */
+const instancesData = vi.hoisted(() => vi.fn<() => string[]>());
+
 vi.mock('@/features/instance', async (importOriginal) => ({
   ...(await importOriginal<typeof Instance>()),
   useCreateInstance: () => ({ mutate: instance.create }),
   useInstances: () => ({
-    data: () => instance.names.map((name) => ({ name })),
+    data: () => instancesData().map((name) => ({ name })),
   }),
   pickInstanceIcon: instance.pick,
 }));
@@ -81,7 +84,7 @@ const choices = (
     `${loader} lacks ${missing}, took ${taken}`,
 });
 
-const onSubmit = vi.fn<(value: NewInstance) => void>();
+const onSubmit = vi.fn<(value: NewInstance) => Promise<boolean> | void>();
 
 const mount = (given = choices()) =>
   queryTest.mount(() => (
@@ -127,6 +130,8 @@ beforeEach(() => {
   instance.create.mockReset();
   instance.pick.mockReset();
   instance.names = [];
+  instancesData.mockReset();
+  instancesData.mockImplementation(() => instance.names);
   commands.previewIcon.mockReset();
   commands.clearIconPreview.mockReset();
   commands.clearIconPreview.mockResolvedValue();
@@ -161,6 +166,37 @@ describe('CreateInstanceForm', () => {
       expect(await submitted(container)).toHaveProperty('name', name);
     },
   );
+
+  it.each([
+    ['keep', 'something was made', true, 'Minecraft 1.21'],
+    ['renew', 'nothing was made', false, 'Minecraft 1.21 (2)'],
+  ])('should_%s_the_default_name_when_%s', async (_, __, isMade, expected) => {
+    const [names, setNames] = createSignal<string[]>([]);
+    // Read by the form, in its own scope.
+    // eslint-disable-next-line solid/reactivity
+    instancesData.mockImplementation(names);
+
+    let settle!: (value: boolean) => void;
+    onSubmit.mockImplementation(
+      () => new Promise<boolean>((resolve) => (settle = resolve)),
+    );
+    const container = mount();
+    const placeholder = () => container.querySelector('input')!.placeholder;
+
+    click(container, 'Create');
+    await waitUntil(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    // The instance being made takes the name.
+    setNames(['Minecraft 1.21']);
+    flush();
+
+    expect(placeholder()).toBe('Minecraft 1.21');
+
+    settle(isMade);
+    await new Promise((resolve) => setTimeout(resolve));
+    flush();
+
+    expect(placeholder()).toBe(expected);
+  });
 
   it('should_not_choose_an_unavailable_loader_and_say_why', async () => {
     const container = mount(choices({ fabric: 'The mod has no Fabric' }));
@@ -250,7 +286,7 @@ describe('CreateInstanceForm version search', () => {
 
     await openVersions(container);
     typeQuery('1.20');
-    await waitUntil(() => expect(rows()).toEqual(['1.20.1', '1.20']));
+    await waitUntil(() => expect(rows()).toEqual(['1.20', '1.20.1']));
 
     // The switch for snapshots keeps what is searched for.
     document.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
@@ -261,7 +297,25 @@ describe('CreateInstanceForm version search', () => {
     keydown(search(), 'Enter');
 
     await waitUntil(() => expect(search()).toBeNull());
-    expect(await submitted(container)).toHaveProperty('gameVersion', '1.20');
+    expect(await submitted(container)).toHaveProperty('gameVersion', '1.20.1');
+  });
+
+  it('should_take_the_exact_version_by_Enter_though_a_longer_one_is_listed_first', async () => {
+    const versions = ['1.21.8', '1.8.9', '1.8'].map(version);
+    const container = mount({
+      ...choices(),
+      allGameVersions: () => versions,
+      gameVersions: () => versions,
+    });
+
+    await openVersions(container);
+    typeQuery('1.8');
+    await waitUntil(() => expect(rows()).toEqual(['1.8', '1.8.9', '1.21.8']));
+
+    keydown(search(), 'Enter');
+
+    await waitUntil(() => expect(search()).toBeNull());
+    expect(await submitted(container)).toHaveProperty('gameVersion', '1.8');
   });
 
   it('should_say_that_nothing_is_found', async () => {
