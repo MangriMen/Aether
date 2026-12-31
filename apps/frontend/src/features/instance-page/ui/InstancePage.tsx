@@ -12,7 +12,7 @@ import {
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { LoadError, Skeleton } from '@/shared/ui-kit';
-import { createDelayedFlag } from '@/shared/utils';
+import { cn, createDelayedFlag } from '@/shared/utils';
 
 import { Body } from './Body';
 import { BrokenInstanceView } from './BrokenInstanceView';
@@ -58,7 +58,13 @@ export const InstancePage: Component<InstancePageProps> = (props) => {
 
   return (
     <div
-      class='gap-3 [@media(min-height:600px)]:gap-4 p-page flex size-full flex-col'
+      // With the instance, or a damaged one, what is at the bottom keeps the room itself.
+      class={cn(
+        'gap-3 [@media(min-height:600px)]:gap-4 px-page flex size-full flex-col',
+        {
+          'pb-page': !instance.data() && !broken(),
+        },
+      )}
       {...others}
     >
       <Show
