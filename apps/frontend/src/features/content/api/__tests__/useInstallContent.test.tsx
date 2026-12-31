@@ -8,6 +8,7 @@ import type * as Settings from '@/features/settings';
 import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 import type * as UiKit from '@/shared/ui-kit';
 
+import { isTaskHeldByGame, type ProgressEvent } from '@/features/progress';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { button } from '@/test/dom';
 import { type RunningGameState } from '@/test/runningInstances';
@@ -209,11 +210,28 @@ describe('useInstallContent', () => {
       list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
       previewContentInstall.mockResolvedValue({ dependencies: [] });
 
+      // A content of its own: what is told of a task outlives the test.
+      const contentId = `held-${isRunning}`;
+
       await mountInstall({ instance: { isLoading: false, isRunning } })
-        .mutate({ payload: mod, name: 'Sodium' })
+        .mutate({
+          payload: { ...mod, data: { ...mod.data, contentId } },
+          name: 'Sodium',
+        })
         ?.catch(() => {});
 
       await expect(toastShown()).resolves.toMatchObject({ description });
+      // The task of the install says the same.
+      expect(
+        isTaskHeldByGame({
+          event: {
+            type: 'pack_download',
+            instancePath: 'instance',
+            packId: contentId,
+          },
+          status: { type: 'failed' },
+        } as ProgressEvent),
+      ).toBe(isRunning);
     },
   );
 

@@ -33,8 +33,12 @@ export const offerTaskRetry = (
 
   setStore((store) => {
     store.retries[keyOf(target)] = run;
-    // Kept when the retry is withdrawn: the old task must not change its words.
-    store.heldByGame[keyOf(target)] = heldByGame;
+
+    // Only ever set here, and kept when the retry is withdrawn: a run that fails before it has
+    // a bar of its own must not change the words of the old task.
+    if (heldByGame) {
+      store.heldByGame[keyOf(target)] = true;
+    }
   });
 };
 

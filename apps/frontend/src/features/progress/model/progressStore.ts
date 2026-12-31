@@ -74,5 +74,8 @@ export const clearFinishedProgress = () => {
     for (const id of ids) {
       delete store.payloads[id];
     }
+
+    // No failed task is left to say it of.
+    store.heldByGame = {};
   });
 };
