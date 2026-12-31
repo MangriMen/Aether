@@ -130,6 +130,26 @@ describe('the list and the window of the tasks', () => {
     expect(rows(document.body).join()).not.toContain('Retry');
   });
 
+  it('keep what was told before the events of the run came, or by a later offer', async () => {
+    const target = { instanceId: 'Fabric', contentId: 'lithium' };
+    const held = 'The file was in use by the running game';
+    show([]);
+    // The answer of the command came first.
+    offerTaskRetry(target, vi.fn(), true);
+
+    const [, setStore] = useProgressStore();
+    const write = createProgressWriter(setStore);
+    write(bar('mod', install('Fabric', 'lithium')));
+    write(bar('mod', install('Fabric', 'lithium'), failed()));
+    // A run that fails before it has a bar says nothing of the game.
+    offerTaskRetry(target, vi.fn(), false);
+    flush();
+
+    queryTest.mount(() => <ProgressPopover onShowDetails={() => {}} />);
+
+    await waitUntil(() => expect(rows(document.body).join()).toContain(held));
+  });
+
   it('keep saying that the game held the file until the install runs again', async () => {
     const target = { instanceId: 'Fabric', contentId: 'lithium' };
     const held = 'The file was in use by the running game';
