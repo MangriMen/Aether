@@ -9,8 +9,8 @@ const UNMEASURED = { size: 24, isClipped: false, widthIndex: 0 };
  * The size of a name in a block of a given height, and the width of the column it stands in.
  * Counted from the widths of the words, so the page is not laid out over and over.
  *
- * The block is sized by the window alone. `stack` is what stands in it, the name's box among
- * the rest, and `actions` the narrowest the column can be.
+ * The block is sized by the window alone. `stack` is what stands in it, the name among the
+ * rest, and `actions` the narrowest the column can be.
  */
 export const useFitName = (
   name: () => string,
@@ -20,7 +20,6 @@ export const useFitName = (
   let block: HTMLElement | undefined;
   let stack: HTMLElement | undefined;
   let actions: HTMLElement | undefined;
-  let box: HTMLElement | undefined;
   let text: HTMLElement | undefined;
   let context: CanvasRenderingContext2D | null = null;
 
@@ -35,7 +34,7 @@ export const useFitName = (
   const measure = (value: string, ofBlock: readonly number[] | undefined) => {
     context ??= document.createElement('canvas').getContext('2d');
 
-    if (!block || !stack || !box || !text || !context || !box.clientWidth) {
+    if (!block || !stack || !text || !context || !text.clientWidth) {
       return;
     }
 
@@ -56,7 +55,7 @@ export const useFitName = (
     const narrowest = actions?.offsetWidth ?? 0;
     const widths = ofBlock?.map((share) =>
       Math.max(share * blockWidth, narrowest),
-    ) ?? [box.clientWidth];
+    ) ?? [text.clientWidth];
 
     setFit(
       fitNameWidth(
@@ -64,7 +63,7 @@ export const useFitName = (
           wordWidths: value.trim().split(/\s+/).map(widthOf),
           spaceWidth: widthOf(' '),
           // What the rest of the stack leaves of the block.
-          height: block.clientHeight - (stack.offsetHeight - box.offsetHeight),
+          height: block.clientHeight - (stack.offsetHeight - text.offsetHeight),
           min: read('--name-size-min'),
           max: getMaxNameSize(
             read('--name-size-max'),
@@ -115,7 +114,6 @@ export const useFitName = (
     setBlock: (element: HTMLElement) => (block = element),
     setStack: (element: HTMLElement) => (stack = element),
     setActions: (element: HTMLElement) => (actions = element),
-    setBox: (element: HTMLElement) => (box = element),
-    setText: (element: HTMLElement) => (text = element),
+    setName: (element: HTMLElement) => (text = element),
   };
 };

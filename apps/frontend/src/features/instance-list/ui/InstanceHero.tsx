@@ -37,7 +37,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
   const [, { get }] = useRunningInstancesContext();
 
   // The large block leaves the words all that its island does not take.
-  const { fit, setBlock, setStack, setActions, setBox, setText } = useFitName(
+  const { fit, setBlock, setStack, setActions, setName } = useFitName(
     () => props.instance.name,
     () => (isUsual() ? WORDS_SHARES : undefined),
   );
@@ -69,7 +69,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
       // scrolled after them, away from the place Back has brought it to.
       class={cn(
         `
-          gap-4 mb-3 flex shrink-0 [--hero-height:clamp(148px,45vh,560px)]
+          mb-3 flex shrink-0 [--hero-height:clamp(148px,45vh,560px)]
           @container-size [overflow-anchor:none]
           [@media(min-height:600px)]:[--hero-height:clamp(148px,min(45vh,100vh-332px),560px)]
         `,
@@ -77,12 +77,13 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
           'h-(--hero-height)': isUsual(),
           // With only a few instances it takes what their cards leave of the page, and is never
           // lower than the usual one.
-          'grow basis-(--hero-height)': props.isLarge,
+          'gap-4 grow basis-(--hero-height)': props.isLarge,
         },
       )}
     >
       <div
         class={cn('flex min-w-0 flex-col justify-center', {
+          // Never narrower than its buttons; `useFitName` counts the same width.
           'shrink-0 min-w-min': isUsual(),
           'flex-1': props.isLarge,
         })}
@@ -99,22 +100,21 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
             <Show when={props.instance.iconPath}>
               <InstanceIcon
                 data-flight='picture'
-                class='col-start-1 row-start-2 mr-3 size-11 min-[900px]:size-12 min-[1500px]:size-14 [@container(min-height:250px)]:row-start-1 [@container(min-height:250px)]:mr-0 [@container(min-height:250px)]:mb-2 [@container(min-height:250px)]:size-16 min-[1500px]:[@container(min-height:250px)]:mb-5 min-[1500px]:[@container(min-height:250px)]:size-22'
+                class='col-start-1 row-start-2 mr-3 size-11 min-[900px]:size-12 min-[1500px]:size-14 tall-block:row-start-1 tall-block:mr-0 tall-block:mb-2 tall-block:size-16 min-[1500px]:tall-block:mb-5 min-[1500px]:tall-block:size-22'
                 {...getInstanceIconProps(props.instance)}
                 alt=''
               />
             </Show>
             <InstanceHeroName
-              ref={setBox}
-              textRef={setText}
-              class='col-span-2 row-start-1 mb-1.5 min-[900px]:mb-3 min-[1500px]:mb-5 [@container(min-height:250px)]:row-start-2'
+              ref={setName}
+              class='col-span-2 row-start-1 mb-1.5 min-[900px]:mb-3 min-[1500px]:mb-5 tall-block:row-start-2'
               name={props.instance.name}
               size={fit().size}
               isClipped={fit().isClipped}
             />
             <InstanceMetaLine
               isSplit
-              class='col-start-2 row-start-2 min-w-0 min-[1500px]:text-base [@container(min-height:250px)]:col-span-2 [@container(min-height:250px)]:col-start-1 [@container(min-height:250px)]:row-start-3'
+              class='col-start-2 row-start-2 min-w-0 min-[1500px]:text-base tall-block:col-span-2 tall-block:col-start-1 tall-block:row-start-3'
               instance={props.instance}
             />
           </div>
@@ -131,26 +131,23 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
         </div>
       </div>
       {/* The island stands a little right of the middle of what the words leave. */}
-      <div
-        class={cn({
-          'flex min-w-0 flex-1': isUsual(),
-          contents: props.isLarge,
+      <Show when={isUsual()}>
+        <div class='ml-4 grow-65' />
+      </Show>
+      <InstanceIsland
+        data-flight='island'
+        class={cn('h-full', {
+          shrink: isUsual(),
+          'max-w-[45%]': props.isLarge,
         })}
-      >
-        <div class={cn('grow-65', { hidden: props.isLarge })} />
-        <InstanceIsland
-          data-flight='island'
-          class={cn('h-full', {
-            shrink: isUsual(),
-            'max-w-[45%]': props.isLarge,
-          })}
-          id={props.instance.id}
-          installStage={props.instance.installStage}
-          timePlayed={props.instance.timePlayed}
-          isPlaying={get(props.instance.id)?.isRunning}
-        />
-        <div class={cn('grow-35', { hidden: props.isLarge })} />
-      </div>
+        id={props.instance.id}
+        installStage={props.instance.installStage}
+        timePlayed={props.instance.timePlayed}
+        isPlaying={get(props.instance.id)?.isRunning}
+      />
+      <Show when={isUsual()}>
+        <div class='grow-35' />
+      </Show>
     </section>
   );
 };

@@ -101,6 +101,8 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *, [data-kb-theme=dark], [data-kb-theme=dark] *));
+/* A block of the home page high enough for the picture of an instance to stand over its name. */
+@custom-variant tall-block (@container (min-height: 250px));
 @keyframes content-show {
   from {
     opacity: 0;

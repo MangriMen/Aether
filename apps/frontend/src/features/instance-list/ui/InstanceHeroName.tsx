@@ -5,7 +5,6 @@ import { cn } from '@/shared/utils';
 
 export type InstanceHeroNameProps = {
   ref: (element: HTMLElement) => void;
-  textRef: (element: HTMLElement) => void;
   name: string;
   size: number;
   /** The name does not fit even at its smallest: the whole of it is in a tooltip. */
@@ -15,20 +14,21 @@ export type InstanceHeroNameProps = {
 
 /** The name in large type, in the size `useFitName` has found for it. */
 export const InstanceHeroName: Component<InstanceHeroNameProps> = (props) => (
-  <div ref={(element) => props.ref(element)} class={cn('min-w-0', props.class)}>
-    <h3
-      ref={(element) => props.textRef(element)}
-      data-flight='title'
-      class='instance-name line-clamp-2 pt-[0.15em] pb-[0.1em] wrap-anywhere'
-      style={{ 'font-size': `${props.size}px` }}
+  <h3
+    ref={(element) => props.ref(element)}
+    data-flight='title'
+    class={cn(
+      'instance-name line-clamp-2 min-w-0 pt-[0.15em] pb-[0.1em] wrap-anywhere',
+      props.class,
+    )}
+    style={{ 'font-size': `${props.size}px` }}
+  >
+    <CombinedTooltip
+      label={props.name}
+      disableTooltip={!props.isClipped}
+      as='span'
     >
-      <CombinedTooltip
-        label={props.name}
-        disableTooltip={!props.isClipped}
-        as='span'
-      >
-        {props.name}
-      </CombinedTooltip>
-    </h3>
-  </div>
+      {props.name}
+    </CombinedTooltip>
+  </h3>
 );
