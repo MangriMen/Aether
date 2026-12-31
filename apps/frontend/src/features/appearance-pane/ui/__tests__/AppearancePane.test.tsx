@@ -32,7 +32,9 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
   };
 });
 
-vi.mock('@tauri-apps/plugin-os', () => ({ platform: () => 'windows' }));
+const os = vi.hoisted(() => ({ platform: 'windows' }));
+
+vi.mock('@tauri-apps/plugin-os', () => ({ platform: () => os.platform }));
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({ setTheme: () => Promise.resolve() }),
 }));
@@ -123,7 +125,26 @@ const themeExpander = (container: HTMLElement) =>
 
 describe('AppearancePane', () => {
   // The chosen language is stored.
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    os.platform = 'windows';
+  });
+
+  it.each([
+    ['windows', false],
+    ['macos', false],
+    ['linux', true],
+  ])(
+    'should_offer_the_page_flights_switch_only_on_linux_on_%s',
+    (platform, isOffered) => {
+      os.platform = platform;
+      const { container } = mount();
+
+      expect(container.textContent?.includes('Flights between pages')).toBe(
+        isOffered,
+      );
+    },
+  );
 
   it('should_show_the_theme_at_once_and_the_app_settings_once_they_answer', async () => {
     const { container } = mount();

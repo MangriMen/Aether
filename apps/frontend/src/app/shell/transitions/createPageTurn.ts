@@ -13,10 +13,11 @@ import { getFlyingSubject, getPageIdentity } from './pageIdentity';
 const FADE_MS = 160;
 
 // Without view transitions the pages change at once, the quiet fade included. WebKitGTK has
-// them, but even an empty one hangs the page and takes the app down with it.
-const canAnimate = (): boolean =>
+// them, but on some systems even an empty one crashes or hangs the app: there the user has to
+// turn them on.
+const canAnimate = (isOnForLinux: boolean): boolean =>
   typeof document.startViewTransition === 'function' &&
-  platform() !== 'linux' &&
+  (platform() !== 'linux' || isOnForLinux) &&
   !document.hidden &&
   !areAnimationsDisabled() &&
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,6 +42,8 @@ export type PageTurnOptions = {
   getPath: () => string;
   /** The sidebar lies over the page, and the pictures on it. */
   isSidebarOver: () => boolean;
+  /** The setting that lets the pictures fly on Linux. */
+  isOnForLinux: () => boolean;
 };
 
 /** Decides how one page gives way to another. */
@@ -74,7 +77,7 @@ export const createPageTurn = (options: PageTurnOptions) => {
     if (
       from.key === next.key ||
       (from.instanceId && next.instanceId) ||
-      !canAnimate()
+      !canAnimate(options.isOnForLinux())
     ) {
       return false;
     }
@@ -106,7 +109,7 @@ export const createPageTurn = (options: PageTurnOptions) => {
   const prepareDialogFlight = (): DialogFlight | undefined => {
     const isHome = () => getPageIdentity(options.getPath()).key === 'home';
 
-    if (!canAnimate() || !isHome()) {
+    if (!canAnimate(options.isOnForLinux()) || !isHome()) {
       return undefined;
     }
 

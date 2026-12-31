@@ -1,5 +1,7 @@
+import { platform } from '@tauri-apps/plugin-os';
 import { flush } from 'solid-js';
 
+import { clearPageFlightMark, markPageFlight } from '@/features/appearance';
 import { logError } from '@/shared/log';
 
 import { carryIsland, findPlaceOnPage } from './flightElements';
@@ -120,6 +122,12 @@ export const createFlightTransition = () => {
       update();
       transition.skipTransition();
     }, UPDATE_WAIT_MS);
+
+    // Only WebKitGTK is known to take the app down here.
+    if (platform() === 'linux') {
+      markPageFlight();
+    }
+
     const transition = document.startViewTransition(update);
     current = transition;
 
@@ -135,6 +143,11 @@ export const createFlightTransition = () => {
         if (current === transition) {
           current = undefined;
           unname();
+        }
+
+        // Otherwise a newer flight is on, and the mark is its own.
+        if (!current) {
+          clearPageFlightMark();
         }
 
         onEnd?.();

@@ -3,6 +3,7 @@ import type { Component } from 'solid-js';
 import { useBeforeLeave, useLocation } from '@solidjs/router';
 import { onSettled } from 'solid-js';
 
+import { clearPageFlightMark, useThemeContext } from '@/features/appearance';
 import { setDialogFlightHandler } from '@/shared/page-flight';
 
 import { useSidebar } from '../sidebar/SidebarProvider';
@@ -13,10 +14,12 @@ import { setPopHandler } from './withPageTransitions';
 export const PageTransitions: Component = () => {
   const location = useLocation();
   const sidebar = useSidebar();
+  const [theme] = useThemeContext();
 
   const page = createPageTurn({
     getPath: () => location.pathname,
     isSidebarOver: () => sidebar.isOverlay(),
+    isOnForLinux: () => theme.pageFlights,
   });
 
   useBeforeLeave((event) => {
@@ -42,6 +45,8 @@ export const PageTransitions: Component = () => {
     };
 
     window.addEventListener('click', handleClick, true);
+    // A reload in the middle of a flight is not a crash.
+    window.addEventListener('pagehide', clearPageFlightMark);
     const resetPopHandler = setPopHandler((show) => {
       if (!page.turn(window.location.pathname, show, true)) {
         show();
@@ -52,6 +57,7 @@ export const PageTransitions: Component = () => {
 
     return () => {
       window.removeEventListener('click', handleClick, true);
+      window.removeEventListener('pagehide', clearPageFlightMark);
       resetDialogFlight();
       resetPopHandler();
       page.cancel();
