@@ -39,21 +39,18 @@ export const useEnablePlugin = (options?: {
   const [{ t }] = useTranslation();
   const queryClient = useQueryClient();
 
+  const isAskedAbout = (err: unknown): boolean =>
+    !!options?.asksAboutRefusal?.() &&
+    (isIncompatibleApiVersionError(err) || isUnconfirmedPermissionsError(err));
+
   return useMutation(() => ({
     mutationKey: pluginKeys.toggleAll(),
     mutationFn: pluginsCommands.enable,
-    // The refusal that opens the permissions question is not a failure for the log.
-    meta: {
-      isExpected: (err: unknown) =>
-        !!options?.asksAboutRefusal?.() && isUnconfirmedPermissionsError(err),
-    },
+    // A refusal that opens a question is not a failure for the log.
+    meta: { isExpected: isAskedAbout },
     onSuccess: (_, id) => pluginsCache.invalidate.full(queryClient, id),
     onError: (err) => {
-      if (
-        options?.asksAboutRefusal?.() &&
-        (isIncompatibleApiVersionError(err) ||
-          isUnconfirmedPermissionsError(err))
-      ) {
+      if (isAskedAbout(err)) {
         return;
       }
 

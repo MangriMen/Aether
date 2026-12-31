@@ -8,9 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentFile } from '@/features/content';
 import type { AppTableFeatures } from '@/shared/ui-kit';
 
+import { RunningInstancesContext } from '@/features/instance';
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { button } from '@/test/dom';
+import { runningInstancesValue } from '@/test/runningInstances';
 import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({ remove: vi.fn(), dependents: vi.fn() }));
@@ -60,14 +62,16 @@ const mount = (paths: string[], total: number) => {
     () => (
       <QueryClientProvider client={new QueryClient()}>
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <SelectionToolbar
-            instanceId='inst'
-            selectedRows={rowsOf(paths)}
-            totalCount={total}
-            onSelectAll={onSelectAll}
-            onClear={onClear}
-          />
-          <GlobalDialogRenderer />
+          <RunningInstancesContext value={runningInstancesValue()}>
+            <SelectionToolbar
+              instanceId='inst'
+              selectedRows={rowsOf(paths)}
+              totalCount={total}
+              onSelectAll={onSelectAll}
+              onClear={onClear}
+            />
+            <GlobalDialogRenderer />
+          </RunningInstancesContext>
         </I18nProvider>
       </QueryClientProvider>
     ),
