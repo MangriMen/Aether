@@ -1,3 +1,4 @@
+import { createRoot, createSignal } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
@@ -17,8 +18,9 @@ const commands = vi.hoisted(() => ({
 
 const state = vi.hoisted(() => ({
   mutate: vi.fn(),
-  pending: false,
 }));
+
+const [isUpdating, setIsUpdating] = createRoot(() => createSignal(false));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -31,10 +33,10 @@ vi.mock('../../api/pluginUpdateQueries', async (importOriginal) => ({
   useUpdatePlugin: () => ({
     mutate: state.mutate,
     get isPending() {
-      return state.pending;
+      return isUpdating();
     },
   }),
-  useIsUpdatingPlugin: () => () => state.pending,
+  useIsUpdatingPlugin: () => isUpdating,
 }));
 
 const { PluginUpdateDialog } = await import('../PluginUpdateDialog');
@@ -167,7 +169,7 @@ describe('PluginUpdateDialog', () => {
     commands.previewPluginUpdate.mockClear();
     state.mutate.mockReset();
     state.mutate.mockResolvedValue(null);
-    state.pending = false;
+    setIsUpdating(false);
   });
 
   afterEach(() => {
@@ -233,11 +235,26 @@ describe('PluginUpdateDialog', () => {
   });
 
   it('should_put_the_focus_on_cancel_when_the_question_is_asked_again', async () => {
-    state.mutate.mockRejectedValueOnce(staleError);
+    state.mutate.mockImplementationOnce(() => {
+      setIsUpdating(true);
+
+      return Promise.reject(staleError);
+    });
+    queryTest.mount(() => <button>behind</button>);
     await mountReady();
 
-    confirmButton()?.focus();
     confirmButton()?.click();
+    // The settings behind take the focus as soon as both buttons here are disabled.
+    const behind = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === 'behind',
+    );
+    behind?.focus();
+    expect(document.activeElement).toBe(behind);
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain(STALE_TEXT),
+    );
+    // Cancel takes the focus only once the update is over: it is disabled until then.
+    setIsUpdating(false);
 
     await waitUntil(() =>
       expect(document.activeElement?.textContent).toBe('Cancel'),
@@ -474,7 +491,7 @@ describe('PluginUpdateDialog', () => {
   });
 
   it('should_stay_open_and_keep_cancel_out_of_reach_when_the_update_runs', async () => {
-    state.pending = true;
+    setIsUpdating(true);
     const onClose = vi.fn();
     mountDialog(onClose);
     await calls.answer(0, preview());

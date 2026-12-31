@@ -395,7 +395,8 @@ describe('showToast', () => {
       flush();
 
       if (takesFocus) {
-        deny?.focus();
+        deny!.focus();
+        expect(document.activeElement).toBe(deny);
       }
 
       showToast({ description: 'crashed', variant: 'error' });
