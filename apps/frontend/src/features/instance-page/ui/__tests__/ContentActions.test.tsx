@@ -1,13 +1,18 @@
 import { render } from '@solidjs/web';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import { flush } from 'solid-js';
+import { createStore, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentFile } from '@/features/content';
 
+import {
+  RunningInstancesContext,
+  type RunningInstancesContextValue,
+} from '@/features/instance';
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { button } from '@/test/dom';
+import { runningInstancesValue } from '@/test/runningInstances';
 import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({
@@ -70,6 +75,7 @@ const content = {
 } as unknown as ContentFile;
 
 let dispose: (() => void) | undefined;
+let setRunning: (id: string, isRunning: boolean) => void;
 
 const buttonByText = (text: string) =>
   [...document.querySelectorAll('button')].find((b) =>
@@ -81,12 +87,28 @@ beforeEach(() => {
   mocks.dependents
     .mockReset()
     .mockResolvedValue({ contentPaths: [], isComplete: true });
+
+  const [state, setState] = createStore<RunningInstancesContextValue[0]>({
+    instances: {},
+  });
+
+  setRunning = (id, isRunning) => {
+    setState((draft) => {
+      draft.instances[id] = isRunning
+        ? { isLoading: false, isRunning }
+        : undefined;
+    });
+    flush();
+  };
+
   dispose = render(
     () => (
       <QueryClientProvider client={new QueryClient()}>
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <ContentActions instanceId='inst' content={content} />
-          <GlobalDialogRenderer />
+          <RunningInstancesContext value={runningInstancesValue(state)}>
+            <ContentActions instanceId='inst' content={content} />
+            <GlobalDialogRenderer />
+          </RunningInstancesContext>
         </I18nProvider>
       </QueryClientProvider>
     ),
@@ -186,6 +208,22 @@ describe('ContentActions remove', () => {
       await vi.waitFor(() => expect(mocks.remove).toHaveBeenCalled());
     },
   );
+
+  it('warns while the game of this instance runs, as the question stays open', () => {
+    const dialogText = () =>
+      document.querySelector('[role="dialog"]')!.textContent;
+    const WARNING = 'The game is running: it may crash';
+
+    setRunning('other', true);
+    clickRemoveIcon();
+    expect(dialogText()).not.toContain(WARNING);
+
+    setRunning('inst', true);
+    expect(dialogText()).toContain(WARNING);
+
+    setRunning('inst', false);
+    expect(dialogText()).not.toContain(WARNING);
+  });
 
   it('does not remove the file when cancelled', async () => {
     clickRemoveIcon();

@@ -4,8 +4,8 @@ import {
   type QueryClient,
 } from '@tanstack/solid-query';
 
-import { showError } from '@/features/errors';
-import { instanceCache } from '@/features/instance';
+import { isLauncherError, showError } from '@/features/errors';
+import { instanceCache, useRunningInstancesContext } from '@/features/instance';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
@@ -64,9 +64,18 @@ export const useEnableContents = () => {
   }));
 };
 
+/** A file that another process holds cannot be deleted on Windows. */
+const isFileBusyError = (err: unknown): boolean =>
+  isLauncherError(err) &&
+  err.type === 'instance' &&
+  err.payload.code === 'STORAGE' &&
+  err.payload.payload.cause.type === 'io' &&
+  err.payload.payload.cause.kind === 'resource_busy';
+
 export const useRemoveContents = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
+  const [, { get: getRunning }] = useRunningInstancesContext();
 
   return useMutation(() => ({
     mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
@@ -74,11 +83,16 @@ export const useRemoveContents = () => {
     onSuccess: (_, { id }) => {
       void instanceCache.invalidate.content(queryClient, id);
     },
-    onError: (err) => {
+    onError: (err, { id }) => {
       showError({
         title: t('content.failedToRemove'),
         err,
         t,
+        // The running game is the likely holder, and closing it is what helps.
+        description:
+          getRunning(id)?.isRunning && isFileBusyError(err)
+            ? t('content.fileHeldByGame')
+            : undefined,
       });
     },
   }));
