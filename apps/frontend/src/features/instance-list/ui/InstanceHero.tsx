@@ -100,14 +100,14 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
             <Show when={props.instance.iconPath}>
               <InstanceIcon
                 data-flight='picture'
-                class='col-start-1 row-start-2 mr-3 size-11 min-[900px]:size-12 min-[1500px]:size-14 tall-block:row-start-1 tall-block:mr-0 tall-block:mb-2 tall-block:size-16 min-[1500px]:tall-block:mb-5 min-[1500px]:tall-block:size-22'
+                class='col-start-1 row-start-2 mr-3 size-11 min-[900px]:size-12 min-[1500px]:size-14 tall-block:row-start-1 tall-block:mr-0 tall-block:mb-2 tall-block:size-16 min-[1500px]:roomy-block:mb-5 min-[1500px]:roomy-block:size-22'
                 {...getInstanceIconProps(props.instance)}
                 alt=''
               />
             </Show>
             <InstanceHeroName
               ref={setName}
-              class='col-span-2 row-start-1 mb-1.5 min-[900px]:mb-3 min-[1500px]:mb-5 tall-block:row-start-2'
+              class='col-span-2 row-start-1 mb-1.5 min-[900px]:mb-3 min-[1500px]:roomy-block:mb-5 tall-block:row-start-2'
               name={props.instance.name}
               size={fit().size}
               isClipped={fit().isClipped}
@@ -120,7 +120,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
           </div>
           <div
             ref={setActions}
-            class='mt-3 min-[900px]:mt-5 min-[1500px]:mt-7 w-max'
+            class='mt-3 min-[900px]:mt-5 min-[1500px]:roomy-block:mt-7 w-max'
           >
             <InstanceHeroActions
               instance={props.instance}
