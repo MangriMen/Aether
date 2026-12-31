@@ -67,3 +67,37 @@ export const fitNameSize = (input: FitNameInput) => {
 
   return { size: input.min, isClipped: true };
 };
+
+/** The largest size of a name in a block of this height: a high block gets larger type. */
+export const getMaxNameSize = (
+  max: number,
+  ofBlock: number,
+  blockHeight: number,
+): number => Math.min(max, Math.round(ofBlock * blockHeight));
+
+/**
+ * The narrowest of the widths, given from narrow to wide, that keeps the name at `comfort` or
+ * above; where none does, the one with the largest name.
+ */
+export const fitNameWidth = (
+  input: Omit<FitNameInput, 'width'>,
+  widths: readonly number[],
+  comfort: number,
+) => {
+  let best = { size: input.min, isClipped: true, widthIndex: 0 };
+
+  for (const [widthIndex, width] of widths.entries()) {
+    const fit = fitNameSize({ ...input, width });
+
+    // Cut at every width so far: a wider one shows more of it.
+    if (best.isClipped || fit.size > best.size) {
+      best = { ...fit, widthIndex };
+    }
+
+    if (!fit.isClipped && fit.size >= comfort) {
+      break;
+    }
+  }
+
+  return best;
+};
