@@ -88,6 +88,7 @@ const view = (
   settings,
   unagreed: { ...nothing(), ...unagreed },
   agreedManifestHosts: [],
+  behindLinks: [],
 });
 
 let saved: PluginSettings;
@@ -446,6 +447,29 @@ describe('PluginSettingsTab', () => {
     addHost(container, 'next.com');
     await vi.waitFor(() => expect(edits.count).toBe(1));
     expect(sentHosts(0)).toEqual(['good.com', 'next.com']);
+  });
+
+  it('should_mark_and_keep_a_folder_when_it_is_not_given_over_a_link', async () => {
+    saved.allowedPaths = [folder('C:/a'), folder('C:/linked')];
+    commands.getSettings.mockResolvedValue({
+      ...view(saved),
+      behindLinks: [folder('C:/linked')],
+    });
+    const container = await mount();
+
+    const [plain, linked] = [
+      ...list(container, 'folders').querySelectorAll('li'),
+    ].map((row) => row.textContent);
+    expect(plain).not.toContain('Not given');
+    expect(linked).toContain('Not given: the path goes through a link');
+    expect(container.textContent).not.toContain('the next time you enable');
+
+    // An edit of another folder sends it back.
+    click(button(list(container, 'folders'), 'Remove'));
+    await vi.waitFor(() => expect(edits.count).toBe(1));
+    expect(commands.editSettings.mock.calls[0]![1].allowedPaths).toEqual([
+      expect.objectContaining(folder('C:/linked')),
+    ]);
   });
 
   it('should_drop_the_mark_once_the_settings_are_read_with_the_access_agreed', async () => {

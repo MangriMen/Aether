@@ -142,6 +142,7 @@ pub enum AllowedPathRejectionDto {
     PluginIsRoot,
     PluginReserved,
     HostOverlapsCore,
+    HostLinkReplaceable,
 }
 
 /// The saved settings of a plugin as their screen shows them.
@@ -155,6 +156,9 @@ pub struct PluginSettingsViewDto {
     pub unagreed: PluginSettingsDto,
     /// The hosts of the plugin's manifest the user agreed to.
     pub agreed_manifest_hosts: Vec<String>,
+    /// The folders of `settings` the plugin does not get all the same: the way to them goes
+    /// through a link a plugin may have made.
+    pub behind_links: Vec<AllowedPathDto>,
 }
 
 impl From<PluginSettingsView> for PluginSettingsViewDto {
@@ -163,6 +167,7 @@ impl From<PluginSettingsView> for PluginSettingsViewDto {
             settings: value.settings.map(Into::into),
             unagreed: value.unagreed.into(),
             agreed_manifest_hosts: value.agreed_manifest_hosts,
+            behind_links: value.behind_links.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -303,6 +308,7 @@ impl From<AllowedPathRejection> for AllowedPathRejectionDto {
             AllowedPathRejection::PluginIsRoot => Self::PluginIsRoot,
             AllowedPathRejection::PluginReserved => Self::PluginReserved,
             AllowedPathRejection::HostOverlapsCore => Self::HostOverlapsCore,
+            AllowedPathRejection::HostLinkReplaceable => Self::HostLinkReplaceable,
         }
     }
 }

@@ -10,15 +10,16 @@ use crate::{
     features::{
         instance::PluginId,
         plugins::{
-            AllowedPathInput, AllowedPathRejection, CommandIdentity, PluginError, PluginRegistry,
-            PluginSettings, PluginSettingsStorage, core_folders, validate_allowed_host_entry,
+            AllowedPath, AllowedPathInput, AllowedPathRejection, CommandIdentity, PluginError,
+            PluginRegistry, PluginSettings, PluginSettingsStorage, core_folders,
+            validate_allowed_host_entry, writable_folders,
         },
         settings::LocationInfo,
     },
     shared::io::domain::IoError,
 };
 
-use super::ports::EditPluginSettingsUseCasePort;
+use super::{WritableFolders, ports::EditPluginSettingsUseCasePort};
 
 #[derive(Debug, Default)]
 pub struct EditPluginSettings {
@@ -45,6 +46,7 @@ pub(crate) struct EditPluginSettingsUseCase {
     plugin_registry: Arc<PluginRegistry>,
     plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
     location_info: Arc<LocationInfo>,
+    writable_folders: Arc<WritableFolders>,
 }
 
 impl EditPluginSettingsUseCase {
@@ -52,11 +54,13 @@ impl EditPluginSettingsUseCase {
         plugin_registry: Arc<PluginRegistry>,
         plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
         location_info: Arc<LocationInfo>,
+        writable_folders: Arc<WritableFolders>,
     ) -> Self {
         Self {
             plugin_registry,
             plugin_settings_storage,
             location_info,
+            writable_folders,
         }
     }
 
@@ -70,7 +74,9 @@ impl EditPluginSettingsUseCase {
             .await?
             .unwrap_or_default();
         let core_folders = core_folders(&self.location_info, &plugin_id);
-        let merged = apply_edit_changes(&plugin_id, &core_folders, current, edit_settings)?;
+        let writable = self.writable_folders.all(&plugin_id).await?;
+        let merged =
+            apply_edit_changes(&plugin_id, &core_folders, &writable, current, edit_settings)?;
 
         self.plugin_settings_storage
             .upsert(&plugin_id, &merged)
@@ -135,10 +141,15 @@ fn checked_hosts(
 /// Only a folder the edit adds is held to that. One already saved that fails a check (it
 /// predates the check, or the folder was removed or became a file) is dropped with a warning:
 /// the settings screen sends every saved folder back with each edit, so refusing it would
-/// block every unrelated change.
+/// block every unrelated change. One behind a link that may be a plugin's stays saved, for the
+/// user to see and decide on: the loader does not mount it as long as the link is there.
+///
+/// `writable` are the folders where a link may be a plugin's. Those this edit gives or takes away
+/// count as well: what the plugin has put there by now stays.
 fn apply_edit_changes(
     plugin_id: &PluginId,
     core_folders: &[PathBuf],
+    writable: &[PathBuf],
     mut settings: PluginSettings,
     edit_settings: EditPluginSettings,
 ) -> Result<PluginSettings, PluginError> {
@@ -148,28 +159,38 @@ fn apply_edit_changes(
 
     if let Some(allowed_paths) = edit_settings.allowed_paths {
         let saved = &settings.allowed_paths;
-        let mut kept = Vec::with_capacity(allowed_paths.len());
+        let edited = allowed_paths
+            .into_iter()
+            .map(|input| {
+                let host = input.host.clone();
+                input
+                    .parse()
+                    .map_err(|reason| PluginError::InvalidAllowedPath {
+                        plugin_id: plugin_id.to_owned(),
+                        path: host,
+                        reason,
+                    })
+            })
+            .collect::<Result<Vec<AllowedPath>, _>>()?;
+        let own = writable_folders(saved.iter().chain(&edited), core_folders);
+        let writable = [own.as_slice(), writable].concat();
+        let mut kept = Vec::with_capacity(edited.len());
 
-        for input in allowed_paths {
-            let host = input.host.clone();
-            let path = input
-                .parse()
-                .map_err(|reason| PluginError::InvalidAllowedPath {
-                    plugin_id: plugin_id.to_owned(),
-                    path: host,
-                    reason,
-                })?;
-
-            let checked = path.validate_against(core_folders).and_then(|()| {
-                if Path::new(&path.host).is_dir() {
-                    Ok(())
-                } else {
-                    Err(AllowedPathRejection::HostNotAFolder)
-                }
-            });
+        for path in edited {
+            let checked = path
+                .validate_against(core_folders)
+                .and_then(|()| path.validate_links(&writable))
+                .and_then(|()| {
+                    if Path::new(&path.host).is_dir() {
+                        Ok(())
+                    } else {
+                        Err(AllowedPathRejection::HostNotAFolder)
+                    }
+                });
 
             match checked {
                 Ok(()) => {}
+                Err(AllowedPathRejection::HostLinkReplaceable) if saved.contains(&path) => {}
                 Err(reason) if saved.contains(&path) => {
                     warn!(
                         "Plugin '{plugin_id}': dropping saved folder '{}' -> '{}' from its \
@@ -232,8 +253,10 @@ mod tests {
 
     use crate::features::events::test_support::NoOpEmitter;
     use crate::features::plugins::{
-        AllowedHostEntryRejection, AllowedPath, CommandApproval, IgnoredAllowedPath,
+        AllowedHostEntryRejection, CommandApproval, IgnoredAllowedPath,
+        test_support::writable_by_settings,
     };
+    use crate::test_support::link_dir;
 
     use super::*;
 
@@ -259,6 +282,7 @@ mod tests {
             apply_edit_changes(
                 &PluginId::from_static("packwiz"),
                 &core_folders(&self.location_info, &PluginId::from_static("packwiz")),
+                &[],
                 PluginSettings::default(),
                 EditPluginSettings {
                     allowed_paths: Some(paths),
@@ -383,6 +407,7 @@ mod tests {
         let settings = apply_edit_changes(
             &PluginId::from_static("packwiz"),
             &core_folders(&launcher.location_info, &PluginId::from_static("packwiz")),
+            &[],
             PluginSettings {
                 allowed_paths: stale,
                 ..PluginSettings::default()
@@ -408,6 +433,7 @@ mod tests {
         let result = apply_edit_changes(
             &PluginId::from_static("packwiz"),
             &core_folders(&launcher.location_info, &PluginId::from_static("packwiz")),
+            &[],
             PluginSettings {
                 allowed_paths: vec![saved.clone()],
                 ..PluginSettings::default()
@@ -508,6 +534,7 @@ mod tests {
             apply_edit_changes(
                 &PluginId::from_static("packwiz"),
                 &core_folders(&launcher.location_info, &PluginId::from_static("packwiz")),
+                &[],
                 PluginSettings {
                     allowed_paths: vec![saved.clone()],
                     ..PluginSettings::default()
@@ -529,6 +556,83 @@ mod tests {
         assert_eq!(
             rejection(&send(toggled)),
             Some(AllowedPathRejection::HostNotAFolder)
+        );
+    }
+
+    /// `outer`, and in it `inner`, a link to a folder beside it.
+    fn folder_with_a_link(root: &TempDir) -> (PathBuf, PathBuf) {
+        let (outer, elsewhere) = (root.path().join("outer"), root.path().join("elsewhere"));
+        std::fs::create_dir_all(&outer).unwrap();
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        let inner = outer.join("inner");
+        link_dir(&elsewhere, &inner);
+        (outer, inner)
+    }
+
+    #[test]
+    fn should_refuse_a_new_folder_when_a_plugin_could_have_made_the_link_to_it() {
+        let root = TempDir::new().unwrap();
+        let (outer, inner) = folder_with_a_link(&root);
+        let writable = AllowedPathInput {
+            read_only: false,
+            ..folder(&outer, "/outer")
+        };
+
+        let result = edit(vec![folder(&inner, "/inner"), writable]);
+        assert_eq!(
+            rejection(&result),
+            Some(AllowedPathRejection::HostLinkReplaceable),
+            "{result:?}"
+        );
+
+        // Where a plugin may only read, the link is the user's own.
+        assert!(
+            edit(vec![folder(&inner, "/inner"), folder(&outer, "/outer")]).is_ok(),
+            "a link of the user's keeps working"
+        );
+    }
+
+    /// An edit of something else does not make the user's folder vanish from the list.
+    #[test]
+    fn should_keep_a_saved_folder_when_a_plugin_could_have_made_the_link_to_it() {
+        let launcher = Launcher::new();
+        let root = TempDir::new().unwrap();
+        let (outer, inner) = folder_with_a_link(&root);
+        let linked = folder(&inner, "/inner");
+        let writable = AllowedPathInput {
+            read_only: false,
+            ..folder(&outer, "/outer")
+        };
+        let saved: AllowedPath = linked.clone().parse().unwrap();
+        let edit = |linked: AllowedPathInput| {
+            apply_edit_changes(
+                &PluginId::from_static("packwiz"),
+                &core_folders(&launcher.location_info, &PluginId::from_static("packwiz")),
+                &[],
+                PluginSettings {
+                    allowed_paths: vec![saved.clone(), writable.clone().parse().unwrap()],
+                    ..PluginSettings::default()
+                },
+                EditPluginSettings {
+                    allowed_paths: Some(vec![linked]),
+                    ..EditPluginSettings::default()
+                },
+            )
+        };
+
+        assert_eq!(
+            edit(linked.clone()).unwrap().allowed_paths,
+            std::slice::from_ref(&saved)
+        );
+        // With other rights it is a folder given anew.
+        let result = edit(AllowedPathInput {
+            read_only: false,
+            ..linked
+        });
+        assert_eq!(
+            rejection(&result),
+            Some(AllowedPathRejection::HostLinkReplaceable),
+            "{result:?}"
         );
     }
 
@@ -563,13 +667,17 @@ mod tests {
     async fn should_save_over_the_settings_when_the_saved_file_does_not_parse() {
         let root = TempDir::new().unwrap();
         let storage = Arc::new(BrokenSettingsFile::default());
+        let registry = Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter)));
+        let location_info = Arc::new(LocationInfo::new(
+            root.path().join("settings"),
+            root.path().join("config"),
+        ));
+        let writable_folders = writable_by_settings(&registry, storage.clone(), &location_info);
         let use_case = EditPluginSettingsUseCase::new(
-            Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
+            registry,
             Arc::clone(&storage) as Arc<dyn PluginSettingsStorage>,
-            Arc::new(LocationInfo::new(
-                root.path().join("settings"),
-                root.path().join("config"),
-            )),
+            location_info,
+            writable_folders,
         );
 
         use_case
@@ -602,6 +710,7 @@ mod tests {
     fn edit_ignored(keep: Option<Vec<AllowedPathInput>>) -> PluginSettings {
         apply_edit_changes(
             &PluginId::from_static("packwiz"),
+            &[],
             &[],
             PluginSettings {
                 ignored_paths: vec![ignored("/a", "/cache"), ignored("/b", "/instances")],
@@ -641,6 +750,7 @@ mod tests {
         };
         apply_edit_changes(
             &PluginId::from_static("packwiz"),
+            &[],
             &[],
             settings,
             EditPluginSettings {
@@ -706,6 +816,7 @@ mod tests {
         apply_edit_changes(
             &PluginId::from_static("packwiz"),
             &[],
+            &[],
             PluginSettings {
                 command_approvals: saved,
                 ..PluginSettings::default()
@@ -725,6 +836,7 @@ mod tests {
         let edit = |revoked: &[&str], allowed_hosts| {
             apply_edit_changes(
                 &PluginId::from_static("packwiz"),
+                &[],
                 &[],
                 PluginSettings {
                     local_hosts: vec![local("192.168.1.10:8080"), local("localhost:25565")],

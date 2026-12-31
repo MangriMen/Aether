@@ -13,9 +13,9 @@ use crate::{
     features::{
         instance::PluginId,
         plugins::{
-            CoreMount, FolderMounts, LoadConfig, ManifestError, PLUGIN_API_VERSION, PathMapping,
-            PluginError, PluginHandle, PluginInternalEvent, PluginLoadFailure, PluginLoader,
-            PluginManifest, PluginSettings, PluginVerificationStorage, core_folders,
+            AllowedPath, CoreMount, FolderMounts, LoadConfig, ManifestError, PLUGIN_API_VERSION,
+            PathMapping, PluginError, PluginHandle, PluginInternalEvent, PluginLoadFailure,
+            PluginLoader, PluginManifest, PluginSettings, PluginVerificationStorage, core_folders,
             partition_mountable,
         },
         settings::LocationInfo,
@@ -170,12 +170,16 @@ impl ExtismPluginLoader {
 
     /// Links exactly `host_functions`: wasmtime refuses a module with an unsatisfied import, so
     /// a plugin importing a function it did not declare fails here, not on its first call.
+    ///
+    /// `folders_unchanged` is asked between compiling, which takes seconds, and opening the
+    /// folders, so that they are opened right after they were checked.
     fn build_plugin(
         plugin_id: &PluginId,
         wasm_manifest: &Manifest,
         cache_dir: Option<&PathBuf>,
         host_functions: Vec<Function>,
         fuel_limit: u64,
+        folders_unchanged: impl FnOnce() -> bool,
     ) -> Result<Plugin, PluginError> {
         let mut builder = PluginBuilder::new(wasm_manifest)
             .with_functions(host_functions)
@@ -186,13 +190,24 @@ impl ExtismPluginLoader {
             builder = builder.with_cache_config(cache_dir);
         }
 
-        builder.build().map_err(|e| {
+        let build_failed = |e: extism::Error| {
             tracing::debug!("Load failed for plugin {}: {:#}", plugin_id, e);
             PluginError::LoadFailed {
                 plugin_id: plugin_id.clone(),
                 reason: PluginLoadFailure::Build(describe_build_error(&e)),
             }
-        })
+        };
+
+        let compiled = builder.compile().map_err(build_failed)?;
+        if !folders_unchanged() {
+            return Err(PluginError::LoadFailed {
+                plugin_id: plugin_id.clone(),
+                reason: PluginLoadFailure::Other(
+                    "its folders changed on disk while it was being loaded".to_owned(),
+                ),
+            });
+        }
+        Plugin::new_from_compiled(&compiled).map_err(build_failed)
     }
 }
 
@@ -240,20 +255,29 @@ impl PluginLoader for ExtismPluginLoader {
             })?;
 
         let core_folders = core_folders(&self.location_info, plugin_id);
-        let allowed_paths = resolve_allowed_paths(
+        let writable_folders = container.writable_folders();
+        let writable = writable_folders.all(plugin_id).await?;
+        let (allowed_paths, user_folders) = resolve_allowed_paths(
             manifest,
             settings,
             Some(&default_allowed_paths),
             &core_folders,
+            &writable,
         );
+        writable_folders.remember(&user_folders).await?;
         // What the plugin is built with, told to whoever asks what it can open.
-        let mounted_folders = FolderMounts::of(
-            partition_mountable(
-                settings.map_or(&[][..], |settings| settings.allowed_paths.as_slice()),
-                &core_folders,
-            )
-            .0,
-        );
+        let mounted_folders = FolderMounts::of(user_folders);
+        // No instance of this plugin runs now, so it cannot change them itself. Another running
+        // plugin that may write there still can, in the moment between this and the opening.
+        let folders_unchanged = {
+            let mounted_folders = mounted_folders.clone();
+            let user_folders =
+                settings.map_or_else(Vec::new, |settings| settings.allowed_paths.clone());
+            move || {
+                let mountable = partition_mountable(&user_folders, &core_folders, &writable).0;
+                FolderMounts::of(mountable) == mounted_folders
+            }
+        };
 
         let wasm_manifest =
             self.build_wasm_manifest(manifest, allowed_paths, Some(wasm_sha256.clone()));
@@ -279,6 +303,7 @@ impl PluginLoader for ExtismPluginLoader {
                     Some(&cache_config),
                     host_functions,
                     fuel_limit,
+                    folders_unchanged,
                 )
             }
         })
@@ -364,19 +389,22 @@ fn unlinked_host_function(message: &str) -> Option<&str> {
     Some(&message[start..start + len])
 }
 
-/// The folders mounted into the plugin: the core's own, then those the user gave it.
+/// The folders mounted into the plugin: the core's own, then those the user gave it. The user's
+/// are told once more as they are in the settings.
 ///
 /// The manifest's `runtime.allowedPaths` is ignored: Extism opens relative host paths against
 /// the launcher's working directory, so a manifest naming `../..` would get the launcher's
 /// folders mounted read-write without the user being asked.
 ///
-/// `core_folders` are the host folders a folder of the user's must stay clear of.
-fn resolve_allowed_paths(
+/// `core_folders` are the host folders a folder of the user's must stay clear of, `writable`
+/// those where a link may be a plugin's.
+fn resolve_allowed_paths<'a>(
     manifest: &PluginManifest,
-    settings: Option<&PluginSettings>,
+    settings: Option<&'a PluginSettings>,
     default_allowed_paths: Option<&HashMap<String, CoreMount>>,
     core_folders: &[PathBuf],
-) -> Vec<PathMapping> {
+    writable: &[PathBuf],
+) -> (Vec<PathMapping>, Vec<&'a AllowedPath>) {
     if !manifest.runtime.allowed_paths.is_empty() {
         tracing::warn!(
             "Plugin '{}' declares `runtime.allowedPaths` in its manifest; they are ignored. \
@@ -386,6 +414,7 @@ fn resolve_allowed_paths(
     }
 
     let mut allowed_paths = Vec::new();
+    let mut user_folders = Vec::new();
 
     if let Some(default_allowed_paths) = default_allowed_paths {
         // `/instances` gets Extism's `ro:` prefix, so WASI can only read it. The map itself
@@ -403,8 +432,9 @@ fn resolve_allowed_paths(
         // mounts). The host side may not be: the file may predate a check, or have been changed
         // by hand. A relative host would be opened against the launcher's working directory; a
         // host over a core folder would open `plugins/` to the plugin or take a core mount's
-        // place in Extism's map. Such a folder is left out, and the plugin loads without it.
-        let (kept, refused) = partition_mountable(&settings.allowed_paths, core_folders);
+        // place in Extism's map; one reached through a link a plugin could have put there would
+        // open wherever that leads. Such a folder is left out, and the plugin loads without it.
+        let (kept, refused) = partition_mountable(&settings.allowed_paths, core_folders, writable);
         for (path, reason) in refused {
             tracing::warn!(
                 "Plugin '{}': folder '{}' -> '{}' is not mounted: {reason}.",
@@ -414,15 +444,16 @@ fn resolve_allowed_paths(
             );
         }
 
-        allowed_paths.extend(kept.into_iter().map(|path| {
+        allowed_paths.extend(kept.iter().map(|path| {
             PathMapping(
                 to_extism_mount_key(&path.host, path.read_only),
                 PathBuf::from(path.plugin.as_str()),
             )
         }));
+        user_folders = kept;
     }
 
-    allowed_paths
+    (allowed_paths, user_folders)
 }
 
 #[cfg(test)]
@@ -430,7 +461,8 @@ mod tests {
     use super::*;
     use crate::features::plugins::domain::{ApiConfig, PluginMetadata, RuntimeConfig};
 
-    use crate::features::plugins::{AllowedPath, PluginSourceType, PluginVerification};
+    use crate::features::plugins::{PluginSourceType, PluginVerification};
+    use crate::test_support::link_dir;
 
     use extism::UserData;
     use rstest::rstest;
@@ -569,7 +601,7 @@ mod tests {
         let location_info = LocationInfo::new(PathBuf::from("settings"), PathBuf::from("config"));
         let defaults = get_default_allowed_paths(&location_info, &manifest.metadata.id);
 
-        let allowed_paths = resolve_allowed_paths(&manifest, None, Some(&defaults), &[]);
+        let (allowed_paths, _) = resolve_allowed_paths(&manifest, None, Some(&defaults), &[], &[]);
 
         let host_for = |plugin: &str| {
             let Some(mapping) = allowed_paths
@@ -608,7 +640,7 @@ mod tests {
             "still accepted, so that such a plugin keeps loading"
         );
 
-        let allowed_paths = resolve_allowed_paths(&manifest, None, None, &[]);
+        let (allowed_paths, _) = resolve_allowed_paths(&manifest, None, None, &[], &[]);
 
         assert_eq!(allowed_paths, vec![]);
     }
@@ -670,7 +702,8 @@ mod tests {
         };
         let core = core_folders(&location_info, &manifest.metadata.id);
 
-        let mounted = resolve_allowed_paths(&manifest, Some(&settings), Some(&defaults), &core);
+        let (mounted, _) =
+            resolve_allowed_paths(&manifest, Some(&settings), Some(&defaults), &core, &[]);
 
         let plugin_paths: Vec<_> = mounted.iter().map(|m| m.1.clone()).collect();
         assert!(plugin_paths.contains(&PathBuf::from("/cache")));
@@ -704,7 +737,8 @@ mod tests {
         };
         let core = core_folders(&location_info, &manifest.metadata.id);
 
-        let mounted = resolve_allowed_paths(&manifest, Some(&settings), Some(&defaults), &core);
+        let (mounted, _) =
+            resolve_allowed_paths(&manifest, Some(&settings), Some(&defaults), &core, &[]);
 
         let mut user_mounts: Vec<_> = mounted
             .iter()
@@ -728,6 +762,81 @@ mod tests {
         );
     }
 
+    /// Extism opens a folder by its path, links followed: one a plugin could have replaced with a
+    /// link never gets there, while the folder it lies in still does.
+    #[test]
+    fn should_not_mount_a_saved_folder_when_it_became_a_link_in_a_writable_one() {
+        let root = tempfile::tempdir().expect("temp dir");
+        let (outer, elsewhere) = (root.path().join("outer"), root.path().join("elsewhere"));
+        std::fs::create_dir_all(&outer).expect("outer");
+        std::fs::create_dir_all(&elsewhere).expect("elsewhere");
+        let inner = outer.join("inner");
+        link_dir(&elsewhere, &inner);
+
+        let user_folder = |host: &Path, plugin: &str, read_only| AllowedPath {
+            host: host.to_string_lossy().into_owned(),
+            plugin: plugin.into(),
+            read_only,
+        };
+        let writable = user_folder(&outer, "/outer", false);
+        let linked = user_folder(&inner, "/inner", true);
+        let mounted = |own: Vec<AllowedPath>, others: &[PathBuf]| {
+            let settings = PluginSettings {
+                allowed_paths: own,
+                ..PluginSettings::default()
+            };
+            resolve_allowed_paths(
+                &manifest_with_memory_limit(None),
+                Some(&settings),
+                None,
+                &[],
+                others,
+            )
+            .0
+            .into_iter()
+            .map(|mapping| mapping.1)
+            .collect::<Vec<_>>()
+        };
+
+        assert_eq!(
+            mounted(vec![linked.clone(), writable], &[]),
+            [PathBuf::from("/outer")]
+        );
+        // Another plugin is the one that may write there.
+        assert_eq!(
+            mounted(vec![linked.clone()], &[outer]),
+            Vec::<PathBuf>::new()
+        );
+        // Nobody may write there, so the link is the user's own.
+        assert_eq!(mounted(vec![linked], &[]), [PathBuf::from("/inner")]);
+    }
+
+    #[test]
+    fn should_not_open_the_folders_when_they_changed_while_the_plugin_was_compiled() {
+        let result = ExtismPluginLoader::build_plugin(
+            &PluginId::from_static("test"),
+            // Would fail to open.
+            &Manifest::new([Wasm::data(WASI_PLUGIN.as_bytes().to_vec())])
+                .with_allowed_path("/no/such/folder".to_owned(), "/x"),
+            None,
+            vec![],
+            PluginSandboxLimits::default().default_fuel_limit,
+            || false,
+        );
+
+        assert!(
+            matches!(
+                result,
+                Err(PluginError::LoadFailed {
+                    reason: PluginLoadFailure::Other(_),
+                    ..
+                })
+            ),
+            "{:?}",
+            result.err()
+        );
+    }
+
     /// The user's folders reach Extism read-only unless the user said otherwise.
     #[test]
     fn should_mount_the_user_folders_with_their_rights_when_settings_have_them() {
@@ -747,10 +856,11 @@ mod tests {
             ..PluginSettings::default()
         };
 
-        let allowed_paths = resolve_allowed_paths(
+        let (allowed_paths, _) = resolve_allowed_paths(
             &manifest_with_memory_limit(None),
             Some(&settings),
             None,
+            &[],
             &[],
         );
 
@@ -928,6 +1038,7 @@ mod tests {
             None,
             stub_host_functions(&declared),
             PluginSandboxLimits::default().default_fuel_limit,
+            || true,
         )
     }
 
@@ -1105,10 +1216,11 @@ mod tests {
             }],
             ..PluginSettings::default()
         };
-        let allowed_paths = resolve_allowed_paths(
+        let (allowed_paths, _) = resolve_allowed_paths(
             &manifest_with_memory_limit(None),
             Some(&settings),
             None,
+            &[],
             &[],
         );
 
@@ -1119,6 +1231,7 @@ mod tests {
             None,
             vec![],
             PluginSandboxLimits::default().default_fuel_limit,
+            || true,
         )
         .expect("the WASI plugin should load");
 

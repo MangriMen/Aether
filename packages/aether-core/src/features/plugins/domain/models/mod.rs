@@ -40,8 +40,8 @@ pub use allowed_path::{
     AllowedPath, AllowedPathInput, AllowedPathRejection, FolderMounts, IgnoredAllowedPath,
 };
 pub(crate) use allowed_path::{
-    CoreMount, PLUGIN_CACHE_MOUNT, core_folders, is_filesystem_root, partition_mountable,
-    to_wasi_path,
+    CoreMount, PLUGIN_CACHE_MOUNT, core_folders, is_filesystem_root, leads_out_of_bounds,
+    partition_mountable, to_wasi_path, writable_folders,
 };
 pub use command_approval::{
     CommandApproval, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,

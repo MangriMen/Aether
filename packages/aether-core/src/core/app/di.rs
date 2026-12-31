@@ -78,7 +78,7 @@ use crate::features::{
         InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCase,
         ListPluginReleasesUseCasePort, ListPluginsDtoUseCase, ListPluginsDtoUseCasePort,
         ListSkippedPluginDirsUseCase, ListSkippedPluginDirsUseCasePort, LoadConfigType,
-        PluginConsentStorage, PluginConsents, PluginDisableService, PluginExtractor,
+        PluginConsentStorage, PluginConsents, PluginDisableService, PluginError, PluginExtractor,
         PluginInstallStorage, PluginInstalls, PluginLoader, PluginLoaderRegistry,
         PluginProviderFactory, PluginRegistry, PluginSettingsEditor, PluginSettingsStorage,
         PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
@@ -87,7 +87,8 @@ use crate::features::{
         PreviewPluginReleaseUseCase, PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCase,
         PreviewPluginUpdateUseCasePort, ReleaseArchiveCache, ReloadPluginUseCase,
         ReloadPluginUseCasePort, RemovePluginUseCase, RemovePluginUseCasePort, ReplacementReader,
-        SyncPluginsUseCase, UpdatePluginUseCase, UpdatePluginUseCasePort,
+        SyncPluginsUseCase, UpdatePluginUseCase, UpdatePluginUseCasePort, WritableFolderStorage,
+        WritableFolders,
     },
     process::{
         AdoptGameProcessesUseCase, AdoptGameProcessesUseCasePort, FindRunningGameUseCase,
@@ -141,6 +142,8 @@ struct UseCaseCache {
     /// One for the whole app: its lock keeps two changes of the records apart.
     plugin_consents: OnceLock<Arc<PluginConsents>>,
     plugin_installs: OnceLock<Arc<PluginInstalls>>,
+    /// One for the whole app, for the same reason.
+    writable_folders: OnceLock<Arc<WritableFolders>>,
     release_archive_cache: Arc<ReleaseArchiveCache>,
     health_service: OnceLock<Arc<dyn MinecraftHealthService>>,
     launch_command_service: OnceLock<Arc<dyn MinecraftLaunchCommandService>>,
@@ -166,6 +169,7 @@ impl UseCaseCache {
             sync_plugins_uc: OnceLock::new(),
             plugin_consents: OnceLock::new(),
             plugin_installs: OnceLock::new(),
+            writable_folders: OnceLock::new(),
             release_archive_cache: Arc::new(ReleaseArchiveCache::new()),
             health_service: OnceLock::new(),
             launch_command_service: OnceLock::new(),
@@ -229,6 +233,7 @@ pub struct PluginParams {
     pub settings_editor: Arc<dyn PluginSettingsEditor>,
     pub consent_storage: Arc<dyn PluginConsentStorage>,
     pub install_storage: Arc<dyn PluginInstallStorage>,
+    pub writable_folder_storage: Arc<dyn WritableFolderStorage>,
     pub provider_factory: Arc<PluginProviderFactory>,
     pub extractor: Arc<dyn PluginExtractor>,
     /// Asks the user whether a plugin may run a command. The registry holds the same one.
@@ -647,6 +652,26 @@ impl AetherContainer {
                     self.plugins().install_storage.clone(),
                     self.plugins().storage.clone(),
                     self.plugins().source_storage.clone(),
+                ))
+            })
+            .clone()
+    }
+
+    /// Remembers which folders the installed plugins may have written to until now. For the start
+    /// of the launcher, once the plugins are known: only the first call does anything.
+    pub async fn begin_writable_folder_record(&self) -> Result<(), PluginError> {
+        self.writable_folders().begin().await
+    }
+
+    pub(crate) fn writable_folders(&self) -> Arc<WritableFolders> {
+        self.cache
+            .writable_folders
+            .get_or_init(|| {
+                Arc::new(WritableFolders::new(
+                    self.plugins().registry.clone(),
+                    self.plugins().settings_on_disk.clone(),
+                    self.plugins().writable_folder_storage.clone(),
+                    self.location_info(),
                 ))
             })
             .clone()
@@ -1216,6 +1241,7 @@ impl PluginsFeature for AetherContainer {
             self.plugins().registry.clone(),
             self.plugin_settings_storage(),
             self.location_info(),
+            self.writable_folders(),
         ))
     }
     fn enable_plugin_use_case(&self) -> Arc<dyn EnablePluginUseCasePort> {
@@ -1265,6 +1291,7 @@ impl PluginsFeature for AetherContainer {
         Arc::new(GetPluginSettingsUseCase::new(
             self.plugins().settings_on_disk.clone(),
             self.plugin_consents(),
+            self.writable_folders(),
         ))
     }
     fn grant_plugin_folder_access_use_case(&self) -> Arc<dyn GrantPluginFolderAccessUseCasePort> {
@@ -1273,6 +1300,7 @@ impl PluginsFeature for AetherContainer {
             self.plugin_settings_storage(),
             self.reload_plugin_use_case(),
             self.location_info(),
+            self.writable_folders(),
         ))
     }
     fn grant_plugin_host_access_use_case(&self) -> Arc<dyn GrantPluginHostAccessUseCasePort> {

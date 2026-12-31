@@ -38,7 +38,8 @@ pub(crate) use domain::{
     PluginCheckCompatibilityParams, PluginContent, PluginHandle, PluginHosts, PluginInstance,
     PluginInternalEvent, PluginPath, PluginState, PluginStateReason, PluginVerification,
     core_folders, effective_allowed_hosts, is_blocked_ip, is_filesystem_root, is_host_allowed,
-    partition_mountable, to_wasi_path, validate_allowed_host_entry, wide_allowed_hosts,
+    leads_out_of_bounds, partition_mountable, to_wasi_path, validate_allowed_host_entry,
+    wide_allowed_hosts, writable_folders,
 };
 
 pub use app::{
@@ -51,8 +52,8 @@ pub use app::{
     PluginProvider, PluginProviderFactory, PluginRegistry, PluginSettingsEditor,
     PluginSettingsStorage, PluginSourceStorage, PluginStateReasonDto, PluginStorage,
     PluginUpdaterCapabilityDto, PluginVerificationStorage, PluginsFeature, ProviderHandlersDto,
-    RuntimeConfigDto, UpdaterCapabilityMetadataDto, clean_plugin_archives, download_to_temp_file,
-    record_plugin_verification,
+    RuntimeConfigDto, UpdaterCapabilityMetadataDto, WritableFolderStorage, clean_plugin_archives,
+    download_to_temp_file, record_plugin_verification,
 };
 pub(crate) use app::{
     CheckForPluginUpdatesUseCase, CheckForPluginUpdatesUseCasePort,
@@ -75,5 +76,5 @@ pub(crate) use app::{
     PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCase, PreviewPluginUpdateUseCasePort,
     ReleaseArchiveCache, ReloadPluginUseCase, ReloadPluginUseCasePort, RemovePluginUseCase,
     RemovePluginUseCasePort, ReplacementReader, SyncPluginsUseCase, UpdatePluginUseCase,
-    UpdatePluginUseCasePort, clean_import_snapshots,
+    UpdatePluginUseCasePort, WritableFolders, clean_import_snapshots,
 };

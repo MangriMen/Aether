@@ -16,7 +16,7 @@ use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
     CountingSync, MemorySettings, SlowPluginSettings, confirming, consents_trusting_none,
-    consents_trusting_with, no_installs,
+    consents_trusting_with, no_installs, writable_by_settings,
 };
 use crate::features::{
     plugins::{
@@ -886,6 +886,12 @@ async fn should_keep_a_folder_granted_when_it_is_granted_during_an_update() {
         slow.clone(),
         Arc::new(NoRestart),
         fixture.location_info.clone(),
+        // Of settings that answer at once: the test is about the ones the grant holds.
+        writable_by_settings(
+            &fixture.registry,
+            fixture.settings.clone(),
+            &fixture.location_info,
+        ),
     );
 
     let (updated, granted) = tokio::join!(

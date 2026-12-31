@@ -10,7 +10,7 @@ export type UnagreedNoteProps = {
   class?: string;
 };
 
-/** Marks an entry of the settings the user has not agreed to. */
+/** Marks an entry of the settings the plugin does not get, or not all of. */
 export const UnagreedNote: Component<UnagreedNoteProps> = (props) => {
   const [{ t }] = useTranslation();
 

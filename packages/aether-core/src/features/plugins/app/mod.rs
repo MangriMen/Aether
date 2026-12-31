@@ -40,6 +40,7 @@ mod services;
 mod sync_plugins;
 mod temp_file;
 mod update_plugin;
+mod writable_folders;
 
 pub(crate) use check_plugin_updates::CheckForPluginUpdatesUseCase;
 pub(crate) use consented_plugin_settings::ConsentedPluginSettings;
@@ -92,7 +93,7 @@ pub use ports::{
     PluginSyncService, PluginVerificationStorage, PreviewPluginImportUseCasePort,
     PreviewPluginPermissionsUseCasePort, PreviewPluginReleaseUseCasePort,
     PreviewPluginUpdateUseCasePort, ReloadPluginUseCasePort, RemovePluginUseCasePort,
-    UpdatePluginUseCasePort,
+    UpdatePluginUseCasePort, WritableFolderStorage,
 };
 pub(crate) use preview_plugin_import::PreviewPluginImportUseCase;
 pub(crate) use preview_plugin_release::PreviewPluginReleaseUseCase;
@@ -108,3 +109,4 @@ pub(crate) use sync_plugins::SyncPluginsUseCase;
 pub(crate) use temp_file::clean_import_snapshots;
 pub use temp_file::{DownloadedArchive, clean_plugin_archives, download_to_temp_file};
 pub(crate) use update_plugin::UpdatePluginUseCase;
+pub(crate) use writable_folders::WritableFolders;

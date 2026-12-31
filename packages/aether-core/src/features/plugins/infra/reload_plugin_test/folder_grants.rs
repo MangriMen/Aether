@@ -1,14 +1,21 @@
 //! Giving a plugin a folder on import.
 
-use std::sync::{Arc, Mutex, atomic::Ordering};
+use std::{
+    collections::BTreeSet,
+    sync::{Arc, Mutex, atomic::Ordering},
+};
 
 use async_trait::async_trait;
 
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
-    AllowedPath, AllowedPathRejection, FolderAccess, GrantPluginFolderAccessUseCase, PluginError,
-    PluginRegistry, PluginSettings, PluginSettingsStorage, PluginState,
+    AllowedPath, AllowedPathInput, AllowedPathRejection, EditPluginSettings,
+    EditPluginSettingsUseCase, FolderAccess, GrantPluginFolderAccessUseCase, PluginError,
+    PluginRegistry, PluginSettings, PluginSettingsStorage, PluginState, WritableFolderStorage,
+    WritableFolders,
+    test_support::{MemoryWritableFolders, NoPluginSettings},
 };
+use crate::test_support::link_dir;
 
 use super::common::*;
 
@@ -294,6 +301,116 @@ async fn should_name_the_folder_and_change_nothing_when_it_is_a_dry_run() {
     );
 }
 
+/// The link may be the work of a plugin that has the folder it is in now, or that had it once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_refuse_a_folder_when_the_link_to_it_is_where_some_plugin_could_write() {
+    let harness = Harness::enabled().await;
+    let root = tempfile::tempdir().unwrap();
+    let (outer, elsewhere) = (root.path().join("outer"), root.path().join("elsewhere"));
+    std::fs::create_dir_all(&outer).unwrap();
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    let linked = outer.join("inner");
+    link_dir(&elsewhere, &linked);
+    let writable = AllowedPath {
+        read_only: false,
+        ..AllowedPath::read_only_folder(&outer).unwrap()
+    };
+
+    let given = harness.writable_folders(Arc::new(MemoryPluginSettings(Mutex::new(Some(
+        PluginSettings {
+            allowed_paths: vec![writable.clone()],
+            ..PluginSettings::default()
+        },
+    )))));
+    let taken_away = harness.writable_folders(Arc::new(NoPluginSettings));
+    taken_away.remember(&[&writable]).await.unwrap();
+    let never_given = harness.writable_folders(Arc::new(NoPluginSettings));
+
+    for (writable_folders, refused) in [(given, true), (taken_away, true), (never_given, false)] {
+        // The plugin that asks has no folder itself.
+        let grant = GrantPluginFolderAccessUseCase::new(
+            Arc::clone(&harness.plugins),
+            Arc::new(NoPluginSettings),
+            Arc::new(harness.reload()),
+            Arc::clone(&harness.location_info),
+            Arc::clone(&writable_folders),
+        )
+        .execute(plugin_id(), linked.clone(), true)
+        .await
+        .map(|_| ());
+        let edit = EditPluginSettingsUseCase::new(
+            Arc::clone(&harness.plugins),
+            Arc::new(NoPluginSettings),
+            Arc::clone(&harness.location_info),
+            writable_folders,
+        )
+        .execute(
+            plugin_id(),
+            EditPluginSettings {
+                allowed_paths: Some(vec![AllowedPathInput {
+                    host: linked.to_string_lossy().into_owned(),
+                    plugin: "/inner".to_owned(),
+                    read_only: true,
+                }]),
+                ..EditPluginSettings::default()
+            },
+        )
+        .await
+        .map(|_| ());
+
+        for result in [grant, edit] {
+            let is_refused = matches!(
+                result,
+                Err(PluginError::InvalidAllowedPath {
+                    reason: AllowedPathRejection::HostLinkReplaceable,
+                    ..
+                })
+            );
+            assert_eq!(is_refused, refused, "{result:?}");
+            assert_eq!(result.is_ok(), !refused, "{result:?}");
+        }
+    }
+}
+
+/// Earlier launchers kept no record, and the plugin may have left a link before the first load
+/// that is recorded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_begin_the_record_once_with_the_folders_installed_plugins_may_write_to() {
+    let harness = Harness::enabled().await;
+    let root = tempfile::tempdir().unwrap();
+    let folder = |name: &str, read_only| {
+        let host = root.path().join(name);
+        std::fs::create_dir_all(&host).unwrap();
+        AllowedPath {
+            read_only,
+            ..AllowedPath::read_only_folder(&host).unwrap()
+        }
+    };
+    let record = Arc::new(MemoryWritableFolders::default());
+    let begin_with = async |allowed_paths: Vec<AllowedPath>| {
+        WritableFolders::new(
+            Arc::clone(&harness.plugins),
+            Arc::new(MemoryPluginSettings(Mutex::new(Some(PluginSettings {
+                allowed_paths,
+                ..PluginSettings::default()
+            })))),
+            Arc::clone(&record) as Arc<dyn WritableFolderStorage>,
+            Arc::clone(&harness.location_info),
+        )
+        .begin()
+        .await
+        .unwrap();
+        record.0.lock().unwrap().clone().unwrap()
+    };
+    let real = dunce::canonicalize(root.path()).unwrap();
+
+    let begun = begin_with(vec![folder("written", false), folder("read", true)]).await;
+    assert_eq!(begun, BTreeSet::from([real.join("written")]));
+
+    // From then on a folder is recorded when a plugin gets it, not when it is saved.
+    assert_eq!(begin_with(vec![folder("given later", false)]).await, begun);
+}
+
 /// The folder was saved while the plugin ran, as an edit of its settings does: the running
 /// instance cannot read it yet.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -423,6 +540,7 @@ async fn should_take_the_folder_back_when_a_load_starts_while_it_is_saved() {
         Arc::clone(&settings) as Arc<dyn PluginSettingsStorage>,
         Arc::new(harness.reload()),
         Arc::clone(&harness.location_info),
+        harness.writable_folders(settings.clone()),
     );
 
     let result = grant.execute(plugin_id(), file, false).await;

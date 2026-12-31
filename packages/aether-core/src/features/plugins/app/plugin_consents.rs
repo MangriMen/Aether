@@ -192,6 +192,7 @@ impl PluginConsents {
                 None => saved,
             }),
             agreed_manifest_hosts: consent.map_or_default(|consent| consent.allowed_hosts.clone()),
+            behind_links: Vec::new(),
         })
     }
 

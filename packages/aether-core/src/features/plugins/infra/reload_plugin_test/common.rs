@@ -28,8 +28,8 @@ use crate::{
             LoadConfig, LoadConfigType, Plugin, PluginCapabilities, PluginError, PluginHandle,
             PluginImporterCapability, PluginInternalEvent, PluginLoadFailure, PluginLoader,
             PluginLoaderRegistry, PluginManifest, PluginMetadata, PluginRegistry, PluginSettings,
-            PluginSettingsStorage, PluginState, ReloadPluginUseCase, RuntimeConfig, core_folders,
-            partition_mountable,
+            PluginSettingsStorage, PluginState, ReloadPluginUseCase, RuntimeConfig,
+            WritableFolders, core_folders, partition_mountable, test_support::writable_by_settings,
         },
         settings::LocationInfo,
     },
@@ -122,6 +122,7 @@ impl PluginLoader for WatLoader {
             partition_mountable(
                 settings.map_or(&[][..], |settings| settings.allowed_paths.as_slice()),
                 &core_folders(&self.location_info, &plugin_id),
+                &[],
             )
             .0,
         );
@@ -435,6 +436,7 @@ impl Harness {
             Arc::clone(settings) as Arc<dyn PluginSettingsStorage>,
             Arc::new(self.reload_from(settings)),
             Arc::clone(&self.location_info),
+            self.writable_folders(settings.clone()),
         )
     }
 }
@@ -502,7 +504,16 @@ impl Harness {
             Arc::clone(&self.plugins),
             Arc::clone(settings) as Arc<dyn PluginSettingsStorage>,
             Arc::clone(&self.location_info),
+            self.writable_folders(settings.clone()),
         )
+    }
+
+    /// Of a launcher that gave no plugin a folder to write to before.
+    pub(super) fn writable_folders(
+        &self,
+        settings: Arc<dyn PluginSettingsStorage>,
+    ) -> Arc<WritableFolders> {
+        writable_by_settings(&self.plugins, settings, &self.location_info)
     }
 
     pub(super) async fn restart_needed(&self, settings: &Arc<MemoryPluginSettings>) -> bool {

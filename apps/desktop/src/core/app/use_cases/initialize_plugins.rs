@@ -18,6 +18,10 @@ impl InitializePluginsUseCase {
             .execute()
             .await
             .map_err(aether_core::Error::from)?;
+        // The first plugin loaded begins the record otherwise.
+        if let Err(err) = container.begin_writable_folder_record().await {
+            tracing::warn!("Could not record which folders plugins may have written to: {err}");
+        }
         Self::load_enabled_plugins(container).await?;
         Ok(())
     }

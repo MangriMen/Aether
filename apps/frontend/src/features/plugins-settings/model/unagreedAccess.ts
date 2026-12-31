@@ -1,13 +1,12 @@
-import type {
-  CommandApproval,
-  PluginSettings,
-  PluginSettingsView,
-} from '@/features/plugins';
+import type { CommandApproval, PluginSettingsView } from '@/features/plugins';
 
 import type { AllowedPathValue } from './pluginSettingsSchema';
 
-/** What of an entry the plugin does not get until the user agrees: all of it, or writing. */
-export type AccessMark = 'access' | 'write';
+/**
+ * What of an entry the plugin does not get until the user agrees: all of it, or writing. Or that
+ * it does not get a folder at all, as the way there goes through a link a plugin may have made.
+ */
+export type AccessMark = 'access' | 'write' | 'link';
 
 type Folder = Pick<AllowedPathValue, 'hostPath' | 'pluginPath'>;
 
@@ -26,7 +25,7 @@ export const getEntryMark = (
 ): AccessMark | undefined => (unagreed.includes(entry) ? 'access' : undefined);
 
 export const getPathMark = (
-  unagreed: PluginSettings['allowedPaths'],
+  { unagreed, behindLinks }: PluginSettingsView,
   path: AllowedPathValue,
 ): AccessMark | undefined => {
   // A folder that was not read gives nothing, and says why itself.
@@ -34,7 +33,13 @@ export const getPathMark = (
     return undefined;
   }
 
-  const same = unagreed.filter((other) => isSameFolder(other, path));
+  if (behindLinks.some((other) => isSameFolder(other, path))) {
+    return 'link';
+  }
+
+  const same = unagreed.allowedPaths.filter((other) =>
+    isSameFolder(other, path),
+  );
 
   if (same.some((other) => other.readOnly === path.readOnly)) {
     return 'access';

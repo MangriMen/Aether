@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use async_trait::async_trait;
@@ -51,6 +51,14 @@ pub trait PluginConsentStorage: Send + Sync {
 pub trait PluginInstallStorage: Send + Sync {
     async fn load(&self) -> Result<PluginInstallRecords, PluginError>;
     async fn save(&self, records: &PluginInstallRecords) -> Result<(), PluginError>;
+}
+
+/// Keeps every host folder a plugin was ever loaded with to write to, outside of plugins' reach.
+#[async_trait]
+pub trait WritableFolderStorage: Send + Sync {
+    /// `None` when nothing was ever saved, or what was cannot be read.
+    async fn load(&self) -> Result<Option<BTreeSet<PathBuf>>, PluginError>;
+    async fn save(&self, folders: &BTreeSet<PathBuf>) -> Result<(), PluginError>;
 }
 
 #[async_trait]

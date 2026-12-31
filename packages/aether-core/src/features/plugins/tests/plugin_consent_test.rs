@@ -3,6 +3,7 @@
 use std::{
     collections::HashMap,
     io::{Cursor, Write},
+    path::Path,
     sync::Arc,
 };
 
@@ -14,16 +15,18 @@ use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
     InertLoader, MemoryConsentStorage, MemorySettings, no_installs, replacement_reader,
+    writable_by_settings,
 };
 use crate::features::{
     plugins::{
-        ConfirmPluginPermissionsUseCase, ConsentedPluginSettings, DeclineNewPluginAccessUseCase,
-        DisablePluginUseCase, EditPluginSettings, EditPluginSettingsUseCase, EnablePluginUseCase,
-        ForceEnablePluginUseCase, GetPluginSettingsUseCase, GrantPluginHostAccessUseCase,
-        ImportPluginUseCase, LoadConfigType, PluginConsentRecords, PluginConsents, PluginError,
-        PluginLoader, PluginLoaderRegistry, PluginPermissionsPreview, PluginRegistry,
-        PluginReplacement, PluginSettings, PluginSettingsEditor, PluginSettingsStorage,
-        PluginSettingsView, PluginState, PluginStateReason, PluginStorage, PluginSyncService,
+        AllowedPath, ConfirmPluginPermissionsUseCase, ConsentedPluginSettings,
+        DeclineNewPluginAccessUseCase, DisablePluginUseCase, EditPluginSettings,
+        EditPluginSettingsUseCase, EnablePluginUseCase, ForceEnablePluginUseCase,
+        GetPluginSettingsUseCase, GrantPluginHostAccessUseCase, ImportPluginUseCase,
+        LoadConfigType, PluginConsentRecords, PluginConsents, PluginError, PluginLoader,
+        PluginLoaderRegistry, PluginPermissionsPreview, PluginRegistry, PluginReplacement,
+        PluginSettings, PluginSettingsEditor, PluginSettingsStorage, PluginSettingsView,
+        PluginState, PluginStateReason, PluginStorage, PluginSyncService,
         PreviewPluginImportUseCase, PreviewPluginPermissionsUseCase, ReloadPluginUseCase,
         RemovePluginUseCase, SyncPluginsUseCase,
         infra::{
@@ -34,6 +37,7 @@ use crate::features::{
     settings::LocationInfo,
 };
 use crate::shared::io::domain::IoError;
+use crate::test_support::link_dir;
 
 const HOST: &str = "api.example.com";
 
@@ -289,6 +293,11 @@ impl Launcher {
             self.registry.clone(),
             self.plugin_settings.clone(),
             self.location_info.clone(),
+            writable_by_settings(
+                &self.registry,
+                self.plugin_settings.clone(),
+                &self.location_info,
+            ),
         )
         .execute(plugin_id(), edit)
         .await
@@ -654,11 +663,55 @@ async fn should_only_let_the_plugin_read_when_the_user_gives_a_folder_the_file_l
 
 impl Launcher {
     async fn view(&self) -> PluginSettingsView {
-        GetPluginSettingsUseCase::new(self.settings_on_disk.clone(), self.consents.clone())
-            .execute(plugin_id())
-            .await
-            .unwrap()
+        GetPluginSettingsUseCase::new(
+            self.settings_on_disk.clone(),
+            self.consents.clone(),
+            writable_by_settings(
+                &self.registry,
+                self.settings_on_disk.clone(),
+                &self.location_info,
+            ),
+        )
+        .execute(plugin_id())
+        .await
+        .unwrap()
     }
+}
+
+#[tokio::test]
+async fn should_tell_a_folder_is_behind_a_link_when_a_plugin_may_have_made_the_link() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    let root = tempfile::tempdir().unwrap();
+    let folder = |name: &str, read_only| {
+        std::fs::create_dir_all(root.path().join(name)).unwrap();
+        AllowedPath {
+            read_only,
+            ..AllowedPath::read_only_folder(&root.path().join(name)).unwrap()
+        }
+    };
+    let (outer, inner) = (folder("outer", false), folder("outer/inner", true));
+    let given = vec![outer.clone().into(), inner.clone().into()];
+    let save = |allowed_paths| {
+        launcher.save(EditPluginSettings {
+            allowed_paths: Some(allowed_paths),
+            ..Default::default()
+        })
+    };
+    save(given.clone()).await;
+    assert_eq!(launcher.view().await.behind_links, []);
+
+    std::fs::remove_dir(&inner.host).unwrap();
+    std::fs::create_dir(root.path().join("elsewhere")).unwrap();
+    link_dir(&root.path().join("elsewhere"), Path::new(&inner.host));
+    // As the screen does with any other change.
+    save(given).await;
+
+    let view = launcher.view().await;
+    assert_eq!(view.settings.unwrap().allowed_paths, [outer, inner.clone()]);
+    assert_eq!(view.behind_links, [inner]);
 }
 
 #[tokio::test]

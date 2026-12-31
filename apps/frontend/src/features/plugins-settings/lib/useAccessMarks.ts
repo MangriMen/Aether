@@ -11,7 +11,7 @@ import {
   type AccessMark,
 } from '../model/unagreedAccess';
 
-/** How the lists of the settings form mark what the user has not agreed to. */
+/** How the lists of the settings form mark what the plugin does not get. */
 export const useAccessMarks = (view: Accessor<PluginSettingsView>) => {
   const hidden = createMemo(() => getHiddenAccess(view()));
 
@@ -19,8 +19,7 @@ export const useAccessMarks = (view: Accessor<PluginSettingsView>) => {
     getEntryMark(view().unagreed.allowedHosts, host);
   const manifestHostMark = (host: string): AccessMark | undefined =>
     view().agreedManifestHosts.includes(host) ? undefined : 'access';
-  const pathMark = (path: AllowedPathValue) =>
-    getPathMark(view().unagreed.allowedPaths, path);
+  const pathMark = (path: AllowedPathValue) => getPathMark(view(), path);
 
   return { hidden, hostMark, manifestHostMark, pathMark };
 };

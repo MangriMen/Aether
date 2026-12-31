@@ -367,6 +367,9 @@
           "CONTAINER_UNAVAILABLE": "the launcher is not ready to run plugins",
           "OTHER": "an unexpected error occurred while loading it"
         },
+        "INVALID_ALLOWED_PATH": {
+          "HOST_LINK_REPLACEABLE": "Folder {{path}} cannot be given to the plugin: the way to it goes through a link in a folder a plugin can write to, or once could. If the link is yours, choose the folder it leads to"
+        },
         "COMMAND_NOT_APPROVED": {
           "DENIED": "it was not allowed; the same command is refused without asking until the plugin is restarted",
           "TIMED_OUT": "nobody answered in time",
@@ -1562,6 +1565,7 @@
     "unagreed": {
       "access": "Not allowed yet",
       "write": "Writing not allowed yet",
+      "link": "Not given: the path goes through a link in a folder a plugin can write to, or once could. If the link is yours, choose the folder it leads to",
       "hint": "You have not allowed the marked access yet. You will be asked about it the next time you enable the plugin."
     },
     "ignoredPath": {
@@ -1573,7 +1577,8 @@
       "plugin_not_normalized": "Not used by the plugin: the plugin path must be plain \"/\"-separated names, without empty, \".\" or \"..\" parts",
       "plugin_is_root": "Not used by the plugin: the plugin path cannot be \"/\" itself",
       "plugin_reserved": "Not used by the plugin: the plugin path is taken by a folder the launcher gives every plugin",
-      "host_overlaps_core": "Not used by the plugin: the host folder is, contains or lies inside a launcher folder"
+      "host_overlaps_core": "Not used by the plugin: the host folder is, contains or lies inside a launcher folder",
+      "host_link_replaceable": "Not used by the plugin: the host path goes through a link in a folder a plugin can write to, or once could. If the link is yours, choose the folder it should lead to"
     },
     "commandApprovals": {
       "title": "Allowed programs",

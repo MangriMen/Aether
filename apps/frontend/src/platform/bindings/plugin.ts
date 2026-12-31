@@ -167,7 +167,7 @@ export type AllowedPathDto = {
 	readOnly: boolean,
 };
 
-export type AllowedPathRejectionDto = "host_not_absolute" | "host_not_a_folder" | "host_is_root" | "host_is_home" | "plugin_not_absolute" | "plugin_not_normalized" | "plugin_is_root" | "plugin_reserved" | "host_overlaps_core";
+export type AllowedPathRejectionDto = "host_not_absolute" | "host_not_a_folder" | "host_is_root" | "host_is_home" | "plugin_not_absolute" | "plugin_not_normalized" | "plugin_is_root" | "plugin_reserved" | "host_overlaps_core" | "host_link_replaceable";
 
 export type ApiConfigDto = {
 	/**  Required API version range (`SemVer` requirement). */
@@ -617,6 +617,11 @@ export type PluginSettingsViewDto = {
 	unagreed: PluginSettingsDto,
 	/**  The hosts of the plugin's manifest the user agreed to. */
 	agreedManifestHosts: string[],
+	/**
+	 *  The folders of `settings` the plugin does not get all the same: the way to them goes
+	 *  through a link a plugin may have made.
+	 */
+	behindLinks: AllowedPathDto[],
 };
 
 export type PluginSourceDto = { source: "remote"; sourceType: PluginSourceTypeDto; identifier: string; currentTag: string; currentVersion: string } | { source: "local" };

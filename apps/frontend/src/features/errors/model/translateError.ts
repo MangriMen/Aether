@@ -172,6 +172,21 @@ export const getTranslatedError = (
     return getTranslatedManifestError(error.payload.payload.error, t);
   }
 
+  // The other reasons share one text that lists the rules; this one the user cannot guess.
+  if (
+    error.type === 'plugin' &&
+    error.payload.code === 'INVALID_ALLOWED_PATH' &&
+    error.payload.payload.reason === 'host_link_replaceable'
+  ) {
+    const { path } = error.payload.payload;
+
+    return (
+      t('errors.plugin.reason.INVALID_ALLOWED_PATH.HOST_LINK_REPLACEABLE', {
+        path,
+      }) ?? path
+    );
+  }
+
   const main = getTranslatedMainError(error, t);
   const causeText = getCauseText(getCause(error), t);
 
