@@ -52,8 +52,8 @@ pub use app::{
     PluginProvider, PluginProviderFactory, PluginRegistry, PluginSettingsEditor,
     PluginSettingsStorage, PluginSourceStorage, PluginStateReasonDto, PluginStorage,
     PluginUpdaterCapabilityDto, PluginVerificationStorage, PluginsFeature, ProviderHandlersDto,
-    RuntimeConfigDto, UpdaterCapabilityMetadataDto, clean_plugin_archives, download_to_temp_file,
-    record_plugin_verification,
+    RuntimeConfigDto, UpdaterCapabilityMetadataDto, WritableFolderStorage, clean_plugin_archives,
+    download_to_temp_file, record_plugin_verification,
 };
 pub(crate) use app::{
     CheckForPluginUpdatesUseCase, CheckForPluginUpdatesUseCasePort,
@@ -76,5 +76,5 @@ pub(crate) use app::{
     PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCase, PreviewPluginUpdateUseCasePort,
     ReleaseArchiveCache, ReloadPluginUseCase, ReloadPluginUseCasePort, RemovePluginUseCase,
     RemovePluginUseCasePort, ReplacementReader, SyncPluginsUseCase, UpdatePluginUseCase,
-    UpdatePluginUseCasePort, clean_import_snapshots, folders_given_to_plugins,
+    UpdatePluginUseCasePort, WritableFolders, clean_import_snapshots,
 };

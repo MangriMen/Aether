@@ -1,7 +1,8 @@
 //! What the tests of plugins share.
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
+    path::PathBuf,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -21,7 +22,7 @@ use crate::features::{
         PluginInstallRecords, PluginInstallStorage, PluginInstalls, PluginInstance,
         PluginInternalEvent, PluginLoader, PluginManifest, PluginRegistry, PluginSettings,
         PluginSettingsStorage, PluginStorage, PluginSyncService, PluginUpdatePreview,
-        ReplacementReader,
+        ReplacementReader, WritableFolderStorage, WritableFolders,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage,
@@ -149,6 +150,36 @@ impl PluginInstallStorage for MemoryInstallStorage {
         records.clone_into(&mut self.0.lock().unwrap());
         Ok(())
     }
+}
+
+/// The folders plugins could write to, held in memory.
+#[derive(Default)]
+pub(crate) struct MemoryWritableFolders(pub(crate) Mutex<BTreeSet<PathBuf>>);
+
+#[async_trait]
+impl WritableFolderStorage for MemoryWritableFolders {
+    async fn load(&self) -> Result<BTreeSet<PathBuf>, PluginError> {
+        Ok(self.0.lock().unwrap().clone())
+    }
+
+    async fn save(&self, folders: &BTreeSet<PathBuf>) -> Result<(), PluginError> {
+        folders.clone_into(&mut self.0.lock().unwrap());
+        Ok(())
+    }
+}
+
+/// What a launcher that remembers no such folder yet knows from the settings.
+pub(crate) fn writable_by_settings(
+    registry: &Arc<PluginRegistry>,
+    settings: Arc<dyn PluginSettingsStorage>,
+    location_info: &Arc<LocationInfo>,
+) -> Arc<WritableFolders> {
+    Arc::new(WritableFolders::new(
+        Arc::clone(registry),
+        settings,
+        Arc::new(MemoryWritableFolders::default()),
+        Arc::clone(location_info),
+    ))
 }
 
 /// The installs of a launcher that remembers none yet.

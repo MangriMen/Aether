@@ -1569,7 +1569,7 @@
       "plugin_is_root": "Not used by the plugin: the plugin path cannot be \"/\" itself",
       "plugin_reserved": "Not used by the plugin: the plugin path is taken by a folder the launcher gives every plugin",
       "host_overlaps_core": "Not used by the plugin: the host folder is, contains or lies inside a launcher folder",
-      "host_link_replaceable": "Not used by the plugin: the host path goes through a link in a folder a plugin may write to. If the link is yours, choose the folder it should lead to"
+      "host_link_replaceable": "Not used by the plugin: the host path goes through a link in a folder a plugin can write to, or once could. If the link is yours, choose the folder it should lead to"
     },
     "commandApprovals": {
       "title": "Allowed programs",

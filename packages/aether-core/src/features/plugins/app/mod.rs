@@ -5,7 +5,6 @@ mod disable_plugin;
 mod dtos;
 mod edit_plugin_settings;
 mod enable_plugin;
-mod folders_given_to_plugins;
 mod force_enable_plugin;
 mod get_plugin_api_version;
 mod get_plugin_dto;
@@ -41,6 +40,7 @@ mod services;
 mod sync_plugins;
 mod temp_file;
 mod update_plugin;
+mod writable_folders;
 
 pub(crate) use check_plugin_updates::CheckForPluginUpdatesUseCase;
 pub(crate) use consented_plugin_settings::ConsentedPluginSettings;
@@ -56,7 +56,6 @@ pub use dtos::{
 pub use edit_plugin_settings::EditPluginSettings;
 pub(crate) use edit_plugin_settings::EditPluginSettingsUseCase;
 pub(crate) use enable_plugin::EnablePluginUseCase;
-pub(crate) use folders_given_to_plugins::folders_given_to_plugins;
 pub(crate) use force_enable_plugin::ForceEnablePluginUseCase;
 pub(crate) use get_plugin_api_version::GetPluginApiVersionUseCase;
 pub(crate) use get_plugin_dto::GetPluginDtoUseCase;
@@ -94,7 +93,7 @@ pub use ports::{
     PluginSyncService, PluginVerificationStorage, PreviewPluginImportUseCasePort,
     PreviewPluginPermissionsUseCasePort, PreviewPluginReleaseUseCasePort,
     PreviewPluginUpdateUseCasePort, ReloadPluginUseCasePort, RemovePluginUseCasePort,
-    UpdatePluginUseCasePort,
+    UpdatePluginUseCasePort, WritableFolderStorage,
 };
 pub(crate) use preview_plugin_import::PreviewPluginImportUseCase;
 pub(crate) use preview_plugin_release::PreviewPluginReleaseUseCase;
@@ -110,3 +109,4 @@ pub(crate) use sync_plugins::SyncPluginsUseCase;
 pub(crate) use temp_file::clean_import_snapshots;
 pub use temp_file::{DownloadedArchive, clean_plugin_archives, download_to_temp_file};
 pub(crate) use update_plugin::UpdatePluginUseCase;
+pub(crate) use writable_folders::WritableFolders;

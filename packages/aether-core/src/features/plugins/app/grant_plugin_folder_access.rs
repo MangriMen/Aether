@@ -9,13 +9,13 @@ use crate::features::{
     instance::PluginId,
     plugins::{
         AllowedPath, AllowedPathRejection, PluginError, PluginRegistry, PluginSettingsStorage,
-        PluginState, core_folders, is_filesystem_root, partition_mountable, writable_folders,
+        PluginState, core_folders, is_filesystem_root, partition_mountable,
     },
     settings::LocationInfo,
 };
 
 use super::{
-    folders_given_to_plugins::folders_given_to_plugins,
+    WritableFolders,
     plugin_access_grant::revoke_in_settings,
     ports::{GrantPluginFolderAccessUseCasePort, ReloadPluginUseCasePort},
 };
@@ -46,6 +46,7 @@ pub(crate) struct GrantPluginFolderAccessUseCase {
     plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
     reload_plugin: Arc<dyn ReloadPluginUseCasePort>,
     location_info: Arc<LocationInfo>,
+    writable_folders: Arc<WritableFolders>,
 }
 
 impl GrantPluginFolderAccessUseCase {
@@ -54,12 +55,14 @@ impl GrantPluginFolderAccessUseCase {
         plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
         reload_plugin: Arc<dyn ReloadPluginUseCasePort>,
         location_info: Arc<LocationInfo>,
+        writable_folders: Arc<WritableFolders>,
     ) -> Self {
         Self {
             plugin_registry,
             plugin_settings_storage,
             reload_plugin,
             location_info,
+            writable_folders,
         }
     }
 
@@ -78,12 +81,10 @@ impl GrantPluginFolderAccessUseCase {
         let added = AllowedPath::read_only_folder(&folder).map_err(invalid)?;
 
         let core_folders = core_folders(&self.location_info, &plugin_id);
-        let given =
-            folders_given_to_plugins(&self.plugin_registry, self.plugin_settings_storage.as_ref())
-                .await;
+        let writable = self.writable_folders.all(&plugin_id).await?;
         added
             .validate_against(&core_folders)
-            .and_then(|()| added.validate_links(&writable_folders(&given, &core_folders)))
+            .and_then(|()| added.validate_links(&writable))
             .map_err(invalid)?;
 
         let saved = {
@@ -95,10 +96,11 @@ impl GrantPluginFolderAccessUseCase {
                 .unwrap_or_default();
             // Only a folder the loader mounts counts: one it leaves out (a drive, a folder of the
             // core's) is in the settings and the plugin still cannot read the file.
-            let in_settings = partition_mountable(&settings.allowed_paths, &core_folders, &given)
-                .0
-                .into_iter()
-                .any(|path| path.exposes(&file));
+            let in_settings =
+                partition_mountable(&settings.allowed_paths, &core_folders, &writable)
+                    .0
+                    .into_iter()
+                    .any(|path| path.exposes(&file));
 
             // What counts is what the plugin can open now: a folder saved while it ran is not
             // mounted until it restarts.

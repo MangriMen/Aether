@@ -99,8 +99,8 @@ pub enum AllowedPathRejection {
     PluginReserved,
     /// The host folder is, contains or lies inside one of [`core_folders`].
     HostOverlapsCore,
-    /// The way to the host folder goes through a link in a folder a plugin may write to, so it is
-    /// not known to lead where the user meant.
+    /// The way to the host folder goes through a link in a folder a plugin can or could write to,
+    /// so it is not known to lead where the user meant.
     HostLinkReplaceable,
 }
 
@@ -123,9 +123,9 @@ impl std::fmt::Display for AllowedPathRejection {
                  the plugins, the caches, the game files or the settings"
             }
             Self::HostLinkReplaceable => {
-                "the host path goes through a link in a folder a plugin may write to, so a plugin \
-                 could have made or changed it; if the link is your own, give the plugin the \
-                 folder it should lead to instead"
+                "the host path goes through a link in a folder a plugin can write to, or once \
+                 could, so the link may not be yours; if it is, give the plugin the folder it \
+                 should lead to instead"
             }
         })
     }
@@ -230,7 +230,7 @@ impl AllowedPath {
     /// the way to it, and the folder would then open wherever the link leads.
     ///
     /// Links anywhere else are the user's own and are followed. One the user made in a folder a
-    /// plugin may write to cannot be told from a plugin's, so it is refused too.
+    /// plugin can or could write to cannot be told from a plugin's, so it is refused too.
     pub fn validate_links(&self, writable: &[PathBuf]) -> Result<(), AllowedPathRejection> {
         if follows_link_in(Path::new(&self.host), writable) {
             return Err(AllowedPathRejection::HostLinkReplaceable);
@@ -339,16 +339,16 @@ pub(crate) fn core_folders(location_info: &LocationInfo, plugin_id: &PluginId) -
 /// stored is not all mounted.
 /// Whatever asks what a plugin can open goes by the first list, never by the settings as saved.
 ///
-/// `given` are the folders of the other plugins, which may have changed what `paths` lead to.
+/// `writable` are the folders where a link may be a plugin's, besides those of `paths`.
 pub(crate) fn partition_mountable<'a>(
     paths: &'a [AllowedPath],
     core_folders: &[PathBuf],
-    given: &[AllowedPath],
+    writable: &[PathBuf],
 ) -> (
     Vec<&'a AllowedPath>,
     Vec<(&'a AllowedPath, AllowedPathRejection)>,
 ) {
-    let writable = writable_folders(paths.iter().chain(given), core_folders);
+    let writable = [writable_folders(paths, core_folders).as_slice(), writable].concat();
     let mut mountable = Vec::new();
     let mut refused = Vec::new();
 
@@ -387,19 +387,9 @@ const MAX_LINKS: usize = 40;
 /// the system does, links in the targets of links included: comparing where the path leads with
 /// how it is written would not tell whose link took it there.
 fn follows_link_in(host: &Path, writable: &[PathBuf]) -> bool {
-    if writable.is_empty() {
-        return false;
-    }
-
     // Never holds a link, so its parent is the real one.
     let mut at = PathBuf::new();
-    // Windows takes `..` out by the names before it opens anything, the others only after
-    // following what comes before it.
-    let mut rest = if cfg!(windows) {
-        lexically_normalized(host)
-    } else {
-        host.to_path_buf()
-    };
+    let mut rest = as_opened(&std::path::absolute(host).unwrap_or_else(|_| host.to_path_buf()));
     let mut links = 0;
 
     loop {
@@ -429,7 +419,7 @@ fn follows_link_in(host: &Path, writable: &[PathBuf]) -> bool {
                         return true;
                     };
                     // From the start again: `join` knows what each kind of target is relative to.
-                    after = at.join(target).join(after);
+                    after = as_opened(&at.join(target).join(after));
                     at = PathBuf::new();
                 } else {
                     at = entry;
@@ -439,6 +429,41 @@ fn follows_link_in(host: &Path, writable: &[PathBuf]) -> bool {
 
         rest = after;
     }
+}
+
+/// `path` as the system takes it apart: `..` is followed only after what comes before it.
+#[cfg(not(windows))]
+fn as_opened(path: &Path) -> PathBuf {
+    path.to_path_buf()
+}
+
+/// `path`, an absolute one, as the system takes it apart: Windows takes `..` out by the names
+/// before it opens anything. In the `\\?\` form, in which every beginning of the path names just
+/// what it does within the whole: without it a trailing space or dot is dropped, and a path of
+/// more than 260 characters or a device name leads elsewhere.
+#[cfg(windows)]
+fn as_opened(path: &Path) -> PathBuf {
+    use std::{ffi::OsString, path::Prefix};
+
+    let path = lexically_normalized(path);
+    let mut components = path.components();
+    let Some(Component::Prefix(prefix)) = components.next() else {
+        return path;
+    };
+
+    let mut verbatim = OsString::from(r"\\?\");
+    match prefix.kind() {
+        Prefix::Disk(_) => verbatim.push(prefix.as_os_str()),
+        Prefix::UNC(server, share) => {
+            verbatim.push(r"UNC\");
+            verbatim.push(server);
+            verbatim.push(r"\");
+            verbatim.push(share);
+        }
+        _ => return path,
+    }
+    verbatim.push(components.as_path());
+    PathBuf::from(verbatim)
 }
 
 /// Whether `dir`, a path without links, is `folder` or lies under it. By what the folders are and
@@ -520,8 +545,10 @@ fn comparable(path: &Path) -> String {
     }
 }
 
+/// Not by `dunce`: it leaves the `\\?\` of Windows on some paths and not on others, by their
+/// length and names, so a folder and one within it could come out in two forms.
 fn resolve_existing(path: &Path) -> PathBuf {
-    if let Ok(resolved) = dunce::canonicalize(path) {
+    if let Ok(resolved) = fs::canonicalize(path) {
         return resolved;
     }
 
@@ -1111,15 +1138,76 @@ mod tests {
         );
         let own = [linked.clone(), plain.clone()];
         assert_eq!(
-            partition_mountable(&own, &[], std::slice::from_ref(&writable)),
+            partition_mountable(&own, &[], &[tree.at("out")]),
             (vec![&plain], refused.to_vec())
         );
         // A folder that may only be read, or is not mounted at all, says nothing about the link.
-        for given in [to_read("out"), writable] {
-            assert_eq!(
-                partition_mountable(&own, &[tree.at("out/launcher")], &[given]),
-                (vec![&linked, &plain], vec![])
-            );
+        assert_eq!(
+            writable_folders([&to_read("out"), &writable], &[tree.at("out/launcher")]),
+            Vec::<PathBuf>::new()
+        );
+        assert_eq!(
+            partition_mountable(&own, &[], &[]),
+            (vec![&linked, &plain], vec![])
+        );
+    }
+
+    /// Names and lengths that the short form of a Windows path cannot carry.
+    #[cfg(windows)]
+    #[test]
+    fn should_find_the_link_when_the_path_only_works_in_the_long_form() {
+        let tree = Tree::new(&[]);
+        let long = ["a".repeat(100), "b".repeat(100), "c".repeat(100)].join(r"\");
+        for dir in ["aux.d", &long, "x "] {
+            let dir = as_opened(&tree.at("out")).join(dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            // Made where any tool can make one, then moved.
+            tree.link("link", "elsewhere");
+            std::fs::rename(tree.at("link"), dir.join("inner")).unwrap();
+        }
+
+        for host in [
+            r"out\aux.d\inner".to_owned(),
+            format!(r"out\{long}\inner"),
+            r"out\x \inner".to_owned(),
+        ] {
+            assert_eq!(tree.check(&host), REPLACEABLE, "{host}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn should_refuse_a_core_folder_when_the_path_only_works_in_the_long_form() {
+        let tree = Tree::new(&[]);
+        let core = as_opened(&tree.at("out"));
+        std::fs::create_dir_all(core.join("aux.d")).unwrap();
+
+        assert_eq!(
+            host_mapping(&tree.at(r"out\aux.d"), "/x").validate_against(&[tree.at("out")]),
+            Err(AllowedPathRejection::HostOverlapsCore)
+        );
+    }
+
+    /// The target of a link loses its `..` by the names as well.
+    #[cfg(windows)]
+    #[test]
+    fn should_open_paths_as_windows_does_when_they_are_put_in_the_long_form() {
+        for (path, opened) in [
+            (r"C:\a\..\b\.\c", r"\\?\C:\b\c"),
+            (r"C:\a/b", r"\\?\C:\a\b"),
+            (r"C:\", r"\\?\C:\"),
+            (r"\\server\share\a\..\b", r"\\?\UNC\server\share\b"),
+            (r"\\?\C:\a\b", r"\\?\C:\a\b"),
+        ] {
+            assert_eq!(as_opened(Path::new(path)), Path::new(opened), "{path}");
+        }
+        let at = Path::new(r"\\?\C:\a\b");
+        for (target, opened) in [
+            (r"j\..\..\out\inner", r"\\?\C:\a\out\inner"),
+            (r"\out", r"\\?\C:\out"),
+            (r"D:\out", r"\\?\D:\out"),
+        ] {
+            assert_eq!(as_opened(&at.join(target)), Path::new(opened), "{target}");
         }
     }
 

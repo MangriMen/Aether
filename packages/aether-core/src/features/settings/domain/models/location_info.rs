@@ -182,7 +182,13 @@ impl LocationInfo {
 
     #[inline]
     pub fn plugin_cache_dir(&self, id: &PluginId) -> PathBuf {
-        self.cache_dir().join("plugins").join(id.as_str())
+        self.plugin_caches_dir().join(id.as_str())
+    }
+
+    /// Holds the cache directory of every plugin
+    #[inline]
+    pub fn plugin_caches_dir(&self) -> PathBuf {
+        self.cache_dir().join("plugins")
     }
 
     #[inline]

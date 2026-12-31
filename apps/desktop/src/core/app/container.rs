@@ -32,7 +32,8 @@ use aether_core::features::minecraft::infra::{
 use aether_core::features::plugins::infra::{
     ExtismPluginLoader, FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
     FsPluginVerificationStorage, GithubProvider, PluginInfrastructureListener,
-    SqlitePluginConsentStorage, SqlitePluginInstallStorage, ZipPluginExtractor,
+    SqlitePluginConsentStorage, SqlitePluginInstallStorage, SqliteWritableFolderStorage,
+    ZipPluginExtractor,
 };
 use aether_core::features::plugins::{
     LoadConfigType, PluginLoader, PluginLoaderRegistry, PluginProvider, PluginProviderFactory,
@@ -390,6 +391,7 @@ pub async fn build_container(
             settings_editor: plugin_settings_storage,
             consent_storage: Arc::new(SqlitePluginConsentStorage::new(pool.clone())),
             install_storage: Arc::new(SqlitePluginInstallStorage::new(pool.clone())),
+            writable_folder_storage: Arc::new(SqliteWritableFolderStorage::new(pool.clone())),
             provider_factory: plugin_provider_factory,
             extractor: plugin_extractor,
             command_approver,

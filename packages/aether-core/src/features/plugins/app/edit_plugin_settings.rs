@@ -19,9 +19,7 @@ use crate::{
     shared::io::domain::IoError,
 };
 
-use super::{
-    folders_given_to_plugins::folders_given_to_plugins, ports::EditPluginSettingsUseCasePort,
-};
+use super::{WritableFolders, ports::EditPluginSettingsUseCasePort};
 
 #[derive(Debug, Default)]
 pub struct EditPluginSettings {
@@ -48,6 +46,7 @@ pub(crate) struct EditPluginSettingsUseCase {
     plugin_registry: Arc<PluginRegistry>,
     plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
     location_info: Arc<LocationInfo>,
+    writable_folders: Arc<WritableFolders>,
 }
 
 impl EditPluginSettingsUseCase {
@@ -55,11 +54,13 @@ impl EditPluginSettingsUseCase {
         plugin_registry: Arc<PluginRegistry>,
         plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
         location_info: Arc<LocationInfo>,
+        writable_folders: Arc<WritableFolders>,
     ) -> Self {
         Self {
             plugin_registry,
             plugin_settings_storage,
             location_info,
+            writable_folders,
         }
     }
 
@@ -73,10 +74,9 @@ impl EditPluginSettingsUseCase {
             .await?
             .unwrap_or_default();
         let core_folders = core_folders(&self.location_info, &plugin_id);
-        let given =
-            folders_given_to_plugins(&self.plugin_registry, self.plugin_settings_storage.as_ref())
-                .await;
-        let merged = apply_edit_changes(&plugin_id, &core_folders, &given, current, edit_settings)?;
+        let writable = self.writable_folders.all(&plugin_id).await?;
+        let merged =
+            apply_edit_changes(&plugin_id, &core_folders, &writable, current, edit_settings)?;
 
         self.plugin_settings_storage
             .upsert(&plugin_id, &merged)
@@ -143,12 +143,12 @@ fn checked_hosts(
 /// the settings screen sends every saved folder back with each edit, so refusing it would
 /// block every unrelated change.
 ///
-/// `given` are the folders of the other plugins. The ones this edit takes away count as well:
-/// what the plugin has put there by now stays.
+/// `writable` are the folders where a link may be a plugin's. Those this edit gives or takes away
+/// count as well: what the plugin has put there by now stays.
 fn apply_edit_changes(
     plugin_id: &PluginId,
     core_folders: &[PathBuf],
-    given: &[AllowedPath],
+    writable: &[PathBuf],
     mut settings: PluginSettings,
     edit_settings: EditPluginSettings,
 ) -> Result<PluginSettings, PluginError> {
@@ -171,7 +171,8 @@ fn apply_edit_changes(
                     })
             })
             .collect::<Result<Vec<AllowedPath>, _>>()?;
-        let writable = writable_folders(saved.iter().chain(&edited).chain(given), core_folders);
+        let own = writable_folders(saved.iter().chain(&edited), core_folders);
+        let writable = [own.as_slice(), writable].concat();
         let mut kept = Vec::with_capacity(edited.len());
 
         for path in edited {
@@ -251,6 +252,7 @@ mod tests {
     use crate::features::events::test_support::NoOpEmitter;
     use crate::features::plugins::{
         AllowedHostEntryRejection, CommandApproval, IgnoredAllowedPath,
+        test_support::writable_by_settings,
     };
     use crate::test_support::link_dir;
 
@@ -650,13 +652,17 @@ mod tests {
     async fn should_save_over_the_settings_when_the_saved_file_does_not_parse() {
         let root = TempDir::new().unwrap();
         let storage = Arc::new(BrokenSettingsFile::default());
+        let registry = Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter)));
+        let location_info = Arc::new(LocationInfo::new(
+            root.path().join("settings"),
+            root.path().join("config"),
+        ));
+        let writable_folders = writable_by_settings(&registry, storage.clone(), &location_info);
         let use_case = EditPluginSettingsUseCase::new(
-            Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
+            registry,
             Arc::clone(&storage) as Arc<dyn PluginSettingsStorage>,
-            Arc::new(LocationInfo::new(
-                root.path().join("settings"),
-                root.path().join("config"),
-            )),
+            location_info,
+            writable_folders,
         );
 
         use_case

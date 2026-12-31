@@ -20,6 +20,7 @@ mod refusal;
 mod reload_plugin_test;
 mod sqlite_plugin_consent_storage;
 mod sqlite_plugin_install_storage;
+mod sqlite_writable_folder_storage;
 #[cfg(test)]
 mod wasm_content_provider_test;
 mod zip_plugin_extractor;
@@ -42,4 +43,5 @@ pub use plugin_infrastructure_listener::PluginInfrastructureListener;
 pub use plugin_updater_proxy::PluginUpdaterProxy;
 pub use sqlite_plugin_consent_storage::SqlitePluginConsentStorage;
 pub use sqlite_plugin_install_storage::SqlitePluginInstallStorage;
+pub use sqlite_writable_folder_storage::SqliteWritableFolderStorage;
 pub use zip_plugin_extractor::ZipPluginExtractor;

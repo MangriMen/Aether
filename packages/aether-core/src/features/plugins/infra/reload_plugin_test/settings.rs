@@ -148,6 +148,7 @@ async fn should_keep_each_other_when_two_changes_are_made_at_once() {
         Arc::clone(&harness.plugins),
         Arc::clone(&storage),
         Arc::clone(&harness.location_info),
+        harness.writable_folders(Arc::clone(&storage)),
     );
     let grant = GrantPluginHostAccessUseCase::new(Arc::clone(&harness.plugins), storage);
     let (edited, granted) = tokio::join!(

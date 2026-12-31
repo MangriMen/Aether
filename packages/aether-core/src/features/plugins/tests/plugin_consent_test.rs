@@ -14,6 +14,7 @@ use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
     InertLoader, MemoryConsentStorage, MemorySettings, no_installs, replacement_reader,
+    writable_by_settings,
 };
 use crate::features::{
     plugins::{
@@ -289,6 +290,11 @@ impl Launcher {
             self.registry.clone(),
             self.plugin_settings.clone(),
             self.location_info.clone(),
+            writable_by_settings(
+                &self.registry,
+                self.plugin_settings.clone(),
+                &self.location_info,
+            ),
         )
         .execute(plugin_id(), edit)
         .await
