@@ -5,6 +5,7 @@ import type * as Ipc from '@/platform/ipc';
 
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
+import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 import { ToastEnableButton } from '../ToastEnableButton';
 
@@ -33,7 +34,9 @@ const paths = ['mods/a.jar', 'mods/b.jar'];
 
 const mount = () => {
   const page = view.mount(() => (
-    <ToastEnableButton instanceId='instance' contentPaths={paths} />
+    <WithRunningInstances>
+      <ToastEnableButton instanceId='instance' contentPaths={paths} />
+    </WithRunningInstances>
   ));
 
   return page.container.querySelector('button')!;

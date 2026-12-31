@@ -4,13 +4,14 @@ import {
   type QueryClient,
 } from '@tanstack/solid-query';
 
-import { isLauncherError, showError } from '@/features/errors';
-import { instanceCache, useRunningInstancesContext } from '@/features/instance';
+import { showError } from '@/features/errors';
+import { instanceCache } from '@/features/instance';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
 import type { ContentType } from '../model/contentType';
 
+import { useFileHeldByGame } from '../lib/useFileHeldByGame';
 import { contentKeys } from './contentQueryKeys';
 
 const refreshAfterToggle = (queryClient: QueryClient, id: string) => {
@@ -22,6 +23,7 @@ const refreshAfterToggle = (queryClient: QueryClient, id: string) => {
 export const useDisableContents = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
+  const fileHeldByGame = useFileHeldByGame();
 
   return useMutation(() => ({
     mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
@@ -30,13 +32,14 @@ export const useDisableContents = () => {
     onSettled: (_, __, { id }) => {
       refreshAfterToggle(queryClient, id);
     },
-    onError: (err) => {
+    onError: (err, { id, paths }) => {
       // The list shows what did and did not switch.
       showError({
         title: t('content.failedToDisable'),
         err,
         t,
         persistent: false,
+        description: fileHeldByGame(err, id, paths.length),
       });
     },
   }));
@@ -45,6 +48,7 @@ export const useDisableContents = () => {
 export const useEnableContents = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
+  const fileHeldByGame = useFileHeldByGame();
 
   return useMutation(() => ({
     mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
@@ -53,29 +57,22 @@ export const useEnableContents = () => {
     onSettled: (_, __, { id }) => {
       refreshAfterToggle(queryClient, id);
     },
-    onError: (err) => {
+    onError: (err, { id, paths }) => {
       showError({
         title: t('content.failedToEnable'),
         err,
         t,
         persistent: false,
+        description: fileHeldByGame(err, id, paths.length),
       });
     },
   }));
 };
 
-/** A file that another process holds cannot be deleted on Windows. */
-const isFileBusyError = (err: unknown): boolean =>
-  isLauncherError(err) &&
-  err.type === 'instance' &&
-  err.payload.code === 'STORAGE' &&
-  err.payload.payload.cause.type === 'io' &&
-  err.payload.payload.cause.kind === 'resource_busy';
-
 export const useRemoveContents = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
-  const [, { get: getRunning }] = useRunningInstancesContext();
+  const fileHeldByGame = useFileHeldByGame();
 
   return useMutation(() => ({
     mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
@@ -88,11 +85,7 @@ export const useRemoveContents = () => {
         title: t('content.failedToRemove'),
         err,
         t,
-        // The running game is the likely holder, and closing it is what helps.
-        description:
-          getRunning(id)?.isRunning && isFileBusyError(err)
-            ? t('content.fileHeldByGame')
-            : undefined,
+        description: fileHeldByGame(err, id),
       });
     },
   }));

@@ -15,7 +15,10 @@ export const showInstallFailed = ({
   t,
   onChooseProvider,
   installAlone,
+  description,
 }: {
+  /** Said instead of the error's own text. */
+  description?: string;
   title: string | undefined;
   err: unknown;
   t: TFunction;
@@ -27,6 +30,7 @@ export const showInstallFailed = ({
     title,
     err,
     t,
+    description,
     shortUrls: true,
     // Takes the place of the details: only for an error that a choice of provider fixes.
     action: onChooseProvider ? (

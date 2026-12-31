@@ -23,11 +23,22 @@ export const isSameTarget = (a: RetryTarget, b: RetryTarget) =>
   keyOf(a) === keyOf(b);
 
 /** A failed install offers to run again; the failed task of it gets the button. */
-export const offerTaskRetry = (target: RetryTarget, run: () => void) => {
+export const offerTaskRetry = (
+  target: RetryTarget,
+  run: () => void,
+  /** The running game was in the way: the task says so, not what the error says. */
+  heldByGame = false,
+) => {
   const [, setStore] = useProgressStore();
 
   setStore((store) => {
     store.retries[keyOf(target)] = run;
+
+    // Only ever set here, and kept when the retry is withdrawn: a run that fails before it has
+    // a bar of its own must not change the words of the old task.
+    if (heldByGame) {
+      store.heldByGame[keyOf(target)] = true;
+    }
   });
 };
 
@@ -51,4 +62,29 @@ export const findTaskRetry = (bar: ProgressEvent): (() => void) | undefined => {
   const [store] = useProgressStore();
 
   return store.retries[keyOf(target)];
+};
+
+/** Whether a failed task failed over a file the running game held, as it was told then. */
+export const isTaskHeldByGame = (bar: ProgressEvent): boolean => {
+  const target = bar.status.type === 'failed' ? getRetryTarget(bar) : undefined;
+
+  if (!target) {
+    return false;
+  }
+
+  const [store] = useProgressStore();
+
+  return store.heldByGame[keyOf(target)] === true;
+};
+
+/** A new run of the install: what was told of the failed one is not of this one. */
+export const forgetHeldByGame = (
+  heldByGame: Record<string, boolean | undefined>,
+  run: ProgressEvent,
+) => {
+  const target = getRetryTarget(run);
+
+  if (target) {
+    delete heldByGame[keyOf(target)];
+  }
 };
