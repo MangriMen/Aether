@@ -1562,7 +1562,7 @@
     "unagreed": {
       "access": "Not allowed yet",
       "write": "Writing not allowed yet",
-      "hint": "The plugin does not get access that is not allowed yet. You will be asked about it the next time you enable the plugin."
+      "hint": "You have not allowed the marked access yet. You will be asked about it the next time you enable the plugin."
     },
     "ignoredPath": {
       "host_not_absolute": "Not used by the plugin: the host path is not absolute",

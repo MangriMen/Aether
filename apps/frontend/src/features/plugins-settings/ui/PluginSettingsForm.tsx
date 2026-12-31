@@ -1,7 +1,7 @@
 import type { Accessor } from 'solid-js';
 
 import { Form } from '@formisch/solid/v2';
-import { type Component, createMemo, omit, onFlush } from 'solid-js';
+import { type Component, omit, onFlush } from 'solid-js';
 
 import type { PluginSettingsView, RuntimeConfig } from '@/features/plugins';
 
@@ -13,15 +13,11 @@ import type {
   PluginSettingsSchemaInput,
 } from '../model/pluginSettingsSchema';
 
+import { useAccessMarks } from '../lib/useAccessMarks';
 import {
   usePluginSettingsForm,
   useResetPluginSettingsFormValues,
 } from '../lib/usePluginSettingsForm';
-import {
-  getEntryMark,
-  getHiddenAccess,
-  getPathMark,
-} from '../model/unagreedAccess';
 import { AllowedCustomItems } from './AllowedCustomItems';
 import { AllowedHost } from './AllowedHost';
 import { AllowedItems } from './AllowedItems';
@@ -70,13 +66,9 @@ export const PluginSettingsForm: Component<PluginSettingsFormProps> = (
 
   const [{ t }] = useTranslation();
 
-  const hidden = createMemo(() => getHiddenAccess(props.view));
-  const hostMark = (host: string) =>
-    getEntryMark(props.view.unagreed.allowedHosts, host);
-  const manifestHostMark = (host: string) =>
-    props.view.agreedManifestHosts.includes(host) ? undefined : 'access';
-  const pathMark = (path: AllowedPathValue) =>
-    getPathMark(props.view.unagreed.allowedPaths, path);
+  const { hidden, hostMark, manifestHostMark, pathMark } = useAccessMarks(
+    () => props.view,
+  );
 
   const form = usePluginSettingsForm();
   const refill = useResetPluginSettingsFormValues(form, props.initialValues);
