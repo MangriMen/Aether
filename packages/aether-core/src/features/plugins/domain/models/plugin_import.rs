@@ -10,16 +10,44 @@ pub struct PluginInstallPreview {
     /// What the provider calls the place the release comes from. The install is given it back,
     /// refuses a release from elsewhere, and records it.
     pub identifier: String,
+    /// The provider's own id of the repository, given back to the install as `identifier` is.
+    pub repository_id: String,
     /// What the user entered, as the provider normalizes it, if the provider answers for it
     /// with `identifier`: the plugin was renamed or given to someone else.
     pub redirected_from: Option<String>,
-    /// The replaced plugin is not recorded as coming from this source: it came from another one
-    /// or a file, or nothing readable says.
-    pub changes_source: bool,
     /// The installed plugin of the same id, which the install replaces.
     pub replaces: Option<PluginReplacement>,
+    /// Where that plugin came from, against where the release comes from; `None` when nothing
+    /// is replaced.
+    pub replaced_source: Option<ReplacedSourceStatus>,
     /// Nothing is replaced, yet a cache left by a removed plugin of the same id goes to this one.
     pub has_leftover_cache: bool,
+}
+
+/// Where a plugin about to be replaced by a release came from, against where the release comes
+/// from. What the launcher remembers goes before what the plugin's folder says, which anyone
+/// can write.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReplacedSourceStatus {
+    /// The launcher last installed the plugin from there, and the folder says the same.
+    Confirmed,
+    /// Likewise, but the launcher remembers only the name: another repository may have taken it
+    /// since.
+    NameOnly,
+    /// The folder says it is from there, and the launcher remembers nothing.
+    Unconfirmed,
+    /// The launcher last installed the plugin from another place, or from this one when it was
+    /// called otherwise.
+    Changed { installed_from: String },
+    /// The launcher last installed the plugin from another repository, which had the name of
+    /// this one.
+    OtherRepository,
+    /// The folder names another place, which contradicts nothing the launcher remembers.
+    RecordedElsewhere { identifier: String },
+    /// The folder says it is from a file.
+    File,
+    /// Nothing readable says.
+    Unknown,
 }
 
 /// A local plugin archive as shown before it is imported.

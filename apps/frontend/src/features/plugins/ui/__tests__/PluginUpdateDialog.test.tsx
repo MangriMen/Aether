@@ -87,6 +87,7 @@ const preview = (
   source: {
     sourceType: 'github',
     identifier: 'owner/repo',
+    repositoryId: '1',
     status: { type: 'confirmed' },
   },
   installedVersion: '1.0.0',
@@ -228,6 +229,47 @@ describe('PluginUpdateDialog', () => {
     expect(alert).toContain("Named in the plugin's folderowner/repo");
   });
 
+  it('should_warn_and_show_the_inherited_access_when_another_repository_has_the_name', async () => {
+    await mountReady({
+      ...previewFrom({ status: { type: 'other_repository' } }),
+      settings: accessTo('example.com'),
+    });
+
+    expect(confirmButton()?.className).toContain('warning');
+    const alert = alerts()[0]?.textContent;
+    expect(alert).toContain("The repository's name is the same");
+    expect(alert).toContain('example.com');
+    // The same name twice would tell nothing.
+    expect(alert?.split('owner/repo')).toHaveLength(2);
+  });
+
+  it('should_warn_and_show_both_names_when_the_repository_was_renamed', async () => {
+    await mountReady(
+      previewFrom({
+        identifier: 'new/home',
+        status: { type: 'renamed', installedFrom: 'owner/repo' },
+      }),
+    );
+
+    expect(confirmButton()?.className).toContain('warning');
+    const alert = alerts()[0]?.textContent;
+    expect(alert).toContain('has another name now');
+    expect(alert).toContain('Downloads from GitHubnew/home');
+    expect(alert).toContain('Installed before fromowner/repo');
+  });
+
+  it('should_say_without_a_warning_that_only_the_name_is_known_when_the_repository_is_not', async () => {
+    await mountReady({
+      ...previewFrom({ status: { type: 'name_only' } }),
+      settings: accessTo('example.com'),
+    });
+
+    expect(sourceText()).toContain('did not remember the repository itself');
+    expect(sourceText()).toContain('example.com');
+    expect(alerts()).toHaveLength(0);
+    expect(confirmButton()?.className).not.toContain('warning');
+  });
+
   it('should_say_that_the_cache_goes_to_the_new_source_when_no_access_was_given', async () => {
     await mountReady(changedSource());
 
@@ -352,6 +394,7 @@ describe('PluginUpdateDialog', () => {
       update: {
         sourceType: 'github',
         identifier: 'owner/repo',
+        repositoryId: '1',
         tag: 'v2',
         archiveSha256: 'abc123',
         token: 'token of 1.0.0',

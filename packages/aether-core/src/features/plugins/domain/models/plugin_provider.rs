@@ -93,6 +93,8 @@ pub struct PluginUpdateSource {
     pub source_type: PluginSourceType,
     /// What the provider calls the plugin now, such as `owner/repo`, whatever the folder calls it.
     pub identifier: String,
+    /// The provider's own id of the repository, which stays whatever it is called.
+    pub repository_id: String,
     pub status: UpdateSourceStatus,
 }
 
@@ -101,13 +103,22 @@ pub struct PluginUpdateSource {
 pub enum UpdateSourceStatus {
     /// The launcher installed the plugin from there.
     Confirmed,
+    /// The launcher installed the plugin from a repository of that name, and did not remember
+    /// then which one it was: another may have taken the name since.
+    NameOnly,
     /// The launcher does not remember where the installed files came from.
     Unconfirmed,
     /// Nor that, and the plugin's folder names another place, `from`: the provider answers for
     /// it with this one, as the plugin was renamed or given to someone else.
     Redirected { from: String },
-    /// The launcher installed the plugin from another place, be it a former name of this one.
+    /// The launcher installed the plugin from another place. It may be a former name of this one
+    /// when the launcher does not remember which repository had it.
     Changed { installed_from: String },
+    /// The launcher installed the plugin from this very repository, called `installed_from` then.
+    /// Whose it is now is not known.
+    Renamed { installed_from: String },
+    /// The launcher installed the plugin from another repository, which had the name of this one.
+    OtherRepository,
 }
 
 /// The update a user agreed to, every part of it as [`PluginUpdatePreview`] showed it. Nothing
@@ -116,6 +127,7 @@ pub enum UpdateSourceStatus {
 pub struct ConfirmedPluginUpdate {
     pub source_type: PluginSourceType,
     pub identifier: String,
+    pub repository_id: String,
     pub tag: String,
     /// Hex, in any case.
     pub archive_sha256: String,

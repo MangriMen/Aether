@@ -22,9 +22,10 @@ pub use models::{
     PluginReplacement, PluginSettings, PluginSource, PluginSourceType, PluginState,
     PluginStateReason, PluginUpdateDiff, PluginUpdatePreview, PluginUpdateSource,
     PluginUpdaterCapability, PluginVerification, ProviderFailure, ProviderHandlers,
-    ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo, ReplacedPlugin, RuntimeConfig,
-    SkippedPluginDir, SkippedPluginDirReason, UpdateSourceStatus, host_function_risks,
-    is_wide_allowed_host, manifest_has_class_path, parse_jar_launch,
+    ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo, ReplacedPlugin,
+    ReplacedSourceStatus, RuntimeConfig, SkippedPluginDir, SkippedPluginDirReason,
+    UpdateSourceStatus, host_function_risks, is_wide_allowed_host, manifest_has_class_path,
+    parse_jar_launch,
 };
 pub(crate) use models::{
     AsCapabilityMetadata, CoreMount, GrantableHost, PLUGIN_API_VERSION, PLUGIN_CACHE_MOUNT,

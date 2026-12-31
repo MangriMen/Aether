@@ -69,7 +69,7 @@ pub use plugin_error::PluginError;
 pub use plugin_file_path::PluginFilePath;
 pub use plugin_import::{
     PluginImportPreview, PluginInstallOutcome, PluginInstallPreview, PluginPermissionsPreview,
-    PluginReplacement, ReplacedPlugin,
+    PluginReplacement, ReplacedPlugin, ReplacedSourceStatus,
 };
 pub use plugin_internal_event::PluginInternalEvent;
 pub use plugin_load_failure::PluginLoadFailure;

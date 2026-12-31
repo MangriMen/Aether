@@ -72,6 +72,7 @@ pub(crate) fn confirming(preview: PluginUpdatePreview) -> ConfirmedPluginUpdate 
     ConfirmedPluginUpdate {
         source_type: preview.source.source_type,
         identifier: preview.source.identifier,
+        repository_id: preview.source.repository_id,
         tag: preview.release.tag,
         archive_sha256: preview.release.archive_sha256,
         token: preview.token,
@@ -96,7 +97,7 @@ impl PluginConsentStorage for MemoryConsentStorage {
 
 /// What the launcher installed, held in memory.
 #[derive(Default)]
-struct MemoryInstallStorage(Mutex<PluginInstallRecords>);
+pub(crate) struct MemoryInstallStorage(pub(crate) Mutex<PluginInstallRecords>);
 
 #[async_trait]
 impl PluginInstallStorage for MemoryInstallStorage {

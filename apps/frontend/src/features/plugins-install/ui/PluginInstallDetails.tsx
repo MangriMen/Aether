@@ -6,6 +6,7 @@ import { useTranslation } from '@/shared/i18n';
 import {
   getRedirectWarning,
   getSourceChangeWarning,
+  getSourceNote,
   type PluginPreview,
 } from '../model/pluginReplacement';
 import { PluginManifestDetails } from './PluginManifestDetails';
@@ -34,6 +35,7 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
           <PluginReplacementNotice
             replaces={replaces()}
             sourceChange={getSourceChangeWarning(props.preview, t)}
+            sourceNote={getSourceNote(props.preview, t)}
           />
         )}
       </Show>

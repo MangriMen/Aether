@@ -99,6 +99,7 @@ pub(crate) use preview_plugin_release::PreviewPluginReleaseUseCase;
 pub(crate) use preview_plugin_update::PreviewPluginUpdateUseCase;
 pub use record_plugin_verification::record_plugin_verification;
 pub use release_archive_cache::ReleaseArchiveCache;
+pub(crate) use release_archive_cache::RepositoryArchive;
 pub(crate) use reload_plugin::ReloadPluginUseCase;
 pub(crate) use remove_plugin::RemovePluginUseCase;
 pub(crate) use replacement_reader::ReplacementReader;

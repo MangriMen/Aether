@@ -16,6 +16,11 @@ pub trait PluginProvider: Send + Sync {
         identifier: &str,
     ) -> Result<ProviderPluginPreview, PluginProviderError>;
 
+    /// What the provider itself tells the repository `identifier` names now by, whatever it is
+    /// called: a name given up can be taken by someone else, this never is. An answer about a
+    /// repository called otherwise is an error.
+    async fn fetch_repository_id(&self, identifier: &str) -> Result<String, PluginProviderError>;
+
     /// Get the latest version info for update checking.
     async fn fetch_latest_version(
         &self,

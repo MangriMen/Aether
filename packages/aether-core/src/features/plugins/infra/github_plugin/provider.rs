@@ -79,6 +79,12 @@ impl PluginProvider for GithubProvider {
         })
     }
 
+    async fn fetch_repository_id(&self, identifier: &str) -> Result<String, PluginProviderError> {
+        let (owner, repo) = split_identifier(identifier)?;
+        let id = self.fetcher.fetch_repository_id(owner, repo).await?;
+        Ok(id.to_string())
+    }
+
     async fn fetch_latest_version(
         &self,
         identifier: &str,

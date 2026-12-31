@@ -49,16 +49,17 @@ const previewOf = (tag: string) => ({
   capabilities: null,
   archiveSha256: `sha-of-${tag}`,
   identifier: 'o/r',
+  repositoryId: '1',
   redirectedFrom: null as string | null,
-  changesSource: false,
   replaces: null,
+  replacedSource: null,
   hasLeftoverCache: false,
 });
 
 /** A preview over a plugin installed from another repository. */
 const replacingPreview = (tag: string, token: string) => ({
   ...previewOf(tag),
-  changesSource: true,
+  replacedSource: { type: 'recorded_elsewhere', identifier: 'other/repo' },
   replaces: {
     token,
     installed: null,
@@ -233,6 +234,7 @@ describe('InstallFromGithubView', () => {
       expect(commands.installPluginFromProvider).toHaveBeenCalledWith(
         'github',
         'o/r',
+        '1',
         'v1',
         'sha-of-v1',
         null,
@@ -261,6 +263,7 @@ describe('InstallFromGithubView', () => {
       expect(commands.installPluginFromProvider).toHaveBeenCalledWith(
         'github',
         'new/home',
+        '1',
         'v2',
         'sha-of-v2',
         null,
@@ -316,6 +319,7 @@ describe('InstallFromGithubView', () => {
       expect(commands.installPluginFromProvider).toHaveBeenLastCalledWith(
         'github',
         'o/r',
+        '1',
         'v2',
         'sha-of-v2',
         'token-2',

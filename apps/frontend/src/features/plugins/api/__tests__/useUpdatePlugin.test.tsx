@@ -74,6 +74,7 @@ const mount = () => {
         update: {
           sourceType: 'github',
           identifier: 'owner/repo',
+          repositoryId: '1',
           tag: 'v2.0.0',
           archiveSha256: 'hash',
           token: 'token',
