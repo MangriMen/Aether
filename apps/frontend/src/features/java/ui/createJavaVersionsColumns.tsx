@@ -35,7 +35,7 @@ export const createJavaVersionsColumns = ({
       header: () => t('javaVersion.version'),
       cell: (cellProps) => {
         return (
-          <span>
+          <span class='whitespace-nowrap'>
             {t('javaVersion.versionWithNumber', {
               majorVersion: cellProps.row.original.majorVersion,
             })}
@@ -55,6 +55,9 @@ export const createJavaVersionsColumns = ({
       ),
       meta: {
         stretch: true,
+        // A narrow table gives the path a line of its own. The important mark beats the inline
+        // width that stretches the column.
+        class: '@max-lg:col-span-full @max-lg:row-start-2 @max-lg:max-w-none!',
       },
     }),
 

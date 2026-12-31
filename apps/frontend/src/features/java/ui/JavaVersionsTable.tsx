@@ -12,6 +12,16 @@ import { useJavaVersionsTableData } from '../lib/useJavaVersionsTableData';
 
 export type JavaVersionsTableProps = ComponentProps<'div'>;
 
+/**
+ * In a narrow table a row is a block: the version and its buttons, the path under them, too
+ * little room being left for it between the columns. The headers go, having no columns to name.
+ */
+const NARROW_ROWS_CLASS = `
+  @max-lg:block @max-lg:[&_tbody]:block @max-lg:[&_thead]:hidden
+  @max-lg:[&_tbody_tr]:grid @max-lg:[&_tbody_tr]:grid-cols-[1fr_auto_auto]
+  @max-lg:[&_tbody_tr]:items-center @max-lg:[&_tbody_td]:py-1
+`;
+
 export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
   const others = omit(props, 'class');
 
@@ -30,7 +40,7 @@ export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
   );
 
   return (
-    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
+    <div class={cn('gap-2 @container flex flex-col', props.class)} {...others}>
       <Show
         when={!showsError()}
         fallback={
@@ -45,6 +55,7 @@ export const JavaVersionsTable: Component<JavaVersionsTableProps> = (props) => {
         <DataTable
           class='rounded-lg bg-surface'
           table={table}
+          tableClass={NARROW_ROWS_CLASS}
           isLoading={javaVersions.data() === undefined}
         />
       </Show>
