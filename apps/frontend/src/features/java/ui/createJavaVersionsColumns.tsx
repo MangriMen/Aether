@@ -35,7 +35,7 @@ export const createJavaVersionsColumns = ({
       header: () => t('javaVersion.version'),
       cell: (cellProps) => {
         return (
-          <span>
+          <span class='whitespace-nowrap'>
             {t('javaVersion.versionWithNumber', {
               majorVersion: cellProps.row.original.majorVersion,
             })}
