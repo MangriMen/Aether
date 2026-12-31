@@ -41,7 +41,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
         when={!versions.isFailed()}
         fallback={
           <div
-            class={cn('py-8 flex grow items-center justify-center', {
+            class={cn('py-8 mb-page flex grow items-center justify-center', {
               hidden: Boolean(params.versionId),
             })}
           >
@@ -50,7 +50,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
         }
       >
         <ContentVersionsTable
-          class={cn({ hidden: Boolean(params.versionId) })}
+          class={cn('pb-page', { hidden: Boolean(params.versionId) })}
           data={versionsData()}
           item={props.item}
           isLoading={versions.isLoading()}
@@ -59,7 +59,7 @@ export const ContentVersionsTab: Component<ContentVersionsTabProps> = (
       <Show when={params.versionId}>
         {(versionId) => (
           <ContentVersionView
-            class='min-h-0 flex-1 overflow-auto'
+            class='page-end min-h-0 flex-1 overflow-auto'
             versionId={versionId()}
             item={props.item}
           />
