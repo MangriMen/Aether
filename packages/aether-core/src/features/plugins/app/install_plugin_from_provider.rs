@@ -30,7 +30,6 @@ pub(crate) struct InstallPluginFromProviderUseCase {
     provider_factory: Arc<PluginProviderFactory>,
     sync_plugins_service: Arc<dyn PluginSyncService>,
     archive_cache: Arc<ReleaseArchiveCache>,
-    app_settings_storage: Arc<dyn SettingsStorage>,
 }
 
 impl InstallPluginFromProviderUseCase {
@@ -64,11 +63,11 @@ impl InstallPluginFromProviderUseCase {
                 settings_storage: plugin_settings_storage,
                 consents,
                 installs,
+                app_settings_storage,
             },
             provider_factory,
             sync_plugins_service,
             archive_cache,
-            app_settings_storage,
         }
     }
 
@@ -107,16 +106,16 @@ impl InstallPluginFromProviderUseCase {
         };
         forget_leftover_enabled(
             self.installer.storage.as_ref(),
-            self.app_settings_storage.as_ref(),
+            self.installer.app_settings_storage.as_ref(),
             &plugin_id,
         )
         .await?;
         let previewed = Previewed {
-            app_settings_storage: self.app_settings_storage.as_ref(),
             token: replaces_token,
+            shows_all_permissions: true,
         };
         self.installer
-            .install(extracted, &source, false, Some(previewed))
+            .install(extracted, &source, previewed)
             .await?;
 
         Ok(self

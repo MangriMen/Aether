@@ -205,6 +205,23 @@ describe('CommandApprovalDialog', () => {
     });
   });
 
+  it('should_say_in_the_question_that_the_answer_was_not_taken', async () => {
+    commands.answerCommandApproval.mockRejectedValue(new Error('locked'));
+    await mountAnswered([approval()]);
+    await waitArmed();
+
+    button('Allow once')!.click();
+    // The question is still there when the list is read again.
+    await calls.answer(1, [approval()]);
+
+    await waitUntil(() =>
+      expect(
+        document.querySelector('[role=dialog] [role=alert]')?.textContent,
+      ).toContain('Could not send the answer'),
+    );
+    await waitUntil(() => expect(button('Deny')?.disabled).toBe(false));
+  });
+
   it('should_not_offer_always_when_only_once_is_allowed', async () => {
     await mountAnswered([
       approval({ onceOnly: { code: 'JAR_HAS_CLASS_PATH' } }),

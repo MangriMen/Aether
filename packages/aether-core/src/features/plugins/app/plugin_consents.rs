@@ -73,6 +73,20 @@ impl PluginConsents {
         }
     }
 
+    /// Whether the user agreed to all `plugin` may do with `access`, both as they were read: what
+    /// is on disk by now is not looked at.
+    pub(super) async fn is_agreed(
+        &self,
+        plugin: &Plugin,
+        access: &PluginSettings,
+    ) -> Result<bool, PluginError> {
+        Ok(self
+            .records()
+            .await?
+            .get(&plugin.manifest.metadata.id)
+            .is_some_and(|consent| consent.covers(plugin, access)))
+    }
+
     /// Remembers that the user agreed to all `plugin` may do now, with the `access` its settings
     /// give it.
     pub(crate) async fn agree(

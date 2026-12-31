@@ -213,12 +213,19 @@ const DialogContent = <T extends ValidComponent = 'div'>(
   const handleCloseAutoFocus = (e: Event) => {
     props.onCloseAutoFocus?.(e);
 
-    if (e.defaultPrevented || !previouslyFocused?.isConnected) {
+    // A dialog that takes the focus itself is not told of the opening.
+    const target = previouslyFocused ?? focusedBeforeCover();
+
+    if (
+      e.defaultPrevented ||
+      !(target instanceof HTMLElement) ||
+      !target.isConnected
+    ) {
       return;
     }
 
     e.preventDefault();
-    returnFocus(previouslyFocused);
+    returnFocus(target);
   };
 
   return (

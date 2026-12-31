@@ -358,6 +358,60 @@ describe('showToast', () => {
     await expect.poll(() => document.activeElement).toBe(closeButton());
   });
 
+  it.each([
+    ['is given the focus', false],
+    ['takes the focus itself', true],
+  ])(
+    'should_give_the_focus_to_the_toast_in_sight_when_the_one_that_had_it_was_folded_away_and_the_dialog_%s',
+    async (_, takesFocus) => {
+      stubWindowHeight(true);
+      const [open, setOpen] = createSignal(false);
+      let deny: HTMLButtonElement | undefined;
+      dispose = render(
+        () => (
+          <>
+            <Dialog open={open()} coversToasts>
+              <DialogContent>
+                <DialogTitle>allow?</DialogTitle>
+                <button
+                  ref={(button) => {
+                    deny = button;
+                  }}
+                >
+                  deny
+                </button>
+              </DialogContent>
+            </Dialog>
+            <Toaster />
+          </>
+        ),
+        document.body,
+      );
+      showToast({ description: 'refused', variant: 'error' });
+      await expect.poll(closeButton).not.toBeNull();
+      closeButton()!.focus();
+
+      setOpen(true);
+      flush();
+
+      if (takesFocus) {
+        deny!.focus();
+        expect(document.activeElement).toBe(deny);
+      }
+
+      showToast({ description: 'crashed', variant: 'error' });
+      await expect.poll(shown).toEqual(['crashed']);
+      setOpen(false);
+      flush();
+
+      await expect
+        .poll(
+          () => document.activeElement?.closest('[role=status]')?.textContent,
+        )
+        .toBe('crashed');
+    },
+  );
+
   it('should_stay_over_an_ordinary_dialog', async () => {
     dispose = render(
       () => (

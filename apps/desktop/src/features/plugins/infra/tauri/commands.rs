@@ -10,11 +10,12 @@ use crate::{
     FrontendResult,
     core::ContainerState,
     features::plugins::{
-        CommandAnswerDto, EditPluginSettingsDto, FolderAccessDto, HostAccessDto,
-        PendingCommandApprovalDto, PluginDto, PluginEventDto, PluginImportPreviewDto,
-        PluginInstallOutcomeDto, PluginInstallPreviewDto, PluginPermissionsPreviewDto,
-        PluginProviderDto, PluginReleaseListingDto, PluginSettingsDto, PluginSourceDto,
-        PluginSourceTypeDto, PluginUpdateInfoDto, PluginUpdatePreviewDto, SkippedPluginDirDto,
+        CommandAnswerDto, ConfirmedPluginUpdateDto, EditPluginSettingsDto, FolderAccessDto,
+        HostAccessDto, PendingCommandApprovalDto, PluginDto, PluginEventDto,
+        PluginImportPreviewDto, PluginInstallOutcomeDto, PluginInstallPreviewDto,
+        PluginPermissionsPreviewDto, PluginProviderDto, PluginReleaseListingDto, PluginSettingsDto,
+        PluginSourceDto, PluginSourceTypeDto, PluginUpdateInfoDto, PluginUpdatePreviewDto,
+        SkippedPluginDirDto,
     },
     shared::{
         IdempotencyManager, RequestId, TauriIdempotencyExt,
@@ -547,14 +548,13 @@ async fn preview_plugin_update(
         .into())
 }
 
-/// Installs release `tag` over the plugin, provided its archive is the one
-/// `preview_plugin_update` read: `archive_sha256` is the hash that preview gave.
+/// Installs a release over the plugin, provided it, its source and the installed plugin are what
+/// `preview_plugin_update` showed. The source is remembered as confirmed by the user.
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn update_plugin(
     id: String,
-    tag: String,
-    archive_sha256: String,
+    update: ConfirmedPluginUpdateDto,
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
@@ -565,7 +565,7 @@ async fn update_plugin(
     let container = container.0.clone();
     Ok(container
         .update_plugin_use_case()
-        .execute(&id, &tag, &archive_sha256)
+        .execute(&id, &update.into())
         .await
         .map_err(aether_core::Error::from)?
         .into())

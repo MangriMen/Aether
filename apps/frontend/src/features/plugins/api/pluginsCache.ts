@@ -15,6 +15,16 @@ const PLUGIN_STALE_TIME = 60 * 1000;
 // As long as the core keeps the list it asked the provider for.
 const RELEASES_STALE_TIME = 60 * 1000;
 
+// For what the user is asked to agree to: read anew each time it is shown, and then only when
+// asked, so that it does not change under them. Its key is outside `pluginKeys.all` for the same
+// reason.
+const QUESTION_OPTIONS = {
+  staleTime: 0,
+  gcTime: 0,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const;
+
 type PluginList = Awaited<ReturnType<typeof pluginsCommands.list>>;
 
 const pluginIdOf = (plugin: Plugin): PluginId => plugin.manifest.metadata.id;
@@ -124,13 +134,13 @@ export const pluginsQueries = {
     queryFn: () => pluginsCommands.checkForUpdates(id),
     enabled: !!id,
   }),
-  // Compared with the version installed, which can change meanwhile: asked for again each time it
-  // is shown. The core keeps the archive, so that downloads nothing again.
+  // Where a release comes from and how it compares with the version installed. The core keeps the
+  // archive, so that reading it again downloads nothing.
   updatePreview: (id: PluginId, tag: string) => ({
     queryKey: pluginKeys.updatePreview(id, tag),
     queryFn: () => pluginsCommands.previewPluginUpdate(id, tag),
     enabled: !!id && tag.length > 0,
-    staleTime: 0,
+    ...QUESTION_OPTIONS,
   }),
   // Registered once at startup and never changed while the app runs.
   providers: () => ({
@@ -149,27 +159,19 @@ export const pluginsQueries = {
     enabled: url.length > 0,
     staleTime: RELEASES_STALE_TIME,
   }),
-  // What a local archive asks for and would replace. Read again only when asked, so what is
-  // shown does not change under the user.
+  // What a local archive asks for and would replace.
   importPreview: (path: string) => ({
     queryKey: pluginKeys.importPreview(path),
     queryFn: () => pluginsCommands.previewPluginImport(path),
     enabled: path.length > 0,
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    ...QUESTION_OPTIONS,
   }),
-  // What an installed plugin may do, for the question before it is enabled. As the preview above,
-  // read again only when asked.
+  // What an installed plugin may do, for the question before it is enabled.
   permissionsPreview: (id: PluginId) => ({
     queryKey: pluginKeys.permissionsPreview(id),
     queryFn: () => pluginsCommands.previewPluginPermissions(id),
     enabled: !!id,
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    ...QUESTION_OPTIONS,
   }),
   // What the archive of one release asks for and would replace. `tag` is one of the listed
   // releases; empty while the list is still loading. What is installed can change meanwhile: read
@@ -215,7 +217,6 @@ export const pluginsCache = {
     replaced: async (queryClient: QueryClient, id: PluginId) => {
       // Reset, not removed: an answer on screen outlives a removal.
       await queryClient.resetQueries({ queryKey: pluginKeys.updates(id) });
-      queryClient.removeQueries({ queryKey: pluginKeys.updatePreview(id) });
       await pluginsCache.invalidate.all(queryClient);
     },
     commandApprovals: (queryClient: QueryClient) =>
@@ -242,8 +243,6 @@ export const pluginsCache = {
       await pluginsCache.invalidate.importers(queryClient);
     },
     full: async (queryClient: QueryClient, id: PluginId) => {
-      // Taken against the version that was installed: never shown for another one.
-      queryClient.removeQueries({ queryKey: pluginKeys.updatePreview(id) });
       await pluginsCache.refresh.plugin(queryClient, id);
       await pluginsCache.invalidate.settings(queryClient, id);
       await pluginsCache.invalidate.source(queryClient, id);

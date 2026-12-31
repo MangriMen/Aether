@@ -39,6 +39,20 @@ impl PluginSource {
         }
     }
 
+    /// Whether this names that very source, letter for letter. Two spellings a provider takes for
+    /// one plugin are still two texts, and the user is shown only one of them.
+    pub(crate) fn is_remote(
+        &self,
+        expected_type: &PluginSourceType,
+        expected_identifier: &str,
+    ) -> bool {
+        matches!(
+            self,
+            PluginSource::Remote { source_type, identifier, .. }
+                if source_type == expected_type && identifier == expected_identifier
+        )
+    }
+
     /// Returns the provider source type for this plugin source.
     pub fn to_source_type(&self) -> PluginSourceType {
         match self {

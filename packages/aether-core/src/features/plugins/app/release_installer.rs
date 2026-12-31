@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
-    ExtractedPlugin, PluginError, PluginInstallOutcome, PluginRegistry, PluginSettings,
-    PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginStorage, PluginSyncService,
-    PluginVerificationStorage,
+    DeliveredPlugin, ExtractedPlugin, PluginError, PluginInstallOutcome, PluginRegistry,
+    PluginSettings, PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginStorage,
+    PluginSyncService, PluginVerificationStorage,
 };
 use crate::features::settings::SettingsStorage;
 use crate::shared::hash::infra::sha256_hex;
@@ -70,10 +70,14 @@ pub(super) async fn replaced_state(
 }
 
 /// What the user confirmed an install over, to be found unchanged before anything is replaced.
+/// The preview also showed them where the build comes from.
 pub(super) struct Previewed<'a> {
-    pub(super) app_settings_storage: &'a dyn SettingsStorage,
     /// From [`replaced_state`]; `None` when nothing was installed.
     pub(super) token: Option<&'a str>,
+    /// Whether it showed all the new build may do, the access it inherits included: the user has
+    /// then agreed to it. An update shows only what it adds to the installed version: they have
+    /// agreed to the new one if they had to that one.
+    pub(super) shows_all_permissions: bool,
 }
 
 /// Puts a release or a local archive in place of the plugin's installed files, or of nothing,
@@ -90,24 +94,20 @@ pub(super) struct ReleaseInstaller {
     pub(super) settings_storage: Arc<dyn PluginSettingsStorage>,
     pub(super) consents: Arc<PluginConsents>,
     pub(super) installs: Arc<PluginInstalls>,
+    pub(super) app_settings_storage: Arc<dyn SettingsStorage>,
 }
 
 impl ReleaseInstaller {
-    /// `known_installed` is for a caller that has the plugin installed already; otherwise it is
-    /// found out under the lock, once nothing else can remove or replace it. A failure of a first
-    /// install removes what it wrote instead of putting files back.
-    ///
-    /// `previewed` also says that the user was shown all the new build may do, the access it
-    /// inherits included, and so has agreed to it. An update shows them what it adds to the
-    /// installed version: they have agreed to the new one if they had to that one.
+    /// `source` is what the preview showed, not what the plugin's folder says now. A failure of a
+    /// first install removes what it wrote instead of putting files back.
     pub(super) async fn install(
         &self,
         extracted: ExtractedPlugin,
         source: &PluginSource,
-        known_installed: bool,
-        previewed: Option<Previewed<'_>>,
+        previewed: Previewed<'_>,
     ) -> Result<(), PluginError> {
         let plugin_id = extracted.plugin_id.clone();
+        let delivered = self.storage.read_extracted(&extracted).await?;
 
         // Not while the plugin is being loaded: it would read part of each build.
         let _files_lock = self.registry.lock_files(&plugin_id).await;
@@ -116,31 +116,33 @@ impl ReleaseInstaller {
         // until the old directory is dropped or back, so that a grant made meanwhile is neither
         // saved over nor lost with the directory.
         let _settings_lock = self.registry.lock_settings(&plugin_id).await;
-        // An update takes the source from the plugin's folder.
-        let is_source_chosen = previewed.is_some();
-        let is_agreed = previewed.is_some() || self.is_installed_agreed(&plugin_id).await;
-        if let Some(previewed) = previewed {
-            let state = replaced_state(
-                self.storage.as_ref(),
-                previewed.app_settings_storage,
-                &plugin_id,
-            )
-            .await?;
-            if state.as_ref().map(|state| state.token.as_str()) != previewed.token {
-                return Err(PluginError::ReplacedPluginChanged { plugin_id });
-            }
-        }
+        self.ensure_as_previewed(&plugin_id, &previewed).await?;
         let settings = self.settings_storage.get(&plugin_id).await?;
+        let access = settings.clone().unwrap_or_default();
+        let is_agreed =
+            previewed.shows_all_permissions || self.is_installed_agreed(&plugin_id, &access).await;
+        // Once more after the reads: the locks keep out only the launcher, and what was read is
+        // about to be agreed to as what the user was shown.
+        self.ensure_as_previewed(&plugin_id, &previewed).await?;
         // A plugin that cannot be read is installed all the same: a failure must put it back,
         // not remove it with its settings.
-        let was_installed = known_installed || self.storage.contains(&plugin_id).await?;
+        let was_installed = previewed.token.is_some();
 
         self.storage.replace(extracted).await?;
 
-        match self.complete(&plugin_id, settings, source, is_agreed).await {
+        let agreed_access = is_agreed.then_some(access);
+        match self
+            .complete(&delivered, settings, source, agreed_access)
+            .await
+        {
             Ok(()) => {
-                self.remember_install(&plugin_id, source, is_source_chosen)
-                    .await;
+                // A failure costs only the mark of where the plugin came from: the install is
+                // done.
+                if let Err(err) = self.installs.remember(&delivered, source).await {
+                    tracing::warn!(
+                        "Where plugin '{plugin_id}' was installed from is not kept: {err}"
+                    );
+                }
                 // The new version is complete without it: a leftover is only disk space.
                 if let Err(err) = self.storage.discard_replaced(&plugin_id).await {
                     tracing::warn!(
@@ -156,22 +158,25 @@ impl ReleaseInstaller {
         }
     }
 
-    /// A failure costs only the mark of where the plugin came from: the install is done.
-    async fn remember_install(
+    /// Refuses the install unless what is under the id is what the user confirmed it over.
+    async fn ensure_as_previewed(
         &self,
         plugin_id: &PluginId,
-        source: &PluginSource,
-        is_source_chosen: bool,
-    ) {
-        let remembered = async {
-            let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
-            self.installs
-                .remember(&installed, source, is_source_chosen)
-                .await
-        };
-        if let Err(err) = remembered.await {
-            tracing::warn!("Where plugin '{plugin_id}' was installed from is not kept: {err}");
+        previewed: &Previewed<'_>,
+    ) -> Result<(), PluginError> {
+        let state = replaced_state(
+            self.storage.as_ref(),
+            self.app_settings_storage.as_ref(),
+            plugin_id,
+        )
+        .await?;
+
+        if state.as_ref().map(|state| state.token.as_str()) != previewed.token {
+            return Err(PluginError::ReplacedPluginChanged {
+                plugin_id: plugin_id.clone(),
+            });
         }
+        Ok(())
     }
 
     /// Has the launcher take up a plugin that was just installed. The files are in place by
@@ -218,9 +223,13 @@ impl ReleaseInstaller {
 
     /// A plugin that cannot be read counts as not agreed to: an update may still repair it, and
     /// the user is then asked about all of it.
-    async fn is_installed_agreed(&self, plugin_id: &PluginId) -> bool {
+    async fn is_installed_agreed(&self, plugin_id: &PluginId, access: &PluginSettings) -> bool {
         match installed_plugin(self.storage.as_ref(), plugin_id).await {
-            Ok(installed) => self.consents.check(&installed).await.is_ok(),
+            Ok(installed) => self
+                .consents
+                .is_agreed(&installed, access)
+                .await
+                .unwrap_or(false),
             Err(_) => false,
         }
     }
@@ -229,16 +238,17 @@ impl ReleaseInstaller {
     /// them: it names the installed release, and must not name the new one before the rest is
     /// there. After it only the consent is left, which is not in the directory: an undo has
     /// nothing to take back of it.
+    ///
+    /// All that is recorded is of `delivered`, and of what was read before the replacement: that
+    /// is what the user was shown. The directory may hold something else by now.
     async fn complete(
         &self,
-        plugin_id: &PluginId,
+        delivered: &DeliveredPlugin,
         settings: Option<PluginSettings>,
         source: &PluginSource,
-        is_agreed: bool,
+        agreed_access: Option<PluginSettings>,
     ) -> Result<(), PluginError> {
-        // What was read before the replacement, and not the file as it is by the end of it: that
-        // is the access the user was shown.
-        let access = settings.clone().unwrap_or_default();
+        let plugin_id = &delivered.plugin.manifest.metadata.id;
         if let Some(mut settings) = settings {
             settings.force_enabled_at_api_version = None;
             self.settings_storage.upsert(plugin_id, &settings).await?;
@@ -248,19 +258,28 @@ impl ReleaseInstaller {
         // with the old directory. A local build is nobody's release and gets none.
         if !matches!(source, PluginSource::Local) {
             record_plugin_verification(
-                self.storage.as_ref(),
                 self.verification_storage.as_ref(),
                 plugin_id,
+                &delivered.wasm_sha256,
                 source.to_source_type(),
             )
             .await?;
         }
 
+        // Files changed on the way are not the build the user agreed to: it is not installed.
+        // Before the source is saved: the storage may drop the old version once it is, and an
+        // undo would have nothing to put back.
+        let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
+        if installed.hash != delivered.plugin.hash {
+            return Err(PluginError::ReplacedPluginChanged {
+                plugin_id: plugin_id.clone(),
+            });
+        }
+
         self.source_storage.save(plugin_id, source).await?;
 
-        if is_agreed {
-            let installed = installed_plugin(self.storage.as_ref(), plugin_id).await?;
-            self.consents.agree(&installed, access).await?;
+        if let Some(access) = agreed_access {
+            self.consents.agree(&delivered.plugin, access).await?;
         }
         Ok(())
     }

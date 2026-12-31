@@ -74,10 +74,10 @@ export const commands = {
 	 */
 	previewPluginUpdate: (id: string, tag: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginUpdatePreviewDto>("plugin:plugin|preview_plugin_update", { id, tag }, options),
 	/**
-	 * Installs release `tag` over the plugin, provided its archive is the one
-	 * `preview_plugin_update` read: `archive_sha256` is the hash that preview gave.
+	 * Installs a release over the plugin, provided it, its source and the installed plugin are what
+	 * `preview_plugin_update` showed. The source is remembered as confirmed by the user.
 	 */
-	updatePlugin: (id: string, tag: string, archiveSha256: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallOutcomeDto>("plugin:plugin|update_plugin", { id, tag, archiveSha256, requestId }, options),
+	updatePlugin: (id: string, update: ConfirmedPluginUpdateDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallOutcomeDto>("plugin:plugin|update_plugin", { id, update, requestId }, options),
 	getAvailableProviders: (options?: InvokeOptions) => __TAURI_INVOKE<PluginProviderDto[]>("plugin:plugin|get_available_providers", undefined, options),
 	/**
 	 * The releases of a plugin that can be installed. Downloads nothing: the archive of a release is
@@ -229,6 +229,18 @@ export type CommandJarDto = {
 	 *  long before.
 	 */
 	size: number | null,
+};
+
+/**
+ *  The update the user agreed to, each part as the preview showed it. All of it is required: an
+ *  update nobody was shown the source of cannot be asked for.
+ */
+export type ConfirmedPluginUpdateDto = {
+	sourceType: PluginSourceTypeDto,
+	identifier: string,
+	tag: string,
+	archiveSha256: string,
+	token: string,
 };
 
 export type ContentProviderCapabilityMetadataDto = {
@@ -631,14 +643,28 @@ export type PluginUpdateInfoDto = {
 };
 
 /**
- *  A release of an installed plugin as shown before the update to it. The update is given
- *  `release.archive_sha256` back, so it installs the archive shown here or nothing.
+ *  A release of an installed plugin as shown before the update to it. The update is given the
+ *  parts [`ConfirmedPluginUpdateDto`] lists back, so it installs what is shown here or nothing.
  */
 export type PluginUpdatePreviewDto = {
 	release: ProviderPluginPreviewDto,
+	source: PluginUpdateSourceDto,
 	/**  The version installed now, which `diff` is taken against. */
 	installedVersion: string,
 	diff: PluginUpdateDiffDto,
+	/**  The access the user gave the installed version, which the release inherits. */
+	settings?: PluginSettingsDto | null,
+	token: string,
+};
+
+/**
+ *  Where the update comes from. `identifier` is what the plugin's folder says, for the provider
+ *  to have accepted as a name of its own.
+ */
+export type PluginUpdateSourceDto = {
+	sourceType: PluginSourceTypeDto,
+	identifier: string,
+	status: UpdateSourceStatusDto,
 };
 
 export type PluginUpdaterCapabilityDto = {
@@ -716,6 +742,14 @@ export type SkippedPluginDirDto = {
 export type SkippedPluginDirReasonDto = { code: "INVALID_NAME" } | { code: "LOAD_FAILED"; payload: {
 	error: FrontendError,
 } };
+
+export type UpdateSourceStatusDto = 
+/**  The launcher installed the plugin from there. */
+{ type: "confirmed" } | 
+/**  The launcher does not remember where the installed files came from. */
+{ type: "unconfirmed" } | 
+/**  The launcher installed the plugin from another place. */
+{ type: "changed"; installedFrom: string };
 
 export type UpdaterCapabilityMetadataDto = CapabilityMetadataDto;
 

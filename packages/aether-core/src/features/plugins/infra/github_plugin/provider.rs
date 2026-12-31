@@ -3,7 +3,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use reqwest_middleware::ClientWithMiddleware;
 
-use super::fetcher::GitHubPluginFetcher;
+use super::fetcher::{GitHubPluginFetcher, is_github_name, refused_identifier};
 use crate::features::plugins::app::PluginProvider;
 use crate::features::plugins::domain::{
     PluginProviderError, PluginSourceType, ProviderFailure, ProviderPluginPreview,
@@ -57,7 +57,7 @@ impl PluginProvider for GithubProvider {
         &self,
         identifier: &str,
     ) -> Result<ProviderPluginPreview, PluginProviderError> {
-        let (owner, repo) = split_identifier(identifier);
+        let (owner, repo) = split_identifier(identifier)?;
         let preview = self.fetcher.preview_plugin(owner, repo).await?;
 
         Ok(ProviderPluginPreview {
@@ -84,7 +84,7 @@ impl PluginProvider for GithubProvider {
         current_tag: &str,
         current_version: &str,
     ) -> Result<ProviderUpdateInfo, PluginProviderError> {
-        let (owner, repo) = split_identifier(identifier);
+        let (owner, repo) = split_identifier(identifier)?;
         let info = self
             .fetcher
             .check_for_updates(owner, repo, current_tag, current_version, 20)
@@ -121,10 +121,62 @@ impl PluginProvider for GithubProvider {
 }
 
 /// Splits an "owner/repo" string into (&owner, &repo).
-fn split_identifier(identifier: &str) -> (&str, &str) {
-    if let Some((owner, repo)) = identifier.split_once('/') {
-        (owner, repo)
-    } else {
-        (identifier, identifier)
+///
+/// The identifier comes from the plugin's folder and is shown to the user as where an update
+/// comes from, so only what GitHub itself allows passes.
+fn split_identifier(identifier: &str) -> Result<(&str, &str), PluginProviderError> {
+    identifier
+        .split_once('/')
+        .filter(|(owner, repo)| is_github_name(owner) && is_github_name(repo))
+        .ok_or_else(|| refused_identifier(identifier))
+}
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::super::fetcher::SHOWN_IDENTIFIER_LENGTH;
+    use super::*;
+
+    #[test]
+    fn should_split_the_identifier_when_it_names_a_repository() {
+        assert_eq!(
+            split_identifier("Some-Owner/repo_1.x").unwrap(),
+            ("Some-Owner", "repo_1.x")
+        );
+    }
+
+    #[rstest]
+    #[case::no_owner("repo", "repo")]
+    #[case::more_than_a_repository("owner/repo/..", "owner/repo/..")]
+    #[case::letters_of_another_script("оwner/repo", r"\u{43e}wner/repo")]
+    #[case::text_direction("owner/\u{202e}oper", r"owner/\u{202e}oper")]
+    #[case::a_line_break("owner/repo\nTrusted", r"owner/repo\nTrusted")]
+    fn should_refuse_and_escape_the_identifier_when_github_has_no_such_names(
+        #[case] identifier: &str,
+        #[case] shown: &str,
+    ) {
+        let err = split_identifier(identifier).unwrap_err();
+
+        assert!(matches!(
+            err,
+            PluginProviderError::ProviderFetchError {
+                reason: ProviderFailure::InvalidUrl { url },
+                ..
+            } if url == shown
+        ));
+    }
+
+    #[test]
+    fn should_refuse_and_cut_the_identifier_when_it_is_longer_than_github_allows() {
+        let err = split_identifier(&format!("owner/{}", "a".repeat(5000))).unwrap_err();
+
+        assert!(matches!(
+            err,
+            PluginProviderError::ProviderFetchError {
+                reason: ProviderFailure::InvalidUrl { url },
+                ..
+            } if url.len() == SHOWN_IDENTIFIER_LENGTH
+        ));
     }
 }

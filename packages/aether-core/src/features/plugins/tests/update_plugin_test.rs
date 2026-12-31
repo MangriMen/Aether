@@ -15,17 +15,19 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    CountingSync, SlowPluginSettings, consents_trusting, consents_trusting_none, no_installs,
+    CountingSync, MemorySettings, SlowPluginSettings, confirming, consents_trusting,
+    consents_trusting_none, consents_trusting_with, no_installs,
 };
 use crate::features::{
     plugins::{
-        AllowedHostChange, AllowedPath, ExtractedPlugin, GrantPluginFolderAccessUseCase,
-        HostFunctionRisk, Plugin, PluginConsents, PluginError, PluginInstallOutcome,
-        PluginProvider, PluginProviderError, PluginProviderFactory, PluginRegistry, PluginSettings,
-        PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginSourceType, PluginState,
-        PluginStorage, PluginUpdatePreview, PluginVerification, PluginVerificationStorage,
-        PreviewPluginUpdateUseCase, ProviderPluginPreview, ProviderUpdateInfo, ReleaseArchiveCache,
-        ReloadPluginUseCasePort, UpdatePluginUseCase,
+        AllowedHostChange, AllowedPath, ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin,
+        GrantPluginFolderAccessUseCase, HostFunctionRisk, Plugin, PluginConsents, PluginError,
+        PluginInstallOutcome, PluginProvider, PluginProviderError, PluginProviderFactory,
+        PluginRegistry, PluginSettings, PluginSettingsStorage, PluginSource, PluginSourceStorage,
+        PluginSourceType, PluginState, PluginStorage, PluginUpdatePreview, PluginVerification,
+        PluginVerificationStorage, PreviewPluginUpdateUseCase, ProviderPluginPreview,
+        ProviderUpdateInfo, ReleaseArchiveCache, ReloadPluginUseCasePort, ReplacementReader,
+        UpdatePluginUseCase,
         domain::ProviderReleaseInfo,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
@@ -190,6 +192,7 @@ struct Fixture {
     verification: Arc<FsPluginVerificationStorage>,
     sync: Arc<CountingSync>,
     consents: Arc<PluginConsents>,
+    app_settings: Arc<MemorySettings>,
 }
 
 impl Fixture {
@@ -213,13 +216,15 @@ impl Fixture {
                 state: PluginState::NotLoaded,
             },
         );
+        let settings = Arc::new(FsPluginSettingsStorage::new(location_info.clone()));
         let fixture = Self {
-            consents: consents_trusting(&registry),
+            consents: consents_trusting_with(&registry, settings.clone()),
             registry,
-            settings: Arc::new(FsPluginSettingsStorage::new(location_info.clone())),
+            settings,
             source: Arc::new(FsPluginSourceStorage::new(location_info.clone())),
             verification: Arc::new(FsPluginVerificationStorage::new(location_info.clone())),
             sync: Arc::default(),
+            app_settings: Arc::default(),
             location_info,
             _temp: temp,
         };
@@ -279,11 +284,25 @@ impl Fixture {
         archive: Vec<u8>,
         seams: Seams,
     ) -> Result<PluginInstallOutcome, PluginError> {
-        let sha256 = sha256_hex(&archive);
+        let confirmed = self.confirmed(&sha256_hex(&archive)).await;
         let (factory, _) = OneRelease::factory(archive);
         self.update_use_case(factory, Arc::new(ReleaseArchiveCache::new()), seams)
-            .execute(&plugin_id(), "v2", &sha256)
+            .execute(&plugin_id(), &confirmed)
             .await
+    }
+
+    /// The user agreed to update the plugin as it is now to a `v2` that hashes to `sha256`,
+    /// which may be one that cannot be shown.
+    async fn confirmed(&self, sha256: &str) -> ConfirmedPluginUpdate {
+        let (factory, _) = OneRelease::factory(plugin_zip(b"\0asm v2"));
+        let preview = self
+            .preview_v2(factory, Arc::new(ReleaseArchiveCache::new()))
+            .await
+            .unwrap();
+        ConfirmedPluginUpdate {
+            archive_sha256: sha256.to_owned(),
+            ..confirming(preview)
+        }
     }
 
     fn storage(&self) -> Arc<FsPluginStorage> {
@@ -319,6 +338,7 @@ impl Fixture {
             cache,
             self.consents.clone(),
             no_installs(&self.location_info),
+            self.app_settings.clone(),
         )
     }
 
@@ -327,12 +347,30 @@ impl Fixture {
         factory: Arc<PluginProviderFactory>,
         cache: Arc<ReleaseArchiveCache>,
     ) -> Result<PluginUpdatePreview, PluginError> {
+        self.preview_v2_with(factory, cache, Seams::default()).await
+    }
+
+    async fn preview_v2_with(
+        &self,
+        factory: Arc<PluginProviderFactory>,
+        cache: Arc<ReleaseArchiveCache>,
+        seams: Seams,
+    ) -> Result<PluginUpdatePreview, PluginError> {
         PreviewPluginUpdateUseCase::new(
             Arc::new(ZipPluginExtractor::default()),
             self.storage(),
-            self.source.clone(),
+            seams.source.unwrap_or_else(|| self.source.clone()),
             factory,
             cache,
+            ReplacementReader::new(
+                self.registry.clone(),
+                self.storage(),
+                self.source.clone(),
+                seams.settings.unwrap_or_else(|| self.settings.clone()),
+                self.app_settings.clone(),
+                self.location_info.clone(),
+            ),
+            no_installs(&self.location_info),
         )
         .execute(&plugin_id(), "v2")
         .await
@@ -428,8 +466,11 @@ impl PluginStorage for FailingReplace {
     async fn fingerprint(&self, plugin_id: &PluginId) -> Result<Option<String>, PluginError> {
         self.0.fingerprint(plugin_id).await
     }
-    async fn wasm_sha256(&self, plugin_id: &PluginId) -> Result<String, PluginError> {
-        self.0.wasm_sha256(plugin_id).await
+    async fn read_extracted(
+        &self,
+        extracted_plugin: &ExtractedPlugin,
+    ) -> Result<DeliveredPlugin, PluginError> {
+        self.0.read_extracted(extracted_plugin).await
     }
 }
 
@@ -682,8 +723,7 @@ async fn should_refuse_the_update_when_the_archive_has_another_plugin_id() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn should_keep_a_folder_granted_when_it_is_granted_during_an_update() {
     let fixture = Fixture::installed().await;
-    let slow: Arc<dyn PluginSettingsStorage> =
-        Arc::new(SlowPluginSettings::new(fixture.settings.clone()));
+    let slow = Arc::new(SlowPluginSettings::new(fixture.settings.clone()));
     let pack = TempDir::new().unwrap();
     let pack_file = pack.path().join("pack.toml");
     std::fs::write(&pack_file, b"").unwrap();
@@ -698,11 +738,15 @@ async fn should_keep_a_folder_granted_when_it_is_granted_during_an_update() {
         fixture.update_to_v2_with(
             plugin_zip(b"\0asm v2"),
             Seams {
-                settings: Some(slow),
+                settings: Some(slow.clone()),
                 ..Seams::default()
             }
         ),
-        grant.execute(plugin_id(), pack_file, false),
+        async {
+            // Granted any earlier, it changes the plugin the user was shown: the update is refused.
+            slow.read_started.notified().await;
+            grant.execute(plugin_id(), pack_file, false).await
+        },
     );
 
     updated.unwrap();
@@ -717,7 +761,11 @@ async fn should_keep_a_folder_granted_when_it_is_granted_during_an_update() {
 
 /// `v2` as a release that asks for more than `v1`: any site, and running programs.
 fn wider_v2_zip() -> Vec<u8> {
-    let manifest = MANIFEST
+    archive(&wide_manifest(), b"\0asm v2", &[])
+}
+
+fn wide_manifest() -> String {
+    MANIFEST
         .replace(
             r#""allowedHosts": []"#,
             r#""allowedHosts": ["api.example.com", "*"]"#,
@@ -725,8 +773,7 @@ fn wider_v2_zip() -> Vec<u8> {
         .replace(
             r#""version": "*" }"#,
             r#""version": "*", "hostFunctions": ["log", "run_command"] }"#,
-        );
-    archive(&manifest, b"\0asm v2", &[])
+        )
 }
 
 #[tokio::test]
@@ -759,6 +806,11 @@ async fn should_show_what_the_new_version_asks_for_when_an_update_is_previewed()
         }]
     );
     assert!(diff.adds_risk());
+    assert_eq!(
+        preview.settings.unwrap().allowed_hosts,
+        ["extra.example.com"],
+        "the access the new version inherits"
+    );
     fixture.assert_v1_untouched().await;
 }
 
@@ -775,7 +827,7 @@ async fn should_install_the_previewed_archive_when_the_update_is_given_its_hash(
         .unwrap();
     fixture
         .update_use_case(factory, cache, Seams::default())
-        .execute(&plugin_id(), "v2", &preview.release.archive_sha256)
+        .execute(&plugin_id(), &confirming(preview))
         .await
         .unwrap();
 
@@ -783,10 +835,254 @@ async fn should_install_the_previewed_archive_when_the_update_is_given_its_hash(
     assert_eq!(downloads.load(Ordering::SeqCst), 1);
 }
 
+/// What changes in the installed plugin while the user looks at the update to it.
+enum ChangeAfterPreview {
+    Enabled,
+    AccessGiven,
+    FilesReplaced,
+    SourceRemoved,
+}
+
+impl ChangeAfterPreview {
+    async fn make(self, fixture: &Fixture) {
+        let plugin_dir = fixture.location_info.plugin_dir(&plugin_id());
+        match self {
+            Self::Enabled => fixture.app_settings.enable(&plugin_id()),
+            Self::AccessGiven => fixture
+                .settings
+                .upsert(
+                    &plugin_id(),
+                    &PluginSettings {
+                        allowed_hosts: vec!["*".into()],
+                        ..PluginSettings::default()
+                    },
+                )
+                .await
+                .unwrap(),
+            Self::FilesReplaced => {
+                std::fs::write(plugin_dir.join("plugin.wasm"), b"\0asm other").unwrap();
+            }
+            Self::SourceRemoved => fixture
+                .source
+                .save(&plugin_id(), &PluginSource::Local)
+                .await
+                .unwrap(),
+        }
+    }
+}
+
+#[rstest]
+#[case::it_was_enabled(ChangeAfterPreview::Enabled)]
+#[case::it_was_given_access(ChangeAfterPreview::AccessGiven)]
+#[case::its_files_were_replaced(ChangeAfterPreview::FilesReplaced)]
+#[case::it_has_no_source_any_more(ChangeAfterPreview::SourceRemoved)]
+#[tokio::test]
+async fn should_refuse_the_update_when_the_installed_plugin_changed_after_the_preview(
+    #[case] change: ChangeAfterPreview,
+) {
+    let fixture = Fixture::installed().await;
+    let archive = plugin_zip(b"\0asm v2");
+    let confirmed = fixture.confirmed(&sha256_hex(&archive)).await;
+
+    change.make(&fixture).await;
+    let (factory, _) = OneRelease::factory(archive);
+    let result = fixture
+        .update_use_case(
+            factory,
+            Arc::new(ReleaseArchiveCache::new()),
+            Seams::default(),
+        )
+        .execute(&plugin_id(), &confirmed)
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::ReplacedPluginChanged { .. })
+    ));
+    assert_ne!(fixture.wasm().await, b"\0asm v2");
+    assert_eq!(fixture.sync.0.load(Ordering::SeqCst), 0);
+}
+
+/// Someone gives the plugin access to any site between the check of the plugin and the read of
+/// its settings.
+struct AccessWidensDuringRead(Arc<FsPluginSettingsStorage>);
+
+#[async_trait]
+impl PluginSettingsStorage for AccessWidensDuringRead {
+    async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
+        let wide = PluginSettings {
+            allowed_hosts: vec!["*".into()],
+            ..PluginSettings::default()
+        };
+        self.0.upsert(plugin_id, &wide).await?;
+        self.0.get(plugin_id).await
+    }
+    async fn upsert(&self, _: &PluginId, _: &PluginSettings) -> Result<(), PluginError> {
+        unreachable!("the update is refused before it saves anything")
+    }
+}
+
+/// The user would otherwise be held to have agreed to access they were not shown.
+#[tokio::test]
+async fn should_refuse_the_update_when_the_access_changes_while_it_is_read() {
+    let fixture = Fixture::installed().await;
+
+    let result = fixture
+        .update_to_v2_with(
+            plugin_zip(b"\0asm v2"),
+            Seams {
+                settings: Some(Arc::new(AccessWidensDuringRead(fixture.settings.clone()))),
+                ..Seams::default()
+            },
+        )
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::ReplacedPluginChanged { .. })
+    ));
+    assert_eq!(fixture.wasm().await, b"\0asm v1");
+}
+
+/// Someone writes over the manifest of the new version once it has been checked.
+struct FilesChangeOnceInPlace(Arc<FsPluginSourceStorage>, std::path::PathBuf);
+
+#[async_trait]
+impl PluginSourceStorage for FilesChangeOnceInPlace {
+    async fn save(&self, plugin_id: &PluginId, source: &PluginSource) -> Result<(), PluginError> {
+        std::fs::write(&self.1, wide_manifest()).unwrap();
+        self.0.save(plugin_id, source).await
+    }
+    async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSource>, PluginError> {
+        self.0.get(plugin_id).await
+    }
+}
+
+/// The consent is to the archive, and does not pass to what someone put in its place.
+#[tokio::test]
+async fn should_ask_about_the_plugin_when_its_manifest_was_changed_during_the_update() {
+    let fixture = Fixture::installed().await;
+    let manifest = fixture
+        .location_info
+        .plugin_dir(&plugin_id())
+        .join("manifest.json");
+
+    fixture
+        .update_to_v2_with(
+            plugin_zip(b"\0asm v2"),
+            Seams {
+                source: Some(Arc::new(FilesChangeOnceInPlace(
+                    fixture.source.clone(),
+                    manifest,
+                ))),
+                ..Seams::default()
+            },
+        )
+        .await
+        .unwrap();
+
+    let installed = fixture.storage().get(&plugin_id()).await.unwrap();
+    assert_eq!(
+        installed.manifest.runtime.allowed_hosts,
+        ["api.example.com", "*"]
+    );
+    assert!(matches!(
+        fixture.consents.check(&installed).await,
+        Err(PluginError::PermissionsNotConfirmed { .. })
+    ));
+}
+
+/// What the plugin's folder said when the release was looked for.
+struct EarlierSource;
+
+#[async_trait]
+impl PluginSourceStorage for EarlierSource {
+    async fn save(&self, _: &PluginId, _: &PluginSource) -> Result<(), PluginError> {
+        unreachable!("a preview saves nothing")
+    }
+    async fn get(&self, _: &PluginId) -> Result<Option<PluginSource>, PluginError> {
+        Ok(Some(PluginSource::Remote {
+            source_type: PluginSourceType::GitHub,
+            identifier: "earlier/repo".into(),
+            current_tag: "v1".into(),
+            current_version: "0.1.0".into(),
+        }))
+    }
+}
+
+#[tokio::test]
+async fn should_refuse_to_preview_an_update_when_the_source_changes_during_the_download() {
+    let fixture = Fixture::installed().await;
+    let (factory, _) = OneRelease::factory(plugin_zip(b"\0asm v2"));
+
+    let result = fixture
+        .preview_v2_with(
+            factory,
+            Arc::new(ReleaseArchiveCache::new()),
+            Seams {
+                source: Some(Arc::new(EarlierSource)),
+                ..Seams::default()
+            },
+        )
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::ReplacedPluginChanged { .. })
+    ));
+}
+
+/// Someone writes into the plugin's folder in the middle of the read.
+struct FilesChangeDuringRead(Arc<FsPluginSettingsStorage>, std::path::PathBuf);
+
+#[async_trait]
+impl PluginSettingsStorage for FilesChangeDuringRead {
+    async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
+        std::fs::write(&self.1, b"\0asm other").unwrap();
+        self.0.get(plugin_id).await
+    }
+    async fn upsert(&self, _: &PluginId, _: &PluginSettings) -> Result<(), PluginError> {
+        unreachable!("a preview saves nothing")
+    }
+}
+
+/// The token would otherwise stand for other files than the ones shown.
+#[tokio::test]
+async fn should_refuse_to_preview_an_update_when_the_files_change_while_they_are_read() {
+    let fixture = Fixture::installed().await;
+    let (factory, _) = OneRelease::factory(plugin_zip(b"\0asm v2"));
+    let wasm = fixture
+        .location_info
+        .plugin_dir(&plugin_id())
+        .join("plugin.wasm");
+
+    let result = fixture
+        .preview_v2_with(
+            factory,
+            Arc::new(ReleaseArchiveCache::new()),
+            Seams {
+                settings: Some(Arc::new(FilesChangeDuringRead(
+                    fixture.settings.clone(),
+                    wasm,
+                ))),
+                ..Seams::default()
+            },
+        )
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::ReplacedPluginChanged { .. })
+    ));
+}
+
 #[tokio::test]
 async fn should_refuse_the_update_when_the_archive_does_not_hash_to_the_previewed_one() {
     let fixture = Fixture::installed().await;
     let (factory, _) = OneRelease::factory(wider_v2_zip());
+    let confirmed = fixture
+        .confirmed(&sha256_hex(b"the archive previewed"))
+        .await;
 
     let result = fixture
         .update_use_case(
@@ -794,7 +1090,7 @@ async fn should_refuse_the_update_when_the_archive_does_not_hash_to_the_previewe
             Arc::new(ReleaseArchiveCache::new()),
             Seams::default(),
         )
-        .execute(&plugin_id(), "v2", &sha256_hex(b"the archive previewed"))
+        .execute(&plugin_id(), &confirmed)
         .await;
 
     assert!(matches!(
@@ -829,7 +1125,7 @@ async fn should_refuse_the_update_when_the_cached_archive_was_replaced_after_the
 
     let result = fixture
         .update_use_case(factory, cache, Seams::default())
-        .execute(&plugin_id(), "v2", &preview.release.archive_sha256)
+        .execute(&plugin_id(), &confirming(preview))
         .await;
 
     assert!(matches!(
@@ -870,6 +1166,21 @@ async fn should_hold_the_new_version_agreed_to_when_the_installed_one_was() {
     let installed = fixture.storage().get(&plugin_id()).await.unwrap();
     assert_eq!(installed.manifest.runtime.allowed_hosts, ["*"]);
     fixture.consents.check(&installed).await.unwrap();
+}
+
+/// Access put into the settings file past the launcher does not become agreed to with an update.
+#[tokio::test]
+async fn should_ask_about_the_plugin_when_the_installed_one_had_access_nobody_agreed_to() {
+    let mut fixture = Fixture::installed().await;
+    fixture.consents = consents_trusting(&fixture.registry);
+
+    fixture.update_to_v2(wider_v2_zip()).await.unwrap();
+
+    let installed = fixture.storage().get(&plugin_id()).await.unwrap();
+    assert!(matches!(
+        fixture.consents.check(&installed).await,
+        Err(PluginError::PermissionsNotConfirmed { .. })
+    ));
 }
 
 /// The update shows what it adds, not all the plugin may do.

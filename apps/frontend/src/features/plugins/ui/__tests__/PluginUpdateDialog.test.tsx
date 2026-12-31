@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRoot, createSignal } from 'solid-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
@@ -17,8 +18,9 @@ const commands = vi.hoisted(() => ({
 
 const state = vi.hoisted(() => ({
   mutate: vi.fn(),
-  pending: false,
 }));
+
+const [isUpdating, setIsUpdating] = createRoot(() => createSignal(false));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -31,10 +33,10 @@ vi.mock('../../api/pluginUpdateQueries', async (importOriginal) => ({
   useUpdatePlugin: () => ({
     mutate: state.mutate,
     get isPending() {
-      return state.pending;
+      return isUpdating();
     },
   }),
-  useIsUpdatingPlugin: () => () => state.pending,
+  useIsUpdatingPlugin: () => isUpdating,
 }));
 
 const { PluginUpdateDialog } = await import('../PluginUpdateDialog');
@@ -82,9 +84,54 @@ const preview = (
     capabilities: null,
     archiveSha256: 'abc123',
   },
+  source: {
+    sourceType: 'github',
+    identifier: 'owner/repo',
+    status: { type: 'confirmed' },
+  },
   installedVersion: '1.0.0',
   diff,
+  settings: null,
+  token: 'token of 1.0.0',
 });
+
+const previewFrom = (
+  source: Partial<PluginUpdatePreview['source']>,
+): PluginUpdatePreview => {
+  const shown = preview();
+
+  return { ...shown, source: { ...shown.source, ...source } };
+};
+
+const changedSource = () =>
+  previewFrom({
+    identifier: 'evil/repo',
+    status: { type: 'changed', installedFrom: 'owner/repo' },
+  });
+
+const accessTo = (host: string) =>
+  ({ allowedHosts: [host] }) as PluginUpdatePreview['settings'];
+
+const alerts = () => document.querySelectorAll('[role="alert"]');
+
+const sourceText = () =>
+  document.querySelector('[data-testid="plugin-update-source"]')?.textContent;
+
+const STALE_TEXT = 'changed after they were shown';
+
+const staleError = {
+  type: 'plugin',
+  payload: {
+    code: 'REPLACED_PLUGIN_CHANGED',
+    payload: { pluginId: 'packwiz' },
+  },
+};
+
+/** Longer than the moment the button is held for after a question shows. */
+const waitUntilReady = () =>
+  waitUntil(() => expect(confirmButton()?.disabled).toBe(false), {
+    timeout: 5000,
+  });
 
 const mountDialog = (
   onClose: () => void = () => {},
@@ -110,20 +157,175 @@ const mountReady = async (
   const mounted = mountDialog(onClose);
 
   await calls.answer(0, answer);
-  await waitUntil(() => expect(confirmButton()?.disabled).toBe(false));
+  await waitUntilReady();
 
   return mounted;
 };
 
 describe('PluginUpdateDialog', () => {
+  // `waitFor` moves the fake time on: the button is not waited for in real time.
   beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     commands.previewPluginUpdate.mockClear();
     state.mutate.mockReset();
     state.mutate.mockResolvedValue(null);
-    state.pending = false;
+    setIsUpdating(false);
   });
 
-  it('should_send_the_tag_and_hash_of_the_previewed_archive_when_the_update_is_confirmed', async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('should_show_the_repository_alone_when_its_source_is_confirmed', async () => {
+    await mountReady();
+
+    expect(sourceText()).toBe('Downloads from GitHubowner/repo');
+  });
+
+  it('should_say_what_the_update_confirms_when_the_source_is_not_confirmed', async () => {
+    await mountReady(previewFrom({ status: { type: 'unconfirmed' } }));
+
+    expect(sourceText()).toContain('owner/repo');
+    expect(sourceText()).toContain('the launcher has not confirmed it');
+    expect(sourceText()).not.toContain('keeps the access');
+    expect(alerts()).toHaveLength(0);
+  });
+
+  it('should_list_the_access_the_new_version_gets_when_the_source_is_not_confirmed', async () => {
+    await mountReady({
+      ...previewFrom({ status: { type: 'unconfirmed' } }),
+      settings: accessTo('example.com'),
+    });
+
+    expect(sourceText()).toContain('example.com');
+  });
+
+  it('should_warn_and_show_both_repositories_and_the_inherited_access_when_the_source_changed', async () => {
+    await mountReady({
+      ...changedSource(),
+      settings: accessTo('example.com'),
+    });
+
+    expect(confirmButton()?.className).toContain('warning');
+    const alert = alerts()[0]?.textContent;
+    expect(alert).toContain('The repository has changed');
+    expect(alert).toContain('evil/repo');
+    expect(alert).toContain('Installed before fromowner/repo');
+    expect(alert).toContain('example.com');
+  });
+
+  it('should_say_that_the_cache_goes_to_the_new_source_when_no_access_was_given', async () => {
+    await mountReady(changedSource());
+
+    expect(alerts()[0]?.textContent).toContain('cache');
+  });
+
+  it('should_read_out_one_warning_when_the_source_found_after_a_refusal_has_changed', async () => {
+    state.mutate.mockRejectedValueOnce(staleError);
+    await mountReady();
+
+    confirmButton()?.click();
+    await calls.answer(1, changedSource());
+    await waitUntil(() =>
+      expect(sourceText()).toContain('The repository has changed'),
+    );
+
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]?.textContent).toContain(STALE_TEXT);
+  });
+
+  it('should_put_the_focus_on_cancel_when_the_question_is_asked_again', async () => {
+    state.mutate.mockImplementationOnce(() => {
+      setIsUpdating(true);
+
+      return Promise.reject(staleError);
+    });
+    queryTest.mount(() => <button>behind</button>);
+    await mountReady();
+
+    confirmButton()?.click();
+    // The settings behind take the focus as soon as both buttons here are disabled.
+    const behind = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === 'behind',
+    );
+    behind?.focus();
+    expect(document.activeElement).toBe(behind);
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain(STALE_TEXT),
+    );
+    // Cancel takes the focus only once the update is over: it is disabled until then.
+    setIsUpdating(false);
+
+    await waitUntil(() =>
+      expect(document.activeElement?.textContent).toBe('Cancel'),
+    );
+  });
+
+  it('should_not_ask_to_check_again_when_there_is_nothing_to_check', async () => {
+    state.mutate.mockRejectedValueOnce(staleError);
+    await mountReady();
+
+    confirmButton()?.click();
+    await calls.fail(1, new Error('network'));
+    await waitUntil(() =>
+      expect(document.body.textContent).toContain(
+        'Could not read the new version',
+      ),
+    );
+
+    expect(document.body.textContent).not.toContain(STALE_TEXT);
+  });
+
+  it('should_write_out_what_is_not_seen_when_the_repository_name_has_it', async () => {
+    await mountReady(previewFrom({ identifier: 'owner/\u202Eoper' }));
+
+    expect(sourceText()).toContain('owner/⟨U+202E⟩oper');
+  });
+
+  it('should_keep_the_update_out_of_reach_right_after_the_repository_shows', async () => {
+    mountDialog();
+    await calls.answer(0, preview());
+    await waitUntil(() => expect(sourceText()).toBeDefined());
+
+    expect(confirmButton()?.disabled).toBe(true);
+    await waitUntilReady();
+  });
+
+  it('should_ask_again_with_what_there_is_now_when_the_source_changed_after_it_was_shown', async () => {
+    state.mutate.mockRejectedValueOnce(staleError);
+    await mountReady();
+
+    confirmButton()?.click();
+    await calls.answer(
+      1,
+      previewFrom({
+        identifier: 'evil/repo',
+        status: { type: 'unconfirmed' },
+      }),
+    );
+    await waitUntil(() => expect(sourceText()).toContain('evil/repo'));
+    expect(document.body.textContent).toContain(STALE_TEXT);
+    expect(confirmButton()?.disabled).toBe(true);
+
+    await waitUntilReady();
+    confirmButton()?.click();
+    await vi.waitFor(() => expect(state.mutate).toHaveBeenCalledTimes(2));
+    expect(state.mutate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({ identifier: 'evil/repo' }) as unknown,
+      }),
+    );
+  });
+
+  it('should_not_read_the_preview_again_when_the_plugins_are', async () => {
+    const { client } = await mountReady();
+
+    await client.invalidateQueries({ queryKey: pluginKeys.all });
+
+    expect(calls.count).toBe(1);
+  });
+
+  it('should_send_exactly_what_was_shown_when_the_update_is_confirmed', async () => {
     const onClose = vi.fn();
     await mountReady(preview(), onClose);
 
@@ -133,8 +335,13 @@ describe('PluginUpdateDialog', () => {
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(state.mutate).toHaveBeenCalledWith({
       id: 'packwiz',
-      tag: 'v2',
-      archiveSha256: 'abc123',
+      update: {
+        sourceType: 'github',
+        identifier: 'owner/repo',
+        tag: 'v2',
+        archiveSha256: 'abc123',
+        token: 'token of 1.0.0',
+      },
     });
   });
 
@@ -168,7 +375,7 @@ describe('PluginUpdateDialog', () => {
     const { client } = await mountReady();
 
     void client.refetchQueries({
-      queryKey: pluginKeys.updatePreview('packwiz'),
+      queryKey: pluginKeys.updatePreview('packwiz', 'v2'),
     });
     await waitForCall(1);
     await waitUntil(() => expect(confirmButton()?.disabled).toBe(true));
@@ -177,7 +384,7 @@ describe('PluginUpdateDialog', () => {
     expect(state.mutate).not.toHaveBeenCalled();
 
     await calls.answer(1, preview());
-    await waitUntil(() => expect(confirmButton()?.disabled).toBe(false));
+    await waitUntilReady();
     queryTest.expectNothingLeaked();
   });
 
@@ -271,20 +478,20 @@ describe('PluginUpdateDialog', () => {
     expect(confirmButton()?.disabled).toBe(true);
 
     void client.refetchQueries({
-      queryKey: pluginKeys.updatePreview('packwiz'),
+      queryKey: pluginKeys.updatePreview('packwiz', 'v2'),
     });
     await waitForCall(2);
     await waitUntil(() => expect(confirmButton()?.disabled).toBe(true));
 
     await calls.answer(2, preview());
-    await waitUntil(() => expect(confirmButton()?.disabled).toBe(false));
+    await waitUntilReady();
     expect(document.body.textContent).not.toContain(
       'Could not read the new version',
     );
   });
 
   it('should_stay_open_and_keep_cancel_out_of_reach_when_the_update_runs', async () => {
-    state.pending = true;
+    setIsUpdating(true);
     const onClose = vi.fn();
     mountDialog(onClose);
     await calls.answer(0, preview());

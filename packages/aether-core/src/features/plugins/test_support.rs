@@ -16,9 +16,11 @@ use crate::features::{
     events::test_support::NoOpEmitter,
     instance::PluginId,
     plugins::{
-        ExtractedPlugin, Plugin, PluginConsentRecords, PluginConsentStorage, PluginConsents,
-        PluginError, PluginInstallRecords, PluginInstallStorage, PluginInstalls, PluginRegistry,
-        PluginSettings, PluginSettingsStorage, PluginStorage, PluginSyncService, ReplacementReader,
+        ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin, Plugin, PluginConsentRecords,
+        PluginConsentStorage, PluginConsents, PluginError, PluginInstallRecords,
+        PluginInstallStorage, PluginInstalls, PluginRegistry, PluginSettings,
+        PluginSettingsStorage, PluginStorage, PluginSyncService, PluginUpdatePreview,
+        ReplacementReader,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage,
@@ -65,6 +67,17 @@ pub(crate) fn replacement_reader(
     )
 }
 
+/// The user agrees to the update as `preview` shows it.
+pub(crate) fn confirming(preview: PluginUpdatePreview) -> ConfirmedPluginUpdate {
+    ConfirmedPluginUpdate {
+        source_type: preview.source.source_type,
+        identifier: preview.source.identifier,
+        tag: preview.release.tag,
+        archive_sha256: preview.release.archive_sha256,
+        token: preview.token,
+    }
+}
+
 /// What the user agreed to, held in memory.
 #[derive(Default)]
 pub(crate) struct MemoryConsentStorage(pub(crate) Mutex<Option<PluginConsentRecords>>);
@@ -99,8 +112,15 @@ impl PluginInstallStorage for MemoryInstallStorage {
 
 /// The installs of a launcher that remembers none yet.
 pub(crate) fn no_installs(location_info: &Arc<LocationInfo>) -> Arc<PluginInstalls> {
+    installs_in(Arc::new(MemoryInstallStorage::default()), location_info)
+}
+
+pub(crate) fn installs_in(
+    storage: Arc<dyn PluginInstallStorage>,
+    location_info: &Arc<LocationInfo>,
+) -> Arc<PluginInstalls> {
     Arc::new(PluginInstalls::new(
-        Arc::new(MemoryInstallStorage::default()),
+        storage,
         Arc::new(FsPluginStorage::new(
             Arc::clone(location_info),
             Arc::new(FsPluginVerificationStorage::new(Arc::clone(location_info))),
@@ -127,13 +147,26 @@ impl PluginSettingsStorage for NoPluginSettings {
 /// The consents of a user who agreed to all the plugins of `registry` may do when one is first
 /// checked, for tests of something else. The plugins' own settings give no access here.
 pub(crate) fn consents_trusting(registry: &Arc<PluginRegistry>) -> Arc<PluginConsents> {
+    consents_trusting_with(registry, Arc::new(NoPluginSettings))
+}
+
+/// [`consents_trusting`], of a user who agreed to the access `plugin_settings` give as well.
+pub(crate) fn consents_trusting_with(
+    registry: &Arc<PluginRegistry>,
+    plugin_settings: Arc<dyn PluginSettingsStorage>,
+) -> Arc<PluginConsents> {
     // As at the first launch that remembers: what was enabled until then is agreed to.
     let settings = MemorySettings::default();
     for plugin_id in registry.get_ids() {
         settings.enable(&plugin_id);
     }
 
-    consents_over(MemoryConsentStorage::default(), registry, settings)
+    consents_over(
+        MemoryConsentStorage::default(),
+        registry,
+        plugin_settings,
+        settings,
+    )
 }
 
 /// The consents of a user who agreed to nothing.
@@ -141,6 +174,7 @@ pub(crate) fn consents_trusting_none() -> Arc<PluginConsents> {
     consents_over(
         MemoryConsentStorage(Mutex::new(Some(PluginConsentRecords::default()))),
         &Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
+        Arc::new(NoPluginSettings),
         MemorySettings::default(),
     )
 }
@@ -148,12 +182,13 @@ pub(crate) fn consents_trusting_none() -> Arc<PluginConsents> {
 fn consents_over(
     consents: MemoryConsentStorage,
     registry: &Arc<PluginRegistry>,
+    plugin_settings: Arc<dyn PluginSettingsStorage>,
     settings: MemorySettings,
 ) -> Arc<PluginConsents> {
     Arc::new(PluginConsents::new(
         Arc::new(consents),
         RegistryStorage::mirroring(Arc::clone(registry)),
-        Arc::new(NoPluginSettings),
+        plugin_settings,
         Arc::new(settings),
     ))
 }
@@ -244,7 +279,7 @@ impl PluginStorage for RegistryStorage {
     async fn fingerprint(&self, _: &PluginId) -> Result<Option<String>, PluginError> {
         unimplemented!("enabling only reads")
     }
-    async fn wasm_sha256(&self, _: &PluginId) -> Result<String, PluginError> {
+    async fn read_extracted(&self, _: &ExtractedPlugin) -> Result<DeliveredPlugin, PluginError> {
         unimplemented!("enabling only reads")
     }
 }

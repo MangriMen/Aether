@@ -1,5 +1,7 @@
 import type { TFunction } from '@/shared/i18n';
 
+import { showInvisible } from '@/features/plugins';
+
 import type {
   PluginImportPreview,
   ProviderPluginPreview,
@@ -8,7 +10,10 @@ import type {
 export type PluginPreview = PluginImportPreview | ProviderPluginPreview;
 export type PluginReplacement = NonNullable<PluginPreview['replaces']>;
 
-/** What to say when the plugin would no longer come from where it came. */
+/**
+ * What to say when the plugin would no longer come from where it came. The source of the
+ * installed plugin is read from its folder, where anything can be written.
+ */
 export const getSourceChangeWarning = (
   preview: PluginPreview,
   t: TFunction,
@@ -18,7 +23,9 @@ export const getSourceChangeWarning = (
   // A file: a plugin that came from a provider stops being updated from it.
   if (!('identifier' in preview)) {
     return source?.source === 'remote'
-      ? t('plugins.replacement.fromSource', { identifier: source.identifier })
+      ? t('plugins.replacement.fromSource', {
+          identifier: showInvisible(source.identifier),
+        })
       : undefined;
   }
 
@@ -31,7 +38,7 @@ export const getSourceChangeWarning = (
   switch (source?.source) {
     case 'remote':
       return t('plugins.replacement.fromOtherSource', {
-        identifier: source.identifier,
+        identifier: showInvisible(source.identifier),
         next,
       });
     case 'local':
