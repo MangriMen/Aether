@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
-import type { Component } from 'solid-js';
+
+import { Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 
@@ -31,10 +32,9 @@ export const PluginSourceWarning: Component<{
         label={t('plugins.updateDialog.source')}
         identifier={props.identifier}
       />
-      <PluginRepository
-        label={props.warning.expectedLabel}
-        identifier={props.warning.expected}
-      />
+      <Show when={props.warning.expected}>
+        {(expected) => <PluginRepository {...expected()} />}
+      </Show>
       {props.children}
     </div>
   );

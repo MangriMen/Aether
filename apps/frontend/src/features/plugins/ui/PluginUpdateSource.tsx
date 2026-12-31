@@ -5,7 +5,10 @@ import { useTranslation } from '@/shared/i18n';
 import type { PluginUpdatePreview } from '../model/plugin';
 
 import { getSettingsAccess } from '../model/pluginAccess';
-import { getUpdateSourceWarning } from '../model/pluginUpdateSource';
+import {
+  getUpdateSourceNote,
+  getUpdateSourceWarning,
+} from '../model/pluginUpdateSource';
 import { PluginAccessList } from './PluginAccessList';
 import { PluginRepository } from './PluginRepository';
 import { PluginSourceWarning } from './PluginSourceWarning';
@@ -43,13 +46,15 @@ export const PluginUpdateSource: Component<{
               label={t('plugins.updateDialog.source')}
               identifier={props.source.identifier}
             />
-            <Show when={props.source.status.type === 'unconfirmed'}>
-              <p class='mt-1 text-muted-foreground'>
-                {t('plugins.updateDialog.sourceUnconfirmed')}
-              </p>
-              <Show when={access().length > 0}>
-                <div class='mt-3'>{inheritedAccess()}</div>
-              </Show>
+            <Show when={getUpdateSourceNote(props.source, t)}>
+              {(note) => (
+                <>
+                  <p class='mt-1 text-muted-foreground'>{note()}</p>
+                  <Show when={access().length > 0}>
+                    <div class='mt-3'>{inheritedAccess()}</div>
+                  </Show>
+                </>
+              )}
             </Show>
           </>
         }

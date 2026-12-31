@@ -29,6 +29,9 @@ struct PluginInstallV1 {
     files: String,
     source_type: PluginSourceType,
     identifier: String,
+    /// Absent from an entry written before it was remembered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    repository_id: Option<String>,
 }
 
 /// Keeps which releases the launcher installed in its database.
@@ -51,6 +54,7 @@ fn read_entry(id: &str, value: serde_json::Value) -> Option<(PluginId, PluginIns
             files: v1.files,
             source_type: v1.source_type,
             identifier: v1.identifier,
+            repository_id: v1.repository_id,
         },
     ))
 }
@@ -82,6 +86,7 @@ fn write(records: &PluginInstallRecords) -> Result<String, serde_json::Error> {
                 files: install.files.clone(),
                 source_type: install.source_type.clone(),
                 identifier: install.identifier.clone(),
+                repository_id: install.repository_id.clone(),
             };
             Ok((id.to_string(), serde_json::to_value(v1)?))
         })
@@ -100,5 +105,51 @@ impl PluginInstallStorage for SqlitePluginInstallStorage {
     async fn save(&self, records: &PluginInstallRecords) -> Result<(), PluginError> {
         let value = write(records).map_err(app_meta::storage_error)?;
         app_meta::write(&self.pool, PLUGIN_INSTALLS_KEY, &value).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A launcher that did not remember repositories left this behind.
+    #[tokio::test]
+    async fn should_keep_an_entry_with_no_repository_when_one_with_it_is_saved_beside_it() {
+        // One connection: every connection to an in-memory database gets its own copy.
+        let pool = sqlx::pool::PoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        crate::core::migrations::run_migrations(&pool)
+            .await
+            .unwrap();
+        let earlier = r#"{"installed": {"earlier": {
+            "files": "of it", "sourceType": "git_hub", "identifier": "owner/repo"
+        }}}"#;
+        app_meta::write(&pool, PLUGIN_INSTALLS_KEY, earlier)
+            .await
+            .unwrap();
+        let storage = SqlitePluginInstallStorage::new(pool);
+        let install = |repository_id| PluginInstall {
+            files: "of it".to_owned(),
+            source_type: PluginSourceType::GitHub,
+            identifier: "owner/repo".to_owned(),
+            repository_id,
+        };
+
+        let mut records = storage.load().await.unwrap();
+        records.insert(
+            PluginId::from_static("later"),
+            install(Some("1".to_owned())),
+        );
+        storage.save(&records).await.unwrap();
+
+        let read = storage.load().await.unwrap();
+        assert_eq!(read[&PluginId::from_static("earlier")], install(None));
+        assert_eq!(
+            read[&PluginId::from_static("later")],
+            install(Some("1".to_owned()))
+        );
     }
 }

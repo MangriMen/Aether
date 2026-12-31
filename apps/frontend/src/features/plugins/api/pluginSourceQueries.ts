@@ -39,6 +39,7 @@ export const useInstallPluginFromProvider = () => {
     mutationFn: ({
       sourceType,
       identifier,
+      repositoryId,
       tagName,
       archiveSha256,
       replacesToken,
@@ -47,6 +48,7 @@ export const useInstallPluginFromProvider = () => {
       name: string;
       sourceType: PluginSourceType;
       identifier: string;
+      repositoryId: string;
       tagName: string;
       archiveSha256: string;
       replacesToken: string | null;
@@ -54,6 +56,7 @@ export const useInstallPluginFromProvider = () => {
       pluginsCommands.installPluginFromProvider(
         sourceType,
         identifier,
+        repositoryId,
         tagName,
         archiveSha256,
         replacesToken,

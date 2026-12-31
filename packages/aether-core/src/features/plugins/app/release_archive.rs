@@ -10,7 +10,10 @@ use crate::shared::hash::HashAlgorithm;
 use crate::shared::hash::infra::hash_file_hex_async;
 use crate::shared::io::domain::IoError;
 
-use super::{DownloadedArchive, PluginProviderFactory, ReleaseArchiveCache, download_to_temp_file};
+use super::{
+    DownloadedArchive, PluginProviderFactory, ReleaseArchiveCache, RepositoryArchive,
+    download_to_temp_file,
+};
 
 /// With no tag: the first stable release, else the first.
 pub(super) fn pick_release<'a>(
@@ -48,21 +51,56 @@ pub(super) struct ListedRelease {
     pub release: ProviderReleaseInfo,
 }
 
-impl ListedRelease {
-    /// The record of a plugin installed from this release.
-    pub(super) fn into_source(self, source_type: PluginSourceType) -> PluginSource {
-        PluginSource::Remote {
+pub(super) struct ReleaseArchive {
+    pub listed: ListedRelease,
+    pub archive: Arc<RepositoryArchive>,
+}
+
+impl ReleaseArchive {
+    pub(super) fn into_source(self, source_type: PluginSourceType) -> BuildSource {
+        BuildSource::Release {
             source_type,
-            identifier: self.identifier,
-            current_tag: self.release.tag_name,
-            current_version: self.release.version,
+            identifier: self.listed.identifier,
+            repository_id: self.archive.repository_id.clone(),
+            tag: self.listed.release.tag_name,
+            version: self.listed.release.version,
         }
     }
 }
 
-pub(super) struct ReleaseArchive {
-    pub listed: ListedRelease,
-    pub archive: Arc<DownloadedArchive>,
+/// Where a build that is about to be installed comes from. The preview showed it to the user.
+pub(super) enum BuildSource {
+    /// An archive on this computer.
+    File,
+    Release {
+        source_type: PluginSourceType,
+        identifier: String,
+        /// The provider's own id of the repository `identifier` names.
+        repository_id: String,
+        tag: String,
+        version: String,
+    },
+}
+
+impl BuildSource {
+    /// What is written about it into the plugin's folder.
+    pub(super) fn to_recorded(&self) -> PluginSource {
+        match self {
+            Self::File => PluginSource::Local,
+            Self::Release {
+                source_type,
+                identifier,
+                tag,
+                version,
+                ..
+            } => PluginSource::Remote {
+                source_type: source_type.clone(),
+                identifier: identifier.clone(),
+                current_tag: tag.clone(),
+                current_version: version.clone(),
+            },
+        }
+    }
 }
 
 /// How a caller names a plugin to its provider.
@@ -141,6 +179,13 @@ async fn find_release(
 
 /// The archive URL comes from the provider's listing, never from the caller, so only this
 /// repository's release is fetched.
+///
+/// Without the id of that repository there is no release: a name does not tell it from another
+/// that has taken the name. It is asked for right after the download, in this order: should the
+/// name pass to a newcomer in between, the archive of the former repository gets the id of the
+/// newcomer, never the other way round. That is a warning where an id is remembered; where none
+/// is, the newcomer gets remembered, as the provider ties no id to an archive. A failure drops
+/// the archive as well, or its bytes would be given an id asked for much later.
 async fn download_listed(
     factory: &PluginProviderFactory,
     cache: &Arc<ReleaseArchiveCache>,
@@ -150,7 +195,14 @@ async fn download_listed(
     let provider = provider_of(factory, source_type)?;
     let url = &listed.release.download_url;
     let archive = cache
-        .get_or_download(url, || download_to_temp_file(provider, url))
+        .get_or_download(url, || async {
+            let file = download_to_temp_file(provider, url).await?;
+            let repository_id = provider.fetch_repository_id(&listed.identifier).await?;
+            Ok(RepositoryArchive {
+                file,
+                repository_id,
+            })
+        })
         .await?;
 
     Ok(ReleaseArchive { listed, archive })
@@ -172,13 +224,16 @@ pub(super) async fn download_release_archive(
 pub(super) struct ShownRelease<'a> {
     /// Where it comes from, letter for letter.
     pub identifier: &'a str,
+    /// Of the repository that had that name.
+    pub repository_id: &'a str,
     pub tag: &'a str,
     /// Hex, in any case.
     pub archive_sha256: &'a str,
 }
 
 /// For an install or an update: what the preview showed, from where it showed, or nothing. A
-/// source that is by now called otherwise is refused before anything is downloaded from it.
+/// source that is by now called otherwise is refused before anything is downloaded from it, and
+/// another one of the same name before anything of it is read.
 pub(super) async fn download_shown_release(
     factory: &PluginProviderFactory,
     cache: &Arc<ReleaseArchiveCache>,
@@ -192,7 +247,10 @@ pub(super) async fn download_shown_release(
     }
 
     let downloaded = download_listed(factory, cache, source_type, listed).await?;
-    ensure_previewed_archive(&downloaded.archive, shown.archive_sha256).await?;
+    if downloaded.archive.repository_id != shown.repository_id {
+        return Err(PluginProviderError::ArchiveChangedSincePreview.into());
+    }
+    ensure_previewed_archive(&downloaded.archive.file, shown.archive_sha256).await?;
     Ok(downloaded)
 }
 

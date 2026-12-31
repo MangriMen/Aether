@@ -55,13 +55,20 @@ const textOf = (preview: PluginImportPreview | ProviderPluginPreview) =>
   mount(() => <PluginInstallDetails preview={preview} fallbackName='x' />)
     .container.textContent;
 
-const fromProvider = (overrides: Partial<ProviderPluginPreview>) =>
-  ({
+/** A release from `new/repo` over a plugin that came from where `replacedSource` says. */
+const overPluginFrom = (
+  replacedSource: ProviderPluginPreview['replacedSource'],
+  redirectedFrom: string | null = null,
+) =>
+  textOf({
     ...base,
+    tag: 'v2',
     identifier: 'new/repo',
-    changesSource: true,
-    ...overrides,
-  }) as ProviderPluginPreview;
+    repositoryId: '1',
+    redirectedFrom,
+    replacedSource,
+    replaces: replaces({ source: remote }),
+  });
 
 describe('PluginInstallDetails', () => {
   it('says nothing about replacement or cache for a fresh install', () => {
@@ -129,47 +136,71 @@ describe('PluginInstallDetails', () => {
   });
 
   it('should_write_out_what_is_not_seen_when_the_folder_names_the_source', () => {
-    const text = textOf(
-      fromProvider({
-        replaces: replaces({
-          source: { ...remote, identifier: 'old/\u202Eoper' },
-        }),
-      }),
-    );
+    const text = overPluginFrom({
+      type: 'recorded_elsewhere',
+      identifier: 'old/\u202Eoper',
+    });
 
     expect(text).toContain('Its updates come from old/⟨U+202E⟩oper now.');
   });
 
   it.each([
     [
-      'another repository',
-      remote,
+      'the repository the launcher installed it from',
+      { type: 'changed', installedFrom: 'first/home' } as const,
+      'The launcher installed it from first/home. After this its updates will come from new/repo. Install only if you trust the new one.',
+    ],
+    [
+      'another repository of the same name',
+      { type: 'other_repository' } as const,
+      "The repository's name is the same, but this is not the one the launcher installed the plugin from.",
+    ],
+    [
+      'the repository its folder names',
+      { type: 'recorded_elsewhere', identifier: 'old/repo' } as const,
       'Its updates come from old/repo now. After this they will come from new/repo.',
     ],
     [
       'a file',
-      { source: 'local' } as const,
+      { type: 'file' } as const,
       'It was installed from a file. Updates will now come from new/repo.',
     ],
     [
       'an unrecorded place',
-      null,
+      { type: 'unknown' } as const,
       'Where it was installed from is not recorded. Updates will now come from new/repo.',
     ],
-  ])('warns about a change of source from %s', (_, source, warning) => {
-    expect(textOf(fromProvider({ replaces: replaces({ source }) }))).toContain(
-      warning,
-    );
+  ])('warns about a change of source from %s', (_, status, warning) => {
+    expect(overPluginFrom(status)).toContain(warning);
   });
 
-  it('gives no source warning while the source stays', () => {
-    expect(
-      textOf(
-        fromProvider({
-          changesSource: false,
-          replaces: replaces({ source: remote }),
-        }),
-      ),
-    ).not.toContain('Updates will now come from');
+  it.each([null, 'old/link'])(
+    'should_read_out_that_warning_alone_when_another_repository_has_the_name',
+    (redirectedFrom) => {
+      overPluginFrom({ type: 'other_repository' }, redirectedFrom);
+
+      const alerts = document.querySelectorAll('[role="alert"]');
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]?.textContent).toContain('this is not the one');
+      expect(alerts[0]?.textContent).toContain('new/repo');
+    },
+  );
+
+  it.each([
+    ['name_only', 'did not remember the repository itself'],
+    ['unconfirmed', 'the launcher has not confirmed it'],
+  ] as const)(
+    'should_say_what_is_not_certain_when_the_source_is_%s',
+    (type, note) => {
+      expect(overPluginFrom({ type })).toContain(note);
+    },
+  );
+
+  it('should_say_nothing_of_the_source_when_it_stays', () => {
+    const text = overPluginFrom({ type: 'confirmed' });
+
+    expect(text).not.toContain('new/repo');
+    expect(text).not.toContain('The launcher installed');
+    expect(text).not.toContain('has not confirmed');
   });
 });

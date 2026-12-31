@@ -9,6 +9,7 @@ use crate::features::plugins::{
 };
 
 use super::plugin_consents::installed_plugin;
+use super::plugin_installs::OfferedSource;
 use super::ports::PreviewPluginUpdateUseCasePort;
 use super::preview_plugin_release::{ReadRelease, read_release};
 use super::release_archive::{ReleaseSource, recorded_source};
@@ -60,6 +61,7 @@ impl PreviewPluginUpdateUseCase {
             preview: release,
             manifest,
             identifier,
+            repository_id,
             redirected_from,
         } = read_release(
             self.plugin_extractor.as_ref(),
@@ -86,7 +88,11 @@ impl PreviewPluginUpdateUseCase {
             .installs
             .source_status(
                 &installed,
-                (&source_type, &identifier),
+                OfferedSource {
+                    source_type: &source_type,
+                    identifier: &identifier,
+                    repository_id: &repository_id,
+                },
                 &self.provider_factory,
             )
             .await?;
@@ -125,6 +131,7 @@ impl PreviewPluginUpdateUseCase {
             source: PluginUpdateSource {
                 source_type,
                 identifier,
+                repository_id,
                 status,
             },
             installed_version: current.version,

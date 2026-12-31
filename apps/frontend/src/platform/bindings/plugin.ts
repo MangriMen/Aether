@@ -91,9 +91,9 @@ export const commands = {
 	previewPluginRelease: (sourceType: PluginSourceTypeDto, identifier: string, tag: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallPreviewDto>("plugin:plugin|preview_plugin_release", { sourceType, identifier, tag }, options),
 	/**
 	 * Installs the release `preview_plugin_release` showed, or nothing: `identifier`,
-	 * `archive_sha256` and `replaces_token` are those it gave.
+	 * `repository_id`, `archive_sha256` and `replaces_token` are those it gave.
 	 */
-	installPluginFromProvider: (sourceType: PluginSourceTypeDto, identifier: string, tagName: string, archiveSha256: string, replacesToken: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallOutcomeDto>("plugin:plugin|install_plugin_from_provider", { sourceType, identifier, tagName, archiveSha256, replacesToken, requestId }, options),
+	installPluginFromProvider: (sourceType: PluginSourceTypeDto, identifier: string, repositoryId: string, tagName: string, archiveSha256: string, replacesToken: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallOutcomeDto>("plugin:plugin|install_plugin_from_provider", { sourceType, identifier, repositoryId, tagName, archiveSha256, replacesToken, requestId }, options),
 	/**
 	 * The commands plugins wait to run, oldest first: the frontend reads them when it starts and
 	 * after an event, since the event carries no arguments.
@@ -242,6 +242,7 @@ export type CommandJarDto = {
 export type ConfirmedPluginUpdateDto = {
 	sourceType: PluginSourceTypeDto,
 	identifier: string,
+	repositoryId: string,
 	tag: string,
 	archiveSha256: string,
 	token: string,
@@ -438,22 +439,24 @@ export type PluginInstallOutcomeDto = "installed" |
 
 /**
  *  A provider's release as shown before it is installed. The install is given `identifier`,
- *  `archive_sha256` and `replaces.token` back.
+ *  `repository_id`, `archive_sha256` and `replaces.token` back.
  */
 export type PluginInstallPreviewDto = {
 	/**  What the provider calls the place the release comes from. */
 	identifier: string,
+	/**  The provider's own id of the repository, which stays whatever it is called. */
+	repositoryId: string,
 	/**
 	 *  What the user entered, if the provider answers for it with `identifier`: the plugin was
 	 *  renamed or given to someone else.
 	 */
 	redirectedFrom?: string | null,
-	/**
-	 *  The replaced plugin is not recorded as coming from this source: it came from another one
-	 *  or a file, or nothing readable says.
-	 */
-	changesSource: boolean,
 	replaces?: PluginReplacementDto | null,
+	/**
+	 *  Where the replaced plugin came from, against where the release comes from; absent when
+	 *  nothing is replaced.
+	 */
+	replacedSource?: ReplacedSourceStatusDto | null,
 	/**  A cache left by a removed plugin of the same id goes to this one. */
 	hasLeftoverCache: boolean,
 } & ProviderPluginPreviewDto;
@@ -673,6 +676,8 @@ export type PluginUpdatePreviewDto = {
 export type PluginUpdateSourceDto = {
 	sourceType: PluginSourceTypeDto,
 	identifier: string,
+	/**  The provider's own id of the repository, which stays whatever it is called. */
+	repositoryId: string,
 	status: UpdateSourceStatusDto,
 };
 
@@ -732,6 +737,30 @@ export type ReplacedPluginDto = {
 	diff: PluginUpdateDiffDto,
 };
 
+export type ReplacedSourceStatusDto = 
+/**  The launcher last installed the plugin from there. */
+{ type: "confirmed" } | 
+/**
+ *  The launcher last installed the plugin from a repository of that name, and does not
+ *  remember which one it was.
+ */
+{ type: "name_only" } | 
+/**  Only the plugin's folder says it is from there. */
+{ type: "unconfirmed" } | 
+/**
+ *  The launcher last installed the plugin from another place, or from this one when it was
+ *  called otherwise.
+ */
+{ type: "changed"; installedFrom: string } | 
+/**  The launcher last installed the plugin from another repository, which had this name. */
+{ type: "other_repository" } | 
+/**  The plugin's folder names another place. */
+{ type: "recorded_elsewhere"; identifier: string } | 
+/**  The plugin's folder says it is from a file. */
+{ type: "file" } | 
+/**  Nothing readable says. */
+{ type: "unknown" };
+
 export type RuntimeConfigDto = {
 	/**  List of domains or IP addresses the plugin is allowed to connect to. */
 	allowedHosts: string[],
@@ -755,6 +784,11 @@ export type SkippedPluginDirReasonDto = { code: "INVALID_NAME" } | { code: "LOAD
 export type UpdateSourceStatusDto = 
 /**  The launcher installed the plugin from there. */
 { type: "confirmed" } | 
+/**
+ *  The launcher installed the plugin from a repository of that name, and does not remember
+ *  which one it was.
+ */
+{ type: "name_only" } | 
 /**  The launcher does not remember where the installed files came from. */
 { type: "unconfirmed" } | 
 /**
@@ -762,8 +796,15 @@ export type UpdateSourceStatusDto =
  *  for with this one.
  */
 { type: "redirected"; from: string } | 
-/**  The launcher installed the plugin from another place, be it a former name of this one. */
-{ type: "changed"; installedFrom: string };
+/**
+ *  The launcher installed the plugin from another place. It may be a former name of this one
+ *  when the launcher does not remember which repository had it.
+ */
+{ type: "changed"; installedFrom: string } | 
+/**  The launcher installed the plugin from this very repository, called `installed_from` then. */
+{ type: "renamed"; installedFrom: string } | 
+/**  The launcher installed the plugin from another repository, which had the name of this one. */
+{ type: "other_repository" };
 
 export type UpdaterCapabilityMetadataDto = CapabilityMetadataDto;
 

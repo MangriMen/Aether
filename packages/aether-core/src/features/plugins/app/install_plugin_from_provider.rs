@@ -17,7 +17,8 @@ use super::{PluginConsents, PluginInstalls, PluginProviderFactory, ReleaseArchiv
 
 /// Installs the release a user picked, provided it comes from where the preview showed and its
 /// archive hashes to what was shown. `identifier` is the preview's, not what the user entered:
-/// the provider may call that plugin otherwise.
+/// the provider may call that plugin otherwise. `repository_id` tells the repository shown from
+/// another that has taken its name since.
 ///
 /// The archive is unpacked before anything is written, and the files and the records about them
 /// (trust on first use, source, settings) go in as a whole: an install that fails at any step
@@ -77,6 +78,7 @@ impl InstallPluginFromProviderUseCase {
         &self,
         source_type: PluginSourceType,
         identifier: &str,
+        repository_id: &str,
         tag: &str,
         expected_sha256: &str,
         replaces_token: Option<&str>,
@@ -88,6 +90,7 @@ impl InstallPluginFromProviderUseCase {
             ReleaseSource::Recorded(identifier),
             ShownRelease {
                 identifier,
+                repository_id,
                 tag,
                 archive_sha256: expected_sha256,
             },
@@ -96,11 +99,11 @@ impl InstallPluginFromProviderUseCase {
 
         let extracted = self
             .plugin_extractor
-            .extract(downloaded.archive.path())
+            .extract(downloaded.archive.file.path())
             .await?;
         let plugin_id = extracted.plugin_id.clone();
 
-        let source = downloaded.listed.into_source(source_type);
+        let source = downloaded.into_source(source_type);
         forget_leftover_enabled(
             self.installer.storage.as_ref(),
             self.installer.app_settings_storage.as_ref(),
@@ -128,6 +131,7 @@ impl InstallPluginFromProviderUseCasePort for InstallPluginFromProviderUseCase {
         &self,
         source_type: PluginSourceType,
         identifier: &str,
+        repository_id: &str,
         tag: &str,
         expected_sha256: &str,
         replaces_token: Option<&str>,
@@ -135,6 +139,7 @@ impl InstallPluginFromProviderUseCasePort for InstallPluginFromProviderUseCase {
         self.execute(
             source_type,
             identifier,
+            repository_id,
             tag,
             expected_sha256,
             replaces_token,

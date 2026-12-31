@@ -23,8 +23,14 @@ pub(super) const RELEASE_LISTING_CAPACITY: usize = 8;
 
 type Clock = Box<dyn Fn() -> Instant + Send + Sync>;
 
+/// The archive of a release with the provider's own id of the repository it was downloaded from.
+pub(crate) struct RepositoryArchive {
+    pub(crate) file: DownloadedArchive,
+    pub(crate) repository_id: String,
+}
+
 /// An archive and the moment it was downloaded.
-type Loaded = (Arc<DownloadedArchive>, Instant);
+type Loaded = (Arc<RepositoryArchive>, Instant);
 
 type Slots = HashMap<String, Arc<OnceCell<Loaded>>>;
 
@@ -36,8 +42,8 @@ type Listings = HashMap<String, (Arc<ProviderPluginPreview>, Instant)>;
 ///
 /// Also keeps the release listing of a plugin for a shorter time, so listing, previewing a tag
 /// and installing do not each ask the provider (GitHub allows few requests without a token). A
-/// stale listing does little harm: the install is held to the hash and to the name of the source
-/// that were previewed, and a repository renamed meanwhile is noticed at the next update.
+/// stale listing does little harm: the install is held to the hash and to the name and the id of
+/// the repository that were previewed. The id is as old as the archive, not as the listing.
 pub struct ReleaseArchiveCache {
     slots: Mutex<Slots>,
     listings: Mutex<Listings>,
@@ -67,10 +73,10 @@ impl ReleaseArchiveCache {
         self: &Arc<Self>,
         url: &str,
         download: F,
-    ) -> Result<Arc<DownloadedArchive>, PluginError>
+    ) -> Result<Arc<RepositoryArchive>, PluginError>
     where
         F: FnOnce() -> Fut,
-        Fut: Future<Output = Result<DownloadedArchive, PluginError>>,
+        Fut: Future<Output = Result<RepositoryArchive, PluginError>>,
     {
         let cell = self.slot(url);
         let result = cell
