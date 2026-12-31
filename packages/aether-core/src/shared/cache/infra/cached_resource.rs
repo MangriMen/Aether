@@ -40,8 +40,8 @@ impl<C: Cache> CachedResource<C> {
     }
 
     /// [`Self::get_cached`] for a value someone waits on. A stale one is refreshed with
-    /// [`Retries::Brief`], having itself to fall back on; with nothing cached the fetch gets
-    /// `retries`.
+    /// [`Retries::Brief`], having itself to fall back on; with nothing cached, or a value that
+    /// lacks what `stands_in` looks for, the fetch gets `retries`.
     ///
     /// `stands_in` says whether the stale value has what the caller is after. If it does and
     /// the refresh failed lately, it is returned without another try. `None` always tries:
@@ -78,11 +78,18 @@ impl<C: Cache> CachedResource<C> {
             .unwrap_or_else(PoisonError::into_inner)
             .get(&id)
             .is_some_and(|at| at.elapsed() < FAILED_REFRESH_PAUSE);
-        if failed_lately && stands_in.is_some_and(|has| has(&cached.value)) {
+        let has_wanted = stands_in.map(|has| has(&cached.value));
+        if failed_lately && has_wanted == Some(true) {
             return Ok(cached.value);
         }
 
-        let fetched = fetch(Retries::Brief).await;
+        // A value without what the caller is after is nothing to fall back on.
+        let fetched = fetch(if has_wanted == Some(false) {
+            retries
+        } else {
+            Retries::Brief
+        })
+        .await;
         {
             let mut failed = self
                 .failed_refreshes

@@ -284,7 +284,7 @@ mod tests {
         let listed = listed_for(&storage, "1.22").await;
 
         assert_eq!(listed, ["1.22", "1.21"]);
-        assert_eq!(server.asked(), [Retries::Brief]);
+        assert_eq!(server.asked(), [Retries::Full]);
     }
 
     #[tokio::test]
@@ -353,7 +353,7 @@ mod tests {
 
         server.lists(&["new", "old"]);
         assert_eq!(loader_of(&resolver, exact("new")).await, "new");
-        assert_eq!(server.asked(), [Retries::Brief]);
+        assert_eq!(server.asked(), [Retries::Full]);
     }
 
     #[tokio::test]
