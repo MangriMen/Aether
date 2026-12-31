@@ -792,6 +792,7 @@
     "cancelling": "Cancelling…",
     "cannotCancel": "Finishing, can no longer be cancelled",
     "completed": "Completed",
+    "failedHeldByGame": "The file was in use by the running game. Try again with the game closed",
     "clearFinished": "Clear finished",
     "completedChildren": "Completed: {{count}}",
     "toggleDetails": "Show details",

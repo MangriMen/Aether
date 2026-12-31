@@ -18,6 +18,8 @@ interface ProgressStore {
   payloads: Record<string, ProgressEvent>;
   /** How to run a failed install again, by what it installs where. */
   retries: Record<string, (() => void) | undefined>;
+  /** Failed installs that the running game was the reason of, by the same keys. */
+  heldByGame: Record<string, boolean | undefined>;
 }
 
 let progressStore: StoreReturn<ProgressStore> | undefined;
@@ -31,6 +33,7 @@ const getOrCreateProgressStore = () => {
       {
         payloads: {},
         retries: {},
+        heldByGame: {},
       },
       { name: 'progressStore' },
     );

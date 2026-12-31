@@ -114,9 +114,11 @@ export const useReportInstallFailure = () => {
     }
 
     const retry = () => run({ ...install, isRetry: true });
+    // Asked now: the game may be gone by the time the name is here.
+    const description = fileHeldByGame(err, payload.data.instanceId);
 
     if (!isInstanceGone) {
-      offerTaskRetry(payload.data, retry);
+      offerTaskRetry(payload.data, retry, description !== undefined);
     }
 
     const installAlone = {
@@ -128,9 +130,6 @@ export const useReportInstallFailure = () => {
           isRetry: true,
         }),
     };
-
-    // Asked now: the game may be gone by the time the name is here.
-    const description = fileHeldByGame(err, payload.data.instanceId);
 
     void instanceName(payload.data.instanceId).then((instance) => {
       if (isNewInstance) {

@@ -7,7 +7,7 @@ import type { ProgressBar } from './progressBar';
 import type { ProgressEvent } from './progressEvent';
 import type { useProgressStore } from './progressStore';
 
-import { getRetryTarget, isSameTarget } from './taskRetry';
+import { forgetHeldByGame, getRetryTarget, isSameTarget } from './taskRetry';
 
 type SetProgressStore = ReturnType<typeof useProgressStore>[1];
 
@@ -93,6 +93,11 @@ export const createProgressWriter = (setProgressStore: SetProgressStore) => {
       const current = store.payloads[id];
 
       if (!current) {
+        // Not for a bar that arrives already failed: that one may be the run that was told of.
+        if (payload.status.type === 'running') {
+          forgetHeldByGame(store.heldByGame, payload);
+        }
+
         dropFailedRuns(store.payloads, payload);
         store.payloads[id] = payload;
         return;
