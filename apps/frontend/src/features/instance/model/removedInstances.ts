@@ -15,8 +15,15 @@ export const unmarkInstanceRemoved = (id: Instance['id']) => {
 export const wasInstanceRemoved = (id: Instance['id'] | undefined): boolean =>
   id !== undefined && removed.has(id);
 
-/** The instance whose page or settings the address shows. */
-const instanceIdOf = ({ pathname }: URL): Instance['id'] | undefined => {
+/** The instance whose page, settings or content catalog the address shows. */
+const instanceIdOf = ({
+  pathname,
+  searchParams,
+}: URL): Instance['id'] | undefined => {
+  if (/^\/content(\/|$)/.test(pathname)) {
+    return searchParams.get('instance') ?? undefined;
+  }
+
   const match =
     /^\/instances\/([^/]+)(?:\/settings)?$/.exec(pathname) ??
     /^\/instance-settings\/([^/]+)$/.exec(pathname);

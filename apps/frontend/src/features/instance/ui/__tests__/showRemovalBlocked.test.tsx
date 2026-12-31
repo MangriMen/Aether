@@ -43,7 +43,7 @@ const refuseRemoval = () => {
   process('first', true);
   show();
 
-  return { process, show, onStop };
+  return { store, process, show, onStop };
 };
 
 afterEach(() => {
@@ -83,6 +83,26 @@ describe('showRemovalBlocked', () => {
     button.click();
 
     expect(onStop).not.toHaveBeenCalled();
+    await expect.poll(() => toasts().length).toBe(0);
+  });
+
+  it('should_tell_of_the_removal_with_no_stop_when_the_instance_is_being_removed', async () => {
+    const { store, process, show } = refuseRemoval();
+    process('first', false);
+    await expect.poll(() => toasts().length).toBe(0);
+    store.applyLoadingChange('a', true);
+    flush();
+
+    show();
+
+    await expect
+      .poll(() => document.body.textContent)
+      .toContain('instance.instanceSettings.removeBlocked.removing');
+    expect(stopButton()).toBeUndefined();
+
+    store.applyLoadingChange('a', false);
+    flush();
+
     await expect.poll(() => toasts().length).toBe(0);
   });
 });

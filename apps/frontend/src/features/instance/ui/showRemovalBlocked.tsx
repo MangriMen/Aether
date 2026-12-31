@@ -19,8 +19,8 @@ export interface ShowRemovalBlockedParams {
 }
 
 /**
- * Tells why the instance cannot be removed, for as long as its game or launch goes on. A
- * repeated attempt brings a new toast in place of the old one, so that it is seen.
+ * Tells why the instance cannot be removed, for as long as its game, launch or removal goes
+ * on. A repeated attempt brings a new toast in place of the old one, so that it is seen.
  */
 export const showRemovalBlocked = ({
   instance,
@@ -38,6 +38,7 @@ export const showRemovalBlocked = ({
 
   // Once the game is over the toast keeps its last text while it leaves.
   let block = getRemovalBlock(current());
+  const isRemoving = block === 'removing';
 
   // Functions, so that the toast owns what they create: this runs outside any component.
   const id = showToast({
@@ -49,6 +50,10 @@ export const showRemovalBlocked = ({
     description: () => {
       block = getRemovalBlock(current()) ?? block;
 
+      if (block === 'removing') {
+        return t('instance.instanceSettings.removeBlocked.removing');
+      }
+
       return block === 'launching'
         ? t('instance.removeWhileLaunching')
         : t('instance.stopToDelete');
@@ -59,6 +64,7 @@ export const showRemovalBlocked = ({
         processId={processId}
         onStop={onStop}
         onEnd={() => closeToast(id)}
+        hasNothingToStop={isRemoving}
         t={t}
       />
     ),
