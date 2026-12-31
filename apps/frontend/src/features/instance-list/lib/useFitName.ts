@@ -9,17 +9,16 @@ const UNMEASURED = { size: 24, isClipped: false, widthIndex: 0 };
  * The size of a name in its room. Counted from the widths of the words, so the page is not laid
  * out over and over.
  *
- * The room is the box of the name (`setBox`). With `shares` it is instead the column the hook
- * picks a width for, in a block sized by the window alone: `stack` is what stands in it, the
- * name among the rest, and `actions` the narrowest the column can be.
+ * The room is the width of `stack`, what the name stands in, and the height the rest of it
+ * leaves in `block`. With `shares` the hook also picks the width, as a share of the block: the
+ * block then limits the type by its height, and `actions` is the narrowest the column can be.
  */
 export const useFitName = (
   name: () => string,
-  /** The widths to try as shares of the block, narrow first; none takes the box of the name. */
+  /** The widths to try as shares of the block, narrow first; none takes the width there is. */
   shares: () => readonly number[] | undefined,
 ) => {
   let block: HTMLElement | undefined;
-  let box: HTMLElement | undefined;
   let stack: HTMLElement | undefined;
   let actions: HTMLElement | undefined;
   let text: HTMLElement | undefined;
@@ -35,9 +34,8 @@ export const useFitName = (
 
   const measure = (value: string, ofBlock: readonly number[] | undefined) => {
     context ??= document.createElement('canvas').getContext('2d');
-    const frame = ofBlock ? block : box;
 
-    if (!frame?.clientWidth || !stack || !text || !context) {
+    if (!block?.clientWidth || !stack?.clientWidth || !text || !context) {
       return;
     }
 
@@ -55,11 +53,13 @@ export const useFitName = (
       ctx.measureText(part).width + spacing * part.length;
 
     const narrowest = actions?.offsetWidth ?? 0;
+    const blockWidth = block.clientWidth;
+    const blockHeight = block.clientHeight;
     const widths = ofBlock?.map((share) =>
-      Math.max(share * frame.clientWidth, narrowest),
-    ) ?? [frame.clientWidth];
+      Math.max(share * blockWidth, narrowest),
+    ) ?? [stack.clientWidth];
     // What the rest of the stack takes of the height.
-    const rest = ofBlock ? stack.offsetHeight - text.offsetHeight : 0;
+    const rest = stack.offsetHeight - text.offsetHeight;
     const max = read('--name-size-max');
 
     setFit(
@@ -67,14 +67,10 @@ export const useFitName = (
         {
           wordWidths: value.trim().split(/\s+/).map(widthOf),
           spaceWidth: widthOf(' '),
-          height: frame.clientHeight - rest,
+          height: blockHeight - rest,
           min: read('--name-size-min'),
           max: ofBlock
-            ? getMaxNameSize(
-                max,
-                read('--name-size-of-block'),
-                frame.clientHeight,
-              )
+            ? getMaxNameSize(max, read('--name-size-of-block'), blockHeight)
             : max,
           lineHeight: parseFloat(style.lineHeight) / fontSize,
         },
@@ -91,7 +87,7 @@ export const useFitName = (
   onSettled(() => {
     const observer = new ResizeObserver(remeasure);
 
-    for (const element of [block, box, stack, actions]) {
+    for (const element of [block, stack, actions]) {
       if (element) {
         observer.observe(element);
       }
@@ -118,7 +114,6 @@ export const useFitName = (
   return {
     fit,
     setBlock: (element: HTMLElement) => (block = element),
-    setBox: (element: HTMLElement) => (box = element),
     setStack: (element: HTMLElement) => (stack = element),
     setActions: (element: HTMLElement) => (actions = element),
     setName: (element: HTMLElement) => (text = element),
