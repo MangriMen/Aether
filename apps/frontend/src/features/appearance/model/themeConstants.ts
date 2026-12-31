@@ -31,4 +31,6 @@ export const DEFAULT_THEME_CONTEXT_VALUE: ThemeContextValue = {
   islandMotion: ISLAND_MOTIONS.Full,
   isIslandMotionChosen: false,
   installStyle: INSTALL_STYLES.Fall,
+  pageFlights: false,
+  isPageFlightsStopped: false,
 };
