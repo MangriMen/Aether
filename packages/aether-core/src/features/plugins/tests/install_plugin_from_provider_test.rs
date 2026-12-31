@@ -56,14 +56,14 @@ const MANIFEST: &str = r#"{
 }"#;
 
 fn plugin_zip(wasm: &[u8]) -> Vec<u8> {
+    // With the time it is made at, two archives of the same files could hash differently.
+    let options = SimpleFileOptions::default().last_modified_time(zip::DateTime::default());
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for (name, data) in [
         ("manifest.json", MANIFEST.as_bytes()),
         ("plugin.wasm", wasm),
     ] {
-        writer
-            .start_file(name, SimpleFileOptions::default())
-            .unwrap();
+        writer.start_file(name, options).unwrap();
         writer.write_all(data).unwrap();
     }
     writer.finish().unwrap().into_inner()
@@ -603,10 +603,10 @@ async fn should_refuse_the_update_when_it_names_a_source_the_preview_did_not_sho
         .update_confirmed(plugin_zip(b"\0asm v2"), &confirmed)
         .await;
 
-    assert!(matches!(
-        result,
-        Err(PluginError::ReplacedPluginChanged { .. })
-    ));
+    assert!(
+        matches!(result, Err(PluginError::ReplacedPluginChanged { .. })),
+        "{result:?}"
+    );
     assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
 }
 
@@ -1378,20 +1378,25 @@ async fn should_ask_for_a_restart_when_the_sync_after_the_install_fails() {
     assert_eq!(outcome, PluginInstallOutcome::RestartRequired);
 }
 
-/// Version `v1` installed from GitHub, with settings the user changed.
+/// Settings the user changed, and wrote into by hand.
+const SETTINGS: &str = r#"# mine
+myOwnKey = 1
+allowedPaths = []
+allowedHosts = ["extra.example.com"] # the mirror
+"#;
+
+/// Version `v1` installed from GitHub, with [`SETTINGS`].
 async fn installed(fixture: &Fixture) {
     fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
-    fixture
-        .settings
-        .upsert(
-            &plugin_id(),
-            &PluginSettings {
-                allowed_hosts: vec!["extra.example.com".into()],
-                ..PluginSettings::default()
-            },
-        )
-        .await
-        .unwrap();
+    std::fs::write(
+        fixture.location_info.plugin_settings(&plugin_id()),
+        SETTINGS,
+    )
+    .unwrap();
+}
+
+fn settings_text(fixture: &Fixture) -> String {
+    std::fs::read_to_string(fixture.location_info.plugin_settings(&plugin_id())).unwrap()
 }
 
 #[tokio::test]
@@ -1422,16 +1427,7 @@ async fn should_keep_the_installed_version_when_replacing_it_fails_midway() {
             .map(|record| record.wasm_sha256),
         trusted.map(|record| record.wasm_sha256)
     );
-    assert_eq!(
-        fixture
-            .settings
-            .get(&plugin_id())
-            .await
-            .unwrap()
-            .unwrap()
-            .allowed_hosts,
-        ["extra.example.com"]
-    );
+    assert_eq!(settings_text(&fixture), SETTINGS);
     assert_eq!(fixture.plugins_dir_entries(), [PLUGIN_ID]);
 }
 
@@ -1451,16 +1447,7 @@ async fn should_replace_the_files_and_keep_the_settings_when_the_plugin_is_insta
         !fixture.plugin_dir().join("leftover.txt").exists(),
         "a file of the old version must not stay beside the new one"
     );
-    assert_eq!(
-        fixture
-            .settings
-            .get(&plugin_id())
-            .await
-            .unwrap()
-            .unwrap()
-            .allowed_hosts,
-        ["extra.example.com"]
-    );
+    assert_eq!(settings_text(&fixture), SETTINGS);
     assert_eq!(fixture.plugins_dir_entries(), [PLUGIN_ID]);
 }
 

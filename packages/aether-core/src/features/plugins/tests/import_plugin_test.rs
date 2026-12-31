@@ -151,8 +151,8 @@ impl Harness {
         }
         tokio::fs::write(
             self.location_info.plugin_settings(&plugin_id()),
-            "allowedHosts = [\"kept.example.com\"]\nallowedPaths = []\n\
-             forceEnabledAtApiVersion = \"0.1.0\"\n",
+            "myOwnKey = 1 # mine\nallowedPaths = []\nallowedHosts = [\"kept.example.com\"]\n\
+             # confirmed\nforceEnabledAtApiVersion = \"0.1.0\"\n",
         )
         .await
         .unwrap();
@@ -321,9 +321,11 @@ async fn should_replace_the_installed_plugin_as_a_local_build() {
         harness.source.get(&plugin_id()).await.unwrap(),
         Some(PluginSource::Local)
     );
-    let settings = harness.settings.get(&plugin_id()).await.unwrap().unwrap();
-    assert_eq!(settings.allowed_hosts, vec!["kept.example.com"]);
-    assert_eq!(settings.force_enabled_at_api_version, None);
+    assert_eq!(
+        std::fs::read_to_string(harness.location_info.plugin_settings(&plugin_id())).unwrap(),
+        "myOwnKey = 1 # mine\nallowedPaths = []\nallowedHosts = [\"kept.example.com\"]\n\
+         # confirmed\n"
+    );
     assert_eq!(
         std::fs::read_dir(harness.location_info.plugins_dir())
             .unwrap()

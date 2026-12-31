@@ -148,6 +148,24 @@ pub trait PluginSettingsStorage: Send + Sync {
         plugin_id: &PluginId,
         settings: &PluginSettings,
     ) -> Result<(), PluginError>;
+
+    /// The settings file as it is written, for [`Self::upsert_over`]. `None` when there is none, or
+    /// it cannot be read as text.
+    async fn get_text(&self, _plugin_id: &PluginId) -> Option<String> {
+        None
+    }
+
+    /// As [`Self::upsert`], but it is `text` whose comments, order and unknown keys are kept, not
+    /// those of the file in place. Only `settings` say what the plugin may do: anything else that
+    /// `text` gives does not get into the file.
+    async fn upsert_over(
+        &self,
+        plugin_id: &PluginId,
+        _text: Option<&str>,
+        settings: &PluginSettings,
+    ) -> Result<(), PluginError> {
+        self.upsert(plugin_id, settings).await
+    }
 }
 
 /// Takes single entries out of a plugin's settings file as it is by then, those too that nobody
