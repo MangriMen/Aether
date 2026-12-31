@@ -14,6 +14,7 @@ use super::{
     PluginInstalls,
     plugin_consents::{PluginConsents, installed_plugin},
     record_plugin_verification,
+    release_archive::BuildSource,
 };
 
 /// Before a first install: the id may still be among the enabled plugins, left there by one
@@ -103,7 +104,7 @@ impl ReleaseInstaller {
     pub(super) async fn install(
         &self,
         extracted: ExtractedPlugin,
-        source: &PluginSource,
+        source: &BuildSource,
         previewed: Previewed<'_>,
     ) -> Result<(), PluginError> {
         let plugin_id = extracted.plugin_id.clone();
@@ -138,7 +139,7 @@ impl ReleaseInstaller {
                 &delivered,
                 settings,
                 settings_text.as_deref(),
-                source,
+                &source.to_recorded(),
                 agreed_access,
             )
             .await

@@ -8,6 +8,9 @@ pub struct PluginInstall {
     pub source_type: PluginSourceType,
     /// As the provider names the plugin, such as `owner/repo`.
     pub identifier: String,
+    /// The provider's own id of the repository that had that name then. `None` for an install by
+    /// a launcher that did not remember it.
+    pub repository_id: Option<String>,
 }
 
 /// Where a plugin came from, as far as the launcher can answer for it. What the plugin's folder

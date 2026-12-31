@@ -44,6 +44,8 @@ impl From<PluginUpdatePreview> for PluginUpdatePreviewDto {
 pub struct PluginUpdateSourceDto {
     pub source_type: PluginSourceTypeDto,
     pub identifier: String,
+    /// The provider's own id of the repository, which stays whatever it is called.
+    pub repository_id: String,
     pub status: UpdateSourceStatusDto,
 }
 
@@ -52,6 +54,7 @@ impl From<PluginUpdateSource> for PluginUpdateSourceDto {
         Self {
             source_type: value.source_type.into(),
             identifier: value.identifier,
+            repository_id: value.repository_id,
             status: value.status.into(),
         }
     }
@@ -66,22 +69,33 @@ impl From<PluginUpdateSource> for PluginUpdateSourceDto {
 pub enum UpdateSourceStatusDto {
     /// The launcher installed the plugin from there.
     Confirmed,
+    /// The launcher installed the plugin from a repository of that name, and does not remember
+    /// which one it was.
+    NameOnly,
     /// The launcher does not remember where the installed files came from.
     Unconfirmed,
     /// Nor that, and the plugin's folder names another place, `from`, which the provider answers
     /// for with this one.
     Redirected { from: String },
-    /// The launcher installed the plugin from another place, be it a former name of this one.
+    /// The launcher installed the plugin from another place. It may be a former name of this one
+    /// when the launcher does not remember which repository had it.
     Changed { installed_from: String },
+    /// The launcher installed the plugin from this very repository, called `installed_from` then.
+    Renamed { installed_from: String },
+    /// The launcher installed the plugin from another repository, which had the name of this one.
+    OtherRepository,
 }
 
 impl From<UpdateSourceStatus> for UpdateSourceStatusDto {
     fn from(value: UpdateSourceStatus) -> Self {
         match value {
             UpdateSourceStatus::Confirmed => Self::Confirmed,
+            UpdateSourceStatus::NameOnly => Self::NameOnly,
             UpdateSourceStatus::Unconfirmed => Self::Unconfirmed,
             UpdateSourceStatus::Redirected { from } => Self::Redirected { from },
             UpdateSourceStatus::Changed { installed_from } => Self::Changed { installed_from },
+            UpdateSourceStatus::Renamed { installed_from } => Self::Renamed { installed_from },
+            UpdateSourceStatus::OtherRepository => Self::OtherRepository,
         }
     }
 }
@@ -93,6 +107,7 @@ impl From<UpdateSourceStatus> for UpdateSourceStatusDto {
 pub struct ConfirmedPluginUpdateDto {
     pub source_type: PluginSourceTypeDto,
     pub identifier: String,
+    pub repository_id: String,
     pub tag: String,
     pub archive_sha256: String,
     pub token: String,
@@ -103,6 +118,7 @@ impl From<ConfirmedPluginUpdateDto> for ConfirmedPluginUpdate {
         Self {
             source_type: value.source_type.into(),
             identifier: value.identifier,
+            repository_id: value.repository_id,
             tag: value.tag,
             archive_sha256: value.archive_sha256,
             token: value.token,
@@ -250,6 +266,7 @@ mod tests {
         let shown = serde_json::json!({
             "sourceType": "github",
             "identifier": "owner/repo",
+            "repositoryId": "1",
             "tag": "v2",
             "archiveSha256": "abc123",
             "token": "token",

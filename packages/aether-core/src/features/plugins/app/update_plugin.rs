@@ -23,7 +23,7 @@ use super::{PluginConsents, PluginInstalls, PluginProviderFactory, ReleaseArchiv
 ///
 /// The same goes for where the release comes from. The plugin's folder names the source, so it
 /// confirms nothing by itself; the user, shown what the provider calls that source now, does.
-/// It is then remembered under that name, as one they gave a link to is.
+/// It is then remembered under that name and by its id, as one they gave a link to is.
 ///
 /// The new release replaces the plugin's files, and the user's settings of it carry over — all
 /// but a force-enable, which confirms one specific build. An update that fails at any
@@ -112,6 +112,7 @@ impl UpdatePluginUseCase {
             ReleaseSource::Recorded(&recorded),
             ShownRelease {
                 identifier: &update.identifier,
+                repository_id: &update.repository_id,
                 tag: &update.tag,
                 archive_sha256: &update.archive_sha256,
             },
@@ -122,7 +123,7 @@ impl UpdatePluginUseCase {
         // another plugin, leaves the installed version in place.
         let extracted = self
             .plugin_extractor
-            .extract(downloaded.archive.path())
+            .extract(downloaded.archive.file.path())
             .await?;
         if &extracted.plugin_id != plugin_id {
             return Err(PluginError::IdMismatch {
@@ -131,7 +132,7 @@ impl UpdatePluginUseCase {
             });
         }
 
-        let source = downloaded.listed.into_source(source_type);
+        let source = downloaded.into_source(source_type);
         self.installer
             .install(extracted, &source, previewed)
             .await?;

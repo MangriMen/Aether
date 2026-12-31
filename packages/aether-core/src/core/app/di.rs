@@ -1353,6 +1353,7 @@ impl PluginsFeature for AetherContainer {
             self.plugins().provider_factory.clone(),
             self.release_archive_cache(),
             self.replacement_reader(),
+            self.plugin_installs(),
         ))
     }
     fn list_plugin_releases_use_case(&self) -> Arc<dyn ListPluginReleasesUseCasePort> {

@@ -63,6 +63,7 @@ const PluginUpdateBody: Component<{
           update: {
             sourceType: source.sourceType,
             identifier: source.identifier,
+            repositoryId: source.repositoryId,
             tag: release.tag,
             archiveSha256: release.archiveSha256,
             token,

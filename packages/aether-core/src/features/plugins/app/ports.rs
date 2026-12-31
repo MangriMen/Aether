@@ -324,9 +324,9 @@ pub trait RemovePluginUseCasePort: Send + Sync {
 #[async_trait]
 pub trait UpdatePluginUseCasePort: Send + Sync {
     /// Installs over the plugin the release `PreviewPluginUpdateUseCasePort` showed, and remembers
-    /// its source as where the plugin came from. Fails with `ArchiveChangedSincePreview` or
-    /// `ReplacedPluginChanged` if the archive, or the installed plugin and the source it records,
-    /// are not as they were shown.
+    /// its source as where the plugin came from. Fails with `ArchiveChangedSincePreview` if the
+    /// archive or the repository is not the one shown, and with `ReplacedPluginChanged` if the
+    /// installed plugin or the source it records is not.
     async fn execute(
         &self,
         plugin_id: &PluginId,
@@ -371,15 +371,17 @@ pub trait DeclineNewPluginAccessUseCasePort: Send + Sync {
 #[async_trait]
 pub trait InstallPluginFromProviderUseCasePort: Send + Sync {
     /// `identifier` is the preview's, which is what the provider calls the plugin, and not what
-    /// the user entered. Fails with `ArchiveChangedSincePreview` if the provider by now calls it
-    /// something else or the archive does not hash to `expected_sha256` (hex,
-    /// case-insensitive), and with `ReplacedPluginChanged` if the plugin of the same id
-    /// is no longer as the preview showed it, `replaces_token` being the preview's.
+    /// the user entered; so is `repository_id`. Fails with `ArchiveChangedSincePreview` if the
+    /// provider by now calls it something else, another repository has taken the name or the
+    /// archive does not hash to `expected_sha256` (hex, case-insensitive), and with
+    /// `ReplacedPluginChanged` if the plugin of the same id is no longer as the preview showed
+    /// it, `replaces_token` being the preview's.
     /// Returns whether the launcher took the plugin up.
     async fn execute(
         &self,
         source_type: PluginSourceType,
         identifier: &str,
+        repository_id: &str,
         tag: &str,
         expected_sha256: &str,
         replaces_token: Option<&str>,

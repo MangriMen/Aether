@@ -7,12 +7,12 @@ use async_trait::async_trait;
 
 use crate::features::plugins::{
     PluginError, PluginExtractor, PluginInstallOutcome, PluginRegistry, PluginSettingsStorage,
-    PluginSource, PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
+    PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
 };
 use crate::features::settings::{LocationInfo, SettingsStorage};
 
 use super::ports::ImportPluginUseCasePort;
-use super::release_archive::ensure_previewed_sha256;
+use super::release_archive::{BuildSource, ensure_previewed_sha256};
 use super::release_installer::{Previewed, ReleaseInstaller, forget_leftover_enabled};
 use super::temp_file::snapshot_archive;
 use super::{PluginConsents, PluginInstalls};
@@ -23,7 +23,7 @@ use super::{PluginConsents, PluginInstalls};
 /// An installed plugin is replaced as a whole, as an update does: files the new archive does not
 /// have must not stay behind to run with the new build. The user's settings stay. A local archive
 /// is nobody's release, so the sha256 recorded for a provider's build goes with the old files and
-/// the source becomes [`PluginSource::Local`].
+/// the source becomes a [`BuildSource::File`].
 ///
 /// The sync that follows loads the new build of a plugin that was running.
 pub(crate) struct ImportPluginUseCase {
@@ -91,7 +91,7 @@ impl ImportPluginUseCase {
             shows_all_permissions: true,
         };
         self.installer
-            .install(extracted, &PluginSource::Local, previewed)
+            .install(extracted, &BuildSource::File, previewed)
             .await?;
 
         Ok(self

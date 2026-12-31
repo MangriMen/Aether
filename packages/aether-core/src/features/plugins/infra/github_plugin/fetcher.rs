@@ -93,22 +93,18 @@ impl GitHubPluginFetcher {
         fallback
     }
 
-    /// Fetch all releases for a GitHub repo, limited to `max_results`.
-    #[expect(
-        clippy::items_after_statements,
-        reason = "the response type sits next to the one place that parses it"
-    )]
-    pub async fn fetch_releases(
+    /// What GitHub's API answers about a repository; `path` is what of it is asked for, after its
+    /// name.
+    async fn get_of_repository<T: serde::de::DeserializeOwned>(
         &self,
         owner: &str,
         repo: &str,
-        max_results: u32,
-    ) -> Result<Vec<GitHubReleaseInfo>, PluginProviderError> {
+        path: &str,
+    ) -> Result<T, PluginProviderError> {
         if !is_github_name(owner) || !is_github_name(repo) {
             return Err(refused_identifier(&format!("{owner}/{repo}")));
         }
-        let url =
-            format!("https://api.github.com/repos/{owner}/{repo}/releases?per_page={max_results}");
+        let url = format!("https://api.github.com/repos/{owner}/{repo}{path}");
 
         let response = self
             .client
@@ -121,22 +117,6 @@ impl GitHubPluginFetcher {
                 source_type: PluginSourceType::GitHub,
                 reason: e.into(),
             })?;
-
-        #[derive(serde::Deserialize)]
-        struct GitHubRelease {
-            tag_name: String,
-            prerelease: bool,
-            published_at: String,
-            html_url: String,
-            assets: Vec<GitHubAsset>,
-        }
-
-        #[derive(serde::Deserialize)]
-        struct GitHubAsset {
-            name: String,
-            browser_download_url: String,
-            size: u64,
-        }
 
         if !response.status().is_success() {
             let status = response.status();
@@ -154,14 +134,66 @@ impl GitHubPluginFetcher {
             ));
         }
 
-        let releases: Vec<GitHubRelease> =
-            response
-                .json()
-                .await
-                .map_err(|e| PluginProviderError::ProviderFetchError {
-                    source_type: PluginSourceType::GitHub,
-                    reason: e.into(),
-                })?;
+        response
+            .json()
+            .await
+            .map_err(|e| PluginProviderError::ProviderFetchError {
+                source_type: PluginSourceType::GitHub,
+                reason: e.into(),
+            })
+    }
+
+    /// The id of the repository GitHub calls `owner/repo` now. It stays when the repository is
+    /// renamed or given to someone else, and no other repository ever gets it.
+    pub async fn fetch_repository_id(
+        &self,
+        owner: &str,
+        repo: &str,
+    ) -> Result<u64, PluginProviderError> {
+        #[derive(serde::Deserialize)]
+        struct GitHubRepository {
+            id: u64,
+            full_name: String,
+        }
+
+        let repository: GitHubRepository = self.get_of_repository(owner, repo, "").await?;
+        // GitHub answers for a former name too. The name asked for is the one its releases were
+        // just listed under: it was changed meanwhile.
+        if !repository
+            .full_name
+            .eq_ignore_ascii_case(&format!("{owner}/{repo}"))
+        {
+            return Err(PluginProviderError::ArchiveChangedSincePreview);
+        }
+        Ok(repository.id)
+    }
+
+    /// Fetch all releases for a GitHub repo, limited to `max_results`.
+    pub async fn fetch_releases(
+        &self,
+        owner: &str,
+        repo: &str,
+        max_results: u32,
+    ) -> Result<Vec<GitHubReleaseInfo>, PluginProviderError> {
+        #[derive(serde::Deserialize)]
+        struct GitHubRelease {
+            tag_name: String,
+            prerelease: bool,
+            published_at: String,
+            html_url: String,
+            assets: Vec<GitHubAsset>,
+        }
+
+        #[derive(serde::Deserialize)]
+        struct GitHubAsset {
+            name: String,
+            browser_download_url: String,
+            size: u64,
+        }
+
+        let releases: Vec<GitHubRelease> = self
+            .get_of_repository(owner, repo, &format!("/releases?per_page={max_results}"))
+            .await?;
 
         Ok(releases
             .into_iter()
@@ -559,6 +591,77 @@ mod tests {
         #[case] archive: &'static str,
     ) {
         assert!(preview_of_old_name(pages, archive).await.is_err());
+    }
+
+    /// GitHub whose every answer is this one.
+    struct Answers {
+        status: u16,
+        body: &'static str,
+        asked: Arc<std::sync::Mutex<Vec<String>>>,
+    }
+
+    #[async_trait::async_trait]
+    impl reqwest_middleware::Middleware for Answers {
+        async fn handle(
+            &self,
+            request: reqwest::Request,
+            _: &mut http::Extensions,
+            _: reqwest_middleware::Next<'_>,
+        ) -> reqwest_middleware::Result<reqwest::Response> {
+            self.asked.lock().unwrap().push(request.url().to_string());
+            let answer = http::Response::builder()
+                .status(self.status)
+                .body(self.body)
+                .unwrap();
+            Ok(answer.into())
+        }
+    }
+
+    /// The id of `owner/repo` by this answer, and the addresses that were asked.
+    async fn repository_id(
+        status: u16,
+        body: &'static str,
+    ) -> (Result<String, PluginProviderError>, Vec<String>) {
+        let asked = Arc::default();
+        let client = reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
+            .with(Answers {
+                status,
+                body,
+                asked: Arc::clone(&asked),
+            })
+            .build();
+        let id = GithubProvider::new(Arc::new(client))
+            .fetch_repository_id("owner/repo")
+            .await;
+        let asked = asked.lock().unwrap().clone();
+        (id, asked)
+    }
+
+    #[tokio::test]
+    async fn should_take_the_id_of_the_repository_when_github_answers_for_the_name_asked_for() {
+        // More than a number of JavaScript holds.
+        let (id, asked) = repository_id(
+            200,
+            r#"{ "id": 9007199254740993, "full_name": "Owner/repo", "private": false }"#,
+        )
+        .await;
+
+        assert_eq!(id.unwrap(), "9007199254740993");
+        assert_eq!(asked, ["https://api.github.com/repos/owner/repo"]);
+    }
+
+    #[rstest::rstest]
+    #[case::another_name(200, r#"{ "id": 1, "full_name": "new/home" }"#)]
+    #[case::no_name(200, r#"{ "id": 1 }"#)]
+    #[case::no_id(200, r#"{ "full_name": "owner/repo" }"#)]
+    #[case::the_rate_limit(403, r#"{ "id": 1, "full_name": "owner/repo" }"#)]
+    #[case::no_such_repository(404, "{}")]
+    #[tokio::test]
+    async fn should_give_no_id_when_the_answer_does_not_tell_it(
+        #[case] status: u16,
+        #[case] body: &'static str,
+    ) {
+        assert!(repository_id(status, body).await.0.is_err());
     }
 
     #[test]

@@ -20,24 +20,40 @@ export const getRedirectWarning = (
         identifier: preview.identifier,
         warning: {
           message: t('plugins.linkRedirect.warning'),
-          expectedLabel: t('plugins.linkRedirect.from'),
-          expected: preview.redirectedFrom,
+          expected: {
+            label: t('plugins.linkRedirect.from'),
+            identifier: preview.redirectedFrom,
+          },
         },
       }
     : undefined;
 
 /**
- * What to say when the plugin would no longer come from where it came. The source of the
- * installed plugin is read from its folder, where anything can be written.
+ * What to say when the repository has the name of the one the plugin came from, and is another.
+ * Louder than any other change of the source: nothing else on the screen looks changed.
  */
+export const getOtherRepositoryWarning = (
+  preview: PluginPreview,
+  t: TFunction,
+): { identifier: string; warning: SourceWarning } | undefined =>
+  'replacedSource' in preview &&
+  preview.replacedSource?.type === 'other_repository'
+    ? {
+        identifier: preview.identifier,
+        warning: { message: t('plugins.replacement.fromOtherRepository') },
+      }
+    : undefined;
+
+/** What to say when the plugin would no longer come from where it came. */
 export const getSourceChangeWarning = (
   preview: PluginPreview,
   t: TFunction,
 ): string | undefined => {
-  const source = preview.replaces?.source;
-
-  // A file: a plugin that came from a provider stops being updated from it.
+  // A file: a plugin that came from a provider stops being updated from it. The source is read
+  // from the plugin's folder, where anything can be written.
   if (!('identifier' in preview)) {
+    const source = preview.replaces?.source;
+
     return source?.source === 'remote'
       ? t('plugins.replacement.fromSource', {
           identifier: showInvisible(source.identifier),
@@ -45,21 +61,55 @@ export const getSourceChangeWarning = (
       : undefined;
   }
 
-  if (!preview.changesSource) {
+  const next = preview.identifier;
+  const status = preview.replacedSource;
+
+  if (!status) {
     return undefined;
   }
 
-  const next = preview.identifier;
-
-  switch (source?.source) {
-    case 'remote':
-      return t('plugins.replacement.fromOtherSource', {
-        identifier: showInvisible(source.identifier),
+  switch (status.type) {
+    case 'changed':
+      return t('plugins.replacement.installedFromOtherSource', {
+        identifier: showInvisible(status.installedFrom),
         next,
       });
-    case 'local':
+    case 'recorded_elsewhere':
+      return t('plugins.replacement.fromOtherSource', {
+        identifier: showInvisible(status.identifier),
+        next,
+      });
+    case 'file':
       return t('plugins.replacement.fromFile', { next });
-    default:
+    case 'unknown':
       return t('plugins.replacement.fromUnknownSource', { next });
+    // Said by the warning above the notice.
+    case 'other_repository':
+    case 'confirmed':
+    case 'name_only':
+    case 'unconfirmed':
+      return undefined;
+    default:
+      // A status added in the core must not pass without a word.
+      return status satisfies never;
+  }
+};
+
+/** What to say when the plugin seems to come from the same place, and it is not certain. */
+export const getSourceNote = (
+  preview: PluginPreview,
+  t: TFunction,
+): string | undefined => {
+  if (!('identifier' in preview)) {
+    return undefined;
+  }
+
+  switch (preview.replacedSource?.type) {
+    case 'name_only':
+      return t('plugins.replacement.sourceNameOnly');
+    case 'unconfirmed':
+      return t('plugins.replacement.sourceUnconfirmed');
+    default:
+      return undefined;
   }
 };

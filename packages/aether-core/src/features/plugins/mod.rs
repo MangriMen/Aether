@@ -9,6 +9,8 @@ mod tests;
 pub(crate) mod test_support;
 
 #[cfg(test)]
+pub(crate) use app::RepositoryArchive;
+#[cfg(test)]
 pub(crate) use domain::classify_host_function;
 pub use domain::{
     AllowedHostChange, AllowedHostEntryRejection, AllowedHostRejection, AllowedPath,
@@ -26,8 +28,9 @@ pub use domain::{
     PluginReplacement, PluginSettings, PluginSource, PluginSourceType, PluginUpdateDiff,
     PluginUpdatePreview, PluginUpdateSource, PluginUpdaterCapability, ProviderFailure,
     ProviderHandlers, ProviderPluginPreview, ProviderReleaseInfo, ProviderUpdateInfo,
-    ReplacedPlugin, RuntimeConfig, SkippedPluginDir, SkippedPluginDirReason, UpdateSourceStatus,
-    host_function_risks, is_wide_allowed_host, manifest_has_class_path, parse_jar_launch,
+    ReplacedPlugin, ReplacedSourceStatus, RuntimeConfig, SkippedPluginDir, SkippedPluginDirReason,
+    UpdateSourceStatus, host_function_risks, is_wide_allowed_host, manifest_has_class_path,
+    parse_jar_launch,
 };
 pub(crate) use domain::{
     ArchiveMetadata, AsCapabilityMetadata, Compatibility, CoreMount, DeliveredPlugin,
