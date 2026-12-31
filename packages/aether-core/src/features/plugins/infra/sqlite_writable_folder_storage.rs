@@ -23,20 +23,18 @@ impl SqliteWritableFolderStorage {
 
 #[async_trait]
 impl WritableFolderStorage for SqliteWritableFolderStorage {
-    async fn load(&self) -> Result<BTreeSet<PathBuf>, PluginError> {
+    async fn load(&self) -> Result<Option<BTreeSet<PathBuf>>, PluginError> {
         let Some(text) = app_meta::read(&self.pool, WRITABLE_FOLDERS_KEY).await? else {
-            return Ok(BTreeSet::new());
+            return Ok(None);
         };
 
         // Begun anew rather than failing: every plugin would stay off over it, for good.
-        Ok(serde_json::from_str::<BTreeSet<String>>(&text)
+        let folders = serde_json::from_str::<BTreeSet<String>>(&text)
             .inspect_err(|err| {
                 tracing::warn!("Which folders plugins could write to cannot be read: {err}");
             })
-            .unwrap_or_default()
-            .into_iter()
-            .map(PathBuf::from)
-            .collect())
+            .ok();
+        Ok(folders.map(|folders| folders.into_iter().map(PathBuf::from).collect()))
     }
 
     async fn save(&self, folders: &BTreeSet<PathBuf>) -> Result<(), PluginError> {
@@ -69,12 +67,15 @@ mod tests {
     #[tokio::test]
     async fn should_give_back_the_folders_when_they_were_saved() {
         let storage = storage().await;
-        assert!(storage.load().await.unwrap().is_empty());
+        assert_eq!(storage.load().await.unwrap(), None);
 
-        let folders = BTreeSet::from([PathBuf::from("/packs"), PathBuf::from(r"D:\Мои сборки")]);
-        storage.save(&folders).await.unwrap();
-
-        assert_eq!(storage.load().await.unwrap(), folders);
+        for folders in [
+            BTreeSet::new(),
+            BTreeSet::from([PathBuf::from("/packs"), PathBuf::from(r"D:\Мои сборки")]),
+        ] {
+            storage.save(&folders).await.unwrap();
+            assert_eq!(storage.load().await.unwrap(), Some(folders));
+        }
     }
 
     #[tokio::test]
@@ -84,6 +85,6 @@ mod tests {
             .await
             .unwrap();
 
-        assert!(storage.load().await.unwrap().is_empty());
+        assert_eq!(storage.load().await.unwrap(), None);
     }
 }

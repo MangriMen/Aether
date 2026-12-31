@@ -1,5 +1,4 @@
 use std::{
-    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -22,9 +21,12 @@ use super::ports::WritableFolderStorage;
 ///
 /// The settings alone do not tell: a link stays when the plugin loses the folder it is in or is
 /// removed, and a running plugin keeps its folders until it stops, whatever is saved meanwhile.
-/// So every folder a plugin was ever loaded with to write to is remembered for good.
+/// So every folder a plugin was ever loaded with to write to is remembered for good. The record
+/// begins with the folders all installed plugins had by then: earlier launchers kept none.
 pub(crate) struct WritableFolders {
     plugin_registry: Arc<PluginRegistry>,
+    /// As they are on disk: earlier launchers gave plugins folders without asking, so the user
+    /// may not have agreed to what a plugin has already written to.
     plugin_settings_storage: Arc<dyn PluginSettingsStorage>,
     storage: Arc<dyn WritableFolderStorage>,
     location_info: Arc<LocationInfo>,
@@ -52,15 +54,22 @@ impl WritableFolders {
     /// every plugin has. `plugin_id` is the one a folder is checked for.
     pub(crate) async fn all(&self, plugin_id: &PluginId) -> Result<Vec<PathBuf>, PluginError> {
         let core_folders = core_folders(&self.location_info, plugin_id);
-        let mut folders = self.storage.load().await?.into_iter().collect::<Vec<_>>();
+        let remembered = self.storage.load().await?.unwrap_or_default();
+        let mut folders = remembered.into_iter().collect::<Vec<_>>();
         folders.retain(|folder| !leads_out_of_bounds(folder, &core_folders));
         folders.push(self.location_info.plugin_caches_dir());
+        folders.extend(self.in_settings().await);
 
+        Ok(folders)
+    }
+
+    async fn in_settings(&self) -> Vec<PathBuf> {
+        let mut folders = Vec::new();
         for plugin_id in self.plugin_registry.get_ids() {
             match self.plugin_settings_storage.get(&plugin_id).await {
                 Ok(settings) => folders.extend(writable_folders(
                     &settings.unwrap_or_default().allowed_paths,
-                    &core_folders,
+                    &core_folders(&self.location_info, &plugin_id),
                 )),
                 // A plugin does not load with them, and one broken file must not keep every other
                 // plugin from its folders.
@@ -70,38 +79,49 @@ impl WritableFolders {
             }
         }
 
-        Ok(folders)
+        folders
+    }
+
+    /// Begins the record if there is none. Once the installed plugins are known, and before the
+    /// user can take a folder from one or remove it.
+    pub(crate) async fn begin(&self) -> Result<(), PluginError> {
+        self.remember(&[]).await
     }
 
     /// Remembers those of `mounted` that a plugin is about to get to write to. Before it gets
     /// them: what is not remembered cannot be told from the user's own later.
     pub(crate) async fn remember(&self, mounted: &[&AllowedPath]) -> Result<(), PluginError> {
-        // Where they really are, as a link of the user's on the way may lead elsewhere later.
-        let writable: BTreeSet<PathBuf> = mounted
+        let writable = mounted
             .iter()
             .filter(|path| !path.read_only)
-            .map(|path| {
-                dunce::canonicalize(&path.host)
-                    .unwrap_or_else(|_| Path::new(&path.host).to_path_buf())
-            })
-            .collect();
-        if writable.is_empty() {
-            return Ok(());
-        }
+            .map(|path| real_path(Path::new(&path.host)));
 
         let _record = self.record.lock().await;
-        let mut known = self.storage.load().await?;
-        let before = known.len();
+        let saved = self.storage.load().await?;
+        let mut known = if let Some(known) = &saved {
+            known.clone()
+        } else {
+            let had = self.in_settings().await;
+            had.iter().map(|folder| real_path(folder)).collect()
+        };
         known.extend(writable);
-        if known.len() == before {
+
+        if saved.as_ref() == Some(&known) {
             return Ok(());
         }
         self.storage.save(&known).await
     }
 }
 
+/// Where `folder` really is: a link of the user's on the way may lead elsewhere later.
+fn real_path(folder: &Path) -> PathBuf {
+    dunce::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf())
+}
+
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
     use crate::features::{
         events::test_support::NoOpEmitter,
@@ -152,9 +172,9 @@ mod tests {
         let outer = dunce::canonicalize(root.path()).unwrap();
         let inner = outer.join("inner");
         link_dir(outer.ancestors().last().unwrap(), &inner);
-        let storage = Arc::new(MemoryWritableFolders(std::sync::Mutex::new(
+        let storage = Arc::new(MemoryWritableFolders(std::sync::Mutex::new(Some(
             BTreeSet::from([outer.clone(), inner.clone()]),
-        )));
+        ))));
 
         let all = folders(&storage)
             .all(&PluginId::from_static("other"))

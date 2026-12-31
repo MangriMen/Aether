@@ -12,7 +12,7 @@ use crate::{
         plugins::{
             AllowedPath, AllowedPathInput, AllowedPathRejection, CommandIdentity, PluginError,
             PluginRegistry, PluginSettings, PluginSettingsStorage, core_folders,
-            partition_mountable, validate_allowed_host_entry, writable_folders,
+            validate_allowed_host_entry, writable_folders,
         },
         settings::LocationInfo,
     },
@@ -75,19 +75,8 @@ impl EditPluginSettingsUseCase {
             .unwrap_or_default();
         let core_folders = core_folders(&self.location_info, &plugin_id);
         let writable = self.writable_folders.all(&plugin_id).await?;
-        let saved = current.allowed_paths.clone();
         let merged =
             apply_edit_changes(&plugin_id, &core_folders, &writable, current, edit_settings)?;
-
-        // A folder behind a suspect link stays saved, and the edit may take away the very folder
-        // that makes the link suspect, before any load has remembered it.
-        let (mountable, refused) = partition_mountable(&saved, &core_folders, &writable);
-        if refused.iter().any(|(path, reason)| {
-            *reason == AllowedPathRejection::HostLinkReplaceable
-                && merged.allowed_paths.contains(path)
-        }) {
-            self.writable_folders.remember(&mountable).await?;
-        }
 
         self.plugin_settings_storage
             .upsert(&plugin_id, &merged)
@@ -603,13 +592,10 @@ mod tests {
         );
     }
 
-    /// The user's folder does not vanish from the list over a link in it. It stays suspect: the
-    /// link is still there when the plugin loses the folder it is in.
-    #[tokio::test]
-    async fn should_keep_a_saved_folder_suspect_when_the_writable_one_its_link_is_in_is_taken_away()
-    {
+    /// An edit of something else does not make the user's folder vanish from the list.
+    #[test]
+    fn should_keep_a_saved_folder_when_a_plugin_could_have_made_the_link_to_it() {
         let launcher = Launcher::new();
-        let id = PluginId::from_static("packwiz");
         let root = TempDir::new().unwrap();
         let (outer, inner) = folder_with_a_link(&root);
         let linked = folder(&inner, "/inner");
@@ -617,47 +603,36 @@ mod tests {
             read_only: false,
             ..folder(&outer, "/outer")
         };
-        let storage = Arc::new(BrokenSettingsFile {
-            saved: std::sync::Mutex::new(Some(PluginSettings {
-                allowed_paths: vec![linked.clone().parse().unwrap(), writable.parse().unwrap()],
-                ..PluginSettings::default()
-            })),
-        });
-        let registry = Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter)));
-        let location_info = Arc::new(LocationInfo::new(
-            root.path().join("settings"),
-            root.path().join("config"),
-        ));
-        // Knows no plugin's settings: only what is remembered tells.
-        let writable_folders = writable_by_settings(&registry, storage.clone(), &location_info);
+        let saved: AllowedPath = linked.clone().parse().unwrap();
+        let edit = |linked: AllowedPathInput| {
+            apply_edit_changes(
+                &PluginId::from_static("packwiz"),
+                &core_folders(&launcher.location_info, &PluginId::from_static("packwiz")),
+                &[],
+                PluginSettings {
+                    allowed_paths: vec![saved.clone(), writable.clone().parse().unwrap()],
+                    ..PluginSettings::default()
+                },
+                EditPluginSettings {
+                    allowed_paths: Some(vec![linked]),
+                    ..EditPluginSettings::default()
+                },
+            )
+        };
 
-        let settings = EditPluginSettingsUseCase::new(
-            registry,
-            storage,
-            location_info,
-            Arc::clone(&writable_folders),
-        )
-        .execute(
-            id.clone(),
-            EditPluginSettings {
-                allowed_paths: Some(vec![linked.clone()]),
-                ..EditPluginSettings::default()
-            },
-        )
-        .await
-        .unwrap();
-
-        let linked: AllowedPath = linked.parse().unwrap();
-        assert_eq!(settings.allowed_paths, std::slice::from_ref(&linked));
-        let (mountable, refused) = partition_mountable(
-            &settings.allowed_paths,
-            &core_folders(&launcher.location_info, &id),
-            &writable_folders.all(&id).await.unwrap(),
-        );
-        assert_eq!(mountable, Vec::<&AllowedPath>::new());
         assert_eq!(
-            refused,
-            [(&linked, AllowedPathRejection::HostLinkReplaceable)]
+            edit(linked.clone()).unwrap().allowed_paths,
+            std::slice::from_ref(&saved)
+        );
+        // With other rights it is a folder given anew.
+        let result = edit(AllowedPathInput {
+            read_only: false,
+            ..linked
+        });
+        assert_eq!(
+            rejection(&result),
+            Some(AllowedPathRejection::HostLinkReplaceable),
+            "{result:?}"
         );
     }
 

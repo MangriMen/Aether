@@ -56,7 +56,8 @@ pub trait PluginInstallStorage: Send + Sync {
 /// Keeps every host folder a plugin was ever loaded with to write to, outside of plugins' reach.
 #[async_trait]
 pub trait WritableFolderStorage: Send + Sync {
-    async fn load(&self) -> Result<BTreeSet<PathBuf>, PluginError>;
+    /// `None` when nothing was ever saved, or what was cannot be read.
+    async fn load(&self) -> Result<Option<BTreeSet<PathBuf>>, PluginError>;
     async fn save(&self, folders: &BTreeSet<PathBuf>) -> Result<(), PluginError>;
 }
 

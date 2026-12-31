@@ -78,7 +78,7 @@ use crate::features::{
         InstallPluginFromProviderUseCasePort, ListPluginReleasesUseCase,
         ListPluginReleasesUseCasePort, ListPluginsDtoUseCase, ListPluginsDtoUseCasePort,
         ListSkippedPluginDirsUseCase, ListSkippedPluginDirsUseCasePort, LoadConfigType,
-        PluginConsentStorage, PluginConsents, PluginDisableService, PluginExtractor,
+        PluginConsentStorage, PluginConsents, PluginDisableService, PluginError, PluginExtractor,
         PluginInstallStorage, PluginInstalls, PluginLoader, PluginLoaderRegistry,
         PluginProviderFactory, PluginRegistry, PluginSettingsEditor, PluginSettingsStorage,
         PluginSourceStorage, PluginStorage, PluginSyncService, PluginVerificationStorage,
@@ -657,13 +657,19 @@ impl AetherContainer {
             .clone()
     }
 
+    /// Remembers which folders the installed plugins may have written to until now. For the start
+    /// of the launcher, once the plugins are known: only the first call does anything.
+    pub async fn begin_writable_folder_record(&self) -> Result<(), PluginError> {
+        self.writable_folders().begin().await
+    }
+
     pub(crate) fn writable_folders(&self) -> Arc<WritableFolders> {
         self.cache
             .writable_folders
             .get_or_init(|| {
                 Arc::new(WritableFolders::new(
                     self.plugins().registry.clone(),
-                    self.plugin_settings_storage(),
+                    self.plugins().settings_on_disk.clone(),
                     self.plugins().writable_folder_storage.clone(),
                     self.location_info(),
                 ))

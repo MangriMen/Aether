@@ -154,16 +154,16 @@ impl PluginInstallStorage for MemoryInstallStorage {
 
 /// The folders plugins could write to, held in memory.
 #[derive(Default)]
-pub(crate) struct MemoryWritableFolders(pub(crate) Mutex<BTreeSet<PathBuf>>);
+pub(crate) struct MemoryWritableFolders(pub(crate) Mutex<Option<BTreeSet<PathBuf>>>);
 
 #[async_trait]
 impl WritableFolderStorage for MemoryWritableFolders {
-    async fn load(&self) -> Result<BTreeSet<PathBuf>, PluginError> {
+    async fn load(&self) -> Result<Option<BTreeSet<PathBuf>>, PluginError> {
         Ok(self.0.lock().unwrap().clone())
     }
 
     async fn save(&self, folders: &BTreeSet<PathBuf>) -> Result<(), PluginError> {
-        folders.clone_into(&mut self.0.lock().unwrap());
+        *self.0.lock().unwrap() = Some(folders.clone());
         Ok(())
     }
 }

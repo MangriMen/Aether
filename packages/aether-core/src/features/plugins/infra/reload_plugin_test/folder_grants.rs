@@ -1,6 +1,9 @@
 //! Giving a plugin a folder on import.
 
-use std::sync::{Arc, Mutex, atomic::Ordering};
+use std::{
+    collections::BTreeSet,
+    sync::{Arc, Mutex, atomic::Ordering},
+};
 
 use async_trait::async_trait;
 
@@ -8,8 +11,9 @@ use crate::features::instance::PluginId;
 use crate::features::plugins::{
     AllowedPath, AllowedPathInput, AllowedPathRejection, EditPluginSettings,
     EditPluginSettingsUseCase, FolderAccess, GrantPluginFolderAccessUseCase, PluginError,
-    PluginRegistry, PluginSettings, PluginSettingsStorage, PluginState,
-    test_support::NoPluginSettings,
+    PluginRegistry, PluginSettings, PluginSettingsStorage, PluginState, WritableFolderStorage,
+    WritableFolders,
+    test_support::{MemoryWritableFolders, NoPluginSettings},
 };
 use crate::test_support::link_dir;
 
@@ -366,6 +370,45 @@ async fn should_refuse_a_folder_when_the_link_to_it_is_where_some_plugin_could_w
             assert_eq!(result.is_ok(), !refused, "{result:?}");
         }
     }
+}
+
+/// Earlier launchers kept no record, and the plugin may have left a link before the first load
+/// that is recorded.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn should_begin_the_record_once_with_the_folders_installed_plugins_may_write_to() {
+    let harness = Harness::enabled().await;
+    let root = tempfile::tempdir().unwrap();
+    let folder = |name: &str, read_only| {
+        let host = root.path().join(name);
+        std::fs::create_dir_all(&host).unwrap();
+        AllowedPath {
+            read_only,
+            ..AllowedPath::read_only_folder(&host).unwrap()
+        }
+    };
+    let record = Arc::new(MemoryWritableFolders::default());
+    let begin_with = async |allowed_paths: Vec<AllowedPath>| {
+        WritableFolders::new(
+            Arc::clone(&harness.plugins),
+            Arc::new(MemoryPluginSettings(Mutex::new(Some(PluginSettings {
+                allowed_paths,
+                ..PluginSettings::default()
+            })))),
+            Arc::clone(&record) as Arc<dyn WritableFolderStorage>,
+            Arc::clone(&harness.location_info),
+        )
+        .begin()
+        .await
+        .unwrap();
+        record.0.lock().unwrap().clone().unwrap()
+    };
+    let real = dunce::canonicalize(root.path()).unwrap();
+
+    let begun = begin_with(vec![folder("written", false), folder("read", true)]).await;
+    assert_eq!(begun, BTreeSet::from([real.join("written")]));
+
+    // From then on a folder is recorded when a plugin gets it, not when it is saved.
+    assert_eq!(begin_with(vec![folder("given later", false)]).await, begun);
 }
 
 /// The folder was saved while the plugin ran, as an edit of its settings does: the running
