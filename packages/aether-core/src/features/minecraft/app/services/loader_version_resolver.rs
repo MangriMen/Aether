@@ -6,7 +6,7 @@ use crate::{
     shared::request_client::Retries,
 };
 
-use super::super::ports::MetadataStorage;
+use super::super::ports::{MetadataStorage, StandsIn};
 
 use std::sync::Arc;
 
@@ -22,26 +22,18 @@ impl LoaderVersionService for LoaderVersionResolver {
         loader: &ModLoader,
         loader_version: Option<&LoaderVersionPreference>,
     ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
-        if matches!(loader, ModLoader::Vanilla) {
-            return Ok(None);
-        }
+        self.resolve_build(game_version, *loader, loader_version, false)
+            .await
+    }
 
-        let Some(loader_version) = loader_version else {
-            return Err(MinecraftDomainError::LoaderVersionRequired);
-        };
-
-        let loader_version_manifest = self
-            .metadata_storage
-            .get_loader_version_manifest(*loader, Retries::Full)
-            .await?;
-
-        resolve_loader_version(
-            game_version,
-            loader,
-            loader_version,
-            &loader_version_manifest,
-        )
-        .await
+    async fn resolve_for_keeps(
+        &self,
+        game_version: &GameVersion,
+        loader: &ModLoader,
+        loader_version: Option<&LoaderVersionPreference>,
+    ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
+        self.resolve_build(game_version, *loader, loader_version, true)
+            .await
     }
 
     async fn try_get_default(
@@ -55,7 +47,9 @@ impl LoaderVersionService for LoaderVersionResolver {
 
         let loader_version_manifest = self
             .metadata_storage
-            .get_loader_version_manifest(*loader, Retries::Full)
+            // The default is stored with the instance: an old list is no answer to fall
+            // back on without a full try.
+            .get_loader_version_manifest(*loader, Retries::Full, Some(&|_| false))
             .await?;
 
         let default_preferences = [
@@ -64,8 +58,7 @@ impl LoaderVersionService for LoaderVersionResolver {
         ];
 
         for preference in default_preferences {
-            if resolve_loader_version(game_version, loader, &preference, &loader_version_manifest)
-                .await
+            if resolve_loader_version(game_version, *loader, &preference, &loader_version_manifest)
                 .is_ok()
             {
                 return Ok(Some(preference));
@@ -79,6 +72,43 @@ impl LoaderVersionService for LoaderVersionResolver {
 impl LoaderVersionResolver {
     pub fn new(metadata_storage: Arc<dyn MetadataStorage>) -> Self {
         Self { metadata_storage }
+    }
+
+    async fn resolve_build(
+        &self,
+        game_version: &GameVersion,
+        loader: ModLoader,
+        loader_version: Option<&LoaderVersionPreference>,
+        for_keeps: bool,
+    ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
+        if loader == ModLoader::Vanilla {
+            return Ok(None);
+        }
+
+        let Some(loader_version) = loader_version else {
+            return Err(MinecraftDomainError::LoaderVersionRequired);
+        };
+
+        // An exact build is the same in any list that has it. Which one is the newest or the
+        // newest stable only the source knows: an old list has neither when it is for keeps,
+        // and for a mere start the newest list is asked for, briefly.
+        let exact = matches!(loader_version, LoaderVersionPreference::Exact(_));
+        let has_build = |manifest: &modded::Manifest| {
+            exact && resolve_loader_version(game_version, loader, loader_version, manifest).is_ok()
+        };
+        let stands_in: StandsIn<'_, modded::Manifest> = (exact || for_keeps).then_some(&has_build);
+
+        let loader_version_manifest = self
+            .metadata_storage
+            .get_loader_version_manifest(loader, Retries::Full, stands_in)
+            .await?;
+
+        resolve_loader_version(
+            game_version,
+            loader,
+            loader_version,
+            &loader_version_manifest,
+        )
     }
 
     pub async fn resolve(
@@ -99,9 +129,9 @@ impl LoaderVersionResolver {
     }
 }
 
-pub(super) async fn resolve_loader_version(
+pub(super) fn resolve_loader_version(
     game_version: &str,
-    loader: &ModLoader,
+    loader: ModLoader,
     loader_version_preference: &LoaderVersionPreference,
     loader_version_manifest: &modded::Manifest,
 ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
@@ -197,39 +227,38 @@ mod tests {
         }
     }
 
-    async fn resolve(
+    fn resolve(
         game_version: &str,
-        preference: LoaderVersionPreference,
+        preference: &LoaderVersionPreference,
     ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
         resolve_loader_version(
             game_version,
-            &ModLoader::Quilt,
-            &preference,
+            ModLoader::Quilt,
+            preference,
             &grouped_manifest(),
         )
-        .await
     }
 
-    #[tokio::test]
-    async fn should_take_loaders_from_the_group_when_a_game_version_has_one() {
-        let latest = resolve("1.21", LoaderVersionPreference::Latest).await;
-        let stable = resolve("1.21", LoaderVersionPreference::Stable).await;
-        let other_group = resolve("26.3", LoaderVersionPreference::Latest).await;
+    #[test]
+    fn should_take_loaders_from_the_group_when_a_game_version_has_one() {
+        let latest = resolve("1.21", &LoaderVersionPreference::Latest);
+        let stable = resolve("1.21", &LoaderVersionPreference::Stable);
+        let other_group = resolve("26.3", &LoaderVersionPreference::Latest);
 
         assert_eq!(latest.unwrap().unwrap().id, "0.30.0-beta");
         assert_eq!(stable.unwrap().unwrap().id, "0.29.0");
         assert_eq!(other_group.unwrap().unwrap().id, "0.31.0");
     }
 
-    #[tokio::test]
-    async fn should_take_own_loaders_when_a_game_version_has_no_group() {
-        let resolved = resolve("1.8", LoaderVersionPreference::Latest).await;
+    #[test]
+    fn should_take_own_loaders_when_a_game_version_has_no_group() {
+        let resolved = resolve("1.8", &LoaderVersionPreference::Latest);
 
         assert_eq!(resolved.unwrap().unwrap().id, "own");
     }
 
-    #[tokio::test]
-    async fn should_pick_the_stable_own_loader_when_a_game_version_has_no_group() {
+    #[test]
+    fn should_pick_the_stable_own_loader_when_a_game_version_has_no_group() {
         let manifest = modded::Manifest {
             game_versions: vec![modded::Version {
                 id: "1.8".to_string(),
@@ -242,18 +271,17 @@ mod tests {
 
         let resolved = resolve_loader_version(
             "1.8",
-            &ModLoader::Quilt,
+            ModLoader::Quilt,
             &LoaderVersionPreference::Stable,
             &manifest,
-        )
-        .await;
+        );
 
         assert_eq!(resolved.unwrap().unwrap().id, "release");
     }
 
-    #[tokio::test]
-    async fn should_fail_when_the_group_of_a_game_version_does_not_exist() {
-        let resolved = resolve("1.7", LoaderVersionPreference::Latest).await;
+    #[test]
+    fn should_fail_when_the_group_of_a_game_version_does_not_exist() {
+        let resolved = resolve("1.7", &LoaderVersionPreference::Latest);
 
         assert!(matches!(
             resolved,

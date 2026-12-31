@@ -51,6 +51,7 @@ pub use app::MinecraftInstallService;
 pub use app::MinecraftLaunchCommand;
 pub use app::MinecraftLaunchCommandService;
 pub use app::ModLoaderProcessor;
+pub use app::StandsIn;
 pub use app::VersionManifestService;
 pub use app::get_class_paths;
 pub use app::get_class_paths_jar;

@@ -10,7 +10,7 @@ mod version_manifest_service;
 
 pub use get_loader_version_manifest_port::GetLoaderVersionManifestUseCasePort;
 pub use loader_version_service::LoaderVersionService;
-pub use metadata_storage::MetadataStorage;
+pub use metadata_storage::{MetadataStorage, StandsIn};
 pub use minecraft_downloader::MinecraftDownloader;
 pub use minecraft_health_service::MinecraftHealthService;
 pub use minecraft_install_service::MinecraftInstallService;

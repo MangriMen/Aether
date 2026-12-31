@@ -11,7 +11,7 @@ pub use error::*;
 pub use ports::{
     GetLoaderVersionManifestUseCasePort, LoaderVersionService, MetadataStorage,
     MinecraftDownloader, MinecraftHealthService, MinecraftInstallService,
-    MinecraftLaunchCommandService, ModLoaderProcessor, VersionManifestService,
+    MinecraftLaunchCommandService, ModLoaderProcessor, StandsIn, VersionManifestService,
 };
 pub use services::*;
 pub use use_cases::*;
