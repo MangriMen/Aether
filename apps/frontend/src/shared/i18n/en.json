@@ -367,6 +367,9 @@
           "CONTAINER_UNAVAILABLE": "the launcher is not ready to run plugins",
           "OTHER": "an unexpected error occurred while loading it"
         },
+        "INVALID_ALLOWED_PATH": {
+          "HOST_LINK_REPLACEABLE": "Folder {{path}} cannot be given to the plugin: the way to it goes through a link in a folder a plugin can write to, or once could. If the link is yours, choose the folder it leads to"
+        },
         "COMMAND_NOT_APPROVED": {
           "DENIED": "it was not allowed; the same command is refused without asking until the plugin is restarted",
           "TIMED_OUT": "nobody answered in time",

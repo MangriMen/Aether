@@ -207,6 +207,24 @@ describe('error translations', () => {
     expect(getTranslatedError(error, tEn)).toBe('Unexpected error');
   });
 
+  it('should_say_a_link_is_the_reason_when_a_folder_is_refused_over_one', () => {
+    const refused = (reason: string) =>
+      ({
+        type: 'plugin',
+        payload: {
+          code: 'INVALID_ALLOWED_PATH',
+          payload: { pluginId: 'packwiz', path: 'D:\\packs', reason },
+        },
+      }) as unknown as LauncherError;
+
+    const text = getTranslatedError(refused('host_link_replaceable'), tRu);
+    expect(text).toContain('D:\\packs');
+    expect(text).toContain('через ссылку');
+    expect(getTranslatedError(refused('host_is_root'), tRu)).not.toContain(
+      'через ссылку',
+    );
+  });
+
   it('should_replace_the_reason_argument_with_its_translation', () => {
     const t = (key: string, args?: Record<string, unknown>) => {
       if (key === 'errors.instance.reason.INVALID.cannot_be_empty') {
@@ -890,9 +908,11 @@ const placeholdersOf = (text: string): string[] => [
 
 /**
  * Arguments the frontend adds to the payload before the text is filled in
- * (`withFormattedArgs`, `withTranslatedReason`, `withTranslatedNames`).
+ * (`withFormattedArgs`, `withTranslatedReason`, `withTranslatedNames`), or passes on from
+ * the error to the text of its reason (`getTranslatedError`).
  */
 const DERIVED_ARGS: Record<string, string[]> = {
+  'errors.plugin.reason.INVALID_ALLOWED_PATH.HOST_LINK_REPLACEABLE': ['path'],
   'errors.instance.PRELAUNCH_COMMAND_TIMEOUT': ['duration'],
   'errors.java.PROPERTIES_TIMEOUT': ['duration'],
 };
