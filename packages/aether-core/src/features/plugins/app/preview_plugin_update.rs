@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
     PluginError, PluginExtractor, PluginReplacement, PluginSourceStorage, PluginStorage,
-    PluginUpdatePreview, PluginUpdateSource,
+    PluginUpdatePreview, PluginUpdateSource, UpdateSourceStatus,
 };
 
 use super::plugin_consents::installed_plugin;
@@ -53,19 +53,20 @@ impl PreviewPluginUpdateUseCase {
         plugin_id: &PluginId,
         tag: &str,
     ) -> Result<PluginUpdatePreview, PluginError> {
-        let (source_type, identifier) =
+        let (source_type, recorded) =
             recorded_source(self.plugin_source_storage.as_ref(), plugin_id).await?;
 
         let ReadRelease {
             preview: release,
             manifest,
-            ..
+            identifier,
+            redirected_from,
         } = read_release(
             self.plugin_extractor.as_ref(),
             &self.provider_factory,
             &self.archive_cache,
             &source_type,
-            ReleaseSource::Recorded(&identifier),
+            ReleaseSource::Recorded(&recorded),
             tag,
         )
         .await?;
@@ -89,6 +90,12 @@ impl PreviewPluginUpdateUseCase {
                 &self.provider_factory,
             )
             .await?;
+        let status = match (status, redirected_from) {
+            (UpdateSourceStatus::Unconfirmed, Some(from)) => {
+                UpdateSourceStatus::Redirected { from }
+            }
+            (status, _) => status,
+        };
         let replacement = self
             .replacement_reader
             .replacement(plugin_id, &manifest, release.capabilities.as_ref())
@@ -107,7 +114,7 @@ impl PreviewPluginUpdateUseCase {
             });
         };
         // The folder names another source by now than the release was read from.
-        if !source.is_remote(&source_type, &identifier) {
+        if !source.is_remote(&source_type, &recorded) {
             return Err(PluginError::ReplacedPluginChanged {
                 plugin_id: plugin_id.clone(),
             });

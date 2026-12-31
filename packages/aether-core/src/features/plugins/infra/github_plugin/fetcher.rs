@@ -295,10 +295,11 @@ impl GitHubPluginFetcher {
         repo: &str,
     ) -> Result<GitHubPluginPreview, PluginProviderError> {
         let releases = self.fetch_releases(owner, repo, 20).await?;
+        let (owner, repo) = repository_of(&releases)?;
 
         Ok(GitHubPluginPreview {
-            owner: owner.to_string(),
-            repo: repo.to_string(),
+            owner,
+            repo,
             releases,
         })
     }
@@ -330,6 +331,31 @@ impl GitHubPluginFetcher {
 
         (is_github_name(owner) && is_github_name(repo)).then(|| (owner.to_owned(), repo.to_owned()))
     }
+}
+
+/// The owner and name of the repository `releases` are of, as GitHub gives them in its answer. A
+/// repository that was renamed or given to someone else is answered for under its former name
+/// too, so the name that was asked for proves nothing.
+///
+/// An answer that does not tell, or tells two repositories, is refused; so is one whose archives
+/// are of another repository than its releases.
+fn repository_of(releases: &[GitHubReleaseInfo]) -> Result<(String, String), PluginProviderError> {
+    let urls = releases.iter().flat_map(|release| {
+        let archive = Some(&release.zip_download_url).filter(|url| !url.is_empty());
+        std::iter::once(&release.html_url).chain(archive)
+    });
+
+    let mut repository = None;
+    for url in urls {
+        let named = GitHubPluginFetcher::parse_github_url(url)
+            .filter(|named| repository.as_ref().is_none_or(|known| known == named))
+            .ok_or_else(|| refused_identifier(url))?;
+        repository = Some(named);
+    }
+
+    repository.ok_or(PluginProviderError::ProviderNoAssets {
+        source_type: PluginSourceType::GitHub,
+    })
 }
 
 /// How much of a refused identifier an error carries.
@@ -366,7 +392,9 @@ pub(super) fn is_github_name(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::super::provider::GithubProvider;
     use super::*;
+    use crate::features::plugins::{ProviderPluginPreview, app::PluginProvider};
 
     fn response(body: &'static [u8]) -> reqwest::Response {
         reqwest::Response::from(http::Response::new(body))
@@ -449,6 +477,88 @@ mod tests {
             .unwrap_err();
 
         assert!(matches!(err, PluginProviderError::Storage(_)));
+    }
+
+    /// GitHub that lists one release for each of these pages, all with the same archive, whatever
+    /// it is asked for.
+    struct ListsReleases {
+        pages: &'static [&'static str],
+        archive: &'static str,
+    }
+
+    #[async_trait::async_trait]
+    impl reqwest_middleware::Middleware for ListsReleases {
+        async fn handle(
+            &self,
+            _: reqwest::Request,
+            _: &mut http::Extensions,
+            _: reqwest_middleware::Next<'_>,
+        ) -> reqwest_middleware::Result<reqwest::Response> {
+            let release = |html_url: &&str| {
+                serde_json::json!({
+                    "tag_name": "v1",
+                    "prerelease": false,
+                    "published_at": "2026-01-01T00:00:00Z",
+                    "html_url": html_url,
+                    "assets": [{ "name": "p.zip", "browser_download_url": self.archive, "size": 1 }],
+                })
+            };
+            let releases: Vec<_> = self.pages.iter().map(release).collect();
+            Ok(http::Response::new(serde_json::to_string(&releases).unwrap()).into())
+        }
+    }
+
+    async fn preview_of_old_name(
+        pages: &'static [&'static str],
+        archive: &'static str,
+    ) -> Result<ProviderPluginPreview, PluginProviderError> {
+        let client = reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
+            .with(ListsReleases { pages, archive })
+            .build();
+        GithubProvider::new(Arc::new(client))
+            .fetch_preview("old/name")
+            .await
+    }
+
+    #[tokio::test]
+    async fn should_name_the_repository_as_github_does_when_it_answers_for_a_former_name() {
+        let preview = preview_of_old_name(
+            &[
+                "https://github.com/New-Owner/name/releases/tag/v2",
+                "https://github.com/New-Owner/name/releases/tag/v1",
+            ],
+            "https://github.com/New-Owner/name/releases/download/v1/p.zip",
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(preview.identifier, "New-Owner/name");
+    }
+
+    const OLD_ARCHIVE: &str = "https://github.com/old/name/releases/download/v1/p.zip";
+
+    #[rstest::rstest]
+    #[case::no_name(&[""], OLD_ARCHIVE)]
+    #[case::another_site(&["https://evil.example/old/name/releases/tag/v1"], OLD_ARCHIVE)]
+    #[case::no_such_name(&["https://github.com/old/na%20me/releases/tag/v1"], OLD_ARCHIVE)]
+    #[case::two_repositories(
+        &[
+            "https://github.com/old/name/releases/tag/v2",
+            "https://github.com/new/name/releases/tag/v1",
+        ],
+        OLD_ARCHIVE
+    )]
+    #[case::archive_of_another(
+        &["https://github.com/old/name/releases/tag/v1"],
+        "https://github.com/evil/name/releases/download/v1/p.zip"
+    )]
+    #[case::no_releases(&[], OLD_ARCHIVE)]
+    #[tokio::test]
+    async fn should_not_take_the_name_asked_for_when_the_answer_does_not_confirm_it(
+        #[case] pages: &'static [&'static str],
+        #[case] archive: &'static str,
+    ) {
+        assert!(preview_of_old_name(pages, archive).await.is_err());
     }
 
     #[test]

@@ -138,6 +138,7 @@ impl OneRelease {
 impl PluginProvider for OneRelease {
     async fn fetch_preview(&self, _: &str) -> Result<ProviderPluginPreview, PluginProviderError> {
         Ok(ProviderPluginPreview {
+            identifier: "owner/repo".into(),
             owner: "owner".into(),
             repo: "repo".into(),
             releases: vec![ProviderReleaseInfo {

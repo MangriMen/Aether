@@ -102,6 +102,7 @@ impl PluginProvider for Releases {
             );
         }
         Ok(ProviderPluginPreview {
+            identifier: "owner/repo".into(),
             owner: "owner".into(),
             repo: "repo".into(),
             releases,

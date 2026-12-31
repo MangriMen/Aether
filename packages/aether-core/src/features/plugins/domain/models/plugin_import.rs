@@ -7,8 +7,12 @@ use super::{
 #[derive(Debug, Clone)]
 pub struct PluginInstallPreview {
     pub release: PluginReleasePreview,
-    /// The provider's name for where the release comes from, as the install records it.
+    /// What the provider calls the place the release comes from. The install is given it back,
+    /// refuses a release from elsewhere, and records it.
     pub identifier: String,
+    /// What the user entered, as the provider normalizes it, if the provider answers for it
+    /// with `identifier`: the plugin was renamed or given to someone else.
+    pub redirected_from: Option<String>,
     /// The replaced plugin is not recorded as coming from this source: it came from another one
     /// or a file, or nothing readable says.
     pub changes_source: bool,

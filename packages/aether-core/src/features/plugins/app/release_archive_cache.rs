@@ -36,7 +36,8 @@ type Listings = HashMap<String, (Arc<ProviderPluginPreview>, Instant)>;
 ///
 /// Also keeps the release listing of a plugin for a shorter time, so listing, previewing a tag
 /// and installing do not each ask the provider (GitHub allows few requests without a token). A
-/// stale listing does no harm: the install is held to the hash of what was previewed.
+/// stale listing does little harm: the install is held to the hash and to the name of the source
+/// that were previewed, and a repository renamed meanwhile is noticed at the next update.
 pub struct ReleaseArchiveCache {
     slots: Mutex<Slots>,
     listings: Mutex<Listings>,
@@ -85,11 +86,13 @@ impl ReleaseArchiveCache {
         result.map(|(archive, _)| archive.clone())
     }
 
-    /// The listing under `key`, fetched when there is none younger than the TTL. Concurrent
-    /// callers may each fetch: a listing is cheap next to an archive.
+    /// The listing under `key`, fetched when there is none younger than the TTL. A fetched one is
+    /// kept under `own_key` of it too, for as long. Concurrent callers may each fetch: a listing
+    /// is cheap next to an archive.
     pub(crate) async fn get_or_fetch_listing<F, Fut>(
         &self,
         key: &str,
+        own_key: impl FnOnce(&ProviderPluginPreview) -> String,
         fetch: F,
     ) -> Result<Arc<ProviderPluginPreview>, PluginError>
     where
@@ -105,15 +108,18 @@ impl ReleaseArchiveCache {
         let mut listings = self.listings.lock().unwrap_or_else(PoisonError::into_inner);
 
         listings.retain(|_, (_, at)| now.saturating_duration_since(*at) < RELEASE_LISTING_TTL);
-        if listings.len() >= RELEASE_LISTING_CAPACITY
-            && let Some(oldest) = listings
-                .iter()
-                .min_by_key(|(_, (_, at))| *at)
-                .map(|(key, _)| key.clone())
-        {
-            listings.remove(&oldest);
+        for key in [key.to_owned(), own_key(&listing)] {
+            if listings.len() >= RELEASE_LISTING_CAPACITY
+                && !listings.contains_key(&key)
+                && let Some(oldest) = listings
+                    .iter()
+                    .min_by_key(|(_, (_, at))| *at)
+                    .map(|(key, _)| key.clone())
+            {
+                listings.remove(&oldest);
+            }
+            listings.insert(key, (listing.clone(), now));
         }
-        listings.insert(key.to_owned(), (listing.clone(), now));
 
         Ok(listing)
     }

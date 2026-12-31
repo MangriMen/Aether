@@ -610,6 +610,8 @@ async fn preview_plugin_release(
         .into())
 }
 
+/// Installs the release `preview_plugin_release` showed, or nothing: `identifier`,
+/// `archive_sha256` and `replaces_token` are those it gave.
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
 #[expect(

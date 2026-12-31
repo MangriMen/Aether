@@ -9,7 +9,8 @@ use crate::features::plugins::domain::{
 /// its own way of fetching metadata, checking updates, and downloading plugins.
 #[async_trait::async_trait]
 pub trait PluginProvider: Send + Sync {
-    /// Lists the releases of a plugin; nothing is downloaded.
+    /// Lists the releases of a plugin; nothing is downloaded. The plugin is named as the provider
+    /// calls it now; an answer that does not tell is an error, not taken for the name asked for.
     async fn fetch_preview(
         &self,
         identifier: &str,
