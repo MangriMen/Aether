@@ -93,28 +93,24 @@ pub(super) async fn fetch_release_listing(
 
     let key = |identifier: &str| format!("{source_type}:{identifier}");
     let listing = cache
-        .get_or_fetch_listing(&key(&identifier), || async {
-            let mut listing = provider.fetch_preview(&identifier).await?;
-            listing.releases.retain(|r| !r.download_url.is_empty());
-            // Checked here so that an empty list is not kept: the author may fix the release.
-            if listing.releases.is_empty() {
-                return Err(PluginProviderError::ProviderNoAssets {
-                    source_type: source_type.clone(),
+        .get_or_fetch_listing(
+            &key(&identifier),
+            // The install asks for what the preview showed, which is the provider's name for it.
+            |listing| key(&listing.identifier),
+            || async {
+                let mut listing = provider.fetch_preview(&identifier).await?;
+                listing.releases.retain(|r| !r.download_url.is_empty());
+                // Checked here so that an empty list is not kept: the author may fix the release.
+                if listing.releases.is_empty() {
+                    return Err(PluginProviderError::ProviderNoAssets {
+                        source_type: source_type.clone(),
+                    }
+                    .into());
                 }
-                .into());
-            }
-            Ok(listing)
-        })
+                Ok(listing)
+            },
+        )
         .await?;
-    // The install asks for what the preview showed, which is the provider's name for it: kept
-    // under that too, it does not ask the provider again.
-    if listing.identifier != identifier {
-        cache
-            .get_or_fetch_listing(&key(&listing.identifier), || async {
-                Ok(ProviderPluginPreview::clone(&listing))
-            })
-            .await?;
-    }
 
     Ok((identifier, listing))
 }
