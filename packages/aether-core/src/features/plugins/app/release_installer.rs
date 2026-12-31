@@ -118,6 +118,8 @@ impl ReleaseInstaller {
         let _settings_lock = self.registry.lock_settings(&plugin_id).await;
         self.ensure_as_previewed(&plugin_id, &previewed).await?;
         let settings = self.settings_storage.get(&plugin_id).await?;
+        // Only for the comments and unknown keys in it: what it gives is not taken from here.
+        let settings_text = self.settings_storage.get_text(&plugin_id).await;
         let access = settings.clone().unwrap_or_default();
         let is_agreed =
             previewed.shows_all_permissions || self.is_installed_agreed(&plugin_id, &access).await;
@@ -132,7 +134,13 @@ impl ReleaseInstaller {
 
         let agreed_access = is_agreed.then_some(access);
         match self
-            .complete(&delivered, settings, source, agreed_access)
+            .complete(
+                &delivered,
+                settings,
+                settings_text.as_deref(),
+                source,
+                agreed_access,
+            )
             .await
         {
             Ok(()) => {
@@ -159,7 +167,7 @@ impl ReleaseInstaller {
     }
 
     /// Refuses the install unless what is under the id is what the user confirmed it over.
-    async fn ensure_as_previewed(
+    pub(super) async fn ensure_as_previewed(
         &self,
         plugin_id: &PluginId,
         previewed: &Previewed<'_>,
@@ -245,13 +253,16 @@ impl ReleaseInstaller {
         &self,
         delivered: &DeliveredPlugin,
         settings: Option<PluginSettings>,
+        settings_text: Option<&str>,
         source: &PluginSource,
         agreed_access: Option<PluginSettings>,
     ) -> Result<(), PluginError> {
         let plugin_id = &delivered.plugin.manifest.metadata.id;
         if let Some(mut settings) = settings {
             settings.force_enabled_at_api_version = None;
-            self.settings_storage.upsert(plugin_id, &settings).await?;
+            self.settings_storage
+                .upsert_over(plugin_id, settings_text, &settings)
+                .await?;
         }
 
         // Trust is established on the bytes this release just delivered; the old record stays

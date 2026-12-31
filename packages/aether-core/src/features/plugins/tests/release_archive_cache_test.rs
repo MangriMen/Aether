@@ -256,6 +256,7 @@ async fn should_drop_an_expired_archive_when_swept_without_anyone_asking_for_it(
 
 fn listing() -> ProviderPluginPreview {
     ProviderPluginPreview {
+        identifier: "o/r".into(),
         owner: "o".into(),
         repo: "r".into(),
         releases: vec![],
@@ -267,12 +268,38 @@ async fn fetch(
     calls: &AtomicUsize,
     key: &str,
 ) -> Result<Arc<ProviderPluginPreview>, PluginError> {
+    fetch_known_as(cache, calls, key, key).await
+}
+
+async fn fetch_known_as(
+    cache: &ReleaseArchiveCache,
+    calls: &AtomicUsize,
+    key: &str,
+    own_key: &str,
+) -> Result<Arc<ProviderPluginPreview>, PluginError> {
+    let fetch = || async {
+        calls.fetch_add(1, Ordering::SeqCst);
+        Ok(listing())
+    };
     cache
-        .get_or_fetch_listing(key, || async {
-            calls.fetch_add(1, Ordering::SeqCst);
-            Ok(listing())
-        })
+        .get_or_fetch_listing(key, |_| own_key.to_owned(), fetch)
         .await
+}
+
+#[tokio::test]
+async fn should_keep_the_listing_no_longer_under_its_own_key_than_under_the_one_asked_for() {
+    let (cache, clock) = cache_with_clock();
+    let calls = AtomicUsize::new(0);
+
+    fetch_known_as(&cache, &calls, "old", "new").await.unwrap();
+    clock.store(60 - 1, Ordering::SeqCst);
+    fetch_known_as(&cache, &calls, "old", "new").await.unwrap();
+    fetch(&cache, &calls, "new").await.unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+    clock.store(60, Ordering::SeqCst);
+    fetch(&cache, &calls, "new").await.unwrap();
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
 }
 
 #[tokio::test]
@@ -307,14 +334,15 @@ async fn should_not_keep_a_listing_that_failed() {
     let (cache, _) = cache_with_clock();
     let calls = AtomicUsize::new(0);
 
+    let fail = || async {
+        calls.fetch_add(1, Ordering::SeqCst);
+        Err(PluginProviderError::ProviderNoAssets {
+            source_type: PluginSourceType::GitHub,
+        }
+        .into())
+    };
     let failed = cache
-        .get_or_fetch_listing("k", || async {
-            calls.fetch_add(1, Ordering::SeqCst);
-            Err(PluginProviderError::ProviderNoAssets {
-                source_type: PluginSourceType::GitHub,
-            }
-            .into())
-        })
+        .get_or_fetch_listing("k", |_| "k".to_owned(), fail)
         .await;
     assert!(failed.is_err());
 

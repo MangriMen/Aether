@@ -61,6 +61,7 @@ impl PluginProvider for GithubProvider {
         let preview = self.fetcher.preview_plugin(owner, repo).await?;
 
         Ok(ProviderPluginPreview {
+            identifier: format!("{}/{}", preview.owner, preview.repo),
             owner: preview.owner,
             repo: preview.repo,
             releases: preview

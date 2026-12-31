@@ -4,18 +4,20 @@ use async_trait::async_trait;
 
 use crate::features::plugins::{
     PluginError, PluginExtractor, PluginInstallOutcome, PluginRegistry, PluginSettingsStorage,
-    PluginSource, PluginSourceStorage, PluginSourceType, PluginStorage, PluginSyncService,
+    PluginSourceStorage, PluginSourceType, PluginStorage, PluginSyncService,
     PluginVerificationStorage,
 };
 
 use super::ports::InstallPluginFromProviderUseCasePort;
-use super::release_archive::{ReleaseSource, download_release_archive, ensure_previewed_archive};
+use super::release_archive::{ReleaseSource, ShownRelease, download_shown_release};
 use super::release_installer::{Previewed, ReleaseInstaller, forget_leftover_enabled};
 use crate::features::settings::SettingsStorage;
 
 use super::{PluginConsents, PluginInstalls, PluginProviderFactory, ReleaseArchiveCache};
 
-/// Installs the release a user picked, provided its archive hashes to what the preview showed.
+/// Installs the release a user picked, provided it comes from where the preview showed and its
+/// archive hashes to what was shown. `identifier` is the preview's, not what the user entered:
+/// the provider may call that plugin otherwise.
 ///
 /// The archive is unpacked before anything is written, and the files and the records about them
 /// (trust on first use, source, settings) go in as a whole: an install that fails at any step
@@ -79,18 +81,18 @@ impl InstallPluginFromProviderUseCase {
         expected_sha256: &str,
         replaces_token: Option<&str>,
     ) -> Result<PluginInstallOutcome, PluginError> {
-        let downloaded = download_release_archive(
+        let downloaded = download_shown_release(
             &self.provider_factory,
             &self.archive_cache,
             &source_type,
-            ReleaseSource::Entered(identifier),
-            tag,
+            ReleaseSource::Recorded(identifier),
+            ShownRelease {
+                identifier,
+                tag,
+                archive_sha256: expected_sha256,
+            },
         )
         .await?;
-        let release = downloaded.release;
-        let identifier = downloaded.identifier;
-
-        ensure_previewed_archive(&downloaded.archive, expected_sha256).await?;
 
         let extracted = self
             .plugin_extractor
@@ -98,12 +100,7 @@ impl InstallPluginFromProviderUseCase {
             .await?;
         let plugin_id = extracted.plugin_id.clone();
 
-        let source = PluginSource::Remote {
-            source_type,
-            identifier,
-            current_tag: release.tag_name,
-            current_version: release.version,
-        };
+        let source = downloaded.listed.into_source(source_type);
         forget_leftover_enabled(
             self.installer.storage.as_ref(),
             self.installer.app_settings_storage.as_ref(),

@@ -35,8 +35,13 @@ impl fmt::Display for PluginSourceType {
 }
 
 /// The releases a provider lists; their contents come from the archive.
+///
+/// Whose they are is what the provider answered, not what it was asked: it may answer for a former
+/// name of the plugin.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProviderPluginPreview {
+    /// In the form the provider normalizes an identifier to.
+    pub identifier: String,
     /// Owner / namespace within the source (e.g., GitHub owner).
     pub owner: String,
     /// Repository / project name within the source.
@@ -86,7 +91,7 @@ pub struct PluginUpdatePreview {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginUpdateSource {
     pub source_type: PluginSourceType,
-    /// As the provider names the plugin, such as `owner/repo`.
+    /// What the provider calls the plugin now, such as `owner/repo`, whatever the folder calls it.
     pub identifier: String,
     pub status: UpdateSourceStatus,
 }
@@ -98,7 +103,10 @@ pub enum UpdateSourceStatus {
     Confirmed,
     /// The launcher does not remember where the installed files came from.
     Unconfirmed,
-    /// The launcher installed the plugin from another place.
+    /// Nor that, and the plugin's folder names another place, `from`: the provider answers for
+    /// it with this one, as the plugin was renamed or given to someone else.
+    Redirected { from: String },
+    /// The launcher installed the plugin from another place, be it a former name of this one.
     Changed { installed_from: String },
 }
 

@@ -38,9 +38,30 @@ fn provider_of<'a>(
         })
 }
 
-pub(super) struct ReleaseArchive {
+/// A release as its provider lists it.
+pub(super) struct ListedRelease {
+    /// What the provider calls the plugin now: this, and not the name it was asked for, is
+    /// where the release is from.
     pub identifier: String,
+    /// What the provider was asked for, if that is another plugin than `identifier`.
+    pub redirected_from: Option<String>,
     pub release: ProviderReleaseInfo,
+}
+
+impl ListedRelease {
+    /// The record of a plugin installed from this release.
+    pub(super) fn into_source(self, source_type: PluginSourceType) -> PluginSource {
+        PluginSource::Remote {
+            source_type,
+            identifier: self.identifier,
+            current_tag: self.release.tag_name,
+            current_version: self.release.version,
+        }
+    }
+}
+
+pub(super) struct ReleaseArchive {
+    pub listed: ListedRelease,
     pub archive: Arc<DownloadedArchive>,
 }
 
@@ -49,14 +70,15 @@ pub(super) struct ReleaseArchive {
 pub(super) enum ReleaseSource<'a> {
     /// As the user entered it, such as a repository URL: the provider normalizes it.
     Entered(&'a str),
-    /// As the provider normalized it before: what an installed plugin's source records.
+    /// As the provider normalized it before: what a preview showed, or an installed plugin's
+    /// source records.
     Recorded(&'a str),
 }
 
 /// What a provider lists for a plugin, with the releases that have no archive left out: such a
 /// release cannot be installed, so it must not be offered or picked by default. The same list,
-/// held briefly, serves listing, previewing, installing and updating. Returns the identifier as
-/// the provider normalizes it.
+/// held briefly, serves listing, previewing, installing and updating. Returns with it the
+/// identifier the provider was asked for, as the provider normalizes it.
 pub(super) async fn fetch_release_listing(
     factory: &PluginProviderFactory,
     cache: &ReleaseArchiveCache,
@@ -69,52 +91,109 @@ pub(super) async fn fetch_release_listing(
         ReleaseSource::Recorded(identifier) => identifier.to_owned(),
     };
 
+    let key = |identifier: &str| format!("{source_type}:{identifier}");
     let listing = cache
-        .get_or_fetch_listing(&format!("{source_type}:{identifier}"), || async {
-            let mut listing = provider.fetch_preview(&identifier).await?;
-            listing.releases.retain(|r| !r.download_url.is_empty());
-            // Checked here so that an empty list is not kept: the author may fix the release.
-            if listing.releases.is_empty() {
-                return Err(PluginProviderError::ProviderNoAssets {
-                    source_type: source_type.clone(),
+        .get_or_fetch_listing(
+            &key(&identifier),
+            // The install asks for what the preview showed, which is the provider's name for it.
+            |listing| key(&listing.identifier),
+            || async {
+                let mut listing = provider.fetch_preview(&identifier).await?;
+                listing.releases.retain(|r| !r.download_url.is_empty());
+                // Checked here so that an empty list is not kept: the author may fix the release.
+                if listing.releases.is_empty() {
+                    return Err(PluginProviderError::ProviderNoAssets {
+                        source_type: source_type.clone(),
+                    }
+                    .into());
                 }
-                .into());
-            }
-            Ok(listing)
-        })
+                Ok(listing)
+            },
+        )
         .await?;
 
     Ok((identifier, listing))
 }
 
-/// The archive URL comes from the provider's listing, never from the caller, so only this
-/// repository's release is fetched. A release that is not listed is `ProviderNoAssets`.
-pub(super) async fn download_release_archive(
+/// A release that is not listed is `ProviderNoAssets`.
+async fn find_release(
     factory: &PluginProviderFactory,
-    cache: &Arc<ReleaseArchiveCache>,
+    cache: &ReleaseArchiveCache,
     source_type: &PluginSourceType,
-    identifier: ReleaseSource<'_>,
+    source: ReleaseSource<'_>,
     tag: &str,
-) -> Result<ReleaseArchive, PluginError> {
-    let (identifier, listing) =
-        fetch_release_listing(factory, cache, source_type, identifier).await?;
+) -> Result<ListedRelease, PluginError> {
+    let (asked, listing) = fetch_release_listing(factory, cache, source_type, source).await?;
     let release = pick_release(&listing.releases, Some(tag))
         .ok_or_else(|| PluginProviderError::ProviderNoAssets {
             source_type: source_type.clone(),
         })?
         .clone();
+    let identifier = listing.identifier.clone();
+    let is_as_asked = factory.is_same_source((source_type, &asked), (source_type, &identifier));
+
+    Ok(ListedRelease {
+        identifier,
+        redirected_from: (!is_as_asked).then_some(asked),
+        release,
+    })
+}
+
+/// The archive URL comes from the provider's listing, never from the caller, so only this
+/// repository's release is fetched.
+async fn download_listed(
+    factory: &PluginProviderFactory,
+    cache: &Arc<ReleaseArchiveCache>,
+    source_type: &PluginSourceType,
+    listed: ListedRelease,
+) -> Result<ReleaseArchive, PluginError> {
     let provider = provider_of(factory, source_type)?;
+    let url = &listed.release.download_url;
     let archive = cache
-        .get_or_download(&release.download_url, || {
-            download_to_temp_file(provider, &release.download_url)
-        })
+        .get_or_download(url, || download_to_temp_file(provider, url))
         .await?;
 
-    Ok(ReleaseArchive {
-        identifier,
-        release,
-        archive,
-    })
+    Ok(ReleaseArchive { listed, archive })
+}
+
+/// For a preview: whatever the source has now.
+pub(super) async fn download_release_archive(
+    factory: &PluginProviderFactory,
+    cache: &Arc<ReleaseArchiveCache>,
+    source_type: &PluginSourceType,
+    source: ReleaseSource<'_>,
+    tag: &str,
+) -> Result<ReleaseArchive, PluginError> {
+    let listed = find_release(factory, cache, source_type, source, tag).await?;
+    download_listed(factory, cache, source_type, listed).await
+}
+
+/// What a preview showed of a release, as the user agreed to it.
+pub(super) struct ShownRelease<'a> {
+    /// Where it comes from, letter for letter.
+    pub identifier: &'a str,
+    pub tag: &'a str,
+    /// Hex, in any case.
+    pub archive_sha256: &'a str,
+}
+
+/// For an install or an update: what the preview showed, from where it showed, or nothing. A
+/// source that is by now called otherwise is refused before anything is downloaded from it.
+pub(super) async fn download_shown_release(
+    factory: &PluginProviderFactory,
+    cache: &Arc<ReleaseArchiveCache>,
+    source_type: &PluginSourceType,
+    source: ReleaseSource<'_>,
+    shown: ShownRelease<'_>,
+) -> Result<ReleaseArchive, PluginError> {
+    let listed = find_release(factory, cache, source_type, source, shown.tag).await?;
+    if listed.identifier != shown.identifier {
+        return Err(PluginProviderError::ArchiveChangedSincePreview.into());
+    }
+
+    let downloaded = download_listed(factory, cache, source_type, listed).await?;
+    ensure_previewed_archive(&downloaded.archive, shown.archive_sha256).await?;
+    Ok(downloaded)
 }
 
 /// The provider and identifier an installed plugin's releases come from, as its source records
@@ -139,7 +218,7 @@ pub(super) async fn recorded_source(
 /// Refuses an archive that is not the one a preview showed: `expected_sha256` is the hex the
 /// preview gave (any case). The file is hashed again, not trusted to be what it was when it was
 /// downloaded: it may have sat in the cache since. Called before the archive is read.
-pub(super) async fn ensure_previewed_archive(
+async fn ensure_previewed_archive(
     archive: &DownloadedArchive,
     expected_sha256: &str,
 ) -> Result<(), PluginError> {

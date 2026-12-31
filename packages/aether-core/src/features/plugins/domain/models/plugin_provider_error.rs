@@ -89,7 +89,8 @@ pub enum PluginProviderError {
     #[error("No release assets found for plugin from provider {source_type}")]
     ProviderNoAssets { source_type: PluginSourceType },
 
-    /// The archive downloaded for the install is not the one the preview was made from.
+    /// The archive downloaded for the install is not the one the preview was made from, or the
+    /// provider now calls the place it comes from something else.
     #[error("The release's archive has changed since it was previewed")]
     ArchiveChangedSincePreview,
 

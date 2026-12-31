@@ -56,14 +56,14 @@ const MANIFEST: &str = r#"{
 }"#;
 
 fn plugin_zip(wasm: &[u8]) -> Vec<u8> {
+    // With the time it is made at, two archives of the same files could hash differently.
+    let options = SimpleFileOptions::default().last_modified_time(zip::DateTime::default());
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for (name, data) in [
         ("manifest.json", MANIFEST.as_bytes()),
         ("plugin.wasm", wasm),
     ] {
-        writer
-            .start_file(name, SimpleFileOptions::default())
-            .unwrap();
+        writer.start_file(name, options).unwrap();
         writer.write_all(data).unwrap();
     }
     writer.finish().unwrap().into_inner()
@@ -73,6 +73,10 @@ fn plugin_zip(wasm: &[u8]) -> Vec<u8> {
 struct Download {
     archive: Vec<u8>,
     downloads: Arc<AtomicUsize>,
+    /// How many times the provider was asked for the list of releases.
+    listings: Arc<AtomicUsize>,
+    /// What the repository is called now, whatever name it is asked for under.
+    renamed_to: Option<&'static str>,
 }
 
 impl Download {
@@ -80,16 +84,32 @@ impl Download {
         Self {
             archive,
             downloads: Arc::default(),
+            listings: Arc::default(),
+            renamed_to: None,
+        }
+    }
+
+    fn renamed(archive: Vec<u8>, to: &'static str) -> Self {
+        Self {
+            renamed_to: Some(to),
+            ..Self::new(archive)
         }
     }
 }
 
 #[async_trait]
 impl PluginProvider for Download {
-    async fn fetch_preview(&self, _: &str) -> Result<ProviderPluginPreview, PluginProviderError> {
+    async fn fetch_preview(
+        &self,
+        asked: &str,
+    ) -> Result<ProviderPluginPreview, PluginProviderError> {
+        self.listings.fetch_add(1, Ordering::SeqCst);
+        let identifier = self.renamed_to.unwrap_or(asked);
+        let (owner, repo) = identifier.split_once('/').unwrap();
         Ok(ProviderPluginPreview {
-            owner: "owner".into(),
-            repo: "repo".into(),
+            identifier: identifier.into(),
+            owner: owner.into(),
+            repo: repo.into(),
             releases: vec![ProviderReleaseInfo {
                 tag_name: "v2".into(),
                 version: "0.2.0".into(),
@@ -132,6 +152,10 @@ impl PluginProvider for Download {
 
     fn parse_identifier(&self, raw: &str) -> Result<String, PluginProviderError> {
         Ok(raw.to_owned())
+    }
+
+    fn is_same_identifier(&self, a: &str, b: &str) -> bool {
+        a.eq_ignore_ascii_case(b)
     }
 }
 
@@ -359,13 +383,18 @@ impl Fixture {
         &self,
         archive: Vec<u8>,
     ) -> Result<PluginUpdatePreview, PluginError> {
+        self.preview_update_from(Download::new(archive)).await
+    }
+
+    async fn preview_update_from(
+        &self,
+        download: Download,
+    ) -> Result<PluginUpdatePreview, PluginError> {
         PreviewPluginUpdateUseCase::new(
             Arc::new(ZipPluginExtractor::default()),
             self.storage(),
             self.source.clone(),
-            Arc::new(PluginProviderFactory::new(vec![Box::new(Download::new(
-                archive,
-            ))])),
+            Arc::new(PluginProviderFactory::new(vec![Box::new(download)])),
             Arc::new(ReleaseArchiveCache::new()),
             replacement_reader(
                 self.registry.clone(),
@@ -574,10 +603,10 @@ async fn should_refuse_the_update_when_it_names_a_source_the_preview_did_not_sho
         .update_confirmed(plugin_zip(b"\0asm v2"), &confirmed)
         .await;
 
-    assert!(matches!(
-        result,
-        Err(PluginError::ReplacedPluginChanged { .. })
-    ));
+    assert!(
+        matches!(result, Err(PluginError::ReplacedPluginChanged { .. })),
+        "{result:?}"
+    );
     assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
 }
 
@@ -646,6 +675,167 @@ async fn should_show_where_the_plugin_was_installed_from_when_the_folder_names_a
         UpdateSourceStatus::Confirmed,
         "the user agreed to the new source"
     );
+}
+
+#[tokio::test]
+async fn should_confirm_the_real_name_only_once_agreed_to_when_the_repository_was_renamed() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+    let renamed = || Download::renamed(plugin_zip(b"\0asm v2"), "new/home");
+
+    let shown = fixture.preview_update_from(renamed()).await.unwrap();
+    assert_eq!(shown.source.identifier, "new/home");
+    assert_eq!(
+        shown.source.status,
+        UpdateSourceStatus::Changed {
+            installed_from: "owner/repo".to_owned()
+        }
+    );
+    assert_eq!(fixture.origin().await, release());
+
+    fixture
+        .update_from(renamed(), &confirming(shown))
+        .await
+        .unwrap();
+    assert_eq!(
+        fixture.origin().await,
+        PluginOrigin::Release {
+            identifier: "new/home".to_owned()
+        }
+    );
+    let next = fixture.preview_update_from(renamed()).await.unwrap();
+    assert_eq!(next.source.status, UpdateSourceStatus::Confirmed);
+}
+
+#[tokio::test]
+async fn should_keep_the_source_confirmed_when_github_only_writes_it_in_another_case() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+
+    let shown = fixture
+        .preview_update_from(Download::renamed(plugin_zip(b"\0asm v2"), "Owner/Repo"))
+        .await
+        .unwrap();
+
+    assert_eq!(shown.source.identifier, "Owner/Repo");
+    assert_eq!(shown.source.status, UpdateSourceStatus::Confirmed);
+}
+
+#[tokio::test]
+async fn should_say_what_the_folder_names_when_that_unconfirmed_repository_was_renamed() {
+    let fixture = Fixture::empty();
+    fixture.plant_plugin("owner/repo").await;
+
+    let shown = fixture
+        .preview_update_from(Download::renamed(plugin_zip(b"\0asm v2"), "new/home"))
+        .await
+        .unwrap();
+
+    assert_eq!(shown.source.identifier, "new/home");
+    assert_eq!(
+        shown.source.status,
+        UpdateSourceStatus::Redirected {
+            from: "owner/repo".to_owned()
+        }
+    );
+}
+
+/// The user agreed to the name they were shown. Nothing is downloaded from the other one.
+#[tokio::test]
+async fn should_refuse_the_update_when_the_repository_is_renamed_after_the_preview() {
+    let fixture = Fixture::empty();
+    fixture.plant_plugin("owner/repo").await;
+    let confirmed = confirming(fixture.preview_update(plugin_zip(b"\0asm v2")).await);
+
+    let download = Download::renamed(plugin_zip(b"\0asm v2"), "new/home");
+    let downloads = download.downloads.clone();
+    let result = fixture.update_from(download, &confirmed).await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::Provider(
+            PluginProviderError::ArchiveChangedSincePreview
+        ))
+    ));
+    assert_eq!(downloads.load(Ordering::SeqCst), 0);
+    assert_eq!(fixture.origin().await, PluginOrigin::Unconfirmed);
+}
+
+/// Shows `archive` of a repository entered as `owner/repo` that is called `name` by now, and
+/// installs it as from `confirmed`, all with one request for the list of releases.
+async fn install_renamed(
+    fixture: &Fixture,
+    name: &'static str,
+    confirmed: &str,
+) -> (
+    PluginInstallPreview,
+    Result<PluginInstallOutcome, PluginError>,
+) {
+    let archive = plugin_zip(b"\0asm v2");
+    let sha256 = sha256_hex(&archive);
+    let download = Download::renamed(archive, name);
+    let listings = download.listings.clone();
+    let factory = Arc::new(PluginProviderFactory::new(vec![Box::new(download)]));
+    let cache = Arc::new(ReleaseArchiveCache::new());
+
+    let preview = fixture
+        .preview_use_case(factory.clone(), cache.clone())
+        .execute(PluginSourceType::GitHub, "owner/repo", "v2")
+        .await
+        .unwrap();
+    let installed = fixture
+        .use_case(
+            fixture.source.clone(),
+            fixture.verification.clone(),
+            factory,
+            cache,
+        )
+        .execute(PluginSourceType::GitHub, confirmed, "v2", &sha256, None)
+        .await;
+    assert_eq!(listings.load(Ordering::SeqCst), 1);
+    (preview, installed)
+}
+
+#[tokio::test]
+async fn should_show_and_record_the_real_name_when_the_link_is_to_a_renamed_repository() {
+    let fixture = Fixture::empty();
+
+    let (preview, installed) = install_renamed(&fixture, "new/home", "new/home").await;
+
+    installed.unwrap();
+    assert_eq!(preview.identifier, "new/home");
+    assert_eq!(preview.redirected_from.as_deref(), Some("owner/repo"));
+    assert_eq!(
+        fixture.origin().await,
+        PluginOrigin::Release {
+            identifier: "new/home".to_owned()
+        }
+    );
+}
+
+#[tokio::test]
+async fn should_install_nothing_when_the_name_confirmed_is_not_the_real_one() {
+    let fixture = Fixture::empty();
+
+    let (_, installed) = install_renamed(&fixture, "new/home", "owner/repo").await;
+
+    assert!(matches!(
+        installed,
+        Err(PluginError::Provider(
+            PluginProviderError::ArchiveChangedSincePreview
+        ))
+    ));
+    assert!(fixture.plugins_dir_entries().is_empty());
+}
+
+#[tokio::test]
+async fn should_not_call_it_a_redirect_when_the_link_differs_only_in_case() {
+    let fixture = Fixture::empty();
+
+    let (preview, installed) = install_renamed(&fixture, "Owner/Repo", "Owner/Repo").await;
+
+    installed.unwrap();
+    assert_eq!(preview.redirected_from, None);
 }
 
 /// The last install that is remembered is still the one from the other source.
@@ -1188,20 +1378,25 @@ async fn should_ask_for_a_restart_when_the_sync_after_the_install_fails() {
     assert_eq!(outcome, PluginInstallOutcome::RestartRequired);
 }
 
-/// Version `v1` installed from GitHub, with settings the user changed.
+/// Settings the user changed, and wrote into by hand.
+const SETTINGS: &str = r#"# mine
+myOwnKey = 1
+allowedPaths = []
+allowedHosts = ["extra.example.com"] # the mirror
+"#;
+
+/// Version `v1` installed from GitHub, with [`SETTINGS`].
 async fn installed(fixture: &Fixture) {
     fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
-    fixture
-        .settings
-        .upsert(
-            &plugin_id(),
-            &PluginSettings {
-                allowed_hosts: vec!["extra.example.com".into()],
-                ..PluginSettings::default()
-            },
-        )
-        .await
-        .unwrap();
+    std::fs::write(
+        fixture.location_info.plugin_settings(&plugin_id()),
+        SETTINGS,
+    )
+    .unwrap();
+}
+
+fn settings_text(fixture: &Fixture) -> String {
+    std::fs::read_to_string(fixture.location_info.plugin_settings(&plugin_id())).unwrap()
 }
 
 #[tokio::test]
@@ -1232,16 +1427,7 @@ async fn should_keep_the_installed_version_when_replacing_it_fails_midway() {
             .map(|record| record.wasm_sha256),
         trusted.map(|record| record.wasm_sha256)
     );
-    assert_eq!(
-        fixture
-            .settings
-            .get(&plugin_id())
-            .await
-            .unwrap()
-            .unwrap()
-            .allowed_hosts,
-        ["extra.example.com"]
-    );
+    assert_eq!(settings_text(&fixture), SETTINGS);
     assert_eq!(fixture.plugins_dir_entries(), [PLUGIN_ID]);
 }
 
@@ -1261,16 +1447,7 @@ async fn should_replace_the_files_and_keep_the_settings_when_the_plugin_is_insta
         !fixture.plugin_dir().join("leftover.txt").exists(),
         "a file of the old version must not stay beside the new one"
     );
-    assert_eq!(
-        fixture
-            .settings
-            .get(&plugin_id())
-            .await
-            .unwrap()
-            .unwrap()
-            .allowed_hosts,
-        ["extra.example.com"]
-    );
+    assert_eq!(settings_text(&fixture), SETTINGS);
     assert_eq!(fixture.plugins_dir_entries(), [PLUGIN_ID]);
 }
 

@@ -148,6 +148,24 @@ pub trait PluginSettingsStorage: Send + Sync {
         plugin_id: &PluginId,
         settings: &PluginSettings,
     ) -> Result<(), PluginError>;
+
+    /// The settings file as it is written, for [`Self::upsert_over`]. `None` when there is none, or
+    /// it cannot be read as text.
+    async fn get_text(&self, _plugin_id: &PluginId) -> Option<String> {
+        None
+    }
+
+    /// As [`Self::upsert`], but it is `text` whose comments, order and unknown keys are kept, not
+    /// those of the file in place. Only `settings` say what the plugin may do: anything else that
+    /// `text` gives does not get into the file.
+    async fn upsert_over(
+        &self,
+        plugin_id: &PluginId,
+        _text: Option<&str>,
+        settings: &PluginSettings,
+    ) -> Result<(), PluginError> {
+        self.upsert(plugin_id, settings).await
+    }
 }
 
 /// Takes single entries out of a plugin's settings file as it is by then, those too that nobody
@@ -352,8 +370,10 @@ pub trait DeclineNewPluginAccessUseCasePort: Send + Sync {
 
 #[async_trait]
 pub trait InstallPluginFromProviderUseCasePort: Send + Sync {
-    /// Fails with `ArchiveChangedSincePreview` if the archive does not hash to `expected_sha256`
-    /// (hex, case-insensitive), and with `ReplacedPluginChanged` if the plugin of the same id
+    /// `identifier` is the preview's, which is what the provider calls the plugin, and not what
+    /// the user entered. Fails with `ArchiveChangedSincePreview` if the provider by now calls it
+    /// something else or the archive does not hash to `expected_sha256` (hex,
+    /// case-insensitive), and with `ReplacedPluginChanged` if the plugin of the same id
     /// is no longer as the preview showed it, `replaces_token` being the preview's.
     /// Returns whether the launcher took the plugin up.
     async fn execute(
