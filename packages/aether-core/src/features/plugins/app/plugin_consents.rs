@@ -146,6 +146,21 @@ impl PluginConsents {
         })
     }
 
+    /// `settings` with only the access the user agreed to: none when nothing was agreed to about
+    /// the plugin.
+    pub(super) async fn agreed_of(
+        &self,
+        plugin_id: &PluginId,
+        settings: PluginSettings,
+    ) -> Result<PluginSettings, PluginError> {
+        let nothing = PluginSettings::default();
+        let records = self.records().await?;
+        let agreed = records
+            .get(plugin_id)
+            .map_or(&nothing, |consent| &consent.access);
+        Ok(settings.within(agreed))
+    }
+
     /// What [`Self::limit`] takes out of `settings`; `None` when nothing was agreed to.
     pub(super) async fn beyond(
         &self,

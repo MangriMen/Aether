@@ -21,6 +21,9 @@ pub struct PluginUpdatePreviewDto {
     pub diff: PluginUpdateDiffDto,
     /// The access the user gave the installed version, which the release inherits.
     pub settings: Option<PluginSettingsDto>,
+    /// The settings file gives more than that: the new build does not start until the user is
+    /// asked about it.
+    pub has_unagreed_access: bool,
     pub token: String,
 }
 
@@ -32,6 +35,7 @@ impl From<PluginUpdatePreview> for PluginUpdatePreviewDto {
             installed_version: value.installed_version,
             diff: value.diff.into(),
             settings: value.settings.map(Into::into),
+            has_unagreed_access: value.has_unagreed_access,
             token: value.token,
         }
     }

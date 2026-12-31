@@ -1223,7 +1223,8 @@
       "sourceUnconfirmed": "The plugin's folder names this same repository, but the launcher has not confirmed it.",
       "enabled": "It is enabled, so the new version starts right away.",
       "kept": "The new version keeps the access you allowed, and the plugin's cache:",
-      "keptCache": "The new version keeps the plugin's cache."
+      "keptCache": "The new version keeps the plugin's cache.",
+      "unagreedAccess": "The plugin's settings also hold access you have not allowed. The launcher asks about it when you enable the plugin, and the new version does not start until then."
     },
     "restartRequired": {
       "title": "Plugin installed, restart needed",

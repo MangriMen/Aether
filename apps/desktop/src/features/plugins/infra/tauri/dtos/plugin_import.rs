@@ -161,7 +161,11 @@ pub struct PluginReplacementDto {
     /// Absent when the installed plugin cannot be read.
     pub installed: Option<ReplacedPluginDto>,
     pub source: Option<PluginSourceDto>,
+    /// With only the access the user agreed to.
     pub settings: Option<PluginSettingsDto>,
+    /// The settings file gives more than that: the new build does not start until the user is
+    /// asked about it.
+    pub has_unagreed_access: bool,
     pub enabled: bool,
 }
 
@@ -172,6 +176,7 @@ impl From<PluginReplacement> for PluginReplacementDto {
             installed: value.installed.map(Into::into),
             source: value.source.map(Into::into),
             settings: value.settings.map(Into::into),
+            has_unagreed_access: value.has_unagreed_access,
             enabled: value.enabled,
         }
     }

@@ -10,7 +10,9 @@ use async_trait::async_trait;
 use zip::{ZipWriter, write::SimpleFileOptions};
 
 use crate::features::events::test_support::NoOpEmitter;
-use crate::features::plugins::test_support::{MemorySettings, no_installs, replacement_reader};
+use crate::features::plugins::test_support::{
+    MemorySettings, consents_trusting_none, no_installs, replacement_reader,
+};
 use crate::features::plugins::{
     ListPluginReleasesUseCase, PluginProvider, PluginProviderError, PluginProviderFactory,
     PluginRegistry, PluginSourceType, PreviewPluginReleaseUseCase, ProviderPluginPreview,
@@ -187,6 +189,7 @@ fn nothing_installed() -> ReplacementReader {
         Arc::new(PluginRegistry::new(Arc::new(NoOpEmitter))),
         no_such_launcher(),
         Arc::new(MemorySettings::default()),
+        consents_trusting_none(),
     )
 }
 

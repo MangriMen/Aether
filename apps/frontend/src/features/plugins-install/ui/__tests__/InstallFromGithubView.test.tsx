@@ -71,6 +71,7 @@ const replacingPreview = (tag: string, token: string) => ({
       currentVersion: '0',
     },
     settings: null,
+    hasUnagreedAccess: false,
     enabled: false,
   },
 });

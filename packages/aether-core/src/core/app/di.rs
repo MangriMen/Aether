@@ -658,6 +658,7 @@ impl AetherContainer {
             self.plugins().storage.clone(),
             self.plugins().source_storage.clone(),
             self.plugins().settings_on_disk.clone(),
+            self.plugin_consents(),
             self.storage().settings_storage.clone(),
             self.location_info(),
         )

@@ -290,11 +290,7 @@ fn fate_of_folder(
         return Fate::Keep;
     }
 
-    let to_read = AllowedPath {
-        read_only: true,
-        ..path
-    };
-    if agreed.allowed_paths.iter().any(|had| had.covers(&to_read)) {
+    if agreed.given_of(&path).is_some() {
         Fate::SetReadOnly(true)
     } else {
         Fate::Remove

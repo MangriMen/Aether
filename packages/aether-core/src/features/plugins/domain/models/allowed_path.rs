@@ -225,9 +225,12 @@ impl AllowedPath {
 
     /// Whether `other` is this folder under this name with no more rights than here.
     pub fn covers(&self, other: &Self) -> bool {
-        self.host == other.host
-            && self.plugin == other.plugin
-            && (other.read_only || !self.read_only)
+        self.is_same_folder(other) && (other.read_only || !self.read_only)
+    }
+
+    /// Whether `other` is this folder under this name, whatever the plugin may do in it.
+    pub fn is_same_folder(&self, other: &Self) -> bool {
+        self.host == other.host && self.plugin == other.plugin
     }
 }
 
