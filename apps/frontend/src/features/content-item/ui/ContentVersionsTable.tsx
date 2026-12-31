@@ -28,7 +28,7 @@ export const ContentVersionsTable: Component<ContentVersionsTableProps> = (
   return (
     <div
       class={cn(
-        'gap-2 [@media(min-height:600px)]:gap-4 flex flex-col overflow-hidden',
+        'gap-2 [@media(min-height:600px)]:gap-4 @container flex flex-col overflow-hidden',
         props.class,
       )}
       {...others}

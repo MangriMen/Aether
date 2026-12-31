@@ -24,7 +24,7 @@ export const NewInstanceInstallFooter: Component<
 
   return (
     <div class='gap-3 flex items-center'>
-      <p class='text-sm/4 text-muted-foreground line-clamp-2 min-w-0 flex-1 wrap-break-word'>
+      <p class='text-sm/4 text-muted-foreground line-clamp-3 min-w-0 flex-1 wrap-break-word'>
         {props.versionNumber
           ? t('content.target.installVersionNext', {
               name: props.name,
