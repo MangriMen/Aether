@@ -79,7 +79,7 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
     >
       <div
         class='
-          gap-2 [@media(min-height:600px)]:gap-4 p-page flex size-full flex-col
+          gap-2 [@media(min-height:600px)]:gap-4 px-page flex size-full flex-col
           overflow-hidden
         '
         {...others}

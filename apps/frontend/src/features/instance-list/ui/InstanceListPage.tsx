@@ -10,10 +10,10 @@ export const InstanceListPage: Component = () => {
   const { ref: scrollerRef } = useScrollMemory();
 
   return (
-    <div class='p-page flex size-full flex-col overflow-hidden'>
+    <div class='px-page flex size-full flex-col overflow-hidden'>
       {/* For screen readers: the list of cards needs no visible title. */}
       <h2 class='sr-only'>{t('home.instances')}</h2>
-      <InstancesPanel class='flex-1' scrollerRef={scrollerRef} />
+      <InstancesPanel class='page-end flex-1' scrollerRef={scrollerRef} />
     </div>
   );
 };

@@ -67,6 +67,9 @@
   --radius-sm: calc(var(--radius) - 4px);
 
   --spacing-titlebar: 2.5rem;
+  /* The room around a page. A page has it at its sides only: at the bottom each part that
+     reaches the window keeps it itself, so what scrolls goes to the very edge. */
+  --spacing-page: 1.5rem;
 
   --ease-custom-expo: cubic-bezier(0, 0.9, 0.1, 1);
 
@@ -179,9 +182,10 @@
   }
 }
 
-@utility p-page {
-  padding: calc(var(--spacing) * 6);
-  padding-top: 0;
+/* On what scrolls a page: room under its end, also when the focus brings the last row in. */
+@utility page-end {
+  padding-bottom: var(--spacing-page);
+  scroll-padding-bottom: var(--spacing-page);
 }
 
 @utility animate-tab-content-wrapper {
