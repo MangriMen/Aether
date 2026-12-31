@@ -28,7 +28,11 @@ export * from './model/instanceRecency';
 export * from './model/instanceRoutes';
 export * from './model/instanceState';
 export { wasInstanceRemoved } from './model/removedInstances';
-export { getLaunchControl, isBeingRemoved } from './model/runningInstances';
+export {
+  getLaunchControl,
+  getRemovalBlock,
+  isBeingRemoved,
+} from './model/runningInstances';
 export * from './model/runningInstancesContext';
 export * from './ui/BrokenInstanceExplanation';
 export * from './ui/BrokenInstanceRemoveDialog';

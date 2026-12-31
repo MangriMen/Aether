@@ -132,6 +132,19 @@ describe('useLeaveRemovedInstance', () => {
     expect(findEntryToStepTo(entries, 1, 'forward')).toBe(2);
   });
 
+  it('should_pass_the_content_catalog_of_a_removed_one_on_the_way_home', () => {
+    markInstanceRemoved('a');
+    const entries = [
+      '/',
+      '/instances/a',
+      '/content?instance=a',
+      '/instances/a',
+      '/instance-settings/a',
+    ].map((path) => new URL(path, window.location.origin));
+
+    expect(findEntryToStepTo(entries, 4, 'home')).toBe(0);
+  });
+
   it('should_pass_the_page_of_a_removed_one_on_the_way_back', async () => {
     const app = mount(['/content', '/', '/instances/a', '/']);
     await app.openAll();
