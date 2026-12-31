@@ -74,9 +74,13 @@ pub struct PluginReplacement {
     pub installed: Option<ReplacedPlugin>,
     /// Where the installed plugin came from, when that is recorded and readable.
     pub source: Option<PluginSource>,
-    /// Kept for the new build, with the plugin's cache.
+    /// Kept for the new build, with the plugin's cache. Of the access they give, only what the
+    /// user agreed to.
     pub settings: Option<PluginSettings>,
-    /// The new build starts as soon as it is installed.
+    /// The settings file gives more than the user agreed to. That is kept too, but the new
+    /// build does not start until they are asked about it.
+    pub has_unagreed_access: bool,
+    /// The new build starts as soon as it is installed, unless `has_unagreed_access`.
     pub enabled: bool,
 }
 

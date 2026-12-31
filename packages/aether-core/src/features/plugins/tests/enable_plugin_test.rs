@@ -6,14 +6,14 @@ use async_trait::async_trait;
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    MemorySettings, RegistryStorage, SlowPluginSettings, consents_trusting,
+    InertLoader, MemorySettings, RegistryStorage, SlowPluginSettings, consents_trusting,
 };
 use crate::features::plugins::{
     ApiConfig, EnablePluginUseCase, ForceEnablePluginUseCase, GrantPluginHostAccessUseCase,
     LoadConfig, LoadConfigType, ManifestError, PLUGIN_API_VERSION, PathMapping, Plugin,
-    PluginError, PluginHandle, PluginInstance, PluginInternalEvent, PluginLoader,
-    PluginLoaderRegistry, PluginManifest, PluginMetadata, PluginRegistry, PluginSettings,
-    PluginSettingsStorage, PluginState, PluginStateReason, RuntimeConfig,
+    PluginError, PluginLoader, PluginLoaderRegistry, PluginManifest, PluginMetadata,
+    PluginRegistry, PluginSettings, PluginSettingsStorage, PluginState, PluginStateReason,
+    RuntimeConfig,
 };
 
 // ─── Inline mocks ──────────────────────────────────────────────
@@ -44,44 +44,6 @@ impl PluginSettingsStorage for MockPluginSettingsStorage {
             .unwrap()
             .insert(plugin_id.to_string(), settings.clone());
         Ok(())
-    }
-}
-
-struct MockPluginInstance;
-
-impl PluginInstance for MockPluginInstance {
-    fn get_id(&self) -> PluginId {
-        PluginId::from_static("mock")
-    }
-    fn supports(&self, _name: &str) -> bool {
-        false
-    }
-    fn call_bytes<'b>(&'b mut self, _name: &str, _args: &[u8]) -> Result<&'b [u8], PluginError> {
-        Ok(&[])
-    }
-    fn handle_event(&mut self, _event: &PluginInternalEvent) -> Result<(), PluginError> {
-        Ok(())
-    }
-}
-
-struct AlwaysSucceedsLoader;
-
-#[async_trait]
-impl PluginLoader for AlwaysSucceedsLoader {
-    async fn load(
-        &self,
-        _plugin: &PluginManifest,
-        _settings: Option<&PluginSettings>,
-    ) -> Result<PluginHandle, PluginError> {
-        Ok(PluginHandle::new(MockPluginInstance))
-    }
-
-    async fn unload(&self, _instance: PluginHandle) -> Result<(), PluginError> {
-        Ok(())
-    }
-
-    fn host_functions(&self) -> Vec<&'static str> {
-        vec!["log", "get_java", "http_get"]
     }
 }
 
@@ -155,7 +117,7 @@ impl Harness {
         let mut loaders = HashMap::new();
         loaders.insert(
             LoadConfigType::Extism,
-            Arc::new(AlwaysSucceedsLoader) as Arc<dyn PluginLoader>,
+            Arc::new(InertLoader(&["log", "get_java", "http_get"])) as Arc<dyn PluginLoader>,
         );
 
         Self {

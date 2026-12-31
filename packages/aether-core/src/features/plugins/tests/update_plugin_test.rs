@@ -15,8 +15,8 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::instance::PluginId;
 use crate::features::plugins::test_support::{
-    CountingSync, MemorySettings, SlowPluginSettings, confirming, consents_trusting,
-    consents_trusting_none, consents_trusting_with, no_installs,
+    CountingSync, MemorySettings, SlowPluginSettings, confirming, consents_trusting_none,
+    consents_trusting_with, no_installs,
 };
 use crate::features::{
     plugins::{
@@ -381,6 +381,7 @@ impl Fixture {
                 self.storage(),
                 self.source.clone(),
                 seams.settings.unwrap_or_else(|| self.settings.clone()),
+                self.consents.clone(),
                 self.app_settings.clone(),
                 self.location_info.clone(),
             ),
@@ -1321,19 +1322,35 @@ async fn should_hold_the_new_version_agreed_to_when_the_installed_one_was() {
     fixture.consents.check(&installed).await.unwrap();
 }
 
-/// Access put into the settings file past the launcher does not become agreed to with an update.
+/// Access put into the settings file past the launcher does not become agreed to with an update,
+/// and what the update was shown to ask for does.
 #[tokio::test]
-async fn should_ask_about_the_plugin_when_the_installed_one_had_access_nobody_agreed_to() {
-    let mut fixture = Fixture::installed().await;
-    fixture.consents = consents_trusting(&fixture.registry);
+async fn should_ask_only_about_the_access_nobody_agreed_to_when_the_plugin_is_updated() {
+    let fixture = Fixture::installed().await;
+    let v1 = fixture.storage().get(&plugin_id()).await.unwrap();
+    fixture.consents.check(&v1).await.unwrap();
+    let agreed = fixture.settings.get(&plugin_id()).await.unwrap().unwrap();
+    let mut by_hand = agreed.clone();
+    by_hand.allowed_hosts.push("by-hand.example.com".into());
+    fixture
+        .settings
+        .upsert(&plugin_id(), &by_hand)
+        .await
+        .unwrap();
 
     fixture.update_to_v2(wider_v2_zip()).await.unwrap();
 
-    let installed = fixture.storage().get(&plugin_id()).await.unwrap();
+    let v2 = fixture.storage().get(&plugin_id()).await.unwrap();
     assert!(matches!(
-        fixture.consents.check(&installed).await,
+        fixture.consents.check(&v2).await,
         Err(PluginError::PermissionsNotConfirmed { .. })
     ));
+    fixture
+        .settings
+        .upsert(&plugin_id(), &agreed)
+        .await
+        .unwrap();
+    fixture.consents.check(&v2).await.unwrap();
 }
 
 /// The update shows what it adds, not all the plugin may do.

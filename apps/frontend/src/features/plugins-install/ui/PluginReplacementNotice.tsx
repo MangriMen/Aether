@@ -57,7 +57,7 @@ export const PluginReplacementNotice: Component<
         {(note) => <span class='text-sm text-muted-foreground'>{note()}</span>}
       </Show>
 
-      <Show when={props.replaces.enabled}>
+      <Show when={props.replaces.enabled && !props.replaces.hasUnagreedAccess}>
         <span class='text-sm text-warning-soft-foreground'>
           {t('plugins.replacement.enabled')}
         </span>
@@ -73,6 +73,11 @@ export const PluginReplacementNotice: Component<
           label={t('plugins.replacement.kept')}
           access={access()}
         />
+      </Show>
+      <Show when={props.replaces.hasUnagreedAccess}>
+        <span class='text-sm text-warning-soft-foreground'>
+          {t('plugins.replacement.unagreedAccess')}
+        </span>
       </Show>
 
       <Show when={props.replaces.installed}>

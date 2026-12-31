@@ -93,6 +93,7 @@ const preview = (
   installedVersion: '1.0.0',
   diff,
   settings: null,
+  hasUnagreedAccess: false,
   token: 'token of 1.0.0',
 });
 
@@ -199,6 +200,14 @@ describe('PluginUpdateDialog', () => {
     });
 
     expect(sourceText()).toContain('example.com');
+  });
+
+  it('should_say_that_access_will_be_asked_about_when_the_settings_hold_more_than_was_agreed_to', async () => {
+    await mountReady({ ...preview(), hasUnagreedAccess: true });
+
+    expect(document.body.textContent).toContain(
+      'also hold access you have not allowed',
+    );
   });
 
   it('should_warn_and_show_both_repositories_and_the_inherited_access_when_the_source_changed', async () => {

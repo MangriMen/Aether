@@ -112,6 +112,7 @@ impl PreviewPluginUpdateUseCase {
             installed: Some(current),
             source: Some(source),
             settings,
+            has_unagreed_access,
             ..
         }) = replacement
         else {
@@ -137,6 +138,7 @@ impl PreviewPluginUpdateUseCase {
             installed_version: current.version,
             diff: current.diff,
             settings,
+            has_unagreed_access,
             token,
         })
     }

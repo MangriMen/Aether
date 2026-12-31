@@ -82,6 +82,10 @@ pub struct PluginUpdatePreview {
     pub diff: PluginUpdateDiff,
     /// The access the user gave the installed version, which the release inherits.
     pub settings: Option<PluginSettings>,
+    /// See [`PluginReplacement::has_unagreed_access`].
+    ///
+    /// [`PluginReplacement::has_unagreed_access`]: super::PluginReplacement::has_unagreed_access
+    pub has_unagreed_access: bool,
     /// Stands for the installed state shown here. The update is given it back and refuses a
     /// plugin that is no longer in that state.
     pub token: String,
