@@ -239,11 +239,12 @@
    one are wider or narrower, so everything that depends on it is here. */
 @utility instance-name {
   /* The size follows the length of the name: from min to max, and below comfort the name gets
-     more room before it gets smaller. The page of an instance has a fixed size for each width
-     of the window. */
+     more room before it gets smaller. In a block of the home page it is also never over a part
+     of its height. The page of an instance has a fixed size for each width of the window. */
   --name-size-min: 18px;
   --name-size-comfort: 24px;
   --name-size-max: 88px;
+  --name-size-of-block: 0.235;
   --name-size-page-narrow: 19px;
   --name-size-page: 23px;
   --name-size-page-wide: 33px;

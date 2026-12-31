@@ -35,12 +35,17 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
     !get(props.instance.id)?.isLaunching;
 
   return (
+    // Larger in a window of the usual width, and larger still in a wide one.
     <div class='gap-2 flex items-center'>
       <Show when={!isMissing()}>
-        <InstanceLaunchTextButton instance={props.instance} />
+        <InstanceLaunchTextButton
+          class='h-10 px-4 min-[900px]:h-11 min-[900px]:text-base min-[1500px]:h-13 min-[1500px]:text-lg'
+          instance={props.instance}
+        />
       </Show>
       <Button
         size='sm'
+        class='h-10 px-4 min-[900px]:h-11 min-[1500px]:h-13'
         variant={isMissing() ? 'default' : 'secondary'}
         onClick={() => navigate(INSTANCE_ROUTES.INSTANCE(props.instance.id))}
       >
@@ -51,8 +56,8 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
         instance={props.instance}
         label={t('home.hero.more')}
         buttonProps={{
-          variant: 'ghost',
-          class: 'size-8',
+          variant: 'secondary',
+          class: 'size-10 min-[900px]:size-11 min-[1500px]:size-13',
           [HERO_MENU_ATTRIBUTE]: '',
         }}
         onOpenChange={props.onMenuOpenChange}

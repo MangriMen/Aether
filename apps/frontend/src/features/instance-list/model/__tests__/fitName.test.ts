@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fitNameSize } from '../fitName';
+import { fitNameSize, fitNameWidth, getMaxNameSize } from '../fitName';
 
 // Words as wide as their size is high, and twice that.
 const room = {
@@ -35,5 +35,29 @@ describe('fitNameSize', () => {
       size: 18,
       isClipped: true,
     });
+  });
+});
+
+describe('getMaxNameSize', () => {
+  it('grows with the block and stops at the largest size', () => {
+    expect(getMaxNameSize(88, 0.235, 216)).toBe(51);
+    expect(getMaxNameSize(88, 0.235, 486)).toBe(88);
+  });
+});
+
+describe('fitNameWidth', () => {
+  const fit = (word: number) =>
+    fitNameWidth({ ...room, wordWidths: [word] }, [200, 300], 24);
+
+  it('keeps the narrow width while the name stays comfortably large', () => {
+    expect(fit(400)).toEqual({ size: 50, isClipped: false, widthIndex: 0 });
+  });
+
+  it('takes a wider one for a name that would get small', () => {
+    expect(fit(1000)).toEqual({ size: 30, isClipped: false, widthIndex: 1 });
+  });
+
+  it('takes the widest for a name that is cut in every one', () => {
+    expect(fit(3000)).toEqual({ size: 18, isClipped: true, widthIndex: 1 });
   });
 });
