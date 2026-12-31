@@ -1252,7 +1252,7 @@
       "description": "Version {{from}} will be replaced with {{to}}. Check what the new version asks for before you update.",
       "source": "Downloads from GitHub",
       "sourceUnconfirmed": "The plugin's folder names this repository; the launcher has not confirmed it. Update if you trust it: after the update it becomes the plugin's confirmed source.",
-      "sourceChanged": "The launcher installed the plugin from a repository of another name: it was renamed, given to someone else or replaced in the plugin's folder. Update only if you trust the new one.",
+      "sourceChanged": "The launcher installed the plugin from a repository of another name, and cannot confirm that this is the same one. Update only if you trust the new one.",
       "sourceRenamed": "This is the repository the launcher installed the plugin from, but it has another name now: it was renamed or given to another owner. Update only if you trust them.",
       "sourceOtherRepository": "The repository's name is the same, but this is not the one the launcher installed the plugin from. The author may have created it anew, or given the name up and someone else took it. Update only if you trust the new one.",
       "sourceNameOnly": "The launcher installed the plugin from a repository of this name, but did not remember the repository itself back then, so it cannot confirm it is still the same one. It will remember it after the update.",

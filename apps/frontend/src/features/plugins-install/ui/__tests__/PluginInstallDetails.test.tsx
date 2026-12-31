@@ -58,12 +58,14 @@ const textOf = (preview: PluginImportPreview | ProviderPluginPreview) =>
 /** A release from `new/repo` over a plugin that came from where `replacedSource` says. */
 const overPluginFrom = (
   replacedSource: ProviderPluginPreview['replacedSource'],
+  redirectedFrom: string | null = null,
 ) =>
   textOf({
     ...base,
     tag: 'v2',
     identifier: 'new/repo',
     repositoryId: '1',
+    redirectedFrom,
     replacedSource,
     replaces: replaces({ source: remote }),
   });
@@ -172,13 +174,17 @@ describe('PluginInstallDetails', () => {
     expect(overPluginFrom(status)).toContain(warning);
   });
 
-  it('should_read_the_warning_out_when_another_repository_has_the_name', () => {
-    overPluginFrom({ type: 'other_repository' });
+  it.each([null, 'old/link'])(
+    'should_read_out_that_warning_alone_when_another_repository_has_the_name',
+    (redirectedFrom) => {
+      overPluginFrom({ type: 'other_repository' }, redirectedFrom);
 
-    expect(document.querySelector('[role="alert"]')?.textContent).toContain(
-      'new/repo',
-    );
-  });
+      const alerts = document.querySelectorAll('[role="alert"]');
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]?.textContent).toContain('this is not the one');
+      expect(alerts[0]?.textContent).toContain('new/repo');
+    },
+  );
 
   it.each([
     ['name_only', 'did not remember the repository itself'],

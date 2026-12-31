@@ -29,15 +29,16 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
     // trust, and must not push it out of sight.
     <>
       <Show when={getRedirectWarning(props.preview, t)}>
-        {(redirect) => <PluginSourceWarning {...redirect()} />}
-      </Show>
-      <Show when={getOtherRepositoryWarning(props.preview, t)}>
-        {(other) => (
+        {(redirect) => (
           <PluginSourceWarning
-            {...other()}
-            isQuiet={getRedirectWarning(props.preview, t) !== undefined}
+            {...redirect()}
+            // Of the two, the next one matters more.
+            isQuiet={getOtherRepositoryWarning(props.preview, t) !== undefined}
           />
         )}
+      </Show>
+      <Show when={getOtherRepositoryWarning(props.preview, t)}>
+        {(other) => <PluginSourceWarning {...other()} />}
       </Show>
       <Show when={props.preview.replaces}>
         {(replaces) => (
