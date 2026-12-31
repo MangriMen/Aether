@@ -25,7 +25,11 @@ export const RemovalWhileRunning: Component<RemovalWhileRunningProps> = (
 
   return (
     <RemovalUnfold isOpen={isRunning()} class='shrink-0'>
-      <p class='gap-2 pt-4 flex items-start text-base text-warning-soft-foreground'>
+      {/* An alert: a polite region is silent about what it holds when it first appears. */}
+      <p
+        role='alert'
+        class='gap-2 pt-4 flex items-start text-base text-warning-soft-foreground'
+      >
         <IconMdiAlert class='mt-1 shrink-0' aria-hidden='true' />
         {t('instance.removeWhileRunning')}
       </p>
