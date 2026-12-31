@@ -145,17 +145,14 @@ export const getTranslatedLoadFailure = (
   return causeText ? `${main}: ${causeText}` : main;
 };
 
-export const getTranslatedError = (
+/** What failed, without the category of its cause, for a caller that words the cause itself. */
+export const getTranslatedMainError = (
   error: LauncherError,
   t: TFunction,
 ): string => {
   const { key, args } = getLauncherErrorTranslationData(error);
 
-  if (error.type === 'plugin' && error.payload.code === 'MANIFEST') {
-    return getTranslatedManifestError(error.payload.payload.error, t);
-  }
-
-  const main =
+  return (
     t(
       `errors.${key}`,
       withFormattedArgs(
@@ -163,7 +160,19 @@ export const getTranslatedError = (
         withTranslatedReason(key, withTranslatedNames(key, args, t), t),
         t,
       ),
-    ) ?? key;
+    ) ?? key
+  );
+};
+
+export const getTranslatedError = (
+  error: LauncherError,
+  t: TFunction,
+): string => {
+  if (error.type === 'plugin' && error.payload.code === 'MANIFEST') {
+    return getTranslatedManifestError(error.payload.payload.error, t);
+  }
+
+  const main = getTranslatedMainError(error, t);
   const causeText = getCauseText(getCause(error), t);
 
   return causeText ? `${main}: ${causeText}` : main;

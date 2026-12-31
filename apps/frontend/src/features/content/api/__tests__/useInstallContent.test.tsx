@@ -8,8 +8,10 @@ import type * as Settings from '@/features/settings';
 import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 import type * as UiKit from '@/shared/ui-kit';
 
+import { RunningInstancesContext } from '@/features/instance';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { button } from '@/test/dom';
+import { runningInstancesValue } from '@/test/runningInstances';
 import { waitUntil } from '@/test/waitUntil';
 
 const installContent = vi.hoisted(() => vi.fn());
@@ -48,10 +50,12 @@ const mountInstall = () => {
     () => (
       <QueryClientProvider client={new QueryClient()}>
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          {(() => {
-            install = useInstallContent();
-            return null;
-          })()}
+          <RunningInstancesContext value={runningInstancesValue()}>
+            {(() => {
+              install = useInstallContent();
+              return null;
+            })()}
+          </RunningInstancesContext>
         </I18nProvider>
       </QueryClientProvider>
     ),

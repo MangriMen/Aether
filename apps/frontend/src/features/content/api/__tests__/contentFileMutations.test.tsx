@@ -180,6 +180,49 @@ describe('content mutations', () => {
     },
   );
 
+  it.each([
+    ['enable', 'enableContents', ['mods/a.jar'], ['mods/a.jar'], HELD_BY_GAME],
+    [
+      'disable',
+      'disableContents',
+      ['mods/a.jar', 'mods/b.jar'],
+      ['mods/a.jar'],
+      `Could not change mods/a.jar. ${HELD_BY_GAME}`,
+    ],
+    [
+      'disable',
+      'disableContents',
+      ['mods/a.jar', 'mods/b.jar'],
+      ['mods/a.jar', 'mods/b.jar'],
+      'Could not change mods/a.jar, mods/b.jar. The files are in use by the running game. Close it and try again',
+    ],
+  ] as const)(
+    '%s blames the running game for a busy file, naming the ones of several that did not change',
+    async (name, command, asked, failed, description) => {
+      mocks[command].mockRejectedValue({
+        type: 'instance',
+        payload: {
+          code: 'CONTENT_STATE_CHANGE_FAILED',
+          payload: {
+            paths: failed,
+            cause: { type: 'io', kind: 'resource_busy' },
+          },
+        },
+      });
+      const view = setup({ one: { isLoading: false, isRunning: true } });
+
+      await view.actions[name]
+        .mutate({ id: 'one', paths: [...asked] })
+        .catch(() => {});
+
+      await waitUntil(() =>
+        expect(mocks.showError).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ description }),
+        ),
+      );
+    },
+  );
+
   it('imports files of a type, shows no toast and reads the contents again', async () => {
     const view = setup();
 

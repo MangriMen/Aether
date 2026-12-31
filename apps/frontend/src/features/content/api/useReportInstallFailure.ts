@@ -12,6 +12,7 @@ import { SettingsTab, useSettingsSearchParams } from '@/features/settings';
 import { useTranslation, type TFunction } from '@/shared/i18n';
 import { showToast } from '@/shared/ui-kit';
 
+import { useFileHeldByGame } from '../lib/useFileHeldByGame';
 import { withoutDependencies } from '../model/getInstallPayload';
 import {
   bringsDependencies,
@@ -85,6 +86,7 @@ export const useReportInstallFailure = () => {
   const instanceName = useInstanceName();
   const providerChoiceOffer = useProviderChoiceOffer();
   const canInstallAlone = useCanInstallAlone();
+  const fileHeldByGame = useFileHeldByGame();
 
   return (
     err: unknown,
@@ -127,6 +129,9 @@ export const useReportInstallFailure = () => {
         }),
     };
 
+    // Asked now: the game may be gone by the time the name is here.
+    const description = fileHeldByGame(err, payload.data.instanceId);
+
     void instanceName(payload.data.instanceId).then((instance) => {
       if (isNewInstance) {
         showContentNotInstalled({
@@ -146,6 +151,7 @@ export const useReportInstallFailure = () => {
         t,
         onChooseProvider,
         installAlone,
+        description,
       });
     });
   };
