@@ -22,33 +22,18 @@ impl LoaderVersionService for LoaderVersionResolver {
         loader: &ModLoader,
         loader_version: Option<&LoaderVersionPreference>,
     ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
-        if matches!(loader, ModLoader::Vanilla) {
-            return Ok(None);
-        }
+        self.resolve_build(game_version, *loader, loader_version, false)
+            .await
+    }
 
-        let Some(loader_version) = loader_version else {
-            return Err(MinecraftDomainError::LoaderVersionRequired);
-        };
-
-        // Only the source knows which build is the newest or the newest stable one, so an old
-        // list stands in without asking only for a build named exactly.
-        let has_build = |manifest: &modded::Manifest| {
-            resolve_loader_version(game_version, *loader, loader_version, manifest).is_ok()
-        };
-        let stands_in: StandsIn<'_, modded::Manifest> =
-            matches!(loader_version, LoaderVersionPreference::Exact(_)).then_some(&has_build);
-
-        let loader_version_manifest = self
-            .metadata_storage
-            .get_loader_version_manifest(*loader, Retries::Full, stands_in)
-            .await?;
-
-        resolve_loader_version(
-            game_version,
-            *loader,
-            loader_version,
-            &loader_version_manifest,
-        )
+    async fn resolve_for_keeps(
+        &self,
+        game_version: &GameVersion,
+        loader: &ModLoader,
+        loader_version: Option<&LoaderVersionPreference>,
+    ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
+        self.resolve_build(game_version, *loader, loader_version, true)
+            .await
     }
 
     async fn try_get_default(
@@ -62,7 +47,9 @@ impl LoaderVersionService for LoaderVersionResolver {
 
         let loader_version_manifest = self
             .metadata_storage
-            .get_loader_version_manifest(*loader, Retries::Full, None)
+            // The default is stored with the instance: an old list is no answer to fall
+            // back on without a full try.
+            .get_loader_version_manifest(*loader, Retries::Full, Some(&|_| false))
             .await?;
 
         let default_preferences = [
@@ -85,6 +72,43 @@ impl LoaderVersionService for LoaderVersionResolver {
 impl LoaderVersionResolver {
     pub fn new(metadata_storage: Arc<dyn MetadataStorage>) -> Self {
         Self { metadata_storage }
+    }
+
+    async fn resolve_build(
+        &self,
+        game_version: &GameVersion,
+        loader: ModLoader,
+        loader_version: Option<&LoaderVersionPreference>,
+        for_keeps: bool,
+    ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
+        if loader == ModLoader::Vanilla {
+            return Ok(None);
+        }
+
+        let Some(loader_version) = loader_version else {
+            return Err(MinecraftDomainError::LoaderVersionRequired);
+        };
+
+        // An exact build is the same in any list that has it. Which one is the newest or the
+        // newest stable only the source knows: an old list has neither when it is for keeps,
+        // and for a mere start the newest list is asked for, briefly.
+        let exact = matches!(loader_version, LoaderVersionPreference::Exact(_));
+        let has_build = |manifest: &modded::Manifest| {
+            exact && resolve_loader_version(game_version, loader, loader_version, manifest).is_ok()
+        };
+        let stands_in: StandsIn<'_, modded::Manifest> = (exact || for_keeps).then_some(&has_build);
+
+        let loader_version_manifest = self
+            .metadata_storage
+            .get_loader_version_manifest(loader, Retries::Full, stands_in)
+            .await?;
+
+        resolve_loader_version(
+            game_version,
+            loader,
+            loader_version,
+            &loader_version_manifest,
+        )
     }
 
     pub async fn resolve(

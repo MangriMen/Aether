@@ -81,6 +81,7 @@ mod tests {
         core::migrations::run_migrations,
         features::minecraft::{
             GameVersion, LoaderVersionId, LoaderVersionPreference, LoaderVersionResolver,
+            LoaderVersionService,
         },
         shared::cache::{domain::CachedValue, infra::SqliteCache},
     };
@@ -353,6 +354,27 @@ mod tests {
 
         server.lists(&["new", "old"]);
         assert_eq!(loader_of(&resolver, exact("new")).await, "new");
+        assert_eq!(server.asked(), [Retries::Full]);
+    }
+
+    #[tokio::test]
+    async fn should_retry_in_full_when_the_latest_loader_is_to_be_kept() {
+        let server = Server::default();
+        let resolver = LoaderVersionResolver::new(Arc::new(stale_storage(&server).await));
+        loader_of(&resolver, LoaderVersionPreference::Latest).await;
+        server.asked();
+
+        let kept = resolver
+            .resolve_for_keeps(
+                &GameVersion::from_static("1.21"),
+                &ModLoader::Fabric,
+                Some(&LoaderVersionPreference::Latest),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(kept.id, "old");
         assert_eq!(server.asked(), [Retries::Full]);
     }
 

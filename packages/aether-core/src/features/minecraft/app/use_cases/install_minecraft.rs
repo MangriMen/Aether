@@ -117,7 +117,7 @@ impl InstallMinecraftUseCase {
 
         let loader_version = self
             .loader_version_resolver
-            .resolve(&game_version, &loader, loader_version.as_ref())
+            .resolve_for_keeps(&game_version, &loader, loader_version.as_ref())
             .await?;
 
         let version_jar = version_jar_name(

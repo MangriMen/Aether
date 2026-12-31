@@ -315,7 +315,7 @@ pub(crate) async fn resolve_loader_version(
     };
 
     let resolved = loader_version_service
-        .resolve(game_version, &mod_loader, Some(&preference))
+        .resolve_for_keeps(game_version, &mod_loader, Some(&preference))
         .await
         .map_err(MinecraftApplicationError::Domain)?;
 
