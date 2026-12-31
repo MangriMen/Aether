@@ -13,7 +13,7 @@ use crate::{
     },
     shared::io::{
         domain::IoError,
-        infra::{read_async, read_toml_async, write_replacing_async, write_toml_async},
+        infra::{read_async, read_toml_async, write_replacing_async},
     },
 };
 
@@ -40,11 +40,9 @@ impl FsPluginSettingsStorage {
         Ok(Some(value))
     }
 
-    pub async fn write<T>(&self, path: &Path, value: &T) -> Result<(), PluginError>
-    where
-        T: serde::Serialize,
-    {
-        Ok(write_toml_async(path, value).await?)
+    async fn write_text(&self, plugin_id: &PluginId, text: String) -> Result<(), PluginError> {
+        let path = self.get_plugin_settings_path(plugin_id);
+        Ok(write_replacing_async(&path, text.into_bytes()).await?)
     }
 }
 
@@ -63,6 +61,27 @@ async fn read_text(path: &Path) -> Result<String, IoError> {
         .map_err(|err| IoError::DeserializationError(err.to_string()))
 }
 
+/// `text` changed to give `settings`, or the settings alone when there is no text or it cannot be
+/// changed so.
+fn edited_text(
+    plugin_id: &PluginId,
+    text: Option<&str>,
+    settings: &PluginSettings,
+) -> Result<String, IoError> {
+    if let Some(text) = text {
+        match with_settings(text, settings) {
+            Ok(edited) => return Ok(edited),
+            Err(err) => tracing::warn!(
+                "Settings of plugin '{plugin_id}' are written anew, without the comments and \
+                 unknown keys the file had: {err}"
+            ),
+        }
+    }
+
+    toml::to_string(&PluginSettingsV1::from(settings.clone()))
+        .map_err(|err| IoError::SerializationError(err.to_string()))
+}
+
 #[async_trait]
 impl PluginSettingsStorage for FsPluginSettingsStorage {
     async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
@@ -76,22 +95,28 @@ impl PluginSettingsStorage for FsPluginSettingsStorage {
         plugin_id: &PluginId,
         settings: &PluginSettings,
     ) -> Result<(), PluginError> {
-        let path = self.get_plugin_settings_path(plugin_id);
-
-        // Without a file, or with one that cannot be read, there is nothing to keep.
-        if let Ok(text) = read_text(&path).await {
-            match with_settings(&text, settings) {
-                Ok(edited) if edited == text => return Ok(()),
-                Ok(edited) => return Ok(write_replacing_async(&path, edited.into_bytes()).await?),
-                Err(err) => tracing::warn!(
-                    "Settings of plugin '{plugin_id}' are written anew, without the comments and \
-                     unknown keys the file had: {err}"
-                ),
-            }
+        let text = self.get_text(plugin_id).await;
+        let edited = edited_text(plugin_id, text.as_deref(), settings)?;
+        if text.as_ref() == Some(&edited) {
+            return Ok(());
         }
+        self.write_text(plugin_id, edited).await
+    }
 
-        let dto = PluginSettingsV1::from(settings.clone());
-        self.write(&path, &dto).await
+    async fn get_text(&self, plugin_id: &PluginId) -> Option<String> {
+        read_text(&self.get_plugin_settings_path(plugin_id))
+            .await
+            .ok()
+    }
+
+    async fn upsert_over(
+        &self,
+        plugin_id: &PluginId,
+        text: Option<&str>,
+        settings: &PluginSettings,
+    ) -> Result<(), PluginError> {
+        self.write_text(plugin_id, edited_text(plugin_id, text, settings)?)
+            .await
     }
 }
 
@@ -107,7 +132,7 @@ impl PluginSettingsEditor for FsPluginSettingsStorage {
         let text = read_text(&path).await?;
         let edited = without_access(&text, withdrawn, agreed)?;
 
-        Ok(write_replacing_async(&path, edited.into_bytes()).await?)
+        self.write_text(plugin_id, edited).await
     }
 }
 

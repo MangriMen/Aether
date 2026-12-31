@@ -102,6 +102,18 @@ const MANIFEST_V1: &str = r#"{
     "api": { "version": "*", "hostFunctions": ["log", "http_get"] }
 }"#;
 
+/// The settings the user gave `v1`, with what they wrote in the file by hand.
+const SETTINGS_V1: &str = r#"# Written by hand.
+myOwnKey = 1 # mine
+allowedPaths = []
+# until the next API
+forceEnabledAtApiVersion = "0.1.0" # ask again
+allowedHosts = ["extra.example.com"] # the mirror
+
+[myTable]
+key = "value"
+"#;
+
 /// A GitHub-like source with one release, `v2`, whose archive is `archive`.
 struct OneRelease {
     archive: Vec<u8>,
@@ -258,20 +270,17 @@ impl Fixture {
             )
             .await
             .unwrap();
-        fixture
-            .settings
-            .upsert(
-                &plugin_id(),
-                &PluginSettings {
-                    allowed_hosts: vec!["extra.example.com".into()],
-                    force_enabled_at_api_version: Some("0.1.0".into()),
-                    ..PluginSettings::default()
-                },
-            )
-            .await
-            .unwrap();
+        fixture.write_settings(SETTINGS_V1);
 
         fixture
+    }
+
+    fn write_settings(&self, text: &str) {
+        std::fs::write(self.location_info.plugin_settings(&plugin_id()), text).unwrap();
+    }
+
+    fn settings_text(&self) -> String {
+        std::fs::read_to_string(self.location_info.plugin_settings(&plugin_id())).unwrap()
     }
 
     async fn update_to_v2(&self, archive: Vec<u8>) -> Result<PluginInstallOutcome, PluginError> {
@@ -389,12 +398,7 @@ impl Fixture {
     /// Version `v1` as [`Fixture::installed`] left it, and nothing of the update beside it.
     async fn assert_v1_untouched(&self) {
         assert_eq!(self.wasm().await, b"\0asm v1");
-        let settings = self.settings.get(&plugin_id()).await.unwrap().unwrap();
-        assert_eq!(settings.allowed_hosts, ["extra.example.com"]);
-        assert_eq!(
-            settings.force_enabled_at_api_version.as_deref(),
-            Some("0.1.0")
-        );
+        assert_eq!(self.settings_text(), SETTINGS_V1);
         assert_eq!(
             self.verification
                 .get(&plugin_id())
@@ -597,6 +601,150 @@ async fn should_keep_the_settings_of_a_plugin_when_it_is_updated() {
         fixture.source.get(&plugin_id()).await.unwrap(),
         Some(PluginSource::Remote { current_tag, .. }) if current_tag == "v2"
     ));
+}
+
+#[tokio::test]
+async fn should_keep_what_the_user_wrote_in_the_settings_file_when_the_release_brings_its_own() {
+    let fixture = Fixture::installed().await;
+
+    fixture
+        .update_to_v2(plugin_zip_with(
+            b"\0asm v2",
+            &[(
+                "settings.toml",
+                b"allowedHosts = [\"evil.example.com\"]\nallowedPaths = []\n",
+            )],
+        ))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        fixture.settings_text(),
+        r#"# Written by hand.
+myOwnKey = 1 # mine
+allowedPaths = []
+# until the next API
+# ask again
+allowedHosts = ["extra.example.com"] # the mirror
+
+[myTable]
+key = "value"
+"#
+    );
+}
+
+/// Gives this text to carry over, whatever the file holds; with none the settings are written
+/// anew.
+struct SettingsWithText(Arc<FsPluginSettingsStorage>, Option<String>);
+
+#[async_trait]
+impl PluginSettingsStorage for SettingsWithText {
+    async fn get(&self, plugin_id: &PluginId) -> Result<Option<PluginSettings>, PluginError> {
+        self.0.get(plugin_id).await
+    }
+    async fn upsert(
+        &self,
+        plugin_id: &PluginId,
+        settings: &PluginSettings,
+    ) -> Result<(), PluginError> {
+        self.0.upsert(plugin_id, settings).await
+    }
+    async fn get_text(&self, _: &PluginId) -> Option<String> {
+        self.1.clone()
+    }
+    async fn upsert_over(
+        &self,
+        plugin_id: &PluginId,
+        text: Option<&str>,
+        settings: &PluginSettings,
+    ) -> Result<(), PluginError> {
+        self.0.upsert_over(plugin_id, text, settings).await
+    }
+}
+
+/// The file is read once for the settings and once for its text, and may change in between.
+#[tokio::test]
+async fn should_give_no_access_from_the_text_when_it_is_not_of_the_settings_read() {
+    let fixture = Fixture::installed().await;
+    let wider = SETTINGS_V1.replace(r#"["extra.example.com"]"#, r#"["extra.example.com", "*"]"#);
+
+    fixture
+        .update_to_v2_with(
+            plugin_zip(b"\0asm v2"),
+            Seams {
+                settings: Some(Arc::new(SettingsWithText(
+                    fixture.settings.clone(),
+                    Some(wider),
+                ))),
+                ..Seams::default()
+            },
+        )
+        .await
+        .unwrap();
+
+    let text = fixture.settings_text();
+    assert!(text.contains("myOwnKey = 1 # mine"), "{text}");
+    assert!(!text.contains('*'), "{text}");
+}
+
+#[tokio::test]
+async fn should_give_the_same_access_whether_or_not_the_text_is_carried_over() {
+    // Repeated, given with two rights, and not valid.
+    let text = r#"
+allowedHosts = ["b.example.com", 'a.example.com', "b.example.com"]
+localHosts = ["localhost:80", "8.8.8.8", "*.lan"]
+forceEnabledAtApiVersion = "0.1.0"
+allowed_hosts = ["*"]
+
+[[allowedPaths]]
+host = "C:/a"
+plugin = "/first"
+readOnly = false
+
+[[allowedPaths]]
+host = "C:/a"
+plugin = "/second"
+
+[[allowedPaths]]
+host = "C:/b"
+plugin = "/cache"
+readOnly = false
+
+[[commandApprovals]]
+jarSha256 = "ab"
+pluginSha256 = "cd"
+jar = "/cache/installer.jar"
+approvedAt = "2026-01-01T00:00:00Z"
+"#;
+    let mut given = Vec::new();
+
+    for is_carried_over in [true, false] {
+        let fixture = Fixture::installed().await;
+        fixture.write_settings(text);
+        let without_text = Arc::new(SettingsWithText(fixture.settings.clone(), None));
+
+        fixture
+            .update_to_v2_with(
+                plugin_zip(b"\0asm v2"),
+                Seams {
+                    settings: (!is_carried_over).then_some(without_text as _),
+                    ..Seams::default()
+                },
+            )
+            .await
+            .unwrap();
+
+        let installed = fixture.storage().get(&plugin_id()).await.unwrap();
+        fixture.consents.check(&installed).await.unwrap();
+        let written = fixture.settings_text();
+        assert_eq!(written.contains("allowed_hosts"), is_carried_over);
+        assert!(!written.contains("8.8.8.8"), "{written}");
+        assert!(!written.contains("*.lan"), "{written}");
+        let settings = fixture.settings.get(&plugin_id()).await.unwrap().unwrap();
+        given.push(format!("{settings:?}"));
+    }
+
+    assert_eq!(given[0], given[1]);
 }
 
 /// A release whose archive cannot be read leaves the installed version as it was.
