@@ -1,8 +1,10 @@
 import { Show, type Component } from 'solid-js';
 
+import { PluginSourceWarning } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 
 import {
+  getRedirectWarning,
   getSourceChangeWarning,
   type PluginPreview,
 } from '../model/pluginReplacement';
@@ -24,6 +26,9 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
     // What the install changes comes first: the plugin's own text below it has no bound to
     // trust, and must not push it out of sight.
     <>
+      <Show when={getRedirectWarning(props.preview, t)}>
+        {(redirect) => <PluginSourceWarning {...redirect()} />}
+      </Show>
       <Show when={props.preview.replaces}>
         {(replaces) => (
           <PluginReplacementNotice

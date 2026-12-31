@@ -36,15 +36,18 @@ impl From<PluginImportPreview> for PluginImportPreviewDto {
     }
 }
 
-/// A provider's release as shown before it is installed. The install is given `archive_sha256`
-/// and `replaces.token` back, as an import is.
+/// A provider's release as shown before it is installed. The install is given `identifier`,
+/// `archive_sha256` and `replaces.token` back.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginInstallPreviewDto {
     #[serde(flatten)]
     pub release: ProviderPluginPreviewDto,
-    /// The provider's name for where the release comes from.
+    /// What the provider calls the place the release comes from.
     pub identifier: String,
+    /// What the user entered, if the provider answers for it with `identifier`: the plugin was
+    /// renamed or given to someone else.
+    pub redirected_from: Option<String>,
     /// The replaced plugin is not recorded as coming from this source: it came from another one
     /// or a file, or nothing readable says.
     pub changes_source: bool,
@@ -58,6 +61,7 @@ impl From<PluginInstallPreview> for PluginInstallPreviewDto {
         Self {
             release: value.release.into(),
             identifier: value.identifier,
+            redirected_from: value.redirected_from,
             changes_source: value.changes_source,
             replaces: value.replaces.map(Into::into),
             has_leftover_cache: value.has_leftover_cache,

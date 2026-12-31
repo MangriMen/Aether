@@ -89,6 +89,10 @@ export const commands = {
 	 * one `list_plugin_releases` gave.
 	 */
 	previewPluginRelease: (sourceType: PluginSourceTypeDto, identifier: string, tag: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallPreviewDto>("plugin:plugin|preview_plugin_release", { sourceType, identifier, tag }, options),
+	/**
+	 * Installs the release `preview_plugin_release` showed, or nothing: `identifier`,
+	 * `archive_sha256` and `replaces_token` are those it gave.
+	 */
 	installPluginFromProvider: (sourceType: PluginSourceTypeDto, identifier: string, tagName: string, archiveSha256: string, replacesToken: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<PluginInstallOutcomeDto>("plugin:plugin|install_plugin_from_provider", { sourceType, identifier, tagName, archiveSha256, replacesToken, requestId }, options),
 	/**
 	 * The commands plugins wait to run, oldest first: the frontend reads them when it starts and
@@ -433,12 +437,17 @@ export type PluginInstallOutcomeDto = "installed" |
 "restart_required";
 
 /**
- *  A provider's release as shown before it is installed. The install is given `archive_sha256`
- *  and `replaces.token` back, as an import is.
+ *  A provider's release as shown before it is installed. The install is given `identifier`,
+ *  `archive_sha256` and `replaces.token` back.
  */
 export type PluginInstallPreviewDto = {
-	/**  The provider's name for where the release comes from. */
+	/**  What the provider calls the place the release comes from. */
 	identifier: string,
+	/**
+	 *  What the user entered, if the provider answers for it with `identifier`: the plugin was
+	 *  renamed or given to someone else.
+	 */
+	redirectedFrom?: string | null,
 	/**
 	 *  The replaced plugin is not recorded as coming from this source: it came from another one
 	 *  or a file, or nothing readable says.
@@ -658,8 +667,8 @@ export type PluginUpdatePreviewDto = {
 };
 
 /**
- *  Where the update comes from. `identifier` is what the plugin's folder says, for the provider
- *  to have accepted as a name of its own.
+ *  Where the update comes from. `identifier` is what the provider calls the plugin now, whatever
+ *  the plugin's folder says.
  */
 export type PluginUpdateSourceDto = {
 	sourceType: PluginSourceTypeDto,
@@ -748,7 +757,12 @@ export type UpdateSourceStatusDto =
 { type: "confirmed" } | 
 /**  The launcher does not remember where the installed files came from. */
 { type: "unconfirmed" } | 
-/**  The launcher installed the plugin from another place. */
+/**
+ *  Nor that, and the plugin's folder names another place, `from`, which the provider answers
+ *  for with this one.
+ */
+{ type: "redirected"; from: string } | 
+/**  The launcher installed the plugin from another place, be it a former name of this one. */
 { type: "changed"; installedFrom: string };
 
 export type UpdaterCapabilityMetadataDto = CapabilityMetadataDto;

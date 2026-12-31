@@ -1,6 +1,6 @@
 import type { TFunction } from '@/shared/i18n';
 
-import { showInvisible } from '@/features/plugins';
+import { showInvisible, type SourceWarning } from '@/features/plugins';
 
 import type {
   PluginImportPreview,
@@ -9,6 +9,22 @@ import type {
 
 export type PluginPreview = PluginImportPreview | ProviderPluginPreview;
 export type PluginReplacement = NonNullable<PluginPreview['replaces']>;
+
+/** What to say when the link leads to another repository, `identifier`, than it names. */
+export const getRedirectWarning = (
+  preview: PluginPreview,
+  t: TFunction,
+): { identifier: string; warning: SourceWarning } | undefined =>
+  'redirectedFrom' in preview && preview.redirectedFrom
+    ? {
+        identifier: preview.identifier,
+        warning: {
+          message: t('plugins.linkRedirect.warning'),
+          expectedLabel: t('plugins.linkRedirect.from'),
+          expected: preview.redirectedFrom,
+        },
+      }
+    : undefined;
 
 /**
  * What to say when the plugin would no longer come from where it came. The source of the

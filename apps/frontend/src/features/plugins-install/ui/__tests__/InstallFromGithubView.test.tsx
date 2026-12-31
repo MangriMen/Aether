@@ -49,6 +49,7 @@ const previewOf = (tag: string) => ({
   capabilities: null,
   archiveSha256: `sha-of-${tag}`,
   identifier: 'o/r',
+  redirectedFrom: null as string | null,
   changesSource: false,
   replaces: null,
   hasLeftoverCache: false,
@@ -231,12 +232,40 @@ describe('InstallFromGithubView', () => {
     await vi.waitFor(() => {
       expect(commands.installPluginFromProvider).toHaveBeenCalledWith(
         'github',
-        'https://github.com/o/r',
+        'o/r',
         'v1',
         'sha-of-v1',
         null,
       );
     });
+  });
+
+  it('should_warn_and_install_from_the_real_repository_when_the_link_leads_to_another', async () => {
+    commands.previewPluginRelease.mockResolvedValue({
+      ...previewOf('v2'),
+      identifier: 'new/home',
+      redirectedFrom: 'o/r',
+    });
+    const container = mountView();
+
+    await typeUrl(container, 'https://github.com/o/r');
+    await waitUntil(() =>
+      expect(findButton(container, 'Install')?.disabled).toBe(false),
+    );
+    const alert = container.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain('Downloads from GitHubnew/home');
+    expect(alert).toContain('Named in the linko/r');
+
+    findButton(container, 'Install')!.click();
+    await vi.waitFor(() =>
+      expect(commands.installPluginFromProvider).toHaveBeenCalledWith(
+        'github',
+        'new/home',
+        'v2',
+        'sha-of-v2',
+        null,
+      ),
+    );
   });
 
   it('should_install_once_when_clicked_twice_in_a_row', async () => {
@@ -286,7 +315,7 @@ describe('InstallFromGithubView', () => {
     await vi.waitFor(() =>
       expect(commands.installPluginFromProvider).toHaveBeenLastCalledWith(
         'github',
-        'https://github.com/o/r',
+        'o/r',
         'v2',
         'sha-of-v2',
         'token-2',

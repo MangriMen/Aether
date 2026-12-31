@@ -370,8 +370,10 @@ pub trait DeclineNewPluginAccessUseCasePort: Send + Sync {
 
 #[async_trait]
 pub trait InstallPluginFromProviderUseCasePort: Send + Sync {
-    /// Fails with `ArchiveChangedSincePreview` if the archive does not hash to `expected_sha256`
-    /// (hex, case-insensitive), and with `ReplacedPluginChanged` if the plugin of the same id
+    /// `identifier` is the preview's, which is what the provider calls the plugin, and not what
+    /// the user entered. Fails with `ArchiveChangedSincePreview` if the provider by now calls it
+    /// something else or the archive does not hash to `expected_sha256` (hex,
+    /// case-insensitive), and with `ReplacedPluginChanged` if the plugin of the same id
     /// is no longer as the preview showed it, `replaces_token` being the preview's.
     /// Returns whether the launcher took the plugin up.
     async fn execute(
