@@ -35,7 +35,6 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
     !get(props.instance.id)?.isLaunching;
 
   return (
-    // Larger in a window of the usual width, and larger still in a wide one.
     <div class='gap-2 flex items-center [--action-size:--spacing(10)] min-[900px]:[--action-size:--spacing(11)] min-[1500px]:[--action-size:--spacing(13)]'>
       <Show when={!isMissing()}>
         <InstanceLaunchTextButton
