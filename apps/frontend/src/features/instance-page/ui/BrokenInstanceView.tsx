@@ -40,7 +40,7 @@ export const BrokenInstanceView: Component<BrokenInstanceViewProps> = (
   };
 
   return (
-    <div class='min-h-0 flex grow flex-col overflow-y-auto'>
+    <div class='page-end min-h-0 flex grow flex-col overflow-y-auto'>
       <div class='max-w-md gap-4 m-auto flex w-full flex-col'>
         <div class='gap-4 flex items-center'>
           <InstanceIsland class='h-16' id={props.instance.id} isBroken />

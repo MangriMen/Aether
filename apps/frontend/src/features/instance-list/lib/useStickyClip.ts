@@ -2,6 +2,7 @@ import { onSettled } from 'solid-js';
 
 /** How far under the bar the cards are cut: a frame the script is late by shows nothing. */
 const GAP_UNDER_BAR = 4;
+const STICKY_BAR_HEIGHT = '--sticky-bar-height';
 
 /**
  * Cuts what has gone under the sticky bar. Cut, not painted over: the window may be transparent,
@@ -43,8 +44,10 @@ export const useStickyClip = (
       const padding = parseFloat(getComputedStyle(bar).paddingBottom) || 0;
 
       depth = height > 0 ? height - Math.max(0, padding - GAP_UNDER_BAR) : 0;
-      // A card that gets the focus is brought out from under the bar.
-      scroller.style.scrollPaddingTop = `${height}px`;
+      // A card that gets the focus is brought out from under the bar: each element of the content
+      // takes this as its scroll margin. Not a scroll padding of the scroller: the field of the
+      // bar would be "under the bar" too, and the list would scroll at each key typed into it.
+      content.style.setProperty(STICKY_BAR_HEIGHT, `${height}px`);
       clip();
     };
 

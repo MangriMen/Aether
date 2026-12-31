@@ -54,14 +54,14 @@ export const Body: Component<BodyProps> = (props) => {
       <TabsContent
         value={InstancePageTabs.Content}
         as={ContentTab}
-        class='flex-1 overflow-y-auto'
+        class='page-end flex-1 overflow-y-auto'
         instance={props.instance}
         instancePath={props.instancePath}
       />
       <TabsContent
         value={InstancePageTabs.Logs}
         as={InstanceLogsTab}
-        class='min-h-0 flex-1'
+        class='pb-page min-h-0 flex-1'
         instance={props.instance}
         instancePath={props.instancePath}
       />
