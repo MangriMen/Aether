@@ -12,7 +12,6 @@ import {
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
 
 /** Marks the button of the menu: the focus comes back to it. */
 export const HERO_MENU_ATTRIBUTE = 'data-hero-menu';
@@ -23,12 +22,9 @@ export type InstanceHeroActionsProps = {
   onDialogOpenChange: (isOpen: boolean) => void;
 };
 
-export const InstanceHeroActions: Component<
-  InstanceHeroActionsProps & {
-    /** Larger buttons, and larger still in a wider window. */
-    isEnlarged?: boolean;
-  }
-> = (props) => {
+export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
+  props,
+) => {
   const [{ t }] = useTranslation();
   const navigate = useNavigate();
   const [, { get }] = useRunningInstancesContext();
@@ -39,24 +35,16 @@ export const InstanceHeroActions: Component<
     !get(props.instance.id)?.isLaunching;
 
   return (
-    <div
-      class={cn('gap-2 flex items-center', {
-        '[--action-size:--spacing(10)] min-[900px]:[--action-size:--spacing(11)] min-[1500px]:[--action-size:--spacing(13)]':
-          props.isEnlarged,
-      })}
-    >
+    <div class='gap-2 flex items-center [--action-size:--spacing(10)] min-[900px]:[--action-size:--spacing(11)] min-[1500px]:[--action-size:--spacing(13)]'>
       <Show when={!isMissing()}>
         <InstanceLaunchTextButton
-          class={cn({
-            'h-(--action-size) px-4 min-[900px]:text-base min-[1500px]:text-lg':
-              props.isEnlarged,
-          })}
+          class='h-(--action-size) px-4 min-[900px]:text-base min-[1500px]:text-lg'
           instance={props.instance}
         />
       </Show>
       <Button
         size='sm'
-        class={cn({ 'h-(--action-size) px-4': props.isEnlarged })}
+        class='h-(--action-size) px-4'
         variant={isMissing() ? 'default' : 'secondary'}
         onClick={() => navigate(INSTANCE_ROUTES.INSTANCE(props.instance.id))}
       >
@@ -67,8 +55,8 @@ export const InstanceHeroActions: Component<
         instance={props.instance}
         label={t('home.hero.more')}
         buttonProps={{
-          variant: props.isEnlarged ? 'secondary' : 'ghost',
-          class: props.isEnlarged ? 'size-(--action-size)' : 'size-8',
+          variant: 'secondary',
+          class: 'size-(--action-size)',
           [HERO_MENU_ATTRIBUTE]: '',
         }}
         onOpenChange={props.onMenuOpenChange}
