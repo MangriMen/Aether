@@ -209,7 +209,7 @@ describe('PluginUpdateDialog', () => {
 
     expect(confirmButton()?.className).toContain('warning');
     const alert = alerts()[0]?.textContent;
-    expect(alert).toContain('This is not the repository');
+    expect(alert).toContain('from a repository of another name');
     expect(alert).toContain('evil/repo');
     expect(alert).toContain('Installed before fromowner/repo');
     expect(alert).toContain('example.com');
@@ -283,7 +283,7 @@ describe('PluginUpdateDialog', () => {
     confirmButton()?.click();
     await calls.answer(1, changedSource());
     await waitUntil(() =>
-      expect(sourceText()).toContain('This is not the repository'),
+      expect(sourceText()).toContain('from a repository of another name'),
     );
 
     expect(alerts()).toHaveLength(1);

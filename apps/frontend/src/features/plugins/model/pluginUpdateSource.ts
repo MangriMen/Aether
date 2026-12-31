@@ -36,11 +36,13 @@ export const getUpdateSourceWarning = (
           identifier: status.from,
         },
       };
-    // No `default`: a status added in the core must not pass without a word.
     case 'confirmed':
     case 'name_only':
     case 'unconfirmed':
       return undefined;
+    default:
+      // A status added in the core must not pass without a word.
+      return status satisfies never;
   }
 };
 

@@ -183,8 +183,9 @@ async fn find_release(
 /// Without the id of that repository there is no release: a name does not tell it from another
 /// that has taken the name. It is asked for right after the download, in this order: should the
 /// name pass to a newcomer in between, the archive of the former repository gets the id of the
-/// newcomer, never the other way round. A failure drops the archive as well, or its bytes would
-/// be given an id asked for much later.
+/// newcomer, never the other way round. That is a warning where an id is remembered; where none
+/// is, the newcomer gets remembered, as the provider ties no id to an archive. A failure drops
+/// the archive as well, or its bytes would be given an id asked for much later.
 async fn download_listed(
     factory: &PluginProviderFactory,
     cache: &Arc<ReleaseArchiveCache>,

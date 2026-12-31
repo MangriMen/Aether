@@ -868,6 +868,35 @@ async fn should_confirm_only_the_name_until_updated_when_the_repository_was_not_
     );
 }
 
+/// A change of the files must not make the warning quieter.
+#[tokio::test]
+async fn should_still_warn_of_another_repository_when_the_files_were_changed_too() {
+    let fixture = Fixture::empty();
+    fixture.install(plugin_zip(b"\0asm v1")).await.unwrap();
+    std::fs::write(fixture.plugin_dir().join("plugin.wasm"), b"\0asm changed").unwrap();
+
+    assert_eq!(
+        fixture.status_from("2").await,
+        UpdateSourceStatus::OtherRepository
+    );
+    assert_eq!(
+        fixture.status_from(REPOSITORY_ID).await,
+        UpdateSourceStatus::Unconfirmed
+    );
+}
+
+#[tokio::test]
+async fn should_not_vouch_for_the_name_when_the_files_were_changed() {
+    let mut fixture = Fixture::empty();
+    fixture.install_by_an_earlier_launcher().await;
+    std::fs::write(fixture.plugin_dir().join("plugin.wasm"), b"\0asm changed").unwrap();
+
+    assert_eq!(
+        fixture.status_from(REPOSITORY_ID).await,
+        UpdateSourceStatus::Unconfirmed
+    );
+}
+
 #[tokio::test]
 async fn should_show_and_install_nothing_when_the_provider_does_not_tell_the_repository() {
     let fixture = Fixture::empty();

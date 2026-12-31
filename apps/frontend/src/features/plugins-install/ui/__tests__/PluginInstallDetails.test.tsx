@@ -146,12 +146,12 @@ describe('PluginInstallDetails', () => {
     [
       'the repository the launcher installed it from',
       { type: 'changed', installedFrom: 'first/home' } as const,
-      'The launcher installed it from first/home. After this its updates will come from new/repo.',
+      'The launcher installed it from first/home. After this its updates will come from new/repo. Install only if you trust the new one.',
     ],
     [
       'another repository of the same name',
       { type: 'other_repository' } as const,
-      'The name new/repo is the same, but this is not the repository',
+      "The repository's name is the same, but this is not the one the launcher installed the plugin from.",
     ],
     [
       'the repository its folder names',
@@ -170,6 +170,14 @@ describe('PluginInstallDetails', () => {
     ],
   ])('warns about a change of source from %s', (_, status, warning) => {
     expect(overPluginFrom(status)).toContain(warning);
+  });
+
+  it('should_read_the_warning_out_when_another_repository_has_the_name', () => {
+    overPluginFrom({ type: 'other_repository' });
+
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+      'new/repo',
+    );
   });
 
   it.each([

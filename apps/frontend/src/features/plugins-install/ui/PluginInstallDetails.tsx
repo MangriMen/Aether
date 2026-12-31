@@ -4,6 +4,7 @@ import { PluginSourceWarning } from '@/features/plugins';
 import { useTranslation } from '@/shared/i18n';
 
 import {
+  getOtherRepositoryWarning,
   getRedirectWarning,
   getSourceChangeWarning,
   getSourceNote,
@@ -29,6 +30,14 @@ export const PluginInstallDetails: Component<PluginInstallDetailsProps> = (
     <>
       <Show when={getRedirectWarning(props.preview, t)}>
         {(redirect) => <PluginSourceWarning {...redirect()} />}
+      </Show>
+      <Show when={getOtherRepositoryWarning(props.preview, t)}>
+        {(other) => (
+          <PluginSourceWarning
+            {...other()}
+            isQuiet={getRedirectWarning(props.preview, t) !== undefined}
+          />
+        )}
       </Show>
       <Show when={props.preview.replaces}>
         {(replaces) => (

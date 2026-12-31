@@ -28,6 +28,22 @@ export const getRedirectWarning = (
       }
     : undefined;
 
+/**
+ * What to say when the repository has the name of the one the plugin came from, and is another.
+ * Louder than any other change of the source: nothing else on the screen looks changed.
+ */
+export const getOtherRepositoryWarning = (
+  preview: PluginPreview,
+  t: TFunction,
+): { identifier: string; warning: SourceWarning } | undefined =>
+  'replacedSource' in preview &&
+  preview.replacedSource?.type === 'other_repository'
+    ? {
+        identifier: preview.identifier,
+        warning: { message: t('plugins.replacement.fromOtherRepository') },
+      }
+    : undefined;
+
 /** What to say when the plugin would no longer come from where it came. */
 export const getSourceChangeWarning = (
   preview: PluginPreview,
@@ -48,14 +64,16 @@ export const getSourceChangeWarning = (
   const next = preview.identifier;
   const status = preview.replacedSource;
 
-  switch (status?.type) {
+  if (!status) {
+    return undefined;
+  }
+
+  switch (status.type) {
     case 'changed':
       return t('plugins.replacement.installedFromOtherSource', {
         identifier: showInvisible(status.installedFrom),
         next,
       });
-    case 'other_repository':
-      return t('plugins.replacement.fromOtherRepository', { next });
     case 'recorded_elsewhere':
       return t('plugins.replacement.fromOtherSource', {
         identifier: showInvisible(status.identifier),
@@ -65,12 +83,15 @@ export const getSourceChangeWarning = (
       return t('plugins.replacement.fromFile', { next });
     case 'unknown':
       return t('plugins.replacement.fromUnknownSource', { next });
-    // No `default`: a status added in the core must not pass without a word.
+    // Said by the warning above the notice.
+    case 'other_repository':
     case 'confirmed':
     case 'name_only':
     case 'unconfirmed':
-    case undefined:
       return undefined;
+    default:
+      // A status added in the core must not pass without a word.
+      return status satisfies never;
   }
 };
 
