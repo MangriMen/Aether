@@ -10,7 +10,7 @@ use crate::features::{
     instance::PluginId,
     plugins::{
         AllowedPath, PluginError, PluginRegistry, PluginSettingsStorage, core_folders,
-        writable_folders,
+        leads_out_of_bounds, writable_folders,
     },
     settings::LocationInfo,
 };
@@ -52,7 +52,8 @@ impl WritableFolders {
     /// every plugin has. `plugin_id` is the one a folder is checked for.
     pub(crate) async fn all(&self, plugin_id: &PluginId) -> Result<Vec<PathBuf>, PluginError> {
         let core_folders = core_folders(&self.location_info, plugin_id);
-        let mut folders: Vec<PathBuf> = self.storage.load().await?.into_iter().collect();
+        let mut folders = self.storage.load().await?.into_iter().collect::<Vec<_>>();
+        folders.retain(|folder| !leads_out_of_bounds(folder, &core_folders));
         folders.push(self.location_info.plugin_caches_dir());
 
         for plugin_id in self.plugin_registry.get_ids() {
@@ -106,6 +107,7 @@ mod tests {
         events::test_support::NoOpEmitter,
         plugins::test_support::{MemoryWritableFolders, NoPluginSettings},
     };
+    use crate::test_support::link_dir;
 
     fn folders(storage: &Arc<MemoryWritableFolders>) -> WritableFolders {
         WritableFolders::new(
@@ -141,6 +143,26 @@ mod tests {
             .unwrap();
         assert!(all.contains(&dunce::canonicalize(&written).unwrap()));
         assert!(!all.contains(&dunce::canonicalize(&read).unwrap()));
+    }
+
+    /// Else one plugin could have every link of the user's refused to all of them, for good.
+    #[tokio::test]
+    async fn should_leave_out_a_remembered_folder_when_it_became_a_link_to_the_root() {
+        let root = tempfile::tempdir().unwrap();
+        let outer = dunce::canonicalize(root.path()).unwrap();
+        let inner = outer.join("inner");
+        link_dir(outer.ancestors().last().unwrap(), &inner);
+        let storage = Arc::new(MemoryWritableFolders(std::sync::Mutex::new(
+            BTreeSet::from([outer.clone(), inner.clone()]),
+        )));
+
+        let all = folders(&storage)
+            .all(&PluginId::from_static("other"))
+            .await
+            .unwrap();
+
+        assert!(all.contains(&outer));
+        assert!(!all.contains(&inner));
     }
 
     #[tokio::test]

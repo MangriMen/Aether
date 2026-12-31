@@ -380,6 +380,20 @@ pub(crate) fn writable_folders<'a>(
         .collect()
 }
 
+/// Whether `folder`, remembered by its real path, now leads to a place no folder of the user's
+/// may be. A plugin can turn a folder within another of its own into a link there, and taken for
+/// writable it would make every link of the user's a suspect. The folder the link is in is
+/// remembered too, so leaving this one out hides nothing.
+///
+/// Any other move is the user's to make: what a plugin left in the folder moved with it.
+pub(crate) fn leads_out_of_bounds(folder: &Path, core_folders: &[PathBuf]) -> bool {
+    dunce::canonicalize(folder).is_ok_and(|now| {
+        now != folder
+            && (is_filesystem_root(&now)
+                || overlaps_core_folder(&now.to_string_lossy(), core_folders))
+    })
+}
+
 /// How many links are followed before a path is taken for a loop, as Linux counts them.
 const MAX_LINKS: usize = 40;
 
@@ -535,7 +549,9 @@ fn lexically_normalized(path: &Path) -> PathBuf {
 /// the path exists (the rest is taken as written), `/`-separated, and without case on Windows,
 /// whose file system has none.
 fn comparable(path: &Path) -> String {
-    let resolved = resolve_existing(path);
+    // In one form even where the system cannot resolve it, as on some RAM disks of Windows.
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let resolved = resolve_existing(&as_opened(&absolute));
     let text = resolved.to_string_lossy();
 
     if cfg!(windows) {
@@ -1186,6 +1202,42 @@ mod tests {
             host_mapping(&tree.at(r"out\aux.d"), "/x").validate_against(&[tree.at("out")]),
             Err(AllowedPathRejection::HostOverlapsCore)
         );
+    }
+
+    /// A folder that is not there stands for a volume the system cannot resolve paths on.
+    #[cfg(windows)]
+    #[test]
+    fn should_compare_paths_in_one_form_when_they_cannot_be_resolved() {
+        let tree = Tree::new(&[]);
+        let missing = tree.at("missing");
+
+        assert!(lies_in(&as_opened(&missing.join("sub")), &missing));
+        assert_eq!(
+            comparable(Path::new(r"\\?\C:\no\such")),
+            comparable(Path::new(r"C:\no\x\..\such"))
+        );
+    }
+
+    #[test]
+    fn should_tell_a_remembered_folder_leads_out_of_bounds_when_it_became_such_a_link() {
+        let tree = Tree::new(&[]);
+        let real = dunce::canonicalize(tree.at("out")).unwrap();
+        let root = real.ancestors().last().unwrap();
+        for (link, target) in [
+            ("to_root", root),
+            ("to_core", &tree.at("elsewhere")),
+            ("moved", &real),
+        ] {
+            link_dir(target, &real.join(link));
+        }
+        let core = [tree.at("elsewhere").join("launcher")];
+        let leads_out = |name: &str| leads_out_of_bounds(&real.join(name), &core);
+
+        assert!(leads_out("to_root"));
+        assert!(leads_out("to_core"));
+        assert!(!leads_out("moved"), "the user moved it, or it stayed");
+        assert!(!leads_out("missing"));
+        assert!(!leads_out_of_bounds(&real, &core));
     }
 
     /// The target of a link loses its `..` by the names as well.
