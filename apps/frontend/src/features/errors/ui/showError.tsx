@@ -25,6 +25,8 @@ export interface ShowErrorParams extends Omit<ShowToastParams, 'description'> {
   buttons?: () => JSX.Element;
   /** For a toast of a task: its addresses make it tall, and the task keeps them whole. */
   shortUrls?: boolean;
+  /** Said instead of the error's own text, by a caller that knows better what happened. */
+  description?: string;
 }
 
 // An error from elsewhere has no translation: its own text is all there is to tell why.
@@ -47,6 +49,7 @@ export const showError = ({
   action: callerAction,
   buttons,
   shortUrls,
+  description: callerDescription,
   ...params
 }: ShowErrorParams) => {
   const launcherError = isLauncherError(err) ? err : undefined;
@@ -79,7 +82,7 @@ export const showError = ({
       : renderDetails;
 
   return showToast({
-    description,
+    description: callerDescription ?? description,
     // The caller's own action wins; `action: undefined` from a caller must not wipe the others.
     action: callerAction ?? content,
     variant,
