@@ -55,8 +55,8 @@ impl PluginSettingsStorage for ConsentedPluginSettings {
             .beyond(plugin_id, saved)
             .await?
             .unwrap_or_default();
-        // A folder the user lets the plugin only read was read here as such, whatever the file
-        // says. Missing from `settings`, it was taken away, and goes from the file as well.
+        // A folder the user has just given or taken away is as they left it, whatever rights the
+        // file gave there. One they did not touch keeps those, to be asked about.
         unagreed.allowed_paths.retain(|path| {
             let has = |settings: &PluginSettings| {
                 settings
@@ -64,7 +64,7 @@ impl PluginSettingsStorage for ConsentedPluginSettings {
                     .iter()
                     .any(|other| other.is_same_folder(path))
             };
-            has(settings) || !has(&shown)
+            has(settings) == has(&shown)
         });
 
         // First, so that a failure in between leaves the plugin with less than was agreed to, or

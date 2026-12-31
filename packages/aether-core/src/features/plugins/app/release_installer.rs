@@ -125,13 +125,10 @@ impl ReleaseInstaller {
         // Only for the comments and unknown keys in it: what it gives is not taken from here.
         let settings_text = self.settings_storage.get_text(&plugin_id).await;
         let access = settings.clone().unwrap_or_default();
-        let agreed_access = if previewed.shows_all_permissions {
-            Some(self.consents.agreed_of(&plugin_id, access).await?)
-        } else if self.is_installed_agreed(&plugin_id, &access).await {
-            Some(access)
-        } else {
-            None
-        };
+        let access = self.consents.agreed_of(&plugin_id, access).await?;
+        let is_agreed =
+            previewed.shows_all_permissions || self.is_installed_agreed(&plugin_id, &access).await;
+        let agreed_access = is_agreed.then_some(access);
         // Once more after the reads: the locks keep out only the launcher, and what was read is
         // about to be agreed to as what the user was shown.
         self.ensure_as_previewed(&plugin_id, &previewed).await?;

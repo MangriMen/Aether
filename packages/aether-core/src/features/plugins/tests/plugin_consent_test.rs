@@ -624,6 +624,32 @@ async fn should_take_the_folder_out_of_the_file_when_the_user_removes_the_one_th
     launcher.enable().await.unwrap();
 }
 
+#[tokio::test]
+async fn should_only_let_the_plugin_read_when_the_user_gives_a_folder_the_file_lets_it_write_to() {
+    let disk = Disk::new();
+    disk.copy_in(&manifest(&[HOST]));
+    let launcher = disk.launch().await;
+    launcher.agree().await;
+    // The settings form takes only a folder that is there.
+    let given = tempfile::tempdir().unwrap();
+    let host = given.path().to_str().unwrap().replace('\\', "/");
+    disk.copy_in_settings(&folder_settings(false).replace("C:/a", &host));
+    let by_hand = launcher.settings_on_disk.get(&plugin_id()).await;
+    let [mut folder] = by_hand.unwrap().unwrap().allowed_paths.try_into().unwrap();
+    folder.read_only = true;
+
+    launcher
+        .save(EditPluginSettings {
+            allowed_paths: Some(vec![folder.clone().into()]),
+            ..Default::default()
+        })
+        .await;
+
+    let saved = launcher.settings_on_disk.get(&plugin_id()).await;
+    assert_eq!(saved.unwrap().unwrap().allowed_paths, [folder]);
+    launcher.enable().await.unwrap();
+}
+
 // ─── Enabled without the new access ────────────────────────────
 
 const WRITTEN_BY_HAND: &str = "\
