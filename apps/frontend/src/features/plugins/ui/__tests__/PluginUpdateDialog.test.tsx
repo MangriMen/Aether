@@ -232,6 +232,18 @@ describe('PluginUpdateDialog', () => {
     expect(alerts()[0]?.textContent).toContain(STALE_TEXT);
   });
 
+  it('should_put_the_focus_on_cancel_when_the_question_is_asked_again', async () => {
+    state.mutate.mockRejectedValueOnce(staleError);
+    await mountReady();
+
+    confirmButton()?.focus();
+    confirmButton()?.click();
+
+    await waitUntil(() =>
+      expect(document.activeElement?.textContent).toBe('Cancel'),
+    );
+  });
+
   it('should_not_ask_to_check_again_when_there_is_nothing_to_check', async () => {
     state.mutate.mockRejectedValueOnce(staleError);
     await mountReady();

@@ -1,5 +1,5 @@
 import IconMdiAlertOutline from '~icons/mdi/alert-outline';
-import { Show, type Component } from 'solid-js';
+import { createEffect, Show, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -70,6 +70,18 @@ const PluginUpdateBody: Component<{
         });
         props.onClose();
       },
+    },
+  );
+
+  let cancelButton: HTMLButtonElement | undefined;
+
+  // Both buttons were disabled for the update, so the focus is out of the dialog by now.
+  createEffect(
+    () => failure() !== undefined && !updatePlugin.isPending,
+    (isAskedAgain) => {
+      if (isAskedAgain) {
+        cancelButton?.focus();
+      }
     },
   );
 
@@ -152,7 +164,10 @@ const PluginUpdateBody: Component<{
 
       <DialogFooter>
         <Button
-          ref={props.cancelRef}
+          ref={(button: HTMLButtonElement) => {
+            cancelButton = button;
+            props.cancelRef(button);
+          }}
           variant='outline'
           disabled={updatePlugin.isPending}
           onClick={() => props.onClose()}
