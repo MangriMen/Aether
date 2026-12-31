@@ -2,16 +2,21 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { For, type Component, omit } from 'solid-js';
 
-import { TechnicalText, type CommandApproval } from '@/features/plugins';
-import { formatTime } from '@/shared/format';
+import type { CommandApproval } from '@/features/plugins';
+
 import { useTranslation } from '@/shared/i18n';
 import { Button, FieldLabel } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-const SHORT_HASH_LENGTH = 12;
+import { getApprovalMark } from '../model/unagreedAccess';
+import { ApprovalDetails } from './ApprovalDetails';
 
 export type PluginCommandApprovalsSectionProps = ComponentProps<'div'> & {
   approvals: readonly CommandApproval[];
+  /** Those of the saved ones the user has not agreed to. */
+  unagreed: readonly CommandApproval[];
+  /** Saved ones `approvals` leaves out, as the plugin gets none of them: nothing to take back. */
+  withheld: readonly CommandApproval[];
   /** Takes one back: the plugin is asked about it again next time. */
   onRevoke: (approval: CommandApproval) => void;
   disabled?: boolean;
@@ -21,8 +26,16 @@ export type PluginCommandApprovalsSectionProps = ComponentProps<'div'> & {
 export const PluginCommandApprovalsSection: Component<
   PluginCommandApprovalsSectionProps
 > = (props) => {
-  const others = omit(props, 'approvals', 'onRevoke', 'disabled', 'class');
-  const [{ t, locale }] = useTranslation();
+  const others = omit(
+    props,
+    'approvals',
+    'unagreed',
+    'withheld',
+    'onRevoke',
+    'disabled',
+    'class',
+  );
+  const [{ t }] = useTranslation();
 
   return (
     <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
@@ -34,23 +47,10 @@ export const PluginCommandApprovalsSection: Component<
         <For each={props.approvals}>
           {(approval) => (
             <li class='gap-3 px-3 py-2 flex items-center justify-between'>
-              <div class='min-w-0 flex flex-col'>
-                <TechnicalText class='text-sm' value={approval.jar} />
-                <span class='text-xs wrap-anywhere text-muted-foreground'>
-                  {t('pluginSettings.commandApprovals.details', {
-                    hash: approval.jarSha256.slice(0, SHORT_HASH_LENGTH),
-                    date: formatTime(approval.approvedAt, locale()),
-                  })}
-                  <For each={approval.jvmOptions}>
-                    {(option) => (
-                      <>
-                        {' · '}
-                        <TechnicalText value={option} />
-                      </>
-                    )}
-                  </For>
-                </span>
-              </div>
+              <ApprovalDetails
+                approval={approval}
+                mark={getApprovalMark(props.unagreed, approval)}
+              />
               <Button
                 size='sm'
                 variant='outline'
@@ -59,6 +59,13 @@ export const PluginCommandApprovalsSection: Component<
               >
                 {t('pluginSettings.commandApprovals.revoke')}
               </Button>
+            </li>
+          )}
+        </For>
+        <For each={props.withheld}>
+          {(approval) => (
+            <li class='px-3 py-2 flex'>
+              <ApprovalDetails approval={approval} mark='access' />
             </li>
           )}
         </For>

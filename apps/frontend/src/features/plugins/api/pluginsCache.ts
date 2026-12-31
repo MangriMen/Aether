@@ -113,6 +113,8 @@ export const pluginsQueries = {
     queryKey: pluginKeys.settings(id),
     queryFn: () => pluginsCommands.getSettings(id),
     enabled: !!id,
+    // The file may be edited by hand: what it gives beyond what was agreed to must not be stale.
+    staleTime: 0,
   }),
   // The README of one version: it changes with an update, which changes the version.
   readme: (id: PluginId, version: string) => ({

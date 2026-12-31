@@ -14,8 +14,8 @@ use crate::{
         HostAccessDto, PendingCommandApprovalDto, PluginDto, PluginEventDto,
         PluginImportPreviewDto, PluginInstallOutcomeDto, PluginInstallPreviewDto,
         PluginPermissionsPreviewDto, PluginProviderDto, PluginReleaseListingDto, PluginSettingsDto,
-        PluginSourceDto, PluginSourceTypeDto, PluginUpdateInfoDto, PluginUpdatePreviewDto,
-        SkippedPluginDirDto,
+        PluginSettingsViewDto, PluginSourceDto, PluginSourceTypeDto, PluginUpdateInfoDto,
+        PluginUpdatePreviewDto, SkippedPluginDirDto,
     },
     shared::{
         IdempotencyManager, RequestId, TauriIdempotencyExt,
@@ -312,7 +312,7 @@ async fn reload(
 async fn get_settings(
     id: String,
     container: State<'_, ContainerState>,
-) -> FrontendResult<Option<PluginSettingsDto>> {
+) -> FrontendResult<PluginSettingsViewDto> {
     let id = parse_id(id)?;
     let container = container.0.clone();
     Ok(container
@@ -320,7 +320,7 @@ async fn get_settings(
         .execute(id)
         .await
         .map_err(aether_core::Error::from)?
-        .map(Into::into))
+        .into())
 }
 
 #[tauri::command]

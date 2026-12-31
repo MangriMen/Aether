@@ -1559,6 +1559,11 @@
       "description": "Addresses in your own network or on this computer that this plugin may send requests to. Take one back and its requests there are refused again.",
       "revoke": "Take back"
     },
+    "unagreed": {
+      "access": "Not allowed yet",
+      "write": "Writing not allowed yet",
+      "hint": "You have not allowed the marked access yet. You will be asked about it the next time you enable the plugin."
+    },
     "ignoredPath": {
       "host_not_absolute": "Not used by the plugin: the host path is not absolute",
       "host_not_a_folder": "Not used by the plugin: the host path is not an existing folder",

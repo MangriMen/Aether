@@ -2,7 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { Field, getInput, type FormStore } from '@formisch/solid/v2';
-import { omit, untrack } from 'solid-js';
+import { For, omit, untrack } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -15,6 +15,7 @@ import type {
   PluginSettingsSchema,
   PluginSettingsSchemaInput,
 } from '../model/pluginSettingsSchema';
+import type { AccessMark } from '../model/unagreedAccess';
 
 import { useCustomItemsEditing } from '../lib/useCustomItemsEditing';
 import { getEditableAllowedItemArrayProps } from '../model/getEditableAllowedItemArrayProps';
@@ -31,6 +32,9 @@ export type AllowedCustomItemsProps<TValue extends string | AllowedPathValue> =
     editItem: Component<EditAllowedItemProps<TValue>>;
     /** What a row shows and edits, from what the form holds for it. */
     toValue: (input: unknown) => TValue;
+    markOf: (value: TValue) => AccessMark | undefined;
+    /** Saved entries the form does not hold, as the plugin gets none of them. */
+    unagreedItems: TValue[];
     onChangePartial?: (values: PluginSettingsSchemaInput) => void;
   };
 
@@ -45,6 +49,8 @@ export const AllowedCustomItems = <TValue extends string | AllowedPathValue>(
     'item',
     'editItem',
     'toValue',
+    'markOf',
+    'unagreedItems',
     'onChangePartial',
     'class',
   );
@@ -90,6 +96,7 @@ export const AllowedCustomItems = <TValue extends string | AllowedPathValue>(
                     editItem={props.editItem}
                     name={String(index())}
                     value={props.toValue(field.input)}
+                    mark={props.markOf(props.toValue(field.input))}
                     editing={editingIndex() === index()}
                   />
                 )}
@@ -97,6 +104,13 @@ export const AllowedCustomItems = <TValue extends string | AllowedPathValue>(
             </li>
           )}
         </FieldArrayFor>
+        <For each={props.unagreedItems}>
+          {(value) => (
+            <li>
+              <props.item value={value} mark='access' />
+            </li>
+          )}
+        </For>
       </ul>
 
       <AddNewItem<TValue>

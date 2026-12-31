@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use aether_core::features::plugins::{
     AllowedHostEntryRejection, AllowedHostRejection, AllowedPath, AllowedPathInput,
     AllowedPathRejection, CommandIdentity, EditPluginSettings, FolderAccess, HostAccess,
-    IgnoredAllowedPath, PluginSettings,
+    IgnoredAllowedPath, PluginSettings, PluginSettingsView,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -142,6 +142,29 @@ pub enum AllowedPathRejectionDto {
     PluginIsRoot,
     PluginReserved,
     HostOverlapsCore,
+}
+
+/// The saved settings of a plugin as their screen shows them.
+#[derive(Serialize, Debug, Clone, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginSettingsViewDto {
+    /// Only with the access the user agreed to; with all of it when nothing was agreed to about
+    /// the plugin. `null` when none are saved.
+    pub settings: Option<PluginSettingsDto>,
+    /// The access the saved settings give that nobody agreed to: the plugin does not get it.
+    pub unagreed: PluginSettingsDto,
+    /// The hosts of the plugin's manifest the user agreed to.
+    pub agreed_manifest_hosts: Vec<String>,
+}
+
+impl From<PluginSettingsView> for PluginSettingsViewDto {
+    fn from(value: PluginSettingsView) -> Self {
+        Self {
+            settings: value.settings.map(Into::into),
+            unagreed: value.unagreed.into(),
+            agreed_manifest_hosts: value.agreed_manifest_hosts,
+        }
+    }
 }
 
 impl From<PluginSettings> for PluginSettingsDto {

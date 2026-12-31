@@ -23,6 +23,18 @@ pub struct PluginSettings {
     pub command_approvals: Vec<CommandApproval>,
 }
 
+/// The saved settings of a plugin as their screen shows them.
+#[derive(Debug, Default, Clone)]
+pub struct PluginSettingsView {
+    /// Only with the access the user agreed to; with all of it when nothing was agreed to about
+    /// the plugin. `None` when none are saved.
+    pub settings: Option<PluginSettings>,
+    /// The access the saved settings give that nobody agreed to: the plugin does not get it.
+    pub unagreed: PluginSettings,
+    /// The hosts of the plugin's manifest the user agreed to.
+    pub agreed_manifest_hosts: Vec<String>,
+}
+
 impl PluginSettings {
     /// These settings with only the access `agreed` gives too: a folder it lets the plugin only
     /// read is to be read only. What gives nothing stays: the folders that were not read, and the
