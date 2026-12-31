@@ -159,7 +159,7 @@ impl ReleaseInstaller {
     }
 
     /// Refuses the install unless what is under the id is what the user confirmed it over.
-    async fn ensure_as_previewed(
+    pub(super) async fn ensure_as_previewed(
         &self,
         plugin_id: &PluginId,
         previewed: &Previewed<'_>,

@@ -295,10 +295,11 @@ impl GitHubPluginFetcher {
         repo: &str,
     ) -> Result<GitHubPluginPreview, PluginProviderError> {
         let releases = self.fetch_releases(owner, repo, 20).await?;
+        let (owner, repo) = repository_of(&releases)?;
 
         Ok(GitHubPluginPreview {
-            owner: owner.to_string(),
-            repo: repo.to_string(),
+            owner,
+            repo,
             releases,
         })
     }
@@ -330,6 +331,25 @@ impl GitHubPluginFetcher {
 
         (is_github_name(owner) && is_github_name(repo)).then(|| (owner.to_owned(), repo.to_owned()))
     }
+}
+
+/// The owner and name of the repository `releases` are of, as GitHub gives them in its answer. A
+/// repository that was renamed or given to someone else is answered for under its former name
+/// too, so the name that was asked for proves nothing.
+///
+/// An answer that does not tell, or tells two repositories, is refused.
+fn repository_of(releases: &[GitHubReleaseInfo]) -> Result<(String, String), PluginProviderError> {
+    let mut repository = None;
+    for release in releases {
+        let named = GitHubPluginFetcher::parse_github_url(&release.html_url)
+            .filter(|named| repository.as_ref().is_none_or(|known| known == named))
+            .ok_or_else(|| refused_identifier(&release.html_url))?;
+        repository = Some(named);
+    }
+
+    repository.ok_or(PluginProviderError::ProviderNoAssets {
+        source_type: PluginSourceType::GitHub,
+    })
 }
 
 /// How much of a refused identifier an error carries.
@@ -449,6 +469,70 @@ mod tests {
             .unwrap_err();
 
         assert!(matches!(err, PluginProviderError::Storage(_)));
+    }
+
+    /// GitHub that lists one release for each of these pages, whatever it is asked for.
+    struct ListsReleases(&'static [&'static str]);
+
+    #[async_trait::async_trait]
+    impl reqwest_middleware::Middleware for ListsReleases {
+        async fn handle(
+            &self,
+            _: reqwest::Request,
+            _: &mut http::Extensions,
+            _: reqwest_middleware::Next<'_>,
+        ) -> reqwest_middleware::Result<reqwest::Response> {
+            let release = |html_url: &&str| {
+                serde_json::json!({
+                    "tag_name": "v1",
+                    "prerelease": false,
+                    "published_at": "2026-01-01T00:00:00Z",
+                    "html_url": html_url,
+                    "assets": [],
+                })
+            };
+            let releases: Vec<_> = self.0.iter().map(release).collect();
+            Ok(http::Response::new(serde_json::to_string(&releases).unwrap()).into())
+        }
+    }
+
+    async fn preview_of_old_name(
+        pages: &'static [&'static str],
+    ) -> Result<GitHubPluginPreview, PluginProviderError> {
+        let client = reqwest_middleware::ClientBuilder::new(reqwest::Client::new())
+            .with(ListsReleases(pages))
+            .build();
+        GitHubPluginFetcher::new(Arc::new(client))
+            .preview_plugin("old", "name")
+            .await
+    }
+
+    #[tokio::test]
+    async fn should_name_the_repository_as_github_does_when_it_answers_for_a_former_name() {
+        let preview = preview_of_old_name(&[
+            "https://github.com/New-Owner/name/releases/tag/v2",
+            "https://github.com/New-Owner/name/releases/tag/v1",
+        ])
+        .await
+        .unwrap();
+
+        assert_eq!((&*preview.owner, &*preview.repo), ("New-Owner", "name"));
+    }
+
+    #[rstest::rstest]
+    #[case::no_name(&[""])]
+    #[case::another_site(&["https://evil.example/old/name/releases/tag/v1"])]
+    #[case::no_such_name(&["https://github.com/old/na%20me/releases/tag/v1"])]
+    #[case::two_repositories(&[
+        "https://github.com/old/name/releases/tag/v2",
+        "https://github.com/new/name/releases/tag/v1",
+    ])]
+    #[case::no_releases(&[])]
+    #[tokio::test]
+    async fn should_not_take_the_name_asked_for_when_the_answer_does_not_confirm_it(
+        #[case] pages: &'static [&'static str],
+    ) {
+        assert!(preview_of_old_name(pages).await.is_err());
     }
 
     #[test]

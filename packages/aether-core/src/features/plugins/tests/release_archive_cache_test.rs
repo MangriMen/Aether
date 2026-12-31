@@ -256,6 +256,7 @@ async fn should_drop_an_expired_archive_when_swept_without_anyone_asking_for_it(
 
 fn listing() -> ProviderPluginPreview {
     ProviderPluginPreview {
+        identifier: "o/r".into(),
         owner: "o".into(),
         repo: "r".into(),
         releases: vec![],

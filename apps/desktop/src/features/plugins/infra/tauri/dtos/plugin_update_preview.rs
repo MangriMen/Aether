@@ -37,8 +37,8 @@ impl From<PluginUpdatePreview> for PluginUpdatePreviewDto {
     }
 }
 
-/// Where the update comes from. `identifier` is what the plugin's folder says, for the provider
-/// to have accepted as a name of its own.
+/// Where the update comes from. `identifier` is what the provider calls the plugin now, whatever
+/// the plugin's folder says.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginUpdateSourceDto {
@@ -68,7 +68,10 @@ pub enum UpdateSourceStatusDto {
     Confirmed,
     /// The launcher does not remember where the installed files came from.
     Unconfirmed,
-    /// The launcher installed the plugin from another place.
+    /// Nor that, and the plugin's folder names another place, `from`, which the provider answers
+    /// for with this one.
+    Redirected { from: String },
+    /// The launcher installed the plugin from another place, be it a former name of this one.
     Changed { installed_from: String },
 }
 
@@ -77,6 +80,7 @@ impl From<UpdateSourceStatus> for UpdateSourceStatusDto {
         match value {
             UpdateSourceStatus::Confirmed => Self::Confirmed,
             UpdateSourceStatus::Unconfirmed => Self::Unconfirmed,
+            UpdateSourceStatus::Redirected { from } => Self::Redirected { from },
             UpdateSourceStatus::Changed { installed_from } => Self::Changed { installed_from },
         }
     }

@@ -8,7 +8,7 @@ use crate::features::plugins::{
 };
 
 use super::ports::PreviewPluginReleaseUseCasePort;
-use super::release_archive::{ReleaseSource, download_release_archive};
+use super::release_archive::{ReleaseArchive, ReleaseSource, download_release_archive};
 use super::{PluginProviderFactory, ReleaseArchiveCache, ReplacementReader};
 
 /// Describes a release from its archive, not from what the publisher states beside it, and what
@@ -67,6 +67,7 @@ impl PreviewPluginReleaseUseCase {
             changes_source,
             release: read.preview,
             identifier: read.identifier,
+            redirected_from: read.redirected_from,
             replaces: existing.replaces,
             has_leftover_cache: existing.has_leftover_cache,
         })
@@ -99,8 +100,10 @@ impl PreviewPluginReleaseUseCase {
 pub(super) struct ReadRelease {
     pub(super) preview: PluginReleasePreview,
     pub(super) manifest: PluginManifest,
-    /// The provider's own form of the source that was asked for.
+    /// What the provider calls the source now.
     pub(super) identifier: String,
+    /// What it was asked for, if that is another source than `identifier`.
+    pub(super) redirected_from: Option<String>,
 }
 
 /// Reads release `tag` from its archive.
@@ -109,22 +112,24 @@ pub(super) async fn read_release(
     factory: &PluginProviderFactory,
     cache: &Arc<ReleaseArchiveCache>,
     source_type: &PluginSourceType,
-    identifier: ReleaseSource<'_>,
+    source: ReleaseSource<'_>,
     tag: &str,
 ) -> Result<ReadRelease, PluginError> {
-    let downloaded = download_release_archive(factory, cache, source_type, identifier, tag).await?;
-    let metadata = extractor.read_metadata(downloaded.archive.path()).await?;
+    let ReleaseArchive { listed, archive } =
+        download_release_archive(factory, cache, source_type, source, tag).await?;
+    let metadata = extractor.read_metadata(archive.path()).await?;
 
     let preview = PluginReleasePreview {
-        tag: downloaded.release.tag_name,
+        tag: listed.release.tag_name,
         manifest: PluginManifestPreview::from(&metadata.manifest),
         capabilities: metadata.capabilities,
-        archive_sha256: downloaded.archive.sha256().to_owned(),
+        archive_sha256: archive.sha256().to_owned(),
     };
     Ok(ReadRelease {
         preview,
         manifest: metadata.manifest,
-        identifier: downloaded.identifier,
+        identifier: listed.identifier,
+        redirected_from: listed.redirected_from,
     })
 }
 

@@ -5,13 +5,15 @@ use async_trait::async_trait;
 use crate::features::instance::PluginId;
 use crate::features::plugins::{
     ConfirmedPluginUpdate, PluginError, PluginExtractor, PluginInstallOutcome, PluginRegistry,
-    PluginSettingsStorage, PluginSource, PluginSourceStorage, PluginStorage, PluginSyncService,
+    PluginSettingsStorage, PluginSourceStorage, PluginStorage, PluginSyncService,
     PluginVerificationStorage,
 };
 use crate::features::settings::SettingsStorage;
 
 use super::ports::UpdatePluginUseCasePort;
-use super::release_archive::{ReleaseSource, download_release_archive, ensure_previewed_archive};
+use super::release_archive::{
+    ReleaseSource, ShownRelease, download_shown_release, recorded_source,
+};
 use super::release_installer::{Previewed, ReleaseInstaller};
 use super::{PluginConsents, PluginInstalls, PluginProviderFactory, ReleaseArchiveCache};
 
@@ -20,8 +22,8 @@ use super::{PluginConsents, PluginInstalls, PluginProviderFactory, ReleaseArchiv
 /// holds by the time of the update. Works with any provider type.
 ///
 /// The same goes for where the release comes from. The plugin's folder names the source, so it
-/// confirms nothing by itself; the user, shown that source, does. It is then remembered as one
-/// they gave a link to is.
+/// confirms nothing by itself; the user, shown what the provider calls that source now, does.
+/// It is then remembered under that name, as one they gave a link to is.
 ///
 /// The new release replaces the plugin's files, and the user's settings of it carry over — all
 /// but a force-enable, which confirms one specific build. An update that fails at any
@@ -84,19 +86,37 @@ impl UpdatePluginUseCase {
         plugin_id: &PluginId,
         update: &ConfirmedPluginUpdate,
     ) -> Result<PluginInstallOutcome, PluginError> {
-        // The token would refuse it too, but only after something was downloaded.
-        self.ensure_source_is_as_shown(plugin_id, update).await?;
+        let previewed = Previewed {
+            token: Some(&update.token),
+            shows_all_permissions: false,
+        };
+        // The install checks it too, but by then something was asked for and downloaded from
+        // whatever source the plugin's folder names now.
+        self.installer
+            .ensure_as_previewed(plugin_id, &previewed)
+            .await?;
 
-        let downloaded = download_release_archive(
+        // The folder may name the shown source by a former name of it: it is asked for as it was
+        // for the preview, and must be called what it was called there.
+        let (source_type, recorded) =
+            recorded_source(self.plugin_source_storage.as_ref(), plugin_id).await?;
+        if source_type != update.source_type {
+            return Err(PluginError::ReplacedPluginChanged {
+                plugin_id: plugin_id.clone(),
+            });
+        }
+        let downloaded = download_shown_release(
             &self.provider_factory,
             &self.archive_cache,
-            &update.source_type,
-            ReleaseSource::Recorded(&update.identifier),
-            &update.tag,
+            &source_type,
+            ReleaseSource::Recorded(&recorded),
+            ShownRelease {
+                identifier: &update.identifier,
+                tag: &update.tag,
+                archive_sha256: &update.archive_sha256,
+            },
         )
         .await?;
-
-        ensure_previewed_archive(&downloaded.archive, &update.archive_sha256).await?;
 
         // Unpacked before anything is removed: an archive that cannot be read, or that is of
         // another plugin, leaves the installed version in place.
@@ -111,19 +131,9 @@ impl UpdatePluginUseCase {
             });
         }
 
-        let updated_source = PluginSource::Remote {
-            source_type: update.source_type.clone(),
-            identifier: downloaded.identifier,
-            current_tag: downloaded.release.tag_name,
-            current_version: downloaded.release.version,
-        };
-        let previewed = Previewed {
-            token: Some(&update.token),
-            shows_all_permissions: false,
-        };
-
+        let source = downloaded.listed.into_source(source_type);
         self.installer
-            .install(extracted, &updated_source, previewed)
+            .install(extracted, &source, previewed)
             .await?;
 
         // Once replaced, so that enabling the new build, which can take seconds, holds nothing.
@@ -131,22 +141,6 @@ impl UpdatePluginUseCase {
             .installer
             .sync_installed(self.sync_plugins_service.as_ref(), plugin_id)
             .await)
-    }
-
-    /// Refuses the update if the plugin's folder no longer names the source the user was shown.
-    async fn ensure_source_is_as_shown(
-        &self,
-        plugin_id: &PluginId,
-        update: &ConfirmedPluginUpdate,
-    ) -> Result<(), PluginError> {
-        let recorded = self.plugin_source_storage.get(plugin_id).await?;
-        if !recorded.is_some_and(|source| source.is_remote(&update.source_type, &update.identifier))
-        {
-            return Err(PluginError::ReplacedPluginChanged {
-                plugin_id: plugin_id.clone(),
-            });
-        }
-        Ok(())
     }
 }
 

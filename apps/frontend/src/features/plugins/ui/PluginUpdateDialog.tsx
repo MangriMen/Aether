@@ -29,7 +29,7 @@ import {
   PLUGIN_DIALOG_TITLE_CLASS,
 } from '../model/dialogLayout';
 import { getPluginLabel } from '../model/plugin';
-import { getPreviousSource } from '../model/pluginUpdateSource';
+import { getUpdateSourceWarning } from '../model/pluginUpdateSource';
 import { PluginPermissionSections } from './PluginPermissionSections';
 import { PluginUpdateDiffView } from './PluginUpdateDiffView';
 import { PluginUpdateSource } from './PluginUpdateSource';
@@ -93,7 +93,8 @@ const PluginUpdateBody: Component<{
 
     return (
       shown !== undefined &&
-      (shown.diff.addsRisk || getPreviousSource(shown.source) !== undefined)
+      (shown.diff.addsRisk ||
+        getUpdateSourceWarning(shown.source, t) !== undefined)
     );
   };
 

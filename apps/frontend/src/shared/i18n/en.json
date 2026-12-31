@@ -1201,6 +1201,10 @@
       "previewError": "Could not check the archive and the installed plugin",
       "changed": "The archive or the installed plugin changed after it was shown. Check it again and confirm."
     },
+    "linkRedirect": {
+      "warning": "The repository in the link was renamed or given to someone else: GitHub redirects to the new one. Install only if you trust the new one.",
+      "from": "Named in the link"
+    },
     "replacement": {
       "leftoverCache": "A cache is left from an earlier plugin with the same id. This one will have access to it.",
       "replaces": "Replaces the installed version {{version}}.",
@@ -1242,6 +1246,8 @@
       "sourceUnconfirmed": "The plugin's folder names this repository; the launcher has not confirmed it. Update if you trust it: after the update it becomes the plugin's confirmed source.",
       "sourceChanged": "The repository has changed: the launcher installed this plugin from another one. Update only if you trust the new one.",
       "previousSource": "Installed before from",
+      "sourceRedirected": "The repository named in the plugin's folder was renamed or given to someone else: GitHub redirects to the new one. The launcher has confirmed neither. Update only if you trust the new one.",
+      "redirectedFrom": "Named in the plugin's folder",
       "stale": "The plugin or the new version changed after they were shown. Check again and confirm.",
       "previewError": "Could not read the new version",
       "addsRisk": "The new version asks for more than the installed one. Update only if you trust the plugin.",

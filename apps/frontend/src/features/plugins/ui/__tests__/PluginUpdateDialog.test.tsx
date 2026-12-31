@@ -214,6 +214,20 @@ describe('PluginUpdateDialog', () => {
     expect(alert).toContain('example.com');
   });
 
+  it('should_warn_and_show_both_repositories_when_the_one_in_the_folder_leads_to_another', async () => {
+    await mountReady(
+      previewFrom({
+        identifier: 'new/home',
+        status: { type: 'redirected', from: 'owner/repo' },
+      }),
+    );
+
+    expect(confirmButton()?.className).toContain('warning');
+    const alert = alerts()[0]?.textContent;
+    expect(alert).toContain('Downloads from GitHubnew/home');
+    expect(alert).toContain("Named in the plugin's folderowner/repo");
+  });
+
   it('should_say_that_the_cache_goes_to_the_new_source_when_no_access_was_given', async () => {
     await mountReady(changedSource());
 
