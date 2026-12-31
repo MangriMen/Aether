@@ -30,11 +30,11 @@ export type InstanceHeroProps = InstanceHeroActionsProps & {
 const WORDS_SHARES = [0.44, 0.5, 0.56, 0.6, 0.63] as const;
 
 /**
- * The last instance, at the top of the page: its name in large type and what can be done.
+ * The last instance, at the top of the page: its name in large type and what can be done, in the
+ * middle of the height with the island to their right.
  *
- * Over a list the words stand in the middle of the height, the island to their right. Of a few
- * instances the block is mostly room: the words stand at its bottom, over the cards. Both are
- * one tree, so the focus and an open menu stay when the one becomes the other.
+ * Over a list the block is a part of the window, with a few instances it is what their cards
+ * leave. Both are one tree, so the focus and an open menu stay when the one becomes the other.
  */
 export const InstanceHero: Component<InstanceHeroProps> = (props) => {
   const [{ t }] = useTranslation();
@@ -42,7 +42,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
   const isUsual = () => !props.isLarge;
   const [, { get }] = useRunningInstancesContext();
 
-  const { fit, setBlock, setBox, setStack, setActions, setName } = useFitName(
+  const { fit, setBlock, setStack, setActions, setName } = useFitName(
     () => props.instance.name,
     () => (isUsual() ? WORDS_SHARES : undefined),
   );
@@ -68,12 +68,12 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
       }}
       aria-label={t('home.hero.label')}
       data-flight-scope={props.instance.id}
-      class={cn('mb-3 flex shrink-0', {
+      // No scroll anchor in it: its words move as the name is measured, and the list would be
+      // scrolled after them, away from the place Back has brought it to.
+      class={cn('mb-3 flex shrink-0 @container-size [overflow-anchor:none]', {
         // 45% of the window, but a tall enough window keeps room under it for the filters and
         // a whole row of cards: 332px with the title bar.
-        // No scroll anchor in it: its words move as the name is measured, and the list would
-        // be scrolled after them, away from the place Back has brought it to.
-        'h-[clamp(148px,45vh,560px)] [@media(min-height:600px)]:h-[clamp(148px,min(45vh,100vh-332px),560px)] @container-size [overflow-anchor:none]':
+        'h-[clamp(148px,45vh,560px)] [@media(min-height:600px)]:h-[clamp(148px,min(45vh,100vh-332px),560px)]':
           isUsual(),
         // With only a few instances it takes what their cards leave of the page, and is never
         // lower than this.
@@ -82,9 +82,9 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
       })}
     >
       <div
-        class={cn('flex min-w-0 flex-col', {
-          // Never narrower than its buttons; `useFitName` counts the same width.
-          'min-w-min shrink-0 justify-center': isUsual(),
+        // Never narrower than its buttons; `useFitName` counts the same width.
+        class={cn('flex min-w-min flex-col justify-center', {
+          'shrink-0': isUsual(),
           'flex-1': props.isLarge,
         })}
         style={{
@@ -93,67 +93,35 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
             : undefined,
         }}
       >
-        <div
-          ref={setStack}
-          class={cn('grid grid-cols-[auto_1fr] items-center', {
-            // The name has what the rest leaves; in a tall window as much stays under it,
-            // and the words stand in the middle.
-            'min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto_auto] gap-y-1 [@media(min-height:900px)]:grid-rows-[minmax(0,1fr)_auto_auto_minmax(0,1fr)]':
-              props.isLarge,
-          })}
-        >
-          <div
-            ref={setBox}
-            class={cn({
-              contents: isUsual(),
-              'col-span-2 row-start-1 flex h-full min-h-0 flex-col justify-end overflow-hidden':
-                props.isLarge,
-            })}
-          >
-            <InstanceHeroName
-              ref={setName}
-              class={cn({
-                'col-span-2 row-start-1 mb-1.5 min-[900px]:mb-3 min-[1500px]:roomy-block:mb-5 tall-block:row-start-2':
-                  isUsual(),
-              })}
-              name={props.instance.name}
-              size={fit().size}
-              isClipped={fit().isClipped}
-            />
-          </div>
+        {/* In a high block the picture stands over the name, in a low one beside the lines
+            under it. */}
+        <div ref={setStack} class='grid grid-cols-[auto_1fr] items-center'>
+          <InstanceHeroName
+            ref={setName}
+            class='col-span-2 row-start-1 mb-1.5 min-[900px]:mb-3 min-[1500px]:roomy-block:mb-5 tall-block:row-start-2'
+            name={props.instance.name}
+            size={fit().size}
+            isClipped={fit().isClipped}
+          />
           <Show when={props.instance.iconPath}>
             <InstanceIcon
               data-flight='picture'
-              class={cn('col-start-1 row-start-2', {
-                // In a high block it stands over the name, in a low one beside the lines
-                // under it.
-                'mr-3 size-11 min-[900px]:size-12 min-[1500px]:size-14 tall-block:row-start-1 tall-block:mr-0 tall-block:mb-2 tall-block:size-16 min-[1500px]:roomy-block:mb-5 min-[1500px]:roomy-block:size-22':
-                  isUsual(),
-                'row-span-2 mr-3 size-14': props.isLarge,
-              })}
+              class='col-start-1 row-start-2 mr-3 size-11 min-[900px]:size-12 min-[1500px]:size-14 tall-block:row-start-1 tall-block:mr-0 tall-block:mb-2 tall-block:size-16 min-[1500px]:roomy-block:mb-5 min-[1500px]:roomy-block:size-22'
               {...getInstanceIconProps(props.instance)}
               alt=''
             />
           </Show>
+          {/* Its words ask for no width: the buttons set the narrowest of the column. */}
           <InstanceMetaLine
-            isSplit={isUsual()}
-            class={cn('col-start-2 row-start-2 min-w-0', {
-              // Its words ask for no width: the buttons set the narrowest of the column.
-              'w-0 min-w-full min-[1500px]:text-base tall-block:col-span-2 tall-block:col-start-1 tall-block:row-start-3':
-                isUsual(),
-            })}
+            isSplit
+            class='col-start-2 row-start-2 w-0 min-w-full min-[1500px]:text-base tall-block:col-span-2 tall-block:col-start-1 tall-block:row-start-3'
             instance={props.instance}
           />
           <div
             ref={setActions}
-            class={cn({
-              'col-span-2 row-start-3 mt-3 w-max min-[900px]:mt-5 min-[1500px]:roomy-block:mt-7 tall-block:row-start-4':
-                isUsual(),
-              'col-start-2 row-start-3': props.isLarge,
-            })}
+            class='col-span-2 row-start-3 mt-3 w-max min-[900px]:mt-5 min-[1500px]:roomy-block:mt-7 tall-block:row-start-4'
           >
             <InstanceHeroActions
-              isEnlarged={isUsual()}
               instance={props.instance}
               onMenuOpenChange={props.onMenuOpenChange}
               onDialogOpenChange={props.onDialogOpenChange}
