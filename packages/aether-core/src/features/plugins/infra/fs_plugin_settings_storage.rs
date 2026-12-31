@@ -195,7 +195,7 @@ mod tests {
         assert!(!reread.ignored_paths[0].path.read_only);
 
         // The ignored entry is kept, not granted: only the valid folder is mounted.
-        let (mountable, _) = partition_mountable(&reread.allowed_paths, &[]);
+        let (mountable, _) = partition_mountable(&reread.allowed_paths, &[], &[]);
         assert_eq!(mountable.len(), 1);
         assert_eq!(mountable[0].plugin.as_str(), "/good");
     }

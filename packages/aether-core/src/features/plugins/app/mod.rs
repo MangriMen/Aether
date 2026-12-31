@@ -5,6 +5,7 @@ mod disable_plugin;
 mod dtos;
 mod edit_plugin_settings;
 mod enable_plugin;
+mod folders_given_to_plugins;
 mod force_enable_plugin;
 mod get_plugin_api_version;
 mod get_plugin_dto;
@@ -55,6 +56,7 @@ pub use dtos::{
 pub use edit_plugin_settings::EditPluginSettings;
 pub(crate) use edit_plugin_settings::EditPluginSettingsUseCase;
 pub(crate) use enable_plugin::EnablePluginUseCase;
+pub(crate) use folders_given_to_plugins::folders_given_to_plugins;
 pub(crate) use force_enable_plugin::ForceEnablePluginUseCase;
 pub(crate) use get_plugin_api_version::GetPluginApiVersionUseCase;
 pub(crate) use get_plugin_dto::GetPluginDtoUseCase;

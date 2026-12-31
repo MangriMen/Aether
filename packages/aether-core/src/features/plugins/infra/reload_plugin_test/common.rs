@@ -122,6 +122,7 @@ impl PluginLoader for WatLoader {
             partition_mountable(
                 settings.map_or(&[][..], |settings| settings.allowed_paths.as_slice()),
                 &core_folders(&self.location_info, &plugin_id),
+                &[],
             )
             .0,
         );

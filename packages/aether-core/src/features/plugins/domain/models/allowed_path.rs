@@ -1,5 +1,6 @@
 use std::{
     collections::BTreeMap,
+    fs,
     path::{Component, Path, PathBuf},
 };
 
@@ -98,6 +99,9 @@ pub enum AllowedPathRejection {
     PluginReserved,
     /// The host folder is, contains or lies inside one of [`core_folders`].
     HostOverlapsCore,
+    /// The way to the host folder goes through a link in a folder a plugin may write to, so it is
+    /// not known to lead where the user meant.
+    HostLinkReplaceable,
 }
 
 impl std::fmt::Display for AllowedPathRejection {
@@ -117,6 +121,11 @@ impl std::fmt::Display for AllowedPathRejection {
             Self::HostOverlapsCore => {
                 "the host folder overlaps a folder the launcher keeps for itself: the instances, \
                  the plugins, the caches, the game files or the settings"
+            }
+            Self::HostLinkReplaceable => {
+                "the host path goes through a link in a folder a plugin may write to, so a plugin \
+                 could have made or changed it; if the link is your own, give the plugin the \
+                 folder it should lead to instead"
             }
         })
     }
@@ -211,6 +220,20 @@ impl AllowedPath {
 
         if overlaps_core_folder(&self.host, core_folders) {
             return Err(AllowedPathRejection::HostOverlapsCore);
+        }
+
+        Ok(())
+    }
+
+    /// Refuses a folder reached through a link that lies in one of `writable` (see
+    /// [`writable_folders`]). A plugin can put such a link in place of the folder, or of one on
+    /// the way to it, and the folder would then open wherever the link leads.
+    ///
+    /// Links anywhere else are the user's own and are followed. One the user made in a folder a
+    /// plugin may write to cannot be told from a plugin's, so it is refused too.
+    pub fn validate_links(&self, writable: &[PathBuf]) -> Result<(), AllowedPathRejection> {
+        if follows_link_in(Path::new(&self.host), writable) {
+            return Err(AllowedPathRejection::HostLinkReplaceable);
         }
 
         Ok(())
@@ -315,24 +338,127 @@ pub(crate) fn core_folders(location_info: &LocationInfo, plugin_id: &PluginId) -
 /// the host side is not: the file may predate a check, or have been changed by hand, so what is
 /// stored is not all mounted.
 /// Whatever asks what a plugin can open goes by the first list, never by the settings as saved.
+///
+/// `given` are the folders of the other plugins, which may have changed what `paths` lead to.
 pub(crate) fn partition_mountable<'a>(
     paths: &'a [AllowedPath],
     core_folders: &[PathBuf],
+    given: &[AllowedPath],
 ) -> (
     Vec<&'a AllowedPath>,
     Vec<(&'a AllowedPath, AllowedPathRejection)>,
 ) {
+    let writable = writable_folders(paths.iter().chain(given), core_folders);
     let mut mountable = Vec::new();
     let mut refused = Vec::new();
 
     for path in paths {
-        match path.validate_against(core_folders) {
+        let checked = path
+            .validate_against(core_folders)
+            .and_then(|()| path.validate_links(&writable));
+
+        match checked {
             Ok(()) => mountable.push(path),
             Err(reason) => refused.push((path, reason)),
         }
     }
 
     (mountable, refused)
+}
+
+/// The host folders among `given` that a plugin may write to, and so may have put links into.
+/// Without those that fail the other checks: they are not mounted, and a whole drive among them
+/// would turn every link of the user's into a suspect.
+pub(crate) fn writable_folders<'a>(
+    given: impl IntoIterator<Item = &'a AllowedPath>,
+    core_folders: &[PathBuf],
+) -> Vec<PathBuf> {
+    given
+        .into_iter()
+        .filter(|path| !path.read_only && path.validate_against(core_folders).is_ok())
+        .map(|path| PathBuf::from(&path.host))
+        .collect()
+}
+
+/// How many links are followed before a path is taken for a loop, as Linux counts them.
+const MAX_LINKS: usize = 40;
+
+/// Whether opening `host` follows a link that lies in one of `writable`. Walks the path the way
+/// the system does, links in the targets of links included: comparing where the path leads with
+/// how it is written would not tell whose link took it there.
+fn follows_link_in(host: &Path, writable: &[PathBuf]) -> bool {
+    if writable.is_empty() {
+        return false;
+    }
+
+    // Never holds a link, so its parent is the real one.
+    let mut at = PathBuf::new();
+    // Windows takes `..` out by the names before it opens anything, the others only after
+    // following what comes before it.
+    let mut rest = if cfg!(windows) {
+        lexically_normalized(host)
+    } else {
+        host.to_path_buf()
+    };
+    let mut links = 0;
+
+    loop {
+        let mut components = rest.components();
+        let Some(component) = components.next() else {
+            return false;
+        };
+        let mut after = components.as_path().to_path_buf();
+
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                at.pop();
+            }
+            Component::Prefix(_) | Component::RootDir => at.push(component),
+            Component::Normal(name) => {
+                let entry = at.join(name);
+                let is_link =
+                    fs::symlink_metadata(&entry).is_ok_and(|metadata| metadata.is_symlink());
+
+                if is_link {
+                    links += 1;
+                    if links > MAX_LINKS || writable.iter().any(|folder| lies_in(&at, folder)) {
+                        return true;
+                    }
+                    let Ok(target) = fs::read_link(&entry) else {
+                        return true;
+                    };
+                    // From the start again: `join` knows what each kind of target is relative to.
+                    after = at.join(target).join(after);
+                    at = PathBuf::new();
+                } else {
+                    at = entry;
+                }
+            }
+        }
+
+        rest = after;
+    }
+}
+
+/// Whether `dir`, a path without links, is `folder` or lies under it. By what the folders are and
+/// not by their names: most file systems of macOS have no case, so one folder has many spellings.
+#[cfg(unix)]
+fn lies_in(dir: &Path, folder: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+
+    let identity = |path: &Path| {
+        fs::metadata(path)
+            .ok()
+            .map(|metadata| (metadata.dev(), metadata.ino()))
+    };
+
+    identity(folder).is_some_and(|folder| dir.ancestors().any(|dir| identity(dir) == Some(folder)))
+}
+
+#[cfg(not(unix))]
+fn lies_in(dir: &Path, folder: &Path) -> bool {
+    is_within(&comparable(dir), &comparable(folder))
 }
 
 /// Whether `host` (a stored folder) overlaps a folder of the core. For the loader, which drops
@@ -444,6 +570,7 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
+    use crate::test_support::link_dir;
 
     fn absolute(path: &str) -> String {
         if cfg!(windows) {
@@ -815,7 +942,7 @@ mod tests {
         };
 
         let paths = [in_core.clone(), packs.clone(), relative.clone()];
-        let (mountable, refused) = partition_mountable(&paths, &[cache]);
+        let (mountable, refused) = partition_mountable(&paths, &[cache], &[]);
 
         assert_eq!(mountable, [&packs]);
         assert_eq!(
@@ -825,6 +952,175 @@ mod tests {
                 (&relative, AllowedPathRejection::HostNotAbsolute),
             ]
         );
+    }
+
+    // ── links on the way to a folder ──
+
+    /// Folders under a temporary directory, with `out` the one a plugin may write to.
+    struct Tree(tempfile::TempDir);
+
+    impl Tree {
+        fn new(folders: &[&str]) -> Self {
+            let root = tempfile::tempdir().unwrap();
+            for folder in ["out", "elsewhere"].iter().chain(folders) {
+                std::fs::create_dir_all(root.path().join(folder)).unwrap();
+            }
+            Self(root)
+        }
+
+        fn at(&self, path: &str) -> PathBuf {
+            self.0.path().join(path)
+        }
+
+        fn link(&self, link: &str, target: &str) -> &Self {
+            link_dir(&self.at(target), &self.at(link));
+            self
+        }
+
+        fn check(&self, host: &str) -> Result<(), AllowedPathRejection> {
+            host_mapping(&self.at(host), "/x").validate_links(&[self.at("out")])
+        }
+    }
+
+    const REPLACEABLE: Result<(), AllowedPathRejection> =
+        Err(AllowedPathRejection::HostLinkReplaceable);
+
+    #[test]
+    fn should_accept_a_folder_when_there_is_no_link_on_the_way() {
+        let tree = Tree::new(&["out/inner/deep"]);
+
+        for host in [
+            "out",
+            "out/inner",
+            "out/inner/deep",
+            "out/gone",
+            "elsewhere",
+        ] {
+            assert_eq!(tree.check(host), Ok(()), "{host}");
+        }
+    }
+
+    #[test]
+    fn should_refuse_a_folder_when_it_or_its_parent_is_a_link_in_a_writable_folder() {
+        let tree = Tree::new(&["elsewhere/deep", "out/sub"]);
+        tree.link("out/inner", "elsewhere")
+            .link("out/sub/inner", "elsewhere")
+            // Within the writable folder too: it is not told apart.
+            .link("out/own", "out/sub");
+
+        for host in ["out/inner", "out/inner/deep", "out/sub/inner", "out/own"] {
+            assert_eq!(tree.check(host), REPLACEABLE, "{host}");
+        }
+    }
+
+    #[test]
+    fn should_follow_a_link_of_the_user_when_no_plugin_may_write_where_it_lies() {
+        let tree = Tree::new(&["out/inner", "elsewhere/deep"]);
+        tree.link("mine", "elsewhere").link("to-out", "out");
+
+        for host in ["mine", "mine/deep", "to-out", "to-out/inner"] {
+            assert_eq!(tree.check(host), Ok(()), "{host}");
+        }
+    }
+
+    #[test]
+    fn should_refuse_a_folder_when_a_link_of_the_user_leads_to_one_in_a_writable_folder() {
+        let tree = Tree::new(&[]);
+        tree.link("out/inner", "elsewhere")
+            .link("mine", "out/inner")
+            .link("to-out", "out");
+
+        for host in ["mine", "to-out/inner"] {
+            assert_eq!(tree.check(host), REPLACEABLE, "{host}");
+        }
+    }
+
+    #[test]
+    fn should_find_the_link_when_the_writable_folder_is_itself_given_by_a_link() {
+        let tree = Tree::new(&[]);
+        tree.link("out/inner", "elsewhere").link("to-out", "out");
+
+        assert_eq!(
+            host_mapping(&tree.at("out/inner"), "/x").validate_links(&[tree.at("to-out")]),
+            REPLACEABLE
+        );
+    }
+
+    #[test]
+    fn should_refuse_a_folder_when_the_link_is_dangling() {
+        let tree = Tree::new(&["gone"]);
+        tree.link("out/inner", "gone");
+        std::fs::remove_dir(tree.at("gone")).unwrap();
+
+        assert_eq!(tree.check("out/inner"), REPLACEABLE);
+    }
+
+    /// What `..` steps back from is where the link leads, on every system but Windows.
+    #[cfg(unix)]
+    #[test]
+    fn should_refuse_a_folder_when_dot_dot_steps_back_from_a_link_in_a_writable_folder() {
+        let tree = Tree::new(&["elsewhere/deep", "out/plain"]);
+        tree.link("out/inner", "elsewhere/deep");
+
+        assert_eq!(tree.check("out/inner/.."), REPLACEABLE);
+        assert_eq!(tree.check("out/plain/../../elsewhere"), Ok(()));
+    }
+
+    /// A plugin can only make relative links, and a target may lead through links itself.
+    #[cfg(unix)]
+    #[test]
+    fn should_follow_relative_targets_and_stop_at_a_loop() {
+        let tree = Tree::new(&["a/b"]);
+        std::os::unix::fs::symlink("../elsewhere", tree.at("out/inner")).unwrap();
+        std::os::unix::fs::symlink("../../out/inner", tree.at("a/b/mine")).unwrap();
+        std::os::unix::fs::symlink("../elsewhere", tree.at("a/fine")).unwrap();
+        std::os::unix::fs::symlink("loop", tree.at("loop")).unwrap();
+
+        assert_eq!(tree.check("out/inner"), REPLACEABLE);
+        assert_eq!(tree.check("a/b/mine"), REPLACEABLE);
+        assert_eq!(tree.check("a/fine"), Ok(()));
+        assert_eq!(tree.check("loop"), REPLACEABLE);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn should_find_the_link_when_the_folders_are_written_in_another_case() {
+        let tree = Tree::new(&[]);
+        tree.link("out/inner", "elsewhere");
+
+        assert_eq!(tree.check("OUT/Inner"), REPLACEABLE);
+        assert_eq!(tree.check("OUT/x/../INNER"), REPLACEABLE);
+    }
+
+    #[test]
+    fn should_leave_out_a_linked_folder_when_this_or_another_plugin_may_write_where_it_lies() {
+        let tree = Tree::new(&["out/plain"]);
+        tree.link("out/inner", "elsewhere");
+        let to_read = |host| AllowedPath {
+            read_only: true,
+            ..host_mapping(&tree.at(host), &format!("/{host}"))
+        };
+        let writable = host_mapping(&tree.at("out"), "/out");
+        let (linked, plain) = (to_read("out/inner"), to_read("out/plain"));
+        let refused = [(&linked, AllowedPathRejection::HostLinkReplaceable)];
+
+        let own = [linked.clone(), plain.clone(), writable.clone()];
+        assert_eq!(
+            partition_mountable(&own, &[], &[]),
+            (vec![&plain, &writable], refused.to_vec())
+        );
+        let own = [linked.clone(), plain.clone()];
+        assert_eq!(
+            partition_mountable(&own, &[], std::slice::from_ref(&writable)),
+            (vec![&plain], refused.to_vec())
+        );
+        // A folder that may only be read, or is not mounted at all, says nothing about the link.
+        for given in [to_read("out"), writable] {
+            assert_eq!(
+                partition_mountable(&own, &[tree.at("out/launcher")], &[given]),
+                (vec![&linked, &plain], vec![])
+            );
+        }
     }
 
     #[test]

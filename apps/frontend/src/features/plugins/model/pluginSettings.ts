@@ -25,4 +25,5 @@ export const ALLOWED_PATH_REJECTIONS = [
   'plugin_is_root',
   'plugin_reserved',
   'host_overlaps_core',
+  'host_link_replaceable',
 ] as const satisfies readonly AllowedPathRejection[];

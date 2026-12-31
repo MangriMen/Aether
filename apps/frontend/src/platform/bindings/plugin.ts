@@ -167,7 +167,7 @@ export type AllowedPathDto = {
 	readOnly: boolean,
 };
 
-export type AllowedPathRejectionDto = "host_not_absolute" | "host_not_a_folder" | "host_is_root" | "host_is_home" | "plugin_not_absolute" | "plugin_not_normalized" | "plugin_is_root" | "plugin_reserved" | "host_overlaps_core";
+export type AllowedPathRejectionDto = "host_not_absolute" | "host_not_a_folder" | "host_is_root" | "host_is_home" | "plugin_not_absolute" | "plugin_not_normalized" | "plugin_is_root" | "plugin_reserved" | "host_overlaps_core" | "host_link_replaceable";
 
 export type ApiConfigDto = {
 	/**  Required API version range (`SemVer` requirement). */

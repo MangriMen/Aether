@@ -9,12 +9,13 @@ use crate::features::{
     instance::PluginId,
     plugins::{
         AllowedPath, AllowedPathRejection, PluginError, PluginRegistry, PluginSettingsStorage,
-        PluginState, core_folders, is_filesystem_root, partition_mountable,
+        PluginState, core_folders, is_filesystem_root, partition_mountable, writable_folders,
     },
     settings::LocationInfo,
 };
 
 use super::{
+    folders_given_to_plugins::folders_given_to_plugins,
     plugin_access_grant::revoke_in_settings,
     ports::{GrantPluginFolderAccessUseCasePort, ReloadPluginUseCasePort},
 };
@@ -77,7 +78,13 @@ impl GrantPluginFolderAccessUseCase {
         let added = AllowedPath::read_only_folder(&folder).map_err(invalid)?;
 
         let core_folders = core_folders(&self.location_info, &plugin_id);
-        added.validate_against(&core_folders).map_err(invalid)?;
+        let given =
+            folders_given_to_plugins(&self.plugin_registry, self.plugin_settings_storage.as_ref())
+                .await;
+        added
+            .validate_against(&core_folders)
+            .and_then(|()| added.validate_links(&writable_folders(&given, &core_folders)))
+            .map_err(invalid)?;
 
         let saved = {
             let _settings_lock = self.plugin_registry.lock_settings(&plugin_id).await;
@@ -88,7 +95,7 @@ impl GrantPluginFolderAccessUseCase {
                 .unwrap_or_default();
             // Only a folder the loader mounts counts: one it leaves out (a drive, a folder of the
             // core's) is in the settings and the plugin still cannot read the file.
-            let in_settings = partition_mountable(&settings.allowed_paths, &core_folders)
+            let in_settings = partition_mountable(&settings.allowed_paths, &core_folders, &given)
                 .0
                 .into_iter()
                 .any(|path| path.exposes(&file));

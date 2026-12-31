@@ -39,6 +39,7 @@ pub(crate) use domain::{
     PluginInternalEvent, PluginPath, PluginState, PluginStateReason, PluginVerification,
     core_folders, effective_allowed_hosts, is_blocked_ip, is_filesystem_root, is_host_allowed,
     partition_mountable, to_wasi_path, validate_allowed_host_entry, wide_allowed_hosts,
+    writable_folders,
 };
 
 pub use app::{
@@ -75,5 +76,5 @@ pub(crate) use app::{
     PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCase, PreviewPluginUpdateUseCasePort,
     ReleaseArchiveCache, ReloadPluginUseCase, ReloadPluginUseCasePort, RemovePluginUseCase,
     RemovePluginUseCasePort, ReplacementReader, SyncPluginsUseCase, UpdatePluginUseCase,
-    UpdatePluginUseCasePort, clean_import_snapshots,
+    UpdatePluginUseCasePort, clean_import_snapshots, folders_given_to_plugins,
 };

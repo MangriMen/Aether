@@ -13,10 +13,10 @@ use crate::{
     features::{
         instance::PluginId,
         plugins::{
-            CoreMount, FolderMounts, LoadConfig, ManifestError, PLUGIN_API_VERSION, PathMapping,
-            PluginError, PluginHandle, PluginInternalEvent, PluginLoadFailure, PluginLoader,
-            PluginManifest, PluginSettings, PluginVerificationStorage, core_folders,
-            partition_mountable,
+            AllowedPath, CoreMount, FolderMounts, LoadConfig, ManifestError, PLUGIN_API_VERSION,
+            PathMapping, PluginError, PluginHandle, PluginInternalEvent, PluginLoadFailure,
+            PluginLoader, PluginManifest, PluginSettings, PluginVerificationStorage,
+            PluginsFeature, core_folders, folders_given_to_plugins, partition_mountable,
         },
         settings::LocationInfo,
     },
@@ -240,17 +240,26 @@ impl PluginLoader for ExtismPluginLoader {
             })?;
 
         let core_folders = core_folders(&self.location_info, plugin_id);
+        let given = folders_given_to_plugins(
+            &container.plugin_registry(),
+            container.plugin_settings_storage().as_ref(),
+        )
+        .await;
+        // Checked with no instance of this plugin running, so it cannot change a folder between
+        // here and the build that opens it. Another running plugin that may write there still can.
         let allowed_paths = resolve_allowed_paths(
             manifest,
             settings,
             Some(&default_allowed_paths),
             &core_folders,
+            &given,
         );
         // What the plugin is built with, told to whoever asks what it can open.
         let mounted_folders = FolderMounts::of(
             partition_mountable(
                 settings.map_or(&[][..], |settings| settings.allowed_paths.as_slice()),
                 &core_folders,
+                &given,
             )
             .0,
         );
@@ -370,12 +379,14 @@ fn unlinked_host_function(message: &str) -> Option<&str> {
 /// the launcher's working directory, so a manifest naming `../..` would get the launcher's
 /// folders mounted read-write without the user being asked.
 ///
-/// `core_folders` are the host folders a folder of the user's must stay clear of.
+/// `core_folders` are the host folders a folder of the user's must stay clear of, `given` the
+/// folders of the other plugins, which may have changed what is in this one's.
 fn resolve_allowed_paths(
     manifest: &PluginManifest,
     settings: Option<&PluginSettings>,
     default_allowed_paths: Option<&HashMap<String, CoreMount>>,
     core_folders: &[PathBuf],
+    given: &[AllowedPath],
 ) -> Vec<PathMapping> {
     if !manifest.runtime.allowed_paths.is_empty() {
         tracing::warn!(
@@ -403,8 +414,9 @@ fn resolve_allowed_paths(
         // mounts). The host side may not be: the file may predate a check, or have been changed
         // by hand. A relative host would be opened against the launcher's working directory; a
         // host over a core folder would open `plugins/` to the plugin or take a core mount's
-        // place in Extism's map. Such a folder is left out, and the plugin loads without it.
-        let (kept, refused) = partition_mountable(&settings.allowed_paths, core_folders);
+        // place in Extism's map; one reached through a link a plugin could have put there would
+        // open wherever that leads. Such a folder is left out, and the plugin loads without it.
+        let (kept, refused) = partition_mountable(&settings.allowed_paths, core_folders, given);
         for (path, reason) in refused {
             tracing::warn!(
                 "Plugin '{}': folder '{}' -> '{}' is not mounted: {reason}.",
@@ -430,7 +442,8 @@ mod tests {
     use super::*;
     use crate::features::plugins::domain::{ApiConfig, PluginMetadata, RuntimeConfig};
 
-    use crate::features::plugins::{AllowedPath, PluginSourceType, PluginVerification};
+    use crate::features::plugins::{PluginSourceType, PluginVerification};
+    use crate::test_support::link_dir;
 
     use extism::UserData;
     use rstest::rstest;
@@ -569,7 +582,7 @@ mod tests {
         let location_info = LocationInfo::new(PathBuf::from("settings"), PathBuf::from("config"));
         let defaults = get_default_allowed_paths(&location_info, &manifest.metadata.id);
 
-        let allowed_paths = resolve_allowed_paths(&manifest, None, Some(&defaults), &[]);
+        let allowed_paths = resolve_allowed_paths(&manifest, None, Some(&defaults), &[], &[]);
 
         let host_for = |plugin: &str| {
             let Some(mapping) = allowed_paths
@@ -608,7 +621,7 @@ mod tests {
             "still accepted, so that such a plugin keeps loading"
         );
 
-        let allowed_paths = resolve_allowed_paths(&manifest, None, None, &[]);
+        let allowed_paths = resolve_allowed_paths(&manifest, None, None, &[], &[]);
 
         assert_eq!(allowed_paths, vec![]);
     }
@@ -670,7 +683,8 @@ mod tests {
         };
         let core = core_folders(&location_info, &manifest.metadata.id);
 
-        let mounted = resolve_allowed_paths(&manifest, Some(&settings), Some(&defaults), &core);
+        let mounted =
+            resolve_allowed_paths(&manifest, Some(&settings), Some(&defaults), &core, &[]);
 
         let plugin_paths: Vec<_> = mounted.iter().map(|m| m.1.clone()).collect();
         assert!(plugin_paths.contains(&PathBuf::from("/cache")));
@@ -704,7 +718,8 @@ mod tests {
         };
         let core = core_folders(&location_info, &manifest.metadata.id);
 
-        let mounted = resolve_allowed_paths(&manifest, Some(&settings), Some(&defaults), &core);
+        let mounted =
+            resolve_allowed_paths(&manifest, Some(&settings), Some(&defaults), &core, &[]);
 
         let mut user_mounts: Vec<_> = mounted
             .iter()
@@ -726,6 +741,54 @@ mod tests {
             core_hosts.iter().all(|host| !host.contains("evil")),
             "{core_hosts:?}"
         );
+    }
+
+    /// Extism opens a folder by its path, links followed: one a plugin could have replaced with a
+    /// link never gets there, while the folder it lies in still does.
+    #[test]
+    fn should_not_mount_a_saved_folder_when_it_became_a_link_in_a_writable_one() {
+        let root = tempfile::tempdir().expect("temp dir");
+        let (outer, elsewhere) = (root.path().join("outer"), root.path().join("elsewhere"));
+        std::fs::create_dir_all(&outer).expect("outer");
+        std::fs::create_dir_all(&elsewhere).expect("elsewhere");
+        let inner = outer.join("inner");
+        link_dir(&elsewhere, &inner);
+
+        let user_folder = |host: &Path, plugin: &str, read_only| AllowedPath {
+            host: host.to_string_lossy().into_owned(),
+            plugin: plugin.into(),
+            read_only,
+        };
+        let writable = user_folder(&outer, "/outer", false);
+        let linked = user_folder(&inner, "/inner", true);
+        let mounted = |own: Vec<AllowedPath>, given: &[AllowedPath]| {
+            let settings = PluginSettings {
+                allowed_paths: own,
+                ..PluginSettings::default()
+            };
+            resolve_allowed_paths(
+                &manifest_with_memory_limit(None),
+                Some(&settings),
+                None,
+                &[],
+                given,
+            )
+            .into_iter()
+            .map(|mapping| mapping.1)
+            .collect::<Vec<_>>()
+        };
+
+        assert_eq!(
+            mounted(vec![linked.clone(), writable.clone()], &[]),
+            [PathBuf::from("/outer")]
+        );
+        // Another plugin is the one that may write there.
+        assert_eq!(
+            mounted(vec![linked.clone()], &[writable]),
+            Vec::<PathBuf>::new()
+        );
+        // Nobody may write there, so the link is the user's own.
+        assert_eq!(mounted(vec![linked], &[]), [PathBuf::from("/inner")]);
     }
 
     /// The user's folders reach Extism read-only unless the user said otherwise.
@@ -751,6 +814,7 @@ mod tests {
             &manifest_with_memory_limit(None),
             Some(&settings),
             None,
+            &[],
             &[],
         );
 
@@ -1109,6 +1173,7 @@ mod tests {
             &manifest_with_memory_limit(None),
             Some(&settings),
             None,
+            &[],
             &[],
         );
 

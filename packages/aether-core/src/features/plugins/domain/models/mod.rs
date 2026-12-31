@@ -41,7 +41,7 @@ pub use allowed_path::{
 };
 pub(crate) use allowed_path::{
     CoreMount, PLUGIN_CACHE_MOUNT, core_folders, is_filesystem_root, partition_mountable,
-    to_wasi_path,
+    to_wasi_path, writable_folders,
 };
 pub use command_approval::{
     CommandApproval, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,

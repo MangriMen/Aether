@@ -142,6 +142,7 @@ pub enum AllowedPathRejectionDto {
     PluginIsRoot,
     PluginReserved,
     HostOverlapsCore,
+    HostLinkReplaceable,
 }
 
 impl From<PluginSettings> for PluginSettingsDto {
@@ -280,6 +281,7 @@ impl From<AllowedPathRejection> for AllowedPathRejectionDto {
             AllowedPathRejection::PluginIsRoot => Self::PluginIsRoot,
             AllowedPathRejection::PluginReserved => Self::PluginReserved,
             AllowedPathRejection::HostOverlapsCore => Self::HostOverlapsCore,
+            AllowedPathRejection::HostLinkReplaceable => Self::HostLinkReplaceable,
         }
     }
 }
