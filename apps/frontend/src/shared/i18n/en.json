@@ -555,7 +555,7 @@
     "failedToImport": "Failed to import content",
     "failedToRemove": "Failed to remove content",
     "fileHeldByGame": "The file is in use by the running game. Close it and try again",
-    "filesHeldByGame": "The files are in use by the running game. Close it and try again",
+    "filesHeldByGame": "Some of the files are in use by the running game. Close it and try again",
     "failedToEnable": "Failed to enable content",
     "failedToCheckEnabled": "Could not check that the files are enabled",
     "failedToDisable": "Failed to disable content",

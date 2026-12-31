@@ -10,6 +10,7 @@ import type * as UiKit from '@/shared/ui-kit';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { button } from '@/test/dom';
+import { type RunningGameState } from '@/test/runningInstances';
 import { waitUntil } from '@/test/waitUntil';
 import { WithRunningInstances } from '@/test/WithRunningInstances';
 
@@ -41,7 +42,7 @@ import { useInstallContent } from '../contentMutations';
 let dispose: (() => void) | undefined;
 let disposeToast: (() => void) | undefined;
 
-const mountInstall = () => {
+const mountInstall = (running?: Record<string, RunningGameState>) => {
   let install!: ReturnType<typeof useInstallContent>;
   const container = document.createElement('div');
   document.body.append(container);
@@ -49,7 +50,7 @@ const mountInstall = () => {
     () => (
       <QueryClientProvider client={new QueryClient()}>
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-          <WithRunningInstances>
+          <WithRunningInstances running={running}>
             {(() => {
               install = useInstallContent();
               return null;
@@ -191,6 +192,30 @@ describe('useInstallContent', () => {
       data: { contentId: 'sodium', skipDependencies: true },
     });
   });
+
+  it.each([
+    [true, 'The file is in use by the running game. Close it and try again'],
+    [false, 'Instance storage error: the file is in use by another program'],
+  ])(
+    'blames the game for a busy file only while it runs (running: %s)',
+    async (isRunning, description) => {
+      installContent.mockRejectedValue({
+        type: 'instance',
+        payload: {
+          code: 'STORAGE',
+          payload: { cause: { type: 'io', kind: 'resource_busy' } },
+        },
+      });
+      list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
+      previewContentInstall.mockResolvedValue({ dependencies: [] });
+
+      await mountInstall({ instance: { isLoading: false, isRunning } })
+        .mutate({ payload: mod, name: 'Sodium' })
+        ?.catch(() => {});
+
+      await expect(toastShown()).resolves.toMatchObject({ description });
+    },
+  );
 
   it('tells without an error that the content is already being installed', async () => {
     installContent.mockRejectedValue({

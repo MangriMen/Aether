@@ -194,7 +194,7 @@ describe('content mutations', () => {
       'disableContents',
       ['mods/a.jar', 'mods/b.jar'],
       ['mods/a.jar', 'mods/b.jar'],
-      'Could not change mods/a.jar, mods/b.jar. The files are in use by the running game. Close it and try again',
+      'Could not change mods/a.jar, mods/b.jar. Some of the files are in use by the running game. Close it and try again',
     ],
   ] as const)(
     '%s blames the running game for a busy file, naming the ones of several that did not change',
