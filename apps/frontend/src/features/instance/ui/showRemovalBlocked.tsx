@@ -38,7 +38,7 @@ export const showRemovalBlocked = ({
 
   // Once the game is over the toast keeps its last text while it leaves.
   let block = getRemovalBlock(current());
-  const isRemoving = block === 'removing';
+  const latestBlock = () => (block = getRemovalBlock(current()) ?? block);
 
   // Functions, so that the toast owns what they create: this runs outside any component.
   const id = showToast({
@@ -48,13 +48,13 @@ export const showRemovalBlocked = ({
       </span>
     ),
     description: () => {
-      block = getRemovalBlock(current()) ?? block;
+      const reason = latestBlock();
 
-      if (block === 'removing') {
+      if (reason === 'removing') {
         return t('instance.instanceSettings.removeBlocked.removing');
       }
 
-      return block === 'launching'
+      return reason === 'launching'
         ? t('instance.removeWhileLaunching')
         : t('instance.stopToDelete');
     },
@@ -64,7 +64,7 @@ export const showRemovalBlocked = ({
         processId={processId}
         onStop={onStop}
         onEnd={() => closeToast(id)}
-        hasNothingToStop={isRemoving}
+        hasNothingToStop={latestBlock() === 'removing'}
         t={t}
       />
     ),
