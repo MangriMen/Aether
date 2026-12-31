@@ -17,6 +17,7 @@ import type {
 import type { UiFont } from '../model/uiFont';
 
 import { deserializeThemeContext } from '../model/migrateThemeContext';
+import { stopUnfinishedPageFlights } from '../model/pageFlightMark';
 import { isSystemTheme, THEME_TO_COLOR_MODE } from '../model/theme';
 import {
   COLOR_MODE_CHANGE_THROTTLE_DELAY,
@@ -42,6 +43,7 @@ export const createThemeContext = (): ThemeContextType => {
     setCustomFontFamily,
     setIslandMotion,
     setInstallStyle,
+    setPageFlights,
   } = createContext();
 
   useThemeContextDomSync(state);
@@ -119,12 +121,15 @@ export const createThemeContext = (): ThemeContextType => {
     setCustomFontFamily,
     setIslandMotion,
     setInstallStyle,
+    setPageFlights,
   };
 
   return [state, actions];
 };
 
 const createContext = () => {
+  stopUnfinishedPageFlights();
+
   const [state, setState] = makePersisted(
     // A copy: the store writes into the object it is given.
     createStore<ThemeContextValue>({ ...DEFAULT_THEME_CONTEXT_VALUE }),
@@ -178,6 +183,11 @@ const createContext = () => {
   const setInstallStyle = (installStyle: StoredInstallStyle) =>
     set('installStyle', installStyle);
 
+  const setPageFlights = (pageFlights: boolean) => {
+    set('pageFlights', pageFlights);
+    set('isPageFlightsStopped', false);
+  };
+
   return {
     state,
     setRawTheme,
@@ -191,5 +201,6 @@ const createContext = () => {
     setCustomFontFamily,
     setIslandMotion,
     setInstallStyle,
+    setPageFlights,
   };
 };

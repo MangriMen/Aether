@@ -33,6 +33,8 @@ export type CreateInstanceFormProps = {
   onSubmit: (instance: NewInstance) => Promise<boolean | void> | void;
   /** The buttons under the fields, with a `type='submit'` one among them. */
   footer: (canSubmit: Accessor<boolean>) => JSX.Element;
+  /** The footer runs under the picture too: room for a sentence beside the buttons. */
+  isFooterWide?: boolean;
   class?: string;
 };
 
@@ -86,7 +88,14 @@ export const CreateInstanceForm: Component<CreateInstanceFormProps> = (
   return (
     <Form
       of={form}
-      class={cn('gap-4 grid grid-cols-[11rem_minmax(0,1fr)]', props.class)}
+      class={cn(
+        'gap-4 grid grid-cols-[11rem_minmax(0,1fr)]',
+        {
+          'gap-y-2 [@media(min-height:600px)]:gap-y-4 grid-rows-[1fr_auto]':
+            props.isFooterWide,
+        },
+        props.class,
+      )}
       onSubmit={handleSubmit}
     >
       <CreateInstancePreview
@@ -97,7 +106,7 @@ export const CreateInstanceForm: Component<CreateInstanceFormProps> = (
         onRemoveIcon={icon.remove}
       />
 
-      <div class='gap-3 flex min-w-0 flex-col'>
+      <div class='gap-2 [@media(min-height:600px)]:gap-3 flex min-w-0 flex-col'>
         <Field of={form} path={['name']}>
           {(field) => (
             <CombinedTextField
@@ -137,8 +146,14 @@ export const CreateInstanceForm: Component<CreateInstanceFormProps> = (
           </Show>
         </div>
 
-        <div class='mt-auto'>{props.footer(canSubmit)}</div>
+        <Show when={!props.isFooterWide}>
+          <div class='mt-auto'>{props.footer(canSubmit)}</div>
+        </Show>
       </div>
+
+      <Show when={props.isFooterWide}>
+        <div class='col-span-full'>{props.footer(canSubmit)}</div>
+      </Show>
     </Form>
   );
 };

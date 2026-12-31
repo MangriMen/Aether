@@ -238,6 +238,7 @@ export const DataTableHeaderRow = <TData extends RowData>(
     <For each={headers}>
       {(header) => (
         <TableHead
+          class={header.column.columnDef.meta?.class}
           colspan={header.colSpan}
           style={props.cellStyles[header.column.id]}
         >
@@ -280,7 +281,10 @@ const DataTableRow = <TData extends RowData>(
     >
       <For each={props.row.getVisibleCells()}>
         {(cell) => (
-          <TableCell style={props.cellStyles[cell.column.id]}>
+          <TableCell
+            class={cell.column.columnDef.meta?.class}
+            style={props.cellStyles[cell.column.id]}
+          >
             <FlexRender cell={cell} />
           </TableCell>
         )}
@@ -326,7 +330,10 @@ const TableSkeleton = <TData extends RowData>(
         <TableRow class='bg-secondary/card'>
           <For each={props.visibleColumns}>
             {(column) => (
-              <TableCell style={props.columnStyles[column.id]}>
+              <TableCell
+                class={column.columnDef.meta?.class}
+                style={props.columnStyles[column.id]}
+              >
                 <Skeleton height={32} radius={6} />
               </TableCell>
             )}

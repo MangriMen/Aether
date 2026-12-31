@@ -103,6 +103,9 @@ export const createContentVersionsColumns = () =>
     }),
 
     contentVersionsColumnHelper.accessor('downloads', {
+      // Gives way in a narrow table, so the install button is in sight: the version's screen
+      // tells the count too.
+      meta: { class: '@max-3xl:hidden' },
       header: () => {
         const [{ t }] = useTranslation();
         return t(`contentVersion.downloads`);

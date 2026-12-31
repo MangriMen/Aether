@@ -1,4 +1,5 @@
-import { type Component } from 'solid-js';
+import { platform } from '@tauri-apps/plugin-os';
+import { Show, type Component } from 'solid-js';
 
 import type { SettingsPaneProps } from '@/shared/settings-layout';
 
@@ -9,6 +10,7 @@ import { ChangeLanguageEntry } from './ChangeLanguageEntry';
 import { DisableAnimationsEntry } from './DisableAnimationsEntry';
 import { InstallStyleEntry } from './InstallStyleEntry';
 import { IslandMotionEntry } from './IslandMotionEntry';
+import { PageFlightsEntry } from './PageFlightsEntry';
 import { SelectActionOnInstanceLaunchEntry } from './SelectActionOnInstanceLaunchEntry';
 import { ThemeEntry } from './ThemeEntry';
 import { UiFontEntry } from './UiFontEntry';
@@ -36,6 +38,10 @@ export const AppearancePane: Component<AppearancePaneProps> = (props) => {
       </SettingsSection>
       <SettingsSection title={t('settings.appearanceGroup.motion')}>
         <DisableAnimationsEntry />
+        {/* Elsewhere the flights are safe and always on. */}
+        <Show when={platform() === 'linux'}>
+          <PageFlightsEntry />
+        </Show>
         <IslandMotionEntry />
         <InstallStyleEntry />
       </SettingsSection>

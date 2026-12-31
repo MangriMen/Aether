@@ -57,6 +57,7 @@ export const NewInstanceInstallTab: Component<NewInstanceInstallTabProps> = (
       class='grow'
       choices={choices}
       onSubmit={handleSubmit}
+      isFooterWide
       footer={(canSubmit) => (
         <NewInstanceInstallFooter
           name={props.item.name}
