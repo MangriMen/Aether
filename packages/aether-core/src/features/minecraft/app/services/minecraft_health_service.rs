@@ -66,7 +66,7 @@ impl MinecraftHealthService for MinecraftFileHealthService {
         // --- Step 1: Resolve version manifest (from cache) ---
         let version_manifest = self
             .get_version_manifest_use_case
-            .execute(Retries::Full)
+            .execute(Retries::Full, Some(&game_version))
             .await?;
         let (version, minecraft_updated) =
             resolve_minecraft_version(&game_version, &version_manifest)?;

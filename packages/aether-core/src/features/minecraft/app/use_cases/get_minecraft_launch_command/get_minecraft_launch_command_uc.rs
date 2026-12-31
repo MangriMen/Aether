@@ -112,7 +112,7 @@ impl GetMinecraftLaunchCommandUseCase {
 
         let version_manifest = self
             .get_version_manifest_use_case
-            .execute(Retries::Full)
+            .execute(Retries::Full, Some(&game_version))
             .await?;
 
         let (version, minecraft_updated) =

@@ -29,7 +29,7 @@ impl GetLoaderVersionManifestUseCasePort for GetLoaderVersionManifestUseCase {
         // Only screens ask here; an install resolves its loader by `LoaderVersionResolver`.
         Ok(self
             .metadata_storage
-            .get_loader_version_manifest(loader, Retries::Brief)
+            .get_loader_version_manifest(loader, Retries::Brief, None)
             .await?)
     }
 }

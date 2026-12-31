@@ -15,7 +15,11 @@ import {
 describe('getRemovalBlock', () => {
   it.each([
     ['running', 'the game runs', { isLoading: false, isRunning: true }],
-    ['launching', 'the game launches', { isLoading: true, isRunning: false }],
+    [
+      'launching',
+      'the game launches',
+      { isLoading: true, isRunning: false, isLaunching: true },
+    ],
     [undefined, 'neither happens', undefined],
   ])('blocks removal as %s when %s', (block, _, running) => {
     expect(getRemovalBlock(running)).toBe(block);
