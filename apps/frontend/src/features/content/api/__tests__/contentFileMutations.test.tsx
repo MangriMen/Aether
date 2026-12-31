@@ -5,7 +5,12 @@ import type * as Settings from '@/features/settings';
 import type * as Ipc from '@/platform/ipc';
 import type * as UiKit from '@/shared/ui-kit';
 
+import { RunningInstancesContext } from '@/features/instance';
 import { newQueryClient, setupQueryTest } from '@/test/queryTest';
+import {
+  runningInstancesValue,
+  type RunningGameState,
+} from '@/test/runningInstances';
 import { waitUntil } from '@/test/waitUntil';
 
 const mocks = vi.hoisted(() => ({
@@ -56,7 +61,7 @@ beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockResolvedValue(undefined));
 });
 
-const setup = () => {
+const setup = (running: Record<string, RunningGameState> = {}) => {
   let actions!: {
     enable: ReturnType<typeof useEnableContents>;
     disable: ReturnType<typeof useDisableContents>;
@@ -66,7 +71,8 @@ const setup = () => {
   const client = newQueryClient();
 
   client.setQueryData(CONTENTS, []);
-  mount(() => {
+
+  const Actions = () => {
     actions = {
       enable: useEnableContents(),
       disable: useDisableContents(),
@@ -75,7 +81,18 @@ const setup = () => {
     };
 
     return null;
-  }, client);
+  };
+
+  mount(
+    () => (
+      <RunningInstancesContext
+        value={runningInstancesValue({ instances: running })}
+      >
+        <Actions />
+      </RunningInstancesContext>
+    ),
+    client,
+  );
 
   /** Whether the contents on screen are to be read again. */
   const isReadAgain = () => !!client.getQueryState(CONTENTS)?.isInvalidated;
@@ -133,6 +150,35 @@ describe('content mutations', () => {
       ),
     );
   });
+
+  const storageFailure = (kind: string) => ({
+    type: 'instance',
+    payload: { code: 'STORAGE', payload: { cause: { type: 'io', kind } } },
+  });
+  const HELD_BY_GAME =
+    'The file is in use by the running game. Close it and try again';
+
+  it.each([
+    ['one', 'resource_busy', HELD_BY_GAME],
+    ['two', 'resource_busy', undefined],
+    ['one', 'permission_denied', undefined],
+  ])(
+    'blames the game for a busy file only while it runs (%s runs, %s)',
+    async (runningId, kind, description) => {
+      mocks.removeContents.mockRejectedValue(storageFailure(kind));
+      const view = setup({
+        [runningId]: { isLoading: false, isRunning: true },
+      });
+
+      await view.actions.remove.mutate(ARGS).catch(() => {});
+
+      await waitUntil(() =>
+        expect(mocks.showError).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ description }),
+        ),
+      );
+    },
+  );
 
   it('imports files of a type, shows no toast and reads the contents again', async () => {
     const view = setup();
