@@ -123,7 +123,7 @@ impl InstallInstanceUseCase {
 
         let resolved = match self
             .loader_version_service
-            .resolve(&instance.game_version, &instance.loader, Some(&preference))
+            .resolve_for_keeps(&instance.game_version, &instance.loader, Some(&preference))
             .await
         {
             Ok(Some(resolved)) => resolved,

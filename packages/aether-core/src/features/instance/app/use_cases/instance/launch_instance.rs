@@ -178,6 +178,36 @@ impl LaunchInstanceUseCase {
             .await;
     }
 
+    /// Whether the game of an installed instance is all there: every library, client.jar, the
+    /// Java binary and the asset index. A check that fails, as offline, passes.
+    async fn files_are_healthy(
+        &self,
+        instance: &Instance,
+        cancel: &CancellationToken,
+    ) -> Result<bool, InstanceError> {
+        ensure_not_cancelled(cancel)?;
+        if instance.install_stage != InstanceInstallStage::Installed {
+            return Ok(false);
+        }
+        // The check only reads and caches, so a call off can drop it while it waits for a
+        // network that is not there.
+        let healthy = unless_cancelled(
+            self.minecraft_health_service
+                .verify_files(MinecraftHealthParams {
+                    game_version: instance.game_version.clone(),
+                    loader: instance.loader,
+                    loader_version: instance.loader_version.clone(),
+                    java_path: instance.java_path_override(),
+                }),
+            cancel,
+        )
+        .await?
+        .unwrap_or(true);
+        // A call off during the check is not left to wait for a whole install.
+        ensure_not_cancelled(cancel)?;
+        Ok(healthy)
+    }
+
     /// The launch itself, from the install to the start of the game. Leaves the registry when it
     /// returns, so that the end of the launch is told once nobody can call it off any more.
     async fn launch(
@@ -198,25 +228,8 @@ impl LaunchInstanceUseCase {
         // launcher left running counts too, also before it is taken over.
         ensure_not_running(self.running_games.as_ref(), &instance_id).await?;
 
-        // Stat-only health check before launch (uses MinecraftHealthService).
-        // Checks every library, client.jar, Java binary, and asset index.
-        // On network error (offline), unwrap_or(true) skips the check.
         // If something is missing, the full install runs with a progress bar.
-        ensure_not_cancelled(cancel)?;
-        let healthy = instance.install_stage == InstanceInstallStage::Installed
-            && self
-                .minecraft_health_service
-                .verify_files(MinecraftHealthParams {
-                    game_version: instance.game_version.clone(),
-                    loader: instance.loader,
-                    loader_version: instance.loader_version.clone(),
-                    java_path: instance.java_path_override(),
-                })
-                .await
-                .unwrap_or(true);
-        // A call off during the check is not left to wait for a whole install.
-        ensure_not_cancelled(cancel)?;
-        if !healthy {
+        if !self.files_are_healthy(&instance, cancel).await? {
             self.instance_install_service
                 .execute(instance_id.clone(), false, None)
                 .await?;
@@ -356,6 +369,18 @@ fn ensure_launchable(instance: &Instance) -> Result<(), InstanceError> {
         });
     }
     Ok(())
+}
+
+/// What `step` gives, unless the launch is called off first: `step` is then dropped where it
+/// waits, so it must be safe to leave unfinished.
+async fn unless_cancelled<T>(
+    step: impl Future<Output = T>,
+    cancel: &CancellationToken,
+) -> Result<T, InstanceError> {
+    tokio::select! {
+        output = step => Ok(output),
+        () = cancel.cancelled() => Err(InstanceError::Cancelled),
+    }
 }
 
 fn ensure_not_cancelled(cancel: &CancellationToken) -> Result<(), InstanceError> {
@@ -665,6 +690,19 @@ mod tests {
             "{result:?}"
         );
         wait_until_gone(grandchild).await;
+    }
+
+    #[tokio::test]
+    async fn should_drop_a_waiting_step_when_the_launch_is_called_off() {
+        let cancel = never();
+        cancel.cancel();
+
+        let result = unless_cancelled(std::future::pending::<()>(), &cancel).await;
+
+        assert!(
+            matches!(result, Err(InstanceError::Cancelled)),
+            "{result:?}"
+        );
     }
 
     #[tokio::test]

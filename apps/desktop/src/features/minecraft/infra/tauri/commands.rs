@@ -27,7 +27,7 @@ pub async fn get_minecraft_version_manifest(
     let container = container.0.clone();
     Ok(container
         .get_version_manifest_use_case()
-        .execute(Retries::Brief)
+        .execute(Retries::Brief, None)
         .await
         .map_err(aether_core::Error::from)?
         .into())

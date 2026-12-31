@@ -3,7 +3,9 @@ use std::sync::Arc;
 use async_trait::async_trait;
 
 use crate::{
-    features::minecraft::{MetadataStorage, MinecraftDomainError, ModLoader, modded, vanilla},
+    features::minecraft::{
+        MetadataStorage, MinecraftDomainError, ModLoader, StandsIn, modded, vanilla,
+    },
     shared::request_client::{Request, RequestClient, RequestClientExt, Retries},
 };
 
@@ -29,6 +31,7 @@ impl<RC: RequestClient> MetadataStorage for ModrinthMetadataStorage<RC> {
     async fn get_version_manifest(
         &self,
         retries: Retries,
+        _: StandsIn<'_, vanilla::VersionManifest>,
     ) -> Result<vanilla::VersionManifest, MinecraftDomainError> {
         let request = Request::get(daedalus::minecraft::VERSION_MANIFEST_URL).with_retries(retries);
 
@@ -43,6 +46,7 @@ impl<RC: RequestClient> MetadataStorage for ModrinthMetadataStorage<RC> {
         &self,
         loader: ModLoader,
         retries: Retries,
+        _: StandsIn<'_, modded::Manifest>,
     ) -> Result<modded::Manifest, MinecraftDomainError> {
         let request = Request::get(get_loader_manifest_url(loader)).with_retries(retries);
 
