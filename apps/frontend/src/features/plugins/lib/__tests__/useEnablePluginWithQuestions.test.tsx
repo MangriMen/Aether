@@ -163,7 +163,7 @@ describe('useEnablePluginWithQuestions', () => {
     expect(commands.forceEnable).not.toHaveBeenCalled();
   });
 
-  it('should_log_a_failed_enabling_but_not_the_permissions_question', async () => {
+  it('should_log_a_failed_enabling_but_not_the_questions', async () => {
     const toggle = mountToggle(createQueryClient());
     const err = { type: 'plugin', payload: { code: 'HASH_MISMATCH' } };
 
@@ -174,8 +174,15 @@ describe('useEnablePluginWithQuestions', () => {
     expect(showDialog).toHaveBeenCalledOnce();
     expect(logError).not.toHaveBeenCalled();
 
+    const incompatible = toggle.enable();
+    await enabling.fail(1, INCOMPATIBLE);
+    await incompatible;
+
+    expect(showDialog).toHaveBeenCalledTimes(2);
+    expect(logError).not.toHaveBeenCalled();
+
     const refused = toggle.enable();
-    await enabling.fail(1, err);
+    await enabling.fail(2, err);
     await refused;
 
     expect(logError).toHaveBeenCalledExactlyOnceWith('Mutation failed:', err);

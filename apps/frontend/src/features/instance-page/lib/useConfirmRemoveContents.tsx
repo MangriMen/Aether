@@ -5,6 +5,7 @@ import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 
 import { RemovalDependents } from '../ui/RemovalDependents';
+import { RemovalWhileRunning } from '../ui/RemovalWhileRunning';
 
 /**
  * Asks before content files are deleted: the core removes them from the disk for good. The
@@ -26,10 +27,13 @@ export const useConfirmRemoveContents = () => {
           : t('instance.removeContentsTitle', { count: files.length }),
       description: t('instance.removeContentsDescription'),
       details: () => (
-        <RemovalDependents
-          instanceId={instanceId}
-          contentPaths={contentPaths}
-        />
+        <>
+          <RemovalWhileRunning instanceId={instanceId} />
+          <RemovalDependents
+            instanceId={instanceId}
+            contentPaths={contentPaths}
+          />
+        </>
       ),
       allow: t('common.remove'),
       deny: t('common.cancel'),
