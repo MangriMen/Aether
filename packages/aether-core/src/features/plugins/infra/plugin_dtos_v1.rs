@@ -182,13 +182,19 @@ impl From<AllowedPathV1> for AllowedPathInput {
     }
 }
 
+impl From<AllowedPathInput> for AllowedPathV1 {
+    fn from(input: AllowedPathInput) -> Self {
+        Self::Mapping {
+            host: input.host,
+            plugin: input.plugin,
+            read_only: input.read_only,
+        }
+    }
+}
+
 impl From<AllowedPath> for AllowedPathV1 {
     fn from(path: AllowedPath) -> Self {
-        Self::Mapping {
-            host: path.host,
-            plugin: path.plugin.into(),
-            read_only: path.read_only,
-        }
+        AllowedPathInput::from(path).into()
     }
 }
 
@@ -424,11 +430,7 @@ impl From<PluginSettings> for PluginSettingsV1 {
                 .chain(
                     v.ignored_paths
                         .into_iter()
-                        .map(|ignored| AllowedPathV1::Mapping {
-                            host: ignored.path.host,
-                            plugin: ignored.path.plugin,
-                            read_only: ignored.path.read_only,
-                        }),
+                        .map(|ignored| ignored.path.into()),
                 )
                 .collect(),
             force_enabled_at_api_version: v.force_enabled_at_api_version,
