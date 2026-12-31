@@ -5,12 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Settings from '@/features/settings';
 import type { ContentInstallParamsDto } from '@/platform/bindings/instance';
 
-import { RunningInstancesContext } from '@/features/instance';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { createQueryClient } from '@/shared/query';
 import { Toaster } from '@/shared/ui-kit';
-import { runningInstancesValue } from '@/test/runningInstances';
 import { waitUntil } from '@/test/waitUntil';
+import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 const installContent = vi.hoisted(() => vi.fn());
 
@@ -59,9 +58,9 @@ const mountInstall = () => {
       <QueryClientProvider client={createQueryClient()}>
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
           <Toaster />
-          <RunningInstancesContext value={runningInstancesValue()}>
+          <WithRunningInstances>
             <Install />
-          </RunningInstancesContext>
+          </WithRunningInstances>
         </I18nProvider>
       </QueryClientProvider>
     ),

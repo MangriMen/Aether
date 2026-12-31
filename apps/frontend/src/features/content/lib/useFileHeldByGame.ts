@@ -6,8 +6,18 @@ import {
 import { useRunningInstancesContext } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 
+type InstanceError = Extract<LauncherError, { type: 'instance' }>;
+
+/** A change of a single file fails as `STORAGE`, a toggle names the files that did not change. */
+type FileBusyError = InstanceError & {
+  payload: Extract<
+    InstanceError['payload'],
+    { code: 'STORAGE' | 'CONTENT_STATE_CHANGE_FAILED' }
+  >;
+};
+
 /** A file that another process holds cannot be deleted or renamed on Windows. */
-const isFileBusyError = (err: unknown): err is LauncherError =>
+const isFileBusyError = (err: unknown): err is FileBusyError =>
   isLauncherError(err) &&
   err.type === 'instance' &&
   (err.payload.code === 'STORAGE' ||
@@ -33,11 +43,7 @@ export const useFileHeldByGame = () => {
       return undefined;
     }
 
-    if (
-      asked > 1 &&
-      err.type === 'instance' &&
-      err.payload.code === 'CONTENT_STATE_CHANGE_FAILED'
-    ) {
+    if (asked > 1 && err.payload.code === 'CONTENT_STATE_CHANGE_FAILED') {
       const held =
         err.payload.payload.paths.length > 1
           ? t('content.filesHeldByGame')
