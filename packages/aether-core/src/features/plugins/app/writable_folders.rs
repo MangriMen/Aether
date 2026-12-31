@@ -8,8 +8,8 @@ use tokio::sync::Mutex;
 use crate::features::{
     instance::PluginId,
     plugins::{
-        AllowedPath, PluginError, PluginRegistry, PluginSettingsStorage, core_folders,
-        leads_out_of_bounds, writable_folders,
+        AllowedPath, AllowedPathRejection, PluginError, PluginRegistry, PluginSettingsStorage,
+        core_folders, leads_out_of_bounds, partition_mountable, writable_folders,
     },
     settings::LocationInfo,
 };
@@ -61,6 +61,27 @@ impl WritableFolders {
         folders.extend(self.in_settings().await);
 
         Ok(folders)
+    }
+
+    /// Those of a plugin's `folders` it does not get, as the way to them goes through a link a
+    /// plugin may have made.
+    pub(super) async fn behind_links(
+        &self,
+        plugin_id: &PluginId,
+        folders: &[AllowedPath],
+    ) -> Result<Vec<AllowedPath>, PluginError> {
+        if folders.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let core_folders = core_folders(&self.location_info, plugin_id);
+        let writable = self.all(plugin_id).await?;
+        let (_, refused) = partition_mountable(folders, &core_folders, &writable);
+        Ok(refused
+            .into_iter()
+            .filter(|(_, reason)| *reason == AllowedPathRejection::HostLinkReplaceable)
+            .map(|(path, _)| path.clone())
+            .collect())
     }
 
     async fn in_settings(&self) -> Vec<PathBuf> {

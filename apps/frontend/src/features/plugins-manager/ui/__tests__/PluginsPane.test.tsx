@@ -112,6 +112,7 @@ const savedSettings = (hostPath: string): PluginSettingsView => {
     },
     unagreed: nothing,
     agreedManifestHosts: [],
+    behindLinks: [],
   };
 };
 

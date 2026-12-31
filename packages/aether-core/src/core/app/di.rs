@@ -1291,6 +1291,7 @@ impl PluginsFeature for AetherContainer {
         Arc::new(GetPluginSettingsUseCase::new(
             self.plugins().settings_on_disk.clone(),
             self.plugin_consents(),
+            self.writable_folders(),
         ))
     }
     fn grant_plugin_folder_access_use_case(&self) -> Arc<dyn GrantPluginFolderAccessUseCasePort> {

@@ -617,6 +617,11 @@ export type PluginSettingsViewDto = {
 	unagreed: PluginSettingsDto,
 	/**  The hosts of the plugin's manifest the user agreed to. */
 	agreedManifestHosts: string[],
+	/**
+	 *  The folders of `settings` the plugin does not get all the same: the way to them goes
+	 *  through a link a plugin may have made.
+	 */
+	behindLinks: AllowedPathDto[],
 };
 
 export type PluginSourceDto = { source: "remote"; sourceType: PluginSourceTypeDto; identifier: string; currentTag: string; currentVersion: string } | { source: "local" };

@@ -33,6 +33,9 @@ pub struct PluginSettingsView {
     pub unagreed: PluginSettings,
     /// The hosts of the plugin's manifest the user agreed to.
     pub agreed_manifest_hosts: Vec<String>,
+    /// The folders of `settings` the plugin does not get all the same: the way to them goes
+    /// through a link a plugin may have made.
+    pub behind_links: Vec<AllowedPath>,
 }
 
 impl PluginSettings {

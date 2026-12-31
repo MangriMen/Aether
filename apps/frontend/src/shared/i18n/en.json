@@ -1565,6 +1565,7 @@
     "unagreed": {
       "access": "Not allowed yet",
       "write": "Writing not allowed yet",
+      "link": "Not given: the path goes through a link in a folder a plugin can write to, or once could. If the link is yours, choose the folder it leads to",
       "hint": "You have not allowed the marked access yet. You will be asked about it the next time you enable the plugin."
     },
     "ignoredPath": {
