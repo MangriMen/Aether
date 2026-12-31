@@ -9,7 +9,7 @@ import type { ProgressEvent } from '../../model/progressEvent';
 
 import { useProgressStore } from '../../model/progressStore';
 import { createProgressWriter } from '../../model/progressUpdates';
-import { offerTaskRetry } from '../../model/taskRetry';
+import { offerTaskRetry, withdrawTaskRetry } from '../../model/taskRetry';
 import { ProgressDetailsDialog } from '../ProgressDetailsDialog';
 import { ProgressPopover } from '../ProgressPopover';
 
@@ -62,6 +62,7 @@ const show = (bars: ProgressEvent[]) => {
       bars.map((each) => [each.progressBarId, each]),
     );
     draft.retries = {};
+    draft.heldByGame = {};
   });
   flush();
 };
@@ -127,5 +128,51 @@ describe('the list and the window of the tasks', () => {
 
     await waitUntil(() => expect(rows(document.body)).toHaveLength(2));
     expect(rows(document.body).join()).not.toContain('Retry');
+  });
+
+  it('keep what was told before the events of the run came, or by a later offer', async () => {
+    const target = { instanceId: 'Fabric', contentId: 'lithium' };
+    const held = 'The file was in use by the running game';
+    show([]);
+    // The answer of the command came first.
+    offerTaskRetry(target, vi.fn(), true);
+
+    const [, setStore] = useProgressStore();
+    const write = createProgressWriter(setStore);
+    write(bar('mod', install('Fabric', 'lithium')));
+    write(bar('mod', install('Fabric', 'lithium'), failed()));
+    // A run that fails before it has a bar says nothing of the game.
+    offerTaskRetry(target, vi.fn(), false);
+    flush();
+
+    queryTest.mount(() => <ProgressPopover onShowDetails={() => {}} />);
+
+    await waitUntil(() => expect(rows(document.body).join()).toContain(held));
+  });
+
+  it('keep saying that the game held the file until the install runs again', async () => {
+    const target = { instanceId: 'Fabric', contentId: 'lithium' };
+    const held = 'The file was in use by the running game';
+    show([bar('mod', install('Fabric', 'lithium'), failed())]);
+    offerTaskRetry(target, vi.fn(), true);
+
+    queryTest.mount(() => <ProgressPopover onShowDetails={() => {}} />);
+
+    await waitUntil(() => expect(rows(document.body).join()).toContain(held));
+
+    // The old task stays until the new run has a bar of its own.
+    withdrawTaskRetry(target);
+    flush();
+    expect(rows(document.body).join()).toContain(held);
+
+    const [, setStore] = useProgressStore();
+    const write = createProgressWriter(setStore);
+    write(bar('again', install('Fabric', 'lithium')));
+    write(bar('again', install('Fabric', 'lithium'), failed()));
+    flush();
+
+    await waitUntil(() =>
+      expect(rows(document.body).join()).not.toContain(held),
+    );
   });
 });

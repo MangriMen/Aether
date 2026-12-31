@@ -12,6 +12,7 @@ import type { InstanceDto } from '@/platform/bindings/instance';
 
 import { hasSkeleton, retryButton, setupQueryTest } from '@/test/queryTest';
 import { waitForText, waitUntil } from '@/test/waitUntil';
+import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 const commands = vi.hoisted(() => ({
   list: vi.fn(),
@@ -100,7 +101,11 @@ const mount = (path: string) => {
     ],
   });
 
-  const { client, container } = queryTest.mount(() => <Router />);
+  const { client, container } = queryTest.mount(() => (
+    <WithRunningInstances>
+      <Router />
+    </WithRunningInstances>
+  ));
 
   return {
     client,
@@ -152,7 +157,11 @@ describe('ContentPageLayout', () => {
       history: memoryHistory('/content?instance=i1'),
       routes: [{ path: '/content', component: page }],
     });
-    queryTest.mount(() => <Router />);
+    queryTest.mount(() => (
+      <WithRunningInstances>
+        <Router />
+      </WithRunningInstances>
+    ));
     await waitUntil(() =>
       expect(commands.searchContent).toHaveBeenCalledOnce(),
     );

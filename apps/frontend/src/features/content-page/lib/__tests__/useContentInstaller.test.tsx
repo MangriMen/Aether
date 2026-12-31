@@ -7,6 +7,7 @@ import type { ContentInstallDto } from '@/platform/bindings/instance';
 import { useContentInstallStore } from '@/features/content';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
+import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 import { useContentInstaller } from '../useContentInstaller';
 
@@ -37,7 +38,11 @@ const mountInstaller = () => {
     return null;
   };
 
-  view.mount(() => <Installer />);
+  view.mount(() => (
+    <WithRunningInstances>
+      <Installer />
+    </WithRunningInstances>
+  ));
 
   return installer;
 };

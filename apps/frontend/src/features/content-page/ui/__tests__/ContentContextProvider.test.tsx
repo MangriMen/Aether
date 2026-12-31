@@ -11,6 +11,7 @@ import type { InstanceDto } from '@/platform/bindings/instance';
 
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
+import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 const commands = vi.hoisted(() => ({
   list: vi.fn(),
@@ -128,14 +129,16 @@ const mount = async (options: Options = {}) => {
   };
 
   const { client, container } = queryTest.mount(() => (
-    <ContentContextProvider
-      instanceId={instanceId()}
-      providerId={provider()}
-      filters={filters()}
-      filtersLock={undefined}
-    >
-      <Probe />
-    </ContentContextProvider>
+    <WithRunningInstances>
+      <ContentContextProvider
+        instanceId={instanceId()}
+        providerId={provider()}
+        filters={filters()}
+        filtersLock={undefined}
+      >
+        <Probe />
+      </ContentContextProvider>
+    </WithRunningInstances>
   ));
 
   await waitUntil(() => expect(client.isFetching()).toBe(0));

@@ -7,7 +7,7 @@ import type { ProgressBar } from './progressBar';
 import type { ProgressEvent } from './progressEvent';
 import type { useProgressStore } from './progressStore';
 
-import { getRetryTarget, isSameTarget } from './taskRetry';
+import { forgetHeldByGame, getRetryTarget, isSameTarget } from './taskRetry';
 
 type SetProgressStore = ReturnType<typeof useProgressStore>[1];
 
@@ -30,17 +30,19 @@ export const toProgressEvent = (bar: ProgressBar): ProgressEvent => ({
 
 /**
  * A new run of the same content into the same instance takes the place of the failed one. What
- * was under the old bar goes out of the tree with it.
+ * was under the old bar goes out of the tree with it. Tells whether there was one.
  */
 const dropFailedRuns = (
   payloads: Record<string, ProgressEvent>,
   run: ProgressEvent,
-) => {
+): boolean => {
   const target = getRetryTarget(run);
 
   if (!target) {
-    return;
+    return false;
   }
+
+  let dropped = false;
 
   for (const [id, bar] of Object.entries(payloads)) {
     const failed =
@@ -48,8 +50,11 @@ const dropFailedRuns = (
 
     if (failed && isSameTarget(failed, target)) {
       delete payloads[id];
+      dropped = true;
     }
   }
+
+  return dropped;
 };
 
 /** Writes events into the store, one at a time and in the order they came. */
@@ -93,7 +98,12 @@ export const createProgressWriter = (setProgressStore: SetProgressStore) => {
       const current = store.payloads[id];
 
       if (!current) {
-        dropFailedRuns(store.payloads, payload);
+        // What was told of a failed run goes with its bar. Without one to drop, the mark may be of
+        // this very run: the answer of the command can come before its first events are applied.
+        if (dropFailedRuns(store.payloads, payload)) {
+          forgetHeldByGame(store.heldByGame, payload);
+        }
+
         store.payloads[id] = payload;
         return;
       }
