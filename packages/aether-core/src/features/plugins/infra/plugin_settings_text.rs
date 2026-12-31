@@ -401,7 +401,7 @@ fn take_suffix(decor: &mut Decor) -> String {
 
 fn set_text(document: &mut DocumentMut, key: &str, text: Option<String>) {
     let Some(text) = text else {
-        document.remove(key);
+        remove_key(document, key);
         return;
     };
     match document.get_mut(key).and_then(Item::as_value_mut) {
@@ -410,6 +410,37 @@ fn set_text(document: &mut DocumentMut, key: &str, text: Option<String>) {
             document.insert(key, toml_edit::value(text));
         }
     }
+}
+
+/// The comments above the key and beside its value stay: above the next key, or at the end of the
+/// file when a table comes next, or nothing.
+fn remove_key(document: &mut DocumentMut, key: &str) {
+    let index = document.iter().position(|(other, _)| other == key);
+    let (Some(index), Some((key, value))) = (index, document.remove_entry(key)) else {
+        return;
+    };
+
+    let mut comments = raw(key.leaf_decor().prefix());
+    let beside = raw(value.as_value().and_then(|value| value.decor().suffix()));
+    if has_comment(&beside) {
+        comments.push_str(beside.trim_start());
+        comments.push('\n');
+    }
+    if !has_comment(&comments) {
+        return;
+    }
+
+    if let Some((mut next, Item::Value(_))) = document.iter_mut().nth(index) {
+        let own = raw(next.leaf_decor().prefix());
+        next.leaf_decor_mut().set_prefix(format!("{comments}{own}"));
+        return;
+    }
+    add_to_end(document, &comments);
+}
+
+fn add_to_end(document: &mut DocumentMut, comments: &str) {
+    let trailing = format!("{comments}{}", raw(Some(document.trailing())));
+    document.set_trailing(trailing);
 }
 
 /// `fates` are those of the entries of the list `key`, in their order in the file. Any others
@@ -434,8 +465,7 @@ fn change_entries(document: &mut DocumentMut, key: &str, fates: &[Fate]) {
         document.insert(key, toml_edit::value(Array::new()));
     }
     if !comments.is_empty() {
-        let trailing = format!("{comments}{}", raw(Some(document.trailing())));
-        document.set_trailing(trailing);
+        add_to_end(document, &comments);
     }
 }
 
