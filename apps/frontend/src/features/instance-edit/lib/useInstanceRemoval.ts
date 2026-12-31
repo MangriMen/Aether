@@ -1,13 +1,12 @@
 import { createSignal } from 'solid-js';
 
 import {
+  getRemovalBlock,
   useInstanceActions,
   useRunningInstancesContext,
   type Instance,
 } from '@/features/instance';
 import { logError } from '@/shared/log';
-
-import { getRemovalReason } from '../model/removalReason';
 
 /** The deletion of an instance from its settings: asked about first, refused while it is busy. */
 export const useInstanceRemoval = (instance: () => Instance) => {
@@ -15,7 +14,7 @@ export const useInstanceRemoval = (instance: () => Instance) => {
   const { remove } = useInstanceActions();
   const [isAsking, setIsAsking] = createSignal(false);
 
-  const reason = () => getRemovalReason(get(instance().id));
+  const reason = () => getRemovalBlock(get(instance().id));
 
   return {
     reason,
