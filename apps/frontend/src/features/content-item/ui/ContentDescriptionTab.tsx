@@ -29,7 +29,7 @@ export const ContentDescriptionTab: Component<ContentDescriptionTabProps> = (
 
   return (
     <div class={cn('flex flex-col', props.class)} {...others}>
-      <div class='min-h-0 @container flex-1 overflow-y-auto'>
+      <div class='page-end min-h-0 @container flex-1 overflow-y-auto'>
         <Show when={props.item}>
           {(item) => (
             <div

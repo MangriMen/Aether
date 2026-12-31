@@ -50,7 +50,8 @@ export const ContentFilterPanel: Component<ContentFilterPanelProps> = (
       tabindex={-1}
       class={cn(
         `
-          rounded-md order-last flex min-h-0 w-64 flex-col border outline-none
+          rounded-md mb-page order-last flex min-h-0 w-64 flex-col border
+          outline-none
           focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset
         `,
         {

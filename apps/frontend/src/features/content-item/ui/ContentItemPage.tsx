@@ -117,7 +117,7 @@ export const ContentItemPage: Component<ContentItemPageProps> = (props) => {
       <Show
         when={!content.isFailed()}
         fallback={
-          <div class='flex grow items-center justify-center'>
+          <div class='mb-page flex grow items-center justify-center'>
             <LoadError onRetry={content.refetch} />
           </div>
         }
