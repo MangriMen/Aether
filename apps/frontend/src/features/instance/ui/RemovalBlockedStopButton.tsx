@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { untrack } from 'solid-js';
+import { Show, untrack } from 'solid-js';
 
 import type { TFunction } from '@/shared/i18n';
 
@@ -15,10 +15,12 @@ export interface RemovalBlockedStopButtonProps {
   processId: string | undefined;
   onStop: () => void;
   onEnd: () => void;
+  /** A removal has no "Stop", its end is watched all the same. */
+  hasNothingToStop: boolean;
   t: TFunction;
 }
 
-/** The "Stop" of the toast about a refused removal. Watches the game the toast is about. */
+/** The "Stop" of the toast about a refused removal. Watches what the toast is about. */
 export const RemovalBlockedStopButton: Component<
   RemovalBlockedStopButtonProps
 > = (props) => {
@@ -36,8 +38,10 @@ export const RemovalBlockedStopButton: Component<
   };
 
   return (
-    <Button class='mt-1 w-full' variant='secondary' onClick={handleClick}>
-      {props.t('instance.stop')}
-    </Button>
+    <Show when={!props.hasNothingToStop}>
+      <Button class='mt-1 w-full' variant='secondary' onClick={handleClick}>
+        {props.t('instance.stop')}
+      </Button>
+    </Show>
   );
 };
