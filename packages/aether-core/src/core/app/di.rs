@@ -23,33 +23,36 @@ use crate::features::{
         CheckPackUpdateUseCase, CheckPackUpdateUseCasePort, ChoosePackFilesUseCase,
         ChoosePackFilesUseCasePort, ContentDependencies, ContentFileService, ContentIconCache,
         ContentInstalls, ContentMetadataCache, ContentMetadataService, ContentProvider,
-        CreateInstanceUseCase, CreateInstanceUseCasePort, CreateInstanceWithContentUseCase,
-        CreateInstanceWithContentUseCasePort, DeliveredFileStorage, EditInstanceIconUseCase,
-        EditInstanceIconUseCasePort, EditInstanceUseCase, EditInstanceUseCasePort,
-        FindContentDependentsUseCase, FindContentDependentsUseCasePort, GetContentUseCase,
-        GetContentUseCasePort, GetContentVersionUseCase, GetContentVersionUseCasePort,
-        GetInstanceUseCase, GetInstanceUseCasePort, GetPinnedInstanceUseCase,
-        GetPinnedInstanceUseCasePort, GetSearchCapabilitiesUseCase,
-        GetSearchCapabilitiesUseCasePort, IconAssetReaper, ImportContentUseCase,
-        ImportContentUseCasePort, ImportInstanceUseCase, ImportInstanceUseCasePort, Importer,
-        InstallCancellations, InstallContentUseCase, InstallContentUseCasePort,
-        InstallInstanceUseCase, InstallPlanExecutor, InstallPlanExecutorPort, InstanceFileService,
-        InstanceInstallService, InstanceLaunchService, InstanceLocks, InstanceStorage,
-        InstanceWatcherService, LaunchCancellations, LaunchInstanceUseCase,
-        LaunchInstanceWithActiveAccountUseCase, LaunchInstanceWithActiveAccountUseCasePort,
-        ListBrokenInstancesUseCase, ListBrokenInstancesUseCasePort, ListContentUseCase,
-        ListContentUseCasePort, ListContentVersionsUseCase, ListContentVersionsUseCasePort,
-        ListImportersUseCase, ListImportersUseCasePort, ListInstancesUseCase,
-        ListInstancesUseCasePort, ListPackFilesUseCase, ListPackFilesUseCasePort,
-        ListProvidersUseCase, ListProvidersUseCasePort, LocateContentFileUseCase,
-        LocateContentFileUseCasePort, PackCopyService, PackStorage, PinInstanceUseCase,
+        CreateInstanceGroupUseCase, CreateInstanceGroupUseCasePort, CreateInstanceUseCase,
+        CreateInstanceUseCasePort, CreateInstanceWithContentUseCase,
+        CreateInstanceWithContentUseCasePort, DeliveredFileStorage, EditInstanceGroupUseCase,
+        EditInstanceGroupUseCasePort, EditInstanceIconUseCase, EditInstanceIconUseCasePort,
+        EditInstanceUseCase, EditInstanceUseCasePort, FindContentDependentsUseCase,
+        FindContentDependentsUseCasePort, GetContentUseCase, GetContentUseCasePort,
+        GetContentVersionUseCase, GetContentVersionUseCasePort, GetInstanceUseCase,
+        GetInstanceUseCasePort, GetPinnedInstanceUseCase, GetPinnedInstanceUseCasePort,
+        GetSearchCapabilitiesUseCase, GetSearchCapabilitiesUseCasePort, IconAssetReaper,
+        ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
+        ImportInstanceUseCasePort, Importer, InstallCancellations, InstallContentUseCase,
+        InstallContentUseCasePort, InstallInstanceUseCase, InstallPlanExecutor,
+        InstallPlanExecutorPort, InstanceFileService, InstanceGroupStorage, InstanceInstallService,
+        InstanceLaunchService, InstanceLocks, InstanceStorage, InstanceWatcherService,
+        LaunchCancellations, LaunchInstanceUseCase, LaunchInstanceWithActiveAccountUseCase,
+        LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCase,
+        ListBrokenInstancesUseCasePort, ListContentUseCase, ListContentUseCasePort,
+        ListContentVersionsUseCase, ListContentVersionsUseCasePort, ListImportersUseCase,
+        ListImportersUseCasePort, ListInstanceGroupsUseCase, ListInstanceGroupsUseCasePort,
+        ListInstancesUseCase, ListInstancesUseCasePort, ListPackFilesUseCase,
+        ListPackFilesUseCasePort, ListProvidersUseCase, ListProvidersUseCasePort,
+        LocateContentFileUseCase, LocateContentFileUseCasePort, MoveInstanceGroupUseCase,
+        MoveInstanceGroupUseCasePort, PackCopyService, PackStorage, PinInstanceUseCase,
         PinInstanceUseCasePort, PinnedInstanceStorage, PreviewContentInstallUseCase,
         PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCase,
         RemoveBrokenInstanceUseCasePort, RemoveContentUseCase, RemoveContentUseCasePort,
-        RemoveInstanceUseCase, RemoveInstanceUseCasePort, SearchContentUseCase,
-        SearchContentUseCasePort, StopInstanceUseCase, StopInstanceUseCasePort,
-        TrackedContentInstall, UnpinInstanceUseCase, UnpinInstanceUseCasePort,
-        UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
+        RemoveInstanceGroupUseCase, RemoveInstanceGroupUseCasePort, RemoveInstanceUseCase,
+        RemoveInstanceUseCasePort, SearchContentUseCase, SearchContentUseCasePort,
+        StopInstanceUseCase, StopInstanceUseCasePort, TrackedContentInstall, UnpinInstanceUseCase,
+        UnpinInstanceUseCasePort, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
     },
     java::{
         DiscoverJavaUseCase, DiscoverJavaUseCasePort, EditJavaUseCase, EditJavaUseCasePort,
@@ -112,8 +115,8 @@ use crate::features::{
 use crate::{
     features::{
         instance::{
-            ContentManagementPort, ContentProviderPort, InstanceCrudPort, InstanceLifecyclePort,
-            InstanceServicesPort, infra::SettingsPlatformProviderSelection,
+            ContentManagementPort, ContentProviderPort, InstanceCrudPort, InstanceGroupsPort,
+            InstanceLifecyclePort, InstanceServicesPort, infra::SettingsPlatformProviderSelection,
         },
         plugins::infra::ProviderContentDownloader,
     },
@@ -194,6 +197,7 @@ pub struct StorageParams {
     /// The records of `instance_storage` that cannot be read.
     pub broken_instances: Arc<dyn crate::features::instance::BrokenInstanceSource>,
     pub pinned_instance_storage: Arc<dyn PinnedInstanceStorage>,
+    pub instance_group_storage: Arc<dyn InstanceGroupStorage>,
     /// The legacy folders that hold an instance file the launcher does not use.
     pub legacy_instances: Arc<dyn crate::features::instance::LegacyInstanceSource>,
     pub pack_storage: Arc<dyn PackStorage>,
@@ -829,6 +833,35 @@ impl MinecraftFeature for AetherContainer {
     }
     fn minecraft_health_service(&self) -> Arc<dyn MinecraftHealthService> {
         self.health_service()
+    }
+}
+
+impl InstanceGroupsPort for AetherContainer {
+    // Not cached: nothing in them to keep.
+    fn list_instance_groups_use_case(&self) -> Arc<dyn ListInstanceGroupsUseCasePort> {
+        Arc::new(ListInstanceGroupsUseCase::new(
+            self.storage().instance_group_storage.clone(),
+        ))
+    }
+    fn create_instance_group_use_case(&self) -> Arc<dyn CreateInstanceGroupUseCasePort> {
+        Arc::new(CreateInstanceGroupUseCase::new(
+            self.storage().instance_group_storage.clone(),
+        ))
+    }
+    fn edit_instance_group_use_case(&self) -> Arc<dyn EditInstanceGroupUseCasePort> {
+        Arc::new(EditInstanceGroupUseCase::new(
+            self.storage().instance_group_storage.clone(),
+        ))
+    }
+    fn move_instance_group_use_case(&self) -> Arc<dyn MoveInstanceGroupUseCasePort> {
+        Arc::new(MoveInstanceGroupUseCase::new(
+            self.storage().instance_group_storage.clone(),
+        ))
+    }
+    fn remove_instance_group_use_case(&self) -> Arc<dyn RemoveInstanceGroupUseCasePort> {
+        Arc::new(RemoveInstanceGroupUseCase::new(
+            self.storage().instance_group_storage.clone(),
+        ))
     }
 }
 
