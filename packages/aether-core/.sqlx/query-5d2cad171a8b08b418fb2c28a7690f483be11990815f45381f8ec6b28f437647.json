@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM instance_group_members WHERE group_id = ? AND instance_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "5d2cad171a8b08b418fb2c28a7690f483be11990815f45381f8ec6b28f437647"
+}

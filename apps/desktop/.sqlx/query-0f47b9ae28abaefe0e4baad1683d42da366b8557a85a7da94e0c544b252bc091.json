@@ -1,0 +1,50 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            SELECT g.id AS \"id!\", g.name AS \"name!\", m.instance_id AS \"instance_id?\"\n            FROM instance_groups g\n            LEFT JOIN instance_group_members m ON m.group_id = g.id\n            ORDER BY g.position, g.id, m.instance_id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_groups",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name!",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_groups",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "instance_id?",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance_group_members",
+            "name": "instance_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "0f47b9ae28abaefe0e4baad1683d42da366b8557a85a7da94e0c544b252bc091"
+}

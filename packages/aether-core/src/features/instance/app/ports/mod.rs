@@ -6,6 +6,7 @@ mod content_provider;
 mod delivered_file_storage;
 mod importer;
 mod instance_file_service;
+mod instance_group_storage;
 mod instance_install_service;
 mod instance_launch_service;
 mod instance_storage;
@@ -35,6 +36,7 @@ pub use delivered_file_storage::{
 };
 pub use importer::Importer;
 pub use instance_file_service::InstanceFileService;
+pub use instance_group_storage::InstanceGroupStorage;
 pub use instance_install_service::InstanceInstallService;
 pub use instance_launch_service::InstanceLaunchService;
 pub use instance_storage::{
