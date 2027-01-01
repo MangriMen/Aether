@@ -14,7 +14,7 @@ import { WithRunningInstances } from '@/test/WithRunningInstances';
 const installContent = vi.hoisted(() => vi.fn());
 
 vi.mock('@/platform/ipc', () => ({
-  instanceCommands: { installContent },
+  instanceCommands: { installContent, list: () => Promise.resolve([]) },
 }));
 
 vi.mock('@/features/settings', async (importOriginal) => ({
@@ -30,6 +30,17 @@ const modpack = (contentId: string): ContentInstallParamsDto => ({
   data: {
     contentId,
     contentVersion: 'v1',
+    providerId: { pluginId: 'aether', capabilityId: 'modrinth' },
+  },
+});
+
+const dataPack = (contentId: string): ContentInstallParamsDto => ({
+  type: 'atomic',
+  data: {
+    instanceId: 'instance',
+    gameVersion: '1.21.1',
+    contentId,
+    contentType: 'datapack',
     providerId: { pluginId: 'aether', capabilityId: 'modrinth' },
   },
 });
@@ -71,18 +82,21 @@ const mountInstall = () => {
 };
 
 /** Starts two installs, each from a task of its own as two clicks are; the second never ends. */
-const installTwo = async () => {
-  let end!: { resolve: () => void; reject: (error: unknown) => void };
+const installTwo = async (payloadOf = modpack) => {
+  let end!: {
+    resolve: (installedAs?: string) => void;
+    reject: (error: unknown) => void;
+  };
   installContent
     .mockReturnValueOnce(
-      new Promise<void>((resolve, reject) => (end = { resolve, reject })),
+      new Promise((resolve, reject) => (end = { resolve, reject })),
     )
     .mockReturnValueOnce(new Promise(() => {}));
   const install = mountInstall();
   const nextTask = () => new Promise((resolve) => setTimeout(resolve));
 
   for (const name of ['Cobblemon', 'Prominence']) {
-    void install.mutate({ payload: modpack(name), name })?.catch(() => {});
+    void install.mutate({ payload: payloadOf(name), name })?.catch(() => {});
     await nextTask();
   }
 
@@ -102,10 +116,10 @@ describe('a queue of installs', () => {
     );
   });
 
-  it('should tell of a finished install when another one is still running', async () => {
-    const first = await installTwo();
+  it('should tell of a finished data pack install when another one is still running', async () => {
+    const first = await installTwo(dataPack);
 
-    first.resolve();
+    first.resolve('datapack');
 
     await waitUntil(() =>
       expect(document.body.textContent).toContain('Installed: Cobblemon'),
