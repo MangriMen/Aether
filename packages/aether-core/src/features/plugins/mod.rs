@@ -76,5 +76,6 @@ pub(crate) use app::{
     PreviewPluginReleaseUseCasePort, PreviewPluginUpdateUseCase, PreviewPluginUpdateUseCasePort,
     ReleaseArchiveCache, ReloadPluginUseCase, ReloadPluginUseCasePort, RemovePluginUseCase,
     RemovePluginUseCasePort, ReplacementReader, SyncPluginsUseCase, UpdatePluginUseCase,
-    UpdatePluginUseCasePort, WritableFolders, clean_import_snapshots,
+    UpdatePluginUseCasePort, WritableFolders, clean_import_snapshots, lending_instance_lock,
+    lent_instance_lock,
 };

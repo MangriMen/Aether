@@ -14,9 +14,9 @@ use crate::{
     features::{
         instance::{
             ContentProvider, ContentProviderRejection, ContentVersionId, DeliveredFileStorage,
-            Instance, InstanceError, InstanceId, InstanceInstallStage, InstanceLocks,
-            InstanceStorage, InstanceStorageExt, PackCopyService, PackCopySide, PackInfo,
-            PendingPack, PlanOrigin, ResolveInstallPlanParams, ResolveTarget, Updater,
+            Instance, InstanceError, InstanceId, InstanceInstallStage, InstanceLockGuard,
+            InstanceLocks, InstanceStorage, InstanceStorageExt, PackCopyService, PackCopySide,
+            PackInfo, PendingPack, PlanOrigin, ResolveInstallPlanParams, ResolveTarget, Updater,
         },
         minecraft::ModLoader,
     },
@@ -127,11 +127,14 @@ impl UpdateInstanceUseCase {
         }
     }
 
-    pub async fn update_by_plugin(
+    /// Hands the instance `lock` is of to the plugin that deploys its pack, and lends it the
+    /// lock: it may enable and disable content on the way.
+    async fn update_by_plugin(
         &self,
-        instance_id: &InstanceId,
+        lock: &InstanceLockGuard,
         pack_info: &PackInfo,
     ) -> Result<(), InstanceError> {
+        let instance_id = lock.instance_id();
         let updater = self
             .updaters_registry
             .find_by_plugin_and_capability_id(
@@ -154,7 +157,7 @@ impl UpdateInstanceUseCase {
         // Which files the plugin writes is not known either: what a plan remembered of them
         // would make them look edited by the user.
         self.delivered_files.forget_delivered(instance_id).await?;
-        updater.capability.update(instance_id).await?;
+        updater.capability.update(lock).await?;
 
         // Of the version before, but the pack is updated already: one left is only a choice more.
         if let Err(err) = self
@@ -171,6 +174,7 @@ impl UpdateInstanceUseCase {
 
     async fn update(
         &self,
+        lock: &InstanceLockGuard,
         instance: &Instance,
         pack_info: &PackInfo,
         version: Option<ContentVersionId>,
@@ -183,7 +187,7 @@ impl UpdateInstanceUseCase {
             )
             .await;
         let Ok(provider) = provider else {
-            self.update_by_plugin(instance.id(), pack_info).await?;
+            self.update_by_plugin(lock, pack_info).await?;
             return Ok(Updated::Updater);
         };
         let provider = provider.capability;
@@ -208,7 +212,7 @@ impl UpdateInstanceUseCase {
             .await;
         let result = self
             .update_by_plan(
-                instance,
+                lock,
                 pack_info,
                 provider.as_ref(),
                 version_id,
@@ -225,7 +229,7 @@ impl UpdateInstanceUseCase {
 
     async fn update_by_plan(
         &self,
-        instance: &Instance,
+        lock: &InstanceLockGuard,
         pack_info: &PackInfo,
         provider: &dyn ContentProvider,
         version_id: Option<ContentVersionId>,
@@ -252,7 +256,7 @@ impl UpdateInstanceUseCase {
                 ..
             }) => {
                 progress.hand_over_to_plugin().await;
-                self.update_by_plugin(instance.id(), pack_info).await?;
+                self.update_by_plugin(lock, pack_info).await?;
                 return Ok(Updated::Updater);
             }
             Err(err) => return Err(err),
@@ -296,7 +300,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
         version: Option<ContentVersionId>,
     ) -> Result<usize, InstanceError> {
         // Taken before the instance is read: a plan that ran meanwhile changes its stage.
-        let _lock = self.instance_locks.lock(&instance_id).await;
+        let lock = self.instance_locks.lock(&instance_id).await;
         // Under the lock, so that a launch waited for is seen as the game it started.
         ensure_not_running(self.running_games.as_ref(), &instance_id).await?;
         let instance = self.instance_storage.get(&instance_id).await?;
@@ -340,7 +344,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
 
         // Installing a new game on the way keeps the instance `PackInstalling`: the stage is
         // settled here, once the whole update is in or has failed.
-        let result = self.update(&instance, &pack_info, version).await;
+        let result = self.update(&lock, &instance, &pack_info, version).await;
         let had_game = original_stage == InstanceInstallStage::Installed;
 
         self.instance_storage

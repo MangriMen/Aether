@@ -40,10 +40,10 @@ use crate::{
             ContentVersionMetadata, CreateInstanceUseCasePort, DeliveredFileStorage,
             DroppedPackFiles, FileSide, InstallFileEntry, InstallPlan, InstallPlanExecutor,
             InstallTarget, Instance, InstanceBuilder, InstanceError, InstanceGame, InstanceId,
-            InstanceInstallService, InstanceInstallStage, InstanceLocks, InstanceStorage,
-            ListPackFilesUseCase, NewInstance, OverrideLocation, OverrideSource, PackFile,
-            PackFileDelivery, PackInfo, PackMetadata, PackSource, PackStorage, PackUpdate,
-            PendingPack, PlanOrigin, ProviderId, RemoveInstanceUseCasePort,
+            InstanceInstallService, InstanceInstallStage, InstanceLockGuard, InstanceLocks,
+            InstanceStorage, ListPackFilesUseCase, NewInstance, OverrideLocation, OverrideSource,
+            PackFile, PackFileDelivery, PackInfo, PackMetadata, PackSource, PackStorage,
+            PackUpdate, PendingPack, PlanOrigin, ProviderId, RemoveInstanceUseCasePort,
             ResolveInstallPlanParams, ResolveTarget, UpdateInstanceUseCase,
             UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
             infra::{
@@ -442,8 +442,11 @@ impl Updater for RecordingUpdater {
         unimplemented!()
     }
 
-    async fn update(&self, instance_id: &InstanceId) -> Result<(), InstanceError> {
-        self.updated.lock().unwrap().push(instance_id.to_string());
+    async fn update(&self, lock: &InstanceLockGuard) -> Result<(), InstanceError> {
+        self.updated
+            .lock()
+            .unwrap()
+            .push(lock.instance_id().to_string());
         self.crash.pass(CrashPoint::Updater).await;
         if self.fails.load(Ordering::SeqCst) {
             return Err(InstanceError::CapabilityOperationError);
