@@ -204,9 +204,14 @@ describe('PluginsPane', () => {
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
     );
 
-    await waitUntil(() =>
-      expect(document.querySelector('[role="menu"]')).not.toBeNull(),
+    const menu = () => document.querySelector('[role="menu"]');
+    await waitUntil(() => expect(menu()).not.toBeNull());
+
+    menu()!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     );
+
+    await waitUntil(() => expect(menu()).toBeNull());
   });
 
   it('says there are no plugins for an empty list', async () => {
