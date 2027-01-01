@@ -1,10 +1,15 @@
 use async_trait::async_trait;
 
-use crate::features::instance::domain::{InstanceError, InstanceId, UpdaterCapabilityMetadata};
+use crate::features::instance::{
+    app::InstanceLockGuard,
+    domain::{InstanceError, UpdaterCapabilityMetadata},
+};
 
 #[async_trait]
 pub trait Updater: Send + Sync {
     fn metadata(&self) -> &UpdaterCapabilityMetadata;
 
-    async fn update(&self, instance_id: &InstanceId) -> Result<(), InstanceError>;
+    /// Updates the pack of the instance `lock` is of. The updater changes its content under that
+    /// lock.
+    async fn update(&self, lock: &InstanceLockGuard) -> Result<(), InstanceError>;
 }
