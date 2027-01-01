@@ -27,6 +27,7 @@ export { createVirtualizer } from './lib/createVirtualizer';
 export { returnFocus } from './lib/focusReturn';
 export * from './lib/isInPopper';
 export { dismissTopDialog, hasOpenDialog } from './lib/openDialogs';
+export * from './lib/useAfterMenuClosed';
 export * from './lib/useArrowNavigation';
 export * from './lib/useHasMoreBelow';
 export * from './lib/useIsOverflow';

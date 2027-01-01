@@ -60,6 +60,7 @@ const chooseInMenu = async (
     </InstanceMenu>
   ));
 
+  buttonsByText('card').at(0)?.focus();
   buttonsByText('card')
     .at(0)
     ?.dispatchEvent(
@@ -98,7 +99,11 @@ describe('InstanceMenu', () => {
 
     await chooseInMenu('Pin');
 
-    expect(mocks.setPinned.mock.calls).toEqual([[{ id: 'a', isPinned: true }]]);
+    await vi.waitFor(() =>
+      expect(mocks.setPinned.mock.calls).toEqual([
+        [{ id: 'a', isPinned: true }],
+      ]),
+    );
   });
 
   it('should take the pin off when the instance is the pinned one', async () => {
@@ -106,17 +111,21 @@ describe('InstanceMenu', () => {
 
     await chooseInMenu('Unpin');
 
-    expect(mocks.setPinned.mock.calls).toEqual([
-      [{ id: 'a', isPinned: false }],
-    ]);
+    await vi.waitFor(() =>
+      expect(mocks.setPinned.mock.calls).toEqual([
+        [{ id: 'a', isPinned: false }],
+      ]),
+    );
   });
 
   it('opens the settings over the current page', async () => {
     await chooseInMenu('Settings');
 
-    expect(mocks.navigate.mock.calls).toEqual([
-      ['/instance-settings/a', { state: OPENED_IN_APP_STATE }],
-    ]);
+    await vi.waitFor(() =>
+      expect(mocks.navigate.mock.calls).toEqual([
+        ['/instance-settings/a', { state: OPENED_IN_APP_STATE }],
+      ]),
+    );
   });
 });
 
@@ -124,18 +133,36 @@ describe('InstanceMenu removal', () => {
   it('says that an instance is not fully installed yet', async () => {
     await askToRemove('installing');
 
-    expect(document.body.textContent).toContain(UNFINISHED);
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain(UNFINISHED),
+    );
+  });
+
+  it('should_keep_the_focus_in_the_question_when_the_menu_has_gone', async () => {
+    await askToRemove('installed');
+
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent).toBe('Cancel'),
+    );
+    // The menu has given the focus back to the card by then, not after.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement?.textContent).toBe('Cancel');
   });
 
   it('says nothing of the kind about an installed one', async () => {
     await askToRemove('installed');
 
-    expect(document.body.textContent).toContain('permanently erased');
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain('permanently erased'),
+    );
     expect(document.body.textContent).not.toContain(UNFINISHED);
   });
 
   it('closes the confirmation before the removal is over', async () => {
     await askToRemove('installed');
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain('permanently erased'),
+    );
 
     buttonsByText('Remove').at(-1)?.click();
     flush();

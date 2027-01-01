@@ -216,6 +216,7 @@ describe('BrokenInstanceCard', () => {
 
   it('should_ask_before_deleting_when_remove_is_chosen_in_the_menu', async () => {
     const container = mount(make());
+    card(container)?.focus();
     openMenu(container);
     await Promise.resolve();
 
@@ -224,11 +225,15 @@ describe('BrokenInstanceCard', () => {
       ?.dispatchEvent(
         new MouseEvent('pointerup', { bubbles: true, button: 0 }),
       );
-    await Promise.resolve();
 
-    expect(mocks.removeBroken).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain(
-      'folder will be deleted from the disk',
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain(
+        'folder will be deleted from the disk',
+      ),
     );
+    expect(mocks.removeBroken).not.toHaveBeenCalled();
+    // The menu has given the focus back to the card by now, not after the question.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement?.textContent).toBe('Cancel');
   });
 });

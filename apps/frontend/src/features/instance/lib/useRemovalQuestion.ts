@@ -1,11 +1,10 @@
 import { createEffect, createSignal } from 'solid-js';
 
-import { useAfterMenuClosed } from './useAfterMenuClosed';
+import { useAfterMenuClosed } from '@/shared/ui-kit';
 
-/** The question before a removal; under a dropdown it waits for the menu to go. */
+/** The question before a removal; it waits for the menu to go. */
 export const useRemovalQuestion = (
   getInstanceId: () => string,
-  isDropdown: () => boolean | undefined,
   onOpenChange: (isOpen: boolean) => void,
 ) => {
   const [isOpen, setIsOpen] = createSignal(false);
@@ -29,13 +28,9 @@ export const useRemovalQuestion = (
     isOpen,
     setOpen,
     ask: () => {
-      if (isDropdown()) {
-        later.defer(() => setOpen(true));
-        // Told at once: the instance asked about is not to change in between.
-        onOpenChange(true);
-      } else {
-        setOpen(true);
-      }
+      later.defer(() => setOpen(true));
+      // Told at once: the instance asked about is not to change in between.
+      onOpenChange(true);
     },
     onMenuClosed: later.onMenuClosed,
   };

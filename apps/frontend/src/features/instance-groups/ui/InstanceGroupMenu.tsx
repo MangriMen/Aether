@@ -2,7 +2,6 @@ import type { Component } from 'solid-js';
 
 import IconMdiDotsHorizontal from '~icons/mdi/dots-horizontal';
 
-import { useAfterMenuClosed } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import {
   CombinedTooltip,
@@ -11,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   IconButton,
+  useAfterMenuClosed,
 } from '@/shared/ui-kit';
 
 import { useMoveInstanceGroup } from '../api/instanceGroups';
