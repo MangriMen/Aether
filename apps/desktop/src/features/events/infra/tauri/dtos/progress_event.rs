@@ -55,6 +55,7 @@ pub enum ProgressStageDto {
     Preparing,
     Downloading,
     Verifying,
+    Identifying,
     Installing,
     Extracting,
     Finishing,
@@ -145,6 +146,12 @@ pub enum ProgressEventTypeDto {
         instance_id: String,
         instance_name: String,
     },
+    /// The fraction counts the `file_count` files checked and one step more.
+    ContentIdentification {
+        instance_id: String,
+        instance_name: String,
+        file_count: u32,
+    },
     ZipExtract {
         instance_path: String,
         instance_name: String,
@@ -204,6 +211,7 @@ impl From<ProgressStage> for ProgressStageDto {
             ProgressStage::Preparing => Self::Preparing,
             ProgressStage::Downloading => Self::Downloading,
             ProgressStage::Verifying => Self::Verifying,
+            ProgressStage::Identifying => Self::Identifying,
             ProgressStage::Installing => Self::Installing,
             ProgressStage::Extracting => Self::Extracting,
             ProgressStage::Finishing => Self::Finishing,
@@ -280,6 +288,15 @@ impl From<ProgressEventType> for ProgressEventTypeDto {
             } => Self::InstanceUpdate {
                 instance_id: instance_id.to_string(),
                 instance_name,
+            },
+            ProgressEventType::ContentIdentification {
+                instance_id,
+                instance_name,
+                file_count,
+            } => Self::ContentIdentification {
+                instance_id: instance_id.to_string(),
+                instance_name,
+                file_count,
             },
             ProgressEventType::ZipExtract {
                 instance_path,
@@ -367,6 +384,7 @@ mod tests {
             (ProgressStage::Preparing, "preparing"),
             (ProgressStage::Downloading, "downloading"),
             (ProgressStage::Verifying, "verifying"),
+            (ProgressStage::Identifying, "identifying"),
             (ProgressStage::Installing, "installing"),
             (ProgressStage::Extracting, "extracting"),
             (ProgressStage::Finishing, "finishing"),

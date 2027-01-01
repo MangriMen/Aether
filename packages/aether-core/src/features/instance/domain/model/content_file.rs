@@ -63,7 +63,7 @@ impl From<ContentFile> for ContentFileView {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ContentFileUpdateInfo {
     pub content_id: ContentId,
     /// `None` for an old record that kept no version.

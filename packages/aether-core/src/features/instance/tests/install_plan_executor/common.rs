@@ -438,7 +438,7 @@ impl InstanceStorage for OneInstanceStorage {
     }
 }
 
-pub(super) struct FixedSelection(Option<ProviderId>);
+pub(super) struct FixedSelection(pub(super) Option<ProviderId>);
 
 #[async_trait]
 impl PlatformProviderSelection for FixedSelection {
@@ -821,14 +821,18 @@ impl Fixture {
             )),
             Arc::new(FsPackCopyService::new(self.location_info.clone())),
             self.location_info.clone(),
-            self.progress_service
-                .clone()
-                .unwrap_or_else(|| self.progress.clone() as Arc<dyn ProgressService>),
+            self.progress_in_use(),
             self.remove.clone(),
             self.metadata_cache.clone(),
             self.limits(),
         )
         .with_cancellations(self.cancellations.clone())
+    }
+
+    pub(super) fn progress_in_use(&self) -> Arc<dyn ProgressService> {
+        self.progress_service
+            .clone()
+            .unwrap_or_else(|| self.progress.clone())
     }
 
     pub(super) fn content_file_service(&self) -> Arc<dyn ContentFileService> {

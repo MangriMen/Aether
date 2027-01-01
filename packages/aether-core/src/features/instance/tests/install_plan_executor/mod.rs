@@ -13,6 +13,7 @@ mod dependencies;
 mod diff;
 mod game_download;
 mod install;
+mod link_content_sources;
 mod metadata_cache;
 mod one_version;
 mod overrides;

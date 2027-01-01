@@ -9,7 +9,7 @@ use std::{
 use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
-use crate::features::instance::InstanceId;
+use crate::features::instance::{InstanceError, InstanceId};
 
 #[derive(Default)]
 struct State {
@@ -37,6 +37,41 @@ pub struct RegisteredInstall {
     key: u64,
     /// Fires when the instance is removed.
     pub token: CancellationToken,
+}
+
+/// The two ways a run for an instance is called off: by the user, from its bar, and by the removal
+/// of the instance.
+#[derive(Clone)]
+pub struct CallOff {
+    by_user: CancellationToken,
+    by_removal: CancellationToken,
+}
+
+impl CallOff {
+    /// Without `registered` the run is not told of a removal: its instance is not there yet.
+    pub fn new(by_user: CancellationToken, registered: Option<&RegisteredInstall>) -> Self {
+        Self {
+            by_user,
+            by_removal: registered.map_or_default(|registered| registered.token.clone()),
+        }
+    }
+
+    pub fn is_called_off(&self) -> bool {
+        self.by_user.is_cancelled() || self.by_removal.is_cancelled()
+    }
+
+    /// Run `work` unless the run is called off first: then it is dropped halfway, and the run ends
+    /// as cancelled.
+    pub async fn unless_called_off<T>(
+        &self,
+        work: impl Future<Output = Result<T, InstanceError>>,
+    ) -> Result<T, InstanceError> {
+        tokio::select! {
+            () = self.by_user.cancelled() => Err(InstanceError::Cancelled),
+            () = self.by_removal.cancelled() => Err(InstanceError::Cancelled),
+            result = work => result,
+        }
+    }
 }
 
 /// An instance being removed: the installs for it are called off, and new ones are born called

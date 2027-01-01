@@ -4,8 +4,8 @@ use aether_core::features::instance::{
     ContentProviderPort, ContentSearchParams, ContentStateAction, ContentVersionId,
     EditInstanceIcon, ImportContent, ImportInstance, InstanceCrudPort, InstanceError,
     InstanceGroupEdit, InstanceGroupId, InstanceGroupName, InstanceGroupsPort, InstanceId,
-    InstanceLifecyclePort, InstanceServicesPort, NewInstance, NewInstanceContent, PackCopy,
-    RemoveContent,
+    InstanceLifecyclePort, InstanceServicesPort, LinkContentSources, NewInstance,
+    NewInstanceContent, PackCopy, ProviderId, RemoveContent,
 };
 use aether_core::shared::cache::infra::AssetPreview;
 use std::{
@@ -28,8 +28,8 @@ use crate::{
             ContentSearchParamsDto, ContentSearchResultDto, ContentTypeDto, ContentVersionDto,
             CreatedInstanceDto, EditInstanceDto, EditInstanceGroupDto, EditInstanceIconDto,
             ImportInstanceDto, ImporterCapabilityMetadataDto, InstanceDto, InstanceEventDto,
-            InstanceGroupDto, NewInstanceContentDto, NewInstanceDto, PackCopyDto,
-            PackFileChoiceDto, PackUpdateDto, parse_instance_ids,
+            InstanceGroupDto, LinkedContentSourcesDto, NewInstanceContentDto, NewInstanceDto,
+            PackCopyDto, PackFileChoiceDto, PackUpdateDto, ProviderIdDto, parse_instance_ids,
         },
         process::MinecraftProcessMetadataDto,
     },
@@ -825,6 +825,34 @@ async fn find_content_dependents(
     Ok(container
         .find_content_dependents_use_case()
         .execute(id, content_paths)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
+}
+
+/// Finds out by their bytes what those of the files that have no source are, and records it. Shows
+/// a bar, from which it may be called off; an error means that no file was linked.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn link_content_sources(
+    id: String,
+    provider_id: ProviderIdDto,
+    content_paths: Vec<String>,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<LinkedContentSourcesDto> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let input = LinkContentSources {
+        instance_id: InstanceId::try_from(id).map_err(aether_core::Error::from)?,
+        provider_id: ProviderId::try_from(provider_id).map_err(aether_core::Error::from)?,
+        content_paths: parse_content_paths(&content_paths)?,
+    };
+    let container = container.0.clone();
+    Ok(container
+        .link_content_sources_use_case()
+        .execute(input)
         .await
         .map_err(aether_core::Error::from)?
         .into())

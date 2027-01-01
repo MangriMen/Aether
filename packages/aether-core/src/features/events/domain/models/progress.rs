@@ -46,6 +46,8 @@ pub enum ProgressStage {
     Preparing,
     Downloading,
     Verifying,
+    /// Asking a content provider what the files are.
+    Identifying,
     Installing,
     Extracting,
     Finishing,
@@ -140,6 +142,13 @@ pub enum ProgressEventType {
     InstanceUpdate {
         instance_id: InstanceId,
         instance_name: String,
+    },
+    /// Looking up what the content files of an instance are. The fraction counts the files
+    /// checked, `file_count` of them, and one step more for asking the provider.
+    ContentIdentification {
+        instance_id: InstanceId,
+        instance_name: String,
+        file_count: u32,
     },
     ZipExtract {
         instance_path: String,
