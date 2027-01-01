@@ -192,6 +192,23 @@ describe('PluginsPane', () => {
     expect(state.outerErrorShown).toBe(false);
   });
 
+  it('should_open_the_menu_of_a_card_when_the_keyboard_asks_the_focused_card', async () => {
+    const { container } = mount();
+    await list.answer(0, [plugin('a')]);
+    await waitUntil(() => expect(cards(container)).toHaveLength(1));
+    const card = cardButtons(container)[0]!;
+    card.focus();
+
+    // What Shift+F10 and the menu key send: to the focused element, and nothing inside it.
+    card.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+    );
+
+    await waitUntil(() =>
+      expect(document.querySelector('[role="menu"]')).not.toBeNull(),
+    );
+  });
+
   it('says there are no plugins for an empty list', async () => {
     const { container } = mount();
 

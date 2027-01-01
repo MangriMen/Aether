@@ -45,6 +45,13 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
       : t('instance.launch'),
   );
 
+  // Every card and row has this button: its name says which instance it is of. Of a not
+  // installed one it stays the reason, as the tooltip says it.
+  const playName = () =>
+    props.instance.installStage === 'not_installed'
+      ? playLabel()
+      : t('instance.launchNamed', { name: props.instance.name });
+
   const handleLaunch = (e: MouseEvent) => {
     e.stopPropagation();
 
@@ -66,6 +73,7 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
       when={control() !== 'stop'}
       fallback={
         <InstanceStopButton
+          aria-label={t('instance.stopNamed', { name: props.instance.name })}
           data-flight={flight()}
           onClick={handleStop}
           {...others}
@@ -74,6 +82,7 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
     >
       <InstancePlayButton
         label={playLabel()}
+        aria-label={playName()}
         loading={isBusy()}
         disabled={control() === 'blocked'}
         data-flight={flight()}

@@ -217,6 +217,39 @@ describe('RecentInstances', () => {
     expect(document.activeElement).toBe(rows(container)[0]);
   });
 
+  it('should_leave_tab_to_the_browser_when_the_play_button_is_in_the_row', async () => {
+    const container = await render('/', true);
+    const play = container.querySelector<HTMLElement>('[data-recent-play]')!;
+    play.focus();
+
+    // Moving the focus to the row here would bring Tab back to this button for good.
+    play.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }),
+    );
+
+    expect(document.activeElement).toBe(play);
+  });
+
+  it('should_go_on_from_the_row_when_tab_leaves_the_play_button_of_the_card', async () => {
+    const container = await render();
+    rows(container)[0]!.dispatchEvent(
+      new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+    );
+    flush();
+
+    const play = () =>
+      document.querySelector<HTMLElement>(
+        '[data-popper-positioner] [data-recent-play]',
+      );
+    await waitUntil(() => expect(play()).not.toBeNull());
+    play()!.focus();
+    play()!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }),
+    );
+
+    expect(document.activeElement).toBe(rows(container)[0]);
+  });
+
   it('should_leave_modified_arrows_to_the_shortcuts', async () => {
     const container = await render();
 

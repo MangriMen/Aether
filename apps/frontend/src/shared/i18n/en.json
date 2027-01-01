@@ -982,6 +982,8 @@
     "launch": "Play",
     "launchError": "Failed to launch instance {{name}}",
     "launchNotInstalled": "Cannot launch: the instance is not installed",
+    "launchNamed": "Play: {{name}}",
+    "stopNamed": "Stop: {{name}}",
     "installContentBlocked": {
       "installing": "Content can be added once the install is finished",
       "notInstalled": "Install the instance first to add content"
@@ -1007,6 +1009,7 @@
       "otherLoaderHint": "According to the source, these mods are not made for the loader of the instance, so they were not linked.",
       "unchecked": "Could not be checked: {{count}}",
       "failed": "Failed to find the source",
+      "resultList": "Search results",
       "done": "Done"
     },
     "notInstalledTitle": "The instance is not installed",

@@ -220,7 +220,7 @@ describe('the card as a row', () => {
   it('should_launch_from_the_row', async () => {
     mount(() => 'rows');
 
-    named('button', 'Play')!.click();
+    named('button', 'Play: Sky pack')!.click();
 
     await waitUntil(() => expect(commands.launch.mock.calls).toEqual([['a']]));
   });
@@ -245,7 +245,7 @@ describe('launching from the card', () => {
     commands.launch.mockReturnValueOnce(answer.promise);
     mount();
     onTestFinished(() => answer.resolve());
-    const press = () => named('button', 'Play')!.click();
+    const press = () => named('button', 'Play: Sky pack')!.click();
 
     press();
     await letMutationsRun();
@@ -274,7 +274,7 @@ describe('launching from the card', () => {
 });
 
 describe.each([
-  ['the button of the card', () => named('button', 'Stop')!.click()],
+  ['the button of the card', () => named('button', 'Stop: Sky pack')!.click()],
   ['the menu', () => chooseInMenu('Stop')],
 ])('stopping by %s', (_way, pressStop) => {
   it.each([
@@ -302,7 +302,7 @@ describe('removing from the card', () => {
 
     await waitUntil(() => expect(commands.remove.mock.calls).toEqual([['a']]));
     // Held off while the removal runs.
-    const launch = () => named('button', 'Play') as HTMLButtonElement;
+    const launch = () => named('button', 'Play: Sky pack') as HTMLButtonElement;
     await waitUntil(() => expect(launch().disabled).toBe(true));
 
     answer.resolve();

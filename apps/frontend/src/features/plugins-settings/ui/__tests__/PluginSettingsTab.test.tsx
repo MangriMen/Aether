@@ -231,6 +231,48 @@ describe('PluginSettingsTab', () => {
     });
   });
 
+  it('should_move_the_focus_to_the_next_run_or_the_tab_when_one_is_revoked', async () => {
+    const approval = (currentDir: string, commandSha256: string) => ({
+      jar: '/cache/tool.jar',
+      currentDir,
+      commandSha256,
+      jarSha256: 'a'.repeat(64),
+      jvmOptions: [],
+      approvedAt: '2026-11-16T10:00:00Z',
+    });
+    saved.commandApprovals = [
+      approval('C:/first', 'b'.repeat(64)),
+      approval('C:/second', 'c'.repeat(64)),
+    ];
+    const container = await mount();
+
+    const revoke = async (call: number, dir: string) => {
+      const pressed = revokeButton(container, dir);
+      pressed.focus();
+      click(pressed);
+      await vi.waitFor(() => expect(edits.count).toBe(call + 1));
+
+      // A new object: the query would not see a change made inside the one it holds.
+      saved = {
+        ...saved,
+        commandApprovals: saved.commandApprovals.filter(
+          (run) => run.currentDir !== dir,
+        ),
+      };
+      await edits.answer(call, undefined);
+    };
+
+    await revoke(0, 'C:/first');
+    await waitUntil(() =>
+      expect(document.activeElement).toBe(revokeButton(container, 'C:/second')),
+    );
+
+    await revoke(1, 'C:/second');
+    await waitUntil(() =>
+      expect(document.activeElement).toBe(container.firstElementChild),
+    );
+  });
+
   it('should_put_back_a_removed_folder_when_the_removal_is_refused', async () => {
     const container = await mount();
 

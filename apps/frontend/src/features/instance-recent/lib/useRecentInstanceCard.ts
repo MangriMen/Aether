@@ -108,11 +108,15 @@ export const useRecentInstanceCard = (props: CardRow) => {
   };
 
   const handlePlayKeyDown = (event: KeyboardEvent) => {
-    // The card is at the end of the document: Tab goes on from the row instead.
     if (event.key === 'Tab') {
-      isHeldBack = true;
-      props.onCardOpenChange(false);
-      trigger().focus();
+      // The card is at the end of the document: Tab goes on from the row instead. A button in
+      // the row is in its place already, and Tab from the row would come back to it.
+      if (!props.isExpanded) {
+        isHeldBack = true;
+        props.onCardOpenChange(false);
+        trigger().focus();
+      }
+
       return;
     }
 
