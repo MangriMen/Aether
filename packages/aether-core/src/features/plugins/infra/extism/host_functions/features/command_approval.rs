@@ -26,6 +26,7 @@ use super::super::super::super::plugin_utils::{self, MountSet};
 use super::command_files::{
     CheckedFile, CheckedFiles, HostArgument, check_files, doubt_about_jar, read_jar,
 };
+use super::java_text::reaches_java_unchanged;
 
 /// Goes into every hash an approval is remembered by: one made of other parts must not match.
 const KEY_VERSION: u32 = 1;
@@ -238,6 +239,13 @@ async fn inspect(
         || Path::new(&host_command.args[first - 1]) != jar_path
     {
         return Inspected::nothing(OnceOnlyReason::TargetNotInCache);
+    }
+    // Java may start another jar than the one by this name, so none is shown as checked.
+    if !host_command.args[..first]
+        .iter()
+        .all(|arg| reaches_java_unchanged(arg))
+    {
+        return Inspected::nothing(OnceOnlyReason::JarUnreadable);
     }
     let arguments: Vec<_> = launch
         .rest

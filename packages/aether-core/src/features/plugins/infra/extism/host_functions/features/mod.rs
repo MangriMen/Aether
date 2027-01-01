@@ -23,6 +23,7 @@ mod download;
 mod http;
 mod instance;
 mod java;
+mod java_text;
 #[cfg(test)]
 pub(crate) mod test_server;
 

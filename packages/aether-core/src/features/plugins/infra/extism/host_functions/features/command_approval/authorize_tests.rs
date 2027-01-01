@@ -367,7 +367,13 @@ async fn should_ask_again_when_a_file_named_in_the_arguments_changed(
 /// `packwiz-bootstrap` loads this very file, so a plugin could have its own code run by changing it.
 #[tokio::test]
 async fn should_ask_again_when_a_jar_in_the_working_folder_changed() {
-    for name in ["packwiz-installer.jar", "TOOL.JAR", "x.dll", "x.dylib"] {
+    for name in [
+        "packwiz-installer.jar",
+        "TOOL.JAR",
+        "x.dll",
+        "x.dylib",
+        "x.jnilib",
+    ] {
         let mut fixture = Fixture::new();
         fixture.write_jar("a.jar", PLAIN);
         fixture.write_file(name, "before");
@@ -528,6 +534,47 @@ async fn should_ask_every_time_when_an_argument_is_a_folder() {
             "{folder}"
         );
     }
+}
+
+/// U+20000 is a letter no Windows code page but UTF-8 has: Java gets `??.dat`, a pattern.
+#[cfg(windows)]
+#[tokio::test]
+async fn should_ask_every_time_when_java_would_get_an_argument_changed() {
+    let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+
+    for argument in [
+        "\u{20000}.dat",
+        "--a=\u{20000}.dat",
+        "https://x/\u{20000}",
+        "#/cache/\u{20000}.dat",
+    ] {
+        assert_eq!(
+            fixture
+                .once_only_reason(&["-jar", "#/cache/a.jar", argument])
+                .await,
+            OnceOnlyReason::UncheckedArgument,
+            "{argument}"
+        );
+    }
+}
+
+#[cfg(windows)]
+#[tokio::test]
+async fn should_not_show_the_jar_as_checked_when_java_would_get_its_name_changed() {
+    let fixture = Fixture::new();
+    fixture.write_jar("\u{20000}.jar", PLAIN);
+    let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
+
+    fixture
+        .authorize(&approver, WASM, &["-jar", "#/cache/\u{20000}.jar"])
+        .await
+        .unwrap();
+
+    let asked = approver.asked();
+    assert!(asked[0].jar.is_none());
+    assert_eq!(asked[0].always, Err(OnceOnlyReason::JarUnreadable));
+    assert!(fixture.stored_approvals().is_empty());
 }
 
 #[tokio::test]

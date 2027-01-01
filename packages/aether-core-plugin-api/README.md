@@ -147,8 +147,8 @@ the check and the start; call again to have the user asked about it as it is now
 
 *Always* covers exactly the run the user saw. What is remembered is the Java launcher, the working
 folder, every argument, and the content (sha256) of the jar, of each file an argument names and of
-each `.jar`, `.dll` and `.dylib` right in the working folder; a file that is not there counts too. When
-any of it changes, or the plugin gets another build, the user is asked again. So keep the
+each `.jar`, `.dll`, `.dylib` and `.jnilib` right in the working folder; a file that is not there counts
+too. When any of it changes, or the plugin gets another build, the user is asked again. So keep the
 arguments of a repeated run the same, and do not rewrite jars in the working folder without need.
 
 *Always* is offered only for `java [-Xmx/-Xms/-Xss…] -jar #/cache/<file>.jar <args>` (the `#`
@@ -159,9 +159,15 @@ outside `/cache`) can be allowed once only:
   `-Dfile.encoding=…` or `-Djava.awt.headless=…`;
 - every argument after the jar is an `http(s)` URL, `-x`, `--name`, `--name=value` or a plain path or
   word. An argument that is a folder, a network path, a list (`a,b`), or has one of
-  `: ; % $ " * ? | < >` in a path cannot be checked;
+  `: ; % $ " * ? | < >` in a path cannot be checked, nor one that starts with `@`, `~` or `'` or has
+  a space at an end. A path with a space or a sign like `&` or `#` in it has to name a file that is
+  there;
+- Java gets every argument as it is written: on Windows all its letters are in the system's code
+  page, elsewhere the locale is UTF-8. Plain ASCII always is;
 - neither the jar nor another checked file names more jars: no `Class-Path`, `Launcher-Agent-Class`
-  or `Boot-Class-Path` in the manifest, no `META-INF/INDEX.LIST`;
+  or `Boot-Class-Path` in the manifest, no `META-INF/INDEX.LIST`. An archive that cannot be read or
+  has two entries by one name cannot be checked;
+- no folder right in the working folder is named like a jar or a library;
 - the checked files are 64 at most, 256 MiB together.
 
 ## Wire format

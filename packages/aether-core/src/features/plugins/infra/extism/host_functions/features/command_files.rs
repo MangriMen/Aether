@@ -12,6 +12,7 @@ use std::{
 
 use serde::Serialize;
 
+use super::java_text::reaches_java_unchanged;
 use crate::features::plugins::{
     ArgumentName, OnceOnlyReason, manifest_names_other_jars, names_in_argument, path_name,
 };
@@ -26,7 +27,7 @@ use crate::shared::{
 
 /// What a program loads from its working folder on its own, in any case. Other files there are
 /// not looked at: settings and logs change with every run.
-const LOADED_FROM_FOLDER: [&str; 3] = [".jar", ".dll", ".dylib"];
+const LOADED_FROM_FOLDER: [&str; 4] = [".jar", ".dll", ".dylib", ".jnilib"];
 
 /// An argument as the program gets it.
 pub(super) struct HostArgument {
@@ -54,7 +55,8 @@ pub(super) struct CheckedFile {
 /// What was found out about the files besides the jar.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct CheckedFiles {
-    /// Every file that could be told and read, also when `once_only` says there are others.
+    /// Every file that could be told and read, also when `once_only` says there are others. None
+    /// when they are over the limit: then the question says they were not checked.
     pub files: Vec<CheckedFile>,
     pub once_only: Option<OnceOnlyReason>,
 }
@@ -130,7 +132,7 @@ impl Search {
             None => names_in_argument(&argument.value),
         };
 
-        let Some(names) = names else {
+        let Some(names) = names.filter(|_| reaches_java_unchanged(&argument.value)) else {
             return self.doubt(OnceOnlyReason::UncheckedArgument);
         };
 
