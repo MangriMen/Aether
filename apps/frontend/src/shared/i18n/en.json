@@ -818,16 +818,8 @@
     "nothingRunningHint": "Installs and downloads will show up here.",
     "perSecond": "{{size}}/s",
     "waitingFor": "Waiting: {{name}}",
-    "step": {
-      "downloadingJava": "Downloading Java",
-      "downloadingMinecraft": "Downloading Minecraft",
-      "extractedJava": "Java is extracted",
-      "extractingJava": "Extracting Java",
-      "findingJava": "Looking for a Java version",
-      "finishedInstalling": "Finished installing",
-      "processingLoader": "Processing loader files",
-      "processingLoaderStep": "Processing loader files: {{current}} of {{total}}"
-    },
+    "downloadingGame": "Downloading Minecraft",
+    "processingLoaderStep": "Processing loader files: {{current}} of {{total}}",
     "stage": {
       "by_plugin": "Done by a plugin",
       "downloading": "Downloading",
@@ -835,6 +827,7 @@
       "finishing": "Finishing",
       "installing": "Installing",
       "preparing": "Preparing",
+      "processing_loader": "Processing loader files",
       "verifying": "Verifying"
     },
     "launcherUpdating": "Updating launcher to {{version}}",

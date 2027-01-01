@@ -272,24 +272,30 @@ impl PlanProgress {
         let total = (3 * to_download + overrides + 1) as f64;
         let sized = self
             .service
-            .edit_progress(bar, event_type, total, "Downloading".to_owned())
+            .edit_progress(bar, event_type, total, ProgressStage::Downloading)
             .await;
         if let Err(err) = sized {
             tracing::debug!("Failed to send progress: {err}");
         }
-        self.service.set_progress_stage_safe(bar, None).await;
+        self.service
+            .set_progress_stage_safe(bar, ProgressStage::Downloading)
+            .await;
     }
 
-    async fn step(&self, message: &str) {
-        self.advance(1.0, message).await;
+    async fn step(&self, stage: ProgressStage) {
+        self.advance(1.0, Some(stage)).await;
     }
 
     /// Move the bar by part of a step.
-    async fn advance(&self, steps: f64, message: &str) {
+    async fn advance(&self, steps: f64, stage: Option<ProgressStage>) {
         if let Some(bar) = &self.bar {
-            self.service
-                .emit_progress_safe(bar, steps, Some(message))
-                .await;
+            self.service.emit_progress_safe(bar, steps, stage).await;
+        }
+    }
+
+    async fn set_stage(&self, stage: ProgressStage) {
+        if let Some(bar) = &self.bar {
+            self.service.set_progress_stage_safe(bar, stage).await;
         }
     }
 
@@ -343,11 +349,7 @@ impl PlanProgress {
         if self.revealed.swap(true, Ordering::AcqRel) {
             return;
         }
-        if let Some(bar) = &self.bar {
-            self.service
-                .set_progress_stage_safe(bar, Some(ProgressStage::Preparing))
-                .await;
-        }
+        self.set_stage(ProgressStage::Preparing).await;
     }
 
     /// Caption the bar of a new instance with the pack's `title` instead of its id, as soon as
@@ -378,7 +380,7 @@ impl PlanProgress {
         };
         let renamed = self
             .service
-            .edit_progress(bar, event_type, 1.0, "Preparing".to_owned())
+            .edit_progress(bar, event_type, 1.0, ProgressStage::Preparing)
             .await;
         if let Err(err) = renamed {
             tracing::debug!("Failed to send progress: {err}");
@@ -392,7 +394,7 @@ impl PlanProgress {
         if let Some(bar) = &self.bar {
             self.service.close_cancellation_safe(bar).await;
             self.service
-                .set_progress_stage_safe(bar, Some(ProgressStage::ByPlugin))
+                .set_progress_stage_safe(bar, ProgressStage::ByPlugin)
                 .await;
         }
     }
@@ -454,7 +456,8 @@ impl PlanProgress {
             return;
         }
         match (result, &self.bar) {
-            (Ok(_), _) => self.step("Complete").await,
+            // On the stage the bar is at: a run handed to a plugin stays so to its end.
+            (Ok(_), _) => self.advance(1.0, None).await,
             (Err(InstanceError::Cancelled), Some(bar)) => bar.cancel().await,
             (Err(err), Some(bar)) => bar.fail(err.clone()).await,
             (Err(_), None) => {}
@@ -479,7 +482,7 @@ impl PlanProgress {
                                 .map_or_default(|resolved| resolved.version.to_string()),
                         },
                         1.0,
-                        "Downloading".to_owned(),
+                        ProgressStage::Downloading,
                     )
                     .await
             }
@@ -538,15 +541,14 @@ impl FileProgress<'_> {
         if let Some(bar) = self.bar.bar() {
             self.plan.service.emit_progress_safe(bar, share, None).await;
         }
-        self.plan.advance(share, "Downloading").await;
+        self.plan
+            .advance(share, Some(ProgressStage::Downloading))
+            .await;
     }
 
     async fn set_stage(&self, stage: ProgressStage) {
         if let Some(bar) = self.bar.bar() {
-            self.plan
-                .service
-                .set_progress_stage_safe(bar, Some(stage))
-                .await;
+            self.plan.service.set_progress_stage_safe(bar, stage).await;
         }
     }
 
@@ -1354,6 +1356,7 @@ impl InstallPlanExecutor {
             // Under the plan's bar, so that the user can call off the largest download of an
             // install while nothing is changed yet; the install of the game then finds it all
             // in place.
+            progress.set_stage(ProgressStage::Downloading).await;
             progress
                 .unless_cancelled(async {
                     self.minecraft_install
@@ -1372,6 +1375,7 @@ impl InstallPlanExecutor {
         )
         .await?;
         progress.commit().await?;
+        progress.set_stage(ProgressStage::Installing).await;
         Ok((staged, staged_overrides))
     }
 
@@ -1394,7 +1398,7 @@ impl InstallPlanExecutor {
         };
         let (bar, cancel) = self
             .progress_service
-            .init_cancellable_progress_safe(event_type.clone(), 1.0, "Preparing".to_owned())
+            .init_cancellable_progress_safe(event_type.clone(), 1.0, ProgressStage::Preparing)
             .await;
         let progress = PlanProgress {
             service: self.progress_service.clone(),
@@ -1646,7 +1650,7 @@ impl InstallPlanExecutor {
                 // Once its download and hashing are over.
                 file_progress.bar.settle(&staged).await;
                 let sha1 = staged?;
-                progress.step("Verifying").await;
+                progress.step(ProgressStage::Verifying).await;
 
                 Ok(StagedFile { file, path, sha1 })
             }
@@ -1770,7 +1774,7 @@ impl InstallPlanExecutor {
                         .await?;
                 }
             }
-            progress.step("Installing").await;
+            progress.step(ProgressStage::Installing).await;
         }
 
         Ok(())
@@ -1898,7 +1902,7 @@ impl InstallPlanExecutor {
         }
 
         for _ in &skipped {
-            progress.step("Installing").await;
+            progress.step(ProgressStage::Installing).await;
         }
         for (file, replaced) in to_write {
             if let Some(delivery) = delivery.as_deref_mut()
@@ -1906,7 +1910,7 @@ impl InstallPlanExecutor {
             {
                 self.deliver_editable(instance_id, delivery, &file, undo)
                     .await?;
-                progress.step("Installing").await;
+                progress.step(ProgressStage::Installing).await;
                 continue;
             }
 
@@ -1926,7 +1930,7 @@ impl InstallPlanExecutor {
             files
                 .put_file(&install_path, &file.staged, &mut undo.files)
                 .await?;
-            progress.step("Installing").await;
+            progress.step(ProgressStage::Installing).await;
             if let Some(replaced) = replaced {
                 files.move_aside(replaced.as_str(), &mut undo.files).await?;
             }

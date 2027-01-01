@@ -20,6 +20,7 @@ use crate::{
     features::{
         events::{
             EventError, ProgressBarId, ProgressEventType, ProgressService, ProgressServiceExt,
+            ProgressStage,
         },
         instance::{
             AnchoredPath, CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
@@ -282,7 +283,7 @@ impl RecordingCreateInstance {
                         instance_name: NEW_INSTANCE_ID.into(),
                     },
                     100.0,
-                    "Downloading Minecraft".into(),
+                    ProgressStage::Downloading,
                 )
                 .await;
             drop(bar);
@@ -446,12 +447,12 @@ impl PlatformProviderSelection for FixedSelection {
     }
 }
 
-pub(super) type RecordedBar = (f64, Vec<(f64, Option<String>)>);
+pub(super) type RecordedBar = (f64, Vec<(f64, Option<ProgressStage>)>);
 
 /// Records the bar the executor starts and every step it takes on it.
 #[derive(Default)]
 pub(super) struct RecordingProgress {
-    /// `(total, steps)`: each step is `(increment, message)`.
+    /// `(total, steps)`: each step is `(increment, stage)`.
     pub(super) bar: Mutex<Option<RecordedBar>>,
     /// The id of the bar.
     pub(super) bar_id: Mutex<Option<uuid::Uuid>>,
@@ -459,8 +460,8 @@ pub(super) struct RecordingProgress {
     pub(super) children: Mutex<Vec<(uuid::Uuid, ProgressEventType)>>,
     /// The caption (`pack_name`) of the started bar.
     pub(super) caption: Mutex<Option<String>>,
-    /// A step message to stall on: reaching it signals `stalled` and never returns.
-    pub(super) stall_on: Mutex<Option<String>>,
+    /// A step's stage to stall on: reaching it signals `stalled` and never returns.
+    pub(super) stall_on: Mutex<Option<ProgressStage>>,
     pub(super) stalled: tokio::sync::Notify,
     /// Every count of bytes reported as downloaded, to any of the bars.
     pub(super) bytes: Mutex<Vec<u64>>,
@@ -484,7 +485,7 @@ impl ProgressService for RecordingProgress {
         &self,
         event_type: ProgressEventType,
         total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         if let ProgressEventType::PackDownload { pack_name, .. } = event_type {
             *self.caption.lock().unwrap() = Some(pack_name);
@@ -499,7 +500,7 @@ impl ProgressService for RecordingProgress {
         parent_id: uuid::Uuid,
         event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         self.children.lock().unwrap().push((parent_id, event_type));
         Ok(ProgressBarId {
@@ -512,7 +513,7 @@ impl ProgressService for RecordingProgress {
         _progress_bar_id: Option<ProgressBarId>,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         Err(EventError::NotInitialized)
     }
@@ -520,7 +521,7 @@ impl ProgressService for RecordingProgress {
         &self,
         progress_bar_id: &ProgressBarId,
         increment_frac: f64,
-        message: Option<&str>,
+        stage: Option<ProgressStage>,
     ) -> Result<(), EventError> {
         // Only the steps of the plan's bar; the files' bars move with them.
         if *self.bar_id.lock().unwrap() != Some(progress_bar_id.id) {
@@ -532,9 +533,8 @@ impl ProgressService for RecordingProgress {
             .as_mut()
             .unwrap()
             .1
-            .push((increment_frac, message.map(Into::into)));
-        let stall = message
-            .is_some_and(|message| self.stall_on.lock().unwrap().as_deref() == Some(message));
+            .push((increment_frac, stage));
+        let stall = stage.is_some_and(|stage| *self.stall_on.lock().unwrap() == Some(stage));
         if stall {
             self.stalled.notify_one();
             std::future::pending::<()>().await;
@@ -547,7 +547,7 @@ impl ProgressService for RecordingProgress {
         progress_bar_id: &ProgressBarId,
         _event_type: ProgressEventType,
         total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<(), EventError> {
         if *self.bar_id.lock().unwrap() != Some(progress_bar_id.id) {
             return Err(EventError::NotInitialized);

@@ -818,16 +818,8 @@
     "nothingRunningHint": "Здесь появятся установки и загрузки.",
     "perSecond": "{{size}}/с",
     "waitingFor": "Ждёт: {{name}}",
-    "step": {
-      "downloadingJava": "Загрузка Java",
-      "downloadingMinecraft": "Загрузка Minecraft",
-      "extractedJava": "Java распакована",
-      "extractingJava": "Распаковка Java",
-      "findingJava": "Поиск версии Java",
-      "finishedInstalling": "Установка завершена",
-      "processingLoader": "Обработка файлов загрузчика",
-      "processingLoaderStep": "Обработка файлов загрузчика: {{current}} из {{total}}"
-    },
+    "downloadingGame": "Загрузка Minecraft",
+    "processingLoaderStep": "Обработка файлов загрузчика: {{current}} из {{total}}",
     "stage": {
       "by_plugin": "Выполняет плагин",
       "downloading": "Загрузка",
@@ -835,6 +827,7 @@
       "finishing": "Завершение",
       "installing": "Установка",
       "preparing": "Подготовка",
+      "processing_loader": "Обработка файлов загрузчика",
       "verifying": "Проверка"
     },
     "launcherUpdating": "Обновление лаунчера до {{version}}",

@@ -22,7 +22,7 @@ const bar = (
 ): ProgressEvent => ({
   event,
   progressBarId: id,
-  message: '',
+
   fraction: 0.4,
   stage: 'downloading',
   status: { type: 'running' },
