@@ -4,8 +4,8 @@ use async_trait::async_trait;
 
 use crate::features::instance::app::ports::ListProvidersUseCasePort;
 use crate::{
-    features::instance::{ContentProvider, ContentProviderCapabilityMetadata, InstanceError},
-    shared::capability::{CapabilityEntry, CapabilityRegistry},
+    features::instance::{ContentProvider, ContentProviderEntry, InstanceError},
+    shared::capability::CapabilityRegistry,
 };
 
 pub struct ListProvidersUseCase {
@@ -21,18 +21,17 @@ impl ListProvidersUseCase {
         }
     }
 
-    pub async fn execute(
-        &self,
-    ) -> Result<Vec<CapabilityEntry<ContentProviderCapabilityMetadata>>, InstanceError> {
+    pub async fn execute(&self) -> Result<Vec<ContentProviderEntry>, InstanceError> {
         Ok(self
             .content_provider_registry
             .list()
             .await
             .map_err(|_| InstanceError::CapabilityOperationError)?
             .into_iter()
-            .map(|entry| CapabilityEntry {
+            .map(|entry| ContentProviderEntry {
                 plugin_id: entry.plugin_id,
                 capability: entry.capability.metadata().clone(),
+                identifies_files: entry.capability.identifies_files(),
             })
             .collect())
     }
@@ -40,9 +39,7 @@ impl ListProvidersUseCase {
 
 #[async_trait]
 impl ListProvidersUseCasePort for ListProvidersUseCase {
-    async fn execute(
-        &self,
-    ) -> Result<Vec<CapabilityEntry<ContentProviderCapabilityMetadata>>, InstanceError> {
+    async fn execute(&self) -> Result<Vec<ContentProviderEntry>, InstanceError> {
         self.execute().await
     }
 }

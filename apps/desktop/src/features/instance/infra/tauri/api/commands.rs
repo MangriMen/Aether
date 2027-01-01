@@ -23,7 +23,7 @@ use crate::{
             ContentCompatibilityResultDto, ContentDependentsDto, ContentFileDto,
             ContentGetParamsDto, ContentGetVersionParamsDto, ContentInstallDto,
             ContentInstallEventDto, ContentInstallParamsDto, ContentInstallPreviewDto,
-            ContentItemDto, ContentListVersionParamsDto, ContentProviderCapabilityMetadataDto,
+            ContentItemDto, ContentListVersionParamsDto, ContentProviderEntryDto,
             ContentSearchCapabilitiesDto, ContentSearchCapabilitiesParamsDto,
             ContentSearchParamsDto, ContentSearchResultDto, ContentTypeDto, ContentVersionDto,
             CreatedInstanceDto, EditInstanceDto, EditInstanceGroupDto, EditInstanceIconDto,
@@ -883,7 +883,7 @@ async fn remove_contents(
 #[tracing::instrument(level = "debug", skip_all)]
 async fn list_content_providers(
     container: State<'_, ContainerState>,
-) -> FrontendResult<Vec<CapabilityEntryDto<ContentProviderCapabilityMetadataDto>>> {
+) -> FrontendResult<Vec<ContentProviderEntryDto>> {
     let container = container.0.clone();
     Ok(container
         .list_providers_use_case()
