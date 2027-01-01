@@ -62,6 +62,8 @@ export const AccountCard = <T extends ValidComponent = 'div'>(
 
       <CombinedTooltip
         label={t('account.removeAccount')}
+        placement='right'
+        gutter={12}
         as={IconButton}
         class='
           hover:bg-destructive!

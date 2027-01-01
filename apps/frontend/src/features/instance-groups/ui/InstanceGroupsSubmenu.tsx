@@ -16,6 +16,7 @@ import {
 import type { InstanceGroup } from '../model/instanceGroup';
 
 import { useInstanceGroups } from '../api/instanceGroups';
+import { InstanceGroupName } from './InstanceGroupName';
 
 export type InstanceGroupsSubmenuProps = {
   isChecked: (group: InstanceGroup) => boolean;
@@ -47,9 +48,7 @@ export const InstanceGroupsSubmenu: Component<InstanceGroupsSubmenuProps> = (
                 checked={props.isChecked(group())}
                 onChange={(isChecked) => props.onToggle(group(), isChecked)}
               >
-                <span class='truncate' title={group().name}>
-                  {group().name}
-                </span>
+                <InstanceGroupName name={group().name} />
               </ContextMenuCheckboxItem>
             )}
           </For>

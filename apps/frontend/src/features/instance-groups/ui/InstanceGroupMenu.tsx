@@ -61,6 +61,14 @@ export const InstanceGroupMenu: Component<InstanceGroupMenuProps> = (props) => {
             as={IconButton}
             variant='ghost'
             size='sm'
+            // Quieter than the name beside it, until it is reached for.
+            class='
+              text-muted-foreground
+              hover:text-foreground
+              focus-visible:text-foreground
+              data-expanded:text-foreground
+              [&_svg]:fill-current
+            '
             icon={IconMdiDotsHorizontal}
           />
         )}
