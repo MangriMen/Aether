@@ -11,9 +11,9 @@ use crate::features::instance::app::ports::{
     InstanceWatcherService, LaunchInstanceWithActiveAccountUseCasePort,
     ListBrokenInstancesUseCasePort, ListContentUseCasePort, ListContentVersionsUseCasePort,
     ListImportersUseCasePort, ListInstancesUseCasePort, ListPackFilesUseCasePort,
-    ListProvidersUseCasePort, PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCasePort,
-    RemoveContentUseCasePort, RemoveInstanceUseCasePort, SearchContentUseCasePort,
-    StopInstanceUseCasePort, UpdateInstanceUseCasePort,
+    ListProvidersUseCasePort, LocateContentFileUseCasePort, PreviewContentInstallUseCasePort,
+    RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort, RemoveInstanceUseCasePort,
+    SearchContentUseCasePort, StopInstanceUseCasePort, UpdateInstanceUseCasePort,
 };
 use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
@@ -50,6 +50,7 @@ pub trait ContentManagementPort {
     fn change_content_state_use_case(&self) -> Arc<dyn ChangeContentStateUseCasePort>;
     fn import_content_use_case(&self) -> Arc<dyn ImportContentUseCasePort>;
     fn list_content_use_case(&self) -> Arc<dyn ListContentUseCasePort>;
+    fn locate_content_file_use_case(&self) -> Arc<dyn LocateContentFileUseCasePort>;
     fn remove_content_use_case(&self) -> Arc<dyn RemoveContentUseCasePort>;
 }
 
