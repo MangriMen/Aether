@@ -12,8 +12,11 @@ import { cn, createMediaQuery } from '@/shared/utils';
 
 import { useAddInstance } from '../lib/useAddInstance';
 
-/** Under this width a crowded row has no room for the words of these tiles. */
-const NARROW_QUERY = '(max-width: 959px)';
+// Under these widths a row with two or three tiles of instances has no room for the words of
+// these ones.
+const TWO_NARROW_QUERY = '(max-width: 959px)';
+// Three are only there with no block above, when none of them can be read.
+const THREE_NARROW_QUERY = '(max-width: 1279px)';
 
 // Quieter than the tiles of the instances: no fill of its own.
 const TILE_CLASS = `
@@ -50,8 +53,8 @@ const AddTile: Component<AddTileProps> = (props) => (
 );
 
 export type InstanceAddTilesProps = {
-  /** More than one tile of an instance stands in the row with them. */
-  isCrowded: boolean;
+  /** How many tiles of instances stand in the row with them. */
+  neighbours: number;
 };
 
 /** Stand after the tiles of a few instances: a new one, or a ready one from the catalog. */
@@ -59,8 +62,16 @@ export const InstanceAddTiles: Component<InstanceAddTilesProps> = (props) => {
   const [{ t }] = useTranslation();
   const { create, openCatalog } = useAddInstance();
 
-  const isNarrow = createMediaQuery(NARROW_QUERY);
-  const isIconOnly = () => props.isCrowded && isNarrow();
+  const isNarrowForTwo = createMediaQuery(TWO_NARROW_QUERY);
+  const isNarrowForThree = createMediaQuery(THREE_NARROW_QUERY);
+
+  const isIconOnly = () => {
+    if (props.neighbours > 2) {
+      return isNarrowForThree();
+    }
+
+    return props.neighbours === 2 && isNarrowForTwo();
+  };
 
   return (
     <>

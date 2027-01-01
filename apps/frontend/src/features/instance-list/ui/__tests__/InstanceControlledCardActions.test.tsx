@@ -227,7 +227,7 @@ describe('the card as a row', () => {
 });
 
 describe('the card as a tile', () => {
-  it('should_say_it_is_not_installed_in_place_of_the_version_when_it_is_not', () => {
+  it('should_say_not_installed_in_place_of_the_version_when_it_is_not_installed', () => {
     mount(() => 'tile', {
       ...INSTANCE,
       installStage: 'not_installed',

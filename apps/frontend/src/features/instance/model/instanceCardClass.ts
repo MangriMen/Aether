@@ -3,7 +3,7 @@ export const INSTANCE_VIEWS = ['grid', 'rows'] as const;
 
 export type InstanceView = (typeof INSTANCE_VIEWS)[number];
 
-/** A card also has a low tile, for the few instances the list does not offer a view of. */
+/** A card of one of a few instances is a low tile; the user does not choose that view. */
 export type InstanceCardView = InstanceView | 'tile';
 
 const SHELL_CLASS = `

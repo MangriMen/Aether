@@ -74,6 +74,15 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
   // A cached or quick load would only flash the skeletons.
   const showSkeleton = createDelayedFlag(() => props.instances.isLoading());
 
+  // A few are known while a failed list is read again, and each bar takes a line of their row.
+  const skeleton = () => {
+    if (props.isFew) {
+      return { count: 1, height: 60 };
+    }
+
+    return { count: 4, height: isRows() ? 48 : 132 };
+  };
+
   return (
     <div
       role='presentation'
@@ -106,8 +115,8 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
         <Match when={props.instances.isLoading()}>
           <Show when={showSkeleton()}>
             <SkeletonList
-              itemsCount={4}
-              height={isRows() ? 48 : 132}
+              itemsCount={skeleton().count}
+              height={skeleton().height}
               radius={6}
             />
           </Show>
@@ -156,7 +165,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       {/* Right in the grid and marked like a card: the focus of a card that goes may come to
           them, and theirs to a card. */}
       <Show when={props.isFew}>
-        <InstanceAddTiles isCrowded={shownKeys().size > 1} />
+        <InstanceAddTiles neighbours={shownKeys().size} />
       </Show>
       <Show when={props.brokenInstances.isFailed()}>
         <LoadError
