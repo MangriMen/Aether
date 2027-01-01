@@ -3,7 +3,7 @@
 use std::sync::{Arc, atomic::Ordering};
 
 use crate::features::{
-    instance::{InstanceError, InstanceId},
+    instance::InstanceError,
     plugins::{
         EnablePluginUseCase, PluginError, PluginLoadFailure, PluginState, PluginStateReason,
         ReloadPluginUseCase,
@@ -120,7 +120,7 @@ async fn should_give_an_explicit_error_to_a_call_when_it_comes_during_a_restart(
         .await
         .expect("the importer stays registered over the restart");
     assert!(matches!(
-        importer.import("pack.toml").await,
+        importer.import("pack.toml").await.result,
         Err(InstanceError::PluginNotRunning { plugin_id }) if plugin_id == PLUGIN_ID
     ));
     assert!(is_stopped(&noop(&old).await));
@@ -133,10 +133,7 @@ async fn should_give_an_explicit_error_to_a_call_when_it_comes_during_a_restart(
     restart.await.unwrap().unwrap();
     harness.sync_registries().await;
     let importer = harness.importer().await.expect("registered again");
-    assert_eq!(
-        importer.import("pack.toml").await.unwrap(),
-        Vec::<InstanceId>::new()
-    );
+    importer.import("pack.toml").await.result.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
