@@ -20,12 +20,22 @@ fn is_in_system_encoding(text: &str) -> bool {
 fn is_in_code_page(code_page: u32, text: &str) -> bool {
     use windows_sys::Win32::Globalization::{CP_UTF8, WC_NO_BEST_FIT_CHARS, WideCharToMultiByte};
 
+    // Java 8 reads the code page of the system's language even when Windows is set to UTF-8.
     if code_page == CP_UTF8 {
-        return true;
+        return false;
+    }
+    // Windows has a byte for these where Java's own table has none.
+    let is_unknown_to_java = |char: char| {
+        char.is_control()
+            || matches!(char, '\u{e000}'..='\u{f8ff}')
+            || (code_page == 936 && char == '€')
+    };
+    if text.contains(is_unknown_to_java) {
+        return false;
     }
 
     let wide: Vec<u16> = text.encode_utf16().collect();
-    // No code page but UTF-8 takes more than two bytes for a unit; one that does fails the call.
+    // No other code page takes more than two bytes for a unit; one that does fails the call.
     let mut bytes = vec![0_u8; wide.len() * 2];
     let (Ok(wide_len), Ok(bytes_len)) = (i32::try_from(wide.len()), i32::try_from(bytes.len()))
     else {
@@ -95,7 +105,11 @@ mod tests {
     #[case::similar_backslash(1252, "\u{ff3c}\u{ff3c}srv", false)]
     #[case::japanese(932, r"D:\日本\pack.toml", true)]
     #[case::backslash_in_a_letter(932, "表", false)]
-    #[case::utf8(65001, "\u{ff45}vil.dat", true)]
+    #[case::utf8(65001, "паки", false)]
+    #[case::control_byte(1251, "\u{98}.jar", false)]
+    #[case::private_letter(1253, "\u{f8f9}.jar", false)]
+    #[case::euro_in_gbk(936, "€.jar", false)]
+    #[case::euro_elsewhere(1251, "€.jar", true)]
     fn should_take_only_text_the_code_page_keeps(
         #[case] code_page: u32,
         #[case] text: &str,

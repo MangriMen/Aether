@@ -163,7 +163,7 @@ outside `/cache`) can be allowed once only:
   a space at an end. A path with a space or a sign like `&` or `#` in it has to name a file that is
   there;
 - Java gets every argument as it is written: on Windows all its letters are in the system's code
-  page, elsewhere the locale is UTF-8. Plain ASCII always is;
+  page (none is when Windows is set to UTF-8), elsewhere the locale is UTF-8. Plain ASCII always is;
 - neither the jar nor another checked file names more jars: no `Class-Path`, `Launcher-Agent-Class`
   or `Boot-Class-Path` in the manifest, no `META-INF/INDEX.LIST`. An archive that cannot be read or
   has two entries by one name cannot be checked;
