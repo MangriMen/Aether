@@ -557,7 +557,7 @@
     "instanceUnavailable": "The instance was not found or has not loaded yet",
     "failedToImport": "Failed to import content",
     "failedToRemove": "Failed to remove content",
-    "failedToDisableDependents": "Nothing was removed: the dependents were not disabled",
+    "failedToDisableDependents": "Nothing was removed: not all dependents were disabled",
     "failedToRemoveAfterDisabling": "Failed to remove content, the dependents are already disabled",
     "fileHeldByGame": "The file is in use by the running game. Close it and try again",
     "filesHeldByGame": "Some of the files are in use by the running game. Close it and try again",

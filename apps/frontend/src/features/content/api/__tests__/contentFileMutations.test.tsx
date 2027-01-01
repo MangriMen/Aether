@@ -265,7 +265,7 @@ describe('content mutations', () => {
     await waitUntil(() =>
       expect(mocks.showError).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
-          title: 'Nothing was removed: the dependents were not disabled',
+          title: 'Nothing was removed: not all dependents were disabled',
           err,
           description: `Could not change mods/a.jar. ${HELD_BY_GAME}`,
         }),
