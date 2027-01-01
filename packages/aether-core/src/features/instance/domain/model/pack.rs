@@ -36,7 +36,8 @@ pub struct PackFile {
     /// on disk, or brought by a pack.
     ///
     /// It is of the bytes of [`Self::hash`]: the record of a file the user replaced by hand, or
-    /// deleted, stays as it was. Whoever removes files by it compares the file on disk first.
+    /// deleted, stays as it was. Whoever removes files by it compares the file on disk first. An
+    /// update of a pack, which leaves a requested file alone, only looks whether there is one.
     pub install_reason: Option<InstallReason>,
 }
 

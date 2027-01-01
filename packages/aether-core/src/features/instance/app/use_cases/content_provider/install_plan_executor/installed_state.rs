@@ -67,11 +67,14 @@ pub(super) fn is_of_another_plan(record: &PackFile, origin: &PlanOrigin) -> bool
 /// that content itself is the user's choice of a version, and keeps its file. So does a file with
 /// an owner: it was planned because the instance lacks it, whatever a record without a file says.
 ///
+/// A file in `chosen` is the user's just as well, whoever its record names as the owner.
+///
 /// With them, the paths of the user's files the plan's are left out for.
 pub(super) fn without_separate_installs(
     entries: Vec<DownloadEntry>,
     records: &HashMap<ContentPath, PackFile>,
     origin: &PlanOrigin,
+    chosen: &HashSet<ContentPath>,
 ) -> (Vec<DownloadEntry>, Vec<ContentPath>) {
     let mut left_out_for = Vec::new();
     let entries = entries
@@ -86,12 +89,12 @@ pub(super) fn without_separate_installs(
 
             // More than one when a run was cut short before it removed the old version.
             let before = left_out_for.len();
-            for (content_path, _) in records
-                .iter()
-                .filter(|(_, record)| resolved.is_separate_install(record))
-            {
+            for (content_path, _) in records.iter().filter(|(content_path, record)| {
+                resolved.is_separate_install(record)
+                    || (chosen.contains(*content_path) && resolved.is_content_of(record))
+            }) {
                 tracing::info!(
-                    "\"{}\" left out: \"{content_path}\" is that content, installed on its own",
+                    "\"{}\" left out: \"{content_path}\" is that content, chosen by the user",
                     entry.relative_path
                 );
                 left_out_for.push(content_path.clone());
@@ -121,9 +124,6 @@ pub(super) fn dropped_paths(
         .iter()
         .map(|entry| entry.relative_path.file_system_key())
         .collect();
-    let overwritten = |content_path: &ContentPath, record: &PackFile| {
-        overridden.contains(&override_key(content_path)) && !is_of_another_plan(record, origin)
-    };
     let replaced = |record: &PackFile| {
         entries.iter().any(|entry| {
             entry
@@ -138,13 +138,24 @@ pub(super) fn dropped_paths(
         .filter(|(content_path, record)| {
             (is_installed_by(record, origin) || replaced(record))
                 && !planned.contains(&content_path.file_system_key())
-                && !overwritten(content_path, record)
+                && !is_overwritten(content_path, record, origin, overridden)
         })
         .map(|(content_path, _)| content_path.clone())
         .collect();
 
     dropped.sort();
     dropped
+}
+
+/// Whether an override of `origin`'s plan (`overridden`, as [`override_key`] gives their paths)
+/// writes over the recorded file. One over a file of another plan is left out.
+pub(super) fn is_overwritten(
+    content_path: &ContentPath,
+    record: &PackFile,
+    origin: &PlanOrigin,
+    overridden: &HashSet<String>,
+) -> bool {
+    overridden.contains(&override_key(content_path)) && !is_of_another_plan(record, origin)
 }
 
 /// The key an override's path is compared under with the recorded ones: as the file system tells
@@ -195,11 +206,14 @@ pub(super) fn diff_against_installed(
         .filter_map(|on_disk| on_disk.enabled_by_user.as_ref())
         .collect();
     // Dropped by name only: the pack lists the file disabled now, or no longer so, and the planned
-    // one is what is there.
+    // one is what is there. Or the user has put their file where the pack's was, under a path that
+    // differs in case or in the suffix.
     let in_place: HashSet<String> = installed
         .planned
         .values()
-        .map(|on_disk| disk_key(&on_disk.install_path))
+        .map(|on_disk| &on_disk.install_path)
+        .chain(&installed.separate)
+        .map(|install_path| disk_key(install_path))
         .collect();
     let (to_forget, to_remove) = installed
         .dropped
