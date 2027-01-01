@@ -894,6 +894,32 @@ describe('InstancesPanel search and filters', () => {
     await waitUntil(() => expect(document.activeElement).toBe(card('beta')));
   });
 
+  it('should give the focus to the neighbour when the card goes before its menu gives it back', async () => {
+    mocks.hasBlock = true;
+    mocks.instances = () => FOUR;
+    const [pinnedId, setPinnedId] = createSignal<string | null>(null);
+    mocks.pinnedId = pinnedId;
+
+    const container = mount();
+    const card = (id: string) =>
+      container.querySelector<HTMLElement>(`[data-card="${id}"]`)!;
+    // The menu of the card: focus in it is still that of the card.
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    const item = document.createElement('button');
+    menu.append(item);
+    card('gamma').parentElement!.append(menu);
+    card('gamma').focus();
+    item.focus();
+    // It goes, and the command answers before the focus is given back.
+    item.blur();
+    await Promise.resolve();
+    setPinnedId('gamma');
+    flush();
+
+    await waitUntil(() => expect(document.activeElement).toBe(card('beta')));
+  });
+
   it('should put the last one played in the block when the pin is taken off', () => {
     mocks.hasBlock = true;
     const [instances, setInstances] = createSignal(FOUR);
