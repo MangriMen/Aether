@@ -31,6 +31,7 @@ export * from './lib/useAfterMenuClosed';
 export * from './lib/useArrowNavigation';
 export * from './lib/useHasMoreBelow';
 export * from './lib/useIsOverflow';
+export * from './lib/useTextOverflow';
 export * from './model/collection';
 export * from './model/kobalteDomProps';
 export * from './model/option';

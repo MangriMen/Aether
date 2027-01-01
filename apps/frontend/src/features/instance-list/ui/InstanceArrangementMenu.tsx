@@ -17,7 +17,6 @@ import {
   DropdownMenuTrigger,
   IconButton,
   returnFocus,
-  useAfterMenuClosed,
 } from '@/shared/ui-kit';
 
 import {
@@ -43,9 +42,6 @@ export const InstanceArrangementMenu: Component<
 > = (props) => {
   const [{ t }] = useTranslation();
 
-  // The dialog of a group waits for the menu to go, which would take its focus.
-  const chosen = useAfterMenuClosed();
-
   // A menu that is not modal leaves the focus nowhere as it goes, and tells nobody.
   let trigger: HTMLButtonElement | undefined;
   const focusTrigger = () => trigger && returnFocus(trigger);
@@ -54,11 +50,6 @@ export const InstanceArrangementMenu: Component<
   const openNewGroup = () => {
     focusTrigger();
     props.onNewGroup();
-  };
-
-  const startNewGroup = () => {
-    chosen.defer(openNewGroup);
-    chosen.onMenuClosed();
   };
 
   // With no group there is nothing to stand the instances in.
@@ -128,7 +119,10 @@ export const InstanceArrangementMenu: Component<
           </For>
         </DropdownMenuRadioGroup>
         {/* In line with the radio items above. */}
-        <DropdownMenuItem class='pl-8' onSelect={startNewGroup}>
+        <DropdownMenuItem
+          class='pl-8'
+          onSelect={() => setTimeout(openNewGroup)}
+        >
           {t('home.arrange.groups.new')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />

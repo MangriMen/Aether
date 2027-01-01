@@ -2,9 +2,8 @@ import type { Component } from 'solid-js';
 
 import IconMdiChevronDown from '~icons/mdi/chevron-down';
 import IconMdiChevronRight from '~icons/mdi/chevron-right';
-import { flush } from 'solid-js';
 
-import { CombinedTooltip, useIsOverflow } from '@/shared/ui-kit';
+import { CombinedTooltip, useTextOverflow } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { GROUP_HEADING_ATTRIBUTE } from '../lib/useGroupActions';
@@ -23,7 +22,7 @@ export type InstanceGroupHeadingProps = {
 export const InstanceGroupHeading: Component<InstanceGroupHeadingProps> = (
   props,
 ) => {
-  const [isOverflowed, nameRef, updateOverflow] = useIsOverflow();
+  const [isOverflowed, nameRef] = useTextOverflow(() => props.title ?? '');
 
   return (
     <h3 class='min-w-0 text-sm font-semibold'>
@@ -32,13 +31,6 @@ export const InstanceGroupHeading: Component<InstanceGroupHeadingProps> = (
         type='button'
         label={props.title}
         disableTooltip={!isOverflowed()}
-        // Ahead of `pointerenter`, on which the tooltip would still be disabled.
-        onPointerOver={updateOverflow}
-        // The tooltip asks right away whether it is off.
-        onFocus={() => {
-          updateOverflow();
-          flush();
-        }}
         {...{ [GROUP_HEADING_ATTRIBUTE]: props.groupKey }}
         aria-expanded={props.isCollapsed ? 'false' : 'true'}
         // Not `disabled`: the focus still comes here from a group that is removed.

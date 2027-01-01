@@ -1,10 +1,10 @@
 import type { Component } from 'solid-js';
 
-import { CombinedTooltip, useIsOverflow } from '@/shared/ui-kit';
+import { CombinedTooltip, useTextOverflow } from '@/shared/ui-kit';
 
 /** The name of a group in a menu item, told in full when it is cut. */
 export const InstanceGroupName: Component<{ name: string }> = (props) => {
-  const [isOverflowed, ref, updateOverflow] = useIsOverflow();
+  const [isOverflowed, ref] = useTextOverflow(() => props.name);
 
   return (
     <CombinedTooltip
@@ -12,8 +12,6 @@ export const InstanceGroupName: Component<{ name: string }> = (props) => {
       ref={ref}
       label={props.name}
       disableTooltip={!isOverflowed()}
-      // Ahead of `pointerenter`, on which the tooltip would still be disabled.
-      onPointerOver={updateOverflow}
       // Beside the menu, and gone with the pointer: not over the items above.
       placement='right'
       gutter={12}
