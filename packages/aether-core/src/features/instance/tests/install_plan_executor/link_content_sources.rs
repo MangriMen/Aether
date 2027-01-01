@@ -14,7 +14,7 @@ use tokio::sync::{Notify, Semaphore, mpsc};
 use super::{
     cancel::{Bars, plan_end},
     common::*,
-    content_dependencies::{Catalog, status},
+    content_dependencies::{Catalog, register, status},
     one_version::{MODMENU, modmenu_entry, modmenu_on_its_own, modmenu_record},
     pack_edits::{pack_instance, try_deliver},
 };
@@ -33,7 +33,7 @@ use crate::{
         },
         minecraft::ModLoader,
     },
-    shared::{capability::CapabilityRegistry, limits::IDENTIFY_FILES_TIMEOUT},
+    shared::limits::IDENTIFY_FILES_TIMEOUT,
 };
 
 const MOD: &str = "mods/modmenu-v7.jar";
@@ -129,15 +129,6 @@ impl Linker {
             })
             .await
     }
-}
-
-async fn register(fixture: &Fixture, catalog: &Arc<Catalog>) {
-    let id = catalog.provider_id();
-    fixture
-        .registry
-        .add(id.plugin_id, id.capability_id, catalog.clone())
-        .await
-        .unwrap();
 }
 
 fn instance_id() -> InstanceId {

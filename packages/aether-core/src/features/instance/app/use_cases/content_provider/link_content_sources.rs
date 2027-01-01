@@ -33,10 +33,10 @@ use crate::{
             SharedEventEmitter,
         },
         instance::{
-            ContentFileService, ContentFileUpdateInfo, ContentId, ContentPath, ContentProvider,
-            ContentProviderRejection, ContentType, InstallCancellations, InstallReason, Instance,
-            InstanceError, InstanceId, InstanceLocks, InstanceStorage, PackFile, PackStorage,
-            PlanOrigin, PlatformId, PlatformProviderSelection, ProviderId,
+            ContentFileService, ContentFileUpdateInfo, ContentId, ContentIdentity, ContentPath,
+            ContentProvider, ContentProviderRejection, ContentType, InstallCancellations,
+            InstallReason, Instance, InstanceError, InstanceId, InstanceLocks, InstanceStorage,
+            PackFile, PackStorage, PlanOrigin, PlatformId, PlatformProviderSelection, ProviderId,
             app::{
                 CallOff, LocatedContentFile, PublishedFile, enabled_path,
                 ports::LinkContentSourcesUseCasePort,
@@ -138,9 +138,19 @@ struct Answers {
 struct FoundFile {
     content_path: ContentPath,
     sha1: FileHash,
-    published: PublishedFile,
+    identity: ContentIdentity,
     is_disabled: bool,
     record: PackFile,
+}
+
+/// What a file turned out to be.
+enum Finding {
+    /// It has a source already.
+    Linked,
+    NotFound,
+    OtherLoader,
+    Unchecked,
+    Found(Box<FoundFile>),
 }
 
 impl FileStamp {
@@ -228,8 +238,8 @@ impl LinkContentSourcesUseCase {
             return Err(provider.unsupported("identify_files"));
         }
 
-        // To the end: the removal of the instance calls the search off, and waits for the files
-        // being read to be closed.
+        // Held until the search is over: the removal of the instance calls it off, and waits for
+        // the files being read to be closed.
         let registered = self.cancellations.register(&instance_id);
         let instance = self.instance_storage.get(&instance_id).await?;
         let files = self.without_source(&instance_id, content_paths).await?;
@@ -391,14 +401,15 @@ impl LinkContentSourcesUseCase {
         looked: &[Looked],
         call_off: &CallOff,
     ) -> Result<Answers, InstanceError> {
-        let sha1s: HashSet<&FileHash> = looked
+        let sha1s: Vec<FileHash> = looked
             .iter()
             .filter_map(|file| match &file.outcome {
-                Outcome::Read(read) => Some(&read.sha1),
+                Outcome::Read(read) => Some(read.sha1.clone()),
                 Outcome::Unreadable | Outcome::PassedOver => None,
             })
+            .collect::<HashSet<_>>()
+            .into_iter()
             .collect();
-        let sha1s: Vec<FileHash> = sha1s.into_iter().cloned().collect();
 
         let mut published = HashMap::new();
         for batch in sha1s.chunks(IDENTIFY_BATCH_SIZE) {
@@ -448,66 +459,24 @@ impl LinkContentSourcesUseCase {
         let mut sources = LinkedContentSources::default();
 
         let mut projects: HashMap<(PlatformId, ContentId), Vec<FoundFile>> = HashMap::new();
-        for Looked {
-            content_path,
-            outcome,
-        } in looked
-        {
-            if records.get(&content_path).is_some_and(has_source) {
-                sources.linked.push(content_path);
-                continue;
-            }
-            let read = match outcome {
-                Outcome::Read(read) => read,
-                Outcome::Unreadable => {
-                    sources.unchecked.push(content_path);
-                    continue;
-                }
-                Outcome::PassedOver => {
-                    sources.not_found.push(content_path);
-                    continue;
-                }
-            };
-            let unchanged = self
-                .locate(instance_id, &content_path)
-                .await
-                .filter(|(_, stamp)| *stamp == read.stamp);
-            let Some((located, _)) = unchanged else {
-                sources.unchecked.push(content_path);
-                continue;
-            };
-            let Some(published) = answers.published.get(&read.sha1) else {
-                sources.not_found.push(content_path);
-                continue;
-            };
-            // The search for the mods another one needs trusts a record without looking at its
-            // loader: linked, the file would keep the right build from being installed.
-            if type_by_folder(&content_path) == Some(ContentType::Mod)
-                && !game.loads_mod_for(&published.loaders)
+        for file in looked {
+            let content_path = file.content_path.clone();
+            match self
+                .compare(instance_id, file, answers, &game, &mut records)
+                .await?
             {
-                sources.other_loader.push(content_path);
-                continue;
+                Finding::Linked => sources.linked.push(content_path),
+                Finding::NotFound => sources.not_found.push(content_path),
+                Finding::OtherLoader => sources.other_loader.push(content_path),
+                Finding::Unchecked => sources.unchecked.push(content_path),
+                Finding::Found(found) => {
+                    let project = (
+                        found.identity.platform.clone(),
+                        found.identity.content_id.clone(),
+                    );
+                    projects.entry(project).or_default().push(*found);
+                }
             }
-
-            let record = self
-                .record_of(instance_id, &content_path, &located, &read.sha1, &records)
-                .await?;
-            if has_source(&record) {
-                records.insert(content_path.clone(), record);
-                sources.linked.push(content_path);
-                continue;
-            }
-            let project = (
-                published.identity.platform.clone(),
-                published.identity.content_id.clone(),
-            );
-            projects.entry(project).or_default().push(FoundFile {
-                content_path,
-                sha1: read.sha1,
-                published: published.clone(),
-                is_disabled: located.disabled,
-                record,
-            });
         }
 
         let mut to_link = Vec::new();
@@ -528,7 +497,7 @@ impl LinkContentSourcesUseCase {
         let (paths, files): (Vec<_>, Vec<_>) = to_link
             .into_iter()
             .map(|file| {
-                let provider_id = &answers.recorded_under[&file.published.identity.platform];
+                let provider_id = &answers.recorded_under[&file.identity.platform];
                 let is_users = !pack.may_include(&file.content_path);
                 (
                     file.content_path.clone(),
@@ -543,6 +512,62 @@ impl LinkContentSourcesUseCase {
         }
         sources.linked.extend(paths);
         Ok(sources)
+    }
+
+    /// What the file turned out to be, by its record and the disk as they are now. A source its
+    /// record got from elsewhere is put into `records`.
+    async fn compare(
+        &self,
+        instance_id: &InstanceId,
+        file: Looked,
+        answers: &Answers,
+        game: &TargetGame,
+        records: &mut HashMap<ContentPath, PackFile>,
+    ) -> Result<Finding, InstanceError> {
+        let Looked {
+            content_path,
+            outcome,
+        } = file;
+        if records.get(&content_path).is_some_and(has_source) {
+            return Ok(Finding::Linked);
+        }
+        let read = match outcome {
+            Outcome::Read(read) => read,
+            Outcome::Unreadable => return Ok(Finding::Unchecked),
+            Outcome::PassedOver => return Ok(Finding::NotFound),
+        };
+        let unchanged = self
+            .locate(instance_id, &content_path)
+            .await
+            .filter(|(_, stamp)| *stamp == read.stamp);
+        let Some((located, _)) = unchanged else {
+            return Ok(Finding::Unchecked);
+        };
+        let Some(published) = answers.published.get(&read.sha1) else {
+            return Ok(Finding::NotFound);
+        };
+        // The search for the mods another one needs trusts a record without looking at its loader:
+        // linked, the file would keep the right build from being installed.
+        if type_by_folder(&content_path) == Some(ContentType::Mod)
+            && !game.loads_mod_for(&published.loaders)
+        {
+            return Ok(Finding::OtherLoader);
+        }
+
+        let record = self
+            .record_of(instance_id, &content_path, &located, &read.sha1, records)
+            .await?;
+        if has_source(&record) {
+            records.insert(content_path, record);
+            return Ok(Finding::Linked);
+        }
+        Ok(Finding::Found(Box::new(FoundFile {
+            content_path,
+            sha1: read.sha1,
+            identity: published.identity.clone(),
+            is_disabled: located.disabled,
+            record,
+        })))
     }
 
     /// The record of the file, made when it has none. One that is there with an unusable hash, and
@@ -616,17 +641,15 @@ fn choose_one(
     files: Vec<FoundFile>,
     recorded: Vec<ContentPath>,
 ) -> (Option<FoundFile>, Option<ContentCopies>) {
-    let chosen = if recorded.is_empty() {
+    let chosen = if recorded.is_empty() && files.len() == 1 {
+        Some(0)
+    } else if recorded.is_empty() {
         let mut enabled = files
             .iter()
             .enumerate()
             .filter(|(_, file)| !file.is_disabled)
             .map(|(index, _)| index);
-        match (enabled.next(), enabled.next()) {
-            (Some(only), None) => Some(only),
-            (None, _) if files.len() == 1 => Some(0),
-            _ => None,
-        }
+        enabled.next().filter(|_| enabled.next().is_none())
     } else {
         // A file may be recorded twice, as a pack lists it disabled: it is no copy of itself.
         files.iter().position(|file| {
@@ -690,7 +713,7 @@ impl PackFiles {
 fn linked_record(file: FoundFile, provider_id: &ProviderId, is_users: bool) -> PackFile {
     let FoundFile {
         sha1,
-        published,
+        identity,
         record,
         ..
     } = file;
@@ -701,8 +724,8 @@ fn linked_record(file: FoundFile, provider_id: &ProviderId, is_users: bool) -> P
         reason => reason,
     };
     let source = ContentFileUpdateInfo {
-        content_id: published.identity.content_id,
-        version: Some(published.identity.version),
+        content_id: identity.content_id,
+        version: Some(identity.version),
     };
 
     PackFile {

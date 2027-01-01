@@ -463,6 +463,15 @@ impl MoveInHook for Arc<Listings> {
     }
 }
 
+pub(super) async fn register(fixture: &Fixture, catalog: &Arc<Catalog>) {
+    let id = catalog.provider_id();
+    fixture
+        .registry
+        .add(id.plugin_id, id.capability_id, catalog.clone())
+        .await
+        .unwrap();
+}
+
 /// Installs from one catalog into the instance of a fixture.
 struct Installer {
     provider_id: ProviderId,
@@ -474,16 +483,7 @@ struct Installer {
 
 impl Installer {
     async fn new(fixture: &Fixture, catalog: &Arc<Catalog>) -> Self {
-        let id = catalog.provider_id();
-        fixture
-            .registry
-            .add(
-                id.plugin_id.clone(),
-                id.capability_id.clone(),
-                catalog.clone(),
-            )
-            .await
-            .unwrap();
+        register(fixture, catalog).await;
 
         let executor = Arc::new(NotingExecutor {
             inner: fixture.executor(),
@@ -500,7 +500,7 @@ impl Installer {
             }),
         ));
         Self {
-            provider_id: id,
+            provider_id: catalog.provider_id(),
             listings,
             preview: PreviewContentInstallUseCase::new(
                 fixture.pack_storage.clone(),
