@@ -9,6 +9,7 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
+  useAfterMenuClosed,
 } from '@/shared/ui-kit';
 import { stopPropagation } from '@/shared/utils';
 
@@ -35,10 +36,14 @@ export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
 
   const [{ t }] = useTranslation();
 
+  // The question opens after the menu has gone, which would take its focus.
+  const chosen = useAfterMenuClosed();
+
   return (
     <ContextMenu {...others}>
       {props.children}
       <ContextMenuContent
+        onCloseAutoFocus={chosen.onMenuClosed}
         onClick={stopPropagation}
         onMouseDown={stopPropagation}
         onKeyDown={stopPropagation}
@@ -62,7 +67,7 @@ export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
         <ContextMenuItem
           class='w-full'
           variant='destructive'
-          onSelect={props.onRemove}
+          onSelect={() => props.onRemove && chosen.defer(props.onRemove)}
           disabled={props.isLoading || props.isBusy}
         >
           {t('common.remove')}

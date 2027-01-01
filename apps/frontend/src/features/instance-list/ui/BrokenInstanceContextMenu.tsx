@@ -9,6 +9,7 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
+  useAfterMenuClosed,
 } from '@/shared/ui-kit';
 
 export type BrokenInstanceContextMenuProps = ContextMenuRootProps & {
@@ -31,10 +32,13 @@ export const BrokenInstanceContextMenu: Component<
 
   const [{ t }] = useTranslation();
 
+  // The question opens after the menu has gone, which would take its focus.
+  const chosen = useAfterMenuClosed();
+
   return (
     <ContextMenu {...others}>
       {props.children}
-      <ContextMenuContent>
+      <ContextMenuContent onCloseAutoFocus={chosen.onMenuClosed}>
         <ContextMenuItem
           class='w-full'
           onSelect={props.onOpenFolder}
@@ -46,7 +50,7 @@ export const BrokenInstanceContextMenu: Component<
         <ContextMenuItem
           class='w-full'
           variant='destructive'
-          onSelect={props.onRemove}
+          onSelect={() => props.onRemove && chosen.defer(props.onRemove)}
         >
           {t('common.remove')}
         </ContextMenuItem>

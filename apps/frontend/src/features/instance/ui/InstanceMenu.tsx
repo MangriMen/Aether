@@ -6,12 +6,12 @@ import { createMemo, untrack } from 'solid-js';
 
 import { OPENED_IN_APP_STATE } from '@/shared/dialogs';
 import { logError } from '@/shared/log';
+import { useAfterMenuClosed } from '@/shared/ui-kit';
 
 import type { Instance } from '../model/instance';
 
 import { useSetInstancePinned } from '../api/pinnedInstance';
 import { useRevealInstanceDir } from '../api/revealInExplorer';
-import { useAfterMenuClosed } from '../lib/useAfterMenuClosed';
 import { useInstanceActions } from '../lib/useInstanceActions';
 import { useLaunchControl } from '../lib/useLaunchControl';
 import { useRemovalQuestion } from '../lib/useRemovalQuestion';
@@ -51,7 +51,6 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const removal = useRemovalQuestion(
     () => props.instance.id,
-    () => props.isDropdown,
     (isOpen) => props.onRemoveDialogOpenChange?.(isOpen),
   );
 
@@ -80,16 +79,9 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     void revealInstanceDir(props.instance.id);
   };
 
+  // Whatever may open a dialog waits for the menu to go: both menus give the focus back to
+  // their trigger as they do, and would take it from the dialog.
   const afterMenu = useAfterMenuClosed();
-
-  // A dropdown is still on screen as it closes; a context menu is gone from it at once.
-  const whenMenuGone = (action: () => void) => {
-    if (props.isDropdown) {
-      afterMenu.defer(action);
-    } else {
-      action();
-    }
-  };
 
   // The item leaves with its menu: the accounts menu takes what the menu gives the focus back to.
   const handlePlay = () => launch(() => undefined);
@@ -99,16 +91,16 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     const href =
       props.settingsHref ?? INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id);
 
-    whenMenuGone(() => navigate(href, { state: OPENED_IN_APP_STATE }));
+    afterMenu.defer(() => navigate(href, { state: OPENED_IN_APP_STATE }));
   };
 
   const { mutate: setPinned } = useSetInstancePinned();
 
-  // A dropdown pins after it has gone, or the item would change its text while it closes.
+  // After the menu too, or the item of a dropdown would change its text while it closes.
   const handleTogglePin = (isPinned: boolean) => {
     const { id } = props.instance;
 
-    whenMenuGone(() => setPinned({ id, isPinned }));
+    afterMenu.defer(() => setPinned({ id, isPinned }));
   };
 
   const handleMenuClosed = () => {
@@ -136,8 +128,6 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
         isLaunching={runningInstance()?.isLaunching}
         launchControl={control()}
         hasNoLaunch={props.hasNoLaunch}
-        // Of a context menu too: it gives the focus back to the card as it goes, and would take
-        // it from the field of a dialog opened at once.
         extraItems={
           props.extraItems &&
           ((isDisabled) => props.extraItems?.(afterMenu.defer, isDisabled))
