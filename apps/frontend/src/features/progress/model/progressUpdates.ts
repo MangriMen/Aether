@@ -15,10 +15,10 @@ type SetProgressStore = ReturnType<typeof useProgressStore>[1];
 export const toProgressEvent = (bar: ProgressBar): ProgressEvent => ({
   event: bar.progressType,
   progressBarId: bar.id,
-  message: bar.message,
   fraction:
     bar.current === null || bar.total === null ? 0 : bar.current / bar.total,
   stage: bar.stage,
+  step: bar.step,
   status: bar.status,
   parentId: bar.parentId,
   mirrorOf: bar.mirrorOf,

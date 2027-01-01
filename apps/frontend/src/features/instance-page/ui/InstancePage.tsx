@@ -5,6 +5,7 @@ import { type RouteSectionProps } from '@solidjs/router';
 import { createMemo, Match, Show, Switch, omit } from 'solid-js';
 
 import {
+  LeaveRemoved,
   useBrokenInstances,
   useInstance,
   useInstanceDir,
@@ -17,7 +18,6 @@ import { cn, createDelayedFlag } from '@/shared/utils';
 import { Body } from './Body';
 import { BrokenInstanceView } from './BrokenInstanceView';
 import { Header } from './Header';
-import { LeaveRemoved } from './LeaveRemoved';
 import { NotInstalledNotice } from './NotInstalledNotice';
 
 export type InstancePageProps = ComponentProps<'div'> & RouteSectionProps;

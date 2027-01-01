@@ -98,6 +98,8 @@ export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
   return (
     <SettingsEntry
       title={props.platform}
+      // Beside the list the long description would be squeezed into a narrow column.
+      isStacked
       description={t('settings.contentProviders.entryDescription', {
         platform: props.platform,
       })}

@@ -113,18 +113,18 @@ impl ProgressService for CallOffAtClose {
         &self,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
-        self.inner.init_progress(event_type, total, message).await
+        self.inner.init_progress(event_type, total, stage).await
     }
     async fn init_cancellable_progress(
         &self,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<(ProgressBarId, CancellationToken), EventError> {
         self.inner
-            .init_cancellable_progress(event_type, total, message)
+            .init_cancellable_progress(event_type, total, stage)
             .await
     }
     async fn cancel_progress(&self, progress_bar_id: Uuid) -> Result<(), EventError> {
@@ -147,20 +147,20 @@ impl ProgressService for CallOffAtClose {
         parent_id: Uuid,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         self.inner
-            .init_child_progress(parent_id, event_type, total, message)
+            .init_child_progress(parent_id, event_type, total, stage)
             .await
     }
     async fn init_shared_progress(
         &self,
         download: SharedDownload,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         self.inner
-            .init_shared_progress(download, total, message)
+            .init_shared_progress(download, total, stage)
             .await
     }
     async fn wait_on_shared(
@@ -175,17 +175,17 @@ impl ProgressService for CallOffAtClose {
         progress_bar_id: Option<ProgressBarId>,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         self.inner
-            .init_or_edit_progress(progress_bar_id, event_type, total, message)
+            .init_or_edit_progress(progress_bar_id, event_type, total, stage)
             .await
     }
     async fn emit_progress(
         &self,
         progress_bar_id: &ProgressBarId,
         increment_frac: f64,
-        message: Option<&str>,
+        stage: Option<ProgressStage>,
     ) -> Result<(), EventError> {
         if let Some((cancellations, instance_id)) = &self.removal_after
             && self.closed.load(std::sync::atomic::Ordering::SeqCst)
@@ -197,7 +197,7 @@ impl ProgressService for CallOffAtClose {
             assert!(futures::poll!(removal).is_pending());
         }
         self.inner
-            .emit_progress(progress_bar_id, increment_frac, message)
+            .emit_progress(progress_bar_id, increment_frac, stage)
             .await
     }
     async fn edit_progress(
@@ -205,16 +205,16 @@ impl ProgressService for CallOffAtClose {
         progress_bar_id: &ProgressBarId,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<(), EventError> {
         self.inner
-            .edit_progress(progress_bar_id, event_type, total, message)
+            .edit_progress(progress_bar_id, event_type, total, stage)
             .await
     }
     async fn set_progress_stage(
         &self,
         progress_bar_id: &ProgressBarId,
-        stage: Option<ProgressStage>,
+        stage: ProgressStage,
     ) -> Result<(), EventError> {
         self.inner.set_progress_stage(progress_bar_id, stage).await
     }
@@ -588,7 +588,7 @@ async fn should_download_nothing_when_cancelled_while_resolving_refs() {
     let shown = bars.sent_so_far();
     assert!(
         shown.iter().any(|event| event.parent_id.is_none()
-            && event.stage == Some(ProgressStage::Preparing)
+            && event.stage == ProgressStage::Preparing
             && event.cancel == Some(CancelState::Open)),
         "{shown:?}"
     );
@@ -782,7 +782,7 @@ async fn should_count_the_bytes_of_the_bar_when_the_plan_is_resolved_with_a_down
     assert!(
         shown
             .iter()
-            .any(|event| event.stage == Some(ProgressStage::Preparing)
+            .any(|event| event.stage == ProgressStage::Preparing
                 && event.cancel == Some(CancelState::Open)),
         "{shown:?}"
     );
@@ -814,8 +814,19 @@ async fn should_say_a_plugin_does_the_work_and_stop_the_cancel_when_the_run_is_h
 
     let shown = bars.sent_so_far();
     let last = shown.last().expect("the bar said nothing");
-    assert_eq!(last.stage, Some(ProgressStage::ByPlugin), "{shown:?}");
+    assert_eq!(last.stage, ProgressStage::ByPlugin, "{shown:?}");
     assert_eq!(last.cancel, Some(CancelState::Closed), "{shown:?}");
+
+    progress.end(&Ok(())).await;
+
+    // To its end: the run is the plugin's.
+    let shown = bars.sent_so_far();
+    assert!(
+        shown
+            .iter()
+            .all(|event| event.stage == ProgressStage::ByPlugin),
+        "{shown:?}"
+    );
 }
 
 pub(super) fn new_instance_with_a_game_plan() -> InstallPlan {

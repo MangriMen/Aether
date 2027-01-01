@@ -46,23 +46,49 @@ export type GroupHeader = {
   memberIds: string[];
 };
 
-export type GridItem = GroupHeader | Instance | BrokenInstance;
+/** A place of an instance in the list: one instance may come to have several. */
+export type GridCard = {
+  kind: 'card';
+  key: string;
+  /** The group it stands in; none in a list without groups. */
+  groupKey?: string;
+  instance: Instance | BrokenInstance;
+};
+
+export type GridItem = GroupHeader | GridCard;
 
 export const isGroupHeader = (item: GridItem): item is GroupHeader =>
-  'groupKey' in item;
+  item.kind !== 'card';
 
 export const isBrokenItem = (
   item: Instance | BrokenInstance,
 ): item is BrokenInstance => 'reason' in item;
 
-/** What the list tells its rows apart by; a damaged one may get readable under the same id. */
-export const getItemKey = (item: GridItem): string => {
-  if (isGroupHeader(item)) {
-    return item.groupKey;
-  }
+/** A damaged one may get readable under the same id: it is another card then. */
+const toCard = (
+  instance: Instance | BrokenInstance,
+  groupKey?: string,
+): GridCard => ({
+  kind: 'card',
+  key: `${isBrokenItem(instance) ? 'broken-card' : 'card'}:${instance.id}`,
+  groupKey,
+  instance,
+});
 
-  return isBrokenItem(item) ? `broken-card:${item.id}` : `card:${item.id}`;
-};
+/** What the list tells its rows apart by. */
+export const getItemKey = (item: GridItem): string =>
+  isGroupHeader(item) ? item.groupKey : item.key;
+
+/** The keys of the cards in sight: those of the instances that are left. */
+export const getShownKeys = (
+  items: readonly GridItem[],
+  shownIds: ReadonlySet<string>,
+): ReadonlySet<string> =>
+  new Set(
+    items.flatMap((item) =>
+      !isGroupHeader(item) && shownIds.has(item.instance.id) ? [item.key] : [],
+    ),
+  );
 
 export type ArrangeInput = {
   instances: readonly Instance[];
@@ -97,7 +123,7 @@ export const arrangeInstances = ({
   const damaged = [...broken].sort((a, b) => a.id.localeCompare(b.id));
 
   if (grouping === 'none') {
-    return [...sorted, ...damaged];
+    return [...sorted, ...damaged].map((instance) => toCard(instance));
   }
 
   const valueOf = (instance: Instance) =>
@@ -116,14 +142,12 @@ export const arrangeInstances = ({
     value: string,
     group: readonly (Instance | BrokenInstance)[],
   ) => {
-    const header = {
-      groupKey: `${kind}:${value}`,
-      kind,
-      value,
-      memberIds: group.map(({ id }) => id),
-    };
+    const groupKey = `${kind}:${value}`;
 
-    items.push(header, ...group);
+    items.push(
+      { groupKey, kind, value, memberIds: group.map(({ id }) => id) },
+      ...group.map((instance) => toCard(instance, groupKey)),
+    );
   };
 
   for (const value of values) {

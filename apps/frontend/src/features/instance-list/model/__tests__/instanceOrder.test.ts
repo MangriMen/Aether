@@ -41,7 +41,7 @@ const arrange = (arrangement: Partial<Arrangement>) =>
 
 const ids = (arrangement: Partial<Arrangement>) =>
   arrange(arrangement).map((item) =>
-    isGroupHeader(item) ? item.groupKey : item.id,
+    isGroupHeader(item) ? item.groupKey : item.instance.id,
   );
 
 describe('arrangeInstances', () => {
