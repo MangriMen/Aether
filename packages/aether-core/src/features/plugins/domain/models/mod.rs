@@ -49,7 +49,7 @@ pub use command_approval::{
     CommandGrant, CommandIdentity, CommandJar, CommandLine, JarLaunch, OnceOnlyReason,
     PendingCommandApproval, manifest_names_other_jars, parse_jar_launch,
 };
-pub(crate) use command_argument::{ArgumentName, name_below_mount, names_in_argument};
+pub(crate) use command_argument::{ArgumentName, names_in_argument, path_name};
 pub(crate) use constants::PLUGIN_API_VERSION;
 pub use extracted_plugin::{ArchiveMetadata, DeliveredPlugin, ExtractedPlugin, PluginContent};
 #[cfg(test)]

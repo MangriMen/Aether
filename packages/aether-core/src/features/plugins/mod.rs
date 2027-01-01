@@ -38,7 +38,7 @@ pub(crate) use domain::{
     PluginCheckCompatibilityParams, PluginContent, PluginHandle, PluginHosts, PluginInstance,
     PluginInternalEvent, PluginPath, PluginState, PluginStateReason, PluginVerification,
     core_folders, effective_allowed_hosts, is_blocked_ip, is_filesystem_root, is_host_allowed,
-    leads_out_of_bounds, name_below_mount, names_in_argument, partition_mountable, to_wasi_path,
+    leads_out_of_bounds, names_in_argument, partition_mountable, path_name, to_wasi_path,
     validate_allowed_host_entry, wide_allowed_hosts, writable_folders,
 };
 

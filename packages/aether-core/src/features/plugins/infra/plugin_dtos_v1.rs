@@ -359,8 +359,9 @@ impl From<PluginSettingsV1> for PluginSettings {
             })
             .collect();
 
-        // Dropped here, which the consents are read through too: one left in either place alone
-        // would be access nobody agreed to, and keep the plugin from starting.
+        // The consents are read through this conversion too, so an approval without its run is
+        // dropped from both. Left in the settings alone, it would count as access nobody agreed
+        // to, and the plugin would not start.
         let command_approvals = v1
             .command_approvals
             .into_iter()

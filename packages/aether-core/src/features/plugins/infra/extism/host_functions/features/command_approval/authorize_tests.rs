@@ -2,7 +2,6 @@
 //! approver that answers as the test says.
 
 use std::{
-    io::Write,
     path::PathBuf,
     sync::{Arc, Mutex},
 };
@@ -11,6 +10,7 @@ use async_trait::async_trait;
 use rstest::rstest;
 use uuid::Uuid;
 
+use super::super::command_files::write_archive;
 use super::*;
 use crate::features::{
     events::test_support::NoOpEmitter,
@@ -21,7 +21,7 @@ use crate::features::{
 };
 use crate::shared::{
     io::IoError,
-    limits::{MAX_APPROVED_COMMAND_FILES, MAX_APPROVED_JAR_BYTES},
+    limits::{MAX_APPROVED_COMMAND_BYTES, MAX_APPROVED_COMMAND_FILES},
 };
 
 const WASM: &str = "wasm-hash-1";
@@ -256,17 +256,6 @@ impl Fixture {
     }
 }
 
-fn write_archive(path: &Path, entries: &[(&str, &str)]) {
-    let mut writer = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
-    for (name, body) in entries {
-        writer
-            .start_file(*name, zip::write::SimpleFileOptions::default())
-            .unwrap();
-        writer.write_all(body.as_bytes()).unwrap();
-    }
-    writer.finish().unwrap();
-}
-
 const PLAIN: &str = "Manifest-Version: 1.0\r\n\r\n";
 const WITH_CLASS_PATH: &str = "Manifest-Version: 1.0\r\nClass-Path: other.jar\r\n\r\n";
 
@@ -296,7 +285,7 @@ async fn should_ask_again_when_an_argument_differs_from_the_approved_ones() {
     let fixture = Fixture::new();
     fixture.write_jar("a.jar", PLAIN);
     let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
-    let args = ["-jar", "#/cache/a.jar", "--anything", "at-all"];
+    let args = ["-jar", "#/cache/a.jar", "--any", "thing"];
 
     fixture.authorize(&approver, WASM, &args).await.unwrap();
     fixture.authorize(&approver, WASM, &args).await.unwrap();
@@ -308,13 +297,15 @@ async fn should_ask_again_when_an_argument_differs_from_the_approved_ones() {
     assert_eq!(Path::new(&saved[0].current_dir), fixture.work_dir);
 
     for (asked, other) in [
-        (2, &["-jar", "#/cache/a.jar", "--anything", "else"][..]),
+        (2, &["-jar", "#/cache/a.jar", "--any", "other"][..]),
         // The same text, parted in another place.
-        (3, &["-jar", "#/cache/a.jar", "--anything at-all"][..]),
-        (4, &["-jar", "#/cache/a.jar", "--anything"][..]),
+        (3, &["-jar", "#/cache/a.jar", "--anyt", "hing"][..]),
+        (4, &["-jar", "#/cache/a.jar", "--any"][..]),
     ] {
-        let _ = fixture.authorize(&approver, WASM, other).await;
-        assert_eq!(approver.asked().len(), asked, "{other:?}");
+        fixture.authorize(&approver, WASM, other).await.unwrap();
+        let questions = approver.asked();
+        assert_eq!(questions.len(), asked, "{other:?}");
+        assert_eq!(questions[asked - 1].always, Ok(()), "{other:?}");
     }
 }
 
@@ -615,7 +606,7 @@ async fn should_ask_every_time_when_the_files_are_over_the_limit() {
     large.write_jar("a.jar", PLAIN);
     std::fs::File::create(large.work_dir.join("x.jar"))
         .unwrap()
-        .set_len(MAX_APPROVED_JAR_BYTES)
+        .set_len(MAX_APPROVED_COMMAND_BYTES)
         .unwrap();
 
     for fixture in [many, large] {
@@ -719,16 +710,16 @@ async fn should_ask_again_when_the_plugin_build_is_not_the_approved_one() {
 
 #[tokio::test]
 async fn should_ask_again_when_the_jar_is_not_the_approved_one() {
-    let fixture = Fixture::new();
+    let mut fixture = Fixture::new();
     fixture.write_jar("a.jar", PLAIN);
-    let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
-    let args = ["-jar", "#/cache/a.jar"];
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
 
-    fixture.write_jar("a.jar", "Manifest-Version: 1.0\r\nMain-Class: Evil\r\n\r\n");
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar"], |fixture| {
+            fixture.write_jar("a.jar", "Manifest-Version: 1.0\r\nMain-Class: Evil\r\n\r\n");
+        })
+        .await;
 
-    assert_eq!(approver.asked().len(), 2);
+    assert_eq!(asked, 2);
 }
 
 #[tokio::test]

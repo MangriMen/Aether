@@ -4,20 +4,24 @@
 //!
 //! Everything here reads the disk and belongs on the blocking pool.
 use std::{
-    collections::HashMap,
+    collections::BTreeMap,
     fs::File,
-    io::{ErrorKind, Read, Seek, SeekFrom},
+    io::{BufReader, ErrorKind, Read, Seek, SeekFrom},
     path::{Path, PathBuf},
 };
 
 use serde::Serialize;
 
 use crate::features::plugins::{
-    ArgumentName, OnceOnlyReason, manifest_names_other_jars, name_below_mount, names_in_argument,
+    ArgumentName, OnceOnlyReason, manifest_names_other_jars, names_in_argument, path_name,
 };
 use crate::shared::{
+    archive::infra::zip_entries::declared_entries,
     hash::{HashAlgorithm, infra::hash_reader_hex},
-    limits::{MAX_APPROVED_COMMAND_FILES, MAX_APPROVED_JAR_BYTES, MAX_JAR_MANIFEST_BYTES},
+    limits::{
+        MAX_APPROVED_COMMAND_BYTES, MAX_APPROVED_COMMAND_FILES, MAX_ARCHIVE_ENTRIES,
+        MAX_JAR_MANIFEST_BYTES,
+    },
 };
 
 /// What a program loads from its working folder on its own, in any case. Other files there are
@@ -61,7 +65,7 @@ pub(super) fn read_jar(path: PathBuf) -> Result<ReadFile, OnceOnlyReason> {
         Ok(meta) if meta.is_file() => meta.len(),
         _ => return Err(OnceOnlyReason::JarUnreadable),
     };
-    if size > MAX_APPROVED_JAR_BYTES {
+    if size > MAX_APPROVED_COMMAND_BYTES {
         return Err(OnceOnlyReason::JarTooLarge);
     }
     match hash_of(&path, size) {
@@ -93,15 +97,10 @@ pub(super) fn check_files(
     search.read(jar)
 }
 
-/// A name that was looked for, with the size of the file by it.
-struct Found {
-    path: PathBuf,
-    size: Option<u64>,
-}
-
 #[derive(Default)]
 struct Search {
-    found: Vec<Found>,
+    /// The size of the file by each name that was looked for, `None` when there is none.
+    found: BTreeMap<PathBuf, Option<u64>>,
     once_only: Option<OnceOnlyReason>,
 }
 
@@ -111,26 +110,32 @@ impl Search {
         self.once_only.get_or_insert(reason);
     }
 
+    fn add(&mut self, path: PathBuf, size: Option<u64>) {
+        let known = self.found.entry(path).or_default();
+        // `x.jar` and `x.jar/` are one path here, but only the first opens the file: a file that
+        // was found stays found.
+        *known = (*known).max(size);
+    }
+
     fn look_for_argument(&mut self, argument: &HostArgument, current_dir: &Path) {
-        // Where to look and by what name it is judged: of a path in a mount only the part below
-        // it says anything about the plugin.
-        let names: Option<Vec<(PathBuf, ArgumentName<'_>)>> = match &argument.below_mount {
-            Some(below) => {
-                name_below_mount(below).map(|name| vec![(PathBuf::from(&argument.value), name)])
-            }
-            None => names_in_argument(&argument.value).map(|names| {
-                names
-                    .into_iter()
-                    .map(|name| (current_dir.join(name.text), name))
-                    .collect()
+        let names = match &argument.below_mount {
+            // Looked for by its whole path, but judged by the part below the mount: what is above
+            // it is the user's data folder, and its name says nothing about the plugin.
+            Some(below) => path_name(below).map(|name| {
+                vec![ArgumentName {
+                    text: &argument.value,
+                    ..name
+                }]
             }),
+            None => names_in_argument(&argument.value),
         };
 
         let Some(names) = names else {
             return self.doubt(OnceOnlyReason::UncheckedArgument);
         };
 
-        for (path, name) in names {
+        for name in names {
+            let path = current_dir.join(name.text);
             let size = match std::fs::metadata(&path) {
                 Ok(meta) if meta.is_file() => Some(meta.len()),
                 // `InvalidFilename` is what Windows answers to a URL, and Linux to one with a part
@@ -150,7 +155,7 @@ impl Search {
                     continue;
                 }
             };
-            self.found.push(Found { path, size });
+            self.add(path, size);
         }
     }
 
@@ -159,7 +164,6 @@ impl Search {
             return self.doubt(OnceOnlyReason::UncheckedFiles);
         };
 
-        let mut found = Vec::new();
         for entry in entries {
             let Ok(entry) = entry else {
                 return self.doubt(OnceOnlyReason::UncheckedFiles);
@@ -171,16 +175,11 @@ impl Search {
 
             let path = entry.path();
             match std::fs::metadata(&path) {
-                Ok(meta) if meta.is_file() => found.push(Found {
-                    path,
-                    size: Some(meta.len()),
-                }),
+                Ok(meta) if meta.is_file() => self.add(path, Some(meta.len())),
                 // A folder named like a jar holds classes Java loads as if it were one.
                 _ => self.doubt(OnceOnlyReason::UncheckedFiles),
             }
         }
-        found.sort_by(|a, b| a.path.cmp(&b.path));
-        self.found.append(&mut found);
     }
 
     fn read(mut self, jar: &ReadFile) -> CheckedFiles {
@@ -194,18 +193,16 @@ impl Search {
             };
         }
 
-        // One file can be found twice: named by an argument and in the folder.
-        let mut read = HashMap::from([(jar.path.clone(), jar.sha256.clone())]);
-        for Found { path, size } in std::mem::take(&mut self.found) {
+        for (path, size) in std::mem::take(&mut self.found) {
             // A name that is not text would be written as another one.
             let Some(name) = path.to_str().map(str::to_owned) else {
                 self.doubt(OnceOnlyReason::UncheckedFiles);
                 continue;
             };
-            let sha256 = match (size, read.get(&path)) {
-                (None, _) => None,
-                (Some(_), Some(sha256)) => Some(sha256.clone()),
-                (Some(size), None) => {
+            let sha256 = match size {
+                None => None,
+                Some(_) if path == jar.path => Some(jar.sha256.clone()),
+                Some(size) => {
                     let Ok(sha256) = hash_of(&path, size) else {
                         self.doubt(OnceOnlyReason::UncheckedFiles);
                         continue;
@@ -217,7 +214,6 @@ impl Search {
                         Ok(true) => self.doubt(OnceOnlyReason::JarHasClassPath),
                         Err(Unreadable) => self.doubt(OnceOnlyReason::UncheckedFiles),
                     }
-                    read.insert(path, sha256.clone());
                     Some(sha256)
                 }
             };
@@ -232,18 +228,16 @@ impl Search {
 
     /// Looked at before anything is hashed.
     fn is_over_limit(&self, jar: &ReadFile) -> bool {
-        let mut sizes: HashMap<&Path, u64> = self
+        let (count, bytes) = self
             .found
             .iter()
-            .filter_map(|found| Some((found.path.as_path(), found.size?)))
-            .collect();
-        sizes.insert(&jar.path, jar.size);
+            .filter(|(path, _)| **path != jar.path)
+            .filter_map(|(_, size)| *size)
+            .fold((1, jar.size), |(count, bytes), size| {
+                (count + 1, bytes.saturating_add(size))
+            });
 
-        sizes.len() > MAX_APPROVED_COMMAND_FILES
-            || sizes
-                .values()
-                .fold(0_u64, |total, size| total.saturating_add(*size))
-                > MAX_APPROVED_JAR_BYTES
+        count > MAX_APPROVED_COMMAND_FILES || bytes > MAX_APPROVED_COMMAND_BYTES
     }
 }
 
@@ -299,8 +293,12 @@ enum ManifestRule {
 
 /// Whether the jar makes Java load other jars.
 fn archive_names_other_jars(path: &Path, rule: ManifestRule) -> Result<bool, Unreadable> {
-    let file = File::open(path).map_err(|_| Unreadable)?;
-    let mut archive = zip::ZipArchive::new(file).map_err(|_| Unreadable)?;
+    let mut file = File::open(path).map_err(|_| Unreadable)?;
+    // Before the list of entries is read whole, which costs memory for each.
+    if declared_entries(&mut file).is_some_and(|entries| entries > MAX_ARCHIVE_ENTRIES) {
+        return Err(Unreadable);
+    }
+    let mut archive = zip::ZipArchive::new(BufReader::new(file)).map_err(|_| Unreadable)?;
     // Parsers disagree about a jar that spells the manifest's name another way or holds two
     // entries by one name, so only a plain one is vouched for.
     if archive.has_duplicate_names() {
@@ -338,6 +336,20 @@ fn archive_names_other_jars(path: &Path, rule: ManifestRule) -> Result<bool, Unr
 }
 
 #[cfg(test)]
+pub(super) fn write_archive(path: &Path, entries: &[(&str, &str)]) {
+    use std::io::Write;
+
+    let mut writer = zip::ZipWriter::new(File::create(path).unwrap());
+    for (name, body) in entries {
+        writer
+            .start_file(*name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        writer.write_all(body.as_bytes()).unwrap();
+    }
+    writer.finish().unwrap();
+}
+
+#[cfg(test)]
 mod tests {
     use std::io::Write;
 
@@ -345,14 +357,7 @@ mod tests {
 
     fn jar_with(entries: &[(&str, &str)]) -> tempfile::NamedTempFile {
         let file = tempfile::NamedTempFile::new().unwrap();
-        let mut writer = zip::ZipWriter::new(file.reopen().unwrap());
-        for (name, body) in entries {
-            writer
-                .start_file(*name, zip::write::SimpleFileOptions::default())
-                .unwrap();
-            writer.write_all(body.as_bytes()).unwrap();
-        }
-        writer.finish().unwrap();
+        write_archive(file.path(), entries);
         file
     }
 
@@ -361,23 +366,23 @@ mod tests {
     }
 
     #[test]
-    fn should_find_the_class_path_when_the_manifest_has_one() {
-        let jar = jar_with(&[(
-            "META-INF/MANIFEST.MF",
-            "Manifest-Version: 1.0\r\nClass-Path: lib/a.jar\r\n\r\n",
-        )]);
+    fn should_keep_the_file_when_another_spelling_of_its_path_finds_none() {
+        for sizes in [[Some(1), None], [None, Some(1)]] {
+            let mut search = Search::default();
+            search.add("x.jar".into(), sizes[0]);
+            search.add("x.jar/".into(), sizes[1]);
 
-        assert_eq!(required(&jar), Ok(true));
+            assert_eq!(search.found.into_values().collect::<Vec<_>>(), [Some(1)]);
+        }
     }
 
     #[test]
-    fn should_not_find_a_class_path_when_the_manifest_has_none() {
-        let jar = jar_with(&[(
-            "META-INF/MANIFEST.MF",
-            "Manifest-Version: 1.0\r\nMain-Class: a.B\r\n\r\n",
-        )]);
+    fn should_report_unreadable_when_the_jar_holds_too_many_entries() {
+        let names: Vec<_> = (0..=MAX_ARCHIVE_ENTRIES).map(|i| i.to_string()).collect();
+        let mut entries: Vec<_> = names.iter().map(|name| (name.as_str(), "")).collect();
+        entries[0] = ("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\n\r\n");
 
-        assert_eq!(required(&jar), Ok(false));
+        assert_eq!(required(&jar_with(&entries)), Err(Unreadable));
     }
 
     #[test]

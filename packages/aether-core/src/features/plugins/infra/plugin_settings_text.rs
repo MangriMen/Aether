@@ -214,7 +214,7 @@ pub(super) fn without_access(
         .command_approvals
         .iter()
         .map(|entry| {
-            // One that does not say for which run gives nothing: it was not shown either.
+            // One that does not say for which run grants nothing, so there is nothing to withdraw.
             let Some(entry) = entry.clone().into_approval() else {
                 return Fate::Keep;
             };

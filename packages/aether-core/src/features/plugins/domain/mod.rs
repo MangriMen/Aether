@@ -30,9 +30,9 @@ pub use models::{
 pub(crate) use models::{
     ArgumentName, AsCapabilityMetadata, CoreMount, GrantableHost, PLUGIN_API_VERSION,
     PLUGIN_CACHE_MOUNT, PluginHosts, PluginPath, core_folders, effective_allowed_hosts,
-    is_blocked_ip, is_filesystem_root, is_host_allowed, leads_out_of_bounds, name_below_mount,
-    names_in_argument, partition_mountable, to_wasi_path, validate_allowed_host_entry,
-    wide_allowed_hosts, writable_folders,
+    is_blocked_ip, is_filesystem_root, is_host_allowed, leads_out_of_bounds, names_in_argument,
+    partition_mountable, path_name, to_wasi_path, validate_allowed_host_entry, wide_allowed_hosts,
+    writable_folders,
 };
 pub use plugin_handle::PluginHandle;
 pub use plugin_instance::PluginInstance;

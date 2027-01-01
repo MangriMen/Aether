@@ -231,23 +231,23 @@ async fn inspect(
         return Inspected::nothing(OnceOnlyReason::TargetNotInCache);
     };
 
-    // The arguments of the two commands match one to one, and those of the program come last.
+    // The arguments of the program come last, after the jar. What is hashed has to be what Java is
+    // told to open.
     let first = command.args.len() - launch.rest.len();
+    if host_command.args.len() != command.args.len()
+        || Path::new(&host_command.args[first - 1]) != jar_path
+    {
+        return Inspected::nothing(OnceOnlyReason::TargetNotInCache);
+    }
     let arguments: Vec<_> = launch
         .rest
         .iter()
-        .zip(host_command.args.iter().skip(first))
+        .zip(&host_command.args[first..])
         .map(|(sent, value)| HostArgument {
             value: value.clone(),
             below_mount: part_below_mount(plugin_id, sent, value, location_info),
         })
         .collect();
-    // What is hashed has to be what Java is told to open.
-    let is_same_command = arguments.len() == launch.rest.len()
-        && host_command.args.get(first - 1).map(Path::new) == Some(&jar_path);
-    if !is_same_command {
-        return Inspected::nothing(OnceOnlyReason::TargetNotInCache);
-    }
 
     let host_command = host_command.clone();
     tokio::task::spawn_blocking(move || {

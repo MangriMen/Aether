@@ -66,7 +66,7 @@ pub enum OnceOnlyReason {
     JarHasClassPath,
     /// The jar cannot be read as a jar.
     JarUnreadable,
-    /// The jar is over [`crate::shared::limits::MAX_APPROVED_JAR_BYTES`].
+    /// The jar is over [`crate::shared::limits::MAX_APPROVED_COMMAND_BYTES`].
     JarTooLarge,
     /// An argument is a folder, a network path or something else whose files cannot be told. Which
     /// one is not said: it can hold a token.

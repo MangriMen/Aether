@@ -24,34 +24,33 @@ pub fn names_in_argument(argument: &str) -> Option<Vec<ArgumentName<'_>>> {
     let mut names = Vec::new();
     let mut text = argument;
 
-    while !text.is_empty() {
-        let (can_be_missing, value) = if text.starts_with('-') {
-            (true, option_value(text)?)
-        } else if is_url(text) {
-            if !is_plain_url(text) {
-                return None;
-            }
-            (true, "")
-        } else {
-            if !is_plain_path(text) {
-                return None;
-            }
-            (is_simple(text), "")
-        };
-
+    while text.starts_with('-') {
+        let value = option_value(text)?;
         names.push(ArgumentName {
             text,
-            can_be_missing,
+            can_be_missing: true,
         });
         text = value;
+    }
+
+    if is_url(text) {
+        if !is_plain_url(text) {
+            return None;
+        }
+        names.push(ArgumentName {
+            text,
+            can_be_missing: true,
+        });
+    } else if !text.is_empty() {
+        names.push(path_name(text)?);
     }
 
     Some(names)
 }
 
-/// As [`names_in_argument`], for the part below the mount of a path the core has resolved in one:
-/// what is above it is the user's data folder, and its name says nothing about the plugin.
-pub fn name_below_mount(path: &str) -> Option<ArgumentName<'_>> {
+/// The name of a file by a path that is known to be one, not an option or a URL. `None` when the
+/// launcher cannot tell which file it is.
+pub fn path_name(path: &str) -> Option<ArgumentName<'_>> {
     is_plain_path(path).then(|| ArgumentName {
         text: path,
         can_be_missing: is_simple(path),
