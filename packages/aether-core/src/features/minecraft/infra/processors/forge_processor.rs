@@ -10,7 +10,7 @@ use tokio::process::Command;
 
 use crate::{
     features::{
-        events::{ProgressBarId, ProgressService, ProgressServiceExt},
+        events::{ProgressBarId, ProgressService, ProgressServiceExt, ProgressStage},
         java::Java,
         minecraft::{
             GameVersion, MinecraftDomainError, ModLoaderProcessor, ProcessorFailure,
@@ -38,11 +38,20 @@ impl<PS: ProgressService> ForgeProcessor<PS> {
         }
     }
 
-    /// Emits a progress step when the caller supplied a progress bar.
-    async fn report(&self, bar: Option<&ProgressBarId>, delta: f64, text: &str) {
+    /// Says which processor is being run, when the caller supplied a progress bar.
+    async fn report_running(&self, bar: Option<&ProgressBarId>, current: u32, total: u32) {
         if let Some(bar) = bar {
             self.progress_service
-                .emit_progress_safe(bar, delta, Some(text))
+                .set_progress_stage_safe(bar, ProgressStage::ProcessingLoader { current, total })
+                .await;
+        }
+    }
+
+    /// Emits a progress step when the caller supplied a progress bar.
+    async fn report_step(&self, bar: Option<&ProgressBarId>, delta: f64) {
+        if let Some(bar) = bar {
+            self.progress_service
+                .emit_progress_safe(bar, delta, None)
                 .await;
         }
     }
@@ -76,15 +85,12 @@ impl<PS: ProgressService> ModLoaderProcessor for ForgeProcessor<PS> {
             &game_version,
         );
 
-        self.report(loading_bar, 0.0, "Running forge processors")
-            .await;
-
-        let total = processors.len();
-        let step = progress_step(total);
-        for (position, processor) in processors.iter().enumerate() {
-            if !runs_on_client(processor) {
-                continue;
-            }
+        // The server ones are never run, so they are not counted.
+        let client: Vec<_> = processors.iter().filter(|p| runs_on_client(p)).collect();
+        let total = u32::try_from(client.len()).unwrap_or(u32::MAX);
+        let step = progress_step(client.len());
+        for (current, processor) in (1..).zip(client) {
+            self.report_running(loading_bar, current, total).await;
 
             if outputs_ready(processor, data, &libraries_dir).await {
                 tracing::debug!(
@@ -95,8 +101,7 @@ impl<PS: ProgressService> ModLoaderProcessor for ForgeProcessor<PS> {
                 execute_processor(processor, data, &libraries_dir, java_version).await?;
             }
 
-            let text = format!("Running forge processor {}/{total}", position + 1);
-            self.report(loading_bar, step, &text).await;
+            self.report_step(loading_bar, step).await;
         }
 
         Ok(())
@@ -719,6 +724,8 @@ mod tests {
     /// processor that is run fails to start, one that is skipped does not.
     struct Install {
         processor: ForgeProcessor<Progress>,
+        progress: Arc<Progress>,
+        storage: Arc<crate::features::events::infra::InMemoryProgressBarStorage>,
         location_info: Arc<LocationInfo>,
         java: Java,
         _temp: tempfile::TempDir,
@@ -734,9 +741,11 @@ mod tests {
         let jar_dir = libraries.join("com/example/processor/1.0");
         std::fs::create_dir_all(&jar_dir).unwrap();
         write_jar(&jar_dir, "processor-1.0.jar", Some("Main-Class: a.Main\n"));
+        let storage =
+            Arc::new(crate::features::events::infra::InMemoryProgressBarStorage::default());
         let progress = Arc::new(Progress::new(
             Arc::new(crate::features::events::test_support::NoOpEmitter),
-            Arc::default(),
+            storage.clone(),
         ));
         let java_path = temp.path().join("no-java").join("java");
         let java = Java::new(
@@ -746,7 +755,9 @@ mod tests {
             crate::features::java::JavaPath::parse(&java_path.to_string_lossy()).unwrap(),
         );
         Install {
-            processor: ForgeProcessor::new(progress, location_info.clone()),
+            processor: ForgeProcessor::new(progress.clone(), location_info.clone()),
+            progress,
+            storage,
             location_info,
             java,
             _temp: temp,
@@ -771,7 +782,6 @@ mod tests {
             outputs: Option<serde_json::Value>,
             sides: Option<&[&str]>,
         ) -> Result<(), MinecraftDomainError> {
-            let digest = |body: &[u8]| format!("'{}'", sha1_smol::Sha1::from(body).hexdigest());
             let mut processor = serde_json::json!({
                 "jar": PROCESSOR_JAR, "classpath": [], "args": ["--slim", "{MC_SLIM}"]
             });
@@ -781,6 +791,15 @@ mod tests {
             if let Some(sides) = sides {
                 processor["sides"] = sides.into();
             }
+            self.run_processors(vec![processor], None).await
+        }
+
+        async fn run_processors(
+            &self,
+            processors: Vec<serde_json::Value>,
+            bar: Option<&ProgressBarId>,
+        ) -> Result<(), MinecraftDomainError> {
+            let digest = |body: &[u8]| format!("'{}'", sha1_smol::Sha1::from(body).hexdigest());
             let mut version_info: VersionInfo = serde_json::from_value(serde_json::json!({
                 "assetIndex": { "id": "1", "sha1": "0", "size": 1, "totalSize": 1, "url": "" },
                 "assets": "1",
@@ -799,7 +818,7 @@ mod tests {
                     "MC_EXTRA": { "client": format!("[{EXTRA}]"), "server": "" },
                     "MC_EXTRA_SHA": { "client": digest(EXTRA_BODY), "server": "" },
                 },
-                "processors": [processor],
+                "processors": processors,
             }))
             .unwrap();
             let minecraft_dir = self.location_info.libraries_dir();
@@ -810,10 +829,54 @@ mod tests {
                     minecraft_dir.parent().unwrap(),
                     &mut version_info,
                     &self.java,
-                    None,
+                    bar,
                 )
                 .await
         }
+    }
+
+    #[tokio::test]
+    async fn should_keep_the_processor_count_on_the_bar_when_processors_run() {
+        use crate::features::events::{ProgressBarStorage, ProgressEventType};
+
+        let install = install();
+        install.put(SLIM, SLIM_BODY);
+        let processor = |side: &str| {
+            serde_json::json!({
+                "jar": PROCESSOR_JAR, "classpath": [], "args": [], "sides": [side],
+                "outputs": { "{MC_SLIM}": "{MC_SLIM_SHA}" },
+            })
+        };
+        let bar = install
+            .progress
+            .init_progress(
+                ProgressEventType::JavaDownload { version: 17 },
+                100.0,
+                ProgressStage::Downloading,
+            )
+            .await
+            .unwrap();
+
+        install
+            .run_processors(
+                vec![
+                    processor("client"),
+                    processor("server"),
+                    processor("client"),
+                ],
+                Some(&bar),
+            )
+            .await
+            .unwrap();
+
+        let shown = install.storage.get(bar.id).await.unwrap().stage;
+        assert_eq!(
+            shown,
+            ProgressStage::ProcessingLoader {
+                current: 2,
+                total: 2
+            }
+        );
     }
 
     fn slim_and_extra() -> serde_json::Value {

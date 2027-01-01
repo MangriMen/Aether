@@ -34,7 +34,6 @@ const event = (
   ({
     event: { type: 'minecraft_download' },
     progressBarId: id,
-    message: '',
     fraction: 0,
     stage: null,
     status,
@@ -61,7 +60,6 @@ const register = async () => {
 const bar = (id: string) => ({
   id,
   progressType: { type: 'minecraft_download' },
-  message: '',
   current: 1,
   total: 2,
   stage: null,
@@ -174,7 +172,8 @@ describe('useProgressEventsListener', () => {
 
   it('should_list_the_bars_only_once_the_listener_is_registered', async () => {
     const [store] = useProgressStore();
-    ipc.list.mockResolvedValue([bar('s')]);
+    const step = { current: 3, total: 12 };
+    ipc.list.mockResolvedValue([{ ...bar('s'), step }]);
     mount();
     await new Promise((r) => setTimeout(r, 0));
 
@@ -185,6 +184,7 @@ describe('useProgressEventsListener', () => {
     await vi.waitFor(() =>
       expect(store.payloads['s']?.fraction).toBeCloseTo(0.5),
     );
+    expect(store.payloads['s']?.step).toEqual(step);
   });
 
   it('should_keep_the_end_of_a_bar_when_it_comes_while_the_list_is_loading', async () => {

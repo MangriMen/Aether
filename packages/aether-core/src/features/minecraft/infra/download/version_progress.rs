@@ -25,11 +25,12 @@ impl<'a, PS: ProgressService> VersionProgress<'a, PS> {
         };
         let bar = self
             .service
-            .init_child_progress_safe(parent.id, event_type, total, "Downloading".into())
+            .init_child_progress_safe(parent.id, event_type, total, ProgressStage::Downloading)
             .await;
         if let Some(bar) = &bar {
+            // A new bar is not sent by itself: this shows it at once.
             self.service
-                .set_progress_stage_safe(bar, Some(ProgressStage::Downloading))
+                .set_progress_stage_safe(bar, ProgressStage::Downloading)
                 .await;
         }
         CancellableBar::new(bar)

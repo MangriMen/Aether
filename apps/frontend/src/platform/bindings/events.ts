@@ -91,11 +91,13 @@ export type NetworkErrorKindDto = "timeout" | "connect" | "redirect" | "body";
 
 export type ProgressBarDto = {
 	id: string,
-	message: string,
 	total: number | null,
 	current: number | null,
 	progressType: ProgressEventTypeDto,
+	/**  As in `ProgressEventDto`. */
 	stage?: ProgressStageDto | null,
+	/**  As in `ProgressEventDto`. */
+	step?: ProgressStepDto | null,
 	status: ProgressStatusDto,
 	parentId?: string | null,
 	/**  As in `ProgressEventDto`. */
@@ -118,8 +120,10 @@ export type ProgressEventDto = {
 	event: ProgressEventTypeDto,
 	progressBarId: string,
 	fraction?: number | null,
-	message: string,
+	/**  What the bar is busy with; `None` for an update of the launcher, which has its `phase`. */
 	stage?: ProgressStageDto | null,
+	/**  The count that goes with `stage`, when it has one. */
+	step?: ProgressStepDto | null,
 	status: ProgressStatusDto,
 	parentId?: string | null,
 	/**
@@ -146,11 +150,17 @@ packName: string;
 /**  The name of the one content installed into an existing instance, when it is known. */
 contentName?: string | null; icon?: string | null; packId?: string | null; packVersion?: string | null } | { type: "minecraft_download"; instanceId: string; instanceName: string } | { type: "minecraft_version_download"; version: string } | { type: "minecraft_assets_download"; version: string; fileCount: number } | { type: "file_download"; fileName: string } | { type: "instance_update"; instanceId: string; instanceName: string } | { type: "zip_extract"; instancePath: string; instanceName: string } | { type: "launcher_update"; version: string; currentVersion: string; phase: LauncherUpdatePhaseDto } | { type: "plugin_download"; pluginName: string };
 
-export type ProgressStageDto = "preparing" | "downloading" | "verifying" | "installing" | "extracting" | "finishing" | "by_plugin";
+export type ProgressStageDto = "preparing" | "downloading" | "verifying" | "installing" | "extracting" | "finishing" | "by_plugin" | "processing_loader";
 
 export type ProgressStatusDto = { type: "running" } | { type: "done" } | 
 /**  `error` is the failure the initiator of the work got too, translated the same way. */
 { type: "failed"; error: FrontendError } | { type: "cancelled" };
+
+/**  The `current` one of `total`, counted from one. */
+export type ProgressStepDto = {
+	current: number,
+	total: number,
+};
 
 /**  What the user is warned of: a code the frontend translates, with its arguments. */
 export type WarningDto = { code: "INSTANCE_ICON_NOT_IMPORTED"; payload: {
