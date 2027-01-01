@@ -1,8 +1,13 @@
 //! An instance never holds two versions of one content.
 
-use crate::features::instance::{FileSide, InstallFileEntry, InstallPlan, PackFile, PlanOrigin};
+use crate::features::instance::{
+    FileSide, InstallFileEntry, InstallPlan, InstallReason, PackFile, PlanOrigin,
+};
 
-use super::common::*;
+use super::{
+    common::*,
+    pack_edits::{pack_instance, try_deliver},
+};
 
 const MODMENU: &str = "mOgUt4GM";
 
@@ -189,6 +194,110 @@ async fn should_remove_the_pack_copy_of_a_mod_when_it_was_installed_on_its_own()
             .keys()
             .collect::<Vec<_>>(),
         ["mods/modmenu-v9.jar"]
+    );
+}
+
+/// The instance of a pack with Mod Menu 9, recorded with `installed_by` and `reason`.
+async fn with_users_modmenu(
+    installed_by: Option<PlanOrigin>,
+    reason: Option<InstallReason>,
+) -> Fixture {
+    let fixture = pack_instance().await;
+    fixture.register(&MockProvider::builtin_modrinth()).await;
+    fixture.put("mods/modmenu-v9.jar", "modmenu 9");
+    fixture
+        .record(
+            "mods/modmenu-v9.jar",
+            PackFile {
+                installed_by,
+                install_reason: reason,
+                ..modmenu_record(
+                    "mods/modmenu-v9.jar",
+                    "modmenu 9",
+                    "v9",
+                    modmenu_on_its_own(),
+                )
+            },
+        )
+        .await;
+    fixture
+}
+
+/// A file the user chose stays when the pack ships that content, and the pack's own copy goes: only
+/// its record when the user's file has taken its place.
+#[rstest::rstest]
+#[case::without_an_owner(None, "mods/modmenu-v9.jar", "mods/modmenu-v7.jar")]
+#[case::of_a_plugins_content(
+    Some(PlanOrigin {
+        provider_id: plugin("other"),
+        content_id: "mod-menu".try_into().unwrap(),
+    }),
+    "mods/modmenu-v9.jar",
+    "mods/modmenu-v7.jar"
+)]
+#[case::disabled(None, "mods/modmenu-v9.jar.disabled", "mods/modmenu-v7.jar")]
+#[case::disabled_in_place_of_the_packs(
+    None,
+    "mods/modmenu-v9.jar.disabled",
+    "mods/modmenu-v9.jar.disabled"
+)]
+#[tokio::test]
+async fn should_keep_the_users_file_when_the_pack_ships_that_content(
+    #[case] installed_by: Option<PlanOrigin>,
+    #[case] on_disk: &str,
+    #[case] packs: &str,
+) {
+    let fixture = with_users_modmenu(installed_by.clone(), Some(InstallReason::Requested)).await;
+    fixture.remove_file("mods/modmenu-v9.jar");
+    let pack = pack_of(&plugin("packwiz"));
+    fixture.put(packs, "modmenu 7");
+    fixture
+        .record(packs, modmenu_record(packs, "modmenu 7", "v7", pack))
+        .await;
+    fixture.put(on_disk, "modmenu 9");
+
+    try_deliver(&fixture, "v2", vec![modmenu_entry("v8")], &[])
+        .await
+        .unwrap();
+
+    assert!(fixture.downloaded_urls().is_empty());
+    assert_eq!(fixture.instance_files(INSTANCE_ID), [on_disk]);
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(records.len(), 1);
+    let record = &records["mods/modmenu-v9.jar"];
+    assert_eq!(record.installed_by, installed_by);
+    assert_eq!(record.install_reason, Some(InstallReason::Requested));
+}
+
+/// The record of a file the user deleted does not keep the pack's out.
+#[tokio::test]
+async fn should_install_the_packs_file_when_the_users_one_is_gone_from_disk() {
+    let fixture = with_users_modmenu(None, Some(InstallReason::Requested)).await;
+    fixture.remove_file("mods/modmenu-v9.jar");
+
+    try_deliver(&fixture, "v2", vec![modmenu_entry("v8")], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["mods/modmenu-v8.jar"]);
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(records.keys().collect::<Vec<_>>(), ["mods/modmenu-v8.jar"]);
+}
+
+/// The old launcher recorded the files of a pack without an owner: they are to be updated.
+#[tokio::test]
+async fn should_take_the_packs_file_when_nothing_tells_who_added_the_recorded_one() {
+    let fixture = with_users_modmenu(None, None).await;
+
+    try_deliver(&fixture, "v2", vec![modmenu_entry("v8")], &[])
+        .await
+        .unwrap();
+
+    assert_eq!(fixture.instance_files(INSTANCE_ID), ["mods/modmenu-v8.jar"]);
+    let records = fixture.records(INSTANCE_ID).await;
+    assert_eq!(
+        records["mods/modmenu-v8.jar"].installed_by,
+        Some(pack_of(&plugin("packwiz")))
     );
 }
 
