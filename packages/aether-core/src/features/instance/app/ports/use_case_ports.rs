@@ -85,6 +85,21 @@ pub trait ListInstancesUseCasePort: Send + Sync {
 }
 
 #[async_trait]
+pub trait GetPinnedInstanceUseCasePort: Send + Sync {
+    async fn execute(&self) -> Result<Option<InstanceId>, InstanceError>;
+}
+
+#[async_trait]
+pub trait PinInstanceUseCasePort: Send + Sync {
+    async fn execute(&self, instance_id: InstanceId) -> Result<(), InstanceError>;
+}
+
+#[async_trait]
+pub trait UnpinInstanceUseCasePort: Send + Sync {
+    async fn execute(&self, instance_id: InstanceId) -> Result<(), InstanceError>;
+}
+
+#[async_trait]
 pub trait ListBrokenInstancesUseCasePort: Send + Sync {
     async fn execute(&self) -> Result<Vec<BrokenInstance>, InstanceError>;
 }

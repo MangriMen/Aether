@@ -11,9 +11,19 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   reveal: vi.fn(),
   navigate: vi.fn(),
+  setPinned: vi.fn(),
+  pinnedId: null as string | null,
 }));
 
 vi.mock('@solidjs/router', () => ({ useNavigate: () => mocks.navigate }));
+
+vi.mock('../../api/pinnedInstance', () => ({
+  usePinnedInstanceId: () => ({
+    data: () => mocks.pinnedId,
+    isLoading: () => false,
+  }),
+  useSetInstancePinned: () => ({ mutate: mocks.setPinned }),
+}));
 
 vi.mock('../../lib/useInstanceActions', () => ({
   useInstanceActions: () => ({
@@ -72,6 +82,8 @@ beforeEach(() => {
   mocks.remove.mockReset().mockReturnValue(new Promise(() => {}));
   mocks.reveal.mockReset();
   mocks.navigate.mockReset();
+  mocks.setPinned.mockReset();
+  mocks.pinnedId = null;
 });
 
 describe('InstanceMenu', () => {
@@ -79,6 +91,24 @@ describe('InstanceMenu', () => {
     await chooseInMenu('Open folder');
 
     expect(mocks.reveal.mock.calls).toEqual([['a']]);
+  });
+
+  it('should pin the instance when another one is pinned', async () => {
+    mocks.pinnedId = 'b';
+
+    await chooseInMenu('Pin');
+
+    expect(mocks.setPinned.mock.calls).toEqual([[{ id: 'a', isPinned: true }]]);
+  });
+
+  it('should take the pin off when the instance is the pinned one', async () => {
+    mocks.pinnedId = 'a';
+
+    await chooseInMenu('Unpin');
+
+    expect(mocks.setPinned.mock.calls).toEqual([
+      [{ id: 'a', isPinned: false }],
+    ]);
   });
 
   it('opens the settings over the current page', async () => {

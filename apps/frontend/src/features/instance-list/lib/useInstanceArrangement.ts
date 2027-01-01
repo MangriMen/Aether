@@ -23,6 +23,7 @@ export const useInstanceArrangement = (
   brokenInstances: ReturnType<typeof useBrokenInstances>,
   /** A few instances have no menu to change it in: the list is as it comes by default. */
   isFew: () => boolean,
+  pinnedId: () => string | null | undefined,
 ) => {
   const [{ locale }] = useTranslation();
 
@@ -38,10 +39,12 @@ export const useInstanceArrangement = (
   const view = createMemo(() => applied().view);
 
   // Play is remembered as it was first seen: a game writes it while the page is open, and
-  // a card is not to move from under the pointer. A new choice takes it anew.
+  // a card is not to move from under the pointer. A new choice takes it anew, that of the pin
+  // included: after it is taken off, the block is for the one that is last by then.
   const stamps = createMemo(() => {
     order();
     grouping();
+    pinnedId();
 
     return new Map<string, PlayStamp>();
   });

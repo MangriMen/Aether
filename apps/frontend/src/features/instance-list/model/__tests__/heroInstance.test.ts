@@ -46,6 +46,17 @@ describe('pickHeroInstance', () => {
     expect(pick(missing)).toBe('a');
   });
 
+  it('should take the pinned one when it is not installed', () => {
+    const pinned = instance('a', '2026-01-01', {
+      installStage: 'not_installed',
+    });
+    const list = [pinned, instance('b', '2026-04-01')];
+
+    expect(pickHeroInstance(list, takePlayStamp, 'a')?.id).toBe('a');
+    // A pin of one that is not in the list changes nothing.
+    expect(pickHeroInstance(list, takePlayStamp, 'gone')?.id).toBe('b');
+  });
+
   it('takes nothing from an empty list', () => {
     expect(pick()).toBeUndefined();
   });

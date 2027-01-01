@@ -166,6 +166,59 @@ async fn list_broken(
         .collect())
 }
 
+/// The instance the user keeps at the top of the home page.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn get_pinned(container: State<'_, ContainerState>) -> FrontendResult<Option<String>> {
+    let container = container.0.clone();
+    Ok(container
+        .get_pinned_instance_use_case()
+        .execute()
+        .await
+        .map_err(aether_core::Error::from)?
+        .map(|id| id.to_string()))
+}
+
+/// Pins this instance instead of the one pinned before.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn pin(
+    id: String,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .pin_instance_use_case()
+        .execute(id)
+        .await
+        .map_err(aether_core::Error::from)?)
+}
+
+/// Removes the pin of this instance; that of another one stays.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn unpin(
+    id: String,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .unpin_instance_use_case()
+        .execute(id)
+        .await
+        .map_err(aether_core::Error::from)?)
+}
+
 /// Removes a broken instance by the id `list_broken` gave. Not an instance that is readable.
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
