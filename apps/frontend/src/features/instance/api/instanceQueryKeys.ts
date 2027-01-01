@@ -7,6 +7,8 @@ export const instanceKeys = {
   broken: () => [...instanceKeys.list(), 'broken'] as const,
   // Under list too: a removal takes the pin with it.
   pinned: () => [...instanceKeys.list(), 'pinned'] as const,
+  // And this one: a new instance with the id of a removed one is not in its groups.
+  groups: () => [...instanceKeys.list(), 'groups'] as const,
   get: (id: string) => [...instanceKeys.all, 'get', id] as const,
   dir: (id: string) => [...instanceKeys.get(id), 'dir'] as const,
   packFiles: (id: string) => [...instanceKeys.get(id), 'packFiles'] as const,

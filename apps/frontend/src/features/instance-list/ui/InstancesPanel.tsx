@@ -8,6 +8,10 @@ import {
   useInstances,
   usePinnedInstanceId,
 } from '@/features/instance';
+import {
+  showInstanceGroupDialog,
+  useInstanceGroups,
+} from '@/features/instance-groups';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
@@ -56,15 +60,27 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   const isFew = () => filtering.mode() === 'few';
 
-  const { applied, changeArrangement, view, items, stampOf } =
+  const groups = useInstanceGroups();
+
+  const {
+    applied,
+    changeArrangement,
+    view,
+    items,
+    stampOf,
+    isGrouping,
+    isGroupingFailed,
+  } = useInstanceArrangement(
+    instances,
+    brokenInstances,
     // By the count alone: the cards are drawn before both lists have answered, and a few are
     // not to be grouped or in rows until then.
-    useInstanceArrangement(
-      instances,
-      brokenInstances,
-      () => isFewCount(filtering.targets().length),
-      pinned.data,
-    );
+    () => isFewCount(filtering.targets().length),
+    pinned.data,
+    groups,
+    () => filtering.mode() === 'many' && !!instances.data(),
+    filtering.isSearching,
+  );
 
   const block = useHeroBlock(instances, filtering, applied, stampOf, pinned);
 
@@ -143,6 +159,13 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             <InstanceArrangementMenu
               arrangement={applied()}
               onChange={(change) => flip(() => changeArrangement(change))}
+              hasGroups={!!groups.data()?.length}
+              onNewGroup={() =>
+                showInstanceGroupDialog({
+                  onSaved: () =>
+                    flip(() => changeArrangement({ grouping: 'custom' })),
+                })
+              }
             />
           </InstanceFilters>
         </Show>
@@ -174,6 +197,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         holdMenu={filtering.holdMenu}
         holdDialog={filtering.holdDialog}
         getFocusFallback={() => search}
+        isGrouping={isGrouping()}
+        onRetryGroups={isGroupingFailed() ? groups.refetch : undefined}
       />
     </div>
   );
