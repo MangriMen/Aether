@@ -82,9 +82,16 @@ fn is_url(text: &str) -> bool {
 }
 
 fn is_plain_url(url: &str) -> bool {
-    !url.contains(|char: char| {
-        char.is_whitespace() || char.is_control() || matches!(char, '\\' | '"' | ',' | ';')
-    })
+    !goes_up(url)
+        && !url.contains(|char: char| {
+            char.is_whitespace() || char.is_control() || matches!(char, '\\' | '"' | ',' | ';')
+        })
+}
+
+/// Whether a part of `text` is `..`. No file is found by `missing/../a.jar` on Linux and macOS, but
+/// a program that tidies the path up first opens `a.jar`; `https://x/../../a.jar` is such a path too.
+fn goes_up(text: &str) -> bool {
+    text.split(['/', '\\']).any(|part| part == "..")
 }
 
 /// Whether `text` can only be one path on this computer.
@@ -96,6 +103,7 @@ fn is_plain_path(text: &str) -> bool {
     };
 
     !is_share_or_device
+        && !goes_up(text)
         && text.trim() == text
         && !text.starts_with(['@', '~', '\''])
         && !text.ends_with('\'')
@@ -189,6 +197,8 @@ mod tests {
     #[case::dash("-")]
     #[case::nameless_option("--=x")]
     #[case::odd_option_name("--a.b")]
+    #[case::way_up("missing/../mods/evil.jar")]
+    #[case::way_up_in_url("https://x/../../mods/evil.jar")]
     #[case::share_as_value(r"--j=\\srv\x.jar")]
     #[case::list_as_value("--j=a.jar,b.jar")]
     #[case::list_in_url("https://x/a,b")]

@@ -159,8 +159,8 @@ outside `/cache`) can be allowed once only:
   `-Dfile.encoding=…` or `-Djava.awt.headless=…`;
 - every argument after the jar is an `http(s)` URL, `-x`, `--name`, `--name=value` or a plain path or
   word. An argument that is a folder, a network path, a list (`a,b`), or has one of
-  `: ; % $ " * ? | < >` in a path cannot be checked, nor one that starts with `@`, `~` or `'` or has
-  a space at an end. A path with a space or a sign like `&` or `#` in it has to name a file that is
+  `: ; % $ " * ? | < >` in a path cannot be checked, nor one that starts with `@`, `~` or `'`, has
+  a space at an end or a `..` between its slashes (in a URL too). A path with a space or a sign like `&` or `#` in it has to name a file that is
   there;
 - Java gets every argument as it is written: on Windows all its letters are in the system's code
   page (none is when Windows is set to UTF-8), elsewhere the locale is UTF-8. Plain ASCII always is;

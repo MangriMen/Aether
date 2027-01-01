@@ -24,13 +24,17 @@ fn is_in_code_page(code_page: u32, text: &str) -> bool {
     if code_page == CP_UTF8 {
         return false;
     }
-    // Windows has a byte for these where Java's own table has none.
-    let is_unknown_to_java = |char: char| {
+    // Java's own tables have another character, or none, for the bytes Windows writes these as. The
+    // last three are all there are by the tables of OpenJDK 8 and 25; 950 is with Hong Kong's set.
+    let is_read_otherwise = |char: char| {
         char.is_control()
             || matches!(char, '\u{e000}'..='\u{f8ff}')
-            || (code_page == 936 && char == '€')
+            || matches!(
+                (code_page, char),
+                (936, '€' | '⊕') | (950, '▓') | (1255, '\u{5ba}')
+            )
     };
-    if text.contains(is_unknown_to_java) {
+    if text.contains(is_read_otherwise) {
         return false;
     }
 
@@ -110,6 +114,9 @@ mod tests {
     #[case::private_letter(1253, "\u{f8f9}.jar", false)]
     #[case::euro_in_gbk(936, "€.jar", false)]
     #[case::euro_elsewhere(1251, "€.jar", true)]
+    #[case::circled_plus_in_gbk(936, "⊕.jar", false)]
+    #[case::shade_in_big5(950, "▓.jar", false)]
+    #[case::hebrew_point(1255, "\u{5ba}.jar", false)]
     fn should_take_only_text_the_code_page_keeps(
         #[case] code_page: u32,
         #[case] text: &str,
