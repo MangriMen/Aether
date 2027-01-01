@@ -1286,6 +1286,8 @@
   },
   "settings": {
     "noFlags": "Экспериментальных флагов сейчас нет",
+    "expandTabs": "Развернуть вкладки",
+    "collapseTabs": "Свернуть вкладки",
     "tab": {
       "appearance": "Внешний вид",
       "java": "Java",

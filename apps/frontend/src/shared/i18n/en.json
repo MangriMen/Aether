@@ -1286,6 +1286,8 @@
   },
   "settings": {
     "noFlags": "There are no experimental flags right now",
+    "expandTabs": "Expand tabs",
+    "collapseTabs": "Collapse tabs",
     "tab": {
       "appearance": "Appearance",
       "java": "Java",
