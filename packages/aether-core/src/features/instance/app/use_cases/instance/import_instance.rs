@@ -1,13 +1,16 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Instant};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
 use crate::features::instance::app::ports::ImportInstanceUseCasePort;
 use crate::{
-    features::instance::{
-        CapabilityId, ImportOutcome, Importer, InstanceError, InstanceId, InstanceInstallStage,
-        InstanceStorage, PluginId,
+    features::{
+        instance::{
+            CapabilityId, ImportOutcome, Importer, InstanceError, InstanceId, InstanceInstallStage,
+            InstanceStorage, PluginId,
+        },
+        plugins::UserAction,
     },
     shared::capability::CapabilityRegistry,
 };
@@ -20,7 +23,7 @@ pub struct ImportInstance {
     pub path: String,
 }
 
-/// Imports an instance through a plugin.
+/// Imports an instance through a plugin. Only for the user to ask for: it is a `UserAction`.
 ///
 /// A failed import leaves the instances it created for a pack `NotInstalled`, with the pack
 /// [pending](crate::features::instance::PendingPack): how much of it went in is not known, and an
@@ -49,6 +52,7 @@ impl ImportInstanceUseCase {
             importer_id,
             path,
         } = import_instance;
+        let action = UserAction::new(plugin_id.clone(), Instant::now(), None);
 
         let importer = self
             .importers_registry
@@ -61,7 +65,7 @@ impl ImportInstanceUseCase {
         let ImportOutcome {
             pack_instances,
             mut result,
-        } = importer.capability.import(&path).await;
+        } = action.run(importer.capability.import(&path)).await;
 
         let is_delivered = result.is_ok();
         for instance_id in pack_instances {

@@ -435,6 +435,7 @@ mod tests {
             arguments: vec!["-jar".into(), "#/cache/a.jar".into()],
             jar: None,
             always: Ok(()),
+            user_action_began_at: None,
         }
     }
 

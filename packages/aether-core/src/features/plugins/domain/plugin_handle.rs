@@ -5,7 +5,7 @@ use std::{
 
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
-use super::PluginInstance;
+use super::{PluginInstance, UserAction};
 use crate::features::{
     instance::PluginId,
     plugins::{FolderMounts, PluginCallError, PluginError},
@@ -123,6 +123,8 @@ impl PluginHandle {
     ///
     /// Once started, the call runs to the end even if the caller stops waiting, so the plugin is
     /// never left halfway. A retired handle refuses with [`PluginError::Stopped`].
+    ///
+    /// The call is a part of the `UserAction` the caller works on, when that is for this plugin.
     pub async fn run<T, F>(&self, function_name: &str, f: F) -> Result<T, PluginError>
     where
         F: FnOnce(&mut dyn PluginInstance) -> T + Send + 'static,
@@ -145,11 +147,13 @@ impl PluginHandle {
         let Ok(mut instance) = OwnedMutexGuard::try_map(slot, Option::as_deref_mut) else {
             return Err(self.stopped());
         };
+        // A plugin this one leads to does not act for the user.
+        let action = UserAction::current().filter(|action| action.is_for(&self.id));
 
         Ok(on_blocking_pool(&self.id, move || {
             let _counted = counted;
             let _chain = ChainScope::enter(chain);
-            f(&mut *instance)
+            UserAction::run_call(action, || f(&mut *instance))
         })
         .await)
     }
@@ -401,6 +405,54 @@ mod tests {
             second.await.unwrap().unwrap(),
             "the second call ran before the first one finished"
         );
+    }
+
+    fn action_for(plugin: &'static str) -> UserAction {
+        UserAction::new(
+            PluginId::from_static(plugin),
+            std::time::Instant::now(),
+            None,
+        )
+    }
+
+    async fn is_in_action(handle: &PluginHandle) -> bool {
+        handle
+            .run("call", |_| UserAction::current().is_some())
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn should_be_part_of_the_user_action_only_when_it_is_for_the_called_plugin() {
+        let handle = PluginHandle::new(Stub("stub"));
+
+        assert!(!is_in_action(&handle).await, "nobody started anything");
+        assert!(action_for("stub").run(is_in_action(&handle)).await);
+        assert!(!action_for("other").run(is_in_action(&handle)).await);
+        assert!(!is_in_action(&handle).await, "the action is over");
+    }
+
+    #[tokio::test]
+    async fn should_keep_the_user_action_to_the_plugin_when_its_call_leads_to_another() {
+        let (outer, inner) = (
+            PluginHandle::new(Stub("stub")),
+            PluginHandle::new(Stub("other")),
+        );
+
+        let (before, led_to, after) = action_for("stub")
+            .run(outer.run("outer", move |_| {
+                let is_in_action = || UserAction::current().is_some();
+                let before = is_in_action();
+                let led_to =
+                    Handle::current().block_on(inner.run("inner", move |_| is_in_action()));
+                (before, led_to.unwrap(), is_in_action())
+            }))
+            .await
+            .unwrap();
+
+        assert!(before);
+        assert!(!led_to);
+        assert!(after);
     }
 
     #[tokio::test]
