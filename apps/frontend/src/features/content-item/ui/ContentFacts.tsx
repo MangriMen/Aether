@@ -2,13 +2,14 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { For, omit, Show, type Component } from 'solid-js';
 
-import { summarizeGameVersions, useCategoryLabel } from '@/features/content';
+import { summarizeGameVersions } from '@/features/content';
 import { formatCompactNumber, formatRelativeTime } from '@/shared/format';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import type { ContentFactsData } from '../model/contentFacts';
 
+import { ContentCategoryBadges } from './ContentCategoryBadges';
 import { ContentDonationsField } from './ContentDonationsField';
 import { ContentExternalLink } from './ContentExternalLink';
 import { ContentField } from './ContentField';
@@ -23,7 +24,6 @@ export const ContentFacts: Component<ContentFactsProps> = (props) => {
   const others = omit(props, 'facts', 'class');
 
   const [{ t, locale }] = useTranslation();
-  const categoryLabel = useCategoryLabel();
 
   const sides = () => props.facts.sides;
 
@@ -70,9 +70,7 @@ export const ContentFacts: Component<ContentFactsProps> = (props) => {
         </Show>
         <Show when={props.facts.categories.length > 0}>
           <ContentField label={t('content.item.facts.categories')}>
-            <ContentVersionBadgeList
-              items={props.facts.categories.map(categoryLabel)}
-            />
+            <ContentCategoryBadges categories={props.facts.categories} />
           </ContentField>
         </Show>
         <Show when={sides().client || sides().server}>

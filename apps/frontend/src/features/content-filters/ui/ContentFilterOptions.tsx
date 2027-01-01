@@ -4,10 +4,12 @@ import { useTranslation } from '@/shared/i18n';
 import { Button, Checkbox, CombinedTextField } from '@/shared/ui-kit';
 
 import {
+  hasCategoryIcons,
   LONG_GROUP_SIZE,
   shownOptions,
   type FilterGroup,
 } from '../model/filterGroups';
+import { ContentFilterOptionLabel } from './ContentFilterOptionLabel';
 
 export type ContentFilterOptionsProps = {
   group: FilterGroup;
@@ -27,6 +29,8 @@ export const ContentFilterOptions: Component<ContentFilterOptionsProps> = (
     shownOptions(props.group, isExpanded(), search()),
   );
   const hiddenCount = () => props.group.options.length - shown().length;
+  // Of all the options, not of the shown ones: a search must not move the names.
+  const hasIconSlot = createMemo(() => hasCategoryIcons(props.group));
 
   return (
     <div class='gap-1 px-2 pb-2 flex flex-col items-start'>
@@ -52,9 +56,10 @@ export const ContentFilterOptions: Component<ContentFilterOptionsProps> = (
             checked={props.group.selected.includes(option().value)}
             onChange={() => props.onToggle(option().value)}
             label={
-              <span class='text-sm/4 min-w-0 block wrap-anywhere' dir='auto'>
-                {option().label}
-              </span>
+              <ContentFilterOptionLabel
+                option={option()}
+                hasIconSlot={hasIconSlot()}
+              />
             }
           />
         )}
