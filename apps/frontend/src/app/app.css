@@ -257,7 +257,7 @@
   --name-size-page: 23px;
   --name-size-page-wide: 33px;
 
-  /* Days One is 400 only and has no Polish, Turkish or Kazakh letters. The 800 is for Inter,
+  /* Days One is 400 only and lacks some Polish, Turkish and Kazakh letters. The 800 is for Inter,
      which fills those in; without synthesis Days One itself is not made bolder. */
   font-family: 'Days One', 'Inter Variable', var(--font-sans);
   font-weight: 800;
