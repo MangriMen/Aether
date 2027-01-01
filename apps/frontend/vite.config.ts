@@ -73,6 +73,8 @@ const developmentConfig: UserConfig = {
 
 const buildConfig: UserConfig['build'] = {
   chunkSizeWarningLimit: 1500,
+  // the app's CSP allows no `data:` URLs, so a small font inlined into the CSS would not load
+  assetsInlineLimit: 0,
 };
 
 // https://vitejs.dev/config/
