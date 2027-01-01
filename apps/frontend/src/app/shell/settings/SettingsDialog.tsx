@@ -9,6 +9,7 @@ import type { SettingsTab } from '@/features/settings';
 
 import { useSettingsSearchParams } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
+import { focusSelectedTab } from '@/shared/settings-layout';
 import {
   Dialog,
   DialogContent,
@@ -49,6 +50,7 @@ export const SettingsDialog: Component<SettingsDialogProps> = (props) => {
   return (
     <Dialog {...props}>
       <DialogContent
+        onOpenAutoFocus={focusSelectedTab}
         // As large as a page, so it takes the page tone rather than the popover one.
         class={cn(
           // The title and the tabs stay: only the pane of the chosen tab scrolls.
