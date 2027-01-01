@@ -495,7 +495,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::shared::hash::HashAlgorithm;
     use crate::{
-        features::events::{EventError, ProgressEventType},
+        features::events::{EventError, ProgressEventType, ProgressStage},
         shared::request_client::RequestClientExt,
     };
 
@@ -514,7 +514,7 @@ pub(crate) mod tests {
             &self,
             _event_type: ProgressEventType,
             _total: f64,
-            _message: String,
+            _stage: ProgressStage,
         ) -> Result<ProgressBarId, EventError> {
             Ok(bar())
         }
@@ -524,7 +524,7 @@ pub(crate) mod tests {
             progress_bar_id: Option<ProgressBarId>,
             _event_type: ProgressEventType,
             _total: f64,
-            _message: String,
+            _stage: ProgressStage,
         ) -> Result<ProgressBarId, EventError> {
             Ok(progress_bar_id.unwrap_or_else(bar))
         }
@@ -533,7 +533,7 @@ pub(crate) mod tests {
             &self,
             _progress_bar_id: &ProgressBarId,
             _increment_frac: f64,
-            _message: Option<&str>,
+            _stage: Option<ProgressStage>,
         ) -> Result<(), EventError> {
             Ok(())
         }
@@ -543,7 +543,7 @@ pub(crate) mod tests {
             _progress_bar_id: &ProgressBarId,
             _event_type: ProgressEventType,
             _total: f64,
-            _message: String,
+            _stage: ProgressStage,
         ) -> Result<(), EventError> {
             Ok(())
         }
@@ -562,9 +562,9 @@ pub(crate) mod tests {
             &self,
             event_type: ProgressEventType,
             total: f64,
-            message: String,
+            stage: ProgressStage,
         ) -> Result<ProgressBarId, EventError> {
-            NoopProgress.init_progress(event_type, total, message).await
+            NoopProgress.init_progress(event_type, total, stage).await
         }
 
         async fn init_or_edit_progress(
@@ -572,10 +572,10 @@ pub(crate) mod tests {
             progress_bar_id: Option<ProgressBarId>,
             event_type: ProgressEventType,
             total: f64,
-            message: String,
+            stage: ProgressStage,
         ) -> Result<ProgressBarId, EventError> {
             NoopProgress
-                .init_or_edit_progress(progress_bar_id, event_type, total, message)
+                .init_or_edit_progress(progress_bar_id, event_type, total, stage)
                 .await
         }
 
@@ -583,7 +583,7 @@ pub(crate) mod tests {
             &self,
             _progress_bar_id: &ProgressBarId,
             _increment_frac: f64,
-            _message: Option<&str>,
+            _stage: Option<ProgressStage>,
         ) -> Result<(), EventError> {
             Ok(())
         }
@@ -593,7 +593,7 @@ pub(crate) mod tests {
             _progress_bar_id: &ProgressBarId,
             _event_type: ProgressEventType,
             _total: f64,
-            _message: String,
+            _stage: ProgressStage,
         ) -> Result<(), EventError> {
             Ok(())
         }

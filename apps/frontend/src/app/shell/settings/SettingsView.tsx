@@ -14,11 +14,11 @@ import {
 import { UpdateBadge } from '@/features/update';
 import { useTranslation } from '@/shared/i18n';
 import {
+  SettingsTabsColumn,
   SettingsTabsContent,
-  SettingsTabsList,
   SettingsTabsTrigger,
 } from '@/shared/settings-layout';
-import { Button, Tabs } from '@/shared/ui-kit';
+import { Tabs } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { SETTINGS_TABS_DEFINITION } from './settingsTabs';
@@ -63,30 +63,25 @@ export const SettingsView: Component<SettingsViewProps> = (props) => {
         onChange={handleChangeTab}
         orientation='vertical'
       >
-        <div class='w-52 pb-4 min-h-0 flex shrink-0 flex-col'>
-          <SettingsTabsList class='w-full data-[orientation=vertical]:h-auto'>
-            <For each={tabs()}>
-              {(tab) => (
-                <SettingsTabsTrigger
-                  value={tab.value}
-                  as={Button}
-                  variant={null}
-                  leadingIcon={tab.icon}
-                  children={
-                    <span class='overflow-hidden text-ellipsis'>
-                      <Show when={tab.value === SettingsTab.Update}>
-                        <UpdateBadge class='inset-y-0 right-2 absolute my-auto' />
-                      </Show>
-                      {t(`settings.tab.${tab.label}`)}
-                    </span>
-                  }
-                />
-              )}
-            </For>
-          </SettingsTabsList>
-
-          <VersionInfo class='pt-2 pl-3 text-sm mt-auto shrink-0 self-start' />
-        </div>
+        <SettingsTabsColumn
+          class='mb-4'
+          footer={<VersionInfo class='pt-2 pl-3 text-sm w-max' />}
+        >
+          <For each={tabs()}>
+            {(tab) => (
+              <SettingsTabsTrigger
+                value={tab.value}
+                icon={tab.icon}
+                label={t(`settings.tab.${tab.label}`)}
+                badge={
+                  <Show when={tab.value === SettingsTab.Update}>
+                    <UpdateBadge />
+                  </Show>
+                }
+              />
+            )}
+          </For>
+        </SettingsTabsColumn>
 
         <For each={tabs()}>
           {(tabContent) => (

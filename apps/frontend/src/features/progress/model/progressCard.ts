@@ -5,8 +5,6 @@ import { isNil } from '@/shared/utils';
 
 import type { ProgressEvent } from './progressEvent';
 
-import { translateCoreMessage } from './progressMessage';
-
 const getOwnTitle = ({ event }: ProgressEvent, t: TFunction) => {
   switch (event.type) {
     case 'java_download':
@@ -64,8 +62,27 @@ export const getProgressPlace = ({ event }: ProgressEvent) =>
     ? event.packName
     : undefined;
 
+/** What a running bar is busy with, by the code and the count the core sends. */
+const getStageText = ({ stage, step, event }: ProgressEvent, t: TFunction) => {
+  if (!stage) {
+    return undefined;
+  }
+
+  if (stage === 'processing_loader' && step) {
+    return t('events.processingLoaderStep', {
+      current: step.current,
+      total: step.total,
+    });
+  }
+
+  // The bar of a game install goes by the instance, so the text names what comes.
+  return stage === 'downloading' && event.type === 'minecraft_download'
+    ? t('events.downloadingGame')
+    : t(`events.stage.${stage}`);
+};
+
 export const getProgressMessage = (payload: ProgressEvent, t: TFunction) => {
-  const { status, stage, event } = payload;
+  const { status, event } = payload;
 
   if (status.type === 'failed') {
     return getTranslatedError(status.error, t);
@@ -87,9 +104,7 @@ export const getProgressMessage = (payload: ProgressEvent, t: TFunction) => {
     return t(`update.events.phase.${event.phase}`);
   }
 
-  return stage
-    ? t(`events.stage.${stage}`)
-    : translateCoreMessage(payload.message, t);
+  return getStageText(payload, t);
 };
 
 export const isProgressError = ({ status, event }: ProgressEvent) =>

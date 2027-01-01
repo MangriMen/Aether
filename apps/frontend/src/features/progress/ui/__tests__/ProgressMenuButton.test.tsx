@@ -15,7 +15,6 @@ const runningBar = (id: string): ProgressEvent =>
   ({
     event: { type: 'minecraft_download', instanceName: 'Vanilla' },
     progressBarId: id,
-    message: '',
     fraction: 0,
     stage: null,
     status: { type: 'running' },
@@ -78,6 +77,41 @@ describe('ProgressMenuButton', () => {
         'sodium.jar',
       ),
     );
+
+    setStore((draft) => {
+      draft.payloads = {};
+    });
+  });
+
+  it('should_move_the_focus_into_the_list_when_tab_is_pressed_on_its_button', async () => {
+    const [, setStore] = useProgressStore();
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <ProgressMenuButton />
+        </I18nProvider>
+      ),
+      document.body,
+    );
+    const trigger = document.querySelector('button')!;
+    // Opened by itself, with the focus left where it was.
+    setStore((draft) => {
+      draft.payloads = { bar: runningBar('bar') };
+    });
+    flush();
+    const list = () => document.querySelector('[role=dialog]');
+    await vi.waitFor(() => expect(list()).not.toBeNull());
+    trigger.focus();
+
+    const tab = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
+    trigger.dispatchEvent(tab);
+
+    expect(document.activeElement).toBe(list());
+    expect(tab.defaultPrevented).toBe(true);
 
     setStore((draft) => {
       draft.payloads = {};

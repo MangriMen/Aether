@@ -5,7 +5,9 @@ use tokio_util::sync::CancellationToken;
 
 use crate::features::instance::app::ensure_not_running;
 use crate::features::{
-    events::{ProgressBarId, ProgressEventType, ProgressService, ProgressServiceExt},
+    events::{
+        ProgressBarId, ProgressEventType, ProgressService, ProgressServiceExt, ProgressStage,
+    },
     instance::{
         InstallCancellations, Instance, InstanceError, InstanceId, InstanceInstallService,
         InstanceInstallStage, InstanceLockGuard, InstanceLocks, InstanceStorage,
@@ -282,18 +284,14 @@ impl InstallInstanceUseCase {
                         parent.id,
                         event_type,
                         100.0,
-                        "Downloading Minecraft".to_string(),
+                        ProgressStage::Downloading,
                     )
                     .await,
                 CancellationToken::new(),
             ),
             None => {
                 self.progress_service
-                    .init_cancellable_progress_safe(
-                        event_type,
-                        100.0,
-                        "Downloading Minecraft".to_string(),
-                    )
+                    .init_cancellable_progress_safe(event_type, 100.0, ProgressStage::Downloading)
                     .await
             }
         };
@@ -351,7 +349,7 @@ impl InstallInstanceUseCase {
                         .emit_progress_safe(
                             &loading_bar,
                             1.000_000_000_01,
-                            Some("Finished installing"),
+                            Some(ProgressStage::Finishing),
                         )
                         .await;
                 }

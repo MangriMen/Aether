@@ -8,6 +8,7 @@ import type { Instance } from '@/features/instance';
 
 import { settingsCache } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
+import { focusSelectedTab } from '@/shared/settings-layout';
 import { Dialog, DialogContent, LoadError } from '@/shared/ui-kit';
 
 import { useShownInstance } from '../lib/useShownInstance';
@@ -52,6 +53,7 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
       {/* As large as a page, so it takes the page tone rather than the popover one. The title
           and the tabs stay: only the pane of the chosen tab scrolls. */}
       <DialogContent
+        onOpenAutoFocus={focusSelectedTab}
         class='
           bg-background/hard w-225 p-0 pt-6 flex max-w-[calc(100%-80px)] flex-col
           overflow-clip
