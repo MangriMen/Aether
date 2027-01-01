@@ -26,6 +26,20 @@ export const useSetInstancePinned = () => {
   return useMutation(() => ({
     mutationFn: ({ id, isPinned }: { id: string; isPinned: boolean }) =>
       isPinned ? instanceCommands.pin(id) : instanceCommands.unpin(id),
+    // Written to the cache at once: with no one reading it, as after a menu of the sidebar, the
+    // home page would show the old pin until it had read anew.
+    onSuccess: (_, { id, isPinned }) => {
+      queryClient.setQueryData<string | null>(
+        instanceKeys.pinned(),
+        (current) => {
+          if (isPinned) {
+            return id;
+          }
+
+          return current === id ? null : current;
+        },
+      );
+    },
     // After a failure too: the pin that was read may be stale.
     onSettled: () => {
       void invalidateAnew(queryClient, { queryKey: instanceKeys.pinned() });
