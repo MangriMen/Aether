@@ -157,9 +157,16 @@
       "UPDATER_NOT_FOUND": "Updater for modpack {{modpackId}} not found",
       "UPDATE_FAILED": "Failed to update instance with modpack {{modpackId}}",
       "NOT_FOUND": "Instance with id {{instanceId}} not found",
+      "GROUP_NOT_FOUND": "Group not found",
+      "GROUP_NAME_TAKEN": "There is already a group named “{{name}}”",
+      "INVALID_GROUP_NAME": "Invalid group name: {{reason}}",
       "INVALID_RECORD": "The stored data of instance {{instanceId}} is invalid: {{reason}}",
       "STORAGE": "Instance storage error",
       "reason": {
+        "INVALID_GROUP_NAME": {
+          "EMPTY": "it is empty",
+          "TOO_LONG": "it is longer than 64 characters"
+        },
         "INVALID_RELATIVE_PATH": {
           "EMPTY": "the path is empty",
           "NUL_BYTE": "it contains a null character",

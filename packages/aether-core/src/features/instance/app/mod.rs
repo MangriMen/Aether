@@ -17,7 +17,7 @@ pub use content_installs::{ContentInstalls, RegisteredContentInstall, TrackedCon
 pub use content_metadata_service::ContentMetadataService;
 pub use di::{
     ContentManagementPort, ContentProviderPort, InstanceCrudPort, InstanceFeature,
-    InstanceLifecyclePort, InstanceServicesPort,
+    InstanceGroupsPort, InstanceLifecyclePort, InstanceServicesPort,
 };
 pub use dtos::*;
 pub(crate) use ensure_not_running::ensure_not_running;

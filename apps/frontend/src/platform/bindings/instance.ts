@@ -23,6 +23,16 @@ export const commands = {
 	pin: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|pin", { id, requestId }, options),
 	/** Removes the pin of this instance; that of another one stays. */
 	unpin: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|unpin", { id, requestId }, options),
+	/** The groups of instances in the order the user keeps them. */
+	listGroups: (options?: InvokeOptions) => __TAURI_INVOKE<InstanceGroupDto[]>("plugin:instance|list_groups", undefined, options),
+	/** Creates a group after the others and returns its id. */
+	createGroup: (name: string, instanceIds: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<string>("plugin:instance|create_group", { name, instanceIds, requestId }, options),
+	/** Renames a group, adds instances to it and removes them from it, all at once. */
+	editGroup: (id: string, edit: EditInstanceGroupDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|edit_group", { id, edit, requestId }, options),
+	/** Puts a group right before `before_id`, or after all the others without one. */
+	moveGroup: (id: string, beforeId: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|move_group", { id, beforeId, requestId }, options),
+	/** Removes a group; its instances stay. */
+	removeGroup: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_group", { id, requestId }, options),
 	get: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<InstanceDto>("plugin:instance|get", { id }, options),
 	getDir: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("plugin:instance|get_dir", { id }, options),
 	/** Removes a broken instance by the id `list_broken` gave. Not an instance that is readable. */
@@ -582,6 +592,13 @@ export type EditInstanceDto = {
 	hooks?: EditHooksDto | null,
 };
 
+/**  A change of a group: what differs, not the whole membership. */
+export type EditInstanceGroupDto = {
+	name?: string | null,
+	addInstanceIds: string[],
+	removeInstanceIds: string[],
+};
+
 export type EditInstanceIconDto = {
 	instanceId: string,
 	iconPath?: string | null,
@@ -648,6 +665,13 @@ export type InstanceEventDto = {
 };
 
 export type InstanceEventTypeDto = "created" | "synced" | "content_synced" | "edited" | "removed" | "launch_started" | "launch_ended";
+
+/**  A group of instances the user made. */
+export type InstanceGroupDto = {
+	id: string,
+	name: string,
+	instanceIds: string[],
+};
 
 export type InstanceInstallStageDto = 
 /**  Instance is installed */

@@ -15,8 +15,9 @@ use crate::features::instance::app::{
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentProviderCapabilityMetadata,
     ContentVersion, CreatedInstance, ImporterCapabilityMetadata, InstallPlan, Instance,
-    InstanceError, InstanceGame, InstanceId, NewInstance, NewInstanceContent, PendingPack,
-    PlanOrigin, ResolveTarget,
+    InstanceError, InstanceGame, InstanceGroup, InstanceGroupEdit, InstanceGroupId,
+    InstanceGroupName, InstanceId, NewInstance, NewInstanceContent, PendingPack, PlanOrigin,
+    ResolveTarget,
 };
 use crate::features::instance::{
     ContentDependents, ContentId, ContentInstallOutcome, ContentInstallParams,
@@ -97,6 +98,44 @@ pub trait PinInstanceUseCasePort: Send + Sync {
 #[async_trait]
 pub trait UnpinInstanceUseCasePort: Send + Sync {
     async fn execute(&self, instance_id: InstanceId) -> Result<(), InstanceError>;
+}
+
+#[async_trait]
+pub trait ListInstanceGroupsUseCasePort: Send + Sync {
+    async fn execute(&self) -> Result<Vec<InstanceGroup>, InstanceError>;
+}
+
+#[async_trait]
+pub trait CreateInstanceGroupUseCasePort: Send + Sync {
+    async fn execute(
+        &self,
+        name: InstanceGroupName,
+        instance_ids: Vec<InstanceId>,
+    ) -> Result<InstanceGroupId, InstanceError>;
+}
+
+#[async_trait]
+pub trait EditInstanceGroupUseCasePort: Send + Sync {
+    async fn execute(
+        &self,
+        id: InstanceGroupId,
+        edit: InstanceGroupEdit,
+    ) -> Result<(), InstanceError>;
+}
+
+#[async_trait]
+pub trait MoveInstanceGroupUseCasePort: Send + Sync {
+    /// Puts the group right before `before`, or after all the others with `None`.
+    async fn execute(
+        &self,
+        id: InstanceGroupId,
+        before: Option<InstanceGroupId>,
+    ) -> Result<(), InstanceError>;
+}
+
+#[async_trait]
+pub trait RemoveInstanceGroupUseCasePort: Send + Sync {
+    async fn execute(&self, id: InstanceGroupId) -> Result<(), InstanceError>;
 }
 
 #[async_trait]

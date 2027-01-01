@@ -25,8 +25,8 @@ pub use services::{
     check_size, resolve_instance_file_path,
 };
 pub use sqlite::{
-    SqliteDeliveredFileStorage, SqliteInstanceStorage, SqlitePackStorage,
-    SqlitePinnedInstanceStorage,
+    SqliteDeliveredFileStorage, SqliteInstanceGroupStorage, SqliteInstanceStorage,
+    SqlitePackStorage, SqlitePinnedInstanceStorage,
 };
 pub use universal_content_metadata_cache::NAMESPACES as CONTENT_METADATA_NAMESPACES;
 pub use universal_content_metadata_cache::UniversalContentMetadataCache;
