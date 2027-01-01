@@ -29,6 +29,9 @@ export const AccountButton = (
     <CombinedTooltip
       label={t('account.activate')}
       disableTooltip={props.active}
+      // Beside the menu, not over the neighbours; far enough to clear the remove button.
+      placement='right'
+      gutter={56}
       as={Button}
       class={cn(
         'px-2 gap-2 min-w-0 h-full flex-1 justify-start rounded-r-none',

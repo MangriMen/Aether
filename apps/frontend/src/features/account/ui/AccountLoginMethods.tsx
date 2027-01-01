@@ -34,6 +34,8 @@ export const AccountLoginMethods: Component<AccountLoginMethodsProps> = (
     <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
       <CombinedTooltip
         label={t('account.signInMinecraft')}
+        placement='right'
+        gutter={12}
         as={Button}
         variant='ghost'
         class='px-2 justify-start'

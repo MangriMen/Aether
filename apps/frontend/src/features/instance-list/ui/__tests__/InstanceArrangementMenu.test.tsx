@@ -56,4 +56,35 @@ describe('InstanceArrangementMenu', () => {
 
     expect(onChange.mock.calls).toEqual([[{ view: 'rows' }]]);
   });
+
+  // The menu is not modal, so it neither moves the focus back nor tells that it is gone.
+  it('should_focus_the_button_and_start_a_new_group_when_it_is_chosen', async () => {
+    Element.prototype.scrollIntoView = () => {};
+    const onNewGroup = vi.fn();
+    const container = document.createElement('div');
+    document.body.append(container);
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <InstanceArrangementMenu
+            arrangement={DEFAULT_ARRANGEMENT}
+            onChange={() => {}}
+            hasGroups={false}
+            onNewGroup={onNewGroup}
+          />
+        </I18nProvider>
+      ),
+      container,
+    );
+    flush();
+    const button = container.querySelector('button')!;
+
+    press(button, 'Enter');
+    const item = () => document.querySelector('[role="menuitem"]')!;
+    await waitUntil(() => expect(item()).not.toBeNull());
+    press(item(), 'Enter');
+
+    await waitUntil(() => expect(onNewGroup).toHaveBeenCalledOnce());
+    expect(document.activeElement).toBe(button);
+  });
 });
