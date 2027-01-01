@@ -34,7 +34,7 @@ pub use content_provider::{ContentProvider, DownloadEvent, DownloadReport, Publi
 pub use delivered_file_storage::{
     DeliveredFileStorage, DroppedPackFiles, KnownPackFile, PackFileDelivery,
 };
-pub use importer::Importer;
+pub use importer::{ImportOutcome, Importer};
 pub use instance_file_service::InstanceFileService;
 pub use instance_group_storage::InstanceGroupStorage;
 pub use instance_install_service::InstanceInstallService;

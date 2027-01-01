@@ -23,6 +23,7 @@ use tokio::sync::Notify;
 use uuid::Uuid;
 
 use super::hooked_files::{HookedFiles, MoveInHook};
+use super::import_instance_test::import_by;
 use super::install_instance_test::{Games, pending};
 
 use crate::features::instance::{CapabilityId, PluginId};
@@ -1869,6 +1870,23 @@ async fn should_install_the_game_after_the_updater_when_the_instance_was_not_ins
         *fixture.install.alone.lock().unwrap(),
         [(InstanceInstallStage::Installing, None)]
     );
+    assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+}
+
+/// Without a restart of the launcher in between.
+#[tokio::test]
+async fn should_deliver_the_whole_pack_when_its_import_failed_before() {
+    let fixture = Fixture::new(None).await;
+    fixture
+        .set_state(InstanceInstallStage::PackInstalling, pending("v1"))
+        .await;
+    import_by(PLUGIN, fixture.storage.clone(), &[INSTANCE_ID], true)
+        .await
+        .unwrap_err();
+
+    fixture.update().await.unwrap();
+
+    assert_eq!(*fixture.updater.updated.lock().unwrap(), [INSTANCE_ID]);
     assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
 }
 
