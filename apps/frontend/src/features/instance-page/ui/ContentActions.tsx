@@ -67,8 +67,10 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
     const id = props.instanceId;
     const paths = [props.content.contentPath];
 
-    if (await confirmRemove(id, [props.content])) {
-      void removeInstanceContents({ id, paths });
+    const choice = await confirmRemove(id, [props.content]);
+
+    if (choice) {
+      void removeInstanceContents({ id, paths, ...choice });
     }
   };
 

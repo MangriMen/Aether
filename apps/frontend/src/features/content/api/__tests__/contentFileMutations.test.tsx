@@ -223,6 +223,78 @@ describe('content mutations', () => {
     },
   );
 
+  const WITH_DEPENDENTS = {
+    id: 'one',
+    paths: ['mods/api.jar'],
+    disable: ['mods/a.jar', 'mods/b.jar'],
+  };
+
+  it('should_disable_before_removing_when_dependents_are_given', async () => {
+    const view = setup();
+
+    await view.actions.remove.mutate(WITH_DEPENDENTS);
+
+    expect(mocks.disableContents).toHaveBeenCalledWith(
+      'one',
+      WITH_DEPENDENTS.disable,
+    );
+    expect(mocks.removeContents).toHaveBeenCalledWith(
+      'one',
+      WITH_DEPENDENTS.paths,
+    );
+    expect(mocks.disableContents).toHaveBeenCalledBefore(mocks.removeContents);
+    await waitUntil(() => expect(view.isReadAgain()).toBe(true));
+  });
+
+  it('should_remove_nothing_when_the_dependents_cannot_be_disabled', async () => {
+    const err = {
+      type: 'instance',
+      payload: {
+        code: 'CONTENT_STATE_CHANGE_FAILED',
+        payload: {
+          paths: ['mods/a.jar'],
+          cause: { type: 'io', kind: 'resource_busy' },
+        },
+      },
+    };
+    mocks.disableContents.mockRejectedValue(err);
+    const view = setup({ one: { isLoading: false, isRunning: true } });
+
+    await view.actions.remove.mutate(WITH_DEPENDENTS).catch(() => {});
+
+    await waitUntil(() =>
+      expect(mocks.showError).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          title: 'Nothing was removed: the dependents were not disabled',
+          err,
+          description: `Could not change mods/a.jar. ${HELD_BY_GAME}`,
+        }),
+      ),
+    );
+    expect(mocks.removeContents).not.toHaveBeenCalled();
+    expect(view.isReadAgain()).toBe(true);
+  });
+
+  it('should_tell_the_dependents_are_disabled_when_the_removal_fails', async () => {
+    const err = new Error('locked');
+    mocks.removeContents.mockRejectedValue(err);
+    const view = setup();
+
+    await view.actions.remove.mutate(WITH_DEPENDENTS).catch(() => {});
+
+    // The reason stays: the title alone says what was done already.
+    await waitUntil(() =>
+      expect(mocks.showError).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          title:
+            'Failed to remove content, the dependents are already disabled',
+          err,
+          description: undefined,
+        }),
+      ),
+    );
+  });
+
   it('imports files of a type, shows no toast and reads the contents again', async () => {
     const view = setup();
 
