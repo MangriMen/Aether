@@ -14,7 +14,7 @@ pub trait ProgressService: Send + Sync {
         &self,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError>;
 
     /// Starts a bar whose work the user may call off ([`cancel_progress`](Self::cancel_progress)):
@@ -27,9 +27,9 @@ pub trait ProgressService: Send + Sync {
         &self,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<(ProgressBarId, CancellationToken), EventError> {
-        let bar = self.init_progress(event_type, total, message).await?;
+        let bar = self.init_progress(event_type, total, stage).await?;
         Ok((bar, CancellationToken::new()))
     }
 
@@ -57,9 +57,9 @@ pub trait ProgressService: Send + Sync {
         _parent_id: Uuid,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
-        self.init_progress(event_type, total, message).await
+        self.init_progress(event_type, total, stage).await
     }
 
     /// Starts the bar of a download that every install needing the same thing waits on (a Java,
@@ -71,9 +71,9 @@ pub trait ProgressService: Send + Sync {
         &self,
         download: SharedDownload,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
-        self.init_progress(download.event_type(), total, message)
+        self.init_progress(download.event_type(), total, stage)
             .await
     }
 
@@ -86,9 +86,9 @@ pub trait ProgressService: Send + Sync {
         &self,
         download: SharedDownload,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<(ProgressBarId, CancellationToken), EventError> {
-        let bar = self.init_shared_progress(download, total, message).await?;
+        let bar = self.init_shared_progress(download, total, stage).await?;
         Ok((bar, CancellationToken::new()))
     }
 
@@ -113,14 +113,16 @@ pub trait ProgressService: Send + Sync {
         progress_bar_id: Option<ProgressBarId>,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError>;
 
+    /// Moves the bar on. A `stage` given here is shown by this one event of the bar only;
+    /// without one it shows its own.
     async fn emit_progress(
         &self,
         progress_bar_id: &ProgressBarId,
         increment_frac: f64,
-        message: Option<&str>,
+        stage: Option<ProgressStage>,
     ) -> Result<(), EventError>;
 
     async fn edit_progress(
@@ -128,17 +130,17 @@ pub trait ProgressService: Send + Sync {
         progress_bar_id: &ProgressBarId,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<(), EventError>;
 
-    /// Sets what the bar is busy with (`None` clears it) and tells listeners right away;
-    /// later events of the bar carry the stage too.
+    /// Sets what the bar is busy with and tells listeners right away; later events of the bar
+    /// carry the stage too.
     ///
-    /// The stage is extra detail next to the message, so by default it is ignored.
+    /// By default the call does nothing.
     async fn set_progress_stage(
         &self,
         _progress_bar_id: &ProgressBarId,
-        _stage: Option<ProgressStage>,
+        _stage: ProgressStage,
     ) -> Result<(), EventError> {
         Ok(())
     }

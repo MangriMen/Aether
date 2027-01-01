@@ -7,7 +7,8 @@ use tracing::info;
 use crate::{
     features::{
         events::{
-            CancellableBar, ProgressBarId, ProgressService, ProgressServiceExt, SharedDownload,
+            CancellableBar, ProgressBarId, ProgressService, ProgressServiceExt, ProgressStage,
+            SharedDownload,
         },
         minecraft::{
             GamePathKind, MinecraftDomainError, MinecraftDownloader, ensure_plain_name, modded,
@@ -134,7 +135,7 @@ impl<RC: RequestClient, PS: ProgressService, C: Cache, FS: FileStore>
                         version: version_info.id.clone(),
                     },
                     size.max(1) as f64,
-                    "Downloading Minecraft".to_owned(),
+                    ProgressStage::Downloading,
                 )
                 .await,
         );

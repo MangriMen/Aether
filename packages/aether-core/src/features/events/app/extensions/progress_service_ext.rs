@@ -13,9 +13,9 @@ pub trait ProgressServiceExt: ProgressService {
         &self,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Option<ProgressBarId> {
-        self.init_progress(event_type, total, message)
+        self.init_progress(event_type, total, stage)
             .await
             .map_err(|error| debug!("Failed to send progress: {error}"))
             .ok()
@@ -26,10 +26,10 @@ pub trait ProgressServiceExt: ProgressService {
         &self,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> (Option<ProgressBarId>, CancellationToken) {
         match self
-            .init_cancellable_progress(event_type, total, message)
+            .init_cancellable_progress(event_type, total, stage)
             .await
         {
             Ok((bar, token)) => (Some(bar), token),
@@ -51,9 +51,9 @@ pub trait ProgressServiceExt: ProgressService {
         parent_id: Uuid,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Option<ProgressBarId> {
-        self.init_child_progress(parent_id, event_type, total, message)
+        self.init_child_progress(parent_id, event_type, total, stage)
             .await
             .map_err(|error| debug!("Failed to send progress: {error}"))
             .ok()
@@ -65,14 +65,14 @@ pub trait ProgressServiceExt: ProgressService {
         parent: Option<&ProgressBarId>,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Option<ProgressBarId> {
         match parent {
             Some(parent) => {
-                self.init_child_progress_safe(parent.id, event_type, total, message)
+                self.init_child_progress_safe(parent.id, event_type, total, stage)
                     .await
             }
-            None => self.init_progress_safe(event_type, total, message).await,
+            None => self.init_progress_safe(event_type, total, stage).await,
         }
     }
 
@@ -80,9 +80,9 @@ pub trait ProgressServiceExt: ProgressService {
         &self,
         download: SharedDownload,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Option<ProgressBarId> {
-        self.init_shared_progress(download, total, message)
+        self.init_shared_progress(download, total, stage)
             .await
             .map_err(|error| debug!("Failed to send progress: {error}"))
             .ok()
@@ -93,10 +93,10 @@ pub trait ProgressServiceExt: ProgressService {
         &self,
         download: SharedDownload,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> (Option<ProgressBarId>, CancellationToken) {
         match self
-            .init_cancellable_shared_progress(download, total, message)
+            .init_cancellable_shared_progress(download, total, stage)
             .await
         {
             Ok((bar, token)) => (Some(bar), token),
@@ -107,13 +107,18 @@ pub trait ProgressServiceExt: ProgressService {
         }
     }
 
-    async fn emit_progress_safe(&self, id: &ProgressBarId, progress: f64, message: Option<&str>) {
-        if let Err(e) = self.emit_progress(id, progress, message).await {
+    async fn emit_progress_safe(
+        &self,
+        id: &ProgressBarId,
+        progress: f64,
+        stage: Option<ProgressStage>,
+    ) {
+        if let Err(e) = self.emit_progress(id, progress, stage).await {
             debug!("Failed to send progress: {e}");
         }
     }
 
-    async fn set_progress_stage_safe(&self, id: &ProgressBarId, stage: Option<ProgressStage>) {
+    async fn set_progress_stage_safe(&self, id: &ProgressBarId, stage: ProgressStage) {
         if let Err(e) = self.set_progress_stage(id, stage).await {
             debug!("Failed to send progress: {e}");
         }
