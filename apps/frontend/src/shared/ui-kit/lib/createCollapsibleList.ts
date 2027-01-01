@@ -7,7 +7,7 @@ import { createMediaQuery } from '../../utils';
 const NARROW_QUERY = '(max-width: 900px)';
 
 /** Ctrl+B. By the key, not the letter it types: the shortcut works in any layout. */
-export const isToggleListShortcut = (event: KeyboardEvent) =>
+const isToggleListShortcut = (event: KeyboardEvent) =>
   event.code === 'KeyB' &&
   (event.ctrlKey || event.metaKey) &&
   !event.altKey &&
@@ -51,8 +51,23 @@ export const createCollapsibleList = (options: CollapsibleListOptions) => {
     setIsOverlayOpen(false);
   };
 
+  /** Toggles on Ctrl+B, and says whether the key was it. */
+  const handleShortcut = (event: KeyboardEvent) => {
+    if (!isToggleListShortcut(event)) {
+      return false;
+    }
+
+    event.preventDefault();
+
+    if (!event.repeat) {
+      toggle();
+    }
+
+    return true;
+  };
+
   // Widening the window, or narrowing it again.
   createEffect(isNarrow, dismiss);
 
-  return { isExpanded, isOverlay, toggle, dismiss };
+  return { isExpanded, isOverlay, toggle, dismiss, handleShortcut };
 };

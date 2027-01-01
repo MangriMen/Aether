@@ -10,7 +10,6 @@ import {
   createCollapsibleList,
   hasOpenDialog,
   isInPopper,
-  isToggleListShortcut,
   POPPER_SELECTOR,
 } from '@/shared/ui-kit';
 import { createMediaQuery, createRequiredContext } from '@/shared/utils';
@@ -45,11 +44,12 @@ export const SidebarProvider: ParentComponent = (props) => {
 
   const isWide = createMediaQuery(WIDE_QUERY);
 
-  const { isExpanded, isOverlay, toggle, dismiss } = createCollapsibleList({
-    storageKey: SIDEBAR_EXPANDED_KEY,
-    // The width of the window decides.
-    isExpandedByDefault: isWide,
-  });
+  const { isExpanded, isOverlay, toggle, dismiss, handleShortcut } =
+    createCollapsibleList({
+      storageKey: SIDEBAR_EXPANDED_KEY,
+      // The width of the window decides.
+      isExpandedByDefault: isWide,
+    });
 
   const closeOverlay = () => {
     const focused = document.activeElement;
@@ -70,13 +70,7 @@ export const SidebarProvider: ParentComponent = (props) => {
         return;
       }
 
-      if (isToggleListShortcut(event)) {
-        event.preventDefault();
-
-        if (!event.repeat) {
-          toggle();
-        }
-
+      if (handleShortcut(event)) {
         return;
       }
 

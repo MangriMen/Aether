@@ -2,12 +2,7 @@ import type { JSX } from '@solidjs/web';
 
 import IconMdiMenu from '~icons/mdi/menu';
 import IconMdiMenuOpen from '~icons/mdi/menu-open';
-import {
-  createUniqueId,
-  onSettled,
-  Show,
-  type ParentComponent,
-} from 'solid-js';
+import { createUniqueId, onSettled, type ParentComponent } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -15,7 +10,6 @@ import {
   createCollapsibleList,
   IconButton,
   isInPopper,
-  isToggleListShortcut,
   TabsList,
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
@@ -76,13 +70,11 @@ export const SettingsTabsColumn: ParentComponent<SettingsTabsColumnProps> = (
         return;
       }
 
-      if (isToggleListShortcut(event)) {
-        event.preventDefault();
+      if (list.handleShortcut(event)) {
+        return;
+      }
 
-        if (!event.repeat) {
-          list.toggle();
-        }
-      } else if (event.key === 'Escape' && list.isOverlay()) {
+      if (event.key === 'Escape' && list.isOverlay()) {
         event.preventDefault();
         list.dismiss();
       }
@@ -166,11 +158,10 @@ export const SettingsTabsColumn: ParentComponent<SettingsTabsColumnProps> = (
               {props.children}
             </TabsList>
           </SettingsTabsContext>
-          <Show when={props.footer}>
-            <div class={cn('mt-auto shrink-0', { hidden: !list.isExpanded() })}>
-              {props.footer}
-            </div>
-          </Show>
+          {/* Read once: each read of a JSX prop makes it anew. */}
+          <div class={cn('mt-auto shrink-0', { hidden: !list.isExpanded() })}>
+            {props.footer}
+          </div>
         </div>
       </div>
     </div>
