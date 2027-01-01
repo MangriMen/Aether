@@ -60,7 +60,9 @@ describe('InstanceArrangementMenu', () => {
   // The menu is not modal, so it neither moves the focus back nor tells that it is gone.
   it('should_focus_the_button_and_start_a_new_group_when_it_is_chosen', async () => {
     Element.prototype.scrollIntoView = () => {};
-    const onNewGroup = vi.fn();
+    // What has the focus as the dialog opens is what it gives the focus back to.
+    let focused: Element | null = null;
+    const onNewGroup = vi.fn(() => (focused = document.activeElement));
     const container = document.createElement('div');
     document.body.append(container);
     dispose = render(
@@ -85,6 +87,6 @@ describe('InstanceArrangementMenu', () => {
     press(item(), 'Enter');
 
     await waitUntil(() => expect(onNewGroup).toHaveBeenCalledOnce());
-    expect(document.activeElement).toBe(button);
+    expect(focused).toBe(button);
   });
 });
