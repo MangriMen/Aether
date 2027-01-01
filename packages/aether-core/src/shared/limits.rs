@@ -60,9 +60,9 @@ pub const MAX_INSTALL_DEPENDENCIES: usize = 64;
 /// included: the list is a plugin's, and each is looked for among the files of the instance.
 pub const MAX_NAMED_DEPENDENCIES: usize = 1_000;
 
-/// How long an install waits for a provider to tell what the files of the instance are; after it
-/// the install goes on without knowing. The answer for hundreds of files takes seconds, and
-/// without the network the retries of a request alone take far longer.
+/// How long a provider is waited for to tell what the files of an instance are. After it an install
+/// goes on without knowing, and the search for the sources of files fails. The answer for hundreds
+/// of files takes seconds, and without the network the retries of a request alone take far longer.
 pub(crate) const IDENTIFY_FILES_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Limits on what a plugin may do through the host.

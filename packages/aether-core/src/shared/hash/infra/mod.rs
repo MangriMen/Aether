@@ -1,4 +1,7 @@
-use std::{io::Read, path::Path};
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 use sha2::{Digest, Sha256, Sha512};
 use tokio::task::{JoinError, spawn_blocking};
@@ -71,13 +74,38 @@ pub(crate) async fn hash_file_hex_async(
         .map_err(task_failed)?
 }
 
+/// [`sha1_file_hash_async`] that `check` can stop halfway: it is called before the file is opened
+/// and before every chunk, and its error is returned with the file closed. Dropping the future
+/// does not stop the reading.
+pub(crate) async fn sha1_file_hash_checked_async(
+    path: PathBuf,
+    check: impl Fn() -> std::io::Result<()> + Send + 'static,
+) -> std::io::Result<FileHash> {
+    let hex = spawn_blocking(move || {
+        check()?;
+        hash_file_hex_checked(HashAlgorithm::Sha1, &path, check)
+    })
+    .await
+    .map_err(task_failed)??;
+    FileHash::new(HashAlgorithm::Sha1, hex).map_err(std::io::Error::other)
+}
+
 /// [`hash_file_hex_async`] for code that is on the blocking pool already.
 pub(crate) fn hash_file_hex(algorithm: HashAlgorithm, path: &Path) -> std::io::Result<String> {
+    hash_file_hex_checked(algorithm, path, || Ok(()))
+}
+
+fn hash_file_hex_checked(
+    algorithm: HashAlgorithm,
+    path: &Path,
+    check: impl Fn() -> std::io::Result<()>,
+) -> std::io::Result<String> {
     let mut file = std::fs::File::open(path)?;
     let mut hasher = FileHasher::new(algorithm);
     let mut buffer = vec![0_u8; 64 * 1024];
 
     loop {
+        check()?;
         let read = file.read(&mut buffer)?;
         if read == 0 {
             break;

@@ -36,12 +36,13 @@ use crate::features::{
         InstanceInstallService, InstanceLaunchService, InstanceLocks, InstanceStorage,
         InstanceWatcherService, LaunchCancellations, LaunchInstanceUseCase,
         LaunchInstanceWithActiveAccountUseCase, LaunchInstanceWithActiveAccountUseCasePort,
-        ListBrokenInstancesUseCase, ListBrokenInstancesUseCasePort, ListContentUseCase,
-        ListContentUseCasePort, ListContentVersionsUseCase, ListContentVersionsUseCasePort,
-        ListImportersUseCase, ListImportersUseCasePort, ListInstancesUseCase,
-        ListInstancesUseCasePort, ListPackFilesUseCase, ListPackFilesUseCasePort,
-        ListProvidersUseCase, ListProvidersUseCasePort, LocateContentFileUseCase,
-        LocateContentFileUseCasePort, PackCopyService, PackStorage, PreviewContentInstallUseCase,
+        LinkContentSourcesUseCase, LinkContentSourcesUseCasePort, ListBrokenInstancesUseCase,
+        ListBrokenInstancesUseCasePort, ListContentUseCase, ListContentUseCasePort,
+        ListContentVersionsUseCase, ListContentVersionsUseCasePort, ListImportersUseCase,
+        ListImportersUseCasePort, ListInstancesUseCase, ListInstancesUseCasePort,
+        ListPackFilesUseCase, ListPackFilesUseCasePort, ListProvidersUseCase,
+        ListProvidersUseCasePort, LocateContentFileUseCase, LocateContentFileUseCasePort,
+        PackCopyService, PackStorage, PlatformProviderSelection, PreviewContentInstallUseCase,
         PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCase,
         RemoveBrokenInstanceUseCasePort, RemoveContentUseCase, RemoveContentUseCasePort,
         RemoveInstanceUseCase, RemoveInstanceUseCasePort, SearchContentUseCase,
@@ -271,7 +272,7 @@ pub struct AetherContainer {
     params: AetherContainerParams,
     /// Shared by everything that changes an instance's content or launches it.
     instance_locks: Arc<InstanceLocks>,
-    /// Shared by the install of games and the removal of instances.
+    /// Shared by what works for an instance without its lock and the removal of instances.
     install_cancellations: Arc<InstallCancellations>,
     launch_cancellations: Arc<LaunchCancellations>,
     /// Every install of content goes through it: use cases are created per call.
@@ -375,6 +376,11 @@ impl AetherContainer {
             self.content_provider_registry().clone(),
             self.storage().instance_storage.clone(),
             self.storage().content_file_service.clone(),
+        ))
+    }
+    fn platform_selection(&self) -> Arc<dyn PlatformProviderSelection> {
+        Arc::new(SettingsPlatformProviderSelection::new(
+            self.storage().settings_storage.clone(),
         ))
     }
     /// One for the whole app: its lock is what keeps a release from deleting a reused icon.
@@ -1086,13 +1092,24 @@ impl ContentProviderPort for AetherContainer {
             self.storage().content_metadata_cache.clone(),
         ))
     }
+    fn link_content_sources_use_case(&self) -> Arc<dyn LinkContentSourcesUseCasePort> {
+        Arc::new(LinkContentSourcesUseCase::new(
+            self.content_provider_registry().clone(),
+            self.platform_selection(),
+            self.storage().instance_storage.clone(),
+            self.storage().pack_storage.clone(),
+            self.storage().content_file_service.clone(),
+            self.instance_locks.clone(),
+            self.install_cancellations.clone(),
+            self.progress_service(),
+            self.event_emitter(),
+        ))
+    }
     fn install_plan_executor(&self) -> Arc<dyn InstallPlanExecutorPort> {
         Arc::new(
             InstallPlanExecutor::new(
                 self.content_provider_registry().clone(),
-                Arc::new(SettingsPlatformProviderSelection::new(
-                    self.storage().settings_storage.clone(),
-                )),
+                self.platform_selection(),
                 self.storage().instance_storage.clone(),
                 self.create_instance_use_case(),
                 Arc::new(ChangeInstanceGameUseCase::new(

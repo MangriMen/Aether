@@ -33,6 +33,7 @@ mod requests;
 
 pub use dependents::FindContentDependentsUseCase;
 use installed_contents::{AtPath, InstalledContents, Standing};
+pub(super) use installed_contents::{is_loaded_by_game, type_by_folder};
 use requests::{DependencyRequests, Wanted};
 
 /// How many dependencies are asked about at once.

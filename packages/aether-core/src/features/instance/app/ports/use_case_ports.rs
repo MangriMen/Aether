@@ -10,7 +10,7 @@ use crate::features::instance::app::{
     ChangeContentState, ContentCompatibilityCheckParams, ContentCompatibilityResult,
     ContentGetParams, ContentGetVersionParams, ContentListVersionsParams,
     ContentSearchCapabilitiesParams, EditInstance, EditInstanceIcon, ImportContent, ImportInstance,
-    PackCopy, PackFileChoice, PackUpdate, RemoveContent,
+    LinkContentSources, LinkedContentSources, PackCopy, PackFileChoice, PackUpdate, RemoveContent,
 };
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentProviderCapabilityMetadata,
@@ -269,6 +269,16 @@ pub trait FindContentDependentsUseCasePort: Send + Sync {
         instance_id: InstanceId,
         content_paths: Vec<ContentPath>,
     ) -> Result<ContentDependents, InstanceError>;
+}
+
+/// Finds out where files without a source came from, by their bytes, and records it. Shows a bar,
+/// from which it may be called off; an error means that no file was linked.
+#[async_trait]
+pub trait LinkContentSourcesUseCasePort: Send + Sync {
+    async fn execute(
+        &self,
+        input: LinkContentSources,
+    ) -> Result<LinkedContentSources, InstanceError>;
 }
 
 /// Carries out an [`InstallPlan`]: the one path for installing

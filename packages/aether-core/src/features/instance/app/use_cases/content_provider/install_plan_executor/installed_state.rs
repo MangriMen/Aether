@@ -184,7 +184,7 @@ pub(super) fn is_recorded_override(path: &ContentPath) -> bool {
 }
 
 /// Whether the file is right in a content folder (`mods/x.jar`), not deeper.
-pub(super) fn in_content_folder(path: &ContentPath) -> bool {
+pub(in super::super) fn in_content_folder(path: &ContentPath) -> bool {
     let key = path.file_system_key();
     let mut segments = key.split('/');
     let (Some(folder), Some(_), None) = (segments.next(), segments.next(), segments.next()) else {

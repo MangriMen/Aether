@@ -2,7 +2,7 @@
 //!
 //! Phases: check the plan as data ([`select_files`], paths, overrides, who may change the game);
 //! resolve every [`ContentSource::ProviderRef`](crate::features::instance::ContentSource::ProviderRef)
-//! through the provider chosen for its platform ([`resolve::choose_provider`]) against the game
+//! through the provider chosen for its platform ([`super::platform_provider`]) against the game
 //! the target runs once the plan is applied; diff against the instance
 //! ([`diff_against_installed`]); download and verify into staging; create or prepare
 //! the target; record the files under the plan's [`PlanOrigin`] and move them in; apply the
@@ -99,7 +99,6 @@ use std::{
 
 use async_trait::async_trait;
 use futures::{StreamExt, TryStreamExt, future::try_join_all};
-use tokio_util::sync::CancellationToken;
 
 mod checks;
 mod dropped_files;
@@ -129,7 +128,7 @@ use crate::{
             PendingPack, PlanOrigin, PlatformProviderSelection, ProviderId,
             ResolveInstallPlanParams, ResolveTarget,
             app::{
-                DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
+                CallOff, DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
                 ports::{
                     ChangeInstanceGameUseCasePort, ContentMetadataCache, CreateInstanceUseCasePort,
                     InstallPlanExecutorPort, RemoveInstanceUseCasePort,
@@ -151,7 +150,7 @@ use installed_state::{
     is_recorded_override, select_files, without_separate_installs,
 };
 pub(super) use installed_state::{
-    install_path, is_installed_by, is_pack_of, is_selected, override_key,
+    in_content_folder, install_path, is_installed_by, is_pack_of, is_selected, override_key,
 };
 use pack_edits::{Delivery, is_editable};
 pub use staging::remove_plan_leftovers;
@@ -190,11 +189,10 @@ pub struct PlanProgress {
     service: Arc<dyn ProgressService>,
     /// `None` when the bar could not be created: the plan runs without progress.
     bar: Option<ProgressBarId>,
-    /// Fires when the user calls the run off; never without a bar.
-    cancel: CancellationToken,
+    call_off: CallOff,
     /// The run in the registry of those that work for an instance, when it fills an existing
-    /// one: its token fires when that instance is removed.
-    registration: Option<RegisteredInstall>,
+    /// one: the removal of that instance calls it off.
+    _registration: Option<RegisteredInstall>,
     /// What the bar shows, to name it anew (see [`Self::resolve_plan`]).
     event_type: ProgressEventType,
     /// Shared by the bars of the files.
@@ -213,14 +211,14 @@ impl PlanProgress {
     /// A run without a bar, for a test double of the executor.
     #[cfg(test)]
     pub(crate) fn without_bar(
-        cancel: CancellationToken,
+        cancel: tokio_util::sync::CancellationToken,
         service: Arc<dyn ProgressService>,
     ) -> Self {
         Self {
             service,
             bar: None,
-            cancel,
-            registration: None,
+            call_off: CallOff::new(cancel, None),
+            _registration: None,
             event_type: ProgressEventType::PackDownload {
                 instance_path: String::new(),
                 pack_name: String::new(),
@@ -402,36 +400,12 @@ impl PlanProgress {
 
     /// Run `work` unless the user calls the run off first: then it is dropped halfway, every
     /// download in it with it, and the run ends as cancelled.
-    pub async fn unless_cancelled<T>(
+    // Not `async`: that would hold `work`, which is large, twice.
+    pub fn unless_cancelled<T>(
         &self,
         work: impl Future<Output = Result<T, InstanceError>>,
-    ) -> Result<T, InstanceError> {
-        tokio::select! {
-            () = self.called_off() => Err(InstanceError::Cancelled),
-            result = work => result,
-        }
-    }
-
-    /// Resolves once the user calls the run off, or the instance it fills is removed.
-    async fn called_off(&self) {
-        let removed = async {
-            match &self.registration {
-                Some(registered) => registered.token.cancelled().await,
-                None => std::future::pending().await,
-            }
-        };
-        tokio::select! {
-            () = self.cancel.cancelled() => {}
-            () = removed => {}
-        }
-    }
-
-    fn is_called_off(&self) -> bool {
-        self.cancel.is_cancelled()
-            || self
-                .registration
-                .as_ref()
-                .is_some_and(|registered| registered.token.is_cancelled())
+    ) -> impl Future<Output = Result<T, InstanceError>> {
+        self.call_off.unless_called_off(work)
     }
 
     /// Pass the point of no return, before anything in the target changes: from here on the
@@ -440,7 +414,7 @@ impl PlanProgress {
         if let Some(bar) = &self.bar {
             self.service.close_cancellation_safe(bar).await;
         }
-        if self.is_called_off() {
+        if self.call_off.is_called_off() {
             return Err(InstanceError::Cancelled);
         }
         Ok(())
@@ -1457,12 +1431,13 @@ impl InstallPlanExecutor {
             .progress_service
             .init_cancellable_progress_safe(event_type.clone(), 1.0, ProgressStage::Preparing)
             .await;
+        // Until the run is dropped, so that removing the instance waits for it.
+        let registration = instance.map(|instance_id| self.cancellations.register(instance_id));
         let progress = PlanProgress {
             service: self.progress_service.clone(),
             bar,
-            cancel,
-            // Until the run is dropped, so that removing the instance waits for it.
-            registration: instance.map(|instance_id| self.cancellations.register(instance_id)),
+            call_off: CallOff::new(cancel, registration.as_ref()),
+            _registration: registration,
             event_type,
             instance_path,
             revealed: AtomicBool::new(false),

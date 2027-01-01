@@ -9,11 +9,12 @@ use crate::features::instance::app::ports::{
     ImportContentUseCasePort, ImportInstanceUseCasePort, InstallContentUseCasePort,
     InstallPlanExecutorPort, InstanceFileService, InstanceInstallService, InstanceLaunchService,
     InstanceWatcherService, LaunchInstanceWithActiveAccountUseCasePort,
-    ListBrokenInstancesUseCasePort, ListContentUseCasePort, ListContentVersionsUseCasePort,
-    ListImportersUseCasePort, ListInstancesUseCasePort, ListPackFilesUseCasePort,
-    ListProvidersUseCasePort, LocateContentFileUseCasePort, PreviewContentInstallUseCasePort,
-    RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort, RemoveInstanceUseCasePort,
-    SearchContentUseCasePort, StopInstanceUseCasePort, UpdateInstanceUseCasePort,
+    LinkContentSourcesUseCasePort, ListBrokenInstancesUseCasePort, ListContentUseCasePort,
+    ListContentVersionsUseCasePort, ListImportersUseCasePort, ListInstancesUseCasePort,
+    ListPackFilesUseCasePort, ListProvidersUseCasePort, LocateContentFileUseCasePort,
+    PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort,
+    RemoveInstanceUseCasePort, SearchContentUseCasePort, StopInstanceUseCasePort,
+    UpdateInstanceUseCasePort,
 };
 use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
@@ -63,6 +64,7 @@ pub trait ContentProviderPort {
     fn install_content_use_case(&self) -> Arc<dyn InstallContentUseCasePort>;
     fn preview_content_install_use_case(&self) -> Arc<dyn PreviewContentInstallUseCasePort>;
     fn find_content_dependents_use_case(&self) -> Arc<dyn FindContentDependentsUseCasePort>;
+    fn link_content_sources_use_case(&self) -> Arc<dyn LinkContentSourcesUseCasePort>;
     fn install_plan_executor(&self) -> Arc<dyn InstallPlanExecutorPort>;
     fn check_content_compatibility_use_case(&self)
     -> Arc<dyn CheckContentCompatibilityUseCasePort>;

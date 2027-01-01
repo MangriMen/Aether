@@ -61,7 +61,7 @@ use crate::{
 
 /// A provider whose contents are put in by a test. It answers for those only: any other id is
 /// not found, and so is any other version.
-struct Catalog {
+pub(super) struct Catalog {
     id: ProviderId,
     metadata: ContentProviderCapabilityMetadata,
     /// By the id and the version asked for.
@@ -72,20 +72,22 @@ struct Catalog {
     asked: Mutex<Vec<ResolveInstallPlanParams>>,
     /// Told when an answer that never comes is asked for: the plan of `hang`, or what the files are
     /// when `identify_hangs`.
-    hanging: tokio::sync::Notify,
+    pub(super) hanging: tokio::sync::Notify,
     /// The files it knows, by their sha1.
     published: Mutex<HashMap<FileHash, PublishedFile>>,
     /// The hashes of each request to tell what files are.
-    identified: Mutex<Vec<Vec<FileHash>>>,
+    pub(super) identified: Mutex<Vec<Vec<FileHash>>>,
     /// What those requests fail with.
-    identify_failure: Mutex<Option<InstanceError>>,
-    identify_hangs: AtomicBool,
+    pub(super) identify_failure: Mutex<Option<InstanceError>>,
+    /// How many of those requests are answered before they fail.
+    pub(super) identify_failure_after: AtomicUsize,
+    pub(super) identify_hangs: AtomicBool,
     /// Done once while it answers such a request.
-    while_identifying: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    pub(super) while_identifying: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl Catalog {
-    fn new(id: ProviderId, platform: Option<&str>) -> Arc<Self> {
+    pub(super) fn new(id: ProviderId, platform: Option<&str>) -> Arc<Self> {
         Arc::new(Self {
             metadata: ContentProviderCapabilityMetadata {
                 base: CapabilityMetadata {
@@ -105,6 +107,7 @@ impl Catalog {
             published: Mutex::default(),
             identified: Mutex::default(),
             identify_failure: Mutex::default(),
+            identify_failure_after: AtomicUsize::new(0),
             identify_hangs: AtomicBool::new(false),
             while_identifying: Mutex::default(),
         })
@@ -112,11 +115,17 @@ impl Catalog {
 
     /// The file with the bytes of `body` is `version` of `content_id`, for the loader of the
     /// instance.
-    fn publish(&self, body: &str, content_id: &str, version: &str) {
+    pub(super) fn publish(&self, body: &str, content_id: &str, version: &str) {
         self.publish_for(ModLoader::Fabric, body, content_id, version);
     }
 
-    fn publish_for(&self, loader: ModLoader, body: &str, content_id: &str, version: &str) {
+    pub(super) fn publish_for(
+        &self,
+        loader: ModLoader,
+        body: &str,
+        content_id: &str,
+        version: &str,
+    ) {
         let file = PublishedFile {
             identity: ContentIdentity {
                 platform: PlatformId::try_from("modrinth").unwrap(),
@@ -197,7 +206,7 @@ impl Catalog {
     }
 }
 
-fn status(status: u16) -> InstanceError {
+pub(super) fn status(status: u16) -> InstanceError {
     ContentProviderRejection::Request(shared_source(RequestError::Status {
         status,
         url: "https://api.example".to_owned(),
@@ -314,7 +323,11 @@ impl ContentProvider for Catalog {
         sha1s: &[FileHash],
     ) -> Result<HashMap<FileHash, PublishedFile>, InstanceError> {
         assert!(self.identifies_files());
-        self.identified.lock().unwrap().push(sha1s.to_vec());
+        let earlier = {
+            let mut identified = self.identified.lock().unwrap();
+            identified.push(sha1s.to_vec());
+            identified.len() - 1
+        };
         if self.identify_hangs.load(Ordering::SeqCst) {
             self.hanging.notify_one();
             std::future::pending::<()>().await;
@@ -322,7 +335,9 @@ impl ContentProvider for Catalog {
         if let Some(act) = self.while_identifying.lock().unwrap().take() {
             act();
         }
-        if let Some(err) = self.identify_failure.lock().unwrap().clone() {
+        if let Some(err) = self.identify_failure.lock().unwrap().clone()
+            && earlier >= self.identify_failure_after.load(Ordering::SeqCst)
+        {
             return Err(err);
         }
         let mut published = self.published.lock().unwrap().clone();
