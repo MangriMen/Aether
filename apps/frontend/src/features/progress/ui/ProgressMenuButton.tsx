@@ -81,6 +81,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
             aria-label={indicator.spokenLabel()}
             onFocusIn={() => indicator.setIsFocused(true)}
             onFocusOut={() => indicator.setIsFocused(false)}
+            onKeyDown={popover.onTriggerKeyDown}
             data-task-indicator=''
             {...others}
           >
