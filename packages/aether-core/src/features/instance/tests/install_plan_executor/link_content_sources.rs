@@ -743,10 +743,19 @@ async fn should_keep_the_linked_file_when_the_pack_brings_that_mod() {
     assert_eq!(record.update, Some(modrinth_update(MODMENU, "v7")));
 }
 
-/// Linking is what lets the pack find the enabled file, and the user must not lose the mod by it.
+/// Linking is what lets the pack find the second record of the file, and the user must not lose the
+/// mod by it, nor get one disabled twice.
+#[rstest]
+#[case::enabled("mods/modmenu-v7.jar", "mods/modmenu-v8.jar")]
+#[case::disabled("mods/modmenu-v7.jar.disabled", "mods/modmenu-v8.jar.disabled")]
 #[tokio::test]
-async fn should_keep_the_linked_mod_enabled_when_the_pack_updates_the_one_it_lists_disabled() {
+async fn should_keep_the_state_of_the_linked_mod_when_the_pack_updates_the_one_it_lists_disabled(
+    #[case] on_disk: &str,
+    #[case] expected: &str,
+) {
     let fixture = with_linked_modmenu(true).await;
+    fixture.remove_file(MOD);
+    fixture.put(on_disk, BYTES);
 
     let listed = identified(
         "https://cdn.example/modmenu-v8.jar",
@@ -760,7 +769,7 @@ async fn should_keep_the_linked_mod_enabled_when_the_pack_updates_the_one_it_lis
 
     assert_eq!(
         fixture.instance_files(INSTANCE_ID),
-        ["mods/a.jar", "mods/modmenu-v8.jar"]
+        ["mods/a.jar", expected]
     );
 }
 

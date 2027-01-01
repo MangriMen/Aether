@@ -298,15 +298,16 @@ pub(super) fn diff_against_installed(
                         })
                     })
                 };
-                let install_path = if replaces(|dropped| dropped.enabled_by_user) {
-                    install_path(&enabled_path(&entry.relative_path), false)
+                let enabled = enabled_path(&entry.relative_path);
+                let disabled = if enabled == entry.relative_path {
+                    replaces(|dropped| dropped.disabled)
                 } else {
-                    install_path(&entry.relative_path, replaces(|dropped| dropped.disabled))
+                    !replaces(|dropped| dropped.enabled_by_user)
                 };
 
                 diff.to_download.push(PlannedFile {
+                    install_path: install_path(&enabled, disabled),
                     entry,
-                    install_path,
                 });
             }
         }
