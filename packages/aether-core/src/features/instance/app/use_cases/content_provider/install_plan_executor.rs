@@ -128,7 +128,7 @@ use crate::{
             PendingPack, PlanOrigin, PlatformProviderSelection, ProviderId,
             ResolveInstallPlanParams, ResolveTarget,
             app::{
-                CallOff, DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
+                CallOff, DISABLED_SUFFIX, DownloadEvent, LocatedContentFile, RegisteredInstall,
                 ports::{
                     ChangeInstanceGameUseCasePort, ContentMetadataCache, CreateInstanceUseCasePort,
                     InstallPlanExecutorPort, RemoveInstanceUseCasePort,
@@ -146,8 +146,8 @@ use crate::{
 };
 pub(super) use checks::file_key;
 use installed_state::{
-    diff_against_installed, dropped_paths, enabled_path, is_of_another_plan, is_overwritten,
-    is_recorded_override, select_files, without_separate_installs,
+    diff_against_installed, dropped_paths, enabled_path, is_listed_disabled, is_of_another_plan,
+    is_overwritten, is_recorded_override, select_files, without_separate_installs,
 };
 pub(super) use installed_state::{
     in_content_folder, install_path, is_installed_by, is_pack_of, is_selected, override_key,
@@ -798,6 +798,9 @@ struct DroppedFile {
     record: PackFile,
     /// Disabled on disk. `false` when the file is gone.
     disabled: bool,
+    /// On disk, and enabled by the user though the plan's origin lists it disabled: the record is
+    /// the second one of that file, and tells its content once it is linked to a source.
+    enabled_by_user: bool,
 }
 
 /// A downloaded, verified file waiting in the staging directory.
@@ -1540,9 +1543,16 @@ impl InstallPlanExecutor {
 
         let mut dropped = Vec::new();
         for content_path in dropped_paths(&records, origin, entries, overridden) {
+            let record = records[&content_path].clone();
+            let located = self.look_up(instance_id, &content_path).await;
+            let is_disabled = located.as_ref().is_some_and(|located| located.disabled);
             dropped.push(DroppedFile {
-                disabled: self.is_disabled(instance_id, &content_path).await,
-                record: records[&content_path].clone(),
+                disabled: is_disabled,
+                enabled_by_user: located.is_some()
+                    && !is_disabled
+                    && record.installed_by.is_none()
+                    && is_listed_disabled(&records, origin, &content_path),
+                record,
                 content_path,
             });
         }
@@ -1551,7 +1561,8 @@ impl InstallPlanExecutor {
         for content_path in separate {
             // The user may have enabled a file recorded disabled.
             let content_path = enabled_path(content_path);
-            let disabled = self.is_disabled(instance_id, &content_path).await;
+            let located = self.look_up(instance_id, &content_path).await;
+            let disabled = located.is_some_and(|located| located.disabled);
             separate_on_disk.push(install_path(&content_path, disabled));
         }
 
@@ -1624,20 +1635,20 @@ impl InstallPlanExecutor {
         )))
     }
 
-    /// Whether the file of a dropped record is disabled on disk. A path that cannot be looked at
-    /// counts as enabled: all this decides is whether a new version starts disabled.
-    async fn is_disabled(&self, instance_id: &InstanceId, content_path: &ContentPath) -> bool {
-        match self
-            .content_file_service
+    /// The file of a record as it is on disk. A path that cannot be looked at counts as missing: all
+    /// this decides is whether a new version starts disabled.
+    async fn look_up(
+        &self,
+        instance_id: &InstanceId,
+        content_path: &ContentPath,
+    ) -> Option<LocatedContentFile> {
+        self.content_file_service
             .locate_content_file(instance_id, content_path)
             .await
-        {
-            Ok(located) => located.is_some_and(|located| located.disabled),
-            Err(err) => {
+            .unwrap_or_else(|err| {
                 tracing::warn!("Failed to look at \"{content_path}\" of \"{instance_id}\": {err}");
-                false
-            }
-        }
+                None
+            })
     }
 
     /// Download every file into `staging`, concurrently; the shared download semaphore inside

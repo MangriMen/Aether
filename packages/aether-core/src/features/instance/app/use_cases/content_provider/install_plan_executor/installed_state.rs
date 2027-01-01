@@ -168,6 +168,20 @@ pub(in super::super) fn override_key(path: &ContentPath) -> String {
     }
 }
 
+/// Whether the plan's `origin` installed the file of `content_path` disabled.
+pub(super) fn is_listed_disabled(
+    records: &HashMap<ContentPath, PackFile>,
+    origin: &PlanOrigin,
+    content_path: &ContentPath,
+) -> bool {
+    let key = override_key(content_path);
+    records.iter().any(|(path, record)| {
+        path.file_system_key().ends_with(DISABLED_SUFFIX)
+            && override_key(path) == key
+            && record.installed_by.as_ref() == Some(origin)
+    })
+}
+
 /// The key two paths on disk ([`install_path`]) are compared under: as the file system tells paths
 /// apart.
 fn disk_key(install_path: &str) -> String {
@@ -276,16 +290,23 @@ pub(super) fn diff_against_installed(
                 });
             }
             None => {
-                let disabled = entry.resolved.as_ref().is_some_and(|resolved| {
-                    installed
-                        .dropped
-                        .iter()
-                        .any(|dropped| dropped.disabled && resolved.is_content_of(&dropped.record))
-                });
+                // A new version of a file is in the state the user left the one before.
+                let replaces = |is_so: fn(&DroppedFile) -> bool| {
+                    entry.resolved.as_ref().is_some_and(|resolved| {
+                        installed.dropped.iter().any(|dropped| {
+                            is_so(dropped) && resolved.is_content_of(&dropped.record)
+                        })
+                    })
+                };
+                let install_path = if replaces(|dropped| dropped.enabled_by_user) {
+                    install_path(&enabled_path(&entry.relative_path), false)
+                } else {
+                    install_path(&entry.relative_path, replaces(|dropped| dropped.disabled))
+                };
 
                 diff.to_download.push(PlannedFile {
-                    install_path: install_path(&entry.relative_path, disabled),
                     entry,
+                    install_path,
                 });
             }
         }

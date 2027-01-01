@@ -320,7 +320,10 @@ impl LinkContentSourcesUseCase {
                 let outcome = self
                     .read(instance_id, &content_path, &progress.call_off)
                     .await;
-                progress.step().await;
+                // Called off, the files left are passed over, and were not checked.
+                if !progress.call_off.is_called_off() {
+                    progress.step().await;
+                }
                 Looked {
                     content_path,
                     outcome,
