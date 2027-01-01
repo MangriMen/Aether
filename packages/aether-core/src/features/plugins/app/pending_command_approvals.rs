@@ -1,8 +1,8 @@
 //! The questions "may this plugin run this command?" that wait for the user.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -32,8 +32,9 @@ struct Waiting {
 #[derive(Default)]
 struct State {
     waiting: HashMap<Uuid, Waiting>,
-    /// Commands the user denied, per plugin; refused again until the plugin is stopped.
-    denied: HashMap<PluginId, HashSet<DenialKey>>,
+    /// Commands the user denied, per plugin, and when: refused again until the plugin is stopped.
+    /// What the user starts after that moment asks about the command again.
+    denied: HashMap<PluginId, HashMap<DenialKey, Instant>>,
 }
 
 pub struct PendingCommandApprovals {
@@ -122,12 +123,19 @@ impl CommandApprover for PendingCommandApprovals {
 
         {
             let mut state = self.lock();
-            if state
+            if let Some(denied_at) = state
                 .denied
-                .get(&request.plugin_id)
-                .is_some_and(|denied| denied.contains(&key))
+                .get_mut(&request.plugin_id)
+                .and_then(|denied| denied.get_mut(&key))
             {
-                return Err(CommandApprovalRefusal::Denied);
+                let is_older = request
+                    .user_action_began_at
+                    .is_some_and(|began_at| *denied_at < began_at);
+                if !is_older {
+                    return Err(CommandApprovalRefusal::Denied);
+                }
+                // The only question this action gets: left without an answer, the denial stands.
+                *denied_at = Instant::now();
             }
             let expires_at: DateTime<Utc> = Utc::now()
                 + chrono::Duration::from_std(self.timeout).unwrap_or(chrono::Duration::zero());
@@ -205,10 +213,14 @@ impl CommandApprover for PendingCommandApprovals {
         // The waiter may have just given up (its timeout fired before it removed the entry): the
         // answer reached nobody, which the caller is told.
         sender.send(answer).map_err(|_| not_found())?;
+        // Recorded here, under the lock a stop takes too, so a stop that follows cannot be outlived
+        // by a denial the waiter writes after waking.
+        let denied = state.denied.entry(plugin_id).or_default();
         if answer == CommandApprovalAnswer::Deny {
-            // Recorded here, under the lock a stop takes too, so a stop that follows cannot be
-            // outlived by a denial the waiter writes after waking.
-            state.denied.entry(plugin_id).or_default().insert(key);
+            denied.insert(key, Instant::now());
+        } else {
+            // The last word counts: a denial from before is taken back.
+            denied.remove(&key);
         }
         Ok(())
     }
@@ -268,7 +280,30 @@ mod tests {
             } else {
                 Ok(())
             },
+            user_action_began_at: None,
         }
+    }
+
+    /// The command of [`request`], run for what the user started at `began_at`.
+    fn request_of_action(plugin: &str, began_at: Instant) -> CommandApprovalRequest {
+        CommandApprovalRequest {
+            user_action_began_at: Some(began_at),
+            ..request(plugin, false)
+        }
+    }
+
+    /// Checks that the user is asked about `request`, and answers.
+    async fn ask(
+        approvals: &Arc<PendingCommandApprovals>,
+        request: CommandApprovalRequest,
+        answer: CommandApprovalAnswer,
+    ) -> Result<CommandGrant, CommandApprovalRefusal> {
+        let waiter = spawn_request(approvals, request);
+        let id = tokio::time::timeout(Duration::from_secs(5), wait_for_pending(approvals))
+            .await
+            .expect("the user is never asked");
+        approvals.answer(id, answer).unwrap();
+        waiter.await.unwrap()
     }
 
     fn spawn_request(
@@ -329,6 +364,82 @@ mod tests {
 
         assert_eq!(again, Err(CommandApprovalRefusal::Denied));
         assert!(approvals.pending().is_empty());
+    }
+
+    const DENIED: Result<CommandGrant, CommandApprovalRefusal> =
+        Err(CommandApprovalRefusal::Denied);
+
+    #[tokio::test]
+    async fn should_ask_once_per_action_when_the_user_starts_one_after_a_denial() {
+        let approvals = approvals(Duration::from_millis(500));
+        let before = Instant::now();
+        let deny = CommandApprovalAnswer::Deny;
+        assert_eq!(ask(&approvals, request("p", false), deny).await, DENIED);
+
+        for _ in 0..2 {
+            let now = Instant::now();
+            let action = request_of_action("p", now);
+            assert_eq!(ask(&approvals, action, deny).await, DENIED);
+
+            // A question about any of these would time out.
+            for request in [
+                request_of_action("p", now),
+                // Two presses of the button, the second before the answer to the first.
+                request_of_action("p", before),
+                request("p", false),
+            ] {
+                assert_eq!(approvals.request(request).await, DENIED);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn should_keep_the_denial_when_the_question_of_an_action_is_left_unanswered() {
+        let approvals = approvals(Duration::from_millis(200));
+        let deny = CommandApprovalAnswer::Deny;
+        assert_eq!(ask(&approvals, request("p", false), deny).await, DENIED);
+
+        let now = Instant::now();
+        assert_eq!(
+            approvals.request(request_of_action("p", now)).await,
+            Err(CommandApprovalRefusal::TimedOut)
+        );
+
+        let again = approvals.request(request_of_action("p", now)).await;
+        assert_eq!(again, DENIED);
+        assert_eq!(approvals.request(request("p", false)).await, DENIED);
+    }
+
+    #[tokio::test]
+    async fn should_keep_the_other_denials_when_one_is_asked_about_again() {
+        let approvals = approvals(Duration::from_millis(500));
+        let other_folder = || CommandApprovalRequest {
+            current_dir: "/instances/other".to_owned(),
+            ..request("p", false)
+        };
+        for request in [request("p", false), request("q", false), other_folder()] {
+            let _ = ask(&approvals, request, CommandApprovalAnswer::Deny).await;
+        }
+
+        let action = request_of_action("p", Instant::now());
+        let _ = ask(&approvals, action, CommandApprovalAnswer::Once).await;
+
+        for request in [request("q", false), other_folder()] {
+            assert_eq!(approvals.request(request).await, DENIED);
+        }
+    }
+
+    /// Allowed once is once: the next run is asked about, not refused for the denial before it.
+    #[tokio::test]
+    async fn should_ask_about_the_next_run_when_a_denied_command_was_allowed_once() {
+        let approvals = approvals(Duration::from_secs(60));
+        let _ = ask(&approvals, request("p", false), CommandApprovalAnswer::Deny).await;
+
+        let action = request_of_action("p", Instant::now());
+        for request in [action, request("p", false)] {
+            let granted = ask(&approvals, request, CommandApprovalAnswer::Once).await;
+            assert_eq!(granted, Ok(CommandGrant::Once));
+        }
     }
 
     #[tokio::test]

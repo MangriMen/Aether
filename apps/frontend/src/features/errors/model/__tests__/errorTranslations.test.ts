@@ -673,10 +673,10 @@ describe('plugin command refused to an importer, a content provider or an update
 
   it('should_say_that_the_command_was_refused_and_why', () => {
     expect(getTranslatedError(refused, tEn)).toBe(
-      'The command of plugin packwiz did not run: it was not allowed; the same command is refused without asking until the plugin is restarted',
+      'The command of plugin packwiz did not run: it was not allowed; the launcher asks again when you import or update an instance, otherwise after the plugin is restarted',
     );
     expect(getTranslatedError(refused, tRu)).toBe(
-      'Команда плагина packwiz не выполнена: её не разрешили; до перезапуска плагина та же команда отклоняется без вопроса',
+      'Команда плагина packwiz не выполнена: её не разрешили; лаунчер спросит снова при импорте или обновлении инстанса, в остальных случаях после перезапуска плагина',
     );
   });
 });

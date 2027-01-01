@@ -18,6 +18,7 @@ use crate::{
             InstanceInstallStage, InstanceStorage, PackInfo, PendingPack, StorageError,
         },
         minecraft::ModLoader,
+        plugins::UserAction,
     },
     shared::capability::{CapabilityRegistry, infra::MemoryCapabilityRegistry},
 };
@@ -113,6 +114,7 @@ impl InstanceStorage for MemStorage {
 
 /// An importer that has created `created` for packs, and fails after that or does not.
 struct PackImporter {
+    plugin: PluginId,
     metadata: ImporterCapabilityMetadata,
     created: Vec<InstanceId>,
     fails: bool,
@@ -125,6 +127,8 @@ impl Importer for PackImporter {
     }
 
     async fn import(&self, _: &str) -> ImportOutcome {
+        let action = UserAction::current().expect("the import is the user's");
+        assert!(action.is_for(&self.plugin));
         ImportOutcome {
             pack_instances: self.created.clone(),
             result: if self.fails {
@@ -153,6 +157,7 @@ pub(super) async fn import_by(
             PluginId::from_static(plugin),
             CapabilityId::from_static(IMPORTER),
             Arc::new(PackImporter {
+                plugin: PluginId::from_static(plugin),
                 metadata: ImporterCapabilityMetadata {
                     base: CapabilityMetadata {
                         id: CapabilityId::from_static(IMPORTER),

@@ -6,6 +6,8 @@
 //! loads another jar (named by an argument, or found in its folder) would run any code the plugin
 //! puts there. Anything the launcher is not sure about can still be approved once, never for good.
 
+use std::time::Instant;
+
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
@@ -218,6 +220,9 @@ pub struct CommandApprovalRequest {
     pub jar: Option<CommandJar>,
     /// `Ok` when the user may answer "always".
     pub always: Result<(), OnceOnlyReason>,
+    /// When the user began what the command is for; `None` when the plugin runs it on its own.
+    /// A denial from before that moment is asked about again.
+    pub user_action_began_at: Option<Instant>,
 }
 
 impl CommandApprovalRequest {
@@ -259,7 +264,8 @@ pub enum CommandGrant {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommandApprovalRefusal {
-    /// The user said no, or said it earlier and the plugin has not been reloaded since.
+    /// The user said no, or said it earlier and has since neither started anything the command is
+    /// for nor reloaded the plugin.
     Denied,
     /// Nobody answered in time.
     TimedOut,

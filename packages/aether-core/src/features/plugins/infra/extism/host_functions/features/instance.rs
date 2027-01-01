@@ -20,7 +20,7 @@ use crate::{
         pack_instances::{is_deploying_packs, record_pack_instance},
         plugin_utils::{MountSet, parse_plugin_path, resolve_plugin_path},
     },
-    features::plugins::{LoadConfig, PluginError, lent_instance_lock},
+    features::plugins::{LoadConfig, PluginError, UserAction, lent_instance_lock},
     features::settings::LocationInfo,
 };
 
@@ -355,8 +355,14 @@ plugin_host_fn!(
         // the creation here too.
         let for_pack = new_instance_dto.0.pack_info.is_some() && is_deploying_packs(&plugin_id);
         let result = block_on(handle_instance_create(&plugin_id, new_instance_dto.0, &container, for_pack));
-        if for_pack && let Ok(instance_id) = &result {
-            record_pack_instance(&plugin_id, instance_id);
+        if let Ok(instance_id) = &result {
+            if for_pack {
+                record_pack_instance(&plugin_id, instance_id);
+            }
+            // The user acts on what their import creates.
+            if let Some(action) = UserAction::current() {
+                action.add_instance(instance_id.clone());
+            }
         }
 
         Ok(to_extism_res::<InstanceCreatedDto>(result.map(|id| InstanceCreatedDto {
