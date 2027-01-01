@@ -20,9 +20,20 @@ export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
     () => props.plugin.manifest.metadata.id,
   );
 
+  let tab: HTMLDivElement | undefined;
+
   return (
     <div
-      class={cn('gap-2 flex grow flex-col overflow-y-auto', props.class)}
+      ref={(element) => (tab = element)}
+      class={cn(
+        `
+          gap-2 flex grow flex-col overflow-y-auto
+          focus-visible:ring-ring focus-visible:ring-2
+          focus-visible:outline-none focus-visible:ring-inset
+        `,
+        props.class,
+      )}
+      tabindex={-1}
       {...others}
     >
       <PluginRestartNotice plugin={props.plugin} />
@@ -31,7 +42,13 @@ export const PluginSettingsTab: Component<PluginSettingsTabProps> = (props) => {
         fallback={<SkeletonList itemsCount={2} class='h-20 rounded-md' />}
         errorVariant='inline'
       >
-        {(view) => <PluginSettingsBody plugin={props.plugin} view={view()} />}
+        {(view) => (
+          <PluginSettingsBody
+            plugin={props.plugin}
+            view={view()}
+            returnFocusTo={() => tab}
+          />
+        )}
       </QueryBoundary>
     </div>
   );

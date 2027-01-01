@@ -18,6 +18,8 @@ export type PluginSettingsBodyProps = {
   plugin: Plugin;
   /** The answer of the settings query, read under its boundary. */
   view: PluginSettingsView;
+  /** Takes the focus from a section that has gone. */
+  returnFocusTo: () => HTMLElement | undefined;
 };
 
 /** The plugin's settings once they are there: the form and what the user granted. */
@@ -84,6 +86,7 @@ export const PluginSettingsBody: Component<PluginSettingsBodyProps> = (
           unagreed={props.view.unagreed.commandApprovals}
           withheld={hidden().commandApprovals}
           disabled={isEditing()}
+          returnFocusTo={props.returnFocusTo}
           onRevoke={(approval) =>
             editPluginSettings.mutate({
               id: pluginId(),

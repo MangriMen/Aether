@@ -39,27 +39,11 @@ export const PluginsList: Component<PluginsListProps> = (props) => {
     >
       <For each={props.plugins}>
         {(plugin) => (
-          <button
-            class='group w-full shrink-0 text-left focus-visible:outline-none'
-            data-plugin-id={plugin.manifest.metadata.id}
-            aria-pressed={
-              props.selectedPluginId === plugin.manifest.metadata.id
-                ? 'true'
-                : 'false'
-            }
-            onClick={() => props.onPluginSelect?.(plugin.manifest.metadata.id)}
-          >
-            <PluginControlledCard
-              class='
-                group-focus-visible:ring-ring group-focus-visible:ring-2
-                group-focus-visible:ring-inset
-              '
-              plugin={plugin}
-              isSelected={
-                props.selectedPluginId === plugin.manifest.metadata.id
-              }
-            />
-          </button>
+          <PluginControlledCard
+            plugin={plugin}
+            onSelect={() => props.onPluginSelect?.(plugin.manifest.metadata.id)}
+            isSelected={props.selectedPluginId === plugin.manifest.metadata.id}
+          />
         )}
       </For>
     </div>

@@ -17,11 +17,16 @@ vi.mock('../../lib/useInstanceActions', () => ({
 }));
 
 const NOT_INSTALLED = 'Cannot launch: the instance is not installed';
+const PLAY = 'Play: Alpha';
 
 type Running = Parameters<typeof runningInstancesValue>[0];
 
 const mount = (installStage: InstanceInstallStage, state?: Running) => {
-  const instance = { id: 'instance-1', installStage } as Instance;
+  const instance = {
+    id: 'instance-1',
+    name: 'Alpha',
+    installStage,
+  } as Instance;
   const onParentClick = vi.fn();
 
   const { host } = renderWithLanguage(() => (
@@ -55,7 +60,7 @@ describe('InstanceActionButton', () => {
   it('should_launch_the_instance_and_nothing_around_it_when_play_is_clicked', () => {
     const { host, instance, onParentClick } = mount('installed');
 
-    button(host, 'Play')!.click();
+    button(host, PLAY)!.click();
 
     expect(actions.launch).toHaveBeenCalledExactlyOnceWith(
       instance,
@@ -71,7 +76,7 @@ describe('InstanceActionButton', () => {
       running({ isLoading: false, isRunning: true }),
     );
 
-    button(host, 'Stop')!.click();
+    button(host, 'Stop: Alpha')!.click();
 
     expect(actions.stop).toHaveBeenCalledExactlyOnceWith(instance);
     expect(actions.launch).not.toHaveBeenCalled();
@@ -79,8 +84,8 @@ describe('InstanceActionButton', () => {
   });
 
   it.each([
-    ['installing', 'Play'],
-    ['pack_installing', 'Play'],
+    ['installing', PLAY],
+    ['pack_installing', PLAY],
     ['not_installed', NOT_INSTALLED],
   ] as const)('should_block_the_launch_when_the_stage_is_%s', (stage, name) => {
     const { host } = mount(stage);
@@ -95,7 +100,7 @@ describe('InstanceActionButton', () => {
   it.each(['installing', 'pack_installing'] as const)(
     'should_show_a_spinner_when_the_stage_is_%s',
     (stage) => {
-      expect(busy('Play', mount(stage).host)).toBe(true);
+      expect(busy(PLAY, mount(stage).host)).toBe(true);
     },
   );
 
@@ -109,7 +114,7 @@ describe('InstanceActionButton', () => {
       running({ isLoading: true, isRunning: false }),
     );
 
-    expect(button(host, 'Play')?.disabled).toBe(true);
-    expect(busy('Play', host)).toBe(true);
+    expect(button(host, PLAY)?.disabled).toBe(true);
+    expect(busy(PLAY, host)).toBe(true);
   });
 });
