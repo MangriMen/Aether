@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Instant};
 
 use async_trait::async_trait;
 
@@ -19,11 +19,13 @@ use crate::{
             PackInfo, PendingPack, PlanOrigin, ResolveInstallPlanParams, ResolveTarget, Updater,
         },
         minecraft::ModLoader,
+        plugins::UserAction,
     },
     shared::capability::CapabilityRegistry,
 };
 
-/// Updates the pack an instance was installed from.
+/// Updates the pack an instance was installed from. Only for the user to ask for: it is a
+/// `UserAction`.
 ///
 /// A pack whose provider resolves install plans is updated by running the plan of its next
 /// version through the executor, like any other content; a pack of a plugin that deploys it
@@ -299,6 +301,8 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
         instance_id: InstanceId,
         version: Option<ContentVersionId>,
     ) -> Result<usize, InstanceError> {
+        // Before the wait for the lock: what the user answers during it, they answer to this too.
+        let asked_at = Instant::now();
         // Taken before the instance is read: a plan that ran meanwhile changes its stage.
         let lock = self.instance_locks.lock(&instance_id).await;
         // Under the lock, so that a launch waited for is seen as the game it started.
@@ -344,7 +348,13 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
 
         // Installing a new game on the way keeps the instance `PackInstalling`: the stage is
         // settled here, once the whole update is in or has failed.
-        let result = self.update(&lock, &instance, &pack_info, version).await;
+        let result = UserAction::new(
+            pack_info.provider_id.plugin_id.clone(),
+            asked_at,
+            Some(instance_id.clone()),
+        )
+        .run(self.update(&lock, &instance, &pack_info, version))
+        .await;
         let had_game = original_stage == InstanceInstallStage::Installed;
 
         self.instance_storage

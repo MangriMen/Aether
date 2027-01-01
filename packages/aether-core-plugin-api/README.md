@@ -129,7 +129,12 @@ question first).
 A refused command fails the call with `HostError::CommandNotApproved { reason, message }` where
 `reason` is one of `denied`, `timedOut`, `cancelled` or `jarChanged` (on the wire: `{"type":
 "commandNotApproved", "data": {"reason": "denied", "message": …}}`). *Deny* is remembered until
-the plugin is stopped or reloaded: the same command is refused again without a new question.
+the plugin is stopped or reloaded: the same command is refused again without a new question. When
+the user then starts an import or an update of an instance themselves, the command is asked about
+again in it, unless its folder or an argument is a path in another instance. Denied again or left
+without an answer, it is refused for the rest of that import or update; allowed once, its next run
+is a new question. A call the user did not start that way, such as `handle_event` at a launch, does
+not ask again about a denied command.
 
 To let the user see why, report the error as a failure envelope (see "Reporting a typed failure"
 below), passing the `HostError` as `host`: the launcher then tells the user that the command was
