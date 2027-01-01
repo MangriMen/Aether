@@ -32,7 +32,7 @@ export type InstanceGroupMenuProps = {
 export const InstanceGroupMenu: Component<InstanceGroupMenuProps> = (props) => {
   const [{ t }] = useTranslation();
 
-  // Both may open a dialog, which would lose the focus to the menu that is closing.
+  // "Edit" and "Delete" open a dialog, which would lose the focus to the menu that is closing.
   const chosen = useAfterMenuClosed();
 
   const moveGroup = useMoveInstanceGroup();
