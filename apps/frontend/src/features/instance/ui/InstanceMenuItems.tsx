@@ -6,9 +6,12 @@ import { useTranslation } from '@/shared/i18n';
 import { ContextMenuItem, ContextMenuSeparator } from '@/shared/ui-kit';
 
 import { isBeingRemoved, type LaunchControl } from '../model/runningInstances';
+import { InstancePinMenuItem } from './InstancePinMenuItem';
 
 export type InstanceMenuItemsProps = {
+  instanceId: string;
   launchControl: LaunchControl;
+  onTogglePin: (isPinned: boolean) => void;
   onPlay?: () => void;
   onStop?: () => void;
   onOpenFolder?: () => void;
@@ -31,7 +34,9 @@ export type InstanceMenuContentProps = InstanceMenuItemsProps & {
 
 /** What the two menus keep from their Kobalte roots. */
 export const INSTANCE_MENU_KEYS = [
+  'instanceId',
   'launchControl',
+  'onTogglePin',
   'onPlay',
   'onStop',
   'onOpenFolder',
@@ -78,6 +83,11 @@ export const InstanceMenuItems: Component<InstanceMenuItemsProps> = (props) => {
         </Show>
         <ContextMenuSeparator />
       </Show>
+      <InstancePinMenuItem
+        instanceId={props.instanceId}
+        disabled={isRemoving()}
+        onSelect={props.onTogglePin}
+      />
       <ContextMenuItem
         class='w-full'
         onSelect={props.onOpenFolder}

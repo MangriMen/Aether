@@ -17,11 +17,13 @@ macro_rules! plugin_host_fn {
 #[cfg(test)]
 mod bad_argument_tests;
 mod command_approval;
+mod command_files;
 mod core;
 mod download;
 mod http;
 mod instance;
 mod java;
+mod java_text;
 #[cfg(test)]
 pub(crate) mod test_server;
 

@@ -14,6 +14,7 @@ const isSameFolder = (left: Folder, right: Folder) =>
   left.hostPath === right.hostPath && left.pluginPath === right.pluginPath;
 
 const isSameApproval = (left: CommandApproval, right: CommandApproval) =>
+  left.commandSha256 === right.commandSha256 &&
   left.jar === right.jar &&
   left.jarSha256 === right.jarSha256 &&
   left.approvedAt === right.approvedAt &&

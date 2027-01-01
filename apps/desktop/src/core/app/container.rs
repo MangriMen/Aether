@@ -16,7 +16,8 @@ use aether_core::features::instance::infra::{
     FsContentIconCache, FsInstanceFileService, FsPackCopyService, InstanceEventHandler,
     InstanceWatcherServiceImpl, LegacyInstanceScanner, MODRINTH_CATEGORIES_NAMESPACE,
     ModrinthContentProvider, MrpackCacheCleaner, SqliteDeliveredFileStorage, SqliteInstanceStorage,
-    SqlitePackStorage, UniversalContentMetadataCache, icon_redirect_policy, mrpack_dir,
+    SqlitePackStorage, SqlitePinnedInstanceStorage, UniversalContentMetadataCache,
+    icon_redirect_policy, mrpack_dir,
 };
 use aether_core::features::instance::{
     ContentIconHousekeeping, ContentProvider, Importer, PluginId, Updater,
@@ -361,6 +362,7 @@ pub async fn build_container(
             process_record_storage: Arc::new(SqliteProcessRecordStorage::new(pool.clone())),
             instance_storage: instance_storage.clone(),
             broken_instances: Arc::new(SqliteInstanceStorage::new(pool.clone())),
+            pinned_instance_storage: Arc::new(SqlitePinnedInstanceStorage::new(pool.clone())),
             legacy_instances: Arc::new(LegacyInstanceScanner::new(location_info.clone())),
             pack_storage,
             delivered_file_storage: Arc::new(SqliteDeliveredFileStorage::new(pool.clone())),

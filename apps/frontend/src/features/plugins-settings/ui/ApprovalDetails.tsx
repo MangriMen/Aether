@@ -15,13 +15,14 @@ export type ApprovalDetailsProps = {
   mark: AccessMark | undefined;
 };
 
-/** Which program an approval is for. */
+/** Which program an approval is for, and in which folder it runs. */
 export const ApprovalDetails: Component<ApprovalDetailsProps> = (props) => {
   const [{ t, locale }] = useTranslation();
 
   return (
     <div class='min-w-0 flex flex-col'>
       <TechnicalText class='text-sm' value={props.approval.jar} />
+      <TechnicalText class='text-sm' value={props.approval.currentDir} />
       <span class='text-xs wrap-anywhere text-muted-foreground'>
         {t('pluginSettings.commandApprovals.details', {
           hash: props.approval.jarSha256.slice(0, SHORT_HASH_LENGTH),

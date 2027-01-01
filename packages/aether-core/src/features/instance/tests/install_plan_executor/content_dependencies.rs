@@ -2173,3 +2173,152 @@ async fn should_say_it_does_not_know_when_nothing_tells_what_the_removed_file_is
 
     assert_eq!(found, (vec![], false));
 }
+
+/// A dependency that names a version and not its content.
+fn needs_version_alone(version_id: &str) -> ContentVersionDependency {
+    dependency(
+        ContentVersionDependencyType::Required,
+        None,
+        Some(version_id),
+    )
+}
+
+fn disable(fixture: &Fixture, content_id: &str) {
+    let path = standing_path(content_id);
+    fixture.remove_file(&path);
+    fixture.put(&format!("{path}.disabled"), content_id);
+}
+
+#[tokio::test]
+async fn should_name_the_whole_chain_when_mods_need_each_other_in_turn() {
+    let (fixture, catalog, _installer) = modrinth().await;
+    standing_mod(&fixture, &catalog, "api", vec![]).await;
+    standing_mod(&fixture, &catalog, "a", vec![needs("api")]).await;
+    // By the installed version, and by one the instance does not have.
+    standing_mod(&fixture, &catalog, "b", vec![needs_version_alone("a1")]).await;
+    standing_mod(&fixture, &catalog, "c", vec![needs_version_alone("b0")]).await;
+    catalog.serve_version("b", "b0", "1.21.1", &[ModLoader::Fabric]);
+
+    let found = dependents_of(&fixture, &[standing_path("api")]).await;
+
+    let expected = ["a", "b", "c"].map(standing_path).to_vec();
+    assert_eq!(found, (expected, true));
+}
+
+#[tokio::test]
+async fn should_end_the_chain_when_the_mods_need_each_other_in_a_cycle() {
+    let (fixture, catalog, _installer) = modrinth().await;
+    standing_mod(&fixture, &catalog, "api", vec![needs("b")]).await;
+    standing_mod(&fixture, &catalog, "a", vec![needs("api")]).await;
+    standing_mod(&fixture, &catalog, "b", vec![needs("a")]).await;
+
+    let found = dependents_of(&fixture, &[standing_path("api")]).await;
+
+    let expected = ["a", "b"].map(standing_path).to_vec();
+    assert_eq!(found, (expected, true));
+}
+
+#[tokio::test]
+async fn should_not_go_on_through_a_dependent_when_it_is_disabled() {
+    let (fixture, catalog, _installer) = modrinth().await;
+    standing_mod(&fixture, &catalog, "api", vec![]).await;
+    standing_mod(&fixture, &catalog, "a", vec![needs("api")]).await;
+    standing_mod(&fixture, &catalog, "b", vec![needs("a")]).await;
+    disable(&fixture, "a");
+
+    let found = dependents_of(&fixture, &[standing_path("api")]).await;
+
+    assert_eq!(found, (vec![standing_path("a")], true));
+}
+
+/// A second file of `a`, which `b` needs, next to the one that needs the removed `api`.
+#[rstest]
+#[case::enabled("mods/spare.jar", "a0", &["mods/a-a1.jar"])]
+#[case::disabled("mods/spare.jar.disabled", "a0", &["mods/a-a1.jar", "mods/b-b1.jar"])]
+#[case::going_too(
+    "mods/spare.jar",
+    "a1",
+    &["mods/a-a1.jar", "mods/b-b1.jar", "mods/spare.jar"]
+)]
+#[tokio::test]
+async fn should_not_name_a_mod_when_another_file_still_provides_what_it_needs(
+    #[case] file: &str,
+    #[case] version: &str,
+    #[case] expected: &[&str],
+) {
+    let (fixture, catalog, _installer) = modrinth().await;
+    standing_mod(&fixture, &catalog, "api", vec![]).await;
+    catalog.serve_version("a", "a0", "1.21.1", &[ModLoader::Fabric]);
+    standing_mod(&fixture, &catalog, "a", vec![needs("api")]).await;
+    standing_mod(&fixture, &catalog, "b", vec![needs("a")]).await;
+    fixture.put(file, "spare");
+    let record = PackFile {
+        update_provider_id: Some(modrinth_id()),
+        update: Some(modrinth_update("a", version)),
+        ..PackFile::from_hash("spare.jar".to_owned(), sha1_hash("spare"))
+    };
+    fixture.record("mods/spare.jar", record).await;
+
+    let found = dependents_of(&fixture, &[standing_path("api")]).await;
+
+    let expected = expected.iter().map(ToString::to_string).collect();
+    assert_eq!(found, (expected, true));
+}
+
+#[tokio::test]
+async fn should_not_name_a_mod_when_a_copy_has_one_of_the_ids_of_the_removed_file() {
+    let (fixture, catalog, _installer) = modrinth().await;
+    let other_id = ProviderId::from_parts("other-plugin", "other").unwrap();
+    let other = Catalog::new(other_id.clone(), Some("other"));
+    fixture
+        .registry
+        .add(
+            other_id.plugin_id.clone(),
+            other_id.capability_id.clone(),
+            other.clone(),
+        )
+        .await
+        .unwrap();
+    let on_other = |content_id: &str, version: &str| {
+        let info = modrinth_update(content_id, version).into_values().next();
+        (other_id.clone(), info.unwrap())
+    };
+
+    standing_mod(&fixture, &catalog, "api", vec![]).await;
+    let mut both = modrinth_update("api", "api1");
+    both.extend([on_other("other-api", "other-api1")]);
+    let record = PackFile {
+        update_provider_id: Some(modrinth_id()),
+        update: Some(both),
+        ..PackFile::from_hash("api-api1.jar".to_owned(), sha1_hash("api"))
+    };
+    fixture.record(&standing_path("api"), record).await;
+    // The copy is recorded on Modrinth alone.
+    fixture.put("mods/copy.jar", "copy");
+    let record = PackFile {
+        update_provider_id: Some(modrinth_id()),
+        update: Some(modrinth_update("api", "api1")),
+        ..PackFile::from_hash("copy.jar".to_owned(), sha1_hash("copy"))
+    };
+    fixture.record("mods/copy.jar", record).await;
+    // A mod of the other provider needs the file by its id there.
+    other.serve_version("x", "x1", "1.21.1", &[ModLoader::Fabric]);
+    other
+        .versions
+        .lock()
+        .unwrap()
+        .get_mut("x1")
+        .unwrap()
+        .dependencies = vec![needs("other-api")];
+    fixture.put("mods/x.jar", "x");
+    let record = PackFile {
+        update_provider_id: Some(other_id.clone()),
+        update: Some(HashMap::from([on_other("x", "x1")])),
+        ..PackFile::from_hash("x.jar".to_owned(), sha1_hash("x"))
+    };
+    fixture.record("mods/x.jar", record).await;
+
+    let found = dependents_of(&fixture, &[standing_path("api")]).await;
+
+    assert_eq!(found, (vec![], true));
+}

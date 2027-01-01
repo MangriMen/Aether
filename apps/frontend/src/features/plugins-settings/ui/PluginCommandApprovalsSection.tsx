@@ -22,7 +22,7 @@ export type PluginCommandApprovalsSectionProps = ComponentProps<'div'> & {
   disabled?: boolean;
 };
 
-/** The programs the user let a plugin run for good, each with a way to take it back. */
+/** The runs of programs the user always allows a plugin, each with a way to take it back. */
 export const PluginCommandApprovalsSection: Component<
   PluginCommandApprovalsSectionProps
 > = (props) => {

@@ -83,7 +83,8 @@ pub(crate) async fn sha1_file_hash_checked_async(
 ) -> std::io::Result<FileHash> {
     let hex = spawn_blocking(move || {
         check()?;
-        hash_file_hex_checked(HashAlgorithm::Sha1, &path, check)
+        let reader = std::fs::File::open(&path)?;
+        hash_reader_hex(HashAlgorithm::Sha1, Checked { reader, check })
     })
     .await
     .map_err(task_failed)??;
@@ -92,21 +93,32 @@ pub(crate) async fn sha1_file_hash_checked_async(
 
 /// [`hash_file_hex_async`] for code that is on the blocking pool already.
 pub(crate) fn hash_file_hex(algorithm: HashAlgorithm, path: &Path) -> std::io::Result<String> {
-    hash_file_hex_checked(algorithm, path, || Ok(()))
+    hash_reader_hex(algorithm, std::fs::File::open(path)?)
 }
 
-fn hash_file_hex_checked(
+/// A reader that asks `check` before every read, and fails with its error.
+struct Checked<R, C> {
+    reader: R,
+    check: C,
+}
+
+impl<R: Read, C: Fn() -> std::io::Result<()>> Read for Checked<R, C> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        (self.check)()?;
+        self.reader.read(buffer)
+    }
+}
+
+/// Lowercase hex digest of all `reader` gives, read in chunks.
+pub(crate) fn hash_reader_hex(
     algorithm: HashAlgorithm,
-    path: &Path,
-    check: impl Fn() -> std::io::Result<()>,
+    mut reader: impl Read,
 ) -> std::io::Result<String> {
-    let mut file = std::fs::File::open(path)?;
     let mut hasher = FileHasher::new(algorithm);
     let mut buffer = vec![0_u8; 64 * 1024];
 
     loop {
-        check()?;
-        let read = file.read(&mut buffer)?;
+        let read = reader.read(&mut buffer)?;
         if read == 0 {
             break;
         }

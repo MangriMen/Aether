@@ -116,7 +116,12 @@ windows = { version = "0.101.0", features = [
     "Win32_System_Threading",
 ] }
 # `sys-info` reads the Windows version with `GetVersionEx`, which is capped at 6.2 without a manifest
-windows-sys = { version = "0.101.0", features = ["Wdk_System_SystemServices", "Win32_System_SystemInformation"] }
+# `Win32_Globalization`: the code page Java reads its command line in.
+windows-sys = { version = "0.101.0", features = [
+    "Wdk_System_SystemServices",
+    "Win32_Globalization",
+    "Win32_System_SystemInformation",
+] }
 
 [target.'cfg(not(windows))'.dependencies]
 sys-info = "0.9.1"

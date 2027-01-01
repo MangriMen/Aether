@@ -7,9 +7,7 @@ use toml_edit::{
 };
 
 use crate::{
-    features::plugins::{
-        AllowedPath, AllowedPathInput, CommandApproval, LocalHost, PluginSettings,
-    },
+    features::plugins::{AllowedPath, AllowedPathInput, LocalHost, PluginSettings},
     shared::io::domain::IoError,
 };
 
@@ -216,7 +214,10 @@ pub(super) fn without_access(
         .command_approvals
         .iter()
         .map(|entry| {
-            let entry = CommandApproval::from(entry.clone());
+            // One that does not say for which run grants nothing, so there is nothing to withdraw.
+            let Some(entry) = entry.clone().into_approval() else {
+                return Fate::Keep;
+            };
             Fate::remove_if(
                 withdrawn
                     .command_approvals
@@ -740,6 +741,9 @@ jarSha256 = "ab"
 pluginSha256 = "cd"
 jar = "/cache/installer.jar"
 approvedAt = "2026-01-01T00:00:00Z"
+commandSha256 = "01"
+filesSha256 = "02"
+currentDir = "C:/pack"
 "#;
         let mut given = settings(text);
         given.allowed_hosts.push("three.example.com".to_owned());
@@ -779,6 +783,9 @@ jarSha256 = "ab"
 pluginSha256 = "cd"
 jar = "/cache/installer.jar"
 approvedAt = "2026-01-01T00:00:00Z"
+commandSha256 = "01"
+filesSha256 = "02"
+currentDir = "C:/pack"
 
 [[commandApprovals]]
 jarSha256 = "ef"
@@ -786,6 +793,9 @@ jvmOptions = []
 pluginSha256 = "cd"
 jar = "/cache/installer.jar"
 approvedAt = "2026-01-01T00:00:00Z"
+commandSha256 = "01"
+filesSha256 = "02"
+currentDir = "C:/pack"
 "#;
         assert_eq!(with_settings(text, &given).unwrap(), expected);
         assert_eq!(

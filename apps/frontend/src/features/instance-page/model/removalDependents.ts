@@ -8,7 +8,10 @@ export type RemovalDependent = {
   isDisabled: boolean;
 };
 
-/** The files that need what is removed, by the names the content list shows them under. */
+/**
+ * The files that need what is removed, by the names the content list shows them under: the
+ * enabled ones first, then those already disabled.
+ */
 export const toRemovalDependents = (
   contentPaths: readonly string[],
   contents: Readonly<Partial<Record<string, ContentFile>>>,
@@ -26,4 +29,8 @@ export const toRemovalDependents = (
         isDisabled: file?.disabled ?? false,
       };
     })
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort(
+      (a, b) =>
+        Number(a.isDisabled) - Number(b.isDisabled) ||
+        a.name.localeCompare(b.name),
+    );
