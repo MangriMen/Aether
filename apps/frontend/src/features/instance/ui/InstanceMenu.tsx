@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 import type { ParentComponent } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
@@ -31,6 +32,14 @@ export type InstanceMenuProps = {
   isDropdown?: boolean;
   /** Where Play and Stop stand as a button beside the menu. */
   hasNoLaunch?: boolean;
+  /**
+   * Items of another module, after "Pin". A dialog they open goes through `whenMenuGone`;
+   * `isDisabled` while the instance is being removed.
+   */
+  extraItems?: (
+    whenMenuGone: (action: () => void) => void,
+    isDisabled: () => boolean,
+  ) => JSX.Element;
 };
 
 /**
@@ -127,6 +136,10 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
         isLaunching={runningInstance()?.isLaunching}
         launchControl={control()}
         hasNoLaunch={props.hasNoLaunch}
+        extraItems={
+          props.extraItems &&
+          ((isDisabled) => props.extraItems?.(whenMenuGone, isDisabled))
+        }
         onPlay={handlePlay}
         onStop={stop}
         onOpenFolder={handleOpenFolder}

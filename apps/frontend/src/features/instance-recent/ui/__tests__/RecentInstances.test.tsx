@@ -176,6 +176,14 @@ describe('RecentInstances', () => {
     await waitUntil(() => expect(path()).toBe('/instances/new/settings'));
   });
 
+  it('should_offer_no_groups_when_the_menu_is_of_the_sidebar', async () => {
+    const container = await render();
+
+    await openMenu(rows(container)[0]!);
+
+    expect(menuItem('Groups')).toBeUndefined();
+  });
+
   it('should_open_the_settings_of_another_instance_over_the_home_page', async () => {
     const container = await render('/instances/new');
 

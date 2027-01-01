@@ -1,0 +1,128 @@
+import { createEffect, createSignal, onCleanup } from 'solid-js';
+
+import type { InstanceMenuProps } from '@/features/instance';
+
+import { logError } from '@/shared/log';
+
+import type { InstanceGroup } from '../model/instanceGroup';
+
+import { useEditInstanceGroup } from '../api/instanceGroups';
+import { InstanceGroupsSubmenu } from '../ui/InstanceGroupsSubmenu';
+import { showInstanceGroupDialog } from '../ui/showInstanceGroupDialog';
+
+/**
+ * The "Groups" submenu of the menu of an instance. The checks are a draft, sent when both the
+ * menu and the question before a removal are closed: they live inside the card, which may leave
+ * with its group.
+ */
+export const useInstanceGroupsMenu = (
+  getInstanceId: () => string,
+  onNewGroupSaved: () => void,
+) => {
+  const editGroup = useEditInstanceGroup();
+
+  // What was pressed, by the group; the signal only redraws the checks.
+  const changes = new Map<string, { was: boolean; is: boolean }>();
+  const [drawn, setDrawn] = createSignal(0);
+  const redraw = () => setDrawn((count) => count + 1);
+
+  // Of the instance the menu was opened for.
+  let instanceId: string | undefined;
+  let isUnsent = false;
+  let isMenuOpen = false;
+  let isDialogOpen = false;
+
+  // The checks stay as they are: a closing dropdown is still on screen.
+  const send = () => {
+    if (!isUnsent || !instanceId) {
+      return;
+    }
+
+    isUnsent = false;
+
+    for (const [id, { was, is }] of changes) {
+      if (was !== is) {
+        const edit = {
+          addInstanceIds: is ? [instanceId] : [],
+          removeInstanceIds: is ? [] : [instanceId],
+        };
+
+        // The toast is the mutation's.
+        void editGroup.mutate({ id, edit }).catch(logError);
+      }
+    }
+  };
+
+  const sendWhenClosed = () => {
+    if (!isMenuOpen && !isDialogOpen) {
+      send();
+    }
+  };
+
+  // The menu is now of another instance, and may have closed without telling.
+  createEffect(getInstanceId, (id, previous) => {
+    if (previous !== undefined && id !== previous) {
+      send();
+    }
+  });
+
+  // The page is left. Later: a mutation is not started while its owner is disposed of.
+  onCleanup(() => queueMicrotask(send));
+
+  const isMember = (group: InstanceGroup) =>
+    group.instanceIds.includes(instanceId ?? getInstanceId());
+
+  const isChecked = (group: InstanceGroup) => {
+    drawn();
+    return changes.get(group.id)?.is ?? isMember(group);
+  };
+
+  const toggle = (group: InstanceGroup, is: boolean) => {
+    const was = changes.get(group.id)?.was ?? isMember(group);
+
+    changes.set(group.id, { was, is });
+    isUnsent = true;
+    redraw();
+  };
+
+  const extraItems: NonNullable<InstanceMenuProps['extraItems']> = (
+    whenMenuGone,
+    isDisabled,
+  ) => (
+    <InstanceGroupsSubmenu
+      isChecked={isChecked}
+      onToggle={toggle}
+      disabled={isDisabled()}
+      onNewGroup={() => {
+        const id = instanceId ?? getInstanceId();
+
+        whenMenuGone(() => {
+          send();
+          showInstanceGroupDialog({
+            initialInstanceIds: [id],
+            onSaved: onNewGroupSaved,
+          });
+        });
+      }}
+    />
+  );
+
+  return {
+    extraItems,
+    onMenuOpenChange: (isOpen: boolean) => {
+      isMenuOpen = isOpen;
+
+      if (isOpen) {
+        instanceId = getInstanceId();
+        changes.clear();
+        redraw();
+      }
+
+      sendWhenClosed();
+    },
+    onDialogOpenChange: (isOpen: boolean) => {
+      isDialogOpen = isOpen;
+      sendWhenClosed();
+    },
+  };
+};

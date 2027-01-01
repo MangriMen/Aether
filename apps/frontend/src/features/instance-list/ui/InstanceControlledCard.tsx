@@ -13,6 +13,7 @@ import {
   INSTANCE_ROUTES,
   getInstanceCardOverlayClass,
 } from '@/features/instance';
+import { useInstanceGroupsMenu } from '@/features/instance-groups';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
@@ -23,6 +24,8 @@ export type InstanceControlledCardProps = Pick<
   /** The menu and the question before a removal live inside the card. */
   onMenuOpenChange?: (isOpen: boolean) => void;
   onDialogOpenChange?: (isOpen: boolean) => void;
+  /** A group was created from the menu of the card. */
+  onNewGroupSaved?: () => void;
 };
 
 export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
@@ -45,6 +48,11 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   // install or a launch going on stays in sight.
   const isHiddenTillHover = () => isNotInstalled() && !isTile();
 
+  const groupsMenu = useInstanceGroupsMenu(
+    () => props.instance.id,
+    () => props.onNewGroupSaved?.(),
+  );
+
   // Under the button it would cover the rows the pointer is going to next; a tile is at the
   // bottom of the page.
   const placement = () => {
@@ -59,8 +67,16 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
     <div class='group relative' data-flight-scope={props.instance.id}>
       <InstanceMenu
         instance={props.instance}
-        onOpenChange={props.onMenuOpenChange}
-        onRemoveDialogOpenChange={props.onDialogOpenChange}
+        onOpenChange={(isOpen) => {
+          groupsMenu.onMenuOpenChange(isOpen);
+          props.onMenuOpenChange?.(isOpen);
+        }}
+        onRemoveDialogOpenChange={(isOpen) => {
+          groupsMenu.onDialogOpenChange(isOpen);
+          props.onDialogOpenChange?.(isOpen);
+        }}
+        // A tile is of a few instances: no groups are on the page.
+        extraItems={isTile() ? undefined : groupsMenu.extraItems}
       >
         <ContextMenuTrigger
           as={InstanceCard}

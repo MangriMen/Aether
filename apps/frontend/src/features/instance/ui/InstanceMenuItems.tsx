@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { Show } from 'solid-js';
@@ -23,6 +24,8 @@ export type InstanceMenuItemsProps = {
   isLaunching?: boolean;
   /** Where Play and Stop stand as a button beside the menu. */
   hasNoLaunch?: boolean;
+  /** Items of another module, after "Pin". */
+  extraItems?: (isDisabled: () => boolean) => JSX.Element;
 };
 
 export type InstanceMenuContentProps = InstanceMenuItemsProps & {
@@ -45,6 +48,7 @@ export const INSTANCE_MENU_KEYS = [
   'isLoading',
   'isLaunching',
   'hasNoLaunch',
+  'extraItems',
   'onClosed',
   'closeKey',
 ] as const satisfies readonly (keyof InstanceMenuContentProps)[];
@@ -88,6 +92,7 @@ export const InstanceMenuItems: Component<InstanceMenuItemsProps> = (props) => {
         disabled={isRemoving()}
         onSelect={props.onTogglePin}
       />
+      <Show when={props.extraItems}>{(items) => items()(isRemoving)}</Show>
       <ContextMenuItem
         class='w-full'
         onSelect={props.onOpenFolder}
