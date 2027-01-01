@@ -26,6 +26,7 @@ use crate::shared::{
     io::IoError,
     limits::{MAX_APPROVED_COMMAND_BYTES, MAX_APPROVED_COMMAND_FILES},
 };
+use crate::test_support::link_dir;
 
 const WASM: &str = "wasm-hash-1";
 
@@ -940,7 +941,11 @@ fn update_of(id: &str) -> UserAction {
 
 /// Whether the question about the command, run in `folder` during `action`, says that it is for it.
 async fn is_for(action: UserAction, folder: &str, args: &[&str]) -> bool {
-    let mut fixture = Fixture::new();
+    is_for_in(Fixture::new(), action, folder, args).await
+}
+
+/// [`is_for`] with the folders of `fixture`.
+async fn is_for_in(mut fixture: Fixture, action: UserAction, folder: &str, args: &[&str]) -> bool {
     fixture.write_jar("a.jar", PLAIN);
     std::fs::create_dir_all(fixture.data_dir.join("instances/other")).unwrap();
     fixture.work_dir = fixture.data_dir.join(folder);
@@ -969,6 +974,17 @@ async fn should_count_a_command_as_the_users_only_when_it_names_no_other_instanc
     #[case] expected: bool,
 ) {
     assert_eq!(is_for(update_of("pack"), folder, args).await, expected);
+}
+
+#[tokio::test]
+async fn should_not_count_another_instance_as_the_users_when_theirs_links_to_a_folder_above() {
+    let fixture = Fixture::new();
+    link_dir(
+        &fixture.data_dir,
+        &fixture.data_dir.join("instances/linked"),
+    );
+
+    assert!(!is_for_in(fixture, update_of("linked"), "instances/pack", &[]).await);
 }
 
 /// A folder the user renamed in Explorer still opens by the id.

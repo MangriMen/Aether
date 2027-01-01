@@ -134,7 +134,8 @@ impl CommandApprover for PendingCommandApprovals {
                 if !is_older {
                     return Err(CommandApprovalRefusal::Denied);
                 }
-                // The only question this action gets: left without an answer, the denial stands.
+                // The last question this action gets, unless the command is allowed: left without
+                // an answer, the denial stands.
                 *denied_at = Instant::now();
             }
             let expires_at: DateTime<Utc> = Utc::now()
