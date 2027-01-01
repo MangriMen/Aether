@@ -13,7 +13,11 @@ import {
 import type { ContentFilters, FiltersChangeOptions } from '@/features/content';
 
 import { unlockedPicks } from '@/features/content';
-import { useInstance } from '@/features/instance';
+import {
+  LeaveRemoved,
+  useInstance,
+  wasInstanceRemoved,
+} from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { LoadError, Separator } from '@/shared/ui-kit';
 
@@ -35,6 +39,14 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
   const instance = useInstance(() => params().instanceId);
 
   const isInstancePage = createMemo(() => Boolean(params().instanceId));
+
+  // The instance of the address, once the catalog has had it on screen. A visit to another
+  // catalog forgets it: the layout stays mounted between them.
+  const shownId = createMemo<string | undefined>(
+    (previous) =>
+      instance.data()?.id ??
+      (previous === params().instanceId ? previous : undefined),
+  );
 
   const contentPageState = createMemo(() => {
     const instanceData = instance.data();
@@ -89,6 +101,23 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
             <Switch
               fallback={<ContentPageInstanceInfo instance={instance.data()} />}
             >
+              {/* Removed while on screen; an address that never led to one keeps saying so. */}
+              <Match
+                when={
+                  instance.isNotFound() && shownId() === params().instanceId
+                }
+              >
+                <LeaveRemoved toHome />
+              </Match>
+              {/* Back or Forward to the catalog of one deleted since. */}
+              <Match
+                when={
+                  instance.isNotFound() &&
+                  wasInstanceRemoved(params().instanceId)
+                }
+              >
+                <LeaveRemoved toHome={false} />
+              </Match>
               <Match when={instance.isNotFound()}>
                 <p class='text-muted-foreground'>
                   {t('instance.notFound', { id: params().instanceId ?? '' })}

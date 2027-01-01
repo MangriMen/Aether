@@ -55,6 +55,23 @@ export const useTasksPopover = (index: Accessor<ProgressIndex>) => {
         event.preventDefault();
       }
     },
+    // The list is rendered at the end of the page, so Tab from its button would pass it by,
+    // and it has no focus when it opened by itself.
+    onTriggerKeyDown: (
+      event: KeyboardEvent & { currentTarget: HTMLElement },
+    ) => {
+      if (event.key !== 'Tab' || event.shiftKey || !isOpen()) {
+        return;
+      }
+
+      const listId = event.currentTarget.getAttribute('aria-controls');
+      const list = listId ? document.getElementById(listId) : null;
+
+      if (list) {
+        event.preventDefault();
+        list.focus();
+      }
+    },
     showDetails: () => {
       setIsOpen(false);
       // The window gives the focus back to where it was when it opened.
