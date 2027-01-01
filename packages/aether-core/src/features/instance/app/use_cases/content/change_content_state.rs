@@ -68,9 +68,10 @@ impl ChangeContentState {
 ///
 /// It waits for the lock only for [`LOCK_WAIT`]: a toggle behind another toggle is let through,
 /// one behind a plan is refused as the instance still installing. A plugin reaches this use case
-/// through a host function. One the core calls to update or launch the instance was
-/// [lent](ChangeContentState::under) the lock and does not wait; one called for something else
-/// may be what the holder of the lock waits for, and waiting for good would hang both.
+/// through a host function. One the core calls as the updater of the instance, or tells of its
+/// launch, was [lent](ChangeContentState::under) the lock and does not wait; one called for
+/// something else may be what the holder of the lock waits for, and waiting for good would hang
+/// both.
 pub struct ChangeContentStateUseCase {
     event_emitter: SharedEventEmitter,
     content_file_service: Arc<dyn ContentFileService>,
