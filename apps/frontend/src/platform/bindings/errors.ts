@@ -169,6 +169,9 @@ export type GameVersionReasonDto = { code: "EMPTY" } | { code: "TOO_LONG" } | { 
 	char: string,
 } } | { code: "DOTS" } | { code: "RESERVED_NAME" };
 
+/**  Why a text is not the name of a group of instances. */
+export type GroupNameReasonDto = { code: "EMPTY" } | { code: "TOO_LONG" };
+
 /**  Why a hook command of the user (pre-launch, wrapper, post-exit) could not be run. */
 export type HookErrorDto = { code: "INVALID"; payload: {
 	hook: HookKindDto,
@@ -190,6 +193,10 @@ export type InstanceErrorDto = { code: "STORAGE"; payload: {
 	cause: CauseDto,
 } } | { code: "NOT_FOUND"; payload: {
 	instanceId: string,
+} } | { code: "GROUP_NOT_FOUND" } | { code: "GROUP_NAME_TAKEN"; payload: {
+	name: string,
+} } | { code: "INVALID_GROUP_NAME"; payload: {
+	reason: GroupNameReasonDto,
 } } | { code: "INVALID_RECORD"; payload: {
 	instanceId: string,
 	reason: BrokenInstanceReasonDto,

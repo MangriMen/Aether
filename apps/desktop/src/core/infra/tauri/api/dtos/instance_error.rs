@@ -1,7 +1,7 @@
 use aether_core::features::{
     instance::{
-        InstanceError, InstanceField, InstanceValidationErrorReason, PaginationField,
-        PaginationRejection, StorageError,
+        InstanceError, InstanceField, InstanceGroupNameRejection, InstanceValidationErrorReason,
+        PaginationField, PaginationRejection, StorageError,
     },
     minecraft::{GameVersionRejection, LoaderVersionIdRejection},
 };
@@ -28,6 +28,13 @@ pub enum InstanceErrorDto {
     },
     NotFound {
         instance_id: String,
+    },
+    GroupNotFound,
+    GroupNameTaken {
+        name: String,
+    },
+    InvalidGroupName {
+        reason: GroupNameReasonDto,
     },
     InvalidRecord {
         instance_id: String,
@@ -207,6 +214,11 @@ impl InstanceErrorDto {
             InstanceError::Storage(err) => Self::Storage { cause: err.into() },
             InstanceError::NotFound { instance_id } => Self::NotFound {
                 instance_id: instance_id.clone(),
+            },
+            InstanceError::GroupNotFound => Self::GroupNotFound,
+            InstanceError::GroupNameTaken { name } => Self::GroupNameTaken { name: name.clone() },
+            InstanceError::InvalidGroupName { reason, .. } => Self::InvalidGroupName {
+                reason: (*reason).into(),
             },
             InstanceError::InvalidRecord {
                 instance_id,
@@ -509,6 +521,28 @@ impl From<PathRejection> for PathRejectionDto {
             PathRejection::LauncherFolder => Self::LauncherFolder,
             PathRejection::LauncherFolderAlias => Self::LauncherFolderAlias,
             PathRejection::PluginOwnFolderOnly => Self::PluginOwnFolderOnly,
+        }
+    }
+}
+
+/// Why a text is not the name of a group of instances.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(
+    tag = "code",
+    content = "payload",
+    rename_all = "SCREAMING_SNAKE_CASE",
+    rename_all_fields = "camelCase"
+)]
+pub enum GroupNameReasonDto {
+    Empty,
+    TooLong,
+}
+
+impl From<InstanceGroupNameRejection> for GroupNameReasonDto {
+    fn from(value: InstanceGroupNameRejection) -> Self {
+        match value {
+            InstanceGroupNameRejection::Empty => Self::Empty,
+            InstanceGroupNameRejection::TooLong => Self::TooLong,
         }
     }
 }

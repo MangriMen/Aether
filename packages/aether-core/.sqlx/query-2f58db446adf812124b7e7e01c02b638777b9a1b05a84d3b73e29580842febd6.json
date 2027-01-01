@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO instance_group_members (group_id, instance_id)\n             SELECT ?, id FROM instances WHERE id = ?\n             ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "2f58db446adf812124b7e7e01c02b638777b9a1b05a84d3b73e29580842febd6"
+}

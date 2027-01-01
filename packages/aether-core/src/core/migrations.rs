@@ -76,10 +76,11 @@ mod tests {
 
     use super::*;
     use crate::features::instance::{
-        ContentPath, FileSide, InstanceId, InstanceStorage, PackStorage, PinnedInstanceStorage,
+        ContentPath, FileSide, InstanceGroup, InstanceGroupId, InstanceGroupName,
+        InstanceGroupStorage, InstanceId, InstanceStorage, PackStorage, PinnedInstanceStorage,
         infra::{
-            ModrinthContentProvider, SqliteInstanceStorage, SqlitePackStorage,
-            SqlitePinnedInstanceStorage,
+            ModrinthContentProvider, SqliteInstanceGroupStorage, SqliteInstanceStorage,
+            SqlitePackStorage, SqlitePinnedInstanceStorage,
         },
     };
 
@@ -339,6 +340,52 @@ mod tests {
         let pins = SqlitePinnedInstanceStorage::new(pool.clone());
         assert_eq!(pins.get().await.unwrap(), None);
         pins.pin(&id).await.unwrap();
+        assert_eq!(pins.get().await.unwrap(), Some(id.clone()));
+        let instance = SqliteInstanceStorage::new(pool).get(&id).await.unwrap();
+        assert_eq!(instance.pack_info.unwrap().modpack_id.as_str(), "pack");
+    }
+
+    /// The groups have tables of their own: the instances, their pack and the pin stay.
+    #[tokio::test]
+    async fn should_keep_instances_when_a_database_with_data_gets_the_groups() {
+        let options = SqliteConnectOptions::new()
+            .filename(":memory:")
+            .foreign_keys(true);
+        let pool = sqlx::pool::PoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap();
+        sqlx::migrate!("./migrations")
+            .run_to(20_270_102_120_000, &pool)
+            .await
+            .unwrap();
+        sqlx::raw_sql(
+            "INSERT INTO instances
+                (id, name, install_stage, game_version, loader, created_at, modified_at)
+             VALUES ('i', 'n', 'installed', '1.21.1', 'fabric',
+                '2026-01-01T00:00:00+00:00', '2026-01-01T00:00:00+00:00');
+             INSERT INTO instance_pack_info (instance_id, provider_id, modpack_id, version_id)
+             VALUES ('i', 'p#p', 'pack', 'v1');
+             INSERT INTO pinned_instance (slot, instance_id) VALUES (1, 'i');",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        run_migrations(&pool).await.unwrap();
+
+        let id = InstanceId::try_from("i").unwrap();
+        let groups = SqliteInstanceGroupStorage::new(pool.clone());
+        assert_eq!(groups.list().await.unwrap(), []);
+        let group = InstanceGroup {
+            id: InstanceGroupId::generate(),
+            name: InstanceGroupName::parse("Main").unwrap(),
+            instance_ids: vec![id.clone()],
+        };
+        groups.create(&group).await.unwrap();
+        assert_eq!(groups.list().await.unwrap(), [group]);
+        let pins = SqlitePinnedInstanceStorage::new(pool.clone());
         assert_eq!(pins.get().await.unwrap(), Some(id.clone()));
         let instance = SqliteInstanceStorage::new(pool).get(&id).await.unwrap();
         assert_eq!(instance.pack_info.unwrap().modpack_id.as_str(), "pack");
