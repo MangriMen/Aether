@@ -1,9 +1,7 @@
-import type { ContentProviderCapabilityMetadata } from '@/features/instance';
-import type { CapabilityEntry } from '@/features/plugins';
+import type { ContentProviderEntryDto } from '@/platform/bindings/instance';
 import type { Option } from '@/shared/ui-kit';
 
-export type ContentProviderEntry =
-  CapabilityEntry<ContentProviderCapabilityMetadata>;
+export type ContentProviderEntry = ContentProviderEntryDto;
 
 /** The id the backend and the URL know the provider by. */
 export const toProviderId = ({

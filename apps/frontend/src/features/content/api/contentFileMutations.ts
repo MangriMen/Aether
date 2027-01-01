@@ -9,6 +9,7 @@ import { instanceCache } from '@/features/instance';
 import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
+import type { ProviderId } from '../model/contentItem';
 import type { ContentType } from '../model/contentType';
 
 import { useFileHeldByGame } from '../lib/useFileHeldByGame';
@@ -125,6 +126,26 @@ export const useRemoveContents = () => {
         t,
         description: fileHeldByGame(err, id),
       });
+    },
+  }));
+};
+
+/** No toast: how it went is shown where it was started. */
+export const useLinkContentSources = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation(() => ({
+    mutationFn: ({
+      id,
+      providerId,
+      paths,
+    }: {
+      id: string;
+      providerId: ProviderId;
+      paths: string[];
+    }) => instanceCommands.linkContentSources(id, providerId, paths),
+    onSettled: (_, __, { id }) => {
+      refreshContents(queryClient, id);
     },
   }));
 };

@@ -5,7 +5,7 @@ import type {
 
 import type { UpdaterCapability } from './pluginCapabilities';
 
-export type CapabilityEntry<C> = CapabilityEntryDto<C>;
+type CapabilityEntry<C> = CapabilityEntryDto<C>;
 
 export type ImporterCapabilityMetadata = ImporterCapabilityMetadataDto;
 

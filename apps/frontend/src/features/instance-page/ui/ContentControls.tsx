@@ -2,6 +2,7 @@ import type { ComponentProps } from '@solidjs/web';
 
 import { createMemo, type Component, omit } from 'solid-js';
 
+import type { ContentFile } from '@/features/content';
 import type { Instance } from '@/features/instance';
 
 import { useTranslation } from '@/shared/i18n';
@@ -10,12 +11,13 @@ import { cn } from '@/shared/utils';
 
 import type { InstallContentButtonProps } from './InstallContentButton';
 
+import { FindSourcesButton } from './FindSourcesButton';
 import { InstallContentButton } from './InstallContentButton';
 
 export type ContentControlsProps = ComponentProps<'div'> &
   Pick<InstallContentButtonProps, 'contentTypes' | 'blockedReason'> & {
     instanceId: Instance['id'];
-    contentsCount: number;
+    contents: ContentFile[];
     search?: string;
     onSearch?: (query: string) => void;
     onInstallContentClick?: () => void;
@@ -25,7 +27,7 @@ export const ContentControls: Component<ContentControlsProps> = (props) => {
   const others = omit(
     props,
     'instanceId',
-    'contentsCount',
+    'contents',
     'blockedReason',
     'search',
     'onSearch',
@@ -37,7 +39,7 @@ export const ContentControls: Component<ContentControlsProps> = (props) => {
   const [{ t }] = useTranslation();
 
   const searchPlaceholder = createMemo(() =>
-    t('content.searchCount', { count: props.contentsCount }),
+    t('content.searchCount', { count: props.contents.length }),
   );
 
   return (
@@ -49,6 +51,8 @@ export const ContentControls: Component<ContentControlsProps> = (props) => {
         value={props.search ?? ''}
         onChange={props.onSearch}
       />
+      {/* All of them: the search by name does not narrow what is looked up. */}
+      <FindSourcesButton instanceId={props.instanceId} files={props.contents} />
       <InstallContentButton
         instanceId={props.instanceId}
         onInstallContentClick={props.onInstallContentClick}

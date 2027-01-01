@@ -8,16 +8,15 @@ use crate::features::events::ProgressBarId;
 use crate::features::instance::app::PlanProgress;
 use crate::features::instance::app::{
     ChangeContentState, ContentCompatibilityCheckParams, ContentCompatibilityResult,
-    ContentGetParams, ContentGetVersionParams, ContentListVersionsParams,
+    ContentGetParams, ContentGetVersionParams, ContentListVersionsParams, ContentProviderEntry,
     ContentSearchCapabilitiesParams, EditInstance, EditInstanceIcon, ImportContent, ImportInstance,
     LinkContentSources, LinkedContentSources, PackCopy, PackFileChoice, PackUpdate, RemoveContent,
 };
 use crate::features::instance::domain::{
-    BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentProviderCapabilityMetadata,
-    ContentVersion, CreatedInstance, ImporterCapabilityMetadata, InstallPlan, Instance,
-    InstanceError, InstanceGame, InstanceGroup, InstanceGroupEdit, InstanceGroupId,
-    InstanceGroupName, InstanceId, NewInstance, NewInstanceContent, PendingPack, PlanOrigin,
-    ResolveTarget,
+    BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentVersion, CreatedInstance,
+    ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError, InstanceGame, InstanceGroup,
+    InstanceGroupEdit, InstanceGroupId, InstanceGroupName, InstanceId, NewInstance,
+    NewInstanceContent, PendingPack, PlanOrigin, ResolveTarget,
 };
 use crate::features::instance::{
     ContentDependents, ContentId, ContentInstallOutcome, ContentInstallParams,
@@ -416,7 +415,5 @@ pub trait ListContentVersionsUseCasePort: Send + Sync {
 
 #[async_trait]
 pub trait ListProvidersUseCasePort: Send + Sync {
-    async fn execute(
-        &self,
-    ) -> Result<Vec<CapabilityEntry<ContentProviderCapabilityMetadata>>, InstanceError>;
+    async fn execute(&self) -> Result<Vec<ContentProviderEntry>, InstanceError>;
 }

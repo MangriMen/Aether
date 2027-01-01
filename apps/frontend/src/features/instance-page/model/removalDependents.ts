@@ -1,6 +1,6 @@
 import type { ContentFile } from '@/features/content';
 
-import { getContentFileDisplayTitle } from '@/features/content';
+import { getContentNameByPath } from './contentNameByPath';
 
 export type RemovalDependent = {
   contentPath: string;
@@ -17,18 +17,11 @@ export const toRemovalDependents = (
   contents: Readonly<Partial<Record<string, ContentFile>>>,
 ): RemovalDependent[] =>
   contentPaths
-    .map((contentPath) => {
-      const file = contents[contentPath];
-
-      return {
-        contentPath,
-        // A file put there since the list was read is told by its own name.
-        name: file
-          ? getContentFileDisplayTitle(file)
-          : (contentPath.split('/').at(-1) ?? contentPath),
-        isDisabled: file?.disabled ?? false,
-      };
-    })
+    .map((contentPath) => ({
+      contentPath,
+      name: getContentNameByPath(contentPath, contents),
+      isDisabled: contents[contentPath]?.disabled ?? false,
+    }))
     .sort(
       (a, b) =>
         Number(a.isDisabled) - Number(b.isDisabled) ||

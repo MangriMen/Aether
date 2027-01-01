@@ -1,4 +1,7 @@
-import type { ContentFileDto } from '@/platform/bindings/instance';
+import type {
+  ContentFileDto,
+  LinkedContentSourcesDto,
+} from '@/platform/bindings/instance';
 
 import { isSameProvider, type ProviderId } from './contentItem';
 import {
@@ -7,6 +10,9 @@ import {
 } from './contentSearchParams';
 
 export type ContentFile = ContentFileDto;
+
+/** What a search for the source of files came to, by their paths. */
+export type LinkedContentSources = LinkedContentSourcesDto;
 
 export const getContentIdFromUpdateInfo = (
   contentFile: ContentFile,
