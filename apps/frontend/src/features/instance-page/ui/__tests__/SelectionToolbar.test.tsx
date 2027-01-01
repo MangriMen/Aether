@@ -104,6 +104,11 @@ afterEach(() => {
   flush();
 });
 
+const disableCheckbox = () =>
+  document.querySelector<HTMLInputElement>(
+    '[role="dialog"] input[type="checkbox"]',
+  );
+
 const pressDelete = () => {
   const remove = button(document, 'Delete')!;
 
@@ -141,14 +146,34 @@ describe('SelectionToolbar', () => {
     expect(onClear).not.toHaveBeenCalled();
 
     buttonByText('Remove')!.click();
-    await Promise.resolve();
-    await Promise.resolve();
 
+    await vi.waitFor(() => expect(onClear).toHaveBeenCalledTimes(1));
     expect(mocks.remove).toHaveBeenCalledWith({
       id: 'inst',
       paths: ['mods/a.jar', 'mods/b.jar'],
     });
-    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('should_pass_the_dependents_to_disable_when_several_are_removed', async () => {
+    mocks.dependents.mockResolvedValue({
+      contentPaths: ['mods/c.jar', 'mods/d.jar'],
+      isComplete: true,
+    });
+    mount(['mods/a.jar', 'mods/b.jar'], 4);
+
+    pressDelete();
+    await waitUntil(() => expect(disableCheckbox()).not.toBeNull());
+    disableCheckbox()!.click();
+    flush();
+    buttonByText('Remove')!.click();
+
+    await vi.waitFor(() =>
+      expect(mocks.remove).toHaveBeenCalledWith({
+        id: 'inst',
+        paths: ['mods/a.jar', 'mods/b.jar'],
+        disable: ['mods/c.jar', 'mods/d.jar'],
+      }),
+    );
   });
 
   it('names what needs any of several removed files', async () => {

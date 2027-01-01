@@ -54,6 +54,13 @@ vi.mock('@/features/content', async (importOriginal) => {
           metadata: { name: 'Mod Menu' },
           disabled: true,
         },
+        'mods/c.jar': {
+          contentPath: 'mods/c.jar',
+          fileName: 'c.jar',
+          name: null,
+          metadata: { name: 'Sodium' },
+          disabled: false,
+        },
       }),
     }),
   };
@@ -179,10 +186,60 @@ describe('ContentActions remove', () => {
 
     await waitUntil(() =>
       expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-        'Needed by:Mod Menu (disabled)Startup may fail after the removal.',
+        'Needed by:Mod Menu (already disabled)Startup may fail after the removal.',
       ),
     );
     expect(mocks.dependents).toHaveBeenCalledWith('inst', ['mods/a.jar']);
+  });
+
+  const disableCheckbox = () =>
+    document.querySelector<HTMLInputElement>(
+      '[role="dialog"] input[type="checkbox"]',
+    );
+
+  const askWithDependents = async (contentPaths: string[]) => {
+    mocks.dependents.mockResolvedValue({ contentPaths, isComplete: true });
+    clickRemoveIcon();
+    await waitUntil(() =>
+      expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+        'Needed by',
+      ),
+    );
+  };
+
+  it('should_remove_without_disabling_when_the_box_is_left_unchecked', async () => {
+    await askWithDependents(['mods/c.jar']);
+    expect(disableCheckbox()!.checked).toBe(false);
+
+    buttonByText('Remove')!.click();
+
+    await vi.waitFor(() => expect(mocks.remove).toHaveBeenCalled());
+    expect(mocks.remove.mock.calls[0]![0]).toEqual({
+      id: 'inst',
+      paths: ['mods/a.jar'],
+    });
+  });
+
+  it('should_pass_the_enabled_dependents_when_the_box_is_checked', async () => {
+    await askWithDependents(['mods/b.jar', 'mods/c.jar']);
+
+    disableCheckbox()!.click();
+    flush();
+    buttonByText('Remove')!.click();
+
+    await vi.waitFor(() =>
+      expect(mocks.remove).toHaveBeenCalledWith({
+        id: 'inst',
+        paths: ['mods/a.jar'],
+        disable: ['mods/c.jar'],
+      }),
+    );
+  });
+
+  it('should_not_offer_to_disable_when_every_dependent_is_disabled', async () => {
+    await askWithDependents(['mods/b.jar']);
+
+    expect(disableCheckbox()).toBeNull();
   });
 
   it.each([
