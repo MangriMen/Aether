@@ -13,7 +13,10 @@ import {
   IconButton,
 } from '@/shared/ui-kit';
 
+import { useMoveInstanceGroup } from '../api/instanceGroups';
+
 export type InstanceGroupMenuProps = {
+  groupId: string;
   name: string;
   onEdit: () => void;
   onRemove: () => void;
@@ -23,7 +26,6 @@ export type InstanceGroupMenuProps = {
    */
   upBeforeId?: string;
   downBeforeId?: string | null;
-  onMove: (beforeId: string | null) => void;
 };
 
 /** The "…" of the header of a group. */
@@ -32,6 +34,17 @@ export const InstanceGroupMenu: Component<InstanceGroupMenuProps> = (props) => {
 
   // Both may open a dialog, which would lose the focus to the menu that is closing.
   const chosen = useAfterMenuClosed();
+
+  // The menu gives the focus back to its button, which moves with the group.
+  const moveGroup = useMoveInstanceGroup();
+
+  const move = async (beforeId: string | null) => {
+    try {
+      await moveGroup.mutate({ id: props.groupId, beforeId });
+    } catch {
+      // Told by the mutation.
+    }
+  };
 
   return (
     <DropdownMenu placement='bottom-start'>
@@ -54,13 +67,13 @@ export const InstanceGroupMenu: Component<InstanceGroupMenuProps> = (props) => {
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={props.upBeforeId === undefined}
-          onSelect={() => props.onMove(props.upBeforeId!)}
+          onSelect={() => void move(props.upBeforeId!)}
         >
           {t('home.groups.moveUp')}
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={props.downBeforeId === undefined}
-          onSelect={() => props.onMove(props.downBeforeId!)}
+          onSelect={() => void move(props.downBeforeId!)}
         >
           {t('home.groups.moveDown')}
         </DropdownMenuItem>

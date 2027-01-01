@@ -172,7 +172,6 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
                 onToggle={props.onToggleGroup}
                 onEditGroup={groupActions.edit}
                 onRemoveGroup={groupActions.remove}
-                onMoveGroup={groupActions.move}
               />
             );
           }

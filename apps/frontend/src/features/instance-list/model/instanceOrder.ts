@@ -132,9 +132,8 @@ export const getGroupKeysOf = (
 ): ReadonlySet<string> =>
   new Set(
     items.flatMap((item) =>
-      !isGroupHeader(item) &&
-      item.groupKey &&
-      instanceIds.includes(item.instance.id)
+      isGroupHeader(item) &&
+      item.memberIds.some((id) => instanceIds.includes(id))
         ? [item.groupKey]
         : [],
     ),

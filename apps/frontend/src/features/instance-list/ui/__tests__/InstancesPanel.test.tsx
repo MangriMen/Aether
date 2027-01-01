@@ -64,7 +64,6 @@ vi.mock('@/features/instance-groups', async (importOriginal) => ({
     refetch: vi.fn(),
   }),
   useAskToRemoveGroup: () => vi.fn(),
-  useMoveInstanceGroup: () => ({ mutate: vi.fn() }),
 }));
 
 vi.mock('../BrokenInstanceCard', () => ({

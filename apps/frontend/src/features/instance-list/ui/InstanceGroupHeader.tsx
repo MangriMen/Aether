@@ -26,7 +26,6 @@ export type InstanceGroupHeaderProps = {
   onToggle: (groupKey: string) => void;
   onEditGroup: (group: InstanceGroup) => void;
   onRemoveGroup: (group: InstanceGroup) => void;
-  onMoveGroup: (group: InstanceGroup, beforeId: string | null) => void;
 };
 
 /** The row above a group, with how many of it are shown; hidden with none. */
@@ -75,6 +74,7 @@ export const InstanceGroupHeader: Component<InstanceGroupHeaderProps> = (
         <Show when={props.header.group}>
           {(group) => (
             <InstanceGroupMenu
+              groupId={group().id}
               name={group().name}
               onEdit={() => props.onEditGroup(group())}
               onRemove={() => props.onRemoveGroup(group())}
@@ -84,7 +84,6 @@ export const InstanceGroupHeader: Component<InstanceGroupHeaderProps> = (
               downBeforeId={
                 props.isSearching ? undefined : props.header.downBeforeId
               }
-              onMove={(beforeId) => props.onMoveGroup(group(), beforeId)}
             />
           )}
         </Show>
