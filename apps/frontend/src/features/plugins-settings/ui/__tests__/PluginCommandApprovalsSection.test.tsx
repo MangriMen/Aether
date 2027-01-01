@@ -35,15 +35,17 @@ afterEach(() => {
 const approval = (
   overrides: Partial<CommandApproval> = {},
 ): CommandApproval => ({
+  commandSha256: 'c'.repeat(64),
   jarSha256: 'a'.repeat(64),
   jvmOptions: [],
   jar: '/cache/downloads/sha256/abc',
+  currentDir: 'C:/instances/pack',
   approvedAt: '2026-11-16T10:00:00Z',
   ...overrides,
 });
 
 describe('PluginCommandApprovalsSection', () => {
-  it('should_list_each_program_with_a_short_hash', () => {
+  it('should_list_each_run_with_its_folder_and_a_short_hash', () => {
     const container = mount(() => (
       <PluginCommandApprovalsSection
         approvals={[approval(), approval({ jar: '/cache/other.jar' })]}
@@ -55,6 +57,7 @@ describe('PluginCommandApprovalsSection', () => {
 
     expect(container.querySelectorAll('li')).toHaveLength(2);
     expect(container.textContent).toContain('/cache/downloads/sha256/abc');
+    expect(container.textContent).toContain('C:/instances/pack');
     expect(container.textContent).toContain(`${'a'.repeat(12)}…`);
     expect(container.textContent).not.toContain('a'.repeat(13));
   });

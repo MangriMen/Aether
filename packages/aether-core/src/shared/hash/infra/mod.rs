@@ -73,12 +73,19 @@ pub(crate) async fn hash_file_hex_async(
 
 /// [`hash_file_hex_async`] for code that is on the blocking pool already.
 pub(crate) fn hash_file_hex(algorithm: HashAlgorithm, path: &Path) -> std::io::Result<String> {
-    let mut file = std::fs::File::open(path)?;
+    hash_reader_hex(algorithm, std::fs::File::open(path)?)
+}
+
+/// Lowercase hex digest of all `reader` gives, read in chunks.
+pub(crate) fn hash_reader_hex(
+    algorithm: HashAlgorithm,
+    mut reader: impl Read,
+) -> std::io::Result<String> {
     let mut hasher = FileHasher::new(algorithm);
     let mut buffer = vec![0_u8; 64 * 1024];
 
     loop {
-        let read = file.read(&mut buffer)?;
+        let read = reader.read(&mut buffer)?;
         if read == 0 {
             break;
         }

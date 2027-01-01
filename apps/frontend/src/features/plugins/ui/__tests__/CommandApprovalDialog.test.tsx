@@ -231,14 +231,30 @@ describe('CommandApprovalDialog', () => {
     expect(button('Always allow')?.disabled).toBe(true);
   });
 
-  it('names the program without unfolding the details', async () => {
-    await mountAnswered([approval()]);
+  it.each([
+    [
+      'UNCHECKED_ARGUMENT' as const,
+      'The arguments have a path to a folder, a network path or something the launcher cannot check.',
+    ],
+    [
+      'UNCHECKED_FILES' as const,
+      'Files the program may load could not be checked.',
+    ],
+  ])('should_say_why_always_is_not_offered_when_%s', async (code, text) => {
+    await mountAnswered([approval({ onceOnly: { code } })]);
+
+    expect(document.body.textContent).toContain(text);
+  });
+
+  it('names the program and its folder without unfolding the details', async () => {
+    await mountAnswered([approval({ currentDir: 'C:/instances/pack' })]);
 
     const details = document.querySelector('details')!;
     const text = document.body.textContent ?? '';
     const outside = text.replace(details.textContent ?? '', '');
 
     expect(outside).toContain('/cache/a.jar');
+    expect(outside).toContain('C:/instances/pack');
     expect(outside).not.toContain('secret-token');
   });
 

@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use aether_core::features::plugins::{
     AllowedHostEntryRejection, AllowedHostRejection, AllowedPath, AllowedPathInput,
-    AllowedPathRejection, CommandIdentity, EditPluginSettings, FolderAccess, HostAccess,
-    IgnoredAllowedPath, PluginSettings, PluginSettingsView,
+    AllowedPathRejection, EditPluginSettings, FolderAccess, HostAccess, IgnoredAllowedPath,
+    PluginSettings, PluginSettingsView,
 };
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -39,32 +39,28 @@ pub struct EditPluginSettingsDto {
     /// The ignored folders to keep; every other one is deleted. Omit to keep them all.
     #[specta(optional)]
     pub ignored_paths: Option<Vec<AllowedPathDto>>,
-    /// The approvals to take back. Never adds one.
+    /// The approvals to take back, each as its `commandSha256`. Never adds one.
     #[specta(optional)]
-    pub revoke_command_approvals: Option<Vec<CommandApprovalKeyDto>>,
+    pub revoke_command_approvals: Option<Vec<String>>,
     /// The local hosts to take back, as `localHosts` lists them. Never adds one.
     #[specta(optional)]
     pub revoke_local_hosts: Option<Vec<String>>,
 }
 
-/// A program the user let a plugin run for good.
+/// A run of a program the user let a plugin repeat for good.
 #[derive(Serialize, Deserialize, Debug, Clone, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct CommandApprovalDto {
-    #[serde(flatten)]
-    pub key: CommandApprovalKeyDto,
-    /// The program as the plugin names it (`/cache/...`).
-    pub jar: String,
-    /// When the user said yes, RFC 3339.
-    pub approved_at: String,
-}
-
-/// What an approval is told apart by.
-#[derive(Serialize, Deserialize, Debug, Clone, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct CommandApprovalKeyDto {
+    /// What the approval is taken back by: hash of the Java launcher, the folder and the arguments.
+    pub command_sha256: String,
     pub jar_sha256: String,
     pub jvm_options: Vec<String>,
+    /// The program as the plugin names it (`/cache/...`).
+    pub jar: String,
+    /// The folder the program runs in.
+    pub current_dir: String,
+    /// When the user said yes, RFC 3339.
+    pub approved_at: String,
 }
 
 /// A folder of the user's given to a plugin.
@@ -183,11 +179,11 @@ impl From<PluginSettings> for PluginSettingsDto {
                 .command_approvals
                 .into_iter()
                 .map(|approval| CommandApprovalDto {
-                    key: CommandApprovalKeyDto {
-                        jar_sha256: approval.identity.jar_sha256,
-                        jvm_options: approval.identity.jvm_options,
-                    },
+                    command_sha256: approval.identity.command_sha256,
+                    jar_sha256: approval.identity.jar_sha256,
+                    jvm_options: approval.identity.jvm_options,
                     jar: approval.jar,
+                    current_dir: approval.current_dir,
                     approved_at: approval.approved_at.to_rfc3339(),
                 })
                 .collect(),
@@ -205,15 +201,7 @@ impl From<EditPluginSettingsDto> for EditPluginSettings {
             ignored_paths: value
                 .ignored_paths
                 .map(|paths| paths.into_iter().map(Into::into).collect()),
-            revoke_command_approvals: value
-                .revoke_command_approvals
-                .unwrap_or_default()
-                .into_iter()
-                .map(|key| CommandIdentity {
-                    jar_sha256: key.jar_sha256,
-                    jvm_options: key.jvm_options,
-                })
-                .collect(),
+            revoke_command_approvals: value.revoke_command_approvals.unwrap_or_default(),
             revoke_local_hosts: value.revoke_local_hosts.unwrap_or_default(),
         }
     }
@@ -327,9 +315,12 @@ mod tests {
                 identity: CommandIdentity {
                     jar_sha256: "abc".into(),
                     jvm_options: vec!["-Xmx2G".into()],
+                    command_sha256: "def".into(),
+                    files_sha256: "never-sent".into(),
                 },
                 plugin_sha256: "never-sent".into(),
                 jar: "/cache/a.jar".into(),
+                current_dir: "C:/pack".into(),
                 approved_at: "2026-11-16T10:00:00Z".parse().unwrap(),
             }],
             ..PluginSettings::default()
@@ -340,9 +331,11 @@ mod tests {
         assert_eq!(
             value["commandApprovals"],
             json!([{
+                "commandSha256": "def",
                 "jarSha256": "abc",
                 "jvmOptions": ["-Xmx2G"],
                 "jar": "/cache/a.jar",
+                "currentDir": "C:/pack",
                 "approvedAt": "2026-11-16T10:00:00+00:00"
             }])
         );

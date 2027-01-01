@@ -20,6 +20,14 @@ export const PluginAccessList: Component<PluginAccessListProps> = (props) => (
         {(entry) => (
           <li class='wrap-anywhere'>
             <TechnicalText value={entry.target} />
+            <Show when={entry.folder}>
+              {(folder) => (
+                <>
+                  {' · '}
+                  <TechnicalText value={folder()} />
+                </>
+              )}
+            </Show>
             <Show when={entry.mode}>{(mode) => ` (${mode()})`}</Show>
           </li>
         )}

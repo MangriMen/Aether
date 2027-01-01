@@ -721,6 +721,9 @@ jarSha256 = "ab"
 pluginSha256 = "cd"
 jar = "/cache/installer.jar"
 approvedAt = "2026-01-01T00:00:00Z"
+commandSha256 = "01"
+filesSha256 = "02"
+currentDir = "C:/pack"
 "#;
     let mut given = Vec::new();
 
