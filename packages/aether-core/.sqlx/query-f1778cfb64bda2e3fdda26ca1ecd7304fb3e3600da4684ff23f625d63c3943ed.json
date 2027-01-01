@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO instance_groups (id, name, name_key, position)\n             SELECT ?, ?, ?, COALESCE(MAX(position) + 1, 0) FROM instance_groups",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "f1778cfb64bda2e3fdda26ca1ecd7304fb3e3600da4684ff23f625d63c3943ed"
+}

@@ -157,9 +157,16 @@
       "UPDATER_NOT_FOUND": "Обновление для модпака {{modpackId}} не найдено",
       "UPDATE_FAILED": "Не удалось обновить инстанс с модпаком {{modpackId}}",
       "NOT_FOUND": "Инстанс с ID {{instanceId}} не найден",
+      "GROUP_NOT_FOUND": "Группа не найдена",
+      "GROUP_NAME_TAKEN": "Группа «{{name}}» уже есть",
+      "INVALID_GROUP_NAME": "Недопустимое имя группы: {{reason}}",
       "INVALID_RECORD": "Сохранённые данные инстанса {{instanceId}} повреждены: {{reason}}",
       "STORAGE": "Ошибка хранилища инстансов",
       "reason": {
+        "INVALID_GROUP_NAME": {
+          "EMPTY": "оно пустое",
+          "TOO_LONG": "оно длиннее 64 символов"
+        },
         "INVALID_RELATIVE_PATH": {
           "EMPTY": "путь пустой",
           "NUL_BYTE": "он содержит нулевой символ",

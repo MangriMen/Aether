@@ -4,8 +4,8 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use super::{
-    BrokenInstanceReason, ContentPath, InvalidContentId, InvalidPagination, PaginationField,
-    PaginationRejection,
+    BrokenInstanceReason, ContentPath, InstanceGroupNameRejection, InvalidContentId,
+    InvalidInstanceGroupName, InvalidPagination, PaginationField, PaginationRejection,
 };
 use crate::features::{
     auth::AuthApplicationError,
@@ -265,6 +265,19 @@ pub enum InstanceError {
     #[error("Instance with id \"{instance_id}\" not found")]
     NotFound { instance_id: String },
 
+    #[error("The group of instances was not found")]
+    GroupNotFound,
+
+    /// Names that differ only in case are the same name.
+    #[error("There is already a group named {name:?}")]
+    GroupNameTaken { name: String },
+
+    #[error("Invalid group name {value:?}: {reason}")]
+    InvalidGroupName {
+        value: String,
+        reason: InstanceGroupNameRejection,
+    },
+
     /// The stored record of an instance cannot be read back, or a value of it written.
     #[error("The stored record of instance \"{instance_id}\" is invalid: {reason}")]
     InvalidRecord {
@@ -514,6 +527,15 @@ pub enum InstanceError {
 impl From<InvalidGameVersion> for InstanceError {
     fn from(err: InvalidGameVersion) -> Self {
         InstanceError::InvalidGameVersion {
+            value: err.value,
+            reason: err.reason,
+        }
+    }
+}
+
+impl From<InvalidInstanceGroupName> for InstanceError {
+    fn from(err: InvalidInstanceGroupName) -> Self {
+        InstanceError::InvalidGroupName {
             value: err.value,
             reason: err.reason,
         }

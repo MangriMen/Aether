@@ -3,17 +3,19 @@ use std::sync::Arc;
 use crate::features::instance::app::ports::{
     ChangeContentStateUseCasePort, CheckContentCompatibilityUseCasePort,
     CheckPackUpdateUseCasePort, ChoosePackFilesUseCasePort, ContentFileService,
-    CreateInstanceUseCasePort, CreateInstanceWithContentUseCasePort, EditInstanceIconUseCasePort,
-    EditInstanceUseCasePort, FindContentDependentsUseCasePort, GetContentUseCasePort,
-    GetContentVersionUseCasePort, GetInstanceUseCasePort, GetPinnedInstanceUseCasePort,
-    GetSearchCapabilitiesUseCasePort, ImportContentUseCasePort, ImportInstanceUseCasePort,
-    InstallContentUseCasePort, InstallPlanExecutorPort, InstanceFileService,
-    InstanceInstallService, InstanceLaunchService, InstanceWatcherService,
+    CreateInstanceGroupUseCasePort, CreateInstanceUseCasePort,
+    CreateInstanceWithContentUseCasePort, EditInstanceGroupUseCasePort,
+    EditInstanceIconUseCasePort, EditInstanceUseCasePort, FindContentDependentsUseCasePort,
+    GetContentUseCasePort, GetContentVersionUseCasePort, GetInstanceUseCasePort,
+    GetPinnedInstanceUseCasePort, GetSearchCapabilitiesUseCasePort, ImportContentUseCasePort,
+    ImportInstanceUseCasePort, InstallContentUseCasePort, InstallPlanExecutorPort,
+    InstanceFileService, InstanceInstallService, InstanceLaunchService, InstanceWatcherService,
     LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCasePort,
     ListContentUseCasePort, ListContentVersionsUseCasePort, ListImportersUseCasePort,
-    ListInstancesUseCasePort, ListPackFilesUseCasePort, ListProvidersUseCasePort,
-    LocateContentFileUseCasePort, PinInstanceUseCasePort, PreviewContentInstallUseCasePort,
-    RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort, RemoveInstanceUseCasePort,
+    ListInstanceGroupsUseCasePort, ListInstancesUseCasePort, ListPackFilesUseCasePort,
+    ListProvidersUseCasePort, LocateContentFileUseCasePort, MoveInstanceGroupUseCasePort,
+    PinInstanceUseCasePort, PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCasePort,
+    RemoveContentUseCasePort, RemoveInstanceGroupUseCasePort, RemoveInstanceUseCasePort,
     SearchContentUseCasePort, StopInstanceUseCasePort, UnpinInstanceUseCasePort,
     UpdateInstanceUseCasePort,
 };
@@ -38,6 +40,15 @@ pub trait InstanceCrudPort {
     fn check_pack_update_use_case(&self) -> Arc<dyn CheckPackUpdateUseCasePort>;
     fn list_pack_files_use_case(&self) -> Arc<dyn ListPackFilesUseCasePort>;
     fn choose_pack_files_use_case(&self) -> Arc<dyn ChoosePackFilesUseCasePort>;
+}
+
+/// The groups the user sorts instances into.
+pub trait InstanceGroupsPort {
+    fn list_instance_groups_use_case(&self) -> Arc<dyn ListInstanceGroupsUseCasePort>;
+    fn create_instance_group_use_case(&self) -> Arc<dyn CreateInstanceGroupUseCasePort>;
+    fn edit_instance_group_use_case(&self) -> Arc<dyn EditInstanceGroupUseCasePort>;
+    fn move_instance_group_use_case(&self) -> Arc<dyn MoveInstanceGroupUseCasePort>;
+    fn remove_instance_group_use_case(&self) -> Arc<dyn RemoveInstanceGroupUseCasePort>;
 }
 
 pub trait InstanceLifecyclePort {
@@ -90,6 +101,7 @@ pub trait InstanceServicesPort {
 /// specific sub-trait instead.
 pub trait InstanceFeature:
     InstanceCrudPort
+    + InstanceGroupsPort
     + InstanceLifecyclePort
     + ContentManagementPort
     + ContentProviderPort
@@ -99,6 +111,7 @@ pub trait InstanceFeature:
 
 impl<T> InstanceFeature for T where
     T: InstanceCrudPort
+        + InstanceGroupsPort
         + InstanceLifecyclePort
         + ContentManagementPort
         + ContentProviderPort

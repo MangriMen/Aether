@@ -2,7 +2,8 @@ use aether_core::features::instance::{
     ChangeContentState, ContentCompatibilityCheckParams, ContentGetParams, ContentGetVersionParams,
     ContentInstallParams, ContentListVersionsParams, ContentManagementPort, ContentPath,
     ContentProviderPort, ContentSearchParams, ContentStateAction, ContentVersionId,
-    EditInstanceIcon, ImportContent, ImportInstance, InstanceCrudPort, InstanceError, InstanceId,
+    EditInstanceIcon, ImportContent, ImportInstance, InstanceCrudPort, InstanceError,
+    InstanceGroupEdit, InstanceGroupId, InstanceGroupName, InstanceGroupsPort, InstanceId,
     InstanceLifecyclePort, InstanceServicesPort, NewInstance, NewInstanceContent, PackCopy,
     RemoveContent,
 };
@@ -25,9 +26,10 @@ use crate::{
             ContentItemDto, ContentListVersionParamsDto, ContentProviderCapabilityMetadataDto,
             ContentSearchCapabilitiesDto, ContentSearchCapabilitiesParamsDto,
             ContentSearchParamsDto, ContentSearchResultDto, ContentTypeDto, ContentVersionDto,
-            CreatedInstanceDto, EditInstanceDto, EditInstanceIconDto, ImportInstanceDto,
-            ImporterCapabilityMetadataDto, InstanceDto, InstanceEventDto, NewInstanceContentDto,
-            NewInstanceDto, PackCopyDto, PackFileChoiceDto, PackUpdateDto,
+            CreatedInstanceDto, EditInstanceDto, EditInstanceGroupDto, EditInstanceIconDto,
+            ImportInstanceDto, ImporterCapabilityMetadataDto, InstanceDto, InstanceEventDto,
+            InstanceGroupDto, NewInstanceContentDto, NewInstanceDto, PackCopyDto,
+            PackFileChoiceDto, PackUpdateDto, parse_instance_ids,
         },
         process::MinecraftProcessMetadataDto,
     },
@@ -214,6 +216,115 @@ async fn unpin(
     let container = container.0.clone();
     Ok(container
         .unpin_instance_use_case()
+        .execute(id)
+        .await
+        .map_err(aether_core::Error::from)?)
+}
+
+/// The groups of instances in the order the user keeps them.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn list_groups(
+    container: State<'_, ContainerState>,
+) -> FrontendResult<Vec<InstanceGroupDto>> {
+    let container = container.0.clone();
+    Ok(container
+        .list_instance_groups_use_case()
+        .execute()
+        .await
+        .map_err(aether_core::Error::from)?
+        .into_iter()
+        .map(InstanceGroupDto::from)
+        .collect())
+}
+
+/// Creates a group after the others and returns its id.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn create_group(
+    name: String,
+    instance_ids: Vec<String>,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<String> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let name = InstanceGroupName::parse(&name)
+        .map_err(InstanceError::from)
+        .map_err(aether_core::Error::from)?;
+    let instance_ids = parse_instance_ids(instance_ids).map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .create_instance_group_use_case()
+        .execute(name, instance_ids)
+        .await
+        .map_err(aether_core::Error::from)?
+        .to_string())
+}
+
+/// Renames a group, adds instances to it and removes them from it, all at once.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn edit_group(
+    id: String,
+    edit: EditInstanceGroupDto,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let id: InstanceGroupId = id.parse().map_err(aether_core::Error::from)?;
+    let edit = InstanceGroupEdit::try_from(edit).map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .edit_instance_group_use_case()
+        .execute(id, edit)
+        .await
+        .map_err(aether_core::Error::from)?)
+}
+
+/// Puts a group right before `before_id`, or after all the others without one.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn move_group(
+    id: String,
+    before_id: Option<String>,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let id: InstanceGroupId = id.parse().map_err(aether_core::Error::from)?;
+    let before = before_id
+        .map(|before| before.parse::<InstanceGroupId>())
+        .transpose()
+        .map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .move_instance_group_use_case()
+        .execute(id, before)
+        .await
+        .map_err(aether_core::Error::from)?)
+}
+
+/// Removes a group; its instances stay.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn remove_group(
+    id: String,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let id: InstanceGroupId = id.parse().map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .remove_instance_group_use_case()
         .execute(id)
         .await
         .map_err(aether_core::Error::from)?)

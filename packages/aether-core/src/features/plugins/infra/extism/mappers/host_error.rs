@@ -100,9 +100,11 @@ fn instance(value: &InstanceError) -> HostError {
         | InstanceError::UnsupportedContentType { .. }
         | InstanceError::UnsupportedOperation { .. }
         | InstanceError::UnmanagedInstance { .. }
+        | InstanceError::InvalidGroupName { .. }
         | InstanceError::GameChangeNotAllowed { .. } => Kind::InvalidArgument,
 
         InstanceError::NotFound { .. }
+        | InstanceError::GroupNotFound
         | InstanceError::ContentProviderNotFound { .. }
         | InstanceError::ImporterNotFound { .. }
         | InstanceError::UpdaterNotFound { .. }
@@ -123,6 +125,7 @@ fn instance(value: &InstanceError) -> HostError {
         | InstanceError::CachesBeingCleared
         | InstanceError::ContentAlreadyInstalling { .. }
         | InstanceError::NotBroken { .. }
+        | InstanceError::GroupNameTaken { .. }
         | InstanceError::PlatformProviderNotChosen { .. } => Kind::Conflict,
 
         InstanceError::Cancelled => Kind::Cancelled,
