@@ -223,33 +223,38 @@ async fn with_users_modmenu(
     fixture
 }
 
-/// A file the user chose stays when the pack ships that content, and the pack's own copy goes.
+/// A file the user chose stays when the pack ships that content, and the pack's own copy goes: only
+/// its record when the user's file has taken its place.
 #[rstest::rstest]
-#[case::without_an_owner(None, "mods/modmenu-v9.jar")]
+#[case::without_an_owner(None, "mods/modmenu-v9.jar", "mods/modmenu-v7.jar")]
 #[case::of_a_plugins_content(
     Some(PlanOrigin {
         provider_id: plugin("other"),
         content_id: "mod-menu".try_into().unwrap(),
     }),
-    "mods/modmenu-v9.jar"
+    "mods/modmenu-v9.jar",
+    "mods/modmenu-v7.jar"
 )]
-#[case::disabled(None, "mods/modmenu-v9.jar.disabled")]
+#[case::disabled(None, "mods/modmenu-v9.jar.disabled", "mods/modmenu-v7.jar")]
+#[case::disabled_in_place_of_the_packs(
+    None,
+    "mods/modmenu-v9.jar.disabled",
+    "mods/modmenu-v9.jar.disabled"
+)]
 #[tokio::test]
 async fn should_keep_the_users_file_when_the_pack_ships_that_content(
     #[case] installed_by: Option<PlanOrigin>,
     #[case] on_disk: &str,
+    #[case] packs: &str,
 ) {
     let fixture = with_users_modmenu(installed_by.clone(), Some(InstallReason::Requested)).await;
     fixture.remove_file("mods/modmenu-v9.jar");
-    fixture.put(on_disk, "modmenu 9");
     let pack = pack_of(&plugin("packwiz"));
-    fixture.put("mods/modmenu-v7.jar", "modmenu 7");
+    fixture.put(packs, "modmenu 7");
     fixture
-        .record(
-            "mods/modmenu-v7.jar",
-            modmenu_record("mods/modmenu-v7.jar", "modmenu 7", "v7", pack),
-        )
+        .record(packs, modmenu_record(packs, "modmenu 7", "v7", pack))
         .await;
+    fixture.put(on_disk, "modmenu 9");
 
     try_deliver(&fixture, "v2", vec![modmenu_entry("v8")], &[])
         .await

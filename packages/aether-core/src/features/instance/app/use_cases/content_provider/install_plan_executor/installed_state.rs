@@ -206,11 +206,14 @@ pub(super) fn diff_against_installed(
         .filter_map(|on_disk| on_disk.enabled_by_user.as_ref())
         .collect();
     // Dropped by name only: the pack lists the file disabled now, or no longer so, and the planned
-    // one is what is there.
+    // one is what is there. Or the user has put their file where the pack's was, under a path that
+    // differs in case or in the suffix.
     let in_place: HashSet<String> = installed
         .planned
         .values()
-        .map(|on_disk| disk_key(&on_disk.install_path))
+        .map(|on_disk| &on_disk.install_path)
+        .chain(&installed.separate)
+        .map(|install_path| disk_key(install_path))
         .collect();
     let (to_forget, to_remove) = installed
         .dropped

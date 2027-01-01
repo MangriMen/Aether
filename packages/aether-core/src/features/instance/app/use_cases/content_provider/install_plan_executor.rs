@@ -782,7 +782,8 @@ struct InstallDiff {
     /// the other versions of the contents it installs.
     to_remove: Vec<ContentPath>,
     /// Paths whose record goes and file stays: it is the file of a planned path, which the user
-    /// has enabled ([`PlannedOnDisk::enabled_by_user`]) or the pack lists in its other state now.
+    /// has enabled ([`PlannedOnDisk::enabled_by_user`]) or the pack lists in its other state now, or
+    /// one of [`Self::separate`], which the user has where the pack's was.
     to_forget: Vec<ContentPath>,
     /// Paths of the files the plan leaves its own out for ([`without_separate_installs`]).
     separate: Vec<ContentPath>,
@@ -798,6 +799,9 @@ struct InstalledState {
     /// The files of the plan's origin whose paths the plan no longer has, and the other versions
     /// of the contents it installs ([`dropped_paths`]).
     dropped: Vec<DroppedFile>,
+    /// Where the files the plan leaves its own out for are ([`InstallDiff::separate`]), disabled
+    /// ones with the suffix.
+    separate: Vec<String>,
 }
 
 /// The file on disk at a planned path.
@@ -1093,7 +1097,7 @@ impl InstallPlanExecutor {
         };
         let (entries, separate) = without_separate_installs(entries, &records, origin, &chosen);
         let installed = self
-            .installed_state(target, origin, records, &entries, &overridden)
+            .installed_state(target, origin, records, &entries, &separate, &overridden)
             .await?;
         let diff = InstallDiff {
             separate,
@@ -1532,14 +1536,15 @@ impl InstallPlanExecutor {
     }
 
     /// Read what the target instance has that the plan cares about: besides its `records`, the
-    /// files at the planned paths (hashed against the plan) and the recorded files the plan
-    /// drops. A new instance has nothing.
+    /// files at the planned paths (hashed against the plan), the recorded files the plan drops and
+    /// the `separate` ones it leaves its own out for. A new instance has nothing.
     async fn installed_state(
         &self,
         target: &InstallTarget,
         origin: &PlanOrigin,
         records: HashMap<ContentPath, PackFile>,
         entries: &[DownloadEntry],
+        separate: &[ContentPath],
         overridden: &HashSet<String>,
     ) -> Result<InstalledState, InstanceError> {
         let InstallTarget::Existing { instance_id, .. } = target else {
@@ -1567,10 +1572,19 @@ impl InstallPlanExecutor {
             });
         }
 
+        let mut separate_on_disk = Vec::with_capacity(separate.len());
+        for content_path in separate {
+            // The user may have enabled a file recorded disabled.
+            let content_path = enabled_path(content_path);
+            let disabled = self.is_disabled(instance_id, &content_path).await;
+            separate_on_disk.push(install_path(&content_path, disabled));
+        }
+
         Ok(InstalledState {
             records,
             planned,
             dropped,
+            separate: separate_on_disk,
         })
     }
 
