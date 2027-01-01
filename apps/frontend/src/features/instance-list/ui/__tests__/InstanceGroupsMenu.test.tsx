@@ -6,7 +6,7 @@ import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
 import { button } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 import { settle } from '@/test/settle';
-import { waitUntil } from '@/test/waitUntil';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
 type Group = { id: string; name: string; instanceIds: string[] };
 type Edit = { addInstanceIds: string[]; removeInstanceIds: string[] };
@@ -18,6 +18,7 @@ const commands = vi.hoisted(() => ({
   getPinned: vi.fn(),
   listGroups: vi.fn(),
   editGroup: vi.fn(),
+  createGroup: vi.fn(),
   remove: vi.fn(),
 }));
 
@@ -84,6 +85,12 @@ beforeEach(() => {
   commands.listLaunching.mockImplementation(async () => []);
   commands.getPinned.mockImplementation(async () => null);
   commands.listGroups.mockImplementation(async () => structuredClone(groups));
+  commands.createGroup.mockImplementation(
+    async (name: string, instanceIds: string[]) => {
+      groups.push({ id: name, name, instanceIds });
+      return name;
+    },
+  );
   commands.editGroup.mockImplementation(async (id: string, edit: Edit) => {
     const changed = groups.find((item) => item.id === id)!;
     changed.instanceIds = [
@@ -109,11 +116,8 @@ afterEach(() => {
   settle();
 });
 
-const show = async () => {
-  localStorage.setItem(
-    ARRANGEMENT_STORAGE_KEY,
-    JSON.stringify({ grouping: 'custom' }),
-  );
+const show = async (grouping = 'custom') => {
+  localStorage.setItem(ARRANGEMENT_STORAGE_KEY, JSON.stringify({ grouping }));
 
   const Page = () => (
     <RunningInstancesProvider>
@@ -201,6 +205,7 @@ describe('the groups in the menu of an instance', () => {
     toggle('Two');
 
     expect(checkbox('Two').getAttribute('aria-checked')).toBe('true');
+    await letMutationsRun();
     expect(commands.editGroup).not.toHaveBeenCalled();
 
     await closeMenu();
@@ -221,6 +226,7 @@ describe('the groups in the menu of an instance', () => {
     toggle('Two');
     toggle('Two');
     await closeMenu();
+    await letMutationsRun();
 
     expect(commands.editGroup).not.toHaveBeenCalled();
   });
@@ -235,6 +241,7 @@ describe('the groups in the menu of an instance', () => {
     press(item('menuitem', 'Remove')!, 'Enter');
 
     await waitUntil(() => expect(dialog()).not.toBeNull());
+    await letMutationsRun();
     expect(commands.editGroup).not.toHaveBeenCalled();
 
     button(dialog()!, 'Cancel')!.click();
@@ -259,7 +266,7 @@ describe('the groups in the menu of an instance', () => {
   });
 
   it('should_open_the_dialog_with_the_instance_from_the_menu_of_a_card', async () => {
-    const { container } = await show();
+    const { container } = await show('loader');
     await openContextMenu(card(container, 'beta'));
     await openGroups();
 
@@ -268,6 +275,23 @@ describe('the groups in the menu of an instance', () => {
 
     await waitUntil(() => expect(dialog()).not.toBeNull());
     await waitUntil(() => expect(checkedInDialog()).toEqual(['beta']));
+    const name =
+      dialog()!.querySelector<HTMLInputElement>('input[type="text"]')!;
+    // The menu has given the focus back to the card by then, not after.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).toBe(name);
+
+    // From a list by the loader: the new group is to be seen.
+    name.value = 'Three';
+    name.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    flush();
+    button(dialog()!, 'Create')!.click();
+
+    await waitUntil(() =>
+      expect(localStorage.getItem(ARRANGEMENT_STORAGE_KEY)).toContain(
+        '"grouping":"custom"',
+      ),
+    );
   });
 
   it('should_open_the_dialog_with_the_instance_from_the_menu_of_the_block', async () => {

@@ -36,6 +36,9 @@ export const useInstanceGroupsMenu = (
   let isUnsent = false;
   let isMenuOpen = false;
   let isDialogOpen = false;
+  // "New group…" sends by itself, once the menu has gone: sent at the close, the card could
+  // leave with its group and take the dialog that is still to open.
+  let isOpeningGroup = false;
 
   // The checks stay as they are: a closing dropdown is still on screen.
   const send = () => {
@@ -59,7 +62,7 @@ export const useInstanceGroupsMenu = (
   };
 
   const sendWhenClosed = () => {
-    if (!isMenuOpen && !isDialogOpen) {
+    if (!isMenuOpen && !isDialogOpen && !isOpeningGroup) {
       send();
     }
   };
@@ -102,8 +105,10 @@ export const useInstanceGroupsMenu = (
       disabled={isDisabled()}
       onNewGroup={() => {
         const id = shownId();
+        isOpeningGroup = true;
 
         afterMenuClosed(() => {
+          isOpeningGroup = false;
           send();
           showInstanceGroupDialog({
             initialInstanceIds: [id],
@@ -122,6 +127,7 @@ export const useInstanceGroupsMenu = (
 
       if (isOpen) {
         instanceId = getInstanceId();
+        isOpeningGroup = false;
         changes.clear();
         redraw();
       }
