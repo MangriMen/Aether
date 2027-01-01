@@ -54,6 +54,18 @@ vi.mock('@/features/instance', async (importOriginal) => ({
   }),
 }));
 
+// None: the groups of the user are looked at with real queries, in `InstanceGroups.test`.
+vi.mock('@/features/instance-groups', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useInstanceGroups: () => ({
+    data: () => [],
+    isLoading: () => false,
+    isFailed: () => false,
+    refetch: vi.fn(),
+  }),
+  useAskToRemoveGroup: () => vi.fn(),
+}));
+
 vi.mock('../BrokenInstanceCard', () => ({
   BrokenInstanceCard: (props: { instance: { id: string } }) => (
     <button data-arrow-nav-item='' data-card={props.instance.id} />

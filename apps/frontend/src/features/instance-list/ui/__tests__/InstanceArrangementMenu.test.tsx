@@ -37,6 +37,8 @@ describe('InstanceArrangementMenu', () => {
           <InstanceArrangementMenu
             arrangement={DEFAULT_ARRANGEMENT}
             onChange={onChange}
+            hasGroups={false}
+            onNewGroup={() => {}}
           />
         </I18nProvider>
       ),
