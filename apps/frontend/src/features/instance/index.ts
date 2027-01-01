@@ -48,4 +48,5 @@ export * from './ui/InstanceMenu';
 export * from './ui/InstanceMetaLine';
 export * from './ui/InstanceMoreButton';
 export * from './ui/InstanceRemoveDialog';
+export * from './ui/LeaveRemoved';
 export * from './ui/RunningInstancesProvider';

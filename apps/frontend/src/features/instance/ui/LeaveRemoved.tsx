@@ -3,10 +3,8 @@ import type { Component } from 'solid-js';
 import { useMatch } from '@solidjs/router';
 import { createEffect } from 'solid-js';
 
-import {
-  INSTANCE_ROUTE_PATTERNS,
-  useLeaveRemovedInstance,
-} from '@/features/instance';
+import { useLeaveRemovedInstance } from '../lib/useLeaveRemovedInstance';
+import { INSTANCE_ROUTE_PATTERNS } from '../model/instanceRoutes';
 
 /** `toHome`: the instance was on screen until now. */
 export type LeaveRemovedProps = { toHome: boolean };
