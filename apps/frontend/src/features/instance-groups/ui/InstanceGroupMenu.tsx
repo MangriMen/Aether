@@ -35,15 +35,19 @@ export const InstanceGroupMenu: Component<InstanceGroupMenuProps> = (props) => {
   // Both may open a dialog, which would lose the focus to the menu that is closing.
   const chosen = useAfterMenuClosed();
 
-  // The menu gives the focus back to its button, which moves with the group.
   const moveGroup = useMoveInstanceGroup();
 
-  const move = async (beforeId: string | null) => {
-    try {
-      await moveGroup.mutate({ id: props.groupId, beforeId });
-    } catch {
-      // Told by the mutation.
-    }
+  // After the menu is closed: it is not to follow its button to the new place of the group.
+  const move = (beforeId: string | null) => {
+    const id = props.groupId;
+
+    chosen.defer(async () => {
+      try {
+        await moveGroup.mutate({ id, beforeId });
+      } catch {
+        // Told by the mutation.
+      }
+    });
   };
 
   return (
@@ -67,13 +71,13 @@ export const InstanceGroupMenu: Component<InstanceGroupMenuProps> = (props) => {
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={props.upBeforeId === undefined}
-          onSelect={() => void move(props.upBeforeId!)}
+          onSelect={() => move(props.upBeforeId!)}
         >
           {t('home.groups.moveUp')}
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={props.downBeforeId === undefined}
-          onSelect={() => void move(props.downBeforeId!)}
+          onSelect={() => move(props.downBeforeId!)}
         >
           {t('home.groups.moveDown')}
         </DropdownMenuItem>

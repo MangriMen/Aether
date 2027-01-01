@@ -431,6 +431,23 @@ describe('InstancesPanel with the groups of the user', () => {
     expect(cards(container)).toEqual(['beta', 'gamma', 'delta']);
   });
 
+  it('should_focus_the_heading_when_the_focused_card_is_collapsed_back', async () => {
+    groups = [group('One', 'alpha'), group('Two', 'beta')];
+    localStorage.setItem(COLLAPSED_STORAGE_KEY, '["custom:Two"]');
+    const { container } = show();
+    await waitUntil(() => expect(cards(container)).toHaveLength(3));
+
+    setSearchQuery('beta');
+    flush();
+    card(container, 'beta').focus();
+    setSearchQuery('');
+    flush();
+
+    await waitUntil(() =>
+      expect(document.activeElement).toBe(heading(container, 'Two')),
+    );
+  });
+
   it('should_open_the_group_of_a_new_instance_when_it_is_collapsed', async () => {
     localStorage.setItem(
       COLLAPSED_STORAGE_KEY,

@@ -71,10 +71,7 @@ export const InstanceArrangementMenu: Component<
           />
         )}
       />
-      <DropdownMenuContent
-        class='max-h-(--kb-popper-content-available-height) overflow-y-auto'
-        onCloseAutoFocus={chosen.onMenuClosed}
-      >
+      <DropdownMenuContent onCloseAutoFocus={chosen.onMenuClosed}>
         <DropdownMenuRadioGroup
           value={props.arrangement.order}
           onChange={(order) => props.onChange({ order: order as Order })}
