@@ -19,7 +19,7 @@ export const InstancePinMenuItem: Component<InstancePinMenuItemProps> = (
   const [{ t }] = useTranslation();
   const pinned = usePinnedInstanceId();
 
-  // After a failed read pinning stays at hand: it says what it makes of the pin.
+  // After a failed read the item offers "Pin", which replaces whatever is stored.
   const isPinned = () => pinned.data() === props.instanceId;
 
   return (

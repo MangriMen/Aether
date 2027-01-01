@@ -26,7 +26,7 @@ export const useSetInstancePinned = () => {
   return useMutation(() => ({
     mutationFn: ({ id, isPinned }: { id: string; isPinned: boolean }) =>
       isPinned ? instanceCommands.pin(id) : instanceCommands.unpin(id),
-    // After a failure too: what was read may be what failed.
+    // After a failure too: the pin that was read may be stale.
     onSettled: () => {
       void invalidateAnew(queryClient, { queryKey: instanceKeys.pinned() });
     },

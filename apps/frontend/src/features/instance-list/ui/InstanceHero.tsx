@@ -32,8 +32,8 @@ export type InstanceHeroProps = InstanceHeroActionsProps & {
 const WORDS_SHARES = [0.44, 0.5, 0.56, 0.6, 0.63] as const;
 
 /**
- * The pinned or the last instance, at the top of the page: its name in large type and what can be done, in the
- * middle of the height with the island to their right.
+ * The pinned or the last instance, at the top of the page: its name in large type and what can
+ * be done, in the middle of the height with the island to their right.
  *
  * Over a list the block is a part of the window, with a few instances it is what their cards
  * leave. Both are one tree, so the focus and an open menu stay when the one becomes the other.

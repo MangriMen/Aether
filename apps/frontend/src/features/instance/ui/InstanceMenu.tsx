@@ -95,7 +95,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const { mutate: setPinned } = useSetInstancePinned();
 
-  // Only then, or the item would change its text while the menu goes.
+  // A dropdown pins after it has gone, or the item would change its text while it closes.
   const handleTogglePin = (isPinned: boolean) => {
     const { id } = props.instance;
 
