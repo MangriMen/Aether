@@ -126,6 +126,8 @@ export const useInstanceGroupsMenu = (
       isMenuOpen = isOpen;
 
       if (isOpen) {
+        // Still unsent if reopened before the dialog of "New group…" has come.
+        send();
         instanceId = getInstanceId();
         isOpeningGroup = false;
         changes.clear();
