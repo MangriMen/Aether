@@ -82,7 +82,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const afterMenu = useAfterMenuClosed();
 
-  // A dropdown is still on screen as it closes. A context menu never tells that it has.
+  // A dropdown is still on screen as it closes; a context menu is gone from it at once.
   const whenMenuGone = (action: () => void) => {
     if (props.isDropdown) {
       afterMenu.defer(action);
@@ -136,9 +136,11 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
         isLaunching={runningInstance()?.isLaunching}
         launchControl={control()}
         hasNoLaunch={props.hasNoLaunch}
+        // Of a context menu too: it gives the focus back to the card as it goes, and would take
+        // it from the field of a dialog opened at once.
         extraItems={
           props.extraItems &&
-          ((isDisabled) => props.extraItems?.(whenMenuGone, isDisabled))
+          ((isDisabled) => props.extraItems?.(afterMenu.defer, isDisabled))
         }
         onPlay={handlePlay}
         onStop={stop}

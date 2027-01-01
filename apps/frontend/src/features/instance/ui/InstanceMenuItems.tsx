@@ -29,7 +29,7 @@ export type InstanceMenuItemsProps = {
 };
 
 export type InstanceMenuContentProps = InstanceMenuItemsProps & {
-  /** Of a dropdown: it has gone, and is about to give the focus back to its trigger. */
+  /** The menu has gone, and is about to give the focus back to its trigger. */
   onClosed?: () => void;
   /** Of a dropdown: it closes when this changes, as its items are then about something else. */
   closeKey?: string;
