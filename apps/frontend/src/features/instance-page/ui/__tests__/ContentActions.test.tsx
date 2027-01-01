@@ -66,11 +66,6 @@ vi.mock('@/features/content', async (importOriginal) => {
   };
 });
 
-vi.mock('@/features/instance', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  useRevealInExplorer: () => ({ mutate: vi.fn() }),
-}));
-
 import { ContentActions } from '../ContentActions';
 
 const content = {

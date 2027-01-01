@@ -5,18 +5,20 @@ use uuid::Uuid;
 
 use super::progress_event::bytes_to_number;
 use crate::features::events::infra::{
-    CancelStateDto, ProgressEventTypeDto, ProgressStageDto, ProgressStatusDto,
+    CancelStateDto, ProgressEventTypeDto, ProgressStageDto, ProgressStatusDto, ProgressStepDto,
 };
 
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ProgressBarDto {
     pub id: Uuid,
-    pub message: String,
     pub total: f64,
     pub current: f64,
     pub progress_type: ProgressEventTypeDto,
+    /// As in `ProgressEventDto`.
     pub stage: Option<ProgressStageDto>,
+    /// As in `ProgressEventDto`.
+    pub step: Option<ProgressStepDto>,
     pub status: ProgressStatusDto,
     pub parent_id: Option<Uuid>,
     /// As in `ProgressEventDto`.
@@ -35,11 +37,11 @@ impl From<ProgressBar> for ProgressBarDto {
         let cancel = value.cancel_state().map(Into::into);
         Self {
             id: value.id,
-            message: value.message,
             total: value.total,
             current: value.current,
             progress_type: value.progress_type.into(),
-            stage: value.stage.map(Into::into),
+            stage: Some(value.stage.into()),
+            step: ProgressStepDto::of(value.stage),
             status: value.status.into(),
             parent_id: value.parent_id,
             mirror_of: value.mirror_of,

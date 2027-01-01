@@ -20,8 +20,10 @@ pub struct ProgressEventDto {
     pub event: ProgressEventTypeDto,
     pub progress_bar_id: Uuid,
     pub fraction: Option<f64>, // None means the loading is over; `status` tells how it ended
-    pub message: String,
+    /// What the bar is busy with; `None` for an update of the launcher, which has its `phase`.
     pub stage: Option<ProgressStageDto>,
+    /// The count that goes with `stage`, when it has one.
+    pub step: Option<ProgressStepDto>,
     pub status: ProgressStatusDto,
     pub parent_id: Option<Uuid>,
     /// The shared bar this one mirrors (a download it waits on), if it is a mirror: it shows
@@ -57,6 +59,23 @@ pub enum ProgressStageDto {
     Extracting,
     Finishing,
     ByPlugin,
+    ProcessingLoader,
+}
+
+/// The `current` one of `total`, counted from one.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Hash, PartialEq, Eq, Type)]
+pub struct ProgressStepDto {
+    pub current: u32,
+    pub total: u32,
+}
+
+impl ProgressStepDto {
+    pub(super) fn of(stage: ProgressStage) -> Option<Self> {
+        match stage {
+            ProgressStage::ProcessingLoader { current, total } => Some(Self { current, total }),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Hash, PartialEq, Eq, Type)]
@@ -156,8 +175,8 @@ impl From<ProgressEvent> for ProgressEventDto {
             event: value.event.into(),
             progress_bar_id: value.progress_bar_id,
             fraction: value.fraction,
-            message: value.message,
-            stage: value.stage.map(Into::into),
+            stage: Some(value.stage.into()),
+            step: ProgressStepDto::of(value.stage),
             status: value.status.into(),
             parent_id: value.parent_id,
             mirror_of: value.mirror_of,
@@ -189,6 +208,7 @@ impl From<ProgressStage> for ProgressStageDto {
             ProgressStage::Extracting => Self::Extracting,
             ProgressStage::Finishing => Self::Finishing,
             ProgressStage::ByPlugin => Self::ByPlugin,
+            ProgressStage::ProcessingLoader { .. } => Self::ProcessingLoader,
         }
     }
 }
@@ -294,8 +314,8 @@ impl From<UpdateProgress> for ProgressEventDto {
             },
             progress_bar_id: value.progress_bar_id,
             fraction: value.fraction,
-            message: "Launcher is updating".to_owned(),
             stage: None,
+            step: None,
             status,
             parent_id: None,
             mirror_of: None,
@@ -339,6 +359,47 @@ mod tests {
                 "payload": {"code": "NOT_FOUND", "payload": {"instanceId": "abc"}},
             }})
         );
+    }
+
+    #[test]
+    fn should_serialize_every_stage_as_its_code_when_converted() {
+        let codes = [
+            (ProgressStage::Preparing, "preparing"),
+            (ProgressStage::Downloading, "downloading"),
+            (ProgressStage::Verifying, "verifying"),
+            (ProgressStage::Installing, "installing"),
+            (ProgressStage::Extracting, "extracting"),
+            (ProgressStage::Finishing, "finishing"),
+            (ProgressStage::ByPlugin, "by_plugin"),
+            (
+                ProgressStage::ProcessingLoader {
+                    current: 3,
+                    total: 12,
+                },
+                "processing_loader",
+            ),
+        ];
+
+        for (stage, code) in codes {
+            assert_eq!(
+                serde_json::to_value(ProgressStageDto::from(stage)).unwrap(),
+                json!(code)
+            );
+        }
+    }
+
+    #[test]
+    fn should_carry_the_processor_count_in_step_when_the_loader_is_processed() {
+        let step = ProgressStepDto::of(ProgressStage::ProcessingLoader {
+            current: 3,
+            total: 12,
+        });
+
+        assert_eq!(
+            serde_json::to_value(step).unwrap(),
+            json!({"current": 3, "total": 12})
+        );
+        assert_eq!(ProgressStepDto::of(ProgressStage::Downloading), None);
     }
 
     #[test]

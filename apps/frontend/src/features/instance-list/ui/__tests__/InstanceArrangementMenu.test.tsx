@@ -1,0 +1,57 @@
+import { render } from '@solidjs/web';
+import { flush } from 'solid-js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { waitUntil } from '@/test/waitUntil';
+
+import { DEFAULT_ARRANGEMENT } from '../../model/instanceOrder';
+import { InstanceArrangementMenu } from '../InstanceArrangementMenu';
+
+let dispose: (() => void) | undefined;
+
+afterEach(() => {
+  dispose?.();
+  dispose = undefined;
+  document.body.innerHTML = '';
+});
+
+const press = (element: Element, key: string) => {
+  element.dispatchEvent(
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+  );
+  flush();
+};
+
+describe('InstanceArrangementMenu', () => {
+  // What is shown may stand in for what is stored, which is then not to be written over.
+  it('should_send_the_view_alone_when_the_view_is_changed', async () => {
+    // jsdom has no scrolling; the menu calls it on its trigger.
+    Element.prototype.scrollIntoView = () => {};
+    const onChange = vi.fn();
+    const container = document.createElement('div');
+    document.body.append(container);
+    dispose = render(
+      () => (
+        <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
+          <InstanceArrangementMenu
+            arrangement={DEFAULT_ARRANGEMENT}
+            onChange={onChange}
+          />
+        </I18nProvider>
+      ),
+      container,
+    );
+    flush();
+
+    press(container.querySelector('button')!, 'Enter');
+    const item = () =>
+      [...document.querySelectorAll('[role="menuitemradio"]')].find((element) =>
+        element.textContent.includes('Rows'),
+      )!;
+    await waitUntil(() => expect(item()).toBeDefined());
+    press(item(), 'Enter');
+
+    expect(onChange.mock.calls).toEqual([[{ view: 'rows' }]]);
+  });
+});

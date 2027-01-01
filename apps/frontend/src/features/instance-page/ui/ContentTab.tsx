@@ -28,11 +28,10 @@ import { InstallContentButton } from './InstallContentButton';
 
 export type ContentTabProps = ComponentProps<'div'> & {
   instance: Instance;
-  instancePath?: string;
 };
 
 export const ContentTab: Component<ContentTabProps> = (props) => {
-  const others = omit(props, 'instance', 'instancePath', 'class');
+  const others = omit(props, 'instance', 'class');
 
   const navigate = useNavigate();
 
@@ -89,7 +88,6 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
                 refetch={instanceContent.refetch}
                 searchQuery={search()}
                 instanceId={props.instance.id}
-                instancePath={props.instancePath}
               />
             </>
           )}

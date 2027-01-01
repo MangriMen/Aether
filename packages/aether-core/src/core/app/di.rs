@@ -40,13 +40,13 @@ use crate::features::{
         ListContentUseCasePort, ListContentVersionsUseCase, ListContentVersionsUseCasePort,
         ListImportersUseCase, ListImportersUseCasePort, ListInstancesUseCase,
         ListInstancesUseCasePort, ListPackFilesUseCase, ListPackFilesUseCasePort,
-        ListProvidersUseCase, ListProvidersUseCasePort, PackCopyService, PackStorage,
-        PreviewContentInstallUseCase, PreviewContentInstallUseCasePort,
-        RemoveBrokenInstanceUseCase, RemoveBrokenInstanceUseCasePort, RemoveContentUseCase,
-        RemoveContentUseCasePort, RemoveInstanceUseCase, RemoveInstanceUseCasePort,
-        SearchContentUseCase, SearchContentUseCasePort, StopInstanceUseCase,
-        StopInstanceUseCasePort, TrackedContentInstall, UpdateInstanceUseCase,
-        UpdateInstanceUseCasePort, Updater,
+        ListProvidersUseCase, ListProvidersUseCasePort, LocateContentFileUseCase,
+        LocateContentFileUseCasePort, PackCopyService, PackStorage, PreviewContentInstallUseCase,
+        PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCase,
+        RemoveBrokenInstanceUseCasePort, RemoveContentUseCase, RemoveContentUseCasePort,
+        RemoveInstanceUseCase, RemoveInstanceUseCasePort, SearchContentUseCase,
+        SearchContentUseCasePort, StopInstanceUseCase, StopInstanceUseCasePort,
+        TrackedContentInstall, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
     },
     java::{
         DiscoverJavaUseCase, DiscoverJavaUseCasePort, EditJavaUseCase, EditJavaUseCasePort,
@@ -1018,6 +1018,12 @@ impl ContentManagementPort for AetherContainer {
             self.location_info().clone(),
             self.content_metadata.clone(),
             self.instance_locks.clone(),
+        ))
+    }
+    fn locate_content_file_use_case(&self) -> Arc<dyn LocateContentFileUseCasePort> {
+        Arc::new(LocateContentFileUseCase::new(
+            self.storage().content_file_service.clone(),
+            self.location_info().clone(),
         ))
     }
     fn remove_content_use_case(&self) -> Arc<dyn RemoveContentUseCasePort> {

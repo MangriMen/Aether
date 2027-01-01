@@ -3,7 +3,7 @@ use std::net::{IpAddr, SocketAddr};
 use aether_core_plugin_api::v0::FileHashDto;
 use async_trait::async_trait;
 
-use crate::features::events::{EventError, ProgressBarId, ProgressEventType};
+use crate::features::events::{EventError, ProgressBarId, ProgressEventType, ProgressStage};
 use crate::features::plugins::PluginHttpError;
 use crate::test_support::link_dir;
 
@@ -24,7 +24,7 @@ impl ProgressService for NoProgress {
         &self,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         Err(EventError::NotInitialized)
     }
@@ -33,7 +33,7 @@ impl ProgressService for NoProgress {
         _progress_bar_id: Option<ProgressBarId>,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         Err(EventError::NotInitialized)
     }
@@ -41,7 +41,7 @@ impl ProgressService for NoProgress {
         &self,
         _progress_bar_id: &ProgressBarId,
         _increment_frac: f64,
-        _message: Option<&str>,
+        _stage: Option<ProgressStage>,
     ) -> Result<(), EventError> {
         Ok(())
     }
@@ -50,7 +50,7 @@ impl ProgressService for NoProgress {
         _progress_bar_id: &ProgressBarId,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<(), EventError> {
         Ok(())
     }
