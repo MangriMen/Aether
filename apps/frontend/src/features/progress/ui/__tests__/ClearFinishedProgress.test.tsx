@@ -17,7 +17,6 @@ const event = (id: string, status: ProgressEvent['status']): ProgressEvent =>
   ({
     event: { type: 'file_download', fileName: `${id}.jar` },
     progressBarId: id,
-
     fraction: 0,
     stage: null,
     // A copy: the store writes later statuses into the object it was given.

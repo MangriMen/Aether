@@ -19,7 +19,6 @@ type Fields = Partial<Omit<ProgressEvent, 'event' | 'status'>> & {
 const bar = (id: string, fields: Fields = {}): ProgressEvent =>
   ({
     progressBarId: id,
-
     fraction: 0.5,
     stage: null,
     parentId: null,

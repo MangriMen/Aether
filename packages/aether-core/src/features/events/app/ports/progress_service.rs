@@ -136,7 +136,7 @@ pub trait ProgressService: Send + Sync {
     /// Sets what the bar is busy with and tells listeners right away; later events of the bar
     /// carry the stage too.
     ///
-    /// Telling at once is extra, so by default it is ignored.
+    /// By default the call does nothing.
     async fn set_progress_stage(
         &self,
         _progress_bar_id: &ProgressBarId,

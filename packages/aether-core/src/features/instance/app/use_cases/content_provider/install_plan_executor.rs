@@ -277,6 +277,7 @@ impl PlanProgress {
         if let Err(err) = sized {
             tracing::debug!("Failed to send progress: {err}");
         }
+        // The edit sends nothing while the bar stands at zero: this shows the stage at once.
         self.service
             .set_progress_stage_safe(bar, ProgressStage::Downloading)
             .await;

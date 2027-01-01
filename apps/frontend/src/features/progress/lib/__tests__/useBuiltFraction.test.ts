@@ -17,7 +17,6 @@ describe('useBuiltFraction', () => {
         },
         progressBarId: 'bar',
         fraction,
-
         status: { type: 'running' },
       };
     });

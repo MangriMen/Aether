@@ -34,7 +34,6 @@ const event = (
   ({
     event: { type: 'minecraft_download' },
     progressBarId: id,
-
     fraction: 0,
     stage: null,
     status,
@@ -61,7 +60,6 @@ const register = async () => {
 const bar = (id: string) => ({
   id,
   progressType: { type: 'minecraft_download' },
-
   current: 1,
   total: 2,
   stage: null,

@@ -28,7 +28,6 @@ const make = (
   event: { type: 'file_download', fileName: id },
   progressBarId: id,
   fraction: 0.5,
-
   stage: 'downloading',
   status: { type: 'running' },
   parentId,

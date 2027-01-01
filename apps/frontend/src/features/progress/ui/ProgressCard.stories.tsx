@@ -19,7 +19,6 @@ const base: ProgressEvent = {
   event: { type: 'file_download', fileName: 'client.jar' },
   progressBarId: 'bar',
   fraction: 0.4,
-
   stage: 'downloading',
   status: { type: 'running' },
   parentId: null,

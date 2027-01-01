@@ -15,7 +15,6 @@ const runningBar = (id: string): ProgressEvent =>
   ({
     event: { type: 'minecraft_download', instanceName: 'Vanilla' },
     progressBarId: id,
-
     fraction: 0,
     stage: null,
     status: { type: 'running' },

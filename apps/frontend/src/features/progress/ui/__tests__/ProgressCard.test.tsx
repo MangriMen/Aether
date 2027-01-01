@@ -23,7 +23,6 @@ const make = (extra: Partial<ProgressEvent> = {}): ProgressEvent => ({
   },
   progressBarId: 'plan',
   fraction: 0.5,
-
   stage: 'downloading',
   status: { type: 'running' },
   parentId: null,
