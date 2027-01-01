@@ -78,6 +78,13 @@ afterEach(() => {
 });
 
 describe('settings tabs and the URL', () => {
+  it('should_focus_the_selected_tab_when_the_dialog_opens', async () => {
+    mount('/?modal=settings&tab=storage');
+
+    // Not the first one, nor the button above the tabs.
+    await waitUntil(() => expect(document.activeElement).toBe(tab(storage)));
+  });
+
   it('shows the tab named in the URL', async () => {
     mount('/?modal=settings&tab=storage');
 

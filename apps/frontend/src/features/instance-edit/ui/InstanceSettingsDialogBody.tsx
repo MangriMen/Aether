@@ -14,11 +14,11 @@ import {
 import { useTranslation } from '@/shared/i18n';
 import {
   SettingsPane,
+  SettingsTabsColumn,
   SettingsTabsContent,
-  SettingsTabsList,
   SettingsTabsTrigger,
 } from '@/shared/settings-layout';
-import { Button, Tabs } from '@/shared/ui-kit';
+import { Tabs } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import {
@@ -56,20 +56,17 @@ export const InstanceSettingsDialogBody = <T extends ValidComponent = 'div'>(
       onChange={handleOnTabChange}
       {...(others as TabsProps<T>)}
     >
-      <SettingsTabsList class='w-52 shrink-0'>
+      <SettingsTabsColumn>
         <For each={INSTANCE_SETTINGS_TABS_TRIGGER}>
           {(tab) => (
             <SettingsTabsTrigger
               value={tab.value}
-              as={Button}
-              variant={null}
-              leadingIcon={tab.icon}
-            >
-              {t(`instanceSettings.tab.${tab.title}`)}
-            </SettingsTabsTrigger>
+              icon={tab.icon}
+              label={t(`instanceSettings.tab.${tab.title}`)}
+            />
           )}
         </For>
-      </SettingsTabsList>
+      </SettingsTabsColumn>
       <For each={INSTANCE_SETTINGS_TABS_CONTENT}>
         {(tabContent) => {
           const Tab = tabContent.component;
