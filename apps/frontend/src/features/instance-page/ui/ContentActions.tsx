@@ -12,7 +12,7 @@ import {
   useRemoveContents,
   type ContentFile,
 } from '@/features/content';
-import { useRevealInExplorer } from '@/features/instance';
+import { useRevealContentFile } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import {
   CombinedTooltip,
@@ -31,12 +31,11 @@ import { useConfirmRemoveContents } from '../lib/useConfirmRemoveContents';
 
 export type ContentActionsProps = ComponentProps<'div'> & {
   instanceId: string;
-  instancePath?: string;
   content: ContentFile;
 };
 
 export const ContentActions: Component<ContentActionsProps> = (props) => {
-  const others = omit(props, 'instanceId', 'instancePath', 'content', 'class');
+  const others = omit(props, 'instanceId', 'content', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -44,7 +43,7 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
   const { mutate: enableContents } = useEnableContents();
 
   const { mutate: removeInstanceContents } = useRemoveContents();
-  const { mutate: revealInExplorer } = useRevealInExplorer();
+  const { mutate: revealContentFile } = useRevealContentFile();
 
   const handleToggleDisable = () => {
     if (props.content.disabled) {
@@ -73,9 +72,9 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
   };
 
   const handleShowFile = () => {
-    void revealInExplorer({
-      path: `${props.instancePath}/${props.content.contentPath}${props.content.disabled ? '.disabled' : ''}`,
-      exact: false,
+    void revealContentFile({
+      id: props.instanceId,
+      contentPath: props.content.contentPath,
     });
   };
 
@@ -114,10 +113,7 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
           aria-label={t('common.moreActions')}
         />
         <DropdownMenuContent>
-          <DropdownMenuItem
-            onSelect={handleShowFile}
-            disabled={!props.instancePath}
-          >
+          <DropdownMenuItem onSelect={handleShowFile}>
             {t('instance.showFile')}
           </DropdownMenuItem>
         </DropdownMenuContent>

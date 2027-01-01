@@ -710,6 +710,48 @@ async fn should_refuse_to_change_a_file_when_a_symlink_leads_out_of_the_instance
     assert!(!outside.join("escaped.jar.disabled").exists());
 }
 
+#[tokio::test]
+async fn should_locate_the_disabled_file_when_only_it_is_there() {
+    let (_temp_dir, location_info) = setup_temp_location();
+    let service = FsContentFileService::new(location_info.clone());
+    let instance_id = &InstanceId::try_from("test-locate-disabled").unwrap();
+    create_instance_dir(&location_info, instance_id).await;
+    let mods = location_info.instance_dir(instance_id).join("mods");
+    std::fs::rename(mods.join("test.jar"), mods.join("test.jar.disabled")).unwrap();
+
+    let located = service
+        .locate_content_file(instance_id, &cp("mods/test.jar"))
+        .await
+        .unwrap()
+        .expect("the disabled file is the file of the content path");
+
+    assert!(located.disabled);
+    assert_eq!(located.path, mods.join("test.jar.disabled"));
+}
+
+#[tokio::test]
+async fn should_refuse_to_locate_a_file_when_a_symlink_leads_out_of_the_instance() {
+    let (temp_dir, location_info) = setup_temp_location();
+    let service = FsContentFileService::new(location_info.clone());
+    let instance_id = &InstanceId::try_from("test-locate-symlink").unwrap();
+    let instance_dir = location_info.instance_dir(instance_id);
+    tokio::fs::create_dir_all(&instance_dir).await.unwrap();
+    let outside = temp_dir.path().join("outside");
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("escaped.jar"), b"outside").unwrap();
+    link_dir(&outside, &instance_dir.join("mods"));
+
+    let err = service
+        .locate_content_file(instance_id, &cp("mods/escaped.jar"))
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(err, InstanceError::PathEscapesInstance { .. }),
+        "{err:?}"
+    );
+}
+
 #[rstest]
 #[case::disable(false)]
 #[case::enable(true)]

@@ -77,6 +77,7 @@ macro_rules! instance_commands {
             import_contents,
             list_content,
             list_contents,
+            get_content_file_path,
             install_content,
             preview_content_install,
             enable_contents,

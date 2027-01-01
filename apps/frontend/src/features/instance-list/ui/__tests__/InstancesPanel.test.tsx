@@ -723,17 +723,24 @@ describe('InstancesPanel search and filters', () => {
     });
   });
 
-  it('shows a few as cards, whatever view is stored', () => {
+  it('should_show_tiles_when_there_are_a_few_whatever_view_is_stored', () => {
     store({ view: 'rows' });
-    mocks.instances = () => FOUR.slice(0, 2);
+    const [instances, setInstances] = createSignal(FOUR.slice(0, 2));
+    mocks.instances = instances;
 
     const container = mount();
-
-    expect(
+    const views = () =>
       [...container.querySelectorAll<HTMLElement>('[data-card]')].map(
         (element) => element.dataset.view,
-      ),
-    ).toEqual(['grid', 'grid']);
+      );
+
+    expect(views()).toEqual(['tile', 'tile']);
+
+    // With a fourth the stored view is back.
+    setInstances(FOUR);
+    flush();
+
+    expect(views()).toEqual(['rows', 'rows', 'rows', 'rows']);
   });
 
   it('takes the instance of the block out of the usual list only', () => {
