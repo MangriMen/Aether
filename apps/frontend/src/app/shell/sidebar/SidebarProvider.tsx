@@ -1,14 +1,17 @@
-import { makePersisted } from '@solid-primitives/storage';
 import { useLocation } from '@solidjs/router';
 import {
   createEffect,
-  createSignal,
   onSettled,
   type Accessor,
   type ParentComponent,
 } from 'solid-js';
 
-import { hasOpenDialog, isInPopper, POPPER_SELECTOR } from '@/shared/ui-kit';
+import {
+  createCollapsibleList,
+  hasOpenDialog,
+  isInPopper,
+  POPPER_SELECTOR,
+} from '@/shared/ui-kit';
 import { createMediaQuery, createRequiredContext } from '@/shared/utils';
 
 export const SIDEBAR_EXPANDED_KEY = 'sidebar.expanded';
@@ -19,8 +22,6 @@ const TOGGLE_SELECTOR = '[data-sidebar-toggle]';
 
 /** Wide enough for the names to be shown until the user says otherwise. */
 const WIDE_QUERY = '(min-width: 1500px)';
-/** Too narrow to give the names their own column: they go over the page. */
-const NARROW_QUERY = '(max-width: 900px)';
 
 type SidebarState = {
   isExpanded: Accessor<boolean>;
@@ -42,31 +43,17 @@ export const SidebarProvider: ParentComponent = (props) => {
   const location = useLocation();
 
   const isWide = createMediaQuery(WIDE_QUERY);
-  const isNarrow = createMediaQuery(NARROW_QUERY);
 
-  // `null` until the user presses the button: the width of the window decides.
-  const [choice, setChoice] = makePersisted(
-    createSignal<boolean | null>(null),
-    { name: SIDEBAR_EXPANDED_KEY },
-  );
-  // Never kept: over the page, the sidebar is open only for as long as it is used.
-  const [isOverlayOpen, setIsOverlayOpen] = createSignal(false);
-
-  const isOverlay = () => isNarrow() && isOverlayOpen();
-  const isExpanded = () =>
-    isNarrow() ? isOverlayOpen() : (choice() ?? isWide());
-
-  const toggle = () => {
-    if (isNarrow()) {
-      setIsOverlayOpen((open) => !open);
-    } else {
-      setChoice(!isExpanded());
-    }
-  };
+  const { isExpanded, isOverlay, toggle, dismiss, handleShortcut } =
+    createCollapsibleList({
+      storageKey: SIDEBAR_EXPANDED_KEY,
+      // The width of the window decides.
+      isExpandedByDefault: isWide,
+    });
 
   const closeOverlay = () => {
     const focused = document.activeElement;
-    setIsOverlayOpen(false);
+    dismiss();
 
     // The button that opened it, so that the keyboard is not left in a hidden list.
     if (focused?.closest(`#${SIDEBAR_ID}`)) {
@@ -74,13 +61,8 @@ export const SidebarProvider: ParentComponent = (props) => {
     }
   };
 
-  // Going elsewhere, a dialog opened through the URL included, or widening the window.
-  createEffect(
-    () => `${location.pathname}${location.search} ${isNarrow()}`,
-    () => {
-      setIsOverlayOpen(false);
-    },
-  );
+  // Going elsewhere, a dialog opened through the URL included.
+  createEffect(() => `${location.pathname}${location.search}`, dismiss);
 
   onSettled(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -88,19 +70,7 @@ export const SidebarProvider: ParentComponent = (props) => {
         return;
       }
 
-      // By the key, not the letter it types: the shortcut works in any layout.
-      if (
-        event.code === 'KeyB' &&
-        (event.ctrlKey || event.metaKey) &&
-        !event.altKey &&
-        !event.shiftKey
-      ) {
-        event.preventDefault();
-
-        if (!event.repeat) {
-          toggle();
-        }
-
+      if (handleShortcut(event)) {
         return;
       }
 
@@ -133,7 +103,7 @@ export const SidebarProvider: ParentComponent = (props) => {
       const isDrag = event.target.matches('[data-tauri-drag-region]');
 
       if (!isInside && !isDrag) {
-        setIsOverlayOpen(false);
+        dismiss();
       }
     };
 
@@ -152,7 +122,7 @@ export const SidebarProvider: ParentComponent = (props) => {
         isExpanded,
         isOverlay,
         toggle,
-        dismiss: () => setIsOverlayOpen(false),
+        dismiss,
       }}
     >
       {props.children}
