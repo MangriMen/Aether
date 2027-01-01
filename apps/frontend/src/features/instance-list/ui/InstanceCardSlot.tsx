@@ -3,8 +3,10 @@ import type { Component } from 'solid-js';
 import type {
   BrokenInstance,
   Instance,
-  InstanceView,
+  InstanceCardView,
 } from '@/features/instance';
+
+import { cn } from '@/shared/utils';
 
 import { CARD_SLOT_ATTRIBUTE } from '../lib/useCardFlip';
 import { isBrokenItem } from '../model/instanceOrder';
@@ -13,7 +15,7 @@ import { InstanceControlledCard } from './InstanceControlledCard';
 
 export type InstanceCardSlotProps = {
   instance: Instance | BrokenInstance;
-  view: InstanceView;
+  view: InstanceCardView;
   /** A filtered out card is not removed: to build it again takes long enough to be seen. */
   hidden: boolean;
   holdMenu: (id: string) => (isOpen: boolean) => void;
@@ -22,7 +24,12 @@ export type InstanceCardSlotProps = {
 
 /** The place of one instance in the grid. */
 export const InstanceCardSlot: Component<InstanceCardSlotProps> = (props) => (
-  <div {...{ [CARD_SLOT_ATTRIBUTE]: '' }} hidden={props.hidden}>
+  <div
+    {...{ [CARD_SLOT_ATTRIBUTE]: '' }}
+    // Tiles share their row, none wider than it needs for a name.
+    class={cn({ 'min-w-0 max-w-80 flex-1': props.view === 'tile' })}
+    hidden={props.hidden}
+  >
     {isBrokenItem(props.instance) ? (
       <BrokenInstanceCard
         instance={props.instance}

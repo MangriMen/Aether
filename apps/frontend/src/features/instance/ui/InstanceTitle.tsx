@@ -12,10 +12,20 @@ export type InstanceTitleProps = ComponentProps<'div'> & {
   gameVersion?: string;
   /** In a row the name and the line under it are two columns of the row. */
   isRow?: boolean;
+  /** Keeps the loader and the version together, at the start of their line. */
+  isCompact?: boolean;
 };
 
 export const InstanceTitle: Component<InstanceTitleProps> = (props) => {
-  const others = omit(props, 'name', 'loader', 'gameVersion', 'isRow', 'class');
+  const others = omit(
+    props,
+    'name',
+    'loader',
+    'gameVersion',
+    'isRow',
+    'isCompact',
+    'class',
+  );
 
   const [isOverflowed, ref, updateOverflow] = useIsOverflow();
 
@@ -36,7 +46,7 @@ export const InstanceTitle: Component<InstanceTitleProps> = (props) => {
       </CombinedTooltip>
       <div
         class={cn('text-sm text-muted-foreground inline-flex justify-between', {
-          'justify-start gap-2': props.isRow,
+          'justify-start gap-2': props.isRow || props.isCompact,
         })}
       >
         <span>{props.loader}</span>

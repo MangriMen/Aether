@@ -67,7 +67,9 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
     () => props.getFocusFallback(),
   );
 
-  const isRows = () => props.view === 'rows';
+  // A few have tiles in one row, whatever the view is.
+  const cardView = () => (props.isFew ? 'tile' : props.view);
+  const isRows = () => cardView() === 'rows';
 
   // A cached or quick load would only flash the skeletons.
   const showSkeleton = createDelayedFlag(() => props.instances.isLoading());
@@ -82,17 +84,19 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       class={cn(
         // Isolated: the buttons of the cards are not to come over the sticky bar.
         // The margin keeps what gets the focus out from under the sticky bar (`useStickyClip`).
-        'isolate grid **:focus:scroll-mt-(--sticky-bar-height)',
+        'isolate **:focus:scroll-mt-(--sticky-bar-height)',
         {
           // Of a few, the block above takes the room that is left.
-          'flex-1': !props.isFew,
-          'shrink-0': props.isFew,
+          'grid flex-1': !props.isFew,
+          'flex shrink-0 flex-wrap gap-2 min-[900px]:gap-3 min-[1500px]:gap-4':
+            props.isFew,
           'content-start': !props.isEmpty,
           // In the middle of the page: there is nothing else on it.
           'content-center': props.isEmpty,
           // Still as tall as the cards: the cut is counted from the box of the grid.
           'min-h-full shrink-0 basis-auto': props.keepsHeight,
-          'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]': !isRows(),
+          'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]':
+            cardView() === 'grid',
           'gap-1 grid-cols-1': isRows(),
           [INSTANCE_LIST_CONTAINER_CLASS]: isRows(),
         },
@@ -110,7 +114,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
         </Match>
         <Match when={props.instances.isFailed()}>
           <LoadError
-            class='col-span-full m-auto'
+            class='col-span-full m-auto basis-full'
             onRetry={props.instances.refetch}
           />
         </Match>
@@ -141,7 +145,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
           return (
             <InstanceCardSlot
               instance={instance()}
-              view={props.view}
+              view={cardView()}
               hidden={!shownKeys().has(first.key)}
               holdMenu={props.holdMenu}
               holdDialog={props.holdDialog}
@@ -152,11 +156,11 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       {/* Right in the grid and marked like a card: the focus of a card that goes may come to
           them, and theirs to a card. */}
       <Show when={props.isFew}>
-        <InstanceAddTiles />
+        <InstanceAddTiles isCrowded={shownKeys().size > 1} />
       </Show>
       <Show when={props.brokenInstances.isFailed()}>
         <LoadError
-          class='col-span-full'
+          class='col-span-full basis-full'
           variant='inline'
           message={t('instance.broken.listError')}
           onRetry={props.brokenInstances.refetch}

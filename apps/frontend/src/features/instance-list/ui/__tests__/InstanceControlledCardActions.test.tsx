@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import { createSignal, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import type { Instance, InstanceView } from '@/features/instance';
+import type { Instance, InstanceCardView } from '@/features/instance';
 
 import { Toaster } from '@/shared/ui-kit';
 import { deferred } from '@/test/deferred';
@@ -60,7 +60,7 @@ const INSTANCE = {
 } as Instance;
 
 const mount = (
-  getView: () => InstanceView = () => 'grid',
+  getView: () => InstanceCardView = () => 'grid',
   instance: Instance = INSTANCE,
 ) => {
   const Card = () => (
@@ -162,7 +162,7 @@ describe('the card as a row', () => {
     )!;
 
   it('should_keep_its_button_and_the_focus_through_a_change_of_view', () => {
-    const [view, setView] = createSignal<InstanceView>('grid');
+    const [view, setView] = createSignal<InstanceCardView>('grid');
     // The card reads it within its JSX.
     // eslint-disable-next-line solid/reactivity
     mount(() => view());
@@ -191,10 +191,11 @@ describe('the card as a row', () => {
     expect(card().textContent).toContain('400 hr');
   });
 
-  it.each<[InstanceView, Instance['installStage'], boolean]>([
+  it.each<[InstanceCardView, Instance['installStage'], boolean]>([
     ['grid', 'not_installed', false],
     ['rows', 'not_installed', false],
     ['rows', 'installing', true],
+    ['tile', 'installing', true],
   ])(
     'should_keep_the_blocked_button_in_sight_in_%s_when_%s: %s',
     (view, installStage, isInSight) => {
@@ -207,7 +208,7 @@ describe('the card as a row', () => {
     },
   );
 
-  it.each<InstanceView>(['grid', 'rows'])(
+  it.each<InstanceCardView>(['grid', 'rows'])(
     'should_say_that_it_is_not_installed_in_%s',
     (view) => {
       mount(() => view, { ...INSTANCE, installStage: 'not_installed' });
@@ -222,6 +223,19 @@ describe('the card as a row', () => {
     named('button', 'Play')!.click();
 
     await waitUntil(() => expect(commands.launch.mock.calls).toEqual([['a']]));
+  });
+});
+
+describe('the card as a tile', () => {
+  it('should_say_it_is_not_installed_in_place_of_the_version_when_it_is_not', () => {
+    mount(() => 'tile', {
+      ...INSTANCE,
+      installStage: 'not_installed',
+      gameVersion: '1.21.4',
+    });
+
+    expect(document.body.textContent).toContain('Not installed');
+    expect(document.body.textContent).not.toContain('1.21.4');
   });
 });
 

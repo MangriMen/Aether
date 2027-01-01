@@ -38,10 +38,22 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   const runningInstanceData = createMemo(() => get(props.instance.id));
 
   const isRow = () => props.view === 'rows';
+  // A tile has a place for the button beside its words, so it is always in sight.
+  const isTile = () => props.view === 'tile';
+  const isNotInstalled = () => props.instance.installStage === 'not_installed';
   // Buttons that cannot be pressed would stand out all over the list. One that shows an
   // install or a launch going on stays in sight.
-  const isHiddenTillHover = () =>
-    props.instance.installStage === 'not_installed';
+  const isHiddenTillHover = () => isNotInstalled() && !isTile();
+
+  // Under the button it would cover the rows the pointer is going to next; a tile is at the
+  // bottom of the page.
+  const placement = () => {
+    if (isTile()) {
+      return 'top';
+    }
+
+    return isRow() ? 'left' : 'bottom';
+  };
 
   return (
     <div class='group relative' data-flight-scope={props.instance.id}>
@@ -63,28 +75,30 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
       </InstanceMenu>
 
       {/* Lies over the picture, so the button keeps to its corner at any width of the card;
-          in a row, at its right edge. */}
+          in a row and in a tile, at the right edge. */}
       <div class={getInstanceCardOverlayClass(props.view)}>
         <InstanceActionButton
           class={cn(
             `
-              p-0 pointer-events-auto z-50 opacity-0 transition-opacity
-              group-hover:opacity-100
-              focus-within:opacity-100 focus-visible:transition-none
+              p-0 pointer-events-auto z-50 transition-opacity
+              focus-visible:transition-none
             `,
             {
-              'disabled:opacity-90': !isHiddenTillHover(),
+              'opacity-0 group-hover:opacity-100 focus-within:opacity-100':
+                !isTile(),
+              // One of a tile that cannot be launched at all is left faded.
+              'disabled:opacity-90': !isNotInstalled(),
               // By name: a disabled button has an opacity of its own, which would show it.
               'disabled:opacity-0 group-hover:disabled:opacity-90':
                 isHiddenTillHover(),
-              'right-1 bottom-1 absolute': !isRow(),
+              'right-1 bottom-1 absolute': !isRow() && !isTile(),
               'size-8': isRow(),
+              'size-9': isTile(),
             },
           )}
           instance={props.instance}
           flies
-          // Under the button it would cover the rows the pointer is going to next.
-          placement={isRow() ? 'left' : 'bottom'}
+          placement={placement()}
         />
       </div>
     </div>
