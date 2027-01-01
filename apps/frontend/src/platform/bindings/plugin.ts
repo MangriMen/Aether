@@ -205,18 +205,18 @@ export type CauseDto = { type: "io"; kind: IoErrorKindDto } | { type: "network";
 
 export type CommandAnswerDto = "once" | "always" | "deny";
 
-/**  A program the user let a plugin run for good. */
+/**  A run of a program the user let a plugin repeat for good. */
 export type CommandApprovalDto = {
-	/**  The program as the plugin names it (`/cache/...`). */
-	jar: string,
-	/**  When the user said yes, RFC 3339. */
-	approvedAt: string,
-} & CommandApprovalKeyDto;
-
-/**  What an approval is told apart by. */
-export type CommandApprovalKeyDto = {
+	/**  What the approval is taken back by: hash of the Java launcher, the folder and the arguments. */
+	commandSha256: string,
 	jarSha256: string,
 	jvmOptions: string[],
+	/**  The program as the plugin names it (`/cache/...`). */
+	jar: string,
+	/**  The folder the program runs in. */
+	currentDir: string,
+	/**  When the user said yes, RFC 3339. */
+	approvedAt: string,
 };
 
 /**
@@ -261,8 +261,8 @@ export type EditPluginSettingsDto = {
 	allowedPaths?: AllowedPathDto[] | null,
 	/**  The ignored folders to keep; every other one is deleted. Omit to keep them all. */
 	ignoredPaths?: AllowedPathDto[] | null,
-	/**  The approvals to take back. Never adds one. */
-	revokeCommandApprovals?: CommandApprovalKeyDto[] | null,
+	/**  The approvals to take back, each as its `commandSha256`. Never adds one. */
+	revokeCommandApprovals?: string[] | null,
 	/**  The local hosts to take back, as `localHosts` lists them. Never adds one. */
 	revokeLocalHosts?: string[] | null,
 };
@@ -336,7 +336,7 @@ export type ManifestErrorDto = { code: "UNSUPPORTED_API" } | { code: "INVALID_SE
 
 export type NetworkErrorKindDto = "timeout" | "connect" | "redirect" | "body";
 
-export type OnceOnlyReasonDto = { code: "NOT_JAR_LAUNCH" } | { code: "REPEATED_JAR_FLAG" } | { code: "ARG_FILE" } | { code: "UNLISTED_OPTION"; option: string } | { code: "TARGET_NOT_IN_CACHE" } | { code: "JAR_HAS_CLASS_PATH" } | { code: "JAR_UNREADABLE" } | { code: "JAR_TOO_LARGE" };
+export type OnceOnlyReasonDto = { code: "NOT_JAR_LAUNCH" } | { code: "REPEATED_JAR_FLAG" } | { code: "ARG_FILE" } | { code: "UNLISTED_OPTION"; option: string } | { code: "TARGET_NOT_IN_CACHE" } | { code: "JAR_HAS_CLASS_PATH" } | { code: "JAR_UNREADABLE" } | { code: "JAR_TOO_LARGE" } | { code: "UNCHECKED_ARGUMENT" } | { code: "UNCHECKED_FILES" };
 
 /**
  *  A mapping between a path on the host and a virtual path in the plugin.
@@ -355,7 +355,7 @@ export type PendingCommandApprovalDto = {
 	/**  The Java launcher the command starts. */
 	java: string,
 	currentDir: string,
-	/**  The JVM options before the jar, as the core builds the approval key from them. */
+	/**  The JVM options before the jar. */
 	options: string[],
 	/**  The jar as the plugin wrote it; `None` when the command is not a plain `-jar` launch. */
 	target?: string | null,

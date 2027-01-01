@@ -53,7 +53,9 @@ const settings = {
   commandApprovals: [
     {
       jar: '/cache/tool.jar',
+      currentDir: 'C:/pack',
       approvedAt: '2026-01-01T00:00:00Z',
+      commandSha256: 'command',
       jarSha256: 'sha',
       jvmOptions: [],
     },
@@ -124,7 +126,7 @@ describe('PluginPermissionsDialog', () => {
       '*',
       'localhost:8080',
       'C:/data (Read and write)',
-      '/cache/tool.jar (Runs without asking)',
+      '/cache/tool.jar · C:/pack (The same run without asking)',
       'Matches almost any site',
     ]) {
       expect(access()).toContain(entry);

@@ -374,7 +374,7 @@
           "DENIED": "it was not allowed; the same command is refused without asking until the plugin is restarted",
           "TIMED_OUT": "nobody answered in time",
           "CANCELLED": "the plugin was stopped",
-          "JAR_CHANGED": "the program changed while the question was open"
+          "JAR_CHANGED": "the program or its files changed before the start"
         },
         "FUNCTION_CALL_FAILED": {
           "MISSING_FUNCTION": "the plugin does not have this function",
@@ -1467,7 +1467,7 @@
       "deny": "Deny",
       "once": "Allow once",
       "always": "Always allow",
-      "alwaysHint": "\"Always allow\" means you will not be asked again about this program, until the plugin is updated.",
+      "alwaysHint": "\"Always allow\" covers only this folder and exactly this command. If the program or the files the launcher could check change, or the plugin is updated, the launcher asks again. It does not check other files in the folder or what the program downloads itself.",
       "queue": "{{count}} more waiting",
       "answerError": "Could not send the answer",
       "onceOnly": {
@@ -1478,7 +1478,9 @@
         "TARGET_NOT_IN_CACHE": "The program is not a file in the plugin's own cache.",
         "JAR_HAS_CLASS_PATH": "The program loads other files the launcher does not check.",
         "JAR_UNREADABLE": "The program could not be read or checked.",
-        "JAR_TOO_LARGE": "The program file is too large to check."
+        "JAR_TOO_LARGE": "The program file is too large to check.",
+        "UNCHECKED_ARGUMENT": "The arguments have a path to a folder, a network path or something the launcher cannot check.",
+        "UNCHECKED_FILES": "Files the program may load could not be checked."
       },
       "details": "Technical details",
       "onceOnlyPrefix": "\"Always allow\" is not available here.",
@@ -1521,11 +1523,11 @@
     "hostFunctionsNotDeclared": "Not declared. The plugin was built for an older launcher and cannot be enabled until it is rebuilt.",
     "hostFunctionsNone": "None — the plugin does not call the launcher.",
     "hostRisk": {
-      "runs_programs": "This plugin can ask to run a program on your computer. Every run needs your consent.",
+      "runs_programs": "This plugin can ask to run a program on your computer. The launcher asks you first. If you answer \"Always allow\", exactly the same run will not be asked about again.",
       "writes_instance_files": "This plugin can put files into your game instances, such as a mod that runs with the game, without asking.",
       "installs_java": "This plugin can install a Java runtime, and programs it asks to run may be started from it."
     },
-    "accessRunsProgram": "Runs without asking",
+    "accessRunsProgram": "The same run without asking",
     "allowedHosts": "Network access",
     "allowedHostsDescription": "The sites the plugin may contact.",
     "allowedHostsNone": "None — the plugin makes no network requests.",
@@ -1584,8 +1586,8 @@
       "host_link_replaceable": "Not used by the plugin: the host path goes through a link in a folder a plugin can write to, or once could. If the link is yours, choose the folder it should lead to"
     },
     "commandApprovals": {
-      "title": "Allowed programs",
-      "description": "Programs this plugin may run without asking. Take one back and you will be asked again next time.",
+      "title": "Allowed runs",
+      "description": "Runs the plugin no longer asks about. Take one back and you will be asked again next time.",
       "details": "SHA-256 {{hash}}… · allowed {{date}}",
       "revoke": "Take back"
     }

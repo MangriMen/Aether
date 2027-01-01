@@ -241,9 +241,12 @@ mod tests {
             identity: CommandIdentity {
                 jar_sha256: "ab".repeat(32),
                 jvm_options: vec!["-Xmx1G".to_owned()],
+                command_sha256: "ef".repeat(32),
+                files_sha256: "01".repeat(32),
             },
             plugin_sha256: "cd".repeat(32),
             jar: "/cache/installer.jar".to_owned(),
+            current_dir: "C:/pack".to_owned(),
             approved_at: chrono::DateTime::from_timestamp(1_700_000_000, 0).unwrap(),
         });
 

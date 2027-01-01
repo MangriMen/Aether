@@ -41,7 +41,7 @@ import {
 } from '../model/dialogLayout';
 import { getPluginLabel } from '../model/plugin';
 import { CommandApprovalDetails } from './CommandApprovalDetails';
-import { CommandProgramPlate } from './CommandProgramPlate';
+import { CommandPlate } from './CommandPlate';
 
 const CommandApprovalBody: Component<{
   approval: PendingCommandApproval;
@@ -93,10 +93,15 @@ const CommandApprovalBody: Component<{
       <DialogScrollArea>
         {/* Not folded: the program is named in sight. One the core could not tell says so,
             and its command line stays folded, for it can hold a token. */}
-        <CommandProgramPlate
+        <CommandPlate
           label={getProgramLabel(props.approval, t, locale())}
-          program={getProgram(props.approval, t)}
+          value={getProgram(props.approval, t)}
           warn={isUnverifiedProgram(props.approval)}
+        />
+        {/* Questions about two instances would look the same without it. */}
+        <CommandPlate
+          label={t('plugin.commandApproval.folder')}
+          value={props.approval.currentDir}
         />
 
         <DialogDescription>

@@ -10,9 +10,9 @@ use crate::{
     features::{
         instance::PluginId,
         plugins::{
-            AllowedPath, AllowedPathInput, AllowedPathRejection, CommandIdentity, PluginError,
-            PluginRegistry, PluginSettings, PluginSettingsStorage, core_folders,
-            validate_allowed_host_entry, writable_folders,
+            AllowedPath, AllowedPathInput, AllowedPathRejection, PluginError, PluginRegistry,
+            PluginSettings, PluginSettingsStorage, core_folders, validate_allowed_host_entry,
+            writable_folders,
         },
         settings::LocationInfo,
     },
@@ -28,10 +28,14 @@ pub struct EditPluginSettings {
     /// The saved folders that were not read, to keep: any other is deleted from the settings.
     /// An entry here only keeps one that is already saved, it never adds one.
     pub ignored_paths: Option<Vec<AllowedPathInput>>,
-    /// Commands whose "always" the user takes back. Only ever removes: an approval is given by
-    /// answering the question a plugin's command raises, so a form cannot add one, and a stale
-    /// list cannot delete an approval given since it was read.
-    pub revoke_command_approvals: Vec<CommandIdentity>,
+    /// Commands whose "always" the user takes back, each as its
+    /// [`CommandIdentity::command_sha256`]. Not the whole identity: the files of a command may have
+    /// been approved anew since the list was read, and taking it back must not miss that. Only ever
+    /// removes: an approval is given by answering the question a plugin's command raises, so a form
+    /// cannot add one.
+    ///
+    /// [`CommandIdentity::command_sha256`]: crate::features::plugins::CommandIdentity::command_sha256
+    pub revoke_command_approvals: Vec<String>,
     /// Local hosts the user takes back, as [`LocalHost`] writes them. Only ever removes, for
     /// the reasons command approvals do: a local host is granted behind its own confirmation.
     ///
@@ -224,7 +228,7 @@ fn apply_edit_changes(
     settings.command_approvals.retain(|approval| {
         !edit_settings
             .revoke_command_approvals
-            .contains(&approval.identity)
+            .contains(&approval.identity.command_sha256)
     });
 
     settings.local_hosts.retain(|local| {
@@ -253,7 +257,7 @@ mod tests {
 
     use crate::features::events::test_support::NoOpEmitter;
     use crate::features::plugins::{
-        AllowedHostEntryRejection, CommandApproval, IgnoredAllowedPath,
+        AllowedHostEntryRejection, CommandApproval, CommandIdentity, IgnoredAllowedPath,
         test_support::writable_by_settings,
     };
     use crate::test_support::link_dir;
@@ -800,19 +804,22 @@ mod tests {
         assert!(settings.is_none());
     }
 
-    fn approval(jar_sha256: &str, jvm_options: &[&str], plugin_sha256: &str) -> CommandApproval {
+    fn approval(command: &str, files: &str, plugin_sha256: &str) -> CommandApproval {
         CommandApproval {
             identity: CommandIdentity {
-                jar_sha256: jar_sha256.into(),
-                jvm_options: jvm_options.iter().map(ToString::to_string).collect(),
+                jar_sha256: "jar".into(),
+                jvm_options: vec![],
+                command_sha256: command.into(),
+                files_sha256: files.into(),
             },
             plugin_sha256: plugin_sha256.into(),
             jar: "/cache/a.jar".into(),
+            current_dir: "C:/pack".into(),
             approved_at: chrono::Utc::now(),
         }
     }
 
-    fn revoke(saved: Vec<CommandApproval>, revoked: Vec<CommandIdentity>) -> Vec<CommandApproval> {
+    fn revoke(saved: Vec<CommandApproval>, revoked: &[&str]) -> Vec<CommandApproval> {
         apply_edit_changes(
             &PluginId::from_static("packwiz"),
             &[],
@@ -822,7 +829,7 @@ mod tests {
                 ..PluginSettings::default()
             },
             EditPluginSettings {
-                revoke_command_approvals: revoked,
+                revoke_command_approvals: revoked.iter().map(ToString::to_string).collect(),
                 ..EditPluginSettings::default()
             },
         )
@@ -865,47 +872,42 @@ mod tests {
 
     #[test]
     fn should_take_back_only_the_listed_approvals_when_an_edit_revokes() {
-        let kept = approval("bbb", &[], "w1");
-        let left = revoke(
-            vec![approval("aaa", &[], "w1"), kept.clone()],
-            vec![approval("aaa", &[], "w1").identity],
-        );
+        let kept = approval("bbb", "f1", "w1");
+        let left = revoke(vec![approval("aaa", "f1", "w1"), kept.clone()], &["aaa"]);
 
         assert_eq!(left, [kept]);
     }
 
     #[test]
-    fn should_take_back_the_approval_of_every_plugin_build_when_its_identity_is_revoked() {
+    fn should_take_back_the_approval_of_every_plugin_build_when_its_command_is_revoked() {
         let left = revoke(
-            vec![approval("aaa", &[], "w1"), approval("aaa", &[], "w2")],
-            vec![approval("aaa", &[], "w1").identity],
+            vec![approval("aaa", "f1", "w1"), approval("aaa", "f1", "w2")],
+            &["aaa"],
         );
 
         assert!(left.is_empty());
     }
 
+    /// The settings tab does not follow the approvals given while it is open.
     #[test]
-    fn should_keep_an_approval_with_other_jvm_options_when_another_one_is_revoked() {
-        let kept = approval("aaa", &["-Xmx2G"], "w1");
-        let left = revoke(
-            vec![approval("aaa", &[], "w1"), kept.clone()],
-            vec![approval("aaa", &[], "w1").identity],
-        );
+    fn should_revoke_an_approval_when_its_files_changed_since_it_was_listed() {
+        let listed = approval("aaa", "f1", "w1");
+        let saved = approval("aaa", "f2", "w1");
 
-        assert_eq!(left, [kept]);
+        let left = revoke(vec![saved], &[&listed.identity.command_sha256]);
+
+        assert!(left.is_empty());
     }
 
     #[test]
     fn should_keep_every_approval_when_an_edit_revokes_nothing() {
-        let saved = vec![approval("aaa", &[], "w1")];
+        let saved = vec![approval("aaa", "f1", "w1")];
 
-        assert_eq!(revoke(saved.clone(), vec![]), saved);
+        assert_eq!(revoke(saved.clone(), &[]), saved);
     }
 
     #[test]
     fn should_not_add_an_approval_when_the_edit_revokes_one_that_is_not_saved() {
-        let left = revoke(vec![], vec![approval("zzz", &[], "w1").identity]);
-
-        assert!(left.is_empty());
+        assert!(revoke(vec![], &["zzz"]).is_empty());
     }
 }

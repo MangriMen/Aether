@@ -261,9 +261,12 @@ pub(crate) const MAX_ICON_REDIRECTS: usize = 3;
 /// The largest manifest read from a jar; a real one is a few lines.
 pub(crate) const MAX_JAR_MANIFEST_BYTES: u64 = 1024 * 1024;
 
-/// The largest jar that may be approved for good; hashing a bigger one for every run is not worth
-/// it, and a tool that size is not what a plugin ships.
-pub const MAX_APPROVED_JAR_BYTES: u64 = 256 * 1024 * 1024;
+/// The most a jar may take to be approved for good, together with every file it may load; hashing
+/// more for every run is not worth it, and a tool that size is not what a plugin ships.
+pub const MAX_APPROVED_COMMAND_BYTES: u64 = 256 * 1024 * 1024;
+
+/// How many files, the jar included, are hashed for a command to be approved for good.
+pub(crate) const MAX_APPROVED_COMMAND_FILES: usize = 64;
 
 /// A plugin's README past this is not shown: the text goes to the UI whole, and a plugin's
 /// archive is not the launcher's to trust.

@@ -2,22 +2,27 @@
 //! approver that answers as the test says.
 
 use std::{
-    io::Write,
     path::PathBuf,
     sync::{Arc, Mutex},
 };
 
 use async_trait::async_trait;
+use rstest::rstest;
 use uuid::Uuid;
 
+use super::super::command_files::write_archive;
 use super::*;
 use crate::features::{
     events::test_support::NoOpEmitter,
     plugins::{
         CommandApprovalAnswer, PendingCommandApproval, PluginSettingsStorage as SettingsStorage,
+        infra::PluginSettingsV1,
     },
 };
-use crate::shared::io::IoError;
+use crate::shared::{
+    io::IoError,
+    limits::{MAX_APPROVED_COMMAND_BYTES, MAX_APPROVED_COMMAND_FILES},
+};
 
 const WASM: &str = "wasm-hash-1";
 
@@ -109,47 +114,90 @@ impl SettingsStorage for MemorySettings {
 }
 
 struct Fixture {
-    root: tempfile::TempDir,
+    _root: tempfile::TempDir,
+    data_dir: PathBuf,
     location: LocationInfo,
     registry: PluginRegistry,
     settings: MemorySettings,
+    java: String,
+    work_dir: PathBuf,
 }
 
 impl Fixture {
     fn new() -> Self {
+        Self::with_data_folder("config")
+    }
+
+    fn with_data_folder(name: &str) -> Self {
         let root = tempfile::tempdir().unwrap();
-        let location = LocationInfo::new(root.path().join("settings"), root.path().join("config"));
+        // As the core resolves every path of a command.
+        let data_dir = crate::shared::io::infra::canonicalize(root.path())
+            .unwrap()
+            .join(name);
+        let location = LocationInfo::new(root.path().join("settings"), data_dir.clone());
         // The plugin's cache folder is a mount: a path in it resolves only once it exists.
-        std::fs::create_dir_all(root.path().join("config/cache/plugins/packwiz")).unwrap();
+        std::fs::create_dir_all(data_dir.join("cache/plugins/packwiz")).unwrap();
+        let work_dir = data_dir.join("instances/pack");
+        std::fs::create_dir_all(&work_dir).unwrap();
         Self {
-            root,
+            _root: root,
+            data_dir,
             location,
             registry: PluginRegistry::new(Arc::new(NoOpEmitter)),
             settings: MemorySettings::default(),
+            java: "java".to_owned(),
+            work_dir,
         }
     }
 
     /// Where `#/cache/<name>` is on disk. The file need not exist yet, so the path is built
     /// rather than resolved.
     fn host_path(&self, name: &str) -> PathBuf {
-        self.root
-            .path()
-            .join("config/cache/plugins/packwiz")
-            .join(name)
+        self.data_dir.join("cache/plugins/packwiz").join(name)
     }
 
     fn write_jar(&self, name: &str, manifest: &str) -> PathBuf {
         let host = self.host_path(name);
-        let mut writer = zip::ZipWriter::new(std::fs::File::create(&host).unwrap());
-        writer
-            .start_file(
-                "META-INF/MANIFEST.MF",
-                zip::write::SimpleFileOptions::default(),
-            )
-            .unwrap();
-        writer.write_all(manifest.as_bytes()).unwrap();
-        writer.finish().unwrap();
+        write_archive(&host, &[("META-INF/MANIFEST.MF", manifest)]);
         host
+    }
+
+    /// Writes `#/cache/<name>`, or a file named from the working folder.
+    fn write_file(&self, name: &str, body: &str) -> PathBuf {
+        let host = match name.strip_prefix("#/cache/") {
+            Some(name) => self.host_path(name),
+            None => self.work_dir.join(name),
+        };
+        std::fs::create_dir_all(host.parent().unwrap()).unwrap();
+        std::fs::write(&host, body).unwrap();
+        host
+    }
+
+    /// How many questions the same command raises when "always" is the answer to each, `change`
+    /// being made after it ran twice.
+    async fn questions_around(&mut self, args: &[&str], change: impl FnOnce(&mut Self)) -> usize {
+        let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
+        self.authorize(&approver, WASM, args).await.unwrap();
+        self.authorize(&approver, WASM, args).await.unwrap();
+        assert_eq!(approver.asked().len(), 1, "nothing has changed yet");
+
+        change(self);
+        self.authorize(&approver, WASM, args).await.unwrap();
+        approver.asked().len()
+    }
+
+    /// Why "always" is not offered for the command, which is asked about each time and never
+    /// saved.
+    async fn once_only_reason(&self, args: &[&str]) -> OnceOnlyReason {
+        // An approver that wrongly grants "always" must not get it kept.
+        let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
+        self.authorize(&approver, WASM, args).await.unwrap();
+        self.authorize(&approver, WASM, args).await.unwrap();
+
+        let asked = approver.asked();
+        assert_eq!(asked.len(), 2, "{args:?} must be asked about every time");
+        assert!(self.stored_approvals().is_empty());
+        asked[0].always.clone().unwrap_err()
     }
 
     fn stored_approvals(&self) -> Vec<CommandApproval> {
@@ -170,12 +218,26 @@ impl Fixture {
         let command = CommandDto {
             program: "java".into(),
             args: args.iter().map(|arg| (*arg).to_owned()).collect(),
-            current_dir: Some("#/cache".into()),
+            current_dir: Some("#/instances/pack".into()),
+        };
+        let to_host = |arg: &String| {
+            arg.strip_prefix('#')
+                .and_then(|path| PluginPath::parse(path).ok())
+                .and_then(|path| {
+                    plugin_utils::resolve_plugin_path(
+                        &self.location,
+                        &plugin(),
+                        &path,
+                        MountSet::ALL,
+                    )
+                    .ok()
+                })
+                .map_or_else(|| arg.clone(), |path| path.to_string_lossy().into_owned())
         };
         let host_command = SerializableCommand {
-            program: "java".into(),
-            args: command.args.clone(),
-            current_dir: Some(self.root.path().to_path_buf()),
+            program: self.java.clone(),
+            args: command.args.iter().map(to_host).collect(),
+            current_dir: Some(self.work_dir.clone()),
             env: None,
         };
         authorize_command(
@@ -219,22 +281,462 @@ async fn should_run_the_command_once_without_saving_when_the_user_allows_it_once
 }
 
 #[tokio::test]
-async fn should_not_ask_again_when_always_was_given_for_the_same_jar_and_plugin_build() {
+async fn should_ask_again_when_an_argument_differs_from_the_approved_ones() {
     let fixture = Fixture::new();
     fixture.write_jar("a.jar", PLAIN);
     let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
-    let args = ["-jar", "#/cache/a.jar", "--anything", "at-all"];
+    let args = ["-jar", "#/cache/a.jar", "--any", "thing"];
 
     fixture.authorize(&approver, WASM, &args).await.unwrap();
-    fixture
-        .authorize(&approver, WASM, &["-jar", "#/cache/a.jar", "other", "args"])
-        .await
-        .unwrap();
+    fixture.authorize(&approver, WASM, &args).await.unwrap();
 
-    assert_eq!(approver.asked().len(), 1);
+    assert_eq!(approver.asked().len(), 1, "the same run is not asked about");
     let saved = fixture.stored_approvals();
     assert_eq!(saved.len(), 1);
     assert_eq!(saved[0].plugin_sha256, WASM);
+    assert_eq!(Path::new(&saved[0].current_dir), fixture.work_dir);
+
+    for (asked, other) in [
+        (2, &["-jar", "#/cache/a.jar", "--any", "other"][..]),
+        // The same text, parted in another place.
+        (3, &["-jar", "#/cache/a.jar", "--anyt", "hing"][..]),
+        (4, &["-jar", "#/cache/a.jar", "--any"][..]),
+    ] {
+        fixture.authorize(&approver, WASM, other).await.unwrap();
+        let questions = approver.asked();
+        assert_eq!(questions.len(), asked, "{other:?}");
+        assert_eq!(questions[asked - 1].always, Ok(()), "{other:?}");
+    }
+}
+
+#[tokio::test]
+async fn should_ask_again_when_the_working_folder_differs() {
+    let mut fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar"], |fixture| {
+            fixture.work_dir = fixture.data_dir.join("instances/other");
+            std::fs::create_dir_all(&fixture.work_dir).unwrap();
+        })
+        .await;
+
+    assert_eq!(asked, 2);
+}
+
+#[tokio::test]
+async fn should_ask_again_when_the_java_differs() {
+    let mut fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar"], |fixture| {
+            fixture.java = "other-java".to_owned();
+        })
+        .await;
+
+    assert_eq!(asked, 2);
+}
+
+#[rstest]
+#[case::in_the_cache("#/cache/x", "#/cache/x")]
+#[case::named_like_an_option("--evil", "--evil")]
+#[case::named_like_a_short_option("-j", "-j")]
+#[case::named_like_an_option_with_a_value("--a=b", "--a=b")]
+#[case::value_of_an_option("--a=lib/x.jar", "lib/x.jar")]
+#[case::path("lib/x.jar", "lib/x.jar")]
+#[cfg_attr(unix, case::named_like_a_url("https://x/y.jar", "https:/x/y.jar"))]
+#[tokio::test]
+async fn should_ask_again_when_a_file_named_in_the_arguments_changed(
+    #[case] argument: &str,
+    #[case] file: &str,
+) {
+    let mut fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    fixture.write_file(file, "before");
+
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar", argument], |fixture| {
+            fixture.write_file(file, "after!");
+        })
+        .await;
+
+    assert_eq!(asked, 2);
+}
+
+/// `packwiz-bootstrap` loads this very file, so a plugin could have its own code run by changing it.
+#[tokio::test]
+async fn should_ask_again_when_a_jar_in_the_working_folder_changed() {
+    for name in [
+        "packwiz-installer.jar",
+        "TOOL.JAR",
+        "x.dll",
+        "x.dylib",
+        "x.jnilib",
+    ] {
+        let mut fixture = Fixture::new();
+        fixture.write_jar("a.jar", PLAIN);
+        fixture.write_file(name, "before");
+
+        let asked = fixture
+            .questions_around(&["-jar", "#/cache/a.jar"], |fixture| {
+                fixture.write_file(name, "after!");
+            })
+            .await;
+
+        assert_eq!(asked, 2, "{name}");
+    }
+}
+
+#[tokio::test]
+async fn should_ask_again_when_a_jar_appears_in_the_working_folder() {
+    let mut fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar"], |fixture| {
+            fixture.write_file("packwiz-installer.jar", "new");
+        })
+        .await;
+
+    assert_eq!(asked, 2);
+}
+
+#[tokio::test]
+async fn should_ask_again_when_a_missing_argument_file_appears() {
+    let mut fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar", "lib/x.bin"], |fixture| {
+            fixture.write_file("lib/x.bin", "new");
+        })
+        .await;
+
+    assert_eq!(asked, 2);
+}
+
+#[tokio::test]
+async fn should_not_ask_again_when_other_files_in_the_working_folder_changed() {
+    let mut fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    fixture.write_file("packwiz.json", "1");
+
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar"], |fixture| {
+            fixture.write_file("packwiz.json", "2");
+            fixture.write_file("mods/new.jar", "installed by the program");
+        })
+        .await;
+
+    assert_eq!(asked, 1);
+}
+
+#[rstest]
+#[case::plain("https://example.com/pack.toml")]
+#[case::other_case("HTTPS://example.com/pack.toml?t=1%20&b=*")]
+#[case::long_token(&format!("https://example.com/{}/pack.toml", "a".repeat(300)))]
+#[case::value("--url=https://example.com/pack.toml")]
+#[tokio::test]
+async fn should_not_ask_again_when_an_argument_is_a_url(#[case] url: &str) {
+    let mut fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+
+    let asked = fixture
+        .questions_around(
+            &["-jar", "#/cache/a.jar", "--bootstrap-no-update", url],
+            |_| {},
+        )
+        .await;
+
+    assert_eq!(asked, 1);
+}
+
+#[tokio::test]
+async fn should_offer_always_when_the_data_folder_has_a_comma() {
+    let mut fixture = Fixture::with_data_folder("games, mine");
+    fixture.write_jar("a.jar", PLAIN);
+    fixture.write_file("#/cache/x", "x");
+    fixture.write_file("#/cache/a,b", "x");
+
+    assert_eq!(
+        fixture
+            .once_only_reason(&["-jar", "#/cache/a.jar", "#/cache/a,b"])
+            .await,
+        OnceOnlyReason::UncheckedArgument
+    );
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar", "#/cache/x"], |_| {})
+        .await;
+    assert_eq!(asked, 1);
+}
+
+#[tokio::test]
+async fn should_not_write_the_arguments_when_an_approval_is_saved() {
+    let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
+
+    fixture
+        .authorize(
+            &approver,
+            WASM,
+            &["-jar", "#/cache/a.jar", "https://x/pack.toml?token=secret"],
+        )
+        .await
+        .unwrap();
+
+    let saved = fixture.settings.stored.lock().unwrap().clone().unwrap();
+    let text = toml::to_string(&PluginSettingsV1::from(saved)).unwrap();
+    assert!(text.contains("commandSha256"), "{text}");
+    assert!(!text.contains("secret"), "{text}");
+}
+
+#[tokio::test]
+async fn should_ask_every_time_when_a_decoy_file_is_named_like_a_list() {
+    let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    fixture.write_file("a.bin,b.bin", "harmless");
+
+    assert_eq!(
+        fixture
+            .once_only_reason(&["-jar", "#/cache/a.jar", "a.bin,b.bin"])
+            .await,
+        OnceOnlyReason::UncheckedArgument
+    );
+}
+
+#[tokio::test]
+async fn should_ask_every_time_when_a_missing_argument_looks_like_a_list() {
+    let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    fixture.write_file("lib/a.bin", "a");
+
+    assert_eq!(
+        fixture
+            .once_only_reason(&["-jar", "#/cache/a.jar", "lib/a.bin lib/b.bin"])
+            .await,
+        OnceOnlyReason::UncheckedArgument
+    );
+}
+
+#[tokio::test]
+async fn should_ask_every_time_when_an_argument_is_a_folder() {
+    let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+
+    for folder in ["#/instances/pack", "#/cache", ".", "--dir=.."] {
+        assert_eq!(
+            fixture
+                .once_only_reason(&["-jar", "#/cache/a.jar", folder])
+                .await,
+            OnceOnlyReason::UncheckedArgument,
+            "{folder}"
+        );
+    }
+}
+
+/// U+20000 is a letter no Windows code page but UTF-8 has: Java gets `??.dat`, a pattern.
+#[cfg(windows)]
+#[tokio::test]
+async fn should_ask_every_time_when_java_would_get_an_argument_changed() {
+    let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+
+    for argument in [
+        "\u{20000}.dat",
+        "--a=\u{20000}.dat",
+        "https://x/\u{20000}",
+        "#/cache/\u{20000}.dat",
+    ] {
+        assert_eq!(
+            fixture
+                .once_only_reason(&["-jar", "#/cache/a.jar", argument])
+                .await,
+            OnceOnlyReason::UncheckedArgument,
+            "{argument}"
+        );
+    }
+}
+
+#[cfg(windows)]
+#[tokio::test]
+async fn should_not_show_the_jar_as_checked_when_java_would_get_its_name_changed() {
+    let fixture = Fixture::new();
+    fixture.write_jar("\u{20000}.jar", PLAIN);
+    let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
+
+    fixture
+        .authorize(&approver, WASM, &["-jar", "#/cache/\u{20000}.jar"])
+        .await
+        .unwrap();
+
+    let asked = approver.asked();
+    assert!(asked[0].jar.is_none());
+    assert_eq!(asked[0].always, Err(OnceOnlyReason::JarUnreadable));
+    assert!(fixture.stored_approvals().is_empty());
+}
+
+#[tokio::test]
+async fn should_ask_every_time_when_a_folder_is_named_like_a_jar() {
+    let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    std::fs::create_dir(fixture.work_dir.join("packwiz-installer.jar")).unwrap();
+
+    assert_eq!(
+        fixture.once_only_reason(&["-jar", "#/cache/a.jar"]).await,
+        OnceOnlyReason::UncheckedFiles
+    );
+}
+
+#[rstest]
+#[case::class_path("META-INF/MANIFEST.MF", WITH_CLASS_PATH)]
+#[case::agent(
+    "META-INF/MANIFEST.MF",
+    "Manifest-Version: 1.0\r\nLauncher-Agent-Class: a.B\r\n\r\n"
+)]
+#[case::boot_class_path(
+    "META-INF/MANIFEST.MF",
+    "Manifest-Version: 1.0\r\nBoot-Class-Path: x.jar\r\n\r\n"
+)]
+#[case::index("META-INF/index.list", "JarIndex-Version: 1.0\n\nx.jar\na\n")]
+#[tokio::test]
+async fn should_ask_every_time_when_a_loaded_jar_names_other_jars(
+    #[case] entry: &str,
+    #[case] body: &str,
+) {
+    let mut entries = vec![(entry, body)];
+    if entry != "META-INF/MANIFEST.MF" {
+        entries.push(("META-INF/MANIFEST.MF", PLAIN));
+    }
+
+    // The jar that is started, and one that is only named, without an extension at that.
+    let fixture = Fixture::new();
+    write_archive(&fixture.host_path("a.jar"), &entries);
+    assert_eq!(
+        fixture.once_only_reason(&["-jar", "#/cache/a.jar"]).await,
+        OnceOnlyReason::JarHasClassPath
+    );
+
+    fixture.write_jar("a.jar", PLAIN);
+    write_archive(&fixture.host_path("blob"), &entries);
+    assert_eq!(
+        fixture
+            .once_only_reason(&["-jar", "#/cache/a.jar", "#/cache/blob"])
+            .await,
+        OnceOnlyReason::JarHasClassPath
+    );
+}
+
+#[tokio::test]
+async fn should_ask_every_time_when_a_loaded_archive_cannot_be_read() {
+    let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    fixture.write_file("#/cache/blob", "PK, but no archive");
+
+    assert_eq!(
+        fixture
+            .once_only_reason(&["-jar", "#/cache/a.jar", "#/cache/blob"])
+            .await,
+        OnceOnlyReason::UncheckedFiles
+    );
+}
+
+#[tokio::test]
+async fn should_ask_every_time_when_the_files_are_over_the_limit() {
+    let many = Fixture::new();
+    many.write_jar("a.jar", PLAIN);
+    for index in 0..MAX_APPROVED_COMMAND_FILES {
+        many.write_file(&format!("{index}.jar"), "x");
+    }
+    let large = Fixture::new();
+    large.write_jar("a.jar", PLAIN);
+    std::fs::File::create(large.work_dir.join("x.jar"))
+        .unwrap()
+        .set_len(MAX_APPROVED_COMMAND_BYTES)
+        .unwrap();
+
+    for fixture in [many, large] {
+        assert_eq!(
+            fixture.once_only_reason(&["-jar", "#/cache/a.jar"]).await,
+            OnceOnlyReason::UncheckedFiles
+        );
+    }
+}
+
+#[rstest]
+#[case::always(CommandGrant::Always, &[])]
+#[case::once(CommandGrant::Once, &[])]
+#[case::beside_an_argument_nobody_can_check(CommandGrant::Once, &["a,b"])]
+#[tokio::test]
+async fn should_refuse_the_command_when_a_checked_file_changed_while_the_user_was_asked(
+    #[case] grant: CommandGrant,
+    #[case] more: &[&str],
+) {
+    for file in ["lib/x.bin", "packwiz-installer.jar"] {
+        let fixture = Fixture::new();
+        fixture.write_jar("a.jar", PLAIN);
+        fixture.write_file("lib/x.bin", "before");
+        let host = fixture.write_file(file, "before");
+        let approver = ScriptedApprover::new(Ok(grant));
+        *approver.before_answer.lock().unwrap() = Some(Box::new(move || {
+            std::fs::write(&host, "after!").unwrap();
+        }));
+
+        let args = [&["-jar", "#/cache/a.jar", "lib/x.bin"], more].concat();
+        let result = fixture.authorize(&approver, WASM, &args).await;
+
+        assert_eq!(
+            refused_with(result),
+            CommandApprovalRefusal::JarChanged,
+            "{file}"
+        );
+        assert!(fixture.stored_approvals().is_empty());
+        assert!(
+            approver.asked()[0].jar.is_some(),
+            "the program is shown as checked"
+        );
+    }
+}
+
+#[tokio::test]
+async fn should_replace_the_approval_when_only_the_files_changed() {
+    let mut fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    fixture.write_file("pack.toml", "1");
+
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar", "pack.toml"], |fixture| {
+            fixture.write_file("pack.toml", "2");
+        })
+        .await;
+
+    assert_eq!(asked, 2);
+    assert_eq!(fixture.stored_approvals().len(), 1);
+}
+
+#[tokio::test]
+async fn should_drop_approvals_of_another_build_when_one_is_saved() {
+    let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
+
+    fixture
+        .authorize(&approver, WASM, &["-jar", "#/cache/a.jar"])
+        .await
+        .unwrap();
+    fixture
+        .authorize(
+            &approver,
+            "wasm-hash-2",
+            &["-jar", "#/cache/a.jar", "other"],
+        )
+        .await
+        .unwrap();
+
+    let saved = fixture.stored_approvals();
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].plugin_sha256, "wasm-hash-2");
 }
 
 #[tokio::test]
@@ -255,16 +757,16 @@ async fn should_ask_again_when_the_plugin_build_is_not_the_approved_one() {
 
 #[tokio::test]
 async fn should_ask_again_when_the_jar_is_not_the_approved_one() {
-    let fixture = Fixture::new();
+    let mut fixture = Fixture::new();
     fixture.write_jar("a.jar", PLAIN);
-    let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
-    let args = ["-jar", "#/cache/a.jar"];
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
 
-    fixture.write_jar("a.jar", "Manifest-Version: 1.0\r\nMain-Class: Evil\r\n\r\n");
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
+    let asked = fixture
+        .questions_around(&["-jar", "#/cache/a.jar"], |fixture| {
+            fixture.write_jar("a.jar", "Manifest-Version: 1.0\r\nMain-Class: Evil\r\n\r\n");
+        })
+        .await;
 
-    assert_eq!(approver.asked().len(), 2);
+    assert_eq!(asked, 2);
 }
 
 #[tokio::test]
@@ -305,17 +807,13 @@ async fn should_refuse_the_command_when_the_jar_changed_while_the_user_was_asked
     let host = fixture.write_jar("a.jar", PLAIN);
     let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
     *approver.before_answer.lock().unwrap() = Some(Box::new(move || {
-        let mut writer = zip::ZipWriter::new(std::fs::File::create(&host).unwrap());
-        writer
-            .start_file(
+        write_archive(
+            &host,
+            &[(
                 "META-INF/MANIFEST.MF",
-                zip::write::SimpleFileOptions::default(),
-            )
-            .unwrap();
-        writer
-            .write_all(b"Manifest-Version: 1.0\r\nMain-Class: Evil\r\n\r\n")
-            .unwrap();
-        writer.finish().unwrap();
+                "Manifest-Version: 1.0\r\nMain-Class: Evil\r\n\r\n",
+            )],
+        );
     }));
 
     let result = fixture
@@ -330,79 +828,50 @@ async fn should_refuse_the_command_when_the_jar_changed_while_the_user_was_asked
 }
 
 #[tokio::test]
-async fn should_ask_every_time_and_never_save_when_the_jar_names_other_jars() {
-    let fixture = Fixture::new();
-    fixture.write_jar("a.jar", WITH_CLASS_PATH);
-    // An approver that wrongly grants "always" must not get it kept.
-    let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
-    let args = ["-jar", "#/cache/a.jar"];
-
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
-
-    let asked = approver.asked();
-    assert_eq!(asked.len(), 2);
-    assert_eq!(asked[0].always, Err(OnceOnlyReason::JarHasClassPath));
-    assert!(fixture.stored_approvals().is_empty());
-}
-
-#[tokio::test]
 async fn should_ask_even_when_settings_hold_an_approval_for_a_jar_that_names_other_jars() {
     let fixture = Fixture::new();
+    fixture.write_jar("a.jar", PLAIN);
+    let args = ["-jar", "#/cache/a.jar"];
+    let always = ScriptedApprover::new(Ok(CommandGrant::Always));
+    fixture.authorize(&always, WASM, &args).await.unwrap();
     let host = fixture.write_jar("a.jar", WITH_CLASS_PATH);
-    let sha256 = hash_file_hex_async(HashAlgorithm::Sha256, &host)
-        .await
-        .unwrap();
     // A hand-edited settings file.
-    *fixture.settings.stored.lock().unwrap() = Some(PluginSettings {
-        command_approvals: vec![CommandApproval {
-            identity: CommandIdentity {
-                jar_sha256: sha256,
-                jvm_options: vec![],
-            },
-            plugin_sha256: WASM.to_owned(),
-            jar: "/cache/a.jar".into(),
-            approved_at: chrono::Utc::now(),
-        }],
-        ..PluginSettings::default()
-    });
+    fixture
+        .settings
+        .stored
+        .lock()
+        .unwrap()
+        .as_mut()
+        .unwrap()
+        .command_approvals[0]
+        .identity
+        .jar_sha256 = sha256_hex(&std::fs::read(&host).unwrap());
     let approver = ScriptedApprover::new(Ok(CommandGrant::Once));
 
-    fixture
-        .authorize(&approver, WASM, &["-jar", "#/cache/a.jar"])
-        .await
-        .unwrap();
+    fixture.authorize(&approver, WASM, &args).await.unwrap();
 
     assert_eq!(approver.asked().len(), 1);
 }
 
 #[tokio::test]
 async fn should_ask_every_time_when_the_program_is_outside_the_plugin_cache() {
-    let fixture = Fixture::new();
-    let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
-    let args = ["-jar", "/somewhere/a.jar"];
+    let reason = Fixture::new()
+        .once_only_reason(&["-jar", "/somewhere/a.jar"])
+        .await;
 
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
-
-    let asked = approver.asked();
-    assert_eq!(asked.len(), 2);
-    assert_eq!(asked[0].always, Err(OnceOnlyReason::TargetNotInCache));
-    assert!(fixture.stored_approvals().is_empty());
+    assert_eq!(reason, OnceOnlyReason::TargetNotInCache);
 }
 
 #[tokio::test]
 async fn should_ask_every_time_when_the_command_reads_options_from_a_file() {
     let fixture = Fixture::new();
     fixture.write_jar("a.jar", PLAIN);
-    let approver = ScriptedApprover::new(Ok(CommandGrant::Always));
-    let args = ["@#/cache/opts.txt", "-jar", "#/cache/a.jar"];
 
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
-    fixture.authorize(&approver, WASM, &args).await.unwrap();
+    let reason = fixture
+        .once_only_reason(&["@#/cache/opts.txt", "-jar", "#/cache/a.jar"])
+        .await;
 
-    assert_eq!(approver.asked().len(), 2);
-    assert!(fixture.stored_approvals().is_empty());
+    assert_eq!(reason, OnceOnlyReason::ArgFile);
 }
 
 #[tokio::test]

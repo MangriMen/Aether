@@ -175,9 +175,12 @@ mod tests {
                     identity: CommandIdentity {
                         jar_sha256: "jar".to_owned(),
                         jvm_options: vec!["-Xmx1G".to_owned()],
+                        command_sha256: "command".to_owned(),
+                        files_sha256: "files".to_owned(),
                     },
                     plugin_sha256: "plugin".to_owned(),
                     jar: "/cache/tool.jar".to_owned(),
+                    current_dir: "C:/pack".to_owned(),
                     approved_at: chrono::Utc::now(),
                 }],
                 ..Default::default()
@@ -233,6 +236,36 @@ mod tests {
             records.keys().collect::<Vec<_>>(),
             [&PluginId::from_static("good")]
         );
+    }
+
+    /// An approval that does not say for which run is in the plugin's settings and in what was agreed
+    /// to. One of them keeping it would stop the plugin from starting.
+    #[tokio::test]
+    async fn should_start_the_plugin_when_its_old_approval_is_dropped() {
+        let storage = storage().await;
+        let id = PluginId::from_static("test-plugin");
+        let mut old = serde_json::to_value(PluginConsentV1::from(consent())).unwrap();
+        for key in ["commandSha256", "filesSha256", "currentDir"] {
+            old["access"]["commandApprovals"][0]
+                .as_object_mut()
+                .unwrap()
+                .remove(key)
+                .unwrap();
+        }
+        let settings: PluginSettingsV1 = serde_json::from_value(old["access"].clone()).unwrap();
+        assert_eq!(settings.command_approvals.len(), 1);
+        write_raw(
+            &storage,
+            &serde_json::json!({ "agreed": { "test-plugin": old } }).to_string(),
+        )
+        .await;
+
+        let agreed = &storage.load().await.unwrap().unwrap()[&id].access;
+        let settings = PluginSettings::from(settings);
+
+        assert!(agreed.command_approvals.is_empty());
+        assert!(settings.is_within(agreed));
+        assert!(agreed.is_within(&settings));
     }
 
     #[tokio::test]
