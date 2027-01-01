@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use crate::features::instance::app::ports::ImportInstanceUseCasePort;
 use crate::{
     features::instance::{
-        CapabilityId, Importer, InstanceError, InstanceInstallStage, InstanceStorage, PluginId,
-        app::extensions::InstanceStorageExt,
+        CapabilityId, ImportOutcome, Importer, InstanceError, InstanceId, InstanceInstallStage,
+        InstanceStorage, PluginId,
     },
     shared::capability::CapabilityRegistry,
 };
@@ -20,6 +20,13 @@ pub struct ImportInstance {
     pub path: String,
 }
 
+/// Imports an instance through a plugin.
+///
+/// A failed import leaves the instances it created for a pack `NotInstalled`, with the pack
+/// [pending](crate::features::instance::PendingPack): how much of it went in is not known, and an
+/// update goes on with it. A launcher that died during the import leaves them the same way once it
+/// is started again
+/// ([`reset_stuck_install_stages`](crate::features::instance::reset_stuck_install_stages)).
 pub struct ImportInstanceUseCase {
     importers_registry: Arc<dyn CapabilityRegistry<Arc<dyn Importer>>>,
     instance_storage: Arc<dyn InstanceStorage>,
@@ -51,21 +58,55 @@ impl ImportInstanceUseCase {
                 importer_id: importer_id.to_string(),
             })?;
 
-        // A failed import leaves its pack instances `PackInstalling`: they are not complete.
-        let pack_instances = importer.capability.import(&path).await?;
+        let ImportOutcome {
+            pack_instances,
+            mut result,
+        } = importer.capability.import(&path).await;
 
+        let is_delivered = result.is_ok();
         for instance_id in pack_instances {
-            self.instance_storage
-                .upsert_with(&instance_id, |instance| {
-                    if instance.install_stage == InstanceInstallStage::PackInstalling {
-                        instance.mark_installed();
-                    }
-                    Ok(())
-                })
-                .await?;
+            if let Err(err) = self.settle(&instance_id, &plugin_id, is_delivered).await {
+                tracing::warn!(error = %err, "Could not settle the install stage of \"{instance_id}\"");
+                // What the import itself ended in comes first.
+                result = result.and(Err(err));
+            }
         }
+        result
+    }
 
-        Ok(())
+    /// Takes an instance the import created for a pack out of `PackInstalling`. One the user
+    /// removed meanwhile is nothing to settle, nor is another plugin's that took its id since.
+    async fn settle(
+        &self,
+        instance_id: &InstanceId,
+        plugin_id: &PluginId,
+        is_delivered: bool,
+    ) -> Result<(), InstanceError> {
+        let settled = self
+            .instance_storage
+            .update(
+                instance_id,
+                Box::new(|instance| {
+                    let is_own = instance
+                        .pack_info
+                        .as_ref()
+                        .is_some_and(|pack_info| pack_info.provider_id.plugin_id == *plugin_id);
+                    if !is_own || instance.install_stage != InstanceInstallStage::PackInstalling {
+                        return Ok(false);
+                    }
+                    if is_delivered {
+                        instance.mark_installed();
+                    } else {
+                        instance.install_stage = InstanceInstallStage::NotInstalled;
+                    }
+                    Ok(true)
+                }),
+            )
+            .await;
+        match settled {
+            Ok(_) | Err(InstanceError::NotFound { .. }) => Ok(()),
+            Err(err) => Err(err),
+        }
     }
 }
 

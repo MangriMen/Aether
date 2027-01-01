@@ -4,7 +4,7 @@
 //! installs the game; without more the instance would be `Installed`, and launchable without its
 //! mods, while the plugin is still downloading them. So an instance created with `pack_info`
 //! during a deployment ([`deploying_packs`]) is created `PackInstalling` and recorded, and the
-//! caller moves it on once the call has succeeded.
+//! caller moves it on once the call is over, whether it succeeded or not.
 //!
 //! A host function runs on the thread of the call it serves (`PluginHandle::run`), so the
 //! deployment is a thread-local, and only the plugin that opened it records into it.
