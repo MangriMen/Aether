@@ -39,8 +39,9 @@ const DropdownMenuContent = <T extends ValidComponent = 'div'>(
             min-w-32 animate-content-hide rounded-md bg-popover p-1
             text-popover-foreground shadow-md
             data-expanded:animate-content-show
-            z-50 origin-(--kb-menu-content-transform-origin) overflow-hidden
-            border
+            z-50 max-h-(--kb-popper-content-available-height)
+            origin-(--kb-menu-content-transform-origin) overflow-x-hidden
+            overflow-y-auto border
           `,
           props.class,
         )}

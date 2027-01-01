@@ -39,6 +39,9 @@ export type InstanceGridProps = {
   items: readonly GridItem[];
   view: InstanceView;
   shownIds: ReadonlySet<string>;
+  collapsedKeys: ReadonlySet<string>;
+  isSearching: boolean;
+  onToggleGroup: (groupKey: string) => void;
   isNothingFound: boolean;
   /** At least as high as what scrolls it. */
   keepsHeight?: boolean;
@@ -65,7 +68,9 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
   const [{ t }] = useTranslation();
 
   // By the card and not by the instance: one of several cards of an instance may go alone.
-  const shownKeys = createMemo(() => getShownKeys(props.items, props.shownIds));
+  const shownKeys = createMemo(() =>
+    getShownKeys(props.items, props.shownIds, props.collapsedKeys),
+  );
 
   const { setRef, onKeyDown } = useArrowNavigation();
   const { setGrid, handleFocusIn, handleFocusOut } = useCardFocus(
@@ -164,6 +169,9 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
                 header={item() as GroupHeader}
                 shownIds={props.shownIds}
                 class={cn({ 'pt-2': isRows() })}
+                isCollapsed={props.collapsedKeys.has(first.groupKey)}
+                isSearching={props.isSearching}
+                onToggle={props.onToggleGroup}
                 onEditGroup={groupActions.edit}
                 onRemoveGroup={groupActions.remove}
               />

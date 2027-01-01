@@ -21,6 +21,7 @@ const commands = vi.hoisted(() => ({
   createGroup: vi.fn(),
   editGroup: vi.fn(),
   removeGroup: vi.fn(),
+  moveGroup: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', () => ({ instanceCommands: commands }));
@@ -46,6 +47,7 @@ vi.mock('../InstanceHero', () => ({
   ),
 }));
 
+import { COLLAPSED_STORAGE_KEY } from '../../model/collapsedGroupsStore';
 import { ARRANGEMENT_STORAGE_KEY } from '../../model/instanceArrangementStore';
 import {
   resetInstanceFilterSession,
@@ -374,5 +376,173 @@ describe('InstancesPanel with the groups of the user', () => {
     expect(commands.removeGroup).toHaveBeenCalledWith('Empty');
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(dialog()).toBeNull();
+  });
+
+  const heading = (container: HTMLElement, name: string) =>
+    [...container.querySelectorAll<HTMLButtonElement>('h3 button')].find(
+      (item) => item.textContent.startsWith(name),
+    )!;
+
+  const collapsed = () =>
+    JSON.parse(localStorage.getItem(COLLAPSED_STORAGE_KEY) ?? '[]') as string[];
+
+  it('should_keep_a_group_collapsed_when_the_page_is_mounted_again', async () => {
+    groups = [group('One', 'alpha'), group('Two', 'beta')];
+    const { container } = show();
+    await waitUntil(() => expect(cards(container)).toHaveLength(4));
+
+    heading(container, 'One').click();
+    flush();
+
+    expect(cards(container)).toEqual(['beta', 'gamma', 'delta']);
+    expect(heading(container, 'One').getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+    expect(headers(container)).toEqual(['One1', 'Two1', 'Others2']);
+
+    unmountAll();
+    const again = show();
+
+    await waitUntil(() =>
+      expect(cards(again.container)).toEqual(['beta', 'gamma', 'delta']),
+    );
+  });
+
+  it('should_open_what_is_collapsed_only_while_searching', async () => {
+    groups = [group('One', 'alpha'), group('Two', 'beta')];
+    localStorage.setItem(COLLAPSED_STORAGE_KEY, '["custom:One"]');
+    const { container } = show();
+    await waitUntil(() => expect(cards(container)).toHaveLength(3));
+
+    setSearchQuery('alpha');
+    flush();
+
+    expect(cards(container)).toEqual(['alpha']);
+    expect(heading(container, 'One').getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    heading(container, 'One').click();
+    flush();
+    expect(collapsed()).toEqual(['custom:One']);
+
+    setSearchQuery('');
+    flush();
+
+    expect(cards(container)).toEqual(['beta', 'gamma', 'delta']);
+  });
+
+  it('should_focus_the_heading_when_the_focused_card_is_collapsed_back', async () => {
+    groups = [group('One', 'alpha'), group('Two', 'beta')];
+    localStorage.setItem(COLLAPSED_STORAGE_KEY, '["custom:Two"]');
+    const { container } = show();
+    await waitUntil(() => expect(cards(container)).toHaveLength(3));
+
+    setSearchQuery('beta');
+    flush();
+    card(container, 'beta').focus();
+    setSearchQuery('');
+    flush();
+
+    await waitUntil(() =>
+      expect(document.activeElement).toBe(heading(container, 'Two')),
+    );
+  });
+
+  it('should_open_the_group_of_a_new_instance_when_it_is_collapsed', async () => {
+    localStorage.setItem(
+      COLLAPSED_STORAGE_KEY,
+      '["loader:fabric","loader:forge"]',
+    );
+    const { container, client } = show('loader');
+    await waitUntil(() => expect(headers(container)).toEqual(['Fabric4']));
+    expect(cards(container)).toEqual([]);
+
+    commands.list.mockImplementation(async () => [
+      ...FOUR,
+      instance('omega', '2026-05-01'),
+    ]);
+    await refresh(client);
+
+    await waitUntil(() => expect(cards(container)).toHaveLength(5));
+    expect(collapsed()).toEqual(['loader:forge']);
+  });
+
+  it('should_take_the_arrows_past_a_collapsed_group', async () => {
+    groups = [
+      group('One', 'alpha'),
+      group('Two', 'beta'),
+      group('Three', 'gamma'),
+    ];
+    localStorage.setItem(COLLAPSED_STORAGE_KEY, '["custom:Two"]');
+    const { container } = show();
+    await waitUntil(() => expect(cards(container)).toHaveLength(3));
+
+    card(container, 'alpha').focus();
+    press(card(container, 'alpha'), 'ArrowRight');
+
+    expect(document.activeElement).toBe(card(container, 'gamma'));
+  });
+
+  it.each([
+    { label: 'Move up', from: 'Two', order: ['Two', 'One', 'Three'] },
+    { label: 'Move down', from: 'Two', order: ['One', 'Three', 'Two'] },
+    { label: 'Move down', from: 'One', order: ['Two', 'One', 'Three'] },
+  ])(
+    'should_swap_with_the_neighbour_when_$from_takes_$label',
+    async ({ label, from, order }) => {
+      groups = [group('One'), group('Two'), group('Three')];
+      commands.moveGroup.mockImplementation(
+        async (id: string, beforeId: string | null) => {
+          const moved = groups.find((item) => item.id === id)!;
+          const rest = groups.filter((item) => item !== moved);
+          const at = rest.findIndex((item) => item.id === beforeId);
+          rest.splice(at < 0 ? rest.length : at, 0, moved);
+          groups = rest;
+          return null;
+        },
+      );
+      const { container } = show();
+      await waitUntil(() => expect(headers(container)).toHaveLength(4));
+
+      await chooseInMenu(
+        byLabel(container, `Actions for group ${from}`),
+        label,
+      );
+
+      await waitUntil(() =>
+        expect(headers(container)).toEqual([
+          ...order.map((name) => `${name}0`),
+          'Others4',
+        ]),
+      );
+    },
+  );
+
+  it.each([
+    { name: 'the_group_is_first', from: 'One', off: ['Move up'], query: '' },
+    { name: 'the_group_is_last', from: 'Two', off: ['Move down'], query: '' },
+    {
+      name: 'searching',
+      from: 'Two',
+      off: ['Move up', 'Move down'],
+      query: 'a',
+    },
+  ])('should_turn_moves_off_when_$name', async ({ from, off, query }) => {
+    groups = [group('One', 'alpha'), group('Two', 'beta')];
+    const { container } = show();
+    await waitUntil(() => expect(headers(container)).toHaveLength(3));
+    setSearchQuery(query);
+    flush();
+
+    press(byLabel(container, `Actions for group ${from}`), 'Enter');
+    await waitUntil(() =>
+      expect(menuItem('menuitem', 'Move up')).toBeDefined(),
+    );
+
+    for (const label of ['Move up', 'Move down']) {
+      expect(
+        menuItem('menuitem', label)!.getAttribute('aria-disabled') === 'true',
+      ).toBe(off.includes(label));
+    }
   });
 });

@@ -16,6 +16,7 @@ import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import { useCardFlip } from '../lib/useCardFlip';
+import { useCollapsedGroups } from '../lib/useCollapsedGroups';
 import { useHeroBlock } from '../lib/useHeroBlock';
 import { useInstanceArrangement } from '../lib/useInstanceArrangement';
 import { useInstanceFiltering } from '../lib/useInstanceFiltering';
@@ -83,6 +84,12 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   );
 
   const block = useHeroBlock(instances, filtering, applied, stampOf, pinned);
+
+  const collapse = useCollapsedGroups(
+    items,
+    filtering.isSearching,
+    filtering.newcomerIds,
+  );
 
   // A change of what is searched for is seen from its first result: the block above is left.
   // Scrolled within the change, so the cards move from where they were seen.
@@ -185,6 +192,9 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         items={items()}
         view={view()}
         shownIds={block.listedIds()}
+        collapsedKeys={collapse.collapsedKeys()}
+        isSearching={filtering.isSearching()}
+        onToggleGroup={(groupKey) => flip(() => collapse.toggle(groupKey))}
         // Room to stay scrolled where it is, however few are found.
         keepsHeight={!!block.hero() && filtering.isSearching()}
         isEmpty={filtering.mode() === 'empty'}
