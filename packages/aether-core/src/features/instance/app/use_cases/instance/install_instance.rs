@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use futures::TryFutureExt;
 use tokio_util::sync::CancellationToken;
 
 use crate::features::instance::app::ensure_not_running;
@@ -11,7 +12,8 @@ use crate::features::{
     instance::{
         InstallCancellations, Instance, InstanceError, InstanceId, InstanceInstallService,
         InstanceInstallStage, InstanceLockGuard, InstanceLocks, InstanceStorage,
-        InstanceStorageExt, PendingPack, app::RegisteredInstall,
+        InstanceStorageExt, PendingPack,
+        app::{CallOff, RegisteredInstall},
     },
     minecraft::{
         InstallMinecraftParams, LoaderVersionId, LoaderVersionPreference, LoaderVersionService,
@@ -314,13 +316,13 @@ impl InstallInstanceUseCase {
         // Dropped halfway on a call-off: what is downloaded stays, the files are written whole
         // and the next install takes up where this one stopped. Called off by the button of the
         // bar, or by the removal of the instance.
-        let result = tokio::select! {
-            () = cancel.cancelled() => Err(InstanceError::Cancelled),
-            () = removal.token.cancelled() => Err(InstanceError::Cancelled),
-            result = self.install_minecraft_service.execute(params, loading_bar.as_ref(), force) => {
-                result.map_err(InstanceError::from)
-            }
-        };
+        let result = CallOff::new(cancel, Some(&removal))
+            .unless_called_off(
+                self.install_minecraft_service
+                    .execute(params, loading_bar.as_ref(), force)
+                    .map_err(InstanceError::from),
+            )
+            .await;
 
         if let Some(bar) = loading_bar.as_ref().filter(|_| result.is_ok()) {
             // Done: too late to call it off.

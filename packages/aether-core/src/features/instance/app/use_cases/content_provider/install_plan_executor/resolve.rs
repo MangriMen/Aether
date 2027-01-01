@@ -14,6 +14,9 @@ use super::{DownloadEntry, InstallPlanExecutor, ResolvedRef, TargetGame, is_pack
 use crate::features::instance::{
     ContentId, ContentMetadata, ContentProvider, ContentSource, ContentVersionMetadata,
     InstallFileEntry, InstallTarget, InstanceError, PlanOrigin, PlatformId, ProviderId,
+    app::use_cases::content_provider::platform_provider::{
+        find_provider_for_platform, provider_for_platform,
+    },
 };
 
 /// What a plan's direct entries say about their own content, by the provider the content list
@@ -275,91 +278,24 @@ impl InstallPlanExecutor {
             }
         }
 
+        let registry = self.provider_registry.as_ref();
+        let selection = self.platform_selection.as_ref();
         let mut providers = HashMap::new();
         for platform in &ref_platforms {
             providers.insert(
                 (*platform).clone(),
-                self.provider_for_platform(platform).await?,
+                provider_for_platform(registry, selection, platform).await?,
             );
         }
         // An identity only enriches a direct file, so a platform nobody serves (or no provider
         // is chosen for) leaves its files unidentified instead of failing the plan.
         for platform in identity_platforms.difference(&ref_platforms) {
-            match self.provider_for_platform(platform).await {
-                Ok(provider) => {
-                    providers.insert((*platform).clone(), provider);
-                }
-                Err(
-                    InstanceError::PlatformProviderNotFound { .. }
-                    | InstanceError::PlatformProviderNotChosen { .. },
-                ) => {}
-                Err(err) => return Err(err),
+            let provider = find_provider_for_platform(registry, selection, platform).await?;
+            if let Some(provider) = provider {
+                providers.insert((*platform).clone(), provider);
             }
         }
 
         Ok(providers)
-    }
-
-    pub(super) async fn provider_for_platform(
-        &self,
-        platform: &PlatformId,
-    ) -> Result<Arc<dyn ContentProvider>, InstanceError> {
-        let available = self
-            .provider_registry
-            .list()
-            .await
-            .map_err(|_| InstanceError::CapabilityOperationError)?
-            .into_iter()
-            .map(|entry| entry.capability)
-            .collect();
-        let selected = self.platform_selection.selected_provider(platform).await?;
-
-        choose_provider(platform, available, selected.as_ref())
-    }
-}
-
-/// Which of the `available` providers answers a ref to `platform`.
-///
-/// 1. The one chosen in the settings, if it is available.
-/// 2. Without a choice, the only provider serving the platform.
-/// 3. Without a choice among several, the built-in one; none built in — the user has to choose.
-/// 4. A choice that is not available is an error too, never a quiet switch to another provider.
-///
-/// A platform no provider serves is an error of its own, with no fallback.
-pub(super) fn choose_provider(
-    platform: &PlatformId,
-    available: Vec<Arc<dyn ContentProvider>>,
-    selected: Option<&ProviderId>,
-) -> Result<Arc<dyn ContentProvider>, InstanceError> {
-    let mut serving: Vec<_> = available
-        .into_iter()
-        .filter(|provider| provider.metadata().platform.as_ref() == Some(platform))
-        .collect();
-
-    let not_chosen = || InstanceError::PlatformProviderNotChosen {
-        platform: platform.clone(),
-    };
-
-    if let Some(selected) = selected {
-        return serving
-            .into_iter()
-            .find(|provider| provider.provider_id() == *selected)
-            .ok_or_else(|| {
-                tracing::warn!(
-                    "Provider \"{selected}\" chosen for platform \"{platform}\" is not available"
-                );
-                not_chosen()
-            });
-    }
-
-    match serving.len() {
-        0 => Err(InstanceError::PlatformProviderNotFound {
-            platform: platform.clone(),
-        }),
-        1 => Ok(serving.remove(0)),
-        _ => serving
-            .into_iter()
-            .find(|provider| provider.provider_id().is_builtin())
-            .ok_or_else(not_chosen),
     }
 }

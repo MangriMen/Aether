@@ -62,7 +62,7 @@ impl Bars {
     }
 
     /// The events sent so far.
-    fn sent_so_far(&mut self) -> Vec<ProgressEvent> {
+    pub(super) fn sent_so_far(&mut self) -> Vec<ProgressEvent> {
         let mut sent = Vec::new();
         while let Ok(event) = self.events.try_recv() {
             if let Event::Progress(event) = event {

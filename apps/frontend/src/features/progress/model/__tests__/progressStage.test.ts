@@ -22,6 +22,7 @@ const STAGES: Record<ProgressStageDto, true> = {
   preparing: true,
   downloading: true,
   verifying: true,
+  identifying: true,
   installing: true,
   extracting: true,
   finishing: true,

@@ -10,14 +10,14 @@ use crate::features::instance::app::ports::{
     GetPinnedInstanceUseCasePort, GetSearchCapabilitiesUseCasePort, ImportContentUseCasePort,
     ImportInstanceUseCasePort, InstallContentUseCasePort, InstallPlanExecutorPort,
     InstanceFileService, InstanceInstallService, InstanceLaunchService, InstanceWatcherService,
-    LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCasePort,
-    ListContentUseCasePort, ListContentVersionsUseCasePort, ListImportersUseCasePort,
-    ListInstanceGroupsUseCasePort, ListInstancesUseCasePort, ListPackFilesUseCasePort,
-    ListProvidersUseCasePort, LocateContentFileUseCasePort, MoveInstanceGroupUseCasePort,
-    PinInstanceUseCasePort, PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCasePort,
-    RemoveContentUseCasePort, RemoveInstanceGroupUseCasePort, RemoveInstanceUseCasePort,
-    SearchContentUseCasePort, StopInstanceUseCasePort, UnpinInstanceUseCasePort,
-    UpdateInstanceUseCasePort,
+    LaunchInstanceWithActiveAccountUseCasePort, LinkContentSourcesUseCasePort,
+    ListBrokenInstancesUseCasePort, ListContentUseCasePort, ListContentVersionsUseCasePort,
+    ListImportersUseCasePort, ListInstanceGroupsUseCasePort, ListInstancesUseCasePort,
+    ListPackFilesUseCasePort, ListProvidersUseCasePort, LocateContentFileUseCasePort,
+    MoveInstanceGroupUseCasePort, PinInstanceUseCasePort, PreviewContentInstallUseCasePort,
+    RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort, RemoveInstanceGroupUseCasePort,
+    RemoveInstanceUseCasePort, SearchContentUseCasePort, StopInstanceUseCasePort,
+    UnpinInstanceUseCasePort, UpdateInstanceUseCasePort,
 };
 use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
@@ -79,6 +79,7 @@ pub trait ContentProviderPort {
     fn install_content_use_case(&self) -> Arc<dyn InstallContentUseCasePort>;
     fn preview_content_install_use_case(&self) -> Arc<dyn PreviewContentInstallUseCasePort>;
     fn find_content_dependents_use_case(&self) -> Arc<dyn FindContentDependentsUseCasePort>;
+    fn link_content_sources_use_case(&self) -> Arc<dyn LinkContentSourcesUseCasePort>;
     fn install_plan_executor(&self) -> Arc<dyn InstallPlanExecutorPort>;
     fn check_content_compatibility_use_case(&self)
     -> Arc<dyn CheckContentCompatibilityUseCasePort>;

@@ -148,9 +148,11 @@ export type ProgressEventTypeDto = { type: "java_download"; version: number } | 
 /**  The name of the instance, or of the pack a new one is made of. */
 packName: string; 
 /**  The name of the one content installed into an existing instance, when it is known. */
-contentName?: string | null; icon?: string | null; packId?: string | null; packVersion?: string | null } | { type: "minecraft_download"; instanceId: string; instanceName: string } | { type: "minecraft_version_download"; version: string } | { type: "minecraft_assets_download"; version: string; fileCount: number } | { type: "file_download"; fileName: string } | { type: "instance_update"; instanceId: string; instanceName: string } | { type: "zip_extract"; instancePath: string; instanceName: string } | { type: "launcher_update"; version: string; currentVersion: string; phase: LauncherUpdatePhaseDto } | { type: "plugin_download"; pluginName: string };
+contentName?: string | null; icon?: string | null; packId?: string | null; packVersion?: string | null } | { type: "minecraft_download"; instanceId: string; instanceName: string } | { type: "minecraft_version_download"; version: string } | { type: "minecraft_assets_download"; version: string; fileCount: number } | { type: "file_download"; fileName: string } | { type: "instance_update"; instanceId: string; instanceName: string } | 
+/**  The fraction counts the `file_count` files checked and one step more. */
+{ type: "content_identification"; instanceId: string; instanceName: string; fileCount: number } | { type: "zip_extract"; instancePath: string; instanceName: string } | { type: "launcher_update"; version: string; currentVersion: string; phase: LauncherUpdatePhaseDto } | { type: "plugin_download"; pluginName: string };
 
-export type ProgressStageDto = "preparing" | "downloading" | "verifying" | "installing" | "extracting" | "finishing" | "by_plugin" | "processing_loader";
+export type ProgressStageDto = "preparing" | "downloading" | "verifying" | "identifying" | "installing" | "extracting" | "finishing" | "by_plugin" | "processing_loader";
 
 export type ProgressStatusDto = { type: "running" } | { type: "done" } | 
 /**  `error` is the failure the initiator of the work got too, translated the same way. */

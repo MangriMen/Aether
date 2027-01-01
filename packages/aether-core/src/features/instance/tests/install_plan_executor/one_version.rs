@@ -9,10 +9,10 @@ use super::{
     pack_edits::{pack_instance, try_deliver},
 };
 
-const MODMENU: &str = "mOgUt4GM";
+pub(super) const MODMENU: &str = "mOgUt4GM";
 
 /// The plan of Mod Menu installed on its own, as `InstallContentUseCase` names it.
-fn modmenu_on_its_own() -> PlanOrigin {
+pub(super) fn modmenu_on_its_own() -> PlanOrigin {
     PlanOrigin {
         provider_id: modrinth_id(),
         content_id: MODMENU.try_into().unwrap(),
@@ -20,7 +20,12 @@ fn modmenu_on_its_own() -> PlanOrigin {
 }
 
 /// Mod Menu's file of `version` at `path`, as the plan of `origin` recorded it.
-fn modmenu_record(path: &str, body: &str, version: &str, origin: PlanOrigin) -> PackFile {
+pub(super) fn modmenu_record(
+    path: &str,
+    body: &str,
+    version: &str,
+    origin: PlanOrigin,
+) -> PackFile {
     PackFile {
         installed_by: Some(origin),
         update_provider_id: Some(modrinth_id()),
@@ -30,7 +35,7 @@ fn modmenu_record(path: &str, body: &str, version: &str, origin: PlanOrigin) -> 
 }
 
 /// Mod Menu's file of `version`, as a `.mrpack` or Modrinth's mod plan lists it.
-fn modmenu_entry(version: &str) -> InstallFileEntry {
+pub(super) fn modmenu_entry(version: &str) -> InstallFileEntry {
     identified(
         &format!(
             "https://cdn.modrinth.com/data/{MODMENU}/versions/{version}/modmenu-{version}.jar"
