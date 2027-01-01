@@ -15,11 +15,15 @@ use crate::{
         plugins::{
             CommandApproval, CommandApprovalRefusal, CommandApprovalRequest, CommandApprover,
             CommandGrant, CommandIdentity, CommandJar, JarLaunch, OnceOnlyReason, PluginError,
-            PluginPath, PluginRegistry, PluginSettings, PluginSettingsStorage, parse_jar_launch,
+            PluginPath, PluginRegistry, PluginSettings, PluginSettingsStorage, UserAction,
+            parse_jar_launch,
         },
         settings::LocationInfo,
     },
-    shared::{hash::infra::sha256_hex, serializable_command::domain::SerializableCommand},
+    shared::{
+        hash::infra::sha256_hex, io::infra::canonicalize,
+        serializable_command::domain::SerializableCommand,
+    },
 };
 
 use super::super::super::super::plugin_utils::{self, MountSet};
@@ -125,6 +129,9 @@ async fn authorize(
             arguments: command.args.clone(),
             jar: inspected.jar.clone(),
             always: inspected.always.clone().map(|_| ()),
+            user_action_began_at: UserAction::current()
+                .filter(|action| is_for_action(action, host_command, authority.location_info))
+                .map(|action| action.began_at()),
         };
         authority.approver.request(request).await.map_err(refused)?
     };
@@ -152,6 +159,43 @@ async fn authorize(
     }
 
     Ok(())
+}
+
+/// Whether the command is for what the user has started: no instance it names, by its folder or
+/// by an argument, is another one. Updating one instance says nothing of what was denied in the
+/// next.
+///
+/// Arguments are seen only as a whole, spelled as the core spells a path: an instance named inside
+/// a longer one, by a relative path or in a file is missed. The cost is one question more.
+fn is_for_action(
+    action: &UserAction,
+    host_command: &SerializableCommand,
+    location_info: &LocationInfo,
+) -> bool {
+    // Canonical, as the folder and the `#/instances/…` arguments are.
+    let Ok(instances) = canonicalize(location_info.instances_dir()) else {
+        return false;
+    };
+    let Some(current_dir) = host_command.current_dir.as_deref() else {
+        return false;
+    };
+
+    // Folders and not ids: on disk the name may be spelled in another case than the id. One that
+    // is a link to a folder above would take in every instance.
+    let acted_on: Vec<PathBuf> = action
+        .instances()
+        .iter()
+        .filter_map(|id| canonicalize(location_info.instance_dir(id)).ok())
+        .filter(|dir| dir.parent() == Some(instances.as_path()))
+        .collect();
+
+    host_command
+        .args
+        .iter()
+        .map(Path::new)
+        .chain([current_dir])
+        .filter(|path| path.starts_with(&instances))
+        .all(|path| acted_on.iter().any(|dir| path.starts_with(dir)))
 }
 
 async fn is_approved(

@@ -4,6 +4,7 @@
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
+    time::{Duration, Instant},
 };
 
 use async_trait::async_trait;
@@ -14,15 +15,18 @@ use super::super::command_files::write_archive;
 use super::*;
 use crate::features::{
     events::test_support::NoOpEmitter,
+    instance::InstanceId,
     plugins::{
-        CommandApprovalAnswer, PendingCommandApproval, PluginSettingsStorage as SettingsStorage,
-        infra::PluginSettingsV1,
+        CommandApprovalAnswer, PendingCommandApproval, PendingCommandApprovals,
+        PluginInternalEvent, PluginSettingsStorage as SettingsStorage, infra::PluginSettingsV1,
+        test_support::calling_plugin,
     },
 };
 use crate::shared::{
     io::IoError,
     limits::{MAX_APPROVED_COMMAND_BYTES, MAX_APPROVED_COMMAND_FILES},
 };
+use crate::test_support::link_dir;
 
 const WASM: &str = "wasm-hash-1";
 
@@ -924,4 +928,134 @@ async fn should_keep_the_other_approvals_when_a_new_one_is_saved() {
         .unwrap();
 
     assert_eq!(fixture.stored_approvals().len(), 2);
+}
+
+/// What the user started, updating the instance `id`.
+fn update_of(id: &str) -> UserAction {
+    UserAction::new(
+        plugin(),
+        Instant::now(),
+        Some(InstanceId::try_from(id).unwrap()),
+    )
+}
+
+/// Whether the question about the command, run in `folder` during `action`, says that it is for it.
+async fn is_for(action: UserAction, folder: &str, args: &[&str]) -> bool {
+    is_for_in(Fixture::new(), action, folder, args).await
+}
+
+/// [`is_for`] with the folders of `fixture`.
+async fn is_for_in(mut fixture: Fixture, action: UserAction, folder: &str, args: &[&str]) -> bool {
+    fixture.write_jar("a.jar", PLAIN);
+    std::fs::create_dir_all(fixture.data_dir.join("instances/other")).unwrap();
+    fixture.work_dir = fixture.data_dir.join(folder);
+    let approver = ScriptedApprover::new(Ok(CommandGrant::Once));
+    let args = [&["-jar", "#/cache/a.jar"], args].concat();
+
+    action
+        .run(fixture.authorize(&approver, WASM, &args))
+        .await
+        .unwrap();
+
+    approver.asked()[0].user_action_began_at.is_some()
+}
+
+#[rstest]
+#[case::its_folder("instances/pack", &["https://x/pack.toml"], true)]
+#[case::its_path("cache/plugins/packwiz", &["#/instances/pack"], true)]
+#[case::the_cache("cache/plugins/packwiz", &[], true)]
+#[case::another_folder("instances/other", &[], false)]
+#[case::another_path("cache/plugins/packwiz", &["#/instances/other"], false)]
+#[case::all_instances("instances", &[], false)]
+#[tokio::test]
+async fn should_count_a_command_as_the_users_only_when_it_names_no_other_instance(
+    #[case] folder: &str,
+    #[case] args: &[&str],
+    #[case] expected: bool,
+) {
+    assert_eq!(is_for(update_of("pack"), folder, args).await, expected);
+}
+
+#[tokio::test]
+async fn should_not_count_another_instance_as_the_users_when_theirs_links_to_a_folder_above() {
+    let fixture = Fixture::new();
+    link_dir(
+        &fixture.data_dir,
+        &fixture.data_dir.join("instances/linked"),
+    );
+
+    assert!(!is_for_in(fixture, update_of("linked"), "instances/pack", &[]).await);
+}
+
+/// A folder the user renamed in Explorer still opens by the id.
+#[cfg(windows)]
+#[tokio::test]
+async fn should_count_a_command_as_the_users_when_the_folder_differs_from_the_id_in_case() {
+    assert!(is_for(update_of("Pack"), "instances/pack", &[]).await);
+}
+
+#[tokio::test]
+async fn should_count_a_command_as_the_users_when_it_runs_in_an_instance_the_import_made() {
+    let import = UserAction::new(plugin(), Instant::now(), None);
+    assert!(!is_for(import.clone(), "instances/pack", &[]).await);
+
+    import.add_instance(InstanceId::try_from("pack").unwrap());
+
+    assert!(is_for(import, "instances/pack", &[]).await);
+}
+
+/// How many questions `call` raises, each of them denied.
+async fn questions_during(approvals: &PendingCommandApprovals, call: impl Future) -> usize {
+    let mut call = std::pin::pin!(call);
+    let mut questions = 0;
+    loop {
+        tokio::select! {
+            _ = &mut call => return questions,
+            () = tokio::time::sleep(Duration::from_millis(5)) => {
+                for pending in approvals.pending() {
+                    let denied = approvals.answer(pending.request.id, CommandApprovalAnswer::Deny);
+                    questions += usize::from(denied.is_ok());
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn should_ask_once_per_update_when_the_plugin_goes_on_with_a_denied_command() {
+    let fixture = Arc::new(Fixture::new());
+    fixture.write_jar("a.jar", PLAIN);
+    let approvals = Arc::new(PendingCommandApprovals::new(Arc::new(NoOpEmitter)));
+    let handle = calling_plugin(&plugin(), {
+        let (fixture, approvals) = (fixture.clone(), approvals.clone());
+        move || {
+            for _ in 0..3 {
+                let result = tokio::runtime::Handle::current().block_on(fixture.authorize(
+                    approvals.as_ref(),
+                    WASM,
+                    &["-jar", "#/cache/a.jar"],
+                ));
+                assert_eq!(refused_with(result), CommandApprovalRefusal::Denied);
+            }
+        }
+    });
+    let launch = PluginInternalEvent::BeforeInstanceLaunch {
+        instance_id: InstanceId::try_from("pack").unwrap(),
+    };
+    let call = || async {
+        let event = launch.clone();
+        handle
+            .run("handle_event", move |plugin| plugin.handle_event(&event))
+            .await
+            .flatten()
+            .unwrap();
+    };
+
+    assert_eq!(questions_during(&approvals, call()).await, 1);
+    assert_eq!(questions_during(&approvals, call()).await, 0);
+    for _ in 0..2 {
+        let update = update_of("pack").run(call());
+        assert_eq!(questions_during(&approvals, update).await, 1);
+        assert_eq!(questions_during(&approvals, call()).await, 0);
+    }
 }

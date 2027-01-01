@@ -1,6 +1,7 @@
 mod models;
 mod plugin_handle;
 mod plugin_instance;
+mod user_action;
 
 #[cfg(test)]
 pub(crate) use models::classify_host_function;
@@ -36,3 +37,4 @@ pub(crate) use models::{
 };
 pub use plugin_handle::PluginHandle;
 pub use plugin_instance::PluginInstance;
+pub(crate) use user_action::UserAction;

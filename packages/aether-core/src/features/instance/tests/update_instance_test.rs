@@ -14,7 +14,7 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::SystemTime,
+    time::{Instant, SystemTime},
 };
 
 use async_trait::async_trait;
@@ -56,6 +56,7 @@ use crate::{
         minecraft::{
             LoaderVersionPreference, LoaderVersionService, MinecraftDomainError, ModLoader, modded,
         },
+        plugins::UserAction,
         settings::LocationInfo,
     },
     shared::{
@@ -64,6 +65,17 @@ use crate::{
         request_client::BytesProgress,
     },
 };
+
+/// Every call of the plugin an update makes is a part of what the user started.
+fn users_update() -> UserAction {
+    let action = UserAction::current().expect("the update is the user's");
+    assert!(action.is_for(&PluginId::from_static(PLUGIN)));
+    assert_eq!(
+        action.instances(),
+        [InstanceId::try_from(INSTANCE_ID).unwrap()]
+    );
+    action
+}
 
 /// Does not keep anything.
 struct NoMetadataCache;
@@ -182,6 +194,8 @@ struct PackProvider {
     describes: bool,
     asked_metadata: Mutex<Vec<PackSource>>,
     asked_plans: Mutex<Vec<ResolveInstallPlanParams>>,
+    /// When the user asked for the last update a plan was resolved for.
+    asked_at: Mutex<Option<Instant>>,
 }
 
 impl PackProvider {
@@ -204,6 +218,7 @@ impl PackProvider {
             describes: true,
             asked_metadata: Mutex::default(),
             asked_plans: Mutex::default(),
+            asked_at: Mutex::default(),
         }
     }
 
@@ -282,6 +297,7 @@ impl ContentProvider for PackProvider {
         params: ResolveInstallPlanParams,
         _: crate::features::instance::DownloadReport<'_>,
     ) -> Result<InstallPlan, InstanceError> {
+        *self.asked_at.lock().unwrap() = Some(users_update().began_at());
         if !self.plans {
             return Err(self.unsupported("resolve_install_plan"));
         }
@@ -444,6 +460,7 @@ impl Updater for RecordingUpdater {
     }
 
     async fn update(&self, lock: &InstanceLockGuard) -> Result<(), InstanceError> {
+        users_update();
         self.updated
             .lock()
             .unwrap()
@@ -1012,9 +1029,12 @@ async fn should_wait_for_the_instance_lock_when_another_plan_holds_it() {
         InstanceInstallStage::Installed
     );
 
+    let released_at = Instant::now();
     drop(held);
     update.await.unwrap();
     assert_eq!(fixture.version_id(), "v2");
+    // What the user answered during the wait, they answered to this update too.
+    assert!(provider.asked_at.lock().unwrap().unwrap() < released_at);
     assert!(
         fixture
             .locks

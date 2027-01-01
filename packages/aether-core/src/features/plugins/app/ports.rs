@@ -126,7 +126,8 @@ pub trait PluginStorage: Send + Sync {
 pub trait CommandApprover: Send + Sync {
     /// Waits for the answer to `request`: the user's, or a refusal when nobody gives one in
     /// time or the question is cancelled. A command the user denied is refused again without
-    /// asking until the plugin is reloaded.
+    /// asking until the plugin is reloaded, or the user starts what it is for
+    /// ([`CommandApprovalRequest::user_action_began_at`]), which asks about it again.
     async fn request(
         &self,
         request: CommandApprovalRequest,
