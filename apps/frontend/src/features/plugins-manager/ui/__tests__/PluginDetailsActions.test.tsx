@@ -10,6 +10,8 @@ const commands = vi.hoisted(() => ({
   enable: vi.fn(),
   disable: vi.fn(),
   remove: vi.fn(),
+  checkForUpdates: vi.fn(),
+  previewPluginUpdate: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
@@ -80,6 +82,48 @@ describe('PluginDetailsActions', () => {
       expect(button(second!, 'Disable').disabled).toBe(true),
     );
     expect(button(second!, 'Remove').disabled).toBe(true);
+  });
+
+  it('should_give_the_focus_back_to_the_version_list_when_its_update_question_is_cancelled', async () => {
+    commands.checkForUpdates.mockResolvedValue({
+      hasUpdate: false,
+      currentTag: 'v2',
+      allReleases: [{ tagName: 'v2' }, { tagName: 'v1' }],
+    });
+    commands.previewPluginUpdate.mockReturnValue(new Promise(() => {}));
+    const { container } = queryTest.mount(() => (
+      <PluginDetailsActions plugin={plugin('a', 'loaded')} />
+    ));
+
+    button(container, 'Check for updates').click();
+    const versions = () =>
+      container.querySelector<HTMLElement>('[aria-label="Switch to version"]')!;
+    await waitUntil(() => expect(versions()).not.toBeNull());
+
+    // Not in jsdom, and the menu scrolls its items into view.
+    Element.prototype.scrollIntoView = () => {};
+    versions().focus();
+    versions().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    const item = () =>
+      [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find(
+        (element) => element.textContent.trim() === 'v1',
+      )!;
+    await waitUntil(() => expect(item()).toBeDefined());
+
+    item().focus();
+    item().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    const dialog = () => document.querySelector<HTMLElement>('[role=dialog]')!;
+    await waitUntil(() =>
+      expect(dialog()?.contains(document.activeElement)).toBe(true),
+    );
+
+    button(dialog(), 'Cancel').click();
+
+    await waitUntil(() => expect(document.activeElement).toBe(versions()));
   });
 
   it.each([
