@@ -100,8 +100,13 @@ export const SettingsTabsColumn: ParentComponent<SettingsTabsColumnProps> = (
     // Keeps its place in the row: over the pane, the list is wider than what it holds here.
     <div
       ref={(element) => (root = element)}
-      // Tab leaves the list for the pane it covers.
-      onFocusOut={(event) => dismissOnOutside(event.relatedTarget)}
+      // Tab leaves the list for the pane it covers. A press on what cannot take the focus
+      // sends it to the dialog around the list, which is not leaving.
+      onFocusOut={({ relatedTarget }) => {
+        if (!(relatedTarget instanceof Node && relatedTarget.contains(root!))) {
+          dismissOnOutside(relatedTarget);
+        }
+      }}
       class={cn(
         'duration-small min-h-0 relative shrink-0 transition-[width]',
         {
