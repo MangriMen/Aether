@@ -54,7 +54,8 @@ export const SettingsDialog: Component<SettingsDialogProps> = (props) => {
         // As large as a page, so it takes the page tone rather than the popover one.
         class={cn(
           // The title and the tabs stay: only the pane of the chosen tab scrolls.
-          'bg-background/hard p-0 pt-6 @container/tabs-root flex flex-col overflow-clip',
+          // No transition: the dialog transitions all, and the new size would animate in jerks.
+          'bg-background/hard p-0 pt-6 @container/tabs-root flex flex-col overflow-clip transition-none',
           {
             'modal-adaptive-bounds': !isFullScreen(),
             'top-[calc(50%+20px)] size-full max-h-[calc(100%-60px)] max-w-[calc(100%-16px)]':

@@ -12,12 +12,12 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  useTextOverflow,
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { useTaskIndicator } from '../lib/useTaskIndicator';
 import { useTasksPopover } from '../lib/useTasksPopover';
-import { useTextOverflow } from '../lib/useTextOverflow';
 import { useProgressIndex } from '../model/progressStore';
 import { ProgressIndicator } from './ProgressIndicator';
 import { ProgressPopover } from './ProgressPopover';

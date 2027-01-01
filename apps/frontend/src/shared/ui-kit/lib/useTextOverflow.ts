@@ -1,7 +1,7 @@
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { createEffect, createSignal, type Accessor } from 'solid-js';
 
-import { useIsOverflow } from '@/shared/ui-kit';
+import { useIsOverflow } from './useIsOverflow';
 
 /**
  * Whether the text of an element is cut. Measured as the element or its text changes, not on

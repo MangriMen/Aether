@@ -28,7 +28,24 @@ export const setAnimationDisabledToDocument = (
 ) => {
   if (disableAnimations) {
     document.documentElement.setAttribute(attribute, 'true');
-  } else {
+  } else if (document.documentElement.hasAttribute(attribute)) {
     document.documentElement.removeAttribute(attribute);
+    finishRestartedAnimations();
+  }
+};
+
+/**
+ * Animations that were switched off start over when they are back: an open dialog would appear
+ * again. Those that end are taken to their end; endless ones, a spinner, go on.
+ */
+const finishRestartedAnimations = () => {
+  for (const animation of document.getAnimations?.() ?? []) {
+    // Only those of a CSS rule have a name.
+    if (
+      'animationName' in animation &&
+      animation.effect?.getComputedTiming().iterations !== Infinity
+    ) {
+      animation.finish();
+    }
   }
 };
