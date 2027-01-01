@@ -14,7 +14,7 @@ import type { ContentType } from '../model/contentType';
 import { useFileHeldByGame } from '../lib/useFileHeldByGame';
 import { contentKeys } from './contentQueryKeys';
 
-const refreshAfterToggle = (queryClient: QueryClient, id: string) => {
+const refreshContents = (queryClient: QueryClient, id: string) => {
   void instanceCache.invalidate.content(queryClient, id);
   // What would come along with an install depends on what is enabled.
   void queryClient.invalidateQueries({ queryKey: contentKeys.previews(id) });
@@ -30,7 +30,7 @@ export const useDisableContents = () => {
       instanceCommands.disableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      refreshAfterToggle(queryClient, id);
+      refreshContents(queryClient, id);
     },
     onError: (err, { id, paths }) => {
       // The list shows what did and did not switch.
@@ -55,7 +55,7 @@ export const useEnableContents = () => {
       instanceCommands.enableContents(id, paths),
     // A toggle that failed on some files changed the others.
     onSettled: (_, __, { id }) => {
-      refreshAfterToggle(queryClient, id);
+      refreshContents(queryClient, id);
     },
     onError: (err, { id, paths }) => {
       showError({
@@ -69,20 +69,58 @@ export const useEnableContents = () => {
   }));
 };
 
+/** The removal stopped before it began: what was to be disabled first did not switch. */
+class NotDisabledError extends Error {
+  constructor(cause: unknown) {
+    super('Failed to disable the dependents', { cause });
+  }
+}
+
 export const useRemoveContents = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
   const fileHeldByGame = useFileHeldByGame();
 
   return useMutation(() => ({
-    mutationFn: ({ id, paths }: { id: string; paths: string[] }) =>
-      instanceCommands.removeContents(id, paths),
-    onSuccess: (_, { id }) => {
-      void instanceCache.invalidate.content(queryClient, id);
+    mutationFn: async ({
+      id,
+      paths,
+      disable,
+    }: {
+      id: string;
+      paths: string[];
+      /** What needs the removed files: disabled first, so no half of this breaks the game. */
+      disable?: string[];
+    }) => {
+      if (disable?.length) {
+        try {
+          await instanceCommands.disableContents(id, disable);
+        } catch (err) {
+          throw new NotDisabledError(err);
+        }
+      }
+
+      return instanceCommands.removeContents(id, paths);
     },
-    onError: (err, { id }) => {
+    // A failed removal may have disabled or removed some files.
+    onSettled: (_, __, { id }) => {
+      refreshContents(queryClient, id);
+    },
+    onError: (err, { id, disable }) => {
+      if (err instanceof NotDisabledError) {
+        showError({
+          title: t('content.failedToDisableDependents'),
+          err: err.cause,
+          t,
+          description: fileHeldByGame(err.cause, id, disable?.length),
+        });
+        return;
+      }
+
       showError({
-        title: t('content.failedToRemove'),
+        title: disable?.length
+          ? t('content.failedToRemoveAfterDisabling')
+          : t('content.failedToRemove'),
         err,
         t,
         description: fileHeldByGame(err, id),

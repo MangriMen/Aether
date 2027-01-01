@@ -83,11 +83,13 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
     const id = props.instanceId;
     const paths = getContentIds();
 
-    if (!(await confirmRemove(id, selectedContents()))) {
+    const choice = await confirmRemove(id, selectedContents());
+
+    if (!choice) {
       return;
     }
 
-    removeInstanceContents({ id, paths })
+    removeInstanceContents({ id, paths, ...choice })
       // The selection stays after a failed removal; the mutation shows the error.
       .then(
         () => props.onRemoved?.(),
