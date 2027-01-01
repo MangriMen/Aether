@@ -61,7 +61,7 @@ export const InstanceGroupDialog: Component<InstanceGroupDialogProps> = (
   return (
     <Dialog {...props}>
       <DialogContent
-        class='max-w-96 flex flex-col overflow-hidden'
+        class='max-w-96 gap-4 flex flex-col overflow-hidden'
         onOpenAutoFocus={focusName}
       >
         <DialogHeader class='shrink-0'>

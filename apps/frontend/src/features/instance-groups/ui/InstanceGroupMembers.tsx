@@ -58,7 +58,7 @@ export const InstanceGroupMembers: Component<InstanceGroupMembersProps> = (
                       <>
                         {item().id}{' '}
                         <span class='text-muted-foreground'>
-                          {t('home.filters.states.broken')}
+                          {t('home.groups.damaged')}
                         </span>
                       </>
                     }

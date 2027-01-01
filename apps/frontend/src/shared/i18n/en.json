@@ -915,6 +915,7 @@
       "actions": "Actions for group {{name}}",
       "add": "Add instances",
       "createError": "Could not create the group",
+      "damaged": "Damaged",
       "edit": "Edit…",
       "editError": "Could not edit the group",
       "editTitle": "Edit group",

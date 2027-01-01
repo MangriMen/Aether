@@ -108,7 +108,11 @@ export const InstanceArrangementMenu: Component<
             )}
           </For>
         </DropdownMenuRadioGroup>
-        <DropdownMenuItem onSelect={() => chosen.defer(props.onNewGroup)}>
+        {/* In line with the radio items above. */}
+        <DropdownMenuItem
+          class='pl-8'
+          onSelect={() => chosen.defer(props.onNewGroup)}
+        >
           {t('home.arrange.groups.new')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />

@@ -346,6 +346,7 @@ describe('InstancesPanel with the groups of the user', () => {
       expect(document.body.textContent).toContain('Delete the group “One”?'),
     );
     expect(commands.removeGroup).not.toHaveBeenCalled();
+    expect(button(document.body, 'Cancel')).toBeDefined();
 
     button(document.body, 'Remove')!.click();
 

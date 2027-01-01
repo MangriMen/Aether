@@ -20,6 +20,7 @@ export const useAskToRemoveGroup = () => {
         header: t('home.groups.removeQuestion', { name }),
         description: t('home.groups.removeDescription'),
         allow: t('common.remove'),
+        deny: t('common.cancel'),
         destructive: true,
       }))
     ) {
