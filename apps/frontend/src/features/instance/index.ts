@@ -10,7 +10,6 @@ export * from './api/useInstanceEventsListener';
 export * from './api/useInstanceName';
 export * from './api/usePostExitHookFailedListener';
 export * from './api/useProcessCrashListener';
-export * from './lib/useAfterMenuClosed';
 export * from './lib/useBrokenInstanceActions';
 export { useInstanceActions } from './lib/useInstanceActions';
 export * from './lib/useLeaveRemovedInstance';

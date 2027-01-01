@@ -3,11 +3,7 @@ import type { Component } from 'solid-js';
 import IconMdiSort from '~icons/mdi/sort';
 import { For } from 'solid-js';
 
-import {
-  INSTANCE_VIEWS,
-  useAfterMenuClosed,
-  type InstanceView,
-} from '@/features/instance';
+import { INSTANCE_VIEWS, type InstanceView } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import {
   CombinedTooltip,
@@ -20,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   IconButton,
+  useAfterMenuClosed,
 } from '@/shared/ui-kit';
 
 import {
