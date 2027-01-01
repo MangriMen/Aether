@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   disableContents: vi.fn(),
   removeContents: vi.fn(),
   importContents: vi.fn(),
+  linkContentSources: vi.fn(),
   showError: vi.fn(),
   showToast: vi.fn(),
 }));
@@ -29,6 +30,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
     disableContents: mocks.disableContents,
     removeContents: mocks.removeContents,
     importContents: mocks.importContents,
+    linkContentSources: mocks.linkContentSources,
   },
 }));
 vi.mock('@/features/errors', async (importOriginal) => ({
@@ -48,6 +50,7 @@ import {
   useDisableContents,
   useEnableContents,
   useImportContents,
+  useLinkContentSources,
   useRemoveContents,
 } from '../contentFileMutations';
 
@@ -67,6 +70,7 @@ const setup = (running: Record<string, RunningGameState> = {}) => {
     disable: ReturnType<typeof useDisableContents>;
     remove: ReturnType<typeof useRemoveContents>;
     import: ReturnType<typeof useImportContents>;
+    link: ReturnType<typeof useLinkContentSources>;
   };
   const client = newQueryClient();
 
@@ -78,6 +82,7 @@ const setup = (running: Record<string, RunningGameState> = {}) => {
       disable: useDisableContents(),
       remove: useRemoveContents(),
       import: useImportContents(),
+      link: useLinkContentSources(),
     };
 
     return null;
@@ -293,6 +298,27 @@ describe('content mutations', () => {
         }),
       ),
     );
+  });
+
+  it('should_read_the_contents_again_and_show_no_toast_when_their_sources_are_looked_up', async () => {
+    const providerId = { pluginId: 'aether', capabilityId: 'modrinth' };
+    const found = setup();
+
+    await found.actions.link.mutate({ ...ARGS, providerId });
+
+    expect(mocks.linkContentSources).toHaveBeenCalledWith(
+      ARGS.id,
+      providerId,
+      ARGS.paths,
+    );
+    await waitUntil(() => expect(found.isReadAgain()).toBe(true));
+
+    mocks.linkContentSources.mockRejectedValue(new Error('no network'));
+    const failed = setup();
+    await failed.actions.link.mutate({ ...ARGS, providerId }).catch(() => {});
+
+    await waitUntil(() => expect(failed.isReadAgain()).toBe(true));
+    expect(mocks.showError).not.toHaveBeenCalled();
   });
 
   it('imports files of a type, shows no toast and reads the contents again', async () => {

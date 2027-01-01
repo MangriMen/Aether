@@ -76,7 +76,7 @@ export const ContentTab: Component<ContentTabProps> = (props) => {
             <>
               <ContentControls
                 instanceId={props.instance.id}
-                contentsCount={items().length}
+                contents={items()}
                 search={search()}
                 onSearch={setSearch}
                 onInstallContentClick={handleInstallContent}
