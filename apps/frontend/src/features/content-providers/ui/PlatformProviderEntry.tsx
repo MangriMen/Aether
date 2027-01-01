@@ -3,6 +3,7 @@ import { createMemo, type Component } from 'solid-js';
 import type { ProviderIdDto } from '@/platform/bindings/settings';
 import type { Option } from '@/shared/ui-kit';
 
+import { providerKey } from '@/features/content';
 import { useEditSettings } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
 import { SettingsEntry, SettingsSelect } from '@/shared/settings-layout';
@@ -24,10 +25,6 @@ export type PlatformProviderEntryProps = {
 // Select values cannot be null or empty, and a provider key always has a `#`.
 const AUTOMATIC = 'automatic';
 const UNREADABLE = 'unreadable';
-
-// Identifies a provider among the select options; never parsed back.
-const providerKey = ({ pluginId, capabilityId }: ProviderIdDto) =>
-  `${pluginId}#${capabilityId}`;
 
 export const PlatformProviderEntry: Component<PlatformProviderEntryProps> = (
   props,

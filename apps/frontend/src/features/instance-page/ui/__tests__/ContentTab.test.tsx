@@ -23,6 +23,11 @@ vi.mock('@solidjs/router', async (importOriginal) => ({
 vi.mock('../InstallContentButton', () => ({
   InstallContentButton: () => null,
 }));
+vi.mock('../FindSourcesButton', () => ({
+  FindSourcesButton: (props: { files: unknown[] }) => (
+    <i data-files={props.files.length} />
+  ),
+}));
 vi.mock('../ContentTable', () => ({
   ContentTable: (props: {
     data: { fileName: string }[];
@@ -87,6 +92,9 @@ describe('ContentTab', () => {
     await calls.answer(0, oneFile);
     await waitUntil(() => expect(container.textContent).toBe('one.jar'));
     const row = searchField(container).closest('div[class*="items-center"]')!;
+
+    typeSearch(container, 'nothing like it');
+    expect(row.querySelector('[data-files="1"]')).not.toBeNull();
 
     // Above the table, not inside it or beside the tabs.
     expect(row.nextElementSibling?.matches('[data-search]')).toBe(true);

@@ -15,7 +15,12 @@ import { button } from '@/test/dom';
 import { runningInstancesValue } from '@/test/runningInstances';
 import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
-const mocks = vi.hoisted(() => ({ remove: vi.fn(), dependents: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  remove: vi.fn(),
+  dependents: vi.fn(),
+  link: vi.fn(),
+  providers: vi.fn(),
+}));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
   const actual = await importOriginal<{ instanceCommands: object }>();
@@ -25,6 +30,8 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
     instanceCommands: {
       ...actual.instanceCommands,
       findContentDependents: mocks.dependents,
+      linkContentSources: mocks.link,
+      listContentProviders: mocks.providers,
     },
   };
 });
@@ -45,6 +52,9 @@ const file = (path: string) =>
     fileName: path,
     name: null,
     metadata: null,
+    updateProviderId: path.includes('linked')
+      ? { pluginId: 'aether', capabilityId: 'modrinth' }
+      : null,
     disabled: false,
   }) as unknown as ContentFile;
 
@@ -90,6 +100,15 @@ beforeEach(() => {
   mocks.dependents
     .mockReset()
     .mockResolvedValue({ contentPaths: [], isComplete: true });
+  // Never answers: what is asked for is all that is looked at.
+  mocks.link.mockReset().mockReturnValue(new Promise(() => {}));
+  mocks.providers.mockReset().mockResolvedValue([
+    {
+      pluginId: 'aether',
+      capability: { id: 'modrinth', name: 'Modrinth' },
+      identifiesFiles: true,
+    },
+  ]);
 });
 
 afterEach(() => {
@@ -194,6 +213,28 @@ describe('SelectionToolbar', () => {
       'mods/a.jar',
       'mods/b.jar',
     ]);
+  });
+
+  it('should_look_up_only_the_selected_files_without_a_source', async () => {
+    mount(['mods/linked.jar'], 3);
+    expect(button(document, 'Find source')).toBeUndefined();
+    dispose?.();
+
+    mount(['mods/linked.jar', 'mods/a.jar'], 3);
+    button(document, 'Find source')!.click();
+    flush();
+    await waitUntil(() =>
+      expect(buttonByText('Search')?.hasAttribute('aria-disabled')).toBe(false),
+    );
+    buttonByText('Search')!.click();
+
+    await vi.waitFor(() =>
+      expect(mocks.link).toHaveBeenCalledWith(
+        'inst',
+        { pluginId: 'aether', capabilityId: 'modrinth' },
+        ['mods/a.jar'],
+      ),
+    );
   });
 
   it('removes nothing and keeps the selection when the removal is refused', async () => {

@@ -88,7 +88,7 @@ export const commands = {
 	 */
 	linkContentSources: (id: string, providerId: ProviderIdDto, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<LinkedContentSourcesDto>("plugin:instance|link_content_sources", { id, providerId, contentPaths, requestId }, options),
 	removeContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_contents", { id, contentPaths, requestId }, options),
-	listContentProviders: (options?: InvokeOptions) => __TAURI_INVOKE<CapabilityEntryDto<ContentProviderCapabilityMetadataDto>[]>("plugin:instance|list_content_providers", undefined, options),
+	listContentProviders: (options?: InvokeOptions) => __TAURI_INVOKE<ContentProviderEntryDto[]>("plugin:instance|list_content_providers", undefined, options),
 	searchContent: (payload: ContentSearchParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentSearchResultDto>("plugin:instance|search_content", { payload }, options),
 	getSearchCapabilities: (params: ContentSearchCapabilitiesParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentSearchCapabilitiesDto>("plugin:instance|get_search_capabilities", { params }, options),
 	checkCompatibility: (instanceIds: string[], checkParams: ContentCompatibilityCheckParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: ContentCompatibilityResultDto }>("plugin:instance|check_compatibility", { instanceIds, checkParams }, options),
@@ -457,6 +457,17 @@ export type ContentProviderCapabilityMetadataDto = {
 	 */
 	platform?: string | null,
 } & CapabilityMetadataDto;
+
+/**
+ *  A content provider that can be asked now: [`CapabilityEntryDto`] and what only the provider
+ *  itself tells.
+ */
+export type ContentProviderEntryDto = {
+	pluginId: string,
+	capability: ContentProviderCapabilityMetadataDto,
+	/**  Whether the provider can tell what a file is by its contents. */
+	identifiesFiles: boolean,
+};
 
 /**
  *  What the search of a provider can filter by for one type of content. A filter that is not here

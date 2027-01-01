@@ -115,8 +115,8 @@ export const isProgressError = ({ status, event }: ProgressEvent) =>
 
 /**
  * Whether the fraction of the bar says anything. Neither a plugin, which reports no steps, nor
- * a plan still being resolved has a count, and an update of the launcher of an unknown size has
- * no fraction while it runs.
+ * a plan still being resolved, nor a source being asked about files has a count, and an update of
+ * the launcher of an unknown size has no fraction while it runs.
  */
 export const hasProgressPercent = ({
   stage,
@@ -127,6 +127,7 @@ export const hasProgressPercent = ({
 }: ProgressEvent) =>
   stage !== 'by_plugin' &&
   stage !== 'preparing' &&
+  stage !== 'identifying' &&
   !(
     event.type === 'launcher_update' &&
     status.type === 'running' &&
