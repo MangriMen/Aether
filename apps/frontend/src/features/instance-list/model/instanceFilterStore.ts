@@ -4,7 +4,6 @@ import { createRoot, createSignal } from 'solid-js';
 import { isModLoader } from '@/features/minecraft';
 
 import {
-  matchesFilters,
   NO_FILTERS,
   PLAYED_FILTERS,
   STATE_FILTERS,
@@ -59,28 +58,22 @@ export const [searchQuery, setSearchQuery] = createRoot(() => createSignal(''));
 let seenIds: Set<string> | undefined;
 
 /**
- * Whether an instance appeared since the last look that the search and the filters would hide.
- * The first look only remembers what there is.
+ * The instances that appeared since the last look. The first look only remembers what there is.
  */
-export const hasHiddenNewcomer = (
+export const takeNewcomers = (
   targets: readonly FilterTarget[],
-  filters: InstanceFilters,
-  query: string,
-  now: number,
-): boolean => {
+): FilterTarget[] => {
   const before = seenIds;
   seenIds = new Set(targets.map(({ id }) => id));
 
-  return (
-    before !== undefined &&
-    targets.some(
-      (target) =>
-        !before.has(target.id) &&
-        // A damaged one is not new: its list may answer later than the other one.
-        target.loader !== undefined &&
-        !matchesFilters(target, filters, query, now),
-    )
-  );
+  return before
+    ? targets.filter(
+        (target) =>
+          !before.has(target.id) &&
+          // A damaged one is not new: its list may answer later than the other one.
+          target.loader !== undefined,
+      )
+    : [];
 };
 
 /** For tests: forgets what lives as long as the launcher does. */

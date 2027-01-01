@@ -39,8 +39,9 @@ const DropdownMenuContent = <T extends ValidComponent = 'div'>(
             min-w-32 animate-content-hide rounded-md bg-popover p-1
             text-popover-foreground shadow-md
             data-expanded:animate-content-show
-            z-50 origin-(--kb-menu-content-transform-origin) overflow-hidden
-            border
+            z-50 max-h-(--kb-popper-content-available-height)
+            origin-(--kb-menu-content-transform-origin) overflow-x-hidden
+            overflow-y-auto border
           `,
           props.class,
         )}
@@ -139,8 +140,9 @@ const DropdownMenuSubTrigger = <T extends ValidComponent = 'div'>(
         `
           rounded-sm px-2 py-1.5 text-sm
           focus:bg-secondary/control
-          data-[state=open]:bg-secondary/secondary
+          data-expanded:bg-secondary/secondary
           flex cursor-default items-center outline-none select-none
+          data-disabled:pointer-events-none data-disabled:opacity-50
         `,
         props.class,
       )}
@@ -167,7 +169,8 @@ const DropdownMenuSubContent = <T extends ValidComponent = 'div'>(
         `
           min-w-32 rounded-md bg-popover p-1 text-popover-foreground shadow-md
           animate-in z-50 origin-(--kb-menu-content-transform-origin)
-          overflow-hidden border
+          max-h-(--kb-popper-content-available-height) overflow-x-hidden
+          overflow-y-auto border
         `,
         props.class,
       )}

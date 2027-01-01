@@ -19,6 +19,7 @@ export type InstanceCardSlotProps = {
   hidden: boolean;
   holdMenu: (id: string) => (isOpen: boolean) => void;
   holdDialog: (id: string) => (isOpen: boolean) => void;
+  onNewGroupSaved?: () => void;
 };
 
 /** The place of one instance in the grid. */
@@ -42,6 +43,7 @@ export const InstanceCardSlot: Component<InstanceCardSlotProps> = (props) => (
         view={props.view}
         onMenuOpenChange={props.holdMenu(props.instance.id)}
         onDialogOpenChange={props.holdDialog(props.instance.id)}
+        onNewGroupSaved={props.onNewGroupSaved}
       />
     )}
   </div>

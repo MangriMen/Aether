@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { NO_FILTERS, type FilterTarget } from '../instanceFilter';
-import {
-  hasHiddenNewcomer,
-  resetInstanceFilterSession,
-} from '../instanceFilterStore';
+import type { FilterTarget } from '../instanceFilter';
 
-const FABRIC = { ...NO_FILTERS, loader: 'fabric' } as const;
+import {
+  resetInstanceFilterSession,
+  takeNewcomers,
+} from '../instanceFilterStore';
 
 const vanilla: FilterTarget = {
   id: 'vanilla',
@@ -20,21 +19,18 @@ const damaged: FilterTarget = {
   state: 'broken',
 };
 
-const look = (targets: FilterTarget[]) =>
-  hasHiddenNewcomer(targets, FABRIC, '', Date.now());
-
-describe('hasHiddenNewcomer', () => {
+describe('takeNewcomers', () => {
   beforeEach(() => {
     resetInstanceFilterSession();
-    look([]);
+    takeNewcomers([]);
   });
 
-  it('sees a new instance that the filters would hide', () => {
-    expect(look([vanilla])).toBe(true);
-    expect(look([vanilla])).toBe(false);
+  it('sees a new instance once', () => {
+    expect(takeNewcomers([vanilla])).toEqual([vanilla]);
+    expect(takeNewcomers([vanilla])).toEqual([]);
   });
 
   it('does not take a damaged one for a new instance', () => {
-    expect(look([damaged])).toBe(false);
+    expect(takeNewcomers([damaged])).toEqual([]);
   });
 });

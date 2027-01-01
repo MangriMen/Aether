@@ -52,6 +52,10 @@ export type GroupHeader = {
   memberIds: string[];
   /** The group of the user it heads. */
   group?: InstanceGroup;
+  /** What `moveGroup` takes to swap it with the group above; none for the first one. */
+  upBeforeId?: string;
+  /** The same for the group below: `null` is the end, `undefined` is for the last one. */
+  downBeforeId?: string | null;
 };
 
 /** A place of an instance in the list: one instance may come to have several. */
@@ -105,14 +109,33 @@ const toBrokenSection = (broken: readonly BrokenInstance[]): GridItem[] =>
 export const getItemKey = (item: GridItem): string =>
   isGroupHeader(item) ? item.groupKey : item.key;
 
-/** The keys of the cards in sight: those of the instances that are left. */
+/** The keys of the cards in sight: of the instances that are left, out of a collapsed group. */
 export const getShownKeys = (
   items: readonly GridItem[],
   shownIds: ReadonlySet<string>,
+  collapsedKeys: ReadonlySet<string>,
 ): ReadonlySet<string> =>
   new Set(
     items.flatMap((item) =>
-      !isGroupHeader(item) && shownIds.has(item.instance.id) ? [item.key] : [],
+      !isGroupHeader(item) &&
+      shownIds.has(item.instance.id) &&
+      !collapsedKeys.has(item.groupKey ?? '')
+        ? [item.key]
+        : [],
+    ),
+  );
+
+/** The headers of the groups that the instances stand in. */
+export const getGroupKeysOf = (
+  items: readonly GridItem[],
+  instanceIds: readonly string[],
+): ReadonlySet<string> =>
+  new Set(
+    items.flatMap((item) =>
+      isGroupHeader(item) &&
+      item.memberIds.some((id) => instanceIds.includes(id))
+        ? [item.groupKey]
+        : [],
     ),
   );
 
@@ -140,7 +163,7 @@ const arrangeByGroups = (
   const all = [...sorted, ...damaged];
   const grouped = new Set(groups.flatMap((group) => group.instanceIds));
 
-  const items = groups.flatMap((group) => {
+  const items = groups.flatMap((group, index) => {
     // By what the core says: members that have not been read do not make it empty.
     if (group.instanceIds.length === 0 && !showsEmptyGroups) {
       return [];
@@ -154,6 +177,11 @@ const arrangeByGroups = (
         kind: 'custom',
         value: group.name,
         group,
+        upBeforeId: groups[index - 1]?.id,
+        downBeforeId:
+          index < groups.length - 1
+            ? (groups[index + 2]?.id ?? null)
+            : undefined,
       },
       all.filter(({ id }) => members.has(id)),
       // A card of its own in each group: a change of one does not build it anew in another.

@@ -59,7 +59,10 @@ const holds = { menu: vi.fn(), dialog: vi.fn() };
 
 let path = '';
 
-const mount = (getInstance: () => Instance = () => INSTANCE) => {
+const mount = (
+  getInstance: () => Instance = () => INSTANCE,
+  isPinned = false,
+) => {
   const Block = () => {
     const location = useLocation();
 
@@ -74,6 +77,7 @@ const mount = (getInstance: () => Instance = () => INSTANCE) => {
           </span>
           <InstanceHero
             instance={getInstance()}
+            isPinned={isPinned}
             onMenuOpenChange={holds.menu}
             onDialogOpenChange={holds.dialog}
           />
@@ -135,6 +139,14 @@ describe('InstanceHero', () => {
     expect(block().querySelector('h3')?.textContent).toBe('Sky pack');
     expect(block().textContent).toContain('Fabric 1.21.4');
     expect(block().textContent).toContain('Never played');
+  });
+
+  it('should_mark_the_instance_when_it_is_pinned', () => {
+    mount(undefined, true);
+
+    const mark = block().querySelector<HTMLElement>('[role="img"]')!;
+    expect(mark.getAttribute('aria-label')).toBe('Pinned');
+    expect(mark.tabIndex).toBe(0);
   });
 
   it('should_play_and_stop_with_the_same_button', async () => {

@@ -135,6 +135,7 @@ export const instanceCommands = {
   listGroups: instanceRawCommands.listGroups,
   createGroup: withIdempotency(instanceRawCommands.createGroup),
   editGroup: withIdempotency(instanceRawCommands.editGroup),
+  moveGroup: withIdempotency(instanceRawCommands.moveGroup),
   removeGroup: withIdempotency(instanceRawCommands.removeGroup),
   get: instanceRawCommands.get,
   getDir: instanceRawCommands.getDir,

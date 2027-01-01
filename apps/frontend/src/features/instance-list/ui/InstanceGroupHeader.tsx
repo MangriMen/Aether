@@ -13,13 +13,17 @@ import { cn } from '@/shared/utils';
 import type { GroupHeader } from '../model/instanceOrder';
 
 import { CARD_SLOT_ATTRIBUTE } from '../lib/useCardFlip';
-import { GROUP_HEADING_ATTRIBUTE } from '../lib/useGroupActions';
 import { InstanceGroupEmpty } from './InstanceGroupEmpty';
+import { InstanceGroupHeading } from './InstanceGroupHeading';
 
 export type InstanceGroupHeaderProps = {
   header: GroupHeader;
   shownIds: ReadonlySet<string>;
   class?: string;
+  isCollapsed: boolean;
+  /** Part of the groups is hidden: a neighbour on the screen is not a neighbour. */
+  isSearching: boolean;
+  onToggle: (groupKey: string) => void;
   onEditGroup: (group: InstanceGroup) => void;
   onRemoveGroup: (group: InstanceGroup) => void;
 };
@@ -58,36 +62,33 @@ export const InstanceGroupHeader: Component<InstanceGroupHeaderProps> = (
       class={cn('min-w-0 col-span-full', props.class)}
       hidden={count() === 0 && !isEmptyGroup()}
     >
-      <div class='min-h-8 gap-1 flex items-center'>
-        <h3
-          {...{ [GROUP_HEADING_ATTRIBUTE]: props.header.groupKey }}
-          // The focus comes here from a group that is removed.
-          tabindex={-1}
-          class='
-            min-w-0 gap-1.5 rounded-sm px-0.5 text-sm font-semibold
-            focus-visible:ring-ring focus-visible:ring-2
-            focus-visible:outline-none focus-visible:ring-inset
-            flex items-baseline
-          '
-        >
-          <span class='truncate' title={title()}>
-            {title()}
-          </span>
-          <span class='text-muted-foreground font-normal shrink-0'>
-            {count()}
-          </span>
-        </h3>
+      <div class='gap-1 flex items-center'>
+        <InstanceGroupHeading
+          groupKey={props.header.groupKey}
+          title={title()}
+          count={count()}
+          isCollapsed={props.isCollapsed}
+          isLocked={props.isSearching}
+          onToggle={() => props.onToggle(props.header.groupKey)}
+        />
         <Show when={props.header.group}>
           {(group) => (
             <InstanceGroupMenu
+              groupId={group().id}
               name={group().name}
               onEdit={() => props.onEditGroup(group())}
               onRemove={() => props.onRemoveGroup(group())}
+              upBeforeId={
+                props.isSearching ? undefined : props.header.upBeforeId
+              }
+              downBeforeId={
+                props.isSearching ? undefined : props.header.downBeforeId
+              }
             />
           )}
         </Show>
       </div>
-      <Show when={isEmptyGroup() && props.header.group}>
+      <Show when={isEmptyGroup() && !props.isCollapsed && props.header.group}>
         {(group) => (
           <InstanceGroupEmpty onAdd={() => props.onEditGroup(group())} />
         )}

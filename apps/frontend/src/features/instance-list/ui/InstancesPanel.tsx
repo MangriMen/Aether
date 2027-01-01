@@ -16,6 +16,7 @@ import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import { useCardFlip } from '../lib/useCardFlip';
+import { useCollapsedGroups } from '../lib/useCollapsedGroups';
 import { useHeroBlock } from '../lib/useHeroBlock';
 import { useInstanceArrangement } from '../lib/useInstanceArrangement';
 import { useInstanceFiltering } from '../lib/useInstanceFiltering';
@@ -84,6 +85,12 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   const block = useHeroBlock(instances, filtering, applied, stampOf, pinned);
 
+  const collapse = useCollapsedGroups(
+    items,
+    filtering.isSearching,
+    filtering.newcomerIds,
+  );
+
   // A change of what is searched for is seen from its first result: the block above is left.
   // Scrolled within the change, so the cards move from where they were seen.
   const changeFound = (change: () => void) => {
@@ -93,6 +100,10 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
       block.scrollBackTo(root);
     });
   };
+
+  /** After "New group…": the new one is to be seen. */
+  const showMyGroups = () =>
+    flip(() => changeArrangement({ grouping: 'custom' }));
 
   const changeQuery = (query: string) =>
     changeFound(() => setSearchQuery(query));
@@ -135,6 +146,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             instance={instance()}
             onMenuOpenChange={block.holdMenu(instance().id)}
             onDialogOpenChange={block.holdDialog(instance().id)}
+            onNewGroupSaved={showMyGroups}
           />
         )}
       </Show>
@@ -161,10 +173,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
               onChange={(change) => flip(() => changeArrangement(change))}
               hasGroups={!!groups.data()?.length}
               onNewGroup={() =>
-                showInstanceGroupDialog({
-                  onSaved: () =>
-                    flip(() => changeArrangement({ grouping: 'custom' })),
-                })
+                showInstanceGroupDialog({ onSaved: showMyGroups })
               }
             />
           </InstanceFilters>
@@ -183,6 +192,9 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         items={items()}
         view={view()}
         shownIds={block.listedIds()}
+        collapsedKeys={collapse.collapsedKeys()}
+        isSearching={filtering.isSearching()}
+        onToggleGroup={(groupKey) => flip(() => collapse.toggle(groupKey))}
         // Room to stay scrolled where it is, however few are found.
         keepsHeight={!!block.hero() && filtering.isSearching()}
         isEmpty={filtering.mode() === 'empty'}
@@ -196,6 +208,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         onReset={resetAndFocus}
         holdMenu={filtering.holdMenu}
         holdDialog={filtering.holdDialog}
+        onNewGroupSaved={showMyGroups}
         getFocusFallback={() => search}
         isGrouping={isGrouping()}
         onRetryGroups={isGroupingFailed() ? groups.refetch : undefined}
