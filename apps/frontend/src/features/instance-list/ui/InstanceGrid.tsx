@@ -1,11 +1,9 @@
 import type { Component } from 'solid-js';
 
-import { For, Match, Show, Switch, untrack } from 'solid-js';
+import { createMemo, For, Match, Show, Switch, untrack } from 'solid-js';
 
 import {
   INSTANCE_LIST_CONTAINER_CLASS,
-  type BrokenInstance,
-  type Instance,
   type InstanceView,
   type useBrokenInstances,
   type useInstances,
@@ -23,7 +21,9 @@ import { cn, createDelayedFlag } from '@/shared/utils';
 import { useCardFocus } from '../lib/useCardFocus';
 import {
   getItemKey,
+  getShownKeys,
   isGroupHeader,
+  type GridCard,
   type GridItem,
   type GroupHeader,
 } from '../model/instanceOrder';
@@ -57,9 +57,12 @@ export type InstanceGridProps = {
 export const InstanceGrid: Component<InstanceGridProps> = (props) => {
   const [{ t }] = useTranslation();
 
+  // By the card and not by the instance: one of several cards of an instance may go alone.
+  const shownKeys = createMemo(() => getShownKeys(props.items, props.shownIds));
+
   const { setRef, onKeyDown } = useArrowNavigation();
   const { setGrid, handleFocusIn, handleFocusOut } = useCardFocus(
-    () => props.shownIds,
+    shownKeys,
     () => props.items,
     () => props.getFocusFallback(),
   );
@@ -122,17 +125,24 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
           // A key never passes from a header to a card.
           const first = untrack(item);
 
-          return isGroupHeader(first) ? (
-            <InstanceGroupHeader
-              header={item() as GroupHeader}
-              shownIds={props.shownIds}
-              class={cn({ 'pt-2': isRows() })}
-            />
-          ) : (
+          if (isGroupHeader(first)) {
+            return (
+              <InstanceGroupHeader
+                header={item() as GroupHeader}
+                shownIds={props.shownIds}
+                class={cn({ 'pt-2': isRows() })}
+              />
+            );
+          }
+
+          // The wrapper is new with every count of the list, the instance in it is not.
+          const instance = createMemo(() => (item() as GridCard).instance);
+
+          return (
             <InstanceCardSlot
-              instance={item() as Instance | BrokenInstance}
+              instance={instance()}
               view={props.view}
-              hidden={!props.shownIds.has(first.id)}
+              hidden={!shownKeys().has(first.key)}
               holdMenu={props.holdMenu}
               holdDialog={props.holdDialog}
             />

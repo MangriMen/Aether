@@ -27,7 +27,8 @@ import {
 
 export type InstanceArrangementMenuProps = {
   arrangement: Arrangement;
-  onChange: (arrangement: Arrangement) => void;
+  /** Gets the chosen field alone. */
+  onChange: (change: Partial<Arrangement>) => void;
 };
 
 /** The order, the groups and the view of the list; it stays open, to choose several. */
@@ -35,10 +36,6 @@ export const InstanceArrangementMenu: Component<
   InstanceArrangementMenuProps
 > = (props) => {
   const [{ t }] = useTranslation();
-
-  const change = (change: Partial<Arrangement>) => {
-    props.onChange({ ...props.arrangement, ...change });
-  };
 
   return (
     <DropdownMenu placement='bottom-end'>
@@ -57,7 +54,7 @@ export const InstanceArrangementMenu: Component<
       <DropdownMenuContent class='max-h-(--kb-popper-content-available-height) overflow-y-auto'>
         <DropdownMenuRadioGroup
           value={props.arrangement.order}
-          onChange={(order) => change({ order: order as Order })}
+          onChange={(order) => props.onChange({ order: order as Order })}
         >
           <DropdownMenuGroupLabel>
             {t('home.arrange.order.title')}
@@ -73,7 +70,9 @@ export const InstanceArrangementMenu: Component<
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup
           value={props.arrangement.grouping}
-          onChange={(grouping) => change({ grouping: grouping as Grouping })}
+          onChange={(grouping) =>
+            props.onChange({ grouping: grouping as Grouping })
+          }
         >
           <DropdownMenuGroupLabel>
             {t('home.arrange.groups.title')}
@@ -89,7 +88,7 @@ export const InstanceArrangementMenu: Component<
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup
           value={props.arrangement.view}
-          onChange={(view) => change({ view: view as InstanceView })}
+          onChange={(view) => props.onChange({ view: view as InstanceView })}
         >
           <DropdownMenuGroupLabel>
             {t('home.arrange.view.title')}
