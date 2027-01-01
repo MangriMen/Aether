@@ -1,8 +1,11 @@
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { createEffect, untrack, type Accessor } from 'solid-js';
 
-/** Under this width of the view the list and the details of a plugin take turns. */
-const SIDE_BY_SIDE_WIDTH = 512;
+/**
+ * Under this width of the view the list and the details of a plugin take turns: beside the list
+ * the details would have no room for their buttons.
+ */
+const SIDE_BY_SIDE_WIDTH = 600;
 
 /**
  * Whether the view is too narrow for the details to stand beside the list, so that they take its
