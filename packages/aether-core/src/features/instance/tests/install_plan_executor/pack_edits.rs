@@ -20,14 +20,14 @@ use super::common::*;
 const COPIES: &str = ".metadata/pack-copies";
 
 /// Installed from version `v1` of the pack of `packwiz`, though not one file of it is there yet.
-async fn pack_instance() -> Fixture {
+pub(super) async fn pack_instance() -> Fixture {
     let mut fixture = Fixture::new().await;
     fixture.pack_info = Some(installed_from(&plugin("packwiz"), PACK_ID));
     fixture
 }
 
 /// Deliver `version` of the pack: `files` it lists, and `overrides` as `(path, body)`.
-async fn try_deliver(
+pub(super) async fn try_deliver(
     fixture: &Fixture,
     version: &str,
     files: Vec<InstallFileEntry>,
