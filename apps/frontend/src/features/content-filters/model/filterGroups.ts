@@ -1,3 +1,5 @@
+import { getCategoryIcon } from '@/features/content';
+
 import type { FilterGroupRef } from './catalogFilters';
 
 export interface FilterOption {
@@ -29,6 +31,14 @@ export const selectedOptions = ({
   selected,
 }: Pick<FilterGroup, 'options' | 'selected'>): FilterOption[] =>
   options.filter(({ value }) => selected.includes(value));
+
+/** Whether the group is one of categories of which at least one has an icon. */
+export const hasCategoryIcons = ({
+  ref,
+  options,
+}: Pick<FilterGroup, 'ref' | 'options'>): boolean =>
+  ref.kind === 'categories' &&
+  options.some(({ value }) => getCategoryIcon(value) !== undefined);
 
 /** The groups of categories the dictionary names, by the id a source gives them. */
 const CATEGORY_GROUP_KEYS = {
