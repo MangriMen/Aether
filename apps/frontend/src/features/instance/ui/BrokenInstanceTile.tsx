@@ -12,13 +12,13 @@ import { getBrokenMessage, type BrokenInstance } from '../model/brokenInstance';
 import {
   getInstanceCardClass,
   getInstanceCardIconClass,
-  type InstanceView,
+  type InstanceCardView,
 } from '../model/instanceCardClass';
 import { InstanceIcon } from './InstanceIcon';
 
 export type BrokenInstanceTileProps = {
   instance: BrokenInstance;
-  view?: InstanceView;
+  view?: InstanceCardView;
   class?: string;
 };
 
@@ -37,12 +37,22 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
   const [{ t }] = useTranslation();
 
   const isRow = () => props.view === 'rows';
+  const isTile = () => props.view === 'tile';
+
+  // Under the middle of a row would be far from the pointer, and a tile is at the bottom of the
+  // page.
+  const placement = () => {
+    if (isTile()) {
+      return 'top';
+    }
+
+    return isRow() ? 'bottom-start' : 'bottom';
+  };
 
   return (
     <CombinedTooltip
       class={cn(props.class, getInstanceCardClass(props.view))}
-      // Under the middle of a row would be far from the pointer.
-      placement={isRow() ? 'bottom-start' : 'bottom'}
+      placement={placement()}
       label={
         <div class='max-w-64 gap-0.5 flex flex-col'>
           <span class='font-medium break-all'>{props.instance.id}</span>
@@ -59,7 +69,12 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
         isBroken
         alt=''
       />
-      <div class={cn('flex flex-col select-none', { contents: isRow() })}>
+      <div
+        class={cn('flex flex-col select-none', {
+          contents: isRow(),
+          'min-w-0 flex-1': isTile(),
+        })}
+      >
         <div class='truncate'>{props.instance.id}</div>
         <div class='text-sm text-muted-foreground truncate'>
           {t('instance.broken.label')}
@@ -67,8 +82,10 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
       </div>
       <IconMdiAlertCircle
         class={cn('text-destructive-soft-foreground absolute drop-shadow-md', {
-          'top-2 right-2 size-5': !isRow(),
+          'top-2 right-2 size-5': !isRow() && !isTile(),
           'top-1 left-8 size-4': isRow(),
+          // Where the play button of an installed one is.
+          'top-1/2 right-4 size-5 -translate-y-1/2': isTile(),
         })}
         aria-hidden='true'
       />

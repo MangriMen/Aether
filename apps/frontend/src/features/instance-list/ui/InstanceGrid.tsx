@@ -1,11 +1,9 @@
 import type { Component } from 'solid-js';
 
-import { For, Match, Show, Switch, untrack } from 'solid-js';
+import { createMemo, For, Match, Show, Switch, untrack } from 'solid-js';
 
 import {
   INSTANCE_LIST_CONTAINER_CLASS,
-  type BrokenInstance,
-  type Instance,
   type InstanceView,
   type useBrokenInstances,
   type useInstances,
@@ -23,7 +21,9 @@ import { cn, createDelayedFlag } from '@/shared/utils';
 import { useCardFocus } from '../lib/useCardFocus';
 import {
   getItemKey,
+  getShownKeys,
   isGroupHeader,
+  type GridCard,
   type GridItem,
   type GroupHeader,
 } from '../model/instanceOrder';
@@ -57,17 +57,31 @@ export type InstanceGridProps = {
 export const InstanceGrid: Component<InstanceGridProps> = (props) => {
   const [{ t }] = useTranslation();
 
+  // By the card and not by the instance: one of several cards of an instance may go alone.
+  const shownKeys = createMemo(() => getShownKeys(props.items, props.shownIds));
+
   const { setRef, onKeyDown } = useArrowNavigation();
   const { setGrid, handleFocusIn, handleFocusOut } = useCardFocus(
-    () => props.shownIds,
+    shownKeys,
     () => props.items,
     () => props.getFocusFallback(),
   );
 
-  const isRows = () => props.view === 'rows';
+  // A few have tiles in one row, whatever the view is.
+  const cardView = () => (props.isFew ? 'tile' : props.view);
+  const isRows = () => cardView() === 'rows';
 
   // A cached or quick load would only flash the skeletons.
   const showSkeleton = createDelayedFlag(() => props.instances.isLoading());
+
+  // A few are known while a failed list is read again, and each bar takes a line of their row.
+  const skeleton = () => {
+    if (props.isFew) {
+      return { count: 1, height: 60 };
+    }
+
+    return { count: 4, height: isRows() ? 48 : 132 };
+  };
 
   return (
     <div
@@ -79,17 +93,19 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       class={cn(
         // Isolated: the buttons of the cards are not to come over the sticky bar.
         // The margin keeps what gets the focus out from under the sticky bar (`useStickyClip`).
-        'isolate grid **:focus:scroll-mt-(--sticky-bar-height)',
+        'isolate **:focus:scroll-mt-(--sticky-bar-height)',
         {
           // Of a few, the block above takes the room that is left.
-          'flex-1': !props.isFew,
-          'shrink-0': props.isFew,
+          'grid flex-1': !props.isFew,
+          'flex shrink-0 flex-wrap gap-2 min-[900px]:gap-3 min-[1500px]:gap-4':
+            props.isFew,
           'content-start': !props.isEmpty,
           // In the middle of the page: there is nothing else on it.
           'content-center': props.isEmpty,
           // Still as tall as the cards: the cut is counted from the box of the grid.
           'min-h-full shrink-0 basis-auto': props.keepsHeight,
-          'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]': !isRows(),
+          'gap-4 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]':
+            cardView() === 'grid',
           'gap-1 grid-cols-1': isRows(),
           [INSTANCE_LIST_CONTAINER_CLASS]: isRows(),
         },
@@ -99,15 +115,15 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
         <Match when={props.instances.isLoading()}>
           <Show when={showSkeleton()}>
             <SkeletonList
-              itemsCount={4}
-              height={isRows() ? 48 : 132}
+              itemsCount={skeleton().count}
+              height={skeleton().height}
               radius={6}
             />
           </Show>
         </Match>
         <Match when={props.instances.isFailed()}>
           <LoadError
-            class='col-span-full m-auto'
+            class='col-span-full m-auto basis-full'
             onRetry={props.instances.refetch}
           />
         </Match>
@@ -122,17 +138,24 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
           // A key never passes from a header to a card.
           const first = untrack(item);
 
-          return isGroupHeader(first) ? (
-            <InstanceGroupHeader
-              header={item() as GroupHeader}
-              shownIds={props.shownIds}
-              class={cn({ 'pt-2': isRows() })}
-            />
-          ) : (
+          if (isGroupHeader(first)) {
+            return (
+              <InstanceGroupHeader
+                header={item() as GroupHeader}
+                shownIds={props.shownIds}
+                class={cn({ 'pt-2': isRows() })}
+              />
+            );
+          }
+
+          // The wrapper is new with every count of the list, the instance in it is not.
+          const instance = createMemo(() => (item() as GridCard).instance);
+
+          return (
             <InstanceCardSlot
-              instance={item() as Instance | BrokenInstance}
-              view={props.view}
-              hidden={!props.shownIds.has(first.id)}
+              instance={instance()}
+              view={cardView()}
+              hidden={!shownKeys().has(first.key)}
               holdMenu={props.holdMenu}
               holdDialog={props.holdDialog}
             />
@@ -142,11 +165,11 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       {/* Right in the grid and marked like a card: the focus of a card that goes may come to
           them, and theirs to a card. */}
       <Show when={props.isFew}>
-        <InstanceAddTiles />
+        <InstanceAddTiles neighbours={shownKeys().size} />
       </Show>
       <Show when={props.brokenInstances.isFailed()}>
         <LoadError
-          class='col-span-full'
+          class='col-span-full basis-full'
           variant='inline'
           message={t('instance.broken.listError')}
           onRetry={props.brokenInstances.refetch}

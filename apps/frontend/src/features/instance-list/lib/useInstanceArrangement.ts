@@ -13,6 +13,7 @@ import {
   arrangeInstances,
   DEFAULT_ARRANGEMENT,
   takePlayStamp,
+  type Arrangement,
   type PlayStamp,
 } from '../model/instanceOrder';
 
@@ -76,5 +77,10 @@ export const useInstanceArrangement = (
     });
   });
 
-  return { arrangement, applied, setArrangement, view, items, stampOf };
+  // Only what was chosen is written: the rest of what is applied may stand in for the stored.
+  const changeArrangement = (change: Partial<Arrangement>) => {
+    setArrangement((stored) => ({ ...stored, ...change }));
+  };
+
+  return { applied, changeArrangement, view, items, stampOf };
 };

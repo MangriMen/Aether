@@ -16,7 +16,8 @@ const CLOSING_LAYER = LAYER_ROLES.map(
  * moves keeps it.
  */
 export const useCardFocus = (
-  shownIds: () => ReadonlySet<string>,
+  /** The keys of the cards in sight. */
+  shownKeys: () => ReadonlySet<string>,
   /** What changes when the cards change their places. */
   order: () => unknown,
   getFallback: () => HTMLElement | undefined,
@@ -100,7 +101,7 @@ export const useCardFocus = (
   };
 
   createEffect(
-    () => shownIds(),
+    () => shownKeys(),
     () => {
       restoreFocus();
 

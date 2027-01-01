@@ -1,25 +1,48 @@
 import { useMutation, useQueryClient } from '@tanstack/solid-query';
 
 import { showError } from '@/features/errors';
-import { applicationCommands } from '@/platform/ipc';
+import { applicationCommands, instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
 import { instanceQueries } from './instanceCache';
 
-export const useRevealInExplorer = () => {
+const useShowRevealError = () => {
   const [{ t }] = useTranslation();
+
+  return (err: unknown) => {
+    showError({
+      title: t('common.revealInExplorerError'),
+      err,
+      t,
+      persistent: false,
+    });
+  };
+};
+
+export const useRevealInExplorer = () => {
+  const showRevealError = useShowRevealError();
 
   return useMutation(() => ({
     mutationFn: ({ path, exact }: { path: string; exact?: boolean }) =>
       applicationCommands.revealInExplorer(path, exact ?? true),
-    onError: (err) => {
-      showError({
-        title: t('common.revealInExplorerError'),
-        err,
-        t,
-        persistent: false,
-      });
+    onError: showRevealError,
+  }));
+};
+
+/** Shows a content file of an instance in its folder; the core tells where it is on disk. */
+export const useRevealContentFile = () => {
+  const showRevealError = useShowRevealError();
+
+  return useMutation(() => ({
+    mutationFn: async (file: { id: string; contentPath: string }) => {
+      const path = await instanceCommands.getContentFilePath(
+        file.id,
+        file.contentPath,
+      );
+
+      await applicationCommands.revealInExplorer(path, false);
     },
+    onError: showRevealError,
   }));
 };
 
@@ -27,8 +50,7 @@ export const useRevealInExplorer = () => {
 export const useRevealInstanceDir = () => {
   const queryClient = useQueryClient();
   const reveal = useRevealInExplorer();
-
-  const [{ t }] = useTranslation();
+  const showRevealError = useShowRevealError();
 
   return useMutation(() => ({
     mutationFn: async (id: string) => {
@@ -40,12 +62,7 @@ export const useRevealInstanceDir = () => {
           staleTime: Infinity,
         });
       } catch (err) {
-        showError({
-          title: t('common.revealInExplorerError'),
-          err,
-          t,
-          persistent: false,
-        });
+        showRevealError(err);
 
         throw err;
       }

@@ -2,6 +2,7 @@ import type { JSX } from '@solidjs/web';
 
 import { render } from '@solidjs/web';
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
+import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as Settings from '@/features/settings';
@@ -12,7 +13,7 @@ import { isTaskHeldByGame, type ProgressEvent } from '@/features/progress';
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
 import { button } from '@/test/dom';
 import { type RunningGameState } from '@/test/runningInstances';
-import { waitUntil } from '@/test/waitUntil';
+import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 const installContent = vi.hoisted(() => vi.fn());
@@ -101,29 +102,22 @@ afterEach(() => {
 });
 
 describe('useInstallContent', () => {
-  it('installs a modpack and reports success by its name', async () => {
-    installContent.mockResolvedValue(undefined);
+  it.each([
+    ['modpack', modpack, undefined],
+    ['mod', mod, 'mod'],
+  ])(
+    'should_show_no_toast_when_a_%s_is_installed',
+    async (_, payload, installedAs) => {
+      installContent.mockResolvedValue(installedAs);
 
-    await mountInstall().mutate({ payload: modpack, name: 'Cobblemon' });
+      await mountInstall().mutate({ payload, name: 'Sodium' });
+      await letMutationsRun();
+      flush();
 
-    expect(installContent).toHaveBeenCalledWith(modpack);
-    await expect(toastShown()).resolves.toMatchObject({
-      title: 'Installed: Cobblemon',
-      variant: 'success',
-    });
-  });
-
-  it('names the instance the content was installed into', async () => {
-    installContent.mockResolvedValue('mod');
-    list.mockResolvedValue([{ id: 'instance', name: 'Survival' }]);
-
-    await mountInstall().mutate({ payload: mod, name: 'Sodium' });
-
-    await expect(toastShown()).resolves.toMatchObject({
-      title: 'Installed: Sodium',
-      description: 'Instance “Survival”.',
-    });
-  });
+      expect(installContent).toHaveBeenCalledWith(payload);
+      expect(showToast).not.toHaveBeenCalled();
+    },
+  );
 
   it('names the content and the instance when the install fails', async () => {
     installContent.mockRejectedValue('boom');

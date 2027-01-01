@@ -21,7 +21,9 @@ export * from './model/instance';
 export {
   getInstanceCardOverlayClass,
   INSTANCE_LIST_CONTAINER_CLASS,
+  INSTANCE_TILE_HEIGHT_CLASS,
   INSTANCE_VIEWS,
+  type InstanceCardView,
   type InstanceView,
 } from './model/instanceCardClass';
 export * from './model/instanceIconProps';

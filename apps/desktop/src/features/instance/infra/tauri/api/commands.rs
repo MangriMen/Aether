@@ -569,6 +569,33 @@ async fn list_contents(
     Ok(contents)
 }
 
+/// Where the file of `content_path` is on disk, for the file manager to show.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn get_content_file_path(
+    id: String,
+    content_path: String,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<PathBuf> {
+    let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let content_path = ContentPath::parse(&content_path)
+        .map_err(InstanceError::from)
+        .map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    let path = container
+        .locate_content_file_use_case()
+        .execute(id, content_path)
+        .await
+        .map_err(aether_core::Error::from)?;
+
+    Ok(path.ok_or_else(|| {
+        crate::Error::from(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "The content file is no longer there",
+        ))
+    })?)
+}
+
 #[tauri::command]
 #[tracing::instrument(level = "debug", skip_all)]
 async fn install_content(

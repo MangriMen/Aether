@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 
 use async_trait::async_trait;
 use dashmap::DashMap;
@@ -224,6 +225,17 @@ pub trait ListContentUseCasePort: Send + Sync {
         &self,
         instance_id: InstanceId,
     ) -> Result<DashMap<String, ContentFileView>, InstanceError>;
+}
+
+#[async_trait]
+pub trait LocateContentFileUseCasePort: Send + Sync {
+    /// The file of `content_path` as it is on disk: a disabled one is not at its content path.
+    /// `None` — the instance has no such file. A path that leads out of it is an error.
+    async fn execute(
+        &self,
+        instance_id: InstanceId,
+        content_path: ContentPath,
+    ) -> Result<Option<PathBuf>, InstanceError>;
 }
 
 #[async_trait]
