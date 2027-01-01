@@ -106,8 +106,12 @@ describe('useCreateAndInstallContent', () => {
 
     creation.resolve(created(true));
 
-    await waitUntil(() => expect(titles()).toContain('Installed: Sodium'));
-    expect(pending()).toEqual([]);
+    await waitUntil(() => expect(pending()).toEqual([]));
+    await letMutationsRun();
+    flush();
+
+    // The list of tasks tells that it is done.
+    expect(titles()).toEqual(['Creating instance “Fabric 1.21”']);
     expect(commands.createWithContent).toHaveBeenCalledExactlyOnceWith(
       request().instance,
       {
