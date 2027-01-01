@@ -845,7 +845,9 @@
   "home": {
     "arrange": {
       "groups": {
+        "custom": "My groups",
         "loader": "By loader",
+        "new": "New group…",
         "none": "No groups",
         "title": "Groups",
         "version": "By game version"
@@ -908,6 +910,28 @@
       "catalog": "Choose from the catalog",
       "description": "Create one yourself, or take a ready modpack from the catalog.",
       "title": "Your first instance will be here"
+    },
+    "groups": {
+      "actions": "Actions for group {{name}}",
+      "add": "Add instances",
+      "createError": "Could not create the group",
+      "damaged": "Damaged",
+      "edit": "Edit…",
+      "editError": "Could not edit the group",
+      "editTitle": "Edit group",
+      "empty": "Nothing here yet",
+      "instances": "Instances",
+      "listError": "Could not load the groups",
+      "name": "Name",
+      "nameEmpty": "Enter a name",
+      "nameLong": "No longer than 64 characters",
+      "newTitle": "New group",
+      "others": "Others",
+      "remove": "Delete group…",
+      "removeDescription": "Its instances will stay.",
+      "removeError": "Could not delete the group",
+      "removeQuestion": "Delete the group “{{name}}”?",
+      "save": "Save"
     },
     "instances": "Instances",
     "title": "Home"

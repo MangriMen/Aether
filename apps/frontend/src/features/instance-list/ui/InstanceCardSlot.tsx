@@ -1,15 +1,14 @@
 import type { Component } from 'solid-js';
 
-import type {
-  BrokenInstance,
-  Instance,
-  InstanceCardView,
+import {
+  isBrokenItem,
+  type BrokenInstance,
+  type Instance,
+  type InstanceCardView,
 } from '@/features/instance';
-
 import { cn } from '@/shared/utils';
 
 import { CARD_SLOT_ATTRIBUTE } from '../lib/useCardFlip';
-import { isBrokenItem } from '../model/instanceOrder';
 import { BrokenInstanceCard } from './BrokenInstanceCard';
 import { InstanceControlledCard } from './InstanceControlledCard';
 

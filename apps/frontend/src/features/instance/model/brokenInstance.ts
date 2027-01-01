@@ -3,10 +3,16 @@ import type { TFunction } from '@/shared/i18n';
 
 import { getCauseText } from '@/features/errors';
 
+import type { Instance } from './instance';
+
 /** An instance the launcher stores but cannot read. */
 export type BrokenInstance = BrokenInstanceDto;
 
 export type BrokenInstanceReason = BrokenInstance['reason'];
+
+export const isBrokenItem = (
+  item: Instance | BrokenInstance,
+): item is BrokenInstance => 'reason' in item;
 
 /** What happened to the instance, for the player: no file names, no words of a developer. */
 export const getBrokenMessage = (

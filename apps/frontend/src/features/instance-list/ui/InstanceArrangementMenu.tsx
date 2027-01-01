@@ -3,13 +3,18 @@ import type { Component } from 'solid-js';
 import IconMdiSort from '~icons/mdi/sort';
 import { For } from 'solid-js';
 
-import { INSTANCE_VIEWS, type InstanceView } from '@/features/instance';
+import {
+  INSTANCE_VIEWS,
+  useAfterMenuClosed,
+  type InstanceView,
+} from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import {
   CombinedTooltip,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroupLabel,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -29,6 +34,9 @@ export type InstanceArrangementMenuProps = {
   arrangement: Arrangement;
   /** Gets the chosen field alone. */
   onChange: (change: Partial<Arrangement>) => void;
+  /** Whether the user has groups: they are offered as a way to group only then. */
+  hasGroups: boolean;
+  onNewGroup: () => void;
 };
 
 /** The order, the groups and the view of the list; it stays open, to choose several. */
@@ -36,6 +44,18 @@ export const InstanceArrangementMenu: Component<
   InstanceArrangementMenuProps
 > = (props) => {
   const [{ t }] = useTranslation();
+
+  // The dialog of a group waits for the menu to go, which would take its focus.
+  const chosen = useAfterMenuClosed();
+
+  // With no group there is nothing to stand the instances in.
+  const groupings = () =>
+    GROUPINGS.filter(
+      (grouping) =>
+        grouping !== 'custom' ||
+        props.hasGroups ||
+        props.arrangement.grouping === 'custom',
+    );
 
   return (
     <DropdownMenu placement='bottom-end'>
@@ -51,7 +71,10 @@ export const InstanceArrangementMenu: Component<
           />
         )}
       />
-      <DropdownMenuContent class='max-h-(--kb-popper-content-available-height) overflow-y-auto'>
+      <DropdownMenuContent
+        class='max-h-(--kb-popper-content-available-height) overflow-y-auto'
+        onCloseAutoFocus={chosen.onMenuClosed}
+      >
         <DropdownMenuRadioGroup
           value={props.arrangement.order}
           onChange={(order) => props.onChange({ order: order as Order })}
@@ -77,7 +100,7 @@ export const InstanceArrangementMenu: Component<
           <DropdownMenuGroupLabel>
             {t('home.arrange.groups.title')}
           </DropdownMenuGroupLabel>
-          <For each={GROUPINGS}>
+          <For each={groupings()}>
             {(grouping) => (
               <DropdownMenuRadioItem value={grouping}>
                 {t(`home.arrange.groups.${grouping}`)}
@@ -85,6 +108,13 @@ export const InstanceArrangementMenu: Component<
             )}
           </For>
         </DropdownMenuRadioGroup>
+        {/* In line with the radio items above. */}
+        <DropdownMenuItem
+          class='pl-8'
+          onSelect={() => chosen.defer(props.onNewGroup)}
+        >
+          {t('home.arrange.groups.new')}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuRadioGroup
           value={props.arrangement.view}
