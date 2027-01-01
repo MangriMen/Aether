@@ -265,7 +265,8 @@ async fn should_keep_the_backups_when_putting_a_file_back_fails() {
 #[tokio::test]
 async fn should_keep_the_backups_when_the_run_is_dropped_after_files_were_moved_aside() {
     let fixture = Fixture::new().await;
-    *fixture.progress.stall_on.lock().unwrap() = Some("Installing".to_owned());
+    *fixture.progress.stall_on.lock().unwrap() =
+        Some(crate::features::events::ProgressStage::Installing);
     installed_pack(&fixture).await;
     let packwiz = plugin("packwiz");
     let run = fixture.execute(

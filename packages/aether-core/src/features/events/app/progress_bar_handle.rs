@@ -206,7 +206,7 @@ mod tests {
     };
 
     use super::*;
-    use crate::features::events::{ProgressEventType, ProgressStage, domain::FAILED_MESSAGE};
+    use crate::features::events::{ProgressEventType, ProgressStage};
 
     /// Minimal storage double: the handle must not depend on the real implementation.
     #[derive(Default)]
@@ -264,7 +264,7 @@ mod tests {
     fn bar(id: Uuid) -> ProgressBar {
         ProgressBar {
             current: 4.0,
-            ..ProgressBar::new(id, jar_event(), 10.0, "Downloading".to_string(), None)
+            ..ProgressBar::new(id, jar_event(), 10.0, ProgressStage::Downloading, None)
         }
     }
 
@@ -320,10 +320,9 @@ mod tests {
         };
         assert_eq!(done.progress_bar_id, id);
         assert_eq!(done.fraction, None);
-        assert_eq!(done.message, "Completed");
         assert_eq!(done.status, ProgressStatus::Done);
         assert_eq!(done.event, jar_event());
-        assert_eq!(done.stage, None);
+        assert_eq!(done.stage, ProgressStage::Downloading);
         assert_eq!(done.parent_id, None);
         assert_eq!(
             (done.bytes_done, done.bytes_total, done.speed),
@@ -351,7 +350,6 @@ mod tests {
         let failed = next_progress(&mut rx).await;
         assert_eq!(failed.progress_bar_id, id);
         assert_eq!(failed.fraction, None);
-        assert_eq!(failed.message, FAILED_MESSAGE);
         let ProgressStatus::Failed(failure) = failed.status else {
             panic!("expected a failed status, got {:?}", failed.status);
         };
@@ -372,7 +370,7 @@ mod tests {
             .insert(
                 id,
                 ProgressBar {
-                    stage: Some(ProgressStage::Verifying),
+                    stage: ProgressStage::Verifying,
                     parent_id: Some(parent),
                     bytes_done: Some(4),
                     bytes_total: Some(10),
@@ -386,7 +384,7 @@ mod tests {
         drop(attached(id, &storage, tx));
 
         let done = next_progress(&mut rx).await;
-        assert_eq!(done.stage, Some(ProgressStage::Verifying));
+        assert_eq!(done.stage, ProgressStage::Verifying);
         assert_eq!(done.parent_id, Some(parent));
         assert_eq!(
             (done.bytes_done, done.bytes_total, done.speed),
@@ -511,7 +509,6 @@ mod tests {
         let cancelled = next_progress(&mut rx).await;
         assert_eq!(cancelled.progress_bar_id, id);
         assert_eq!(cancelled.fraction, None);
-        assert_eq!(cancelled.message, "Cancelled");
         assert_eq!(cancelled.status, ProgressStatus::Cancelled);
         assert!(storage.list().await.is_empty());
     }

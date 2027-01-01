@@ -24,7 +24,7 @@ use tempfile::TempDir;
 use crate::features::instance::{CapabilityId, PluginId};
 use crate::{
     features::{
-        events::{EventError, ProgressBarId, ProgressEventType, ProgressService},
+        events::{EventError, ProgressBarId, ProgressEventType, ProgressService, ProgressStage},
         instance::{
             CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
             CapabilityMetadata, ChangeInstanceGameUseCasePort, ContentAuthor,
@@ -131,7 +131,7 @@ impl ProgressService for NoProgress {
         &self,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         Err(EventError::NotInitialized)
     }
@@ -140,7 +140,7 @@ impl ProgressService for NoProgress {
         _progress_bar_id: Option<ProgressBarId>,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         Err(EventError::NotInitialized)
     }
@@ -148,7 +148,7 @@ impl ProgressService for NoProgress {
         &self,
         _progress_bar_id: &ProgressBarId,
         _increment_frac: f64,
-        _message: Option<&str>,
+        _stage: Option<ProgressStage>,
     ) -> Result<(), EventError> {
         Ok(())
     }
@@ -157,7 +157,7 @@ impl ProgressService for NoProgress {
         _progress_bar_id: &ProgressBarId,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<(), EventError> {
         Ok(())
     }

@@ -208,14 +208,13 @@ mod tests {
         ProgressEvent {
             progress_bar_id: Uuid::new_v4(),
             fraction: Some(0.5),
-            message: "downloading".into(),
             event: ProgressEventType::PackFileDownload {
                 instance_path: "/path".into(),
                 pack_name: "pack".into(),
                 icon: None,
                 pack_version: "1.0".into(),
             },
-            stage: None,
+            stage: crate::features::events::ProgressStage::Downloading,
             status: ProgressStatus::Running,
             parent_id: None,
             mirror_of: None,

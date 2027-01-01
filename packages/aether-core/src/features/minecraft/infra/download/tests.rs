@@ -16,7 +16,7 @@ use crate::{
     features::{
         events::{
             Event, ProgressBarId, ProgressBarStorage, ProgressEventType, ProgressService,
-            ProgressServiceImpl, ProgressStatus,
+            ProgressServiceImpl, ProgressStage, ProgressStatus,
             infra::InMemoryProgressBarStorage,
             test_support::{ChannelEmitter, mirrors, pack, sent},
         },
@@ -780,12 +780,12 @@ async fn should_download_a_version_once_and_mirror_it_for_both_installs_needing_
     fixture.client.gate(&client_url("1.20.1"));
     let a = fixture
         .progress
-        .init_progress(pack("a"), 1.0, String::new())
+        .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
         .await
         .unwrap();
     let b = fixture
         .progress
-        .init_progress(pack("b"), 1.0, String::new())
+        .init_progress(pack("b"), 1.0, ProgressStage::Downloading)
         .await
         .unwrap();
     let (a_id, b_id) = (a.id, b.id);
@@ -880,7 +880,7 @@ async fn should_start_no_bar_and_no_mirror_when_the_version_is_downloaded_alread
     let fetched = fixture.client.fetched.lock().unwrap().len();
     let a = fixture
         .progress
-        .init_progress(pack("a"), 1.0, String::new())
+        .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
         .await
         .unwrap();
     let a_id = a.id;
@@ -953,7 +953,7 @@ async fn should_end_the_shared_bar_and_its_mirror_cancelled_when_the_download_is
     fixture.client.gate(&client_url("1.20.1"));
     let waiting = fixture
         .progress
-        .init_progress(pack("a"), 1.0, String::new())
+        .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
         .await
         .unwrap();
 

@@ -7,7 +7,7 @@ use crate::features::instance::{ContentId, ContentVersionId};
 use crate::features::instance::PlatformId;
 use crate::{
     features::{
-        events::ProgressEventType,
+        events::{ProgressEventType, ProgressStage},
         instance::{ContentSource, InstallPlan, InstallTarget, InstanceError, NewInstance},
         minecraft::ModLoader,
     },
@@ -79,15 +79,16 @@ async fn should_report_progress_up_to_complete_when_the_plan_finishes() {
         .unwrap();
 
     let (total, steps) = fixture.progress.bar();
-    let messages: Vec<_> = steps.iter().filter_map(|(_, m)| m.as_deref()).collect();
+    let count = |stage| steps.iter().filter(|(_, s)| *s == Some(stage)).count();
 
     // Download, hash and install per file, then the last step.
     assert!((total - 7.0).abs() < f64::EPSILON);
     assert!((steps.iter().map(|(inc, _)| inc).sum::<f64>() - total).abs() < f64::EPSILON);
-    assert_eq!(messages.iter().filter(|m| **m == "Downloading").count(), 2);
-    assert_eq!(messages.iter().filter(|m| **m == "Verifying").count(), 2);
-    assert_eq!(messages.iter().filter(|m| **m == "Installing").count(), 2);
-    assert_eq!(messages.last(), Some(&"Complete"));
+    assert_eq!(count(ProgressStage::Downloading), 2);
+    assert_eq!(count(ProgressStage::Verifying), 2);
+    assert_eq!(count(ProgressStage::Installing), 2);
+    // The last step stays on the stage the bar is at.
+    assert_eq!(steps.last().map(|(_, stage)| *stage), Some(None));
 }
 
 #[tokio::test]
@@ -136,7 +137,7 @@ async fn should_move_the_bar_inside_a_file_when_bytes_are_received() {
     let (total, steps) = fixture.progress.bar();
     let downloading: Vec<f64> = steps
         .iter()
-        .filter(|(_, message)| message.as_deref() == Some("Downloading"))
+        .filter(|(_, stage)| *stage == Some(ProgressStage::Downloading))
         .map(|(increment, _)| *increment)
         .collect();
 
@@ -262,7 +263,7 @@ async fn should_not_move_the_bar_past_a_file_when_its_size_was_understated() {
     let (total, steps) = fixture.progress.bar();
     let downloading: f64 = steps
         .iter()
-        .filter(|(_, message)| message.as_deref() == Some("Downloading"))
+        .filter(|(_, stage)| *stage == Some(ProgressStage::Downloading))
         .map(|(increment, _)| *increment)
         .sum();
 

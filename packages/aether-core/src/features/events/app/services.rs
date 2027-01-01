@@ -53,11 +53,10 @@ struct Due {
 }
 
 impl Due {
-    /// `bar` as it is now, with `message` or, without one, its own.
-    fn of(bar: &ProgressBar, message: Option<&str>) -> Self {
-        let message = message.map_or_else(|| bar.message.clone(), ToOwned::to_owned);
+    /// `bar` as it is now, showing `stage` or, without one, its own.
+    fn of(bar: &ProgressBar, stage: Option<ProgressStage>) -> Self {
         Self {
-            event: bar.running_event(message),
+            event: bar.running_event(stage.unwrap_or(bar.stage)),
             mirrored: (!bar.mirrors.is_empty()).then(|| (bar.shown(), bar.mirrors.clone())),
         }
     }
@@ -137,7 +136,7 @@ impl<PS: ProgressBarStorage + 'static> ProgressServiceImpl<PS> {
         parent_id: Option<Uuid>,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
         shared: bool,
         cancel: Option<CancellationToken>,
     ) -> Result<ProgressBarId, EventError> {
@@ -150,7 +149,7 @@ impl<PS: ProgressBarStorage + 'static> ProgressServiceImpl<PS> {
         }
 
         let id = Uuid::new_v4();
-        let mut bar = ProgressBar::new(id, event_type, total, message, parent_id);
+        let mut bar = ProgressBar::new(id, event_type, total, stage, parent_id);
         bar.shared = shared;
         bar.cancel = cancel.map(BarCancel::new);
         let waiting = shared.then(|| self.waiting_on(&bar.progress_type));
@@ -275,7 +274,7 @@ impl<PS: ProgressBarStorage + 'static> ProgressServiceImpl<PS> {
         };
         // Shown at once when the shared bar has been, so a bar starting to wait on a running
         // download is not left blank until its next event.
-        let event = shown.then(|| mirror.running_event(mirror.message.clone()));
+        let event = shown.then(|| mirror.running_event(mirror.stage));
         self.progress_storage.insert(mirror_id, mirror).await?;
 
         // A shared bar that ended before the mirror was in passed over it.
@@ -334,7 +333,7 @@ impl<PS: ProgressBarStorage + 'static> ProgressServiceImpl<PS> {
         &self,
         progress_bar_id: &ProgressBarId,
         increment_frac: f64,
-        message: Option<&str>,
+        stage: Option<ProgressStage>,
         events: &mut Vec<ProgressEvent>,
     ) -> Result<(), EventError> {
         let now = self.clock.now();
@@ -346,7 +345,7 @@ impl<PS: ProgressBarStorage + 'static> ProgressServiceImpl<PS> {
 
                 (f64::abs(display_frac - bar.last_sent) > 0.005).then(|| {
                     mark_sent(bar, now);
-                    Due::of(bar, message)
+                    Due::of(bar, stage)
                 })
             })
             .await?;
@@ -366,7 +365,7 @@ impl<PS: ProgressBarStorage + 'static> ProgressServiceImpl<PS> {
                 let mirrored = self
                     .change(mirror_id, |mirror| {
                         mirror.show(shown);
-                        mirror.running_event(due.event.message.clone())
+                        mirror.running_event(due.event.stage)
                     })
                     .await;
                 if let Ok(event) = mirrored {
@@ -417,9 +416,9 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
         &self,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
-        self.start(None, event_type, total, message, false, None)
+        self.start(None, event_type, total, stage, false, None)
             .await
     }
 
@@ -427,11 +426,11 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
         &self,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<(ProgressBarId, CancellationToken), EventError> {
         let token = CancellationToken::new();
         let bar = self
-            .start(None, event_type, total, message, false, Some(token.clone()))
+            .start(None, event_type, total, stage, false, Some(token.clone()))
             .await?;
         Ok((bar, token))
     }
@@ -451,9 +450,9 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
         parent_id: Uuid,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
-        self.start(Some(parent_id), event_type, total, message, false, None)
+        self.start(Some(parent_id), event_type, total, stage, false, None)
             .await
     }
 
@@ -461,9 +460,9 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
         &self,
         download: SharedDownload,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
-        self.start(None, download.event_type(), total, message, true, None)
+        self.start(None, download.event_type(), total, stage, true, None)
             .await
     }
 
@@ -471,7 +470,7 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
         &self,
         download: SharedDownload,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<(ProgressBarId, CancellationToken), EventError> {
         let token = CancellationToken::new();
         let bar = self
@@ -479,7 +478,7 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
                 None,
                 download.event_type(),
                 total,
-                message,
+                stage,
                 true,
                 Some(token.clone()),
             )
@@ -538,15 +537,15 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
         progress_bar_id: Option<ProgressBarId>,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         if let Some(progress_bar_id) = progress_bar_id {
-            self.edit_progress(&progress_bar_id, event_type, total, message)
+            self.edit_progress(&progress_bar_id, event_type, total, stage)
                 .await?;
 
             Ok(progress_bar_id)
         } else {
-            self.init_progress(event_type, total, message).await
+            self.init_progress(event_type, total, stage).await
         }
     }
 
@@ -554,11 +553,11 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
         &self,
         progress_bar_id: &ProgressBarId,
         increment_frac: f64,
-        message: Option<&str>,
+        stage: Option<ProgressStage>,
     ) -> Result<(), EventError> {
         let guard = self.sequencer.begin_change().await;
         let mut events = Vec::new();
-        self.advance(progress_bar_id, increment_frac, message, &mut events)
+        self.advance(progress_bar_id, increment_frac, stage, &mut events)
             .await?;
         self.emit_after(guard, events).await
     }
@@ -568,14 +567,14 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
         progress_bar_id: &ProgressBarId,
         event_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
     ) -> Result<(), EventError> {
         let guard = self.sequencer.begin_change().await;
         // The bytes it had stay counted in its parent, if any: they were transferred.
         self.change(progress_bar_id.id, |progress_bar| {
             progress_bar.progress_type = event_type;
             progress_bar.total = total;
-            progress_bar.message = message;
+            progress_bar.stage = stage;
             progress_bar.current = 0.0;
             progress_bar.last_sent = 0.0;
             // A bar put to other work starts its transfer over too.
@@ -595,7 +594,7 @@ impl<PS: ProgressBarStorage + 'static> ProgressService for ProgressServiceImpl<P
     async fn set_progress_stage(
         &self,
         progress_bar_id: &ProgressBarId,
-        stage: Option<ProgressStage>,
+        stage: ProgressStage,
     ) -> Result<(), EventError> {
         let guard = self.sequencer.begin_change().await;
         let now = self.clock.now();
@@ -775,22 +774,20 @@ mod tests {
         let (service, storage, mut rx) = service();
 
         let id = service
-            .init_progress(java(), 10.0, "Downloading".to_string())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         service.emit_progress(&id, 2.0, None).await.unwrap();
-        service.emit_progress(&id, 3.0, Some("Half")).await.unwrap();
+        service.emit_progress(&id, 3.0, None).await.unwrap();
 
         let fifth = next_progress(&mut rx).await;
         let half = next_progress(&mut rx).await;
         assert_eq!(fifth.fraction, Some(0.2));
-        assert_eq!(fifth.message, "Downloading");
         assert_eq!(half.fraction, Some(0.5));
-        assert_eq!(half.message, "Half");
         for event in [&fifth, &half] {
             assert_eq!(event.progress_bar_id, id.id);
             assert_eq!(event.status, ProgressStatus::Running);
-            assert_eq!(event.stage, None);
+            assert_eq!(event.stage, ProgressStage::Downloading);
             assert_eq!(event.parent_id, None);
             assert_eq!(
                 (event.bytes_done, event.bytes_total, event.speed),
@@ -800,7 +797,7 @@ mod tests {
 
         let bar = storage.get(id.id).await.unwrap().clone();
         assert_eq!(bar.status, ProgressStatus::Running);
-        assert_eq!(bar.stage, None);
+        assert_eq!(bar.stage, ProgressStage::Downloading);
         assert_eq!(bar.parent_id, None);
         assert_eq!(
             (bar.bytes_done, bar.bytes_total, bar.speed),
@@ -809,31 +806,65 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn stage_is_sent_at_once_and_kept_for_later_events() {
+    async fn should_carry_the_stage_only_in_that_event_when_emit_is_given_one() {
         let (service, storage, mut rx) = service();
-        let id = service
-            .init_progress(java(), 10.0, "Downloading".to_string())
+        let pack_bar = service
+            .init_progress(pack("a"), 1.0, ProgressStage::Preparing)
+            .await
+            .unwrap();
+        let _waits = service.wait_on_shared(Some(&pack_bar), shared_java()).await;
+        let shared = service
+            .init_shared_progress(shared_java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
         service
-            .set_progress_stage(&id, Some(ProgressStage::Verifying))
+            .emit_progress(&shared, 2.0, Some(ProgressStage::Verifying))
+            .await
+            .unwrap();
+        service.emit_progress(&shared, 2.0, None).await.unwrap();
+
+        let shown: Vec<_> = sent(&mut rx)
+            .into_iter()
+            .map(|event| (event.mirror_of.is_some(), event.stage))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                (true, ProgressStage::Verifying),
+                (false, ProgressStage::Verifying),
+                (true, ProgressStage::Downloading),
+                (false, ProgressStage::Downloading),
+            ]
+        );
+        assert_eq!(
+            storage.get(shared.id).await.unwrap().stage,
+            ProgressStage::Downloading
+        );
+    }
+
+    #[tokio::test]
+    async fn stage_is_sent_at_once_and_kept_for_later_events() {
+        let (service, storage, mut rx) = service();
+        let id = service
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
+            .await
+            .unwrap();
+
+        service
+            .set_progress_stage(&id, ProgressStage::Verifying)
             .await
             .unwrap();
         let staged = next_progress(&mut rx).await;
-        assert_eq!(staged.stage, Some(ProgressStage::Verifying));
+        assert_eq!(staged.stage, ProgressStage::Verifying);
         assert_eq!(staged.fraction, Some(0.0));
-        assert_eq!(staged.message, "Downloading");
         assert_eq!(staged.status, ProgressStatus::Running);
 
         service.emit_progress(&id, 5.0, None).await.unwrap();
-        assert_eq!(
-            next_progress(&mut rx).await.stage,
-            Some(ProgressStage::Verifying)
-        );
+        assert_eq!(next_progress(&mut rx).await.stage, ProgressStage::Verifying);
         assert_eq!(
             storage.get(id.id).await.unwrap().stage,
-            Some(ProgressStage::Verifying)
+            ProgressStage::Verifying
         );
     }
 
@@ -849,7 +880,7 @@ mod tests {
     async fn bytes_and_speed_are_in_events_and_in_the_snapshot() {
         let (service, storage, mut rx, clock) = clocked_service();
         let id = service
-            .init_progress(java(), 10.0, "Downloading".to_string())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -861,7 +892,7 @@ mod tests {
         service.add_progress_bytes(&id, 1000).await.unwrap();
         let first = next_progress(&mut rx).await;
         assert_eq!(first.fraction, Some(0.0));
-        assert_eq!(first.message, "Downloading");
+        assert_eq!(first.stage, ProgressStage::Downloading);
         assert_eq!(
             (first.bytes_done, first.bytes_total, first.speed),
             (Some(1000), Some(10_000), None)
@@ -892,7 +923,7 @@ mod tests {
     async fn byte_events_are_spaced_but_the_first_and_the_completing_ones_go_out() {
         let (service, storage, mut rx, clock) = clocked_service();
         let id = service
-            .init_progress(java(), 10.0, "Downloading".to_string())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         service.add_progress_bytes_total(&id, 1000).await.unwrap();
@@ -935,7 +966,7 @@ mod tests {
     async fn byte_events_are_spaced_from_fraction_events_too() {
         let (service, _storage, mut rx, clock) = clocked_service();
         let id = service
-            .init_progress(java(), 10.0, "Downloading".to_string())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         service.add_progress_bytes(&id, 100).await.unwrap();
@@ -955,14 +986,14 @@ mod tests {
     async fn editing_a_bar_starts_its_transfer_over() {
         let (service, storage, _rx, _clock) = clocked_service();
         let id = service
-            .init_progress(java(), 10.0, "Downloading".to_string())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         service.add_progress_bytes_total(&id, 1000).await.unwrap();
         service.add_progress_bytes(&id, 100).await.unwrap();
 
         service
-            .edit_progress(&id, java(), 5.0, "Extracting".to_string())
+            .edit_progress(&id, java(), 5.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -1000,33 +1031,36 @@ mod tests {
         let (service, storage, _rx) = service();
 
         let bar = service
-            .init_or_edit_progress(None, java(), 4.0, "Starting".to_string())
+            .init_or_edit_progress(None, java(), 4.0, ProgressStage::Preparing)
             .await
             .unwrap();
 
         let stored = storage.get(bar.id).await.unwrap();
-        assert_eq!((stored.total, stored.message.as_str()), (4.0, "Starting"));
+        assert_eq!(
+            (stored.total, stored.stage),
+            (4.0, ProgressStage::Preparing)
+        );
     }
 
     #[tokio::test]
     async fn should_put_the_given_bar_to_other_work_when_init_or_edit_is_given_one() {
         let (service, storage, _rx) = service();
         let first = service
-            .init_progress(java(), 4.0, "First".to_string())
+            .init_progress(java(), 4.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let id = first.id;
 
         let bar = service
-            .init_or_edit_progress(Some(first), java(), 9.0, "Second".to_string())
+            .init_or_edit_progress(Some(first), java(), 9.0, ProgressStage::Installing)
             .await
             .unwrap();
 
         assert_eq!(bar.id, id);
         let stored = storage.get(id).await.unwrap();
         assert_eq!(
-            (stored.total, stored.message.as_str(), stored.current),
-            (9.0, "Second", 0.0)
+            (stored.total, stored.stage, stored.current),
+            (9.0, ProgressStage::Installing, 0.0)
         );
         assert_eq!(storage.list().await.len(), 1);
     }
@@ -1035,12 +1069,12 @@ mod tests {
     async fn a_child_names_its_parent_in_its_events_and_in_the_snapshot() {
         let (service, storage, mut rx) = service();
         let parent = service
-            .init_progress(java(), 1.0, "Installing".to_string())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
         let child = service
-            .init_child_progress(parent.id, file("a.jar"), 1.0, "Downloading".to_string())
+            .init_child_progress(parent.id, file("a.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         service.emit_progress(&child, 0.5, None).await.unwrap();
@@ -1058,7 +1092,12 @@ mod tests {
         let (service, storage, _rx) = service();
 
         let result = service
-            .init_child_progress(Uuid::new_v4(), file("a.jar"), 1.0, String::new())
+            .init_child_progress(
+                Uuid::new_v4(),
+                file("a.jar"),
+                1.0,
+                ProgressStage::Downloading,
+            )
             .await;
 
         assert!(result.is_err());
@@ -1069,15 +1108,15 @@ mod tests {
     async fn a_parent_counts_the_bytes_and_the_speed_of_its_children() {
         let (service, storage, mut rx, clock) = clocked_service();
         let parent = service
-            .init_progress(java(), 1.0, "Installing".to_string())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let a = service
-            .init_child_progress(parent.id, file("a.jar"), 1.0, String::new())
+            .init_child_progress(parent.id, file("a.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let b = service
-            .init_child_progress(parent.id, file("b.jar"), 1.0, String::new())
+            .init_child_progress(parent.id, file("b.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         service.add_progress_bytes_total(&a, 8000).await.unwrap();
@@ -1120,15 +1159,15 @@ mod tests {
     async fn a_parents_speed_is_the_sum_of_its_childrens() {
         let (service, storage, _rx, clock) = clocked_service();
         let parent = service
-            .init_progress(java(), 1.0, String::new())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let a = service
-            .init_child_progress(parent.id, file("a.jar"), 1.0, String::new())
+            .init_child_progress(parent.id, file("a.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let b = service
-            .init_child_progress(parent.id, file("b.jar"), 1.0, String::new())
+            .init_child_progress(parent.id, file("b.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -1148,15 +1187,15 @@ mod tests {
     async fn bytes_reach_every_bar_above() {
         let (service, storage, _rx) = service();
         let pack = service
-            .init_progress(java(), 1.0, String::new())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let game = service
-            .init_child_progress(pack.id, java(), 1.0, String::new())
+            .init_child_progress(pack.id, java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let library = service
-            .init_child_progress(game.id, file("lib.jar"), 1.0, String::new())
+            .init_child_progress(game.id, file("lib.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -1176,12 +1215,12 @@ mod tests {
     async fn children_end_with_their_parent_and_stay_gone() {
         let (service, storage, mut rx) = service();
         let parent = service
-            .init_progress(java(), 1.0, String::new())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let parent_id = parent.id;
         let child = service
-            .init_child_progress(parent.id, file("a.jar"), 1.0, String::new())
+            .init_child_progress(parent.id, file("a.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         sent(&mut rx);
@@ -1210,16 +1249,16 @@ mod tests {
 
         let (service, storage, _rx) = service();
         let parent = service
-            .init_progress(java(), 1.0, String::new())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
         let under = service
-            .init_progress_under_safe(Some(&parent), java(), 1.0, String::new())
+            .init_progress_under_safe(Some(&parent), java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let alone = service
-            .init_progress_under_safe(None, java(), 1.0, String::new())
+            .init_progress_under_safe(None, java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -1231,15 +1270,15 @@ mod tests {
     async fn a_shared_bar_is_mirrored_under_every_bar_waiting_on_it() {
         let (service, storage, _rx) = service();
         let a = service
-            .init_progress(pack("a"), 1.0, String::new())
+            .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let b = service
-            .init_progress(pack("b"), 1.0, String::new())
+            .init_progress(pack("b"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let unrelated = service
-            .init_progress(pack("c"), 1.0, String::new())
+            .init_progress(pack("c"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -1250,7 +1289,7 @@ mod tests {
             .await;
         assert!(mirrors(&storage).await.is_empty(), "nothing to wait on yet");
         let shared = service
-            .init_shared_progress(shared_java(), 1.0, String::new())
+            .init_shared_progress(shared_java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let _b_waits = service.wait_on_shared(Some(&b), shared_java()).await;
@@ -1268,13 +1307,13 @@ mod tests {
     async fn a_wait_that_ended_gets_no_mirror() {
         let (service, storage, _rx) = service();
         let pack_bar = service
-            .init_progress(pack("a"), 1.0, String::new())
+            .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
         drop(service.wait_on_shared(Some(&pack_bar), shared_java()).await);
         let _shared = service
-            .init_shared_progress(shared_java(), 1.0, String::new())
+            .init_shared_progress(shared_java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -1285,11 +1324,11 @@ mod tests {
     async fn a_mirror_shows_the_shared_bar_and_its_bytes_stay_out_of_its_parent() {
         let (service, storage, mut rx, clock) = clocked_service();
         let pack_bar = service
-            .init_progress(pack("a"), 1.0, String::new())
+            .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let file_bar = service
-            .init_child_progress(pack_bar.id, file("a.jar"), 1.0, String::new())
+            .init_child_progress(pack_bar.id, file("a.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         service
@@ -1299,11 +1338,11 @@ mod tests {
         service.add_progress_bytes(&file_bar, 4).await.unwrap();
         let _waits = service.wait_on_shared(Some(&pack_bar), shared_java()).await;
         let shared = service
-            .init_shared_progress(shared_java(), 10.0, "Downloading".to_string())
+            .init_shared_progress(shared_java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let library = service
-            .init_child_progress(shared.id, file("lib.jar"), 1.0, String::new())
+            .init_child_progress(shared.id, file("lib.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         sent(&mut rx);
@@ -1317,7 +1356,7 @@ mod tests {
         service.add_progress_bytes(&library, 300).await.unwrap();
         service.emit_progress(&shared, 5.0, None).await.unwrap();
         service
-            .set_progress_stage(&shared, Some(ProgressStage::Extracting))
+            .set_progress_stage(&shared, ProgressStage::Extracting)
             .await
             .unwrap();
 
@@ -1354,7 +1393,7 @@ mod tests {
         let last = mirror_events.last().unwrap();
         assert_eq!(
             (last.fraction, last.bytes_done, last.stage),
-            (Some(0.5), Some(400), Some(ProgressStage::Extracting))
+            (Some(0.5), Some(400), ProgressStage::Extracting)
         );
         assert_eq!(last.speed, Some(600.0));
 
@@ -1370,12 +1409,12 @@ mod tests {
     async fn a_parent_that_stops_waiting_takes_its_mirror_not_the_shared_bar() {
         let (service, storage, mut rx) = service();
         let pack_bar = service
-            .init_progress(pack("a"), 1.0, String::new())
+            .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let waits = service.wait_on_shared(Some(&pack_bar), shared_java()).await;
         let shared = service
-            .init_shared_progress(shared_java(), 10.0, String::new())
+            .init_shared_progress(shared_java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let [(_, _)] = mirrors(&storage).await[..] else {
@@ -1421,7 +1460,7 @@ mod tests {
     ) -> ProgressStatus {
         let (service, _storage, mut rx) = service();
         let bar = service
-            .init_progress(java(), 1.0, String::new())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -1455,11 +1494,11 @@ mod tests {
     async fn an_update_racing_the_end_of_a_bar_does_not_bring_it_back() {
         let (service, storage, _rx) = service();
         let parent = service
-            .init_progress(java(), 1.0, String::new())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let child = service
-            .init_child_progress(parent.id, file("a.jar"), 1.0, String::new())
+            .init_child_progress(parent.id, file("a.jar"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         // The parent's end, as its handle's drop does it, between the child's updates.
@@ -1482,7 +1521,7 @@ mod tests {
             storage.clone(),
         ));
         let parent = service
-            .init_progress(java(), 1.0, String::new())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -1491,7 +1530,12 @@ mod tests {
             let parent_id = parent.id;
             tokio::spawn(async move {
                 let child = service
-                    .init_child_progress(parent_id, file(&index.to_string()), 1.0, String::new())
+                    .init_child_progress(
+                        parent_id,
+                        file(&index.to_string()),
+                        1.0,
+                        ProgressStage::Downloading,
+                    )
                     .await
                     .unwrap();
                 for _ in 0..100 {
@@ -1544,7 +1588,7 @@ mod tests {
         ));
         let id = Arc::new(
             service
-                .init_progress(java(), 10.0, String::new())
+                .init_progress(java(), 10.0, ProgressStage::Downloading)
                 .await
                 .unwrap(),
         );
@@ -1669,16 +1713,16 @@ mod tests {
     async fn a_running_event_waiting_its_turn_does_not_come_after_the_end_of_its_bar() {
         let (service, storage, mut rx, release) = held_service();
         let other = service
-            .init_progress(java(), 10.0, String::new())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let parent = service
-            .init_progress(java(), 10.0, String::new())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let parent_id = parent.id;
         let child = service
-            .init_child_progress(parent.id, file("a.jar"), 10.0, String::new())
+            .init_child_progress(parent.id, file("a.jar"), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let child_id = child.id;
@@ -1745,11 +1789,11 @@ mod tests {
     async fn an_own_running_event_waiting_its_turn_does_not_come_after_the_end_of_the_bar() {
         let (service, _storage, mut rx, release) = held_service();
         let other = service
-            .init_progress(java(), 10.0, String::new())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let id = service
-            .init_progress(java(), 10.0, String::new())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let bar_id = id.id;
@@ -1796,16 +1840,16 @@ mod tests {
     async fn a_mirrors_running_event_waiting_its_turn_does_not_come_after_its_end() {
         let (service, _storage, mut rx, release) = held_service();
         let other = service
-            .init_progress(java(), 10.0, String::new())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let pack_bar = service
-            .init_progress(pack("a"), 10.0, String::new())
+            .init_progress(pack("a"), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let _waits = service.wait_on_shared(Some(&pack_bar), shared_java()).await;
         let shared = service
-            .init_shared_progress(shared_java(), 10.0, String::new())
+            .init_shared_progress(shared_java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         assert!(sent(&mut rx).is_empty());
@@ -1855,12 +1899,12 @@ mod tests {
         let (service, _storage, mut rx, release) = held_service();
         let pack_bar = Arc::new(
             service
-                .init_progress(pack("a"), 10.0, String::new())
+                .init_progress(pack("a"), 10.0, ProgressStage::Downloading)
                 .await
                 .unwrap(),
         );
         let shared = service
-            .init_shared_progress(shared_java(), 10.0, String::new())
+            .init_shared_progress(shared_java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let shared_id = shared.id;
@@ -1912,11 +1956,11 @@ mod tests {
     async fn the_end_of_a_child_is_not_overtaken_by_the_end_of_its_parent() {
         let (service, _storage, mut rx, release) = held_service();
         let parent = service
-            .init_progress(java(), 10.0, String::new())
+            .init_progress(java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let child = service
-            .init_child_progress(parent.id, file("a.jar"), 10.0, String::new())
+            .init_child_progress(parent.id, file("a.jar"), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let (parent_id, child_id) = (parent.id, child.id);
@@ -1944,11 +1988,11 @@ mod tests {
     async fn a_bar_starting_to_wait_on_a_running_download_is_shown_it_at_once() {
         let (service, _storage, mut rx) = service();
         let pack_bar = service
-            .init_progress(pack("a"), 1.0, String::new())
+            .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let shared = service
-            .init_shared_progress(shared_java(), 10.0, "Downloading".to_string())
+            .init_shared_progress(shared_java(), 10.0, ProgressStage::Downloading)
             .await
             .unwrap();
         service.emit_progress(&shared, 4.0, None).await.unwrap();
@@ -1963,7 +2007,7 @@ mod tests {
                     event.mirror_of,
                     event.parent_id,
                     event.fraction,
-                    event.message,
+                    event.stage,
                 )
             })
             .collect();
@@ -1973,7 +2017,7 @@ mod tests {
                 Some(shared.id),
                 Some(pack_bar.id),
                 Some(0.4),
-                "Downloading".to_string()
+                ProgressStage::Downloading
             )]
         );
     }
@@ -1982,7 +2026,7 @@ mod tests {
     async fn a_wait_without_a_bar_mirrors_nothing() {
         let (service, storage, _rx) = service();
         let _shared = service
-            .init_shared_progress(shared_java(), 1.0, String::new())
+            .init_shared_progress(shared_java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -2009,7 +2053,7 @@ mod tests {
                 storage.clone(),
             ));
             let parent = service
-                .init_progress(java(), 1.0, String::new())
+                .init_progress(java(), 1.0, ProgressStage::Downloading)
                 .await
                 .unwrap();
             let mut handles = Vec::new();
@@ -2020,7 +2064,7 @@ mod tests {
                             parent.id,
                             file(&index.to_string()),
                             1.0,
-                            String::new(),
+                            ProgressStage::Downloading,
                         )
                         .await
                         .unwrap(),
@@ -2059,7 +2103,7 @@ mod tests {
             let mut bar = ProgressBar {
                 has_children: true,
                 bytes_done: Some(0),
-                ..ProgressBar::new(id, java(), 1.0, "Downloading".to_string(), None)
+                ..ProgressBar::new(id, java(), 1.0, ProgressStage::Downloading, None)
             };
             // A full window: one sample per 50 ms over two seconds.
             let start = Instant::now();
@@ -2104,7 +2148,7 @@ mod tests {
     async fn should_fire_the_token_and_show_it_when_a_cancellable_bar_is_cancelled() {
         let (service, storage, mut rx) = service();
         let (id, token) = service
-            .init_cancellable_progress(pack("Pack"), 1.0, "Downloading".to_string())
+            .init_cancellable_progress(pack("Pack"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         assert_eq!(
@@ -2129,7 +2173,7 @@ mod tests {
     async fn should_fire_the_token_at_once_when_the_queue_of_changes_is_busy() {
         let (service, _storage, _rx) = service();
         let (id, token) = service
-            .init_cancellable_progress(pack("Pack"), 1.0, "Downloading".to_string())
+            .init_cancellable_progress(pack("Pack"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         // Another change in the middle of being sent, as with hundreds of files downloading.
@@ -2150,7 +2194,7 @@ mod tests {
     async fn should_not_fire_the_token_when_cancelled_after_the_cancellation_closed() {
         let (service, storage, mut rx) = service();
         let (id, token) = service
-            .init_cancellable_progress(pack("Pack"), 1.0, "Downloading".to_string())
+            .init_cancellable_progress(pack("Pack"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -2174,7 +2218,7 @@ mod tests {
     async fn should_keep_showing_the_call_off_when_the_cancellation_closes_after_it() {
         let (service, storage, mut rx) = service();
         let (id, token) = service
-            .init_cancellable_progress(pack("Pack"), 1.0, "Downloading".to_string())
+            .init_cancellable_progress(pack("Pack"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -2200,7 +2244,7 @@ mod tests {
     async fn should_tell_listeners_once_when_a_bar_is_cancelled_twice() {
         let (service, _storage, mut rx) = service();
         let (id, token) = service
-            .init_cancellable_progress(pack("Pack"), 1.0, "Downloading".to_string())
+            .init_cancellable_progress(pack("Pack"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -2219,7 +2263,7 @@ mod tests {
     async fn should_do_nothing_when_cancelling_a_bar_that_is_gone_or_cannot_be_cancelled() {
         let (service, storage, mut rx) = service();
         let plain = service
-            .init_progress(java(), 1.0, "Downloading".to_string())
+            .init_progress(java(), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 

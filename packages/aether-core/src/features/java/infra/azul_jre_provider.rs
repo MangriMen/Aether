@@ -13,7 +13,8 @@ use tokio_util::sync::CancellationToken;
 use crate::{
     features::{
         events::{
-            CancellableBar, ProgressBarId, ProgressService, ProgressServiceExt, SharedDownload,
+            CancellableBar, ProgressBarId, ProgressService, ProgressServiceExt, ProgressStage,
+            SharedDownload,
         },
         java::{JavaDomainError, JreProvider},
     },
@@ -65,10 +66,25 @@ impl<PS: ProgressService, RC: RequestClient> AzulJreProvider<PS, RC> {
         )
     }
 
-    async fn emit_progress(&self, progress_bar_id: Option<&ProgressBarId>, value: f64, msg: &str) {
+    /// Shown at once, not with the next step: asking for the version and unpacking move
+    /// nothing while they last.
+    async fn set_stage(&self, progress_bar_id: Option<&ProgressBarId>, stage: ProgressStage) {
         if let Some(progress_bar_id) = progress_bar_id {
             self.progress_service
-                .emit_progress_safe(progress_bar_id, value, Some(msg))
+                .set_progress_stage_safe(progress_bar_id, stage)
+                .await;
+        }
+    }
+
+    async fn emit_progress(
+        &self,
+        progress_bar_id: Option<&ProgressBarId>,
+        value: f64,
+        stage: Option<ProgressStage>,
+    ) {
+        if let Some(progress_bar_id) = progress_bar_id {
+            self.progress_service
+                .emit_progress_safe(progress_bar_id, value, stage)
                 .await;
         }
     }
@@ -133,7 +149,7 @@ impl<PS: ProgressService, RC: RequestClient> AzulJreProvider<PS, RC> {
             .tempdir_in(path)
             .map_err(|err| get_failed_to_install(version, err))?;
 
-        self.emit_progress(progress_bar_id, 0.0, "Extracting java")
+        self.set_stage(progress_bar_id, ProgressStage::Extracting)
             .await;
         let staging = Self::extract(file, staging)
             .await
@@ -145,7 +161,7 @@ impl<PS: ProgressService, RC: RequestClient> AzulJreProvider<PS, RC> {
             return Err(err);
         }
         Self::replace_installed(staging, path.to_path_buf(), version).await?;
-        self.emit_progress(progress_bar_id, 10.0, "Done extracting java")
+        self.emit_progress(progress_bar_id, 10.0, Some(ProgressStage::Finishing))
             .await;
 
         Ok(Self::resolve_java_executable_path(path, package, version))
@@ -237,11 +253,12 @@ impl<PS: ProgressService, RC: RequestClient> AzulJreProvider<PS, RC> {
         version: u32,
         progress_bar_id: Option<&ProgressBarId>,
     ) -> Result<(Package, Bytes), JavaDomainError> {
-        self.emit_progress(progress_bar_id, 0.0, "Fetching java version")
+        self.set_stage(progress_bar_id, ProgressStage::Preparing)
             .await;
         let package = self.fetch_package(version).await?;
-        self.emit_progress(progress_bar_id, 10.0, "Downloading java version")
+        self.set_stage(progress_bar_id, ProgressStage::Downloading)
             .await;
+        self.emit_progress(progress_bar_id, 10.0, None).await;
 
         let file = self
             .download_package(&package, progress_bar_id)
@@ -288,15 +305,15 @@ impl<PS: ProgressService, RC: RequestClient> JreProvider for AzulJreProvider<PS,
         // Shared: every install needing this Java waits on this one download.
         // Called off (the future dropped) it ends cancelled, not done.
         let download = SharedDownload::Java { version };
-        let message = "Downloading java version".to_string();
+        let stage = ProgressStage::Preparing;
         let (bar, cancel) = if cancellable {
             self.progress_service
-                .init_cancellable_shared_progress_safe(download, 100.0, message)
+                .init_cancellable_shared_progress_safe(download, 100.0, stage)
                 .await
         } else {
             (
                 self.progress_service
-                    .init_shared_progress_safe(download, 100.0, message)
+                    .init_shared_progress_safe(download, 100.0, stage)
                     .await,
                 CancellationToken::new(),
             )
@@ -1076,7 +1093,7 @@ mod tests {
             .init_cancellable_shared_progress_safe(
                 SharedDownload::Java { version: VERSION },
                 100.0,
-                String::new(),
+                ProgressStage::Downloading,
             )
             .await;
         let bar = bar.unwrap();
@@ -1141,7 +1158,7 @@ mod tests {
             .init_cancellable_shared_progress_safe(
                 SharedDownload::Java { version: VERSION },
                 100.0,
-                String::new(),
+                ProgressStage::Downloading,
             )
             .await;
         let bar = bar.unwrap();

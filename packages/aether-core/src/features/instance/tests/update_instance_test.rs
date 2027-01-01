@@ -28,7 +28,7 @@ use super::install_instance_test::{Games, pending};
 use crate::features::instance::{CapabilityId, PluginId};
 use crate::{
     features::{
-        events::{EventError, ProgressBarId, ProgressEventType, ProgressService},
+        events::{EventError, ProgressBarId, ProgressEventType, ProgressService, ProgressStage},
         instance::{
             AnchoredPath, CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
             CapabilityMetadata, ChangeInstanceGameUseCase, CheckPackUpdateUseCase,
@@ -634,7 +634,7 @@ impl ProgressService for NoProgress {
         &self,
         _: ProgressEventType,
         _: f64,
-        _: String,
+        _: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         Err(EventError::NotInitialized)
     }
@@ -643,7 +643,7 @@ impl ProgressService for NoProgress {
         _: Option<ProgressBarId>,
         _: ProgressEventType,
         _: f64,
-        _: String,
+        _: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         Err(EventError::NotInitialized)
     }
@@ -651,7 +651,7 @@ impl ProgressService for NoProgress {
         &self,
         _: &ProgressBarId,
         _: f64,
-        _: Option<&str>,
+        _: Option<ProgressStage>,
     ) -> Result<(), EventError> {
         Ok(())
     }
@@ -660,7 +660,7 @@ impl ProgressService for NoProgress {
         _: &ProgressBarId,
         _: ProgressEventType,
         _: f64,
-        _: String,
+        _: ProgressStage,
     ) -> Result<(), EventError> {
         Ok(())
     }
