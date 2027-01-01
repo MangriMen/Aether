@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  useAfterMenuClosed,
 } from '@/shared/ui-kit';
 import { isNil } from '@/shared/utils';
 
@@ -39,6 +40,14 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
 
   const isUpdating = useIsUpdatingPlugin(pluginId);
   const isBusy = useIsPluginBusy(pluginId);
+  // The choice opens a dialog, which the closing menu must not take the focus from.
+  const chosen = useAfterMenuClosed();
+
+  const handleSelect = (tag: string) => {
+    const select = props.onSelectVersion;
+
+    chosen.defer(() => select(tag));
+  };
 
   const filteredVersions = createMemo(() => {
     const all = updates()?.allReleases ?? [];
@@ -67,7 +76,10 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
             <IconMdiLoading class='animate-spin' />
           </Show>
         </DropdownMenuTrigger>
-        <DropdownMenuContent class='min-w-52 rounded-lg'>
+        <DropdownMenuContent
+          class='min-w-52 rounded-lg'
+          onCloseAutoFocus={chosen.onMenuClosed}
+        >
           <Show when={(updates()?.allReleases.length ?? 0) > 0}>
             <CombinedTextField
               class='p-1'
@@ -85,7 +97,7 @@ export const PluginVersionDropdown: Component<PluginVersionDropdownProps> = (
                     as={Button}
                     variant='ghost'
                     class='w-full justify-start'
-                    onSelect={() => props.onSelectVersion(release.tagName)}
+                    onSelect={() => handleSelect(release.tagName)}
                     disabled={
                       isBusy() || release.tagName === updates()?.currentTag
                     }
