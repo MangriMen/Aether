@@ -3,7 +3,7 @@ use aether_core_plugin_api::v0::{ImportSourceDto, PluginImportInstanceDto};
 use async_trait::async_trait;
 
 use crate::features::{
-    instance::{Importer, ImporterCapabilityMetadata, InstanceError, InstanceId},
+    instance::{ImportOutcome, Importer, ImporterCapabilityMetadata, InstanceError},
     plugins::{PluginError, PluginHandle, PluginImporterCapability},
 };
 
@@ -58,7 +58,7 @@ impl Importer for PluginImporterProxy {
         &self.capability
     }
 
-    async fn import(&self, path: &str) -> Result<Vec<InstanceId>, InstanceError> {
+    async fn import(&self, path: &str) -> ImportOutcome {
         let plugin_id = self.instance.id();
         let failed = |reason: String| InstanceError::ImportFailed {
             plugin_id: plugin_id.to_string(),
@@ -68,30 +68,40 @@ impl Importer for PluginImporterProxy {
 
         // Normalize Windows paths to WASI-compatible /mnt/<letter>/... format; a URL is not a
         // path and goes to the plugin as is
+        let source = match import_source(path) {
+            Ok(source) => source,
+            Err(err) => {
+                return ImportOutcome {
+                    pack_instances: Vec::new(),
+                    result: Err(failed(err.to_string())),
+                };
+            }
+        };
         let params = PluginImportInstanceDto {
             importer_id: self.capability.id.to_string(),
-            source: import_source(path).map_err(|err| failed(err.to_string()))?,
+            source,
         };
         let handler = self.capability.handler.clone();
         let deploying = plugin_id.to_owned();
 
-        // The importer makes the instance and fills it in one call: its pack instances are
-        // ready once the call is over.
-        let result = self
+        // The importer makes the instance and fills it in one call: nothing works on its pack
+        // instances once the call is over.
+        let called = self
             .instance
             .run(&self.capability.handler, move |plugin| {
                 plugin.supports(&handler).then(|| {
-                    let (result, instances) = deploying_packs(&deploying, || {
-                        plugin.call::<_, ()>(&handler, Wire(params))
-                    });
-                    result.map(|()| instances)
+                    deploying_packs(&deploying, || plugin.call::<_, ()>(&handler, Wire(params)))
                 })
             })
-            .await
-            .and_then(Option::transpose);
+            .await;
+        let (called, pack_instances) = match called {
+            Ok(Some((result, instances))) => (result.map(Some), instances),
+            Ok(None) => (Ok(None), Vec::new()),
+            Err(err) => (Err(err), Vec::new()),
+        };
 
-        match result {
-            Ok(Some(instances)) => Ok(instances),
+        let result = match called {
+            Ok(Some(())) => Ok(()),
             Err(PluginError::Stopped { plugin_id }) => Err(InstanceError::PluginNotRunning {
                 plugin_id: plugin_id.into(),
             }),
@@ -111,6 +121,10 @@ impl Importer for PluginImporterProxy {
                     self.capability.handler
                 )))
             }
+        };
+        ImportOutcome {
+            pack_instances,
+            result,
         }
     }
 }
@@ -120,7 +134,7 @@ mod tests {
     use extism::{Function, Manifest, PluginBuilder, UserData, Wasm};
 
     use super::*;
-    use crate::features::instance::{CapabilityId, PluginId};
+    use crate::features::instance::{CapabilityId, InstanceId, PluginId};
     use crate::features::{
         instance::CapabilityMetadata,
         plugins::CommandApprovalRefusal,
@@ -177,17 +191,23 @@ mod tests {
         );
     }
 
-    /// Exports `import`, which calls the host function `create` once, as an importer calls
-    /// `instance_create`.
-    const IMPORTER: &str = r#"(module
-        (import "extism:host/user" "create" (func $create (result i64)))
-        (func (export "import") (result i32)
-            (drop (call $create))
-            (i32.const 0)))"#;
+    fn importer() -> PluginImporterProxy {
+        importer_ending("(i32.const 0)")
+    }
 
+    /// Exports `import`, which calls the host function `create` once, as an importer calls
+    /// `instance_create`, and ends with the instruction `end`.
+    ///
     /// `create` does what `instance_create` does with an instance for a pack: records it when
     /// its plugin is deploying one. It runs inside the plugin's call, on the call's thread.
-    fn importer() -> PluginImporterProxy {
+    fn importer_ending(end: &str) -> PluginImporterProxy {
+        let wat = format!(
+            r#"(module
+                (import "extism:host/user" "create" (func $create (result i64)))
+                (func (export "import") (result i32)
+                    (drop (call $create))
+                    {end}))"#
+        );
         let create = Function::new(
             "create",
             [],
@@ -204,7 +224,7 @@ mod tests {
                 Ok(())
             },
         );
-        let plugin = PluginBuilder::new(Manifest::new([Wasm::data(IMPORTER.as_bytes().to_vec())]))
+        let plugin = PluginBuilder::new(Manifest::new([Wasm::data(wat.into_bytes())]))
             .with_functions([create])
             .build()
             .expect("the test plugin should load");
@@ -252,9 +272,27 @@ mod tests {
     /// deployment is seen across the plugin's call, on the blocking pool.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_give_back_the_pack_instances_when_they_were_created_during_the_import() {
-        let instances = importer().import("pack.toml").await.unwrap();
+        let outcome = importer().import("pack.toml").await;
 
-        assert_eq!(instances, [InstanceId::try_from("pack").unwrap()]);
+        outcome.result.unwrap();
+        assert_eq!(
+            outcome.pack_instances,
+            [InstanceId::try_from("pack").unwrap()]
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn should_give_back_the_pack_instances_when_the_import_fails_after_creating_them() {
+        let outcome = importer_ending("(unreachable)").import("pack.toml").await;
+
+        assert!(
+            matches!(&outcome.result, Err(InstanceError::ImportFailed { .. })),
+            "{outcome:?}"
+        );
+        assert_eq!(
+            outcome.pack_instances,
+            [InstanceId::try_from("pack").unwrap()]
+        );
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -262,7 +300,7 @@ mod tests {
         let mut proxy = importer();
         proxy.capability.handler = "missing".into();
 
-        let err = proxy.import("pack.toml").await.unwrap_err();
+        let err = proxy.import("pack.toml").await.result.unwrap_err();
 
         assert!(
             matches!(&err, InstanceError::ImportFailed { reason, .. } if reason.contains("missing")),
@@ -284,6 +322,7 @@ mod tests {
         let err = failing_importer(HOST_REFUSED)
             .import("pack.toml")
             .await
+            .result
             .unwrap_err();
 
         assert!(
@@ -298,6 +337,7 @@ mod tests {
         let err = failing_importer(COMMAND_DENIED)
             .import("pack.toml")
             .await
+            .result
             .unwrap_err();
 
         assert!(
@@ -314,6 +354,7 @@ mod tests {
         let err = failing_importer(NOT_FOUND)
             .import("pack.toml")
             .await
+            .result
             .unwrap_err();
 
         assert!(
