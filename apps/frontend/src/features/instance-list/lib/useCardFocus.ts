@@ -66,6 +66,12 @@ export const useCardFocus = (
       return;
     }
 
+    // A menu or a dialog that goes has not been left by the user. It gives the focus back only
+    // later, and by then what was chosen in it may have taken the card away.
+    if ((event.target as Element).closest(LAYER)) {
+      return;
+    }
+
     // Later: a card that is being hidden is not marked so yet.
     queueMicrotask(() => {
       if (

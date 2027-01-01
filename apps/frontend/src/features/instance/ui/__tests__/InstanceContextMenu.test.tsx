@@ -11,6 +11,12 @@ vi.mock('@/shared/i18n', () => ({
   useTranslation: () => [{ t: (key: string) => key }],
 }));
 
+vi.mock('../../api/pinnedInstance', () => ({
+  usePinnedInstanceId: () => ({ data: () => null, isLoading: () => false }),
+}));
+
+const MENU = { instanceId: 'a', onTogglePin: () => {} };
+
 let dispose: (() => void) | undefined;
 
 /** Opens the menu and tells its items, the disabled ones marked. */
@@ -47,9 +53,15 @@ afterEach(() => {
 describe('InstanceContextMenu', () => {
   it('keeps the folder and the settings at hand during a launch', async () => {
     await expect(
-      openMenu({ launchControl: 'stop', isLoading: true, isLaunching: true }),
+      openMenu({
+        ...MENU,
+        launchControl: 'stop',
+        isLoading: true,
+        isLaunching: true,
+      }),
     ).resolves.toEqual([
       'instance.stop',
+      'instance.pin',
       'instance.openFolder',
       'instance.settings',
       'common.remove (off)',
@@ -58,9 +70,10 @@ describe('InstanceContextMenu', () => {
 
   it('offers nothing while the instance is being removed', async () => {
     await expect(
-      openMenu({ launchControl: 'blocked', isLoading: true }),
+      openMenu({ ...MENU, launchControl: 'blocked', isLoading: true }),
     ).resolves.toEqual([
       'instance.launch (off)',
+      'instance.pin (off)',
       'instance.openFolder (off)',
       'instance.settings (off)',
       'common.remove (off)',

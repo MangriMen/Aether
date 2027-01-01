@@ -1,8 +1,9 @@
 import { onCleanup } from 'solid-js';
 
 /**
- * For what opens a dialog out of a dropdown. A dropdown gives the focus to its button as it goes,
- * and would take it from a dialog that is already open: the dialog waits for the menu to go.
+ * For what has to wait until a dropdown has gone. A dropdown gives the focus to its button as it
+ * goes, and would take it from a dialog that is already open; and its items are on screen until
+ * then, and would be seen to change.
  */
 export const useAfterMenuClosed = () => {
   let pending: (() => void) | undefined;

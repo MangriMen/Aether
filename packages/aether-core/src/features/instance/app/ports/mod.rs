@@ -12,6 +12,7 @@ mod instance_storage;
 mod instance_watcher_service;
 mod pack_copy_service;
 mod pack_storage;
+mod pinned_instance_storage;
 mod platform_provider_selection;
 mod updater;
 mod use_case_ports;
@@ -42,6 +43,7 @@ pub use instance_storage::{
 pub use instance_watcher_service::InstanceWatcherService;
 pub use pack_copy_service::{KeptCopy, PackCopy, PackCopyService, PackCopySide};
 pub use pack_storage::PackStorage;
+pub use pinned_instance_storage::PinnedInstanceStorage;
 pub use platform_provider_selection::PlatformProviderSelection;
 pub use updater::Updater;
 pub use use_case_ports::*;

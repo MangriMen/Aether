@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO pinned_instance (slot, instance_id)\n             SELECT 1, id FROM instances WHERE id = ?\n             ON CONFLICT(slot) DO UPDATE SET instance_id = excluded.instance_id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "1f5abee2990d6c411e5d205a60ab2b4ba8eefb3270de5b2d32c02c9bf5cc9d7c"
+}

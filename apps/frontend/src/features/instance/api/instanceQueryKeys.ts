@@ -5,6 +5,8 @@ export const instanceKeys = {
   list: () => [...instanceKeys.all, 'list'] as const,
   // Under list, so what refreshes the list refreshes the broken ones too.
   broken: () => [...instanceKeys.list(), 'broken'] as const,
+  // Under list too: a removal takes the pin with it.
+  pinned: () => [...instanceKeys.list(), 'pinned'] as const,
   get: (id: string) => [...instanceKeys.all, 'get', id] as const,
   dir: (id: string) => [...instanceKeys.get(id), 'dir'] as const,
   packFiles: (id: string) => [...instanceKeys.get(id), 'packFiles'] as const,
