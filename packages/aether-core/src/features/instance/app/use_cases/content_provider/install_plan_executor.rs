@@ -56,8 +56,8 @@
 //!
 //! An instance never holds two versions of one content: a plan of a content replaces the pack's
 //! copy of it and owns the file from then on, while a pack's update leaves out its file of a
-//! content the user installed on its own. A file without a recognised content is never taken for
-//! another's version.
+//! content the user installed on its own, or holds a file of it recorded as their choice. A file
+//! without a recognised content is never taken for another's version.
 //!
 //! # Files of another content
 //!
@@ -147,8 +147,8 @@ use crate::{
 };
 pub(super) use checks::file_key;
 use installed_state::{
-    diff_against_installed, dropped_paths, enabled_path, is_of_another_plan, is_recorded_override,
-    select_files, without_separate_installs,
+    diff_against_installed, dropped_paths, enabled_path, is_of_another_plan, is_overwritten,
+    is_recorded_override, select_files, without_separate_installs,
 };
 pub(super) use installed_state::{
     install_path, is_installed_by, is_pack_of, is_selected, override_key,
@@ -782,7 +782,8 @@ struct InstallDiff {
     /// the other versions of the contents it installs.
     to_remove: Vec<ContentPath>,
     /// Paths whose record goes and file stays: it is the file of a planned path, which the user
-    /// has enabled ([`PlannedOnDisk::enabled_by_user`]) or the pack lists in its other state now.
+    /// has enabled ([`PlannedOnDisk::enabled_by_user`]) or the pack lists in its other state now, or
+    /// one of [`Self::separate`], which the user has where the pack's was.
     to_forget: Vec<ContentPath>,
     /// Paths of the files the plan leaves its own out for ([`without_separate_installs`]).
     separate: Vec<ContentPath>,
@@ -798,6 +799,9 @@ struct InstalledState {
     /// The files of the plan's origin whose paths the plan no longer has, and the other versions
     /// of the contents it installs ([`dropped_paths`]).
     dropped: Vec<DroppedFile>,
+    /// Where the files the plan leaves its own out for are ([`InstallDiff::separate`]), disabled
+    /// ones with the suffix.
+    separate: Vec<String>,
 }
 
 /// The file on disk at a planned path.
@@ -1041,7 +1045,14 @@ impl InstallPlanExecutor {
         // The bar was started before the refs are resolved and the instance is hashed, so that
         // slow part can be called off too; it is sized once the work is known.
         let (installed, diff) = progress
-            .unless_cancelled(self.diff_plan(files, &target, &origin, &game, &overrides))
+            .unless_cancelled(self.diff_plan(
+                files,
+                &target,
+                &origin,
+                delivers.as_ref(),
+                &game,
+                &overrides,
+            ))
             .await?;
         let event_type = self
             .pack_event(&target, &origin, progress.content_name())
@@ -1066,6 +1077,7 @@ impl InstallPlanExecutor {
         files: Vec<InstallFileEntry>,
         target: &InstallTarget,
         origin: &PlanOrigin,
+        delivers: Option<&PendingPack>,
         game: &TargetGame,
         overrides: &PlanOverrides,
     ) -> Result<(InstalledState, InstallDiff), InstanceError> {
@@ -1074,21 +1086,65 @@ impl InstallPlanExecutor {
             .await?;
 
         let records = self.records_of(target).await?;
-        let (entries, separate) = without_separate_installs(entries, &records, origin);
+        let overridden = overrides.overridden_keys();
+        // Any other plan is of a content the user asks for now: it replaces what they chose before.
+        let chosen = match (target, delivers) {
+            (InstallTarget::Existing { instance_id, .. }, Some(_)) => {
+                self.chosen_by_user(instance_id, origin, &records, &entries, &overridden)
+                    .await
+            }
+            _ => HashSet::new(),
+        };
+        let (entries, separate) = without_separate_installs(entries, &records, origin, &chosen);
         let installed = self
-            .installed_state(
-                target,
-                origin,
-                records,
-                &entries,
-                &overrides.overridden_keys(),
-            )
+            .installed_state(target, origin, records, &entries, &separate, &overridden)
             .await?;
         let diff = InstallDiff {
             separate,
             ..diff_against_installed(entries, &installed)
         };
         Ok((installed, diff))
+    }
+
+    /// The files of the contents in `entries` the user chose and the pack of `origin` did not
+    /// install, as their records tell. A record alone is not enough: the user may have deleted the
+    /// file, and the instance would be left without the content. Nor does a file count that an
+    /// override is about to write over.
+    async fn chosen_by_user(
+        &self,
+        instance_id: &InstanceId,
+        origin: &PlanOrigin,
+        records: &HashMap<ContentPath, PackFile>,
+        entries: &[DownloadEntry],
+        overridden: &HashSet<String>,
+    ) -> HashSet<ContentPath> {
+        let mut chosen = HashSet::new();
+        for (content_path, record) in records {
+            let is_chosen = record.install_reason == Some(InstallReason::Requested)
+                && record.installed_by.as_ref() != Some(origin)
+                && !is_overwritten(content_path, record, origin, overridden)
+                && entries
+                    .iter()
+                    .filter_map(|entry| entry.resolved.as_ref())
+                    .any(|resolved| resolved.is_content_of(record));
+            if !is_chosen {
+                continue;
+            }
+
+            match self
+                .content_file_service
+                .locate_content_file(instance_id, &enabled_path(content_path))
+                .await
+            {
+                Ok(None) => continue,
+                Ok(Some(_)) => {}
+                Err(err) => {
+                    tracing::warn!("\"{content_path}\" of \"{instance_id}\" is kept: {err}");
+                }
+            }
+            chosen.insert(content_path.clone());
+        }
+        chosen
     }
 
     /// Download and stage everything, then create or prepare the target and fill it; a
@@ -1480,14 +1536,15 @@ impl InstallPlanExecutor {
     }
 
     /// Read what the target instance has that the plan cares about: besides its `records`, the
-    /// files at the planned paths (hashed against the plan) and the recorded files the plan
-    /// drops. A new instance has nothing.
+    /// files at the planned paths (hashed against the plan), the recorded files the plan drops and
+    /// the `separate` ones it leaves its own out for. A new instance has nothing.
     async fn installed_state(
         &self,
         target: &InstallTarget,
         origin: &PlanOrigin,
         records: HashMap<ContentPath, PackFile>,
         entries: &[DownloadEntry],
+        separate: &[ContentPath],
         overridden: &HashSet<String>,
     ) -> Result<InstalledState, InstanceError> {
         let InstallTarget::Existing { instance_id, .. } = target else {
@@ -1515,10 +1572,19 @@ impl InstallPlanExecutor {
             });
         }
 
+        let mut separate_on_disk = Vec::with_capacity(separate.len());
+        for content_path in separate {
+            // The user may have enabled a file recorded disabled.
+            let content_path = enabled_path(content_path);
+            let disabled = self.is_disabled(instance_id, &content_path).await;
+            separate_on_disk.push(install_path(&content_path, disabled));
+        }
+
         Ok(InstalledState {
             records,
             planned,
             dropped,
+            separate: separate_on_disk,
         })
     }
 

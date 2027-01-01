@@ -259,7 +259,7 @@ export type ContentDependencyStatusDto =
 
 /**  Which contents of an instance need the files asked about. */
 export type ContentDependentsDto = {
-	/**  The files that stay and need one of those asked about. */
+	/**  The files that stay and need one of those asked about, directly or through one another. */
 	contentPaths: string[],
 	/**  Whether every file could be checked: without it an empty list says nothing. */
 	isComplete: boolean,

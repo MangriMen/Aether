@@ -37,7 +37,7 @@ pub struct ContentDependencyDto {
 #[derive(Debug, Serialize, Clone, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ContentDependentsDto {
-    /// The files that stay and need one of those asked about.
+    /// The files that stay and need one of those asked about, directly or through one another.
     pub content_paths: Vec<String>,
     /// Whether every file could be checked: without it an empty list says nothing.
     pub is_complete: bool,
