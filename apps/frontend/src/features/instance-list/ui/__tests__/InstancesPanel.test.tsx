@@ -201,6 +201,19 @@ const choose = async (element: Element, label: string) => {
   await waitUntil(() => expect(options()).toHaveLength(0));
 };
 
+/** Returns the chosen item of the menu, to look at it after. */
+const chooseRows = async (container: HTMLElement) => {
+  press(trigger(container, 'Order, groups and view'), 'Enter');
+  const item = () =>
+    [...document.querySelectorAll('[role="menuitemradio"]')].find((element) =>
+      element.textContent.includes('Rows'),
+    )!;
+  await waitUntil(() => expect(item()).toBeDefined());
+  press(item(), 'Enter');
+
+  return item;
+};
+
 const NO_INSTANCES = 'Your first instance will be here';
 const NEW_INSTANCE = 'New instance';
 
@@ -689,17 +702,25 @@ describe('InstancesPanel search and filters', () => {
     ]);
     flush();
 
-    press(trigger(container, 'Order, groups and view'), 'Enter');
-    const item = () =>
-      [...document.querySelectorAll('[role="menuitemradio"]')].find((element) =>
-        element.textContent.includes('Rows'),
-      )!;
-    await waitUntil(() => expect(item()).toBeDefined());
-    press(item(), 'Enter');
+    const item = await chooseRows(container);
 
     expect(item().getAttribute('aria-checked')).toBe('true');
     expect(cards(container)).toEqual(['alpha', 'beta', 'gamma', 'delta']);
     expect(container.querySelector('[data-card="alpha"]')).toBe(card);
+  });
+
+  it('should_keep_the_stored_order_and_groups_when_the_view_is_changed', async () => {
+    Element.prototype.scrollIntoView = () => {};
+    store({ order: 'name', grouping: 'loader' });
+    mocks.instances = () => FOUR;
+
+    await chooseRows(mount());
+
+    expect(JSON.parse(localStorage.getItem(ARRANGEMENT_STORAGE_KEY)!)).toEqual({
+      order: 'name',
+      grouping: 'loader',
+      view: 'rows',
+    });
   });
 
   it('shows a few as cards, whatever view is stored', () => {
