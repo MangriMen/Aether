@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web';
 import type { ParentComponent } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
@@ -31,6 +32,14 @@ export type InstanceMenuProps = {
   isDropdown?: boolean;
   /** Where Play and Stop stand as a button beside the menu. */
   hasNoLaunch?: boolean;
+  /**
+   * Items of another module, after "Pin". A dialog they open goes through `afterMenuClosed`;
+   * `isDisabled` while the instance is being removed.
+   */
+  extraItems?: (
+    afterMenuClosed: (action: () => void) => void,
+    isDisabled: () => boolean,
+  ) => JSX.Element;
 };
 
 /**
@@ -73,7 +82,7 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
 
   const afterMenu = useAfterMenuClosed();
 
-  // A dropdown is still on screen as it closes. A context menu never tells that it has.
+  // A dropdown is still on screen as it closes; a context menu is gone from it at once.
   const whenMenuGone = (action: () => void) => {
     if (props.isDropdown) {
       afterMenu.defer(action);
@@ -127,6 +136,12 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
         isLaunching={runningInstance()?.isLaunching}
         launchControl={control()}
         hasNoLaunch={props.hasNoLaunch}
+        // Of a context menu too: it gives the focus back to the card as it goes, and would take
+        // it from the field of a dialog opened at once.
+        extraItems={
+          props.extraItems &&
+          ((isDisabled) => props.extraItems?.(afterMenu.defer, isDisabled))
+        }
         onPlay={handlePlay}
         onStop={stop}
         onOpenFolder={handleOpenFolder}

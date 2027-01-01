@@ -10,6 +10,7 @@ import {
   useRunningInstancesContext,
   type Instance,
 } from '@/features/instance';
+import { useInstanceGroupsMenu } from '@/features/instance-groups';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
 
@@ -20,6 +21,10 @@ export type InstanceHeroActionsProps = {
   instance: Instance;
   onMenuOpenChange: (isOpen: boolean) => void;
   onDialogOpenChange: (isOpen: boolean) => void;
+  /** Not with only a few instances: no groups are on the page. */
+  hasGroupsMenu?: boolean;
+  /** A group was created from the menu of the block. */
+  onNewGroupSaved?: () => void;
 };
 
 export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
@@ -28,6 +33,12 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
   const [{ t }] = useTranslation();
   const navigate = useNavigate();
   const [, { get }] = useRunningInstancesContext();
+
+  const groupsMenu = useInstanceGroupsMenu(() => props.instance.id, {
+    onNewGroupSaved: () => props.onNewGroupSaved?.(),
+    onMenuOpenChange: (isOpen) => props.onMenuOpenChange(isOpen),
+    onDialogOpenChange: (isOpen) => props.onDialogOpenChange(isOpen),
+  });
 
   // Nothing to play: the page of the instance is where it is put right.
   const isMissing = () =>
@@ -59,8 +70,9 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
           class: 'size-(--action-size)',
           [HERO_MENU_ATTRIBUTE]: '',
         }}
-        onOpenChange={props.onMenuOpenChange}
-        onRemoveDialogOpenChange={props.onDialogOpenChange}
+        onOpenChange={groupsMenu.onOpenChange}
+        onRemoveDialogOpenChange={groupsMenu.onRemoveDialogOpenChange}
+        extraItems={props.hasGroupsMenu ? groupsMenu.extraItems : undefined}
       />
     </div>
   );
