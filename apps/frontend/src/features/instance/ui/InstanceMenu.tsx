@@ -33,11 +33,11 @@ export type InstanceMenuProps = {
   /** Where Play and Stop stand as a button beside the menu. */
   hasNoLaunch?: boolean;
   /**
-   * Items of another module, after "Pin". A dialog they open goes through `whenMenuGone`;
+   * Items of another module, after "Pin". A dialog they open goes through `afterMenuClosed`;
    * `isDisabled` while the instance is being removed.
    */
   extraItems?: (
-    whenMenuGone: (action: () => void) => void,
+    afterMenuClosed: (action: () => void) => void,
     isDisabled: () => boolean,
   ) => JSX.Element;
 };

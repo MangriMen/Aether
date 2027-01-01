@@ -21,7 +21,10 @@ import {
 import { InstanceHeroName } from './InstanceHeroName';
 import { InstanceHeroPinMark } from './InstanceHeroPinMark';
 
-export type InstanceHeroProps = InstanceHeroActionsProps & {
+export type InstanceHeroProps = Omit<
+  InstanceHeroActionsProps,
+  'hasGroupsMenu'
+> & {
   ref?: (element: HTMLElement) => void;
   /** With only a few instances the block has more of the page. */
   isLarge?: boolean;

@@ -34,10 +34,11 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
   const navigate = useNavigate();
   const [, { get }] = useRunningInstancesContext();
 
-  const groupsMenu = useInstanceGroupsMenu(
-    () => props.instance.id,
-    () => props.onNewGroupSaved?.(),
-  );
+  const groupsMenu = useInstanceGroupsMenu(() => props.instance.id, {
+    onNewGroupSaved: () => props.onNewGroupSaved?.(),
+    onMenuOpenChange: (isOpen) => props.onMenuOpenChange(isOpen),
+    onDialogOpenChange: (isOpen) => props.onDialogOpenChange(isOpen),
+  });
 
   // Nothing to play: the page of the instance is where it is put right.
   const isMissing = () =>
@@ -69,14 +70,8 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
           class: 'size-(--action-size)',
           [HERO_MENU_ATTRIBUTE]: '',
         }}
-        onOpenChange={(isOpen) => {
-          groupsMenu.onMenuOpenChange(isOpen);
-          props.onMenuOpenChange(isOpen);
-        }}
-        onRemoveDialogOpenChange={(isOpen) => {
-          groupsMenu.onDialogOpenChange(isOpen);
-          props.onDialogOpenChange(isOpen);
-        }}
+        onOpenChange={groupsMenu.onOpenChange}
+        onRemoveDialogOpenChange={groupsMenu.onRemoveDialogOpenChange}
         extraItems={props.hasGroupsMenu ? groupsMenu.extraItems : undefined}
       />
     </div>

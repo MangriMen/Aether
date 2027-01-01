@@ -20,7 +20,6 @@ export const InstanceHeroPinMark: Component = () => {
         focus-visible:ring-ring focus-visible:ring-2
         focus-visible:outline-none focus-visible:ring-inset
       '
-      aria-label={t('home.hero.pinned')}
     >
       <IconMdiPin class='size-4 min-[1500px]:size-5' />
     </CombinedTooltip>

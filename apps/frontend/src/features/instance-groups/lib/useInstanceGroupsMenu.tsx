@@ -17,7 +17,12 @@ import { showInstanceGroupDialog } from '../ui/showInstanceGroupDialog';
  */
 export const useInstanceGroupsMenu = (
   getInstanceId: () => string,
-  onNewGroupSaved: () => void,
+  /** What the owner of the menu does on its own part. */
+  outer: {
+    onNewGroupSaved: () => void;
+    onMenuOpenChange: (isOpen: boolean) => void;
+    onDialogOpenChange: (isOpen: boolean) => void;
+  },
 ) => {
   const editGroup = useEditInstanceGroup();
 
@@ -69,8 +74,10 @@ export const useInstanceGroupsMenu = (
   // The page is left. Later: a mutation is not started while its owner is disposed of.
   onCleanup(() => queueMicrotask(send));
 
+  const shownId = () => instanceId ?? getInstanceId();
+
   const isMember = (group: InstanceGroup) =>
-    group.instanceIds.includes(instanceId ?? getInstanceId());
+    group.instanceIds.includes(shownId());
 
   const isChecked = (group: InstanceGroup) => {
     drawn();
@@ -86,7 +93,7 @@ export const useInstanceGroupsMenu = (
   };
 
   const extraItems: NonNullable<InstanceMenuProps['extraItems']> = (
-    whenMenuGone,
+    afterMenuClosed,
     isDisabled,
   ) => (
     <InstanceGroupsSubmenu
@@ -94,22 +101,23 @@ export const useInstanceGroupsMenu = (
       onToggle={toggle}
       disabled={isDisabled()}
       onNewGroup={() => {
-        const id = instanceId ?? getInstanceId();
+        const id = shownId();
 
-        whenMenuGone(() => {
+        afterMenuClosed(() => {
           send();
           showInstanceGroupDialog({
             initialInstanceIds: [id],
-            onSaved: onNewGroupSaved,
+            onSaved: outer.onNewGroupSaved,
           });
         });
       }}
     />
   );
 
+  /** The props of `InstanceMenu`. */
   return {
     extraItems,
-    onMenuOpenChange: (isOpen: boolean) => {
+    onOpenChange: (isOpen: boolean) => {
       isMenuOpen = isOpen;
 
       if (isOpen) {
@@ -119,10 +127,12 @@ export const useInstanceGroupsMenu = (
       }
 
       sendWhenClosed();
+      outer.onMenuOpenChange(isOpen);
     },
-    onDialogOpenChange: (isOpen: boolean) => {
+    onRemoveDialogOpenChange: (isOpen: boolean) => {
       isDialogOpen = isOpen;
       sendWhenClosed();
+      outer.onDialogOpenChange(isOpen);
     },
   };
 };

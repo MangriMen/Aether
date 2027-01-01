@@ -48,10 +48,11 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   // install or a launch going on stays in sight.
   const isHiddenTillHover = () => isNotInstalled() && !isTile();
 
-  const groupsMenu = useInstanceGroupsMenu(
-    () => props.instance.id,
-    () => props.onNewGroupSaved?.(),
-  );
+  const groupsMenu = useInstanceGroupsMenu(() => props.instance.id, {
+    onNewGroupSaved: () => props.onNewGroupSaved?.(),
+    onMenuOpenChange: (isOpen) => props.onMenuOpenChange?.(isOpen),
+    onDialogOpenChange: (isOpen) => props.onDialogOpenChange?.(isOpen),
+  });
 
   // Under the button it would cover the rows the pointer is going to next; a tile is at the
   // bottom of the page.
@@ -67,14 +68,8 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
     <div class='group relative' data-flight-scope={props.instance.id}>
       <InstanceMenu
         instance={props.instance}
-        onOpenChange={(isOpen) => {
-          groupsMenu.onMenuOpenChange(isOpen);
-          props.onMenuOpenChange?.(isOpen);
-        }}
-        onRemoveDialogOpenChange={(isOpen) => {
-          groupsMenu.onDialogOpenChange(isOpen);
-          props.onDialogOpenChange?.(isOpen);
-        }}
+        onOpenChange={groupsMenu.onOpenChange}
+        onRemoveDialogOpenChange={groupsMenu.onRemoveDialogOpenChange}
         // A tile is of a few instances: no groups are on the page.
         extraItems={isTile() ? undefined : groupsMenu.extraItems}
       >
