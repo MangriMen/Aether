@@ -15,7 +15,7 @@ use crate::{
         instance::{
             CapabilityMetadata, ImportInstance, ImportInstanceUseCase, ImportOutcome, Importer,
             ImporterCapabilityMetadata, Instance, InstanceBuilder, InstanceError, InstanceId,
-            InstanceInstallStage, InstanceStorage, PackInfo, PendingPack,
+            InstanceInstallStage, InstanceStorage, PackInfo, PendingPack, StorageError,
         },
         minecraft::ModLoader,
     },
@@ -28,6 +28,8 @@ const IMPORTER: &str = "packwiz";
 #[derive(Default)]
 struct MemStorage {
     instances: Mutex<Vec<Instance>>,
+    /// The instance whose changes are refused.
+    unwritable: Option<&'static str>,
 }
 
 impl MemStorage {
@@ -90,6 +92,9 @@ impl InstanceStorage for MemStorage {
         id: &InstanceId,
         change: crate::features::instance::InstanceChange<'_>,
     ) -> Result<Instance, InstanceError> {
+        if self.unwritable == Some(id.as_str()) {
+            return Err(InstanceError::storage(StorageError::other("locked")));
+        }
         let mut instance = self.get(id).await?;
         if change(&mut instance)? {
             self.upsert(&instance).await?;
@@ -245,13 +250,35 @@ async fn should_settle_the_rest_when_an_instance_was_removed_during_the_import(
 
     let result = import_by(PLUGIN, storage.clone(), &["removed", "pack"], fails).await;
 
-    assert!(
-        matches!(
-            (&result, fails),
-            (Ok(()), false) | (Err(InstanceError::ImportFailed { .. }), true)
-        ),
-        "{result:?}"
-    );
+    assert_eq!(result.is_err(), fails);
     assert_eq!(storage.state("pack").0, stage);
     assert_eq!(storage.list().await.unwrap().len(), 1);
+}
+
+#[rstest::rstest]
+#[case::success(false, InstanceInstallStage::Installed)]
+#[case::failure(true, InstanceInstallStage::NotInstalled)]
+#[tokio::test]
+async fn should_settle_the_rest_and_report_when_a_stage_cannot_be_written(
+    #[case] fails: bool,
+    #[case] stage: InstanceInstallStage,
+) {
+    let storage = Arc::new(MemStorage {
+        unwritable: Some("stuck"),
+        ..MemStorage::default()
+    });
+    storage.put_installing("stuck", PLUGIN).await;
+    storage.put_installing("pack", PLUGIN).await;
+
+    let err = import_by(PLUGIN, storage.clone(), &["stuck", "pack"], fails)
+        .await
+        .unwrap_err();
+
+    // The failure of the import itself comes first.
+    assert_eq!(
+        matches!(err, InstanceError::ImportFailed { .. }),
+        fails,
+        "{err:?}"
+    );
+    assert_eq!(storage.state("pack").0, stage);
 }
