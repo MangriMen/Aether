@@ -1,9 +1,10 @@
 //! What the user is asked, and what is remembered, when a plugin wants to run a command.
 //!
-//! A command is `<java> <options> -jar <jar> <arguments>`. What the user can approve for good is
-//! the tool, not one call: the identity is the jar's content and the JVM options before it, while
-//! the arguments (a pack URL, an instance folder) change on every call and are not part of it.
-//! Anything the parser below is not sure about can still be approved once, never for good.
+//! A command is `<java> <options> -jar <jar> <arguments>`, run in a folder. What the user can
+//! approve for good is that very run: the same command in the same folder, with every file the
+//! launcher can tell the program may load unchanged. The jar alone is not enough: a tool that
+//! loads another jar (named by an argument, or found in its folder) would run any code the plugin
+//! puts there. Anything the launcher is not sure about can still be approved once, never for good.
 
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
@@ -18,18 +19,26 @@ pub struct CommandIdentity {
     /// The JVM options in the order they were given, each on the allowlist
     /// ([`parse_jar_launch`]), without `-jar`.
     pub jvm_options: Vec<String>,
+    /// Hash of the Java launcher, the working folder and every argument. Only the hash is kept: an
+    /// argument can hold a token (a pack URL).
+    pub command_sha256: String,
+    /// Hash of what the program may load besides the jar: the files its arguments name, those
+    /// that are not there included, and the jars and libraries in its working folder.
+    pub files_sha256: String,
 }
 
 /// A command the user approved for good.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommandApproval {
     pub identity: CommandIdentity,
-    /// Hash of the plugin's wasm when the user approved: the approval trusts that plugin's choice
-    /// of arguments, so another build of it starts over.
+    /// Hash of the plugin's wasm when the user approved: what was trusted is that build asking for
+    /// this run, so another one starts over.
     pub plugin_sha256: String,
     /// The jar as the plugin names it (`/cache/...`), for the list the user can take approvals
     /// back from.
     pub jar: String,
+    /// The folder the command runs in, which tells the runs of one program apart in that list.
+    pub current_dir: String,
     pub approved_at: DateTime<Utc>,
 }
 
@@ -53,21 +62,26 @@ pub enum OnceOnlyReason {
     /// The jar is not a file in the plugin's own cache, which is where the core can tell what it
     /// is.
     TargetNotInCache,
-    /// The jar's manifest pulls in more jars, which a hash of this one does not cover.
+    /// The jar, or another one the program may load, pulls in more jars, which are not checked.
     JarHasClassPath,
     /// The jar cannot be read as a jar.
     JarUnreadable,
     /// The jar is over [`crate::shared::limits::MAX_APPROVED_JAR_BYTES`].
     JarTooLarge,
+    /// An argument is a folder, a network path or something else whose files cannot be told. Which
+    /// one is not said: it can hold a token.
+    UncheckedArgument,
+    /// The files the program may load cannot be read, or are too many or too large.
+    UncheckedFiles,
 }
 
-/// The part of a `-jar` command line that the identity is made of.
+/// The parts of a `-jar` command line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JarLaunch {
     pub jvm_options: Vec<String>,
     /// The token after the options, as the plugin wrote it.
     pub target: String,
-    /// What follows the target: the tool's own arguments, never part of the identity.
+    /// What follows the target: the tool's own arguments.
     pub rest: Vec<String>,
 }
 
@@ -140,31 +154,28 @@ fn is_memory_size(size: &str) -> bool {
     !digits.is_empty() && digits.len() <= 10 && digits.chars().all(|c| c.is_ascii_digit())
 }
 
-/// Whether a jar manifest has a `Class-Path` attribute anywhere. Lines are cut the way Java
-/// cuts them (`\r\n`, `\n` or a lone `\r`), and a line that starts with a space continues the one
-/// before it, so only the attribute name at a line start counts. Sections are not told apart:
+/// The manifest attributes that make Java load more jars when it starts one: the class path, and
+/// an agent of the jar's own with its boot class path (Java 9 and later; the plugin chooses the
+/// version).
+const ATTRIBUTES_NAMING_JARS: [&str; 3] = ["Class-Path", "Launcher-Agent-Class", "Boot-Class-Path"];
+
+/// Whether a jar manifest has one of [`ATTRIBUTES_NAMING_JARS`] anywhere. Lines are cut the way
+/// Java cuts them (`\r\n`, `\n` or a lone `\r`), and a line that starts with a space continues the
+/// one before it, so only the attribute name at a line start counts. Sections are not told apart:
 /// Java only reads the main one, but a parser that stops early can be fooled by a layout it reads
 /// differently, and a false alarm only costs the "always" answer.
-pub fn manifest_has_class_path(manifest: &str) -> bool {
-    // Java ends a line at `\r\n`, `\n` or a lone `\r`, and the main section only at a line of
-    // length zero: a line holding a space is a continuation, not the end.
-    for line in manifest.split(['\r', '\n']) {
-        // `\r\n` splits into the line and an empty piece; that piece is not a blank line.
-        if line.is_empty() {
-            continue;
-        }
-        if line
-            .get(..11)
-            .is_some_and(|name| name.eq_ignore_ascii_case("class-path:"))
-        {
-            return true;
-        }
-    }
-    false
+pub fn manifest_names_other_jars(manifest: &str) -> bool {
+    manifest
+        .split(['\r', '\n'])
+        .filter_map(|line| line.split_once(':'))
+        .any(|(name, _)| {
+            ATTRIBUTES_NAMING_JARS
+                .iter()
+                .any(|attribute| attribute.eq_ignore_ascii_case(name))
+        })
 }
 
-/// The command line split the way the approval key is built, for showing: what the dialog lists is
-/// what an "always" answer is remembered by.
+/// The command line split the way it is checked, for showing.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CommandLine {
     /// The JVM options before the jar; empty when the command is not a plain `-jar` launch.
@@ -210,7 +221,7 @@ pub struct CommandApprovalRequest {
 }
 
 impl CommandApprovalRequest {
-    /// The arguments split as the approval key is built from them, so the two cannot differ.
+    /// The arguments split as they were checked, so the two cannot differ.
     pub fn line(&self) -> CommandLine {
         CommandLine::of(&self.arguments)
     }
@@ -254,7 +265,7 @@ pub enum CommandApprovalRefusal {
     TimedOut,
     /// The plugin was stopped or removed.
     Cancelled,
-    /// The jar changed while the user was being asked.
+    /// The jar, or a file it may load, changed between the check and the start.
     JarChanged,
 }
 
@@ -361,17 +372,20 @@ mod tests {
     }
 
     #[test]
-    fn should_offer_once_only_when_the_class_path_is_set_in_the_manifest() {
-        let manifest = "Manifest-Version: 1.0\r\nMain-Class: a.B\r\nClass-Path: lib/x.jar\r\n\r\n";
+    fn should_find_other_jars_when_the_manifest_names_them() {
+        for attribute in ["Class-Path", "launcher-agent-class", "Boot-Class-Path"] {
+            let manifest =
+                format!("Manifest-Version: 1.0\r\nMain-Class: a.B\r\n{attribute}: x\r\n\r\n");
 
-        assert!(manifest_has_class_path(manifest));
+            assert!(manifest_names_other_jars(&manifest), "{attribute}");
+        }
     }
 
     #[test]
     fn should_not_find_a_class_path_when_it_is_only_the_continuation_of_another_line() {
         let manifest = "Manifest-Version: 1.0\r\nMain-Class: a.B\r\nX: y\r\n Class-Path: z\r\n\r\n";
 
-        assert!(!manifest_has_class_path(manifest));
+        assert!(!manifest_names_other_jars(manifest));
     }
 
     #[rstest]
@@ -379,7 +393,7 @@ mod tests {
     #[case::space_line("Manifest-Version: 1.0\n \nClass-Path: evil.jar\n\n")]
     #[case::later_section("Manifest-Version: 1.0\n\nName: a/B.class\nClass-Path: q\n")]
     fn should_find_a_class_path_when_the_manifest_is_laid_out_to_hide_it(#[case] manifest: &str) {
-        assert!(manifest_has_class_path(manifest));
+        assert!(manifest_names_other_jars(manifest));
     }
 
     #[rstest]

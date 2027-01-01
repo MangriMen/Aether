@@ -142,13 +142,27 @@ error. When a plugin calls another through the host and the other one reported a
 way, the refusal reaches the caller as the same `commandNotApproved`, its `message` being the
 other plugin's words, and the caller may pass it on the same way.
 
+`jarChanged` means that the jar, or another file the launcher checked (see below), changed between
+the check and the start; call again to have the user asked about it as it is now.
+
+*Always* covers exactly the run the user saw. What is remembered is the Java launcher, the working
+folder, every argument, and the content (sha256) of the jar, of each file an argument names and of
+each `.jar`, `.dll` and `.dylib` right in the working folder; a file that is not there counts too. When
+any of it changes, or the plugin gets another build, the user is asked again. So keep the
+arguments of a repeated run the same, and do not rewrite jars in the working folder without need.
+
 *Always* is offered only for `java [-Xmx/-Xms/-Xss…] -jar #/cache/<file>.jar <args>` (the `#`
-form of a path, see "`run_command` input"): the jar must be a file in the plugin's `/cache`
-whose manifest has no `Class-Path`, and every option before `-jar`
-must be a memory size, `-Dfile.encoding=…` or `-Djava.awt.headless=…`. What is remembered is the jar's
-content (sha256) and those options, not the arguments after the jar, so the user trusts the tool
-and the plugin's choice of arguments; a new build of the plugin starts over. Anything else
-(`@argfile`, `-javaagent`, `-cp`, a jar outside `/cache`) can be allowed once only.
+form of a path, see "`run_command` input"); anything else (`@argfile`, `-javaagent`, `-cp`, a jar
+outside `/cache`) can be allowed once only:
+
+- the jar is a file in the plugin's `/cache`, and every option before `-jar` is a memory size,
+  `-Dfile.encoding=…` or `-Djava.awt.headless=…`;
+- every argument after the jar is an `http(s)` URL, `-x`, `--name`, `--name=value` or a plain path or
+  word. An argument that is a folder, a network path, a list (`a,b`), or has one of
+  `: ; % $ " * ? | < >` in a path cannot be checked;
+- neither the jar nor another checked file names more jars: no `Class-Path`, `Launcher-Agent-Class`
+  or `Boot-Class-Path` in the manifest, no `META-INF/INDEX.LIST`;
+- the checked files are 64 at most, 256 MiB together.
 
 ## Wire format
 

@@ -3,30 +3,32 @@
 //!
 //! Runs after the program and the working directory passed their checks, so the question is only
 //! ever about a command that could run.
-use std::{fs::File, io::Read, path::Path};
+use std::path::{Path, PathBuf};
 
 use aether_core_plugin_api::v0::CommandDto;
+use serde::Serialize;
 use uuid::Uuid;
 
-use crate::shared::limits::{MAX_APPROVED_JAR_BYTES, MAX_JAR_MANIFEST_BYTES};
 use crate::{
     features::{
         instance::PluginId,
         plugins::{
             CommandApproval, CommandApprovalRefusal, CommandApprovalRequest, CommandApprover,
-            CommandGrant, CommandIdentity, CommandJar, OnceOnlyReason, PluginError, PluginPath,
-            PluginRegistry, PluginSettings, PluginSettingsStorage, manifest_has_class_path,
-            parse_jar_launch,
+            CommandGrant, CommandIdentity, CommandJar, JarLaunch, OnceOnlyReason, PluginError,
+            PluginPath, PluginRegistry, PluginSettings, PluginSettingsStorage, parse_jar_launch,
         },
         settings::LocationInfo,
     },
-    shared::{
-        hash::{HashAlgorithm, infra::hash_file_hex_async},
-        serializable_command::domain::SerializableCommand,
-    },
+    shared::{hash::infra::sha256_hex, serializable_command::domain::SerializableCommand},
 };
 
 use super::super::super::super::plugin_utils::{self, MountSet};
+use super::command_files::{
+    CheckedFile, CheckedFiles, HostArgument, check_files, doubt_about_jar, read_jar,
+};
+
+/// Goes into every hash an approval is remembered by: one made of other parts must not match.
+const KEY_VERSION: u32 = 1;
 
 /// What `authorize_command` works with, so that it can be driven without the whole container.
 pub(crate) struct CommandAuthority<'a> {
@@ -36,14 +38,25 @@ pub(crate) struct CommandAuthority<'a> {
     pub location_info: &'a LocationInfo,
 }
 
-/// What the core could tell about the jar a command starts.
+/// What the core could tell about a command. Equal for two looks at it when nothing the core can
+/// see has changed in between.
+#[derive(PartialEq, Eq)]
 struct Inspected {
-    /// The jar's identity, when it is a file the core can vouch for.
-    identity: Option<CommandIdentity>,
     jar: Option<CommandJar>,
-    always: Result<(), OnceOnlyReason>,
-    /// Where the jar is on the host, to hash it again before the command runs.
-    host_path: Option<std::path::PathBuf>,
+    /// The files besides the jar that could be read, also of a command that is not remembered.
+    files: Vec<CheckedFile>,
+    /// What "always" is remembered by, or why it cannot be given.
+    always: Result<CommandIdentity, OnceOnlyReason>,
+}
+
+impl Inspected {
+    fn nothing(reason: OnceOnlyReason) -> Self {
+        Self {
+            jar: None,
+            files: Vec::new(),
+            always: Err(reason),
+        }
+    }
 }
 
 /// Lets the command run, or says why it may not. Returns once the command may be started.
@@ -63,7 +76,8 @@ pub(crate) async fn authorize_command(
             // Nothing the user did: the file changed under them, before or after they were asked.
             CommandApprovalRefusal::JarChanged => tracing::warn!(
                 target: "plugin",
-                "[{plugin_id}]: command not run, its jar changed before it could start"
+                "[{plugin_id}]: command not run, its jar or a file it may load changed before it \
+                 could start"
             ),
             reason => tracing::info!(
                 target: "plugin",
@@ -86,48 +100,54 @@ async fn authorize(
         plugin_id: plugin_id.clone(),
         reason,
     };
+    let inspect = || inspect(plugin_id, command, host_command, authority.location_info);
 
-    let inspected = inspect(plugin_id, command, authority.location_info).await;
+    let inspected = inspect().await;
+    let current_dir = host_command
+        .current_dir
+        .as_ref()
+        .map_or_default(|dir| dir.to_string_lossy().into_owned());
 
-    if let (Some(identity), Ok(())) = (&inspected.identity, &inspected.always)
-        && is_approved(authority.settings, plugin_id, identity, plugin_sha256).await
-    {
-        return still_the_same_jar(&inspected).await.map_err(refused);
-    }
-
-    let request = CommandApprovalRequest {
-        id: Uuid::new_v4(),
-        plugin_id: plugin_id.clone(),
-        java: host_command.program.clone(),
-        current_dir: host_command
-            .current_dir
-            .as_ref()
-            .map_or_default(|dir| dir.to_string_lossy().into_owned()),
-        arguments: command.args.clone(),
-        jar: inspected.jar.clone(),
-        always: inspected.always.clone(),
+    let is_approved = match &inspected.always {
+        Ok(identity) => is_approved(authority.settings, plugin_id, identity, plugin_sha256).await,
+        Err(_) => false,
+    };
+    let grant = if is_approved {
+        // Nothing to save: it is saved already.
+        CommandGrant::Once
+    } else {
+        let request = CommandApprovalRequest {
+            id: Uuid::new_v4(),
+            plugin_id: plugin_id.clone(),
+            java: host_command.program.clone(),
+            current_dir: current_dir.clone(),
+            arguments: command.args.clone(),
+            jar: inspected.jar.clone(),
+            always: inspected.always.clone().map(|_| ()),
+        };
+        authority.approver.request(request).await.map_err(refused)?
     };
 
-    let grant = authority.approver.request(request).await.map_err(refused)?;
-
-    // What the user saw is what runs: a jar swapped while the question was open is refused.
-    still_the_same_jar(&inspected).await.map_err(refused)?;
+    // What was approved is what runs: a file swapped since it was looked at, while the question
+    // was open above all, is refused.
+    if inspect().await != inspected {
+        return Err(refused(CommandApprovalRefusal::JarChanged));
+    }
 
     // The approver refuses "always" for a command that allows "once" only; the core does not
     // rely on it, since an approval is trust that outlives the question.
     if grant == CommandGrant::Always
-        && inspected.always.is_ok()
-        && let Some(identity) = inspected.identity
+        && let Ok(identity) = inspected.always
         && let Some(jar) = inspected.jar
     {
-        remember(
-            authority,
-            plugin_id,
+        let approval = CommandApproval {
             identity,
-            plugin_sha256.to_owned(),
-            jar.plugin_path,
-        )
-        .await;
+            plugin_sha256: plugin_sha256.to_owned(),
+            jar: jar.plugin_path,
+            current_dir,
+            approved_at: chrono::Utc::now(),
+        };
+        remember(authority, plugin_id, approval).await;
     }
 
     Ok(())
@@ -159,9 +179,7 @@ async fn is_approved(
 async fn remember(
     authority: &CommandAuthority<'_>,
     plugin_id: &PluginId,
-    identity: CommandIdentity,
-    plugin_sha256: String,
-    jar: String,
+    approval: CommandApproval,
 ) {
     let _lock = authority.registry.lock_settings(plugin_id).await;
     let storage = authority.settings;
@@ -177,198 +195,167 @@ async fn remember(
             return;
         }
     };
-    settings
-        .command_approvals
-        .retain(|approval| approval.identity != identity);
-    settings.command_approvals.push(CommandApproval {
-        identity,
-        plugin_sha256,
-        jar,
-        approved_at: chrono::Utc::now(),
+    // The same command with other files is replaced: a pack on disk would leave one approval for
+    // each of its versions, all of them good. Those of another build of the plugin cover nothing.
+    settings.command_approvals.retain(|saved| {
+        saved.identity.command_sha256 != approval.identity.command_sha256
+            && saved.plugin_sha256 == approval.plugin_sha256
     });
+    settings.command_approvals.push(approval);
 
     if let Err(err) = storage.upsert(plugin_id, &settings).await {
         tracing::warn!(target: "plugin", "[{plugin_id}]: approval not saved: {err}");
     }
 }
 
-async fn still_the_same_jar(inspected: &Inspected) -> Result<(), CommandApprovalRefusal> {
-    let (Some(path), Some(jar)) = (&inspected.host_path, &inspected.jar) else {
-        return Ok(());
-    };
-    match hash_file_hex_async(HashAlgorithm::Sha256, path).await {
-        Ok(hash) if hash == jar.sha256 => Ok(()),
-        _ => Err(CommandApprovalRefusal::JarChanged),
-    }
-}
-
+/// Looks at everything the core can tell about the command and the files it may load.
 async fn inspect(
     plugin_id: &PluginId,
     command: &CommandDto,
+    host_command: &SerializableCommand,
     location_info: &LocationInfo,
 ) -> Inspected {
-    let once_only = |reason| Inspected {
-        identity: None,
-        jar: None,
-        always: Err(reason),
-        host_path: None,
-    };
-
     let launch = match parse_jar_launch(&command.args) {
         Ok(launch) => launch,
-        Err(reason) => return once_only(reason),
+        Err(reason) => return Inspected::nothing(reason),
     };
 
     // Only a file in the plugin's own cache: that is where the core can tell what the file is.
-    let in_cache = launch
-        .target
-        .strip_prefix('#')
-        .and_then(|path| PluginPath::parse(path).ok());
-    let Some(plugin_path) = in_cache else {
-        return once_only(OnceOnlyReason::TargetNotInCache);
-    };
-    let Ok(host_path) =
-        plugin_utils::resolve_plugin_path(location_info, plugin_id, &plugin_path, MountSet::CACHE)
-    else {
-        return once_only(OnceOnlyReason::TargetNotInCache);
+    let Some((plugin_path, jar_path)) = launch.target.strip_prefix('#').and_then(|path| {
+        let path = PluginPath::parse(path).ok()?;
+        let host =
+            plugin_utils::resolve_plugin_path(location_info, plugin_id, &path, MountSet::CACHE)
+                .ok()?;
+        Some((path, host))
+    }) else {
+        return Inspected::nothing(OnceOnlyReason::TargetNotInCache);
     };
 
-    let size = match tokio::fs::metadata(&host_path).await {
-        Ok(meta) if meta.is_file() => meta.len(),
-        _ => return once_only(OnceOnlyReason::JarUnreadable),
-    };
-    if size > MAX_APPROVED_JAR_BYTES {
-        return once_only(OnceOnlyReason::JarTooLarge);
+    // The arguments of the two commands match one to one, and those of the program come last.
+    let first = command.args.len() - launch.rest.len();
+    let arguments: Vec<_> = launch
+        .rest
+        .iter()
+        .zip(host_command.args.iter().skip(first))
+        .map(|(sent, value)| HostArgument {
+            value: value.clone(),
+            below_mount: part_below_mount(plugin_id, sent, value, location_info),
+        })
+        .collect();
+    // What is hashed has to be what Java is told to open.
+    let is_same_command = arguments.len() == launch.rest.len()
+        && host_command.args.get(first - 1).map(Path::new) == Some(&jar_path);
+    if !is_same_command {
+        return Inspected::nothing(OnceOnlyReason::TargetNotInCache);
     }
-    let Ok(sha256) = hash_file_hex_async(HashAlgorithm::Sha256, &host_path).await else {
-        return once_only(OnceOnlyReason::JarUnreadable);
-    };
 
-    let manifest_path = host_path.clone();
-    let manifest = tokio::task::spawn_blocking(move || jar_has_class_path(&manifest_path))
-        .await
-        .unwrap_or(Err(()));
-    let always = match manifest {
-        Ok(false) => Ok(()),
-        Ok(true) => Err(OnceOnlyReason::JarHasClassPath),
-        Err(()) => Err(OnceOnlyReason::JarUnreadable),
+    let host_command = host_command.clone();
+    tokio::task::spawn_blocking(move || {
+        read_command(launch, &plugin_path, jar_path, &arguments, &host_command)
+    })
+    .await
+    .unwrap_or_else(|_| Inspected::nothing(OnceOnlyReason::JarUnreadable))
+}
+
+/// Of an argument the plugin wrote as a path in a mount, the part below that mount.
+fn part_below_mount(
+    plugin_id: &PluginId,
+    sent: &str,
+    value: &str,
+    location_info: &LocationInfo,
+) -> Option<String> {
+    let path = PluginPath::parse(sent.strip_prefix('#')?).ok()?;
+    let (root, _) =
+        plugin_utils::resolve_plugin_path_anchored(location_info, plugin_id, &path, MountSet::ALL)
+            .ok()?;
+
+    Some(
+        Path::new(value)
+            .strip_prefix(root)
+            .ok()?
+            .to_str()?
+            .to_owned(),
+    )
+}
+
+/// The part of [`inspect`] that reads files.
+fn read_command(
+    launch: JarLaunch,
+    plugin_path: &PluginPath,
+    jar_path: PathBuf,
+    arguments: &[HostArgument],
+    host_command: &SerializableCommand,
+) -> Inspected {
+    let jar = match read_jar(jar_path) {
+        Ok(jar) => jar,
+        Err(reason) => return Inspected::nothing(reason),
+    };
+    let current_dir = host_command.current_dir.as_deref().unwrap_or(Path::new(""));
+
+    // The files are read for a command that is allowed once as well: it must not run with others
+    // than it was shown with.
+    let CheckedFiles { files, once_only } = check_files(&jar, arguments, current_dir);
+    let doubt = doubt_about_jar(&jar.path).or(once_only);
+
+    let always = match doubt {
+        Some(reason) => Err(reason),
+        None => command_hash(host_command)
+            .zip(files_hash(&files))
+            .map(|(command_sha256, files_sha256)| CommandIdentity {
+                jar_sha256: jar.sha256.clone(),
+                jvm_options: launch.jvm_options,
+                command_sha256,
+                files_sha256,
+            })
+            .ok_or(OnceOnlyReason::UncheckedFiles),
     };
 
     Inspected {
-        identity: Some(CommandIdentity {
-            jar_sha256: sha256.clone(),
-            jvm_options: launch.jvm_options,
-        }),
         jar: Some(CommandJar {
             plugin_path: plugin_path.as_str().to_owned(),
-            sha256,
-            size,
+            sha256: jar.sha256,
+            size: jar.size,
         }),
+        files,
         always,
-        host_path: Some(host_path),
     }
 }
 
-/// Whether the jar's manifest names more jars. `Err` when it cannot be read as a jar at all.
-fn jar_has_class_path(path: &Path) -> Result<bool, ()> {
-    let file = File::open(path).map_err(|_| ())?;
-    let mut archive = zip::ZipArchive::new(file).map_err(|_| ())?;
-    // Parsers disagree about a jar that spells the manifest's name another way or holds two
-    // entries by one name, so only a plain one is vouched for. `java -jar` wants a manifest
-    // anyway (`Main-Class`), so a jar without one loses nothing.
-    if archive.has_duplicate_names() {
-        return Err(());
+/// `None` for a folder whose name is not text: it would be written as another one.
+fn command_hash(command: &SerializableCommand) -> Option<String> {
+    #[derive(Serialize)]
+    struct Key<'a> {
+        version: u32,
+        java: &'a str,
+        current_dir: &'a str,
+        arguments: &'a [String],
     }
-    let mut manifest_names = 0;
-    for name in archive.file_names() {
-        let name = name.map_err(|_| ())?;
-        if name.eq_ignore_ascii_case("META-INF/MANIFEST.MF") {
-            manifest_names += 1;
-        }
-    }
-    if manifest_names != 1 {
-        return Err(());
-    }
-    let entry = archive.by_name("META-INF/MANIFEST.MF").map_err(|_| ())?;
 
-    let mut manifest = String::new();
-    entry
-        .take(MAX_JAR_MANIFEST_BYTES + 1)
-        .read_to_string(&mut manifest)
-        .map_err(|_| ())?;
-    if manifest.len() as u64 > MAX_JAR_MANIFEST_BYTES {
-        return Err(());
+    hash_of_key(&Key {
+        version: KEY_VERSION,
+        java: &command.program,
+        current_dir: command.current_dir.as_ref()?.to_str()?,
+        arguments: &command.args,
+    })
+}
+
+fn files_hash(files: &[CheckedFile]) -> Option<String> {
+    #[derive(Serialize)]
+    struct Key<'a> {
+        version: u32,
+        files: &'a [CheckedFile],
     }
-    Ok(manifest_has_class_path(&manifest))
+
+    hash_of_key(&Key {
+        version: KEY_VERSION,
+        files,
+    })
+}
+
+/// Hashed as JSON, not as strings put together: `["a b"]` and `["a", "b"]` are not the same.
+fn hash_of_key(key: &impl Serialize) -> Option<String> {
+    serde_json::to_vec(key).ok().map(|json| sha256_hex(&json))
 }
 
 #[cfg(test)]
 mod authorize_tests;
-
-#[cfg(test)]
-mod tests {
-    use std::io::Write;
-
-    use super::*;
-
-    fn jar_with(entries: &[(&str, &str)]) -> tempfile::NamedTempFile {
-        let file = tempfile::NamedTempFile::new().unwrap();
-        let mut writer = zip::ZipWriter::new(file.reopen().unwrap());
-        for (name, body) in entries {
-            writer
-                .start_file(*name, zip::write::SimpleFileOptions::default())
-                .unwrap();
-            writer.write_all(body.as_bytes()).unwrap();
-        }
-        writer.finish().unwrap();
-        file
-    }
-
-    #[test]
-    fn should_find_the_class_path_when_the_manifest_has_one() {
-        let jar = jar_with(&[(
-            "META-INF/MANIFEST.MF",
-            "Manifest-Version: 1.0\r\nClass-Path: lib/a.jar\r\n\r\n",
-        )]);
-
-        assert_eq!(jar_has_class_path(jar.path()), Ok(true));
-    }
-
-    #[test]
-    fn should_not_find_a_class_path_when_the_manifest_has_none() {
-        let jar = jar_with(&[(
-            "META-INF/MANIFEST.MF",
-            "Manifest-Version: 1.0\r\nMain-Class: a.B\r\n\r\n",
-        )]);
-
-        assert_eq!(jar_has_class_path(jar.path()), Ok(false));
-    }
-
-    #[test]
-    fn should_report_unreadable_when_the_jar_has_no_manifest() {
-        let jar = jar_with(&[("a/B.class", "x")]);
-
-        assert_eq!(jar_has_class_path(jar.path()), Err(()));
-    }
-
-    #[test]
-    fn should_report_unreadable_when_the_manifest_is_spelled_in_another_case() {
-        let jar = jar_with(&[(
-            "META-INF/manifest.mf",
-            "Manifest-Version: 1.0
-Class-Path: evil.jar
-
-",
-        )]);
-
-        assert_eq!(jar_has_class_path(jar.path()), Err(()));
-    }
-
-    #[test]
-    fn should_report_unreadable_when_the_file_is_not_a_jar() {
-        let mut file = tempfile::NamedTempFile::new().unwrap();
-        file.write_all(b"not a zip").unwrap();
-
-        assert_eq!(jar_has_class_path(file.path()), Err(()));
-    }
-}

@@ -113,19 +113,32 @@ pub struct CommandApprovalV1 {
     pub plugin_sha256: String,
     pub jar: String,
     pub approved_at: chrono::DateTime<chrono::Utc>,
+    // Not there in an entry of a launcher that remembered the program only. A required field would
+    // make the whole file unreadable over one.
+    #[serde(default)]
+    pub command_sha256: Option<String>,
+    #[serde(default)]
+    pub files_sha256: Option<String>,
+    #[serde(default)]
+    pub current_dir: Option<String>,
 }
 
-impl From<CommandApprovalV1> for CommandApproval {
-    fn from(v1: CommandApprovalV1) -> Self {
-        Self {
+impl CommandApprovalV1 {
+    /// `None` for an entry that does not say which run was approved: it gives nothing, and the user
+    /// is asked again.
+    pub(super) fn into_approval(self) -> Option<CommandApproval> {
+        Some(CommandApproval {
             identity: CommandIdentity {
-                jar_sha256: v1.jar_sha256,
-                jvm_options: v1.jvm_options,
+                jar_sha256: self.jar_sha256,
+                jvm_options: self.jvm_options,
+                command_sha256: self.command_sha256?,
+                files_sha256: self.files_sha256?,
             },
-            plugin_sha256: v1.plugin_sha256,
-            jar: v1.jar,
-            approved_at: v1.approved_at,
-        }
+            plugin_sha256: self.plugin_sha256,
+            jar: self.jar,
+            current_dir: self.current_dir?,
+            approved_at: self.approved_at,
+        })
     }
 }
 
@@ -137,6 +150,9 @@ impl From<CommandApproval> for CommandApprovalV1 {
             plugin_sha256: approval.plugin_sha256,
             jar: approval.jar,
             approved_at: approval.approved_at,
+            command_sha256: Some(approval.identity.command_sha256),
+            files_sha256: Some(approval.identity.files_sha256),
+            current_dir: Some(approval.current_dir),
         }
     }
 }
@@ -343,13 +359,32 @@ impl From<PluginSettingsV1> for PluginSettings {
             })
             .collect();
 
+        // Dropped here, which the consents are read through too: one left in either place alone
+        // would be access nobody agreed to, and keep the plugin from starting.
+        let command_approvals = v1
+            .command_approvals
+            .into_iter()
+            .filter_map(|entry| {
+                let jar = entry.jar.clone();
+                let approval = entry.into_approval();
+                if approval.is_none() {
+                    // Debug, not warn: the file is read on every get and list.
+                    tracing::debug!(
+                        "Ignoring the approval of '{jar}' in the plugin settings: it does not say \
+                         for which run."
+                    );
+                }
+                approval
+            })
+            .collect();
+
         Self {
             allowed_hosts: v1.allowed_hosts,
             local_hosts,
             allowed_paths,
             ignored_paths,
             force_enabled_at_api_version: v1.force_enabled_at_api_version,
-            command_approvals: v1.command_approvals.into_iter().map(Into::into).collect(),
+            command_approvals,
         }
     }
 }
@@ -539,6 +574,33 @@ mod tests {
             PluginSettings::from(read).allowed_paths,
             settings.allowed_paths
         );
+    }
+
+    #[test]
+    fn should_drop_an_approval_when_it_has_no_command_hash() {
+        let whole = r#"
+            jarSha256 = "ab"
+            pluginSha256 = "cd"
+            jar = "/cache/a.jar"
+            approvedAt = "2026-01-01T00:00:00Z"
+            commandSha256 = "01"
+            filesSha256 = "02"
+            currentDir = "C:/pack"
+        "#;
+        let read = |entry: &str| {
+            let text = format!(
+                "allowedHosts = [\"example.com\"]\nallowedPaths = []\n[[commandApprovals]]\n{entry}"
+            );
+            PluginSettings::from(toml::from_str::<PluginSettingsV1>(&text).unwrap())
+        };
+
+        assert_eq!(read(whole).command_approvals.len(), 1);
+        for key in ["commandSha256", "filesSha256", "currentDir"] {
+            let settings = read(&whole.replace(key, "unknownKey"));
+
+            assert!(settings.command_approvals.is_empty(), "without {key}");
+            assert_eq!(settings.allowed_hosts, ["example.com"]);
+        }
     }
 
     #[test]

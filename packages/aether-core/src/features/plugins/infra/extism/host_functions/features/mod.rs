@@ -17,6 +17,7 @@ macro_rules! plugin_host_fn {
 #[cfg(test)]
 mod bad_argument_tests;
 mod command_approval;
+mod command_files;
 mod core;
 mod download;
 mod http;

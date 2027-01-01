@@ -1,6 +1,7 @@
 mod allowed_host;
 mod allowed_path;
 mod command_approval;
+mod command_argument;
 mod constants;
 mod extracted_plugin;
 mod host_function_risk;
@@ -46,8 +47,9 @@ pub(crate) use allowed_path::{
 pub use command_approval::{
     CommandApproval, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,
     CommandGrant, CommandIdentity, CommandJar, CommandLine, JarLaunch, OnceOnlyReason,
-    PendingCommandApproval, manifest_has_class_path, parse_jar_launch,
+    PendingCommandApproval, manifest_names_other_jars, parse_jar_launch,
 };
+pub(crate) use command_argument::{ArgumentName, name_below_mount, names_in_argument};
 pub(crate) use constants::PLUGIN_API_VERSION;
 pub use extracted_plugin::{ArchiveMetadata, DeliveredPlugin, ExtractedPlugin, PluginContent};
 #[cfg(test)]
