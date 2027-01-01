@@ -11,9 +11,8 @@ pub struct ProgressEvent {
     pub progress_bar_id: Uuid,
     /// Completion fraction; `None` means the loading is over (see `status` for how it ended).
     pub fraction: Option<f64>,
-    /// Free-form text; the fallback for listeners that do not know `stage`.
-    pub message: String,
-    pub stage: Option<ProgressStage>,
+    /// What the bar is busy with.
+    pub stage: ProgressStage,
     pub status: ProgressStatus,
     /// The bar this one is a part of, if any.
     pub parent_id: Option<Uuid>,
@@ -52,6 +51,12 @@ pub enum ProgressStage {
     Finishing,
     /// A plugin does the work itself, and reports nothing of it.
     ByPlugin,
+    /// Running the processors a mod loader needs on the game files: the `current` one of
+    /// `total`, counted from one.
+    ProcessingLoader {
+        current: u32,
+        total: u32,
+    },
 }
 
 /// Why a progress bar failed: the error itself, shared with whoever else reports it.

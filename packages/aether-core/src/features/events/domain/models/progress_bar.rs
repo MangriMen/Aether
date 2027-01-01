@@ -10,12 +10,11 @@ use super::{CancelState, ProgressEvent, ProgressEventType, ProgressStage, Progre
 pub struct ProgressBar {
     // Identifies the bar; the live values are in the storage, not in copies of this struct.
     pub id: Uuid,
-    pub message: String,
     pub total: f64,
     pub current: f64,
     pub last_sent: f64,
     pub progress_type: ProgressEventType,
-    pub stage: Option<ProgressStage>,
+    pub stage: ProgressStage,
     /// `Failed` once `ProgressBarId::fail` is called, `Cancelled` once
     /// `ProgressBarId::cancel` is; the bar is gone when it is done.
     pub status: ProgressStatus,
@@ -97,17 +96,16 @@ impl ProgressBar {
         id: Uuid,
         progress_type: ProgressEventType,
         total: f64,
-        message: String,
+        stage: ProgressStage,
         parent_id: Option<Uuid>,
     ) -> Self {
         Self {
             id,
-            message,
             total,
             current: 0.0,
             last_sent: 0.0,
             progress_type,
-            stage: None,
+            stage,
             status: ProgressStatus::Running,
             parent_id,
             mirror_of: None,
@@ -134,7 +132,7 @@ impl ProgressBar {
             id,
             shared.progress_type.clone(),
             shared.total,
-            shared.message.clone(),
+            shared.stage,
             Some(parent_id),
         );
         mirror.mirror_of = Some(shared.id);
@@ -145,7 +143,6 @@ impl ProgressBar {
     /// What this bar shows, for its mirrors to take on.
     pub(crate) fn shown(&self) -> Shown {
         Shown {
-            message: self.message.clone(),
             total: self.total,
             current: self.current,
             last_sent: self.last_sent,
@@ -159,7 +156,6 @@ impl ProgressBar {
 
     /// Take on what a shared bar shows: how far it is, its bytes, speed and stage.
     pub(crate) fn show(&mut self, shown: &Shown) {
-        self.message.clone_from(&shown.message);
         self.total = shown.total;
         self.current = shown.current;
         self.last_sent = shown.last_sent;
@@ -182,19 +178,18 @@ impl ProgressBar {
         };
     }
 
-    /// An event describing this bar with the given fraction, message and status.
+    /// An event describing this bar with the given fraction, stage and status.
     pub(crate) fn event(
         &self,
         fraction: Option<f64>,
-        message: String,
+        stage: ProgressStage,
         status: ProgressStatus,
     ) -> ProgressEvent {
         ProgressEvent {
             event: self.progress_type.clone(),
             progress_bar_id: self.id,
             fraction,
-            message,
-            stage: self.stage,
+            stage,
             status,
             parent_id: self.parent_id,
             mirror_of: self.mirror_of,
@@ -205,34 +200,26 @@ impl ProgressBar {
         }
     }
 
-    /// A running event of this bar with `message`; the fraction is left out once the bar is
+    /// A running event of this bar showing `stage`; the fraction is left out once the bar is
     /// full.
-    pub(crate) fn running_event(&self, message: String) -> ProgressEvent {
+    pub(crate) fn running_event(&self, stage: ProgressStage) -> ProgressEvent {
         let fraction = self.current / self.total;
         let fraction = if fraction >= 1.0 {
             None
         } else {
             Some(fraction)
         };
-        self.event(fraction, message, ProgressStatus::Running)
+        self.event(fraction, stage, ProgressStatus::Running)
     }
 
     /// The last event of a bar: done or, after `ProgressBarId::fail` or
     /// `ProgressBarId::cancel`, failed or cancelled.
     pub(crate) fn finished_event(&self) -> ProgressEvent {
-        match &self.status {
-            ProgressStatus::Failed(_) => {
-                self.event(None, FAILED_MESSAGE.to_string(), self.status.clone())
-            }
-            ProgressStatus::Cancelled => self.event(
-                None,
-                CANCELLED_MESSAGE.to_string(),
-                ProgressStatus::Cancelled,
-            ),
-            ProgressStatus::Running | ProgressStatus::Done => {
-                self.event(None, COMPLETED_MESSAGE.to_string(), ProgressStatus::Done)
-            }
-        }
+        let status = match &self.status {
+            ProgressStatus::Running => ProgressStatus::Done,
+            settled => settled.clone(),
+        };
+        self.event(None, self.stage, status)
     }
 
     /// Mark a bar that is left behind by the end of its parent as cancelled, unless it has
@@ -248,21 +235,15 @@ impl ProgressBar {
 /// its mirrors to take on ([`ProgressBar::show`]).
 #[derive(Debug, Clone)]
 pub(crate) struct Shown {
-    message: String,
     total: f64,
     current: f64,
     last_sent: f64,
-    stage: Option<ProgressStage>,
+    stage: ProgressStage,
     bytes_done: Option<u64>,
     bytes_total: Option<u64>,
     speed: Option<f64>,
     last_sent_at: Option<Instant>,
 }
-
-const COMPLETED_MESSAGE: &str = "Completed";
-/// The text of a failed bar; the error itself is in its status.
-pub(crate) const FAILED_MESSAGE: &str = "Failed";
-const CANCELLED_MESSAGE: &str = "Cancelled";
 
 #[cfg(test)]
 mod tests {
@@ -282,7 +263,7 @@ mod tests {
     fn bar(id: Uuid) -> ProgressBar {
         ProgressBar {
             current: 4.0,
-            ..ProgressBar::new(id, jar_event(), 10.0, "Downloading".to_string(), None)
+            ..ProgressBar::new(id, jar_event(), 10.0, ProgressStage::Downloading, None)
         }
     }
 
@@ -292,7 +273,6 @@ mod tests {
         running.cut_short();
         let event = running.finished_event();
         assert_eq!(event.status, ProgressStatus::Cancelled);
-        assert_eq!(event.message, CANCELLED_MESSAGE);
         assert_eq!(event.fraction, None);
 
         let mut failed = bar(Uuid::new_v4());
@@ -300,13 +280,11 @@ mod tests {
         failed.cut_short();
         let event = failed.finished_event();
         assert!(matches!(event.status, ProgressStatus::Failed(_)));
-        assert_eq!(event.message, FAILED_MESSAGE);
     }
 
     #[test]
     fn a_running_bar_ends_done_when_not_cut_short() {
         let event = bar(Uuid::new_v4()).finished_event();
         assert_eq!(event.status, ProgressStatus::Done);
-        assert_eq!(event.message, COMPLETED_MESSAGE);
     }
 }

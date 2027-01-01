@@ -101,6 +101,7 @@ mod tests {
     use crate::features::java::{JavaDomainError, JavaPath, infra::MemoryJavaInstallationTracker};
 
     use super::*;
+    use crate::features::events::ProgressStage;
 
     #[derive(Default)]
     struct MemStorage(Mutex<HashMap<u32, Java>>);
@@ -175,7 +176,7 @@ mod tests {
                 .init_shared_progress_safe(
                     SharedDownload::Java { version },
                     100.0,
-                    "Downloading java version".into(),
+                    ProgressStage::Downloading,
                 )
                 .await
                 .unwrap();
@@ -241,12 +242,12 @@ mod tests {
         let mut fixture = fixture();
         let a = fixture
             .progress
-            .init_progress(pack("a"), 1.0, String::new())
+            .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let b = fixture
             .progress
-            .init_progress(pack("b"), 1.0, String::new())
+            .init_progress(pack("b"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         let (a_id, b_id) = (a.id, b.id);
@@ -327,7 +328,7 @@ mod tests {
             .unwrap();
         let a = fixture
             .progress
-            .init_progress(pack("a"), 1.0, String::new())
+            .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
 
@@ -366,7 +367,7 @@ mod tests {
 
         let a = fixture
             .progress
-            .init_progress(pack("a"), 1.0, String::new())
+            .init_progress(pack("a"), 1.0, ProgressStage::Downloading)
             .await
             .unwrap();
         fixture.provider.release.notify_one();

@@ -10,7 +10,7 @@ use uuid::Uuid;
 use crate::features::{
     events::{
         Event, EventEmitter, EventError, ProgressBarId, ProgressBarStorage, ProgressEvent,
-        ProgressEventType, ProgressService, ProgressServiceImpl, ProgressStatus,
+        ProgressEventType, ProgressService, ProgressServiceImpl, ProgressStage, ProgressStatus,
         infra::InMemoryProgressBarStorage,
         test_support::{ChannelEmitter, sent},
     },
@@ -147,7 +147,7 @@ impl ProgressService for NoProgress {
         &self,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         Err(EventError::NotInitialized)
     }
@@ -156,7 +156,7 @@ impl ProgressService for NoProgress {
         _progress_bar_id: Option<ProgressBarId>,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<ProgressBarId, EventError> {
         Err(EventError::NotInitialized)
     }
@@ -164,7 +164,7 @@ impl ProgressService for NoProgress {
         &self,
         _progress_bar_id: &ProgressBarId,
         _increment_frac: f64,
-        _message: Option<&str>,
+        _stage: Option<ProgressStage>,
     ) -> Result<(), EventError> {
         Ok(())
     }
@@ -173,7 +173,7 @@ impl ProgressService for NoProgress {
         _progress_bar_id: &ProgressBarId,
         _event_type: ProgressEventType,
         _total: f64,
-        _message: String,
+        _stage: ProgressStage,
     ) -> Result<(), EventError> {
         Ok(())
     }
@@ -860,7 +860,7 @@ async fn should_put_the_bar_of_the_game_under_the_parent_bar_when_there_is_one()
                 plugin_name: "pack".to_owned(),
             },
             1.0,
-            String::new(),
+            ProgressStage::Downloading,
         )
         .await
         .unwrap();
@@ -1205,7 +1205,7 @@ async fn should_end_cancelled_when_the_instance_is_gone_by_the_time_the_install_
                 plugin_name: "pack".to_owned(),
             },
             1.0,
-            String::new(),
+            ProgressStage::Downloading,
         )
         .await
         .unwrap();

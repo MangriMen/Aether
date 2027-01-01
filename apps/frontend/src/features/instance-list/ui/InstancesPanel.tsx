@@ -51,7 +51,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
 
   const isFew = () => filtering.mode() === 'few';
 
-  const { arrangement, applied, setArrangement, view, items, stampOf } =
+  const { applied, changeArrangement, view, items, stampOf } =
     // By the count alone: the cards are drawn before both lists have answered, and a few are
     // not to be grouped or in rows until then.
     useInstanceArrangement(instances, brokenInstances, () =>
@@ -131,8 +131,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             inputRef={(element) => (search = element)}
           >
             <InstanceArrangementMenu
-              arrangement={arrangement()}
-              onChange={(next) => flip(() => setArrangement(next))}
+              arrangement={applied()}
+              onChange={(change) => flip(() => changeArrangement(change))}
             />
           </InstanceFilters>
         </Show>
