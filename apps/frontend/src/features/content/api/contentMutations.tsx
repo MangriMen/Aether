@@ -125,38 +125,26 @@ const forInstanceNow = async (
   };
 };
 
-const useShowContentInstalled = () => {
+/**
+ * The list of tasks tells that an install is done. A data pack alone is told of here too: it
+ * does nothing until it is added to a world, and the words about that wait for the user.
+ */
+const useTellDataPackInstalled = () => {
   const [{ t }] = useTranslation();
   const instanceName = useInstanceName();
 
-  return (
-    name: string,
-    /** Nothing for a modpack: it makes its own instance, named after it. */
-    installed?: { instanceId: string; contentType: ContentType },
-  ) => {
-    const showInstalled = (description?: string, persistent?: boolean) =>
-      showToast({
-        title: t('content.installed', { name }),
-        description,
-        variant: 'success',
-        persistent,
-      });
-
-    if (!installed) {
-      showInstalled();
+  return (name: string, instanceId: string, contentType: ContentType) => {
+    if (contentType !== ContentType.DataPack) {
       return;
     }
 
-    void instanceName(installed.instanceId).then((instance) => {
-      const where = t('content.inInstance', { instance });
-
-      // A data pack does nothing until it is added to a world: the words about it wait.
-      const isDataPack = installed.contentType === ContentType.DataPack;
-
-      showInstalled(
-        isDataPack ? `${where} ${t('content.addDataPackToWorld')}` : where,
-        isDataPack,
-      );
+    void instanceName(instanceId).then((instance) => {
+      showToast({
+        title: t('content.installed', { name }),
+        description: `${t('content.inInstance', { instance })} ${t('content.addDataPackToWorld')}`,
+        variant: 'success',
+        persistent: true,
+      });
     });
   };
 };
@@ -169,7 +157,7 @@ const useShowContentInstalled = () => {
 export const useCreateAndInstallContent = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();
-  const showContentInstalled = useShowContentInstalled();
+  const tellDataPackInstalled = useTellDataPackInstalled();
 
   return useMutation(() => ({
     mutationKey: contentKeys.createAndInstall(),
@@ -209,11 +197,12 @@ export const useCreateAndInstallContent = () => {
       void queryClient.invalidateQueries({
         queryKey: contentKeys.previews(instanceId),
       });
-      showContentInstalled(item.name, {
+      tellDataPackInstalled(
+        item.name,
         instanceId,
         // The backend says what was installed: a datapack may stand in for a mod.
-        contentType: installedAs ?? item.contentType,
-      });
+        installedAs ?? item.contentType,
+      );
     },
     onError: (err) => {
       // Called off by the user: nothing to report.
@@ -226,7 +215,7 @@ export const useCreateAndInstallContent = () => {
 
 export const useInstallContent = () => {
   const queryClient = useQueryClient();
-  const showContentInstalled = useShowContentInstalled();
+  const tellDataPackInstalled = useTellDataPackInstalled();
   const reportFailure = useReportInstallFailure();
 
   const mutation = useMutation(() => ({
@@ -247,16 +236,17 @@ export const useInstallContent = () => {
     // The callbacks run as part of the mutation, and the installs running through one hook
     // end together: what is told here without onFlush shows only once the last of them ends.
     onSuccess: (installedAs, { payload, name }) => {
+      // A modpack is no data pack.
+      if (payload.type !== 'atomic') {
+        return;
+      }
+
       onFlush(() =>
-        showContentInstalled(
+        tellDataPackInstalled(
           name,
-          payload.type === 'atomic'
-            ? {
-                instanceId: payload.data.instanceId,
-                // The backend says what was installed: a datapack may stand in for a mod.
-                contentType: installedAs ?? payload.data.contentType,
-              }
-            : undefined,
+          payload.data.instanceId,
+          // The backend says what was installed: a datapack may stand in for a mod.
+          installedAs ?? payload.data.contentType,
         ),
       );
     },
