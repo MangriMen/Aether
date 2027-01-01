@@ -32,6 +32,10 @@ export const isSameProvider = (
 ): boolean =>
   a?.pluginId === b?.pluginId && a?.capabilityId === b?.capabilityId;
 
+/** Identifies a provider among the options of a select; never parsed back. */
+export const providerKey = ({ pluginId, capabilityId }: ProviderId) =>
+  `${pluginId}#${capabilityId}`;
+
 const BUILT_IN_PLUGIN_ID = 'aether';
 
 /** The provider the backend has of its own: it is no plugin and can do everything. */

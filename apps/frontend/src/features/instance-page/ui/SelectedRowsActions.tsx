@@ -4,6 +4,7 @@ import type { RowModel } from '@tanstack/table-core';
 import IconMdiCancel from '~icons/mdi/cancel';
 import IconMdiCheck from '~icons/mdi/check';
 import IconMdiDelete from '~icons/mdi/delete';
+import IconMdiFileSearch from '~icons/mdi/file-search-outline';
 import { createMemo, Show, type Component, omit } from 'solid-js';
 
 import type { AppTableFeatures } from '@/shared/ui-kit';
@@ -20,6 +21,7 @@ import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { useConfirmRemoveContents } from '../lib/useConfirmRemoveContents';
+import { useFindSources } from '../lib/useFindSources';
 
 export type SelectedRowsActionsProps = ComponentProps<'div'> & {
   instanceId: Instance['id'];
@@ -76,6 +78,8 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
     });
   };
 
+  const sources = useFindSources(() => props.instanceId, selectedContents);
+
   const confirmRemove = useConfirmRemoveContents();
 
   const handleDeleteContents = async () => {
@@ -122,6 +126,23 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
           size='sm'
           icon={IconMdiCheck}
           onClick={handleEnableContents}
+        />
+      </Show>
+      <Show when={sources.hasFiles()}>
+        {/* `aria-disabled`, not `disabled`: the keyboard reaches it and hears why. */}
+        <CombinedTooltip
+          label={sources.blockedReason() ?? t('instance.linkSources.action')}
+          as={IconButton}
+          class='
+            size-8 p-0 text-lg
+            aria-disabled:cursor-not-allowed aria-disabled:opacity-50
+          '
+          variant='ghost'
+          size='sm'
+          icon={IconMdiFileSearch}
+          aria-label={t('instance.linkSources.action')}
+          aria-disabled={sources.blockedReason() ? 'true' : undefined}
+          onClick={sources.open}
         />
       </Show>
       <CombinedTooltip

@@ -3,8 +3,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use aether_core::features::instance::{
-    CapabilityMetadata, ContentProviderCapabilityMetadata, ImporterCapabilityMetadata,
-    UpdaterCapabilityMetadata,
+    CapabilityMetadata, ContentProviderCapabilityMetadata, ContentProviderEntry,
+    ImporterCapabilityMetadata, UpdaterCapabilityMetadata,
 };
 
 use super::CapabilityEntryDto;
@@ -57,6 +57,18 @@ pub struct ContentProviderCapabilityMetadataDto {
     /// The platform whose content the provider serves; providers sharing one are alternatives,
     /// and the user picks which of them is asked.
     pub platform: Option<String>,
+}
+
+/// A content provider that can be asked now: [`CapabilityEntryDto`] and what only the provider
+/// itself tells.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentProviderEntryDto {
+    pub plugin_id: String,
+    pub capability: ContentProviderCapabilityMetadataDto,
+
+    /// Whether the provider can tell what a file is by its contents.
+    pub identifies_files: bool,
 }
 
 impl From<CapabilityMetadata> for CapabilityMetadataDto {
@@ -154,13 +166,12 @@ impl From<ContentProviderCapabilityMetadata> for ContentProviderCapabilityMetada
     }
 }
 
-impl From<CapabilityEntry<ContentProviderCapabilityMetadata>>
-    for CapabilityEntryDto<ContentProviderCapabilityMetadataDto>
-{
-    fn from(value: CapabilityEntry<ContentProviderCapabilityMetadata>) -> Self {
-        CapabilityEntryDto {
+impl From<ContentProviderEntry> for ContentProviderEntryDto {
+    fn from(value: ContentProviderEntry) -> Self {
+        Self {
             plugin_id: value.plugin_id.into(),
             capability: value.capability.into(),
+            identifies_files: value.identifies_files,
         }
     }
 }
