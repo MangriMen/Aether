@@ -20,7 +20,7 @@ use crate::{
         pack_instances::{is_deploying_packs, record_pack_instance},
         plugin_utils::{MountSet, parse_plugin_path, resolve_plugin_path},
     },
-    features::plugins::{LoadConfig, PluginError},
+    features::plugins::{LoadConfig, PluginError, lent_instance_lock},
     features::settings::LocationInfo,
 };
 
@@ -139,7 +139,11 @@ pub(crate) async fn handle_list_content(
 }
 
 /// Enable or disable content of an instance: renames files in it, so the id is checked first.
+///
+/// Under the instance's lock, which the core may have lent this very call. What is lent is a
+/// thread-local, so this runs on the thread of the plugin's call: `block_on` drives it there.
 pub(crate) async fn handle_change_contents(
+    plugin_id: &PluginId,
     instance_id: String,
     content_paths: Vec<String>,
     action: ContentStateAction,
@@ -153,12 +157,10 @@ pub(crate) async fn handle_change_contents(
         .collect::<Result<Vec<_>, _>>()
         .map_err(InstanceError::from)?;
 
+    let lent_lock = lent_instance_lock(plugin_id, &instance_id);
+
     change_state
-        .execute(ChangeContentState::multiple(
-            instance_id,
-            content_paths,
-            action,
-        ))
+        .execute(ChangeContentState::multiple(instance_id, content_paths, action).under(lent_lock))
         .await
         .map_err(Into::into)
 }
@@ -379,10 +381,12 @@ pub list_content(user_data: PluginContext; params: Wire<InstanceIdParamsDto>) ->
 
 plugin_host_fn!(
 pub enable_contents(user_data: PluginContext; params: Wire<ChangeContentsParamsDto>) -> HostReply<()> {
-    let container = PluginContext::snapshot(&user_data)?.upgrade_container()?;
+    let context = PluginContext::snapshot(&user_data)?;
+    let container = context.upgrade_container()?;
 
     Ok(to_extism_res::<()>(
         block_on(handle_change_contents(
+            &context.id,
             params.0.instance_id,
             params.0.paths,
             ContentStateAction::Enable,
@@ -394,10 +398,12 @@ pub enable_contents(user_data: PluginContext; params: Wire<ChangeContentsParamsD
 
 plugin_host_fn!(
 pub disable_contents(user_data: PluginContext; params: Wire<ChangeContentsParamsDto>) -> HostReply<()> {
-    let container = PluginContext::snapshot(&user_data)?.upgrade_container()?;
+    let context = PluginContext::snapshot(&user_data)?;
+    let container = context.upgrade_container()?;
 
     Ok(to_extism_res::<()>(
         block_on(handle_change_contents(
+            &context.id,
             params.0.instance_id,
             params.0.paths,
             ContentStateAction::Disable,
@@ -430,9 +436,12 @@ pub read_instance_file(user_data: PluginContext; params: Wire<ReadInstanceFilePa
 #[cfg(test)]
 mod tests {
     use crate::features::minecraft::GameVersion;
-    use std::sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
+    use std::{
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+        },
+        time::Duration,
     };
 
     use aether_core_plugin_api::v0::ModLoaderDto;
@@ -440,10 +449,14 @@ mod tests {
     use dashmap::DashMap;
     use tempfile::TempDir;
 
+    use crate::features::events::test_support::NoOpEmitter;
     use crate::features::instance::{
-        ContentFileView, Instance, InstanceBuilder, InstanceError, infra::FsInstanceFileService,
+        ChangeContentStateUseCase, ContentFileView, Instance, InstanceBuilder, InstanceError,
+        InstanceLocks, Updater,
+        infra::{FsContentFileService, FsInstanceFileService},
     };
     use crate::features::minecraft::ModLoader;
+    use crate::features::plugins::test_support::{calling_plugin, updater_of};
     use crate::features::settings::LocationInfo;
 
     use super::*;
@@ -917,6 +930,7 @@ mod tests {
             for action in [ContentStateAction::Enable, ContentStateAction::Disable] {
                 let change = RecordingContent::default();
                 handle_change_contents(
+                    &plugin_id(),
                     id.clone(),
                     vec!["verification.json".to_owned()],
                     action,
@@ -936,6 +950,7 @@ mod tests {
             let change = RecordingContent::default();
 
             let err = handle_change_contents(
+                &plugin_id(),
                 INSTANCE_ID.to_owned(),
                 vec!["mods/a.jar".to_owned(), hostile.to_owned()],
                 ContentStateAction::Disable,
@@ -961,6 +976,7 @@ mod tests {
         let change = RecordingContent::default();
 
         handle_change_contents(
+            &plugin_id(),
             "no-such-instance".to_owned(),
             vec!["mods/a.jar".to_owned()],
             ContentStateAction::Disable,
@@ -977,6 +993,7 @@ mod tests {
         let change = RecordingContent::default();
 
         handle_change_contents(
+            &plugin_id(),
             INSTANCE_ID.to_owned(),
             vec!["mods/a.jar".to_owned()],
             ContentStateAction::Disable,
@@ -986,6 +1003,63 @@ mod tests {
         .await
         .expect("a known instance is accepted");
         assert!(change.called.load(Ordering::SeqCst));
+    }
+
+    /// The updater of a pack with a disabled file, as packwiz does it: enabled for the update,
+    /// disabled again after it. The same change asked for by another plugin meanwhile is refused.
+    #[tokio::test]
+    async fn should_change_contents_under_the_lock_of_the_update_when_the_updater_asks() {
+        let (_temp_dir, location_info, _service) = setup().await;
+        let instance_id = InstanceId::try_from(INSTANCE_ID).unwrap();
+        let mods = location_info.instance_dir(&instance_id).join("mods");
+        tokio::fs::create_dir_all(&mods).await.unwrap();
+        tokio::fs::write(mods.join("a.jar.disabled"), b"data")
+            .await
+            .unwrap();
+
+        let locks = Arc::new(InstanceLocks::new());
+        let use_case = ChangeContentStateUseCase::new(
+            Arc::new(NoOpEmitter),
+            Arc::new(FsContentFileService::new(location_info)),
+            locks.clone(),
+        )
+        .with_lock_wait(Duration::from_millis(20));
+        let (sender, steps) = std::sync::mpsc::channel();
+        let plugin = calling_plugin(&plugin_id(), {
+            let mods = mods.clone();
+            move || {
+                let change = |plugin_id: &PluginId, action| {
+                    let result = block_on(handle_change_contents(
+                        plugin_id,
+                        INSTANCE_ID.to_owned(),
+                        vec!["mods/a.jar".to_owned()],
+                        action,
+                        &OneInstance,
+                        &use_case,
+                    ));
+                    (result.is_ok(), mods.join("a.jar").exists())
+                };
+                let other = PluginId::from_static("other");
+                sender
+                    .send([
+                        change(&other, ContentStateAction::Enable),
+                        change(&plugin_id(), ContentStateAction::Enable),
+                        change(&plugin_id(), ContentStateAction::Disable),
+                    ])
+                    .unwrap();
+            }
+        });
+
+        let lock = locks.lock(&instance_id).await;
+        updater_of(plugin).update(&lock).await.unwrap();
+
+        assert_eq!(
+            steps.recv().unwrap(),
+            [(false, false), (true, true), (true, false)]
+        );
+        assert!(mods.join("a.jar.disabled").exists());
+        drop(lock);
+        assert!(locks.try_lock(&instance_id).is_ok());
     }
 
     #[tokio::test]

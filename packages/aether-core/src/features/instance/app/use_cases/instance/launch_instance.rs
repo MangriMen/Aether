@@ -12,14 +12,17 @@ use crate::{
         events::{EventEmitterExt, InstanceEvent, InstanceEventType, SharedEventEmitter},
         instance::{
             Instance, InstanceError, InstanceId, InstanceInstallService, InstanceInstallStage,
-            InstanceLaunchService, InstanceLocks, InstanceStorage, InstanceStorageExt,
-            LaunchCancellations, LockRefused, RegisteredLaunch,
+            InstanceLaunchService, InstanceLockGuard, InstanceLocks, InstanceStorage,
+            InstanceStorageExt, LaunchCancellations, LockRefused, RegisteredLaunch,
         },
         minecraft::{
             GetMinecraftLaunchCommandParams, LaunchSettings, MinecraftHealthParams,
             MinecraftHealthService, MinecraftLaunchCommandService,
         },
-        plugins::{PluginInternalEvent, PluginRegistry, PluginState},
+        plugins::{
+            PluginError, PluginHandle, PluginInternalEvent, PluginRegistry, PluginState,
+            lending_instance_lock,
+        },
         process::{
             KillScope, LaunchGate, MinecraftProcessMetadata, ProcessError, ProcessStartService,
             RunningGameService,
@@ -103,6 +106,7 @@ impl LaunchInstanceUseCase {
 
     async fn notify_plugin_event(
         &self,
+        lock: &InstanceLockGuard,
         instance: &Instance,
         event: PluginInternalEvent,
         event_name: &str,
@@ -122,10 +126,7 @@ impl LaunchInstanceUseCase {
         });
         if let Some(pack_info) = &instance.pack_info
             && let Some(handle) = handle
-            && let Err(e) = handle
-                .run("handle_event", move |plugin| plugin.handle_event(&event))
-                .await
-                .flatten()
+            && let Err(e) = deliver_event(&handle, lock, event).await
         {
             tracing::warn!(
                 "Plugin '{}' failed to handle {}: {}",
@@ -147,7 +148,7 @@ impl LaunchInstanceUseCase {
         // Held until the game is started: content is not installed or updated under it. The
         // stage below does not tell an install into an `Installed` instance, nor one that starts
         // after it was read.
-        let _lock = match self.instance_locks.try_lock(&instance_id) {
+        let lock = match self.instance_locks.try_lock(&instance_id) {
             Ok(lock) => lock,
             Err(LockRefused::Held) => {
                 return Err(InstanceError::InstanceStillInstalling {
@@ -162,7 +163,7 @@ impl LaunchInstanceUseCase {
         self.emit_launch(&instance_id, InstanceEventType::LaunchStarted)
             .await;
 
-        let result = self.launch(instance_id.clone(), credentials, launch).await;
+        let result = self.launch(&lock, credentials, launch).await;
 
         self.emit_launch(&instance_id, InstanceEventType::LaunchEnded)
             .await;
@@ -212,10 +213,11 @@ impl LaunchInstanceUseCase {
     /// returns, so that the end of the launch is told once nobody can call it off any more.
     async fn launch(
         &self,
-        instance_id: InstanceId,
+        lock: &InstanceLockGuard,
         credentials: Credential,
         launch: RegisteredLaunch,
     ) -> Result<MinecraftProcessMetadata, InstanceError> {
+        let instance_id = lock.instance_id().clone();
         let cancel = &launch.token;
         let settings = self.default_instance_settings_storage.get().await?;
         let mut instance = self.instance_storage.get(&instance_id).await?;
@@ -249,6 +251,7 @@ impl LaunchInstanceUseCase {
         ensure_not_cancelled(cancel)?;
 
         self.notify_plugin_event(
+            lock,
             &instance,
             PluginInternalEvent::BeforeInstanceLaunch {
                 instance_id: instance.id().clone(),
@@ -315,6 +318,7 @@ impl LaunchInstanceUseCase {
         }
 
         self.notify_plugin_event(
+            lock,
             &instance,
             PluginInternalEvent::AfterInstanceLaunch {
                 instance_id: instance.id().clone(),
@@ -336,6 +340,23 @@ impl InstanceLaunchService for LaunchInstanceUseCase {
     ) -> Result<MinecraftProcessMetadata, InstanceError> {
         self.execute(instance_id, credentials).await
     }
+}
+
+/// Tells the plugin of the launch `lock` is held for, and lends it the lock: the handler may
+/// update the instance's pack, which enables and disables content.
+async fn deliver_event(
+    handle: &PluginHandle,
+    lock: &InstanceLockGuard,
+    event: PluginInternalEvent,
+) -> Result<(), PluginError> {
+    let plugin_id = handle.id().clone();
+    let lock = lock.share();
+    handle
+        .run("handle_event", move |plugin| {
+            lending_instance_lock(&plugin_id, lock, || plugin.handle_event(&event))
+        })
+        .await
+        .flatten()
 }
 
 /// Why the game did not start. Behind a wrapper, the program that could not be started is the
@@ -504,8 +525,9 @@ async fn run_hook_command(
 mod tests {
     use super::*;
     use crate::features::{
-        instance::{InstanceBuilder, InstanceName, PendingPack},
+        instance::{InstanceBuilder, InstanceName, PendingPack, PluginId},
         minecraft::{GameVersion, ModLoader},
+        plugins::{lent_instance_lock, test_support::calling_plugin},
     };
     use crate::shared::serializable_command::CommandParseError;
 
@@ -520,6 +542,31 @@ mod tests {
         instance.install_stage = stage;
         instance.pending_pack = pending_pack;
         instance
+    }
+
+    #[tokio::test]
+    async fn should_lend_the_lock_when_a_plugin_is_told_of_the_launch() {
+        let plugin_id = PluginId::from_static("packwiz");
+        let instance_id = InstanceId::try_from("instance").unwrap();
+        let locks = InstanceLocks::new();
+        let lock = locks.try_lock(&instance_id).unwrap();
+        let (sender, lent) = std::sync::mpsc::channel();
+        let plugin = calling_plugin(&plugin_id, {
+            let (plugin_id, instance_id) = (plugin_id.clone(), instance_id.clone());
+            move || {
+                let lent = lent_instance_lock(&plugin_id, &instance_id).is_some();
+                sender.send(lent).unwrap();
+            }
+        });
+
+        let event = PluginInternalEvent::BeforeInstanceLaunch {
+            instance_id: instance_id.clone(),
+        };
+        deliver_event(&plugin, &lock, event).await.unwrap();
+
+        assert!(lent.recv().unwrap());
+        drop(lock);
+        assert!(locks.try_lock(&instance_id).is_ok());
     }
 
     #[test]
