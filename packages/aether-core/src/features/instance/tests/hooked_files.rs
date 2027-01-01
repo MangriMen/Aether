@@ -19,6 +19,9 @@ pub(super) trait MoveInHook: Send + Sync {
 
     /// The files are about to be listed.
     fn on_list(&self) {}
+
+    /// A file is about to be looked for.
+    async fn before_locate(&self) {}
 }
 
 pub(super) struct HookedFiles<H> {
@@ -63,6 +66,7 @@ impl<H: MoveInHook> ContentFileService for HookedFiles<H> {
         instance_id: &InstanceId,
         content_path: &ContentPath,
     ) -> Result<Option<LocatedContentFile>, InstanceError> {
+        self.hook.before_locate().await;
         self.real
             .locate_content_file(instance_id, content_path)
             .await

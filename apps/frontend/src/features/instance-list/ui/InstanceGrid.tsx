@@ -19,6 +19,7 @@ import {
 import { cn, createDelayedFlag } from '@/shared/utils';
 
 import { useCardFocus } from '../lib/useCardFocus';
+import { useGroupActions } from '../lib/useGroupActions';
 import {
   getItemKey,
   getShownKeys,
@@ -51,6 +52,10 @@ export type InstanceGridProps = {
   /** Where the focus goes when no card is left. */
   getFocusFallback: () => HTMLElement | undefined;
   gridRef: (element: HTMLDivElement) => void;
+  /** The list is by the groups of the user, which are not read yet. */
+  isGrouping?: boolean;
+  /** Reads the groups again; only when the list is to be by them and they failed to load. */
+  onRetryGroups?: () => void;
 };
 
 /** The cards of the instances, and what stands in their place. */
@@ -71,8 +76,16 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
   const cardView = () => (props.isFew ? 'tile' : props.view);
   const isRows = () => cardView() === 'rows';
 
+  const groupActions = useGroupActions(
+    () => grid,
+    () => props.getFocusFallback(),
+  );
+  let grid: HTMLDivElement | undefined;
+
+  const isLoading = () => props.instances.isLoading() || !!props.isGrouping;
+
   // A cached or quick load would only flash the skeletons.
-  const showSkeleton = createDelayedFlag(() => props.instances.isLoading());
+  const showSkeleton = createDelayedFlag(isLoading);
 
   // A few are known while a failed list is read again, and each bar takes a line of their row.
   const skeleton = () => {
@@ -86,7 +99,12 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
   return (
     <div
       role='presentation'
-      ref={[setRef, setGrid, (element) => props.gridRef(element)]}
+      ref={[
+        setRef,
+        setGrid,
+        (element) => (grid = element),
+        (element) => props.gridRef(element),
+      ]}
       onKeyDown={onKeyDown}
       onFocusIn={handleFocusIn}
       onFocusOut={handleFocusOut}
@@ -112,7 +130,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
       )}
     >
       <Switch>
-        <Match when={props.instances.isLoading()}>
+        <Match when={isLoading()}>
           <Show when={showSkeleton()}>
             <SkeletonList
               itemsCount={skeleton().count}
@@ -144,6 +162,8 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
                 header={item() as GroupHeader}
                 shownIds={props.shownIds}
                 class={cn({ 'pt-2': isRows() })}
+                onEditGroup={groupActions.edit}
+                onRemoveGroup={groupActions.remove}
               />
             );
           }
@@ -174,6 +194,16 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
           message={t('instance.broken.listError')}
           onRetry={props.brokenInstances.refetch}
         />
+      </Show>
+      <Show when={props.onRetryGroups}>
+        {(retry) => (
+          <LoadError
+            class='col-span-full basis-full'
+            variant='inline'
+            message={t('home.groups.listError')}
+            onRetry={retry()}
+          />
+        )}
       </Show>
       <Show when={props.isNothingFound}>
         <EmptyState class='col-span-full' title={t('home.filters.nothing')}>

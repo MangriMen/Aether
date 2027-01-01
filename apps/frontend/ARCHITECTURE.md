@@ -135,6 +135,7 @@ features/instance-create/
 features/instance-import/
 features/instance-page/
 features/instance-list/       the home page: the list of instances
+features/instance-groups/     the groups the user makes of instances: queries and dialog
 ```
 
 - Parts depend on the base; the base never imports its parts.

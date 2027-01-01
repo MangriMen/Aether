@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Instance } from '@/features/instance';
+import type { BrokenInstance, Instance } from '@/features/instance';
 
 import { parseArrangement } from '../instanceArrangementStore';
 import {
   arrangeInstances,
   DEFAULT_ARRANGEMENT,
+  getItemKey,
   isGroupHeader,
   takePlayStamp,
   type Arrangement,
@@ -75,7 +76,64 @@ describe('arrangeInstances', () => {
   });
 });
 
+describe('arrangeInstances by the groups of the user', () => {
+  const group = (id: string, ...instanceIds: string[]) => ({
+    id,
+    name: id,
+    instanceIds,
+  });
+
+  const keys = (groups: ReturnType<typeof group>[], showsEmptyGroups = true) =>
+    arrangeInstances({
+      instances: [instance('a'), instance('b'), instance('c')],
+      broken: ['x', 'y'].map((id) => ({ id, reason: {} }) as BrokenInstance),
+      arrangement: { order: 'name', grouping: 'custom' },
+      groups,
+      showsEmptyGroups,
+      stampOf: takePlayStamp,
+      locale: 'en',
+    }).map(getItemKey);
+
+  it('should_stand_an_instance_in_each_of_its_groups_when_it_has_several', () => {
+    const list = keys([group('one', 'x', 'b', 'a'), group('two', 'x', 'a')]);
+
+    expect(list).toEqual([
+      'custom:one',
+      'card:a@one',
+      'card:b@one',
+      'broken-card:x@one',
+      'custom:two',
+      'card:a@two',
+      'broken-card:x@two',
+      'others:',
+      'card:c',
+      'broken:',
+      'broken-card:y',
+    ]);
+    expect(new Set(list).size).toBe(list.length);
+  });
+
+  it('should_keep_an_empty_group_only_when_asked_to', () => {
+    const groups = [group('empty'), group('all', 'a', 'b', 'c', 'x', 'y')];
+
+    expect(keys(groups)).toEqual([
+      'custom:empty',
+      'custom:all',
+      'card:a@all',
+      'card:b@all',
+      'card:c@all',
+      'broken-card:x@all',
+      'broken-card:y@all',
+    ]);
+    expect(keys(groups, false)).not.toContain('custom:empty');
+  });
+});
+
 describe('parseArrangement', () => {
+  it('should_keep_the_groups_of_the_user_when_they_are_stored', () => {
+    expect(parseArrangement('{"grouping":"custom"}').grouping).toBe('custom');
+  });
+
   it('drops what it does not know', () => {
     expect(parseArrangement('not json')).toEqual(DEFAULT_ARRANGEMENT);
     expect(parseArrangement('{"order":"size","grouping":"loader"}')).toEqual({

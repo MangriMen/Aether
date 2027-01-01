@@ -82,6 +82,11 @@ export const commands = {
 	 * removed. Asks the sources, so it may take a while.
 	 */
 	findContentDependents: (id: string, contentPaths: string[], options?: InvokeOptions) => __TAURI_INVOKE<ContentDependentsDto>("plugin:instance|find_content_dependents", { id, contentPaths }, options),
+	/**
+	 * Finds out by their bytes what those of the files that have no source are, and records it. Shows
+	 * a bar, from which it may be called off; an error means that no file was linked.
+	 */
+	linkContentSources: (id: string, providerId: ProviderIdDto, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<LinkedContentSourcesDto>("plugin:instance|link_content_sources", { id, providerId, contentPaths, requestId }, options),
 	removeContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_contents", { id, contentPaths, requestId }, options),
 	listContentProviders: (options?: InvokeOptions) => __TAURI_INVOKE<CapabilityEntryDto<ContentProviderCapabilityMetadataDto>[]>("plugin:instance|list_content_providers", undefined, options),
 	searchContent: (payload: ContentSearchParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentSearchResultDto>("plugin:instance|search_content", { payload }, options),
@@ -242,6 +247,13 @@ export type ContentCompatibilityCheckParamsDto = {
 
 export type ContentCompatibilityResultDto = {
 	isCompatible: boolean,
+};
+
+/**  The files of one project that were left without a source: only one file of it may have one. */
+export type ContentCopiesDto = {
+	/**  What is linked to the project, now or before; empty when nothing tells which file to link. */
+	linked: string[],
+	files: string[],
 };
 
 export type ContentDependencyDto = {
@@ -672,6 +684,20 @@ export type InstanceInstallStageDto =
 "not_installed";
 
 export type IoErrorKindDto = "not_found" | "permission_denied" | "already_exists" | "storage_full" | "read_only_filesystem" | "resource_busy" | "timed_out" | "invalid_data";
+
+/**  What became of each of the files that had no source. Every list is of content paths. */
+export type LinkedContentSourcesDto = {
+	/**  Have a source now. */
+	linked: string[],
+	/**  Not known to the provider, or not of a kind the game loads. */
+	notFound: string[],
+	/**  By project. */
+	copies: ContentCopiesDto[],
+	/**  Mods made for another loader than the instance's. */
+	otherLoader: string[],
+	/**  Could not be read, or changed during the search. */
+	unchecked: string[],
+};
 
 export type LoaderVersionPreferenceDto = "latest" | "stable" | string;
 

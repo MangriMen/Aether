@@ -2,7 +2,7 @@
 //!
 //! Phases: check the plan as data ([`select_files`], paths, overrides, who may change the game);
 //! resolve every [`ContentSource::ProviderRef`](crate::features::instance::ContentSource::ProviderRef)
-//! through the provider chosen for its platform ([`resolve::choose_provider`]) against the game
+//! through the provider chosen for its platform ([`super::platform_provider`]) against the game
 //! the target runs once the plan is applied; diff against the instance
 //! ([`diff_against_installed`]); download and verify into staging; create or prepare
 //! the target; record the files under the plan's [`PlanOrigin`] and move them in; apply the
@@ -99,7 +99,6 @@ use std::{
 
 use async_trait::async_trait;
 use futures::{StreamExt, TryStreamExt, future::try_join_all};
-use tokio_util::sync::CancellationToken;
 
 mod checks;
 mod dropped_files;
@@ -129,7 +128,7 @@ use crate::{
             PendingPack, PlanOrigin, PlatformProviderSelection, ProviderId,
             ResolveInstallPlanParams, ResolveTarget,
             app::{
-                DISABLED_SUFFIX, DownloadEvent, RegisteredInstall,
+                CallOff, DISABLED_SUFFIX, DownloadEvent, LocatedContentFile, RegisteredInstall,
                 ports::{
                     ChangeInstanceGameUseCasePort, ContentMetadataCache, CreateInstanceUseCasePort,
                     InstallPlanExecutorPort, RemoveInstanceUseCasePort,
@@ -147,11 +146,11 @@ use crate::{
 };
 pub(super) use checks::file_key;
 use installed_state::{
-    diff_against_installed, dropped_paths, enabled_path, is_of_another_plan, is_overwritten,
-    is_recorded_override, select_files, without_separate_installs,
+    diff_against_installed, dropped_paths, enabled_path, is_listed_disabled, is_of_another_plan,
+    is_overwritten, is_recorded_override, select_files, without_separate_installs,
 };
 pub(super) use installed_state::{
-    install_path, is_installed_by, is_pack_of, is_selected, override_key,
+    in_content_folder, install_path, is_installed_by, is_pack_of, is_selected, override_key,
 };
 use pack_edits::{Delivery, is_editable};
 pub use staging::remove_plan_leftovers;
@@ -190,11 +189,10 @@ pub struct PlanProgress {
     service: Arc<dyn ProgressService>,
     /// `None` when the bar could not be created: the plan runs without progress.
     bar: Option<ProgressBarId>,
-    /// Fires when the user calls the run off; never without a bar.
-    cancel: CancellationToken,
+    call_off: CallOff,
     /// The run in the registry of those that work for an instance, when it fills an existing
-    /// one: its token fires when that instance is removed.
-    registration: Option<RegisteredInstall>,
+    /// one: the removal of that instance calls it off.
+    _registration: Option<RegisteredInstall>,
     /// What the bar shows, to name it anew (see [`Self::resolve_plan`]).
     event_type: ProgressEventType,
     /// Shared by the bars of the files.
@@ -213,14 +211,14 @@ impl PlanProgress {
     /// A run without a bar, for a test double of the executor.
     #[cfg(test)]
     pub(crate) fn without_bar(
-        cancel: CancellationToken,
+        cancel: tokio_util::sync::CancellationToken,
         service: Arc<dyn ProgressService>,
     ) -> Self {
         Self {
             service,
             bar: None,
-            cancel,
-            registration: None,
+            call_off: CallOff::new(cancel, None),
+            _registration: None,
             event_type: ProgressEventType::PackDownload {
                 instance_path: String::new(),
                 pack_name: String::new(),
@@ -402,36 +400,12 @@ impl PlanProgress {
 
     /// Run `work` unless the user calls the run off first: then it is dropped halfway, every
     /// download in it with it, and the run ends as cancelled.
-    pub async fn unless_cancelled<T>(
+    // Not `async`: that would hold `work`, which is large, twice.
+    pub fn unless_cancelled<T>(
         &self,
         work: impl Future<Output = Result<T, InstanceError>>,
-    ) -> Result<T, InstanceError> {
-        tokio::select! {
-            () = self.called_off() => Err(InstanceError::Cancelled),
-            result = work => result,
-        }
-    }
-
-    /// Resolves once the user calls the run off, or the instance it fills is removed.
-    async fn called_off(&self) {
-        let removed = async {
-            match &self.registration {
-                Some(registered) => registered.token.cancelled().await,
-                None => std::future::pending().await,
-            }
-        };
-        tokio::select! {
-            () = self.cancel.cancelled() => {}
-            () = removed => {}
-        }
-    }
-
-    fn is_called_off(&self) -> bool {
-        self.cancel.is_cancelled()
-            || self
-                .registration
-                .as_ref()
-                .is_some_and(|registered| registered.token.is_cancelled())
+    ) -> impl Future<Output = Result<T, InstanceError>> {
+        self.call_off.unless_called_off(work)
     }
 
     /// Pass the point of no return, before anything in the target changes: from here on the
@@ -440,7 +414,7 @@ impl PlanProgress {
         if let Some(bar) = &self.bar {
             self.service.close_cancellation_safe(bar).await;
         }
-        if self.is_called_off() {
+        if self.call_off.is_called_off() {
             return Err(InstanceError::Cancelled);
         }
         Ok(())
@@ -824,6 +798,9 @@ struct DroppedFile {
     record: PackFile,
     /// Disabled on disk. `false` when the file is gone.
     disabled: bool,
+    /// On disk, and enabled by the user though the plan's origin lists it disabled: the record is
+    /// the second one of that file, and tells its content once it is linked to a source.
+    enabled_by_user: bool,
 }
 
 /// A downloaded, verified file waiting in the staging directory.
@@ -1457,12 +1434,13 @@ impl InstallPlanExecutor {
             .progress_service
             .init_cancellable_progress_safe(event_type.clone(), 1.0, ProgressStage::Preparing)
             .await;
+        // Until the run is dropped, so that removing the instance waits for it.
+        let registration = instance.map(|instance_id| self.cancellations.register(instance_id));
         let progress = PlanProgress {
             service: self.progress_service.clone(),
             bar,
-            cancel,
-            // Until the run is dropped, so that removing the instance waits for it.
-            registration: instance.map(|instance_id| self.cancellations.register(instance_id)),
+            call_off: CallOff::new(cancel, registration.as_ref()),
+            _registration: registration,
             event_type,
             instance_path,
             revealed: AtomicBool::new(false),
@@ -1565,9 +1543,16 @@ impl InstallPlanExecutor {
 
         let mut dropped = Vec::new();
         for content_path in dropped_paths(&records, origin, entries, overridden) {
+            let record = records[&content_path].clone();
+            let located = self.look_up(instance_id, &content_path).await;
+            let is_disabled = located.as_ref().is_some_and(|located| located.disabled);
             dropped.push(DroppedFile {
-                disabled: self.is_disabled(instance_id, &content_path).await,
-                record: records[&content_path].clone(),
+                disabled: is_disabled,
+                enabled_by_user: located.is_some()
+                    && !is_disabled
+                    && record.installed_by.is_none()
+                    && is_listed_disabled(&records, origin, &content_path),
+                record,
                 content_path,
             });
         }
@@ -1576,7 +1561,8 @@ impl InstallPlanExecutor {
         for content_path in separate {
             // The user may have enabled a file recorded disabled.
             let content_path = enabled_path(content_path);
-            let disabled = self.is_disabled(instance_id, &content_path).await;
+            let located = self.look_up(instance_id, &content_path).await;
+            let disabled = located.is_some_and(|located| located.disabled);
             separate_on_disk.push(install_path(&content_path, disabled));
         }
 
@@ -1649,20 +1635,20 @@ impl InstallPlanExecutor {
         )))
     }
 
-    /// Whether the file of a dropped record is disabled on disk. A path that cannot be looked at
-    /// counts as enabled: all this decides is whether a new version starts disabled.
-    async fn is_disabled(&self, instance_id: &InstanceId, content_path: &ContentPath) -> bool {
-        match self
-            .content_file_service
+    /// The file of a record as it is on disk. A path that cannot be looked at counts as missing: all
+    /// this decides is whether a new version starts disabled.
+    async fn look_up(
+        &self,
+        instance_id: &InstanceId,
+        content_path: &ContentPath,
+    ) -> Option<LocatedContentFile> {
+        self.content_file_service
             .locate_content_file(instance_id, content_path)
             .await
-        {
-            Ok(located) => located.is_some_and(|located| located.disabled),
-            Err(err) => {
+            .unwrap_or_else(|err| {
                 tracing::warn!("Failed to look at \"{content_path}\" of \"{instance_id}\": {err}");
-                false
-            }
-        }
+                None
+            })
     }
 
     /// Download every file into `staging`, concurrently; the shared download semaphore inside

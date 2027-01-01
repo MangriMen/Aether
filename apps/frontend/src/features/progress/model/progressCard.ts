@@ -20,6 +20,8 @@ const getOwnTitle = ({ event }: ProgressEvent, t: TFunction) => {
     case 'instance_update':
     case 'zip_extract':
       return event.instanceName;
+    case 'content_identification':
+      return t('events.findingSources', { name: event.instanceName });
     case 'pack_download':
       return t('events.installing', {
         name: event.contentName ?? event.packName,

@@ -18,8 +18,9 @@ use crate::{
         ContentVersionId, InstanceError, InstanceId, PackFile, PlanOrigin, PlatformId, ProviderId,
         app::{
             PublishedFile, enabled_path,
-            use_cases::content_provider::install_plan_executor::{
-                TargetGame, is_installed_by, override_key,
+            use_cases::content_provider::{
+                install_plan_executor::{TargetGame, is_installed_by, override_key},
+                platform_provider::served_platforms,
             },
         },
     },
@@ -77,13 +78,13 @@ impl Standing {
     }
 }
 
-fn type_by_folder(path: &ContentPath) -> Option<ContentType> {
+pub(in super::super) fn type_by_folder(path: &ContentPath) -> Option<ContentType> {
     ContentType::get_from_parent_folder(Path::new(path.as_str()))
 }
 
 /// Whether the game would load a file of this name: a library kept as `lib.jar.old` is not there
 /// for the mods that need it.
-pub(super) fn is_loaded_by_game(path: &ContentPath) -> bool {
+pub(in super::super) fn is_loaded_by_game(path: &ContentPath) -> bool {
     let is_mod = type_by_folder(path) == Some(ContentType::Mod);
     let loaded = if is_mod { "jar" } else { "zip" };
     Path::new(path.file_name())
@@ -112,17 +113,7 @@ impl<'a> InstalledContents<'a> {
         planned: &HashSet<ContentKey>,
         game: &'a TargetGame,
     ) -> Result<Self, InstanceError> {
-        let platforms = services
-            .provider_registry
-            .list()
-            .await
-            .map_err(|_| InstanceError::CapabilityOperationError)?
-            .into_iter()
-            .map(|entry| {
-                let provider = entry.capability;
-                (provider.provider_id(), provider.metadata().platform.clone())
-            })
-            .collect();
+        let platforms = served_platforms(services.provider_registry.as_ref()).await?;
         let mut installed = Self {
             instance_id,
             records: services.pack_storage.get_pack_files(instance_id).await?,
