@@ -3,6 +3,9 @@ export const INSTANCE_VIEWS = ['grid', 'rows'] as const;
 
 export type InstanceView = (typeof INSTANCE_VIEWS)[number];
 
+/** A card of one of a few instances is a low tile; the user does not choose that view. */
+export type InstanceCardView = InstanceView | 'tile';
+
 const SHELL_CLASS = `
   relative w-full min-w-0 overflow-hidden rounded-md border bg-surface
   text-left outline-none
@@ -37,21 +40,43 @@ const ROW_CLASS = `
   @max-[36rem]/instances:grid-cols-[2.25rem_minmax(0,1fr)_10rem]
 `;
 
-/** The shell of an instance card, so cards of other kinds (a damaged one) keep its size and look. */
-export const getInstanceCardClass = (view: InstanceView = 'grid') =>
-  `${SHELL_CLASS} ${view === 'rows' ? ROW_CLASS : GRID_CLASS}`;
+/** Shared with what stands in a row with the tiles. */
+export const INSTANCE_TILE_HEIGHT_CLASS =
+  'h-15 min-[900px]:h-17 min-[1500px]:h-20';
 
-/** The picture of a card: a square as wide as the card, or a small one at the start of a row. */
-export const getInstanceCardIconClass = (view: InstanceView = 'grid') =>
-  view === 'rows'
-    ? 'size-9 min-h-0 min-w-0'
-    : 'size-auto min-h-0 w-full min-w-0';
+const TILE_CLASS = `
+  flex ${INSTANCE_TILE_HEIGHT_CLASS} items-center gap-3 py-0 pr-13 pl-2
+  active:animate-bump-out
+`;
+
+const CARD_CLASSES: Record<InstanceCardView, string> = {
+  grid: GRID_CLASS,
+  rows: ROW_CLASS,
+  tile: TILE_CLASS,
+};
+
+/** The shell of an instance card, so cards of other kinds (a damaged one) keep its size and look. */
+export const getInstanceCardClass = (view: InstanceCardView = 'grid') =>
+  `${SHELL_CLASS} ${CARD_CLASSES[view]}`;
+
+const ICON_CLASSES: Record<InstanceCardView, string> = {
+  grid: 'size-auto min-h-0 w-full min-w-0',
+  rows: 'size-9 min-h-0 min-w-0',
+  tile: 'size-10 min-h-0 min-w-0 min-[900px]:size-12 min-[1500px]:size-15',
+};
+
+/**
+ * The picture of a card: a square as wide as the card, or a small one at the start of a row or a
+ * tile.
+ */
+export const getInstanceCardIconClass = (view: InstanceCardView = 'grid') =>
+  ICON_CLASSES[view];
 
 /**
  * Where the button over a card goes: over the picture, for its corner (the inset is the padding
- * of the card and its border), or at the right edge of a row.
+ * of the card and its border), or at the right edge of a row or a tile.
  */
-export const getInstanceCardOverlayClass = (view: InstanceView = 'grid') =>
-  view === 'rows'
-    ? 'pointer-events-none absolute inset-y-0 right-2 flex items-center'
-    : 'pointer-events-none absolute inset-x-2.25 top-2.25 aspect-square';
+export const getInstanceCardOverlayClass = (view: InstanceCardView = 'grid') =>
+  view === 'grid'
+    ? 'pointer-events-none absolute inset-x-2.25 top-2.25 aspect-square'
+    : 'pointer-events-none absolute inset-y-0 right-2 flex items-center';

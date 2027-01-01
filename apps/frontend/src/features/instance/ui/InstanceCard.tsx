@@ -5,13 +5,14 @@ import { Polymorphic } from '@kobalte/core/polymorphic';
 import { Match, merge, Show, Switch, omit } from 'solid-js';
 
 import { MOD_LOADER_NAMES } from '@/features/minecraft';
+import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import { type Instance } from '../model/instance';
 import {
   getInstanceCardClass,
   getInstanceCardIconClass,
-  type InstanceView,
+  type InstanceCardView,
 } from '../model/instanceCardClass';
 import { getInstanceIconProps } from '../model/instanceIconProps';
 import { InstanceIcon } from './InstanceIcon';
@@ -21,7 +22,7 @@ import { InstanceTitle } from './InstanceTitle';
 
 export type InstanceCardProps = {
   instance: Instance;
-  view?: InstanceView;
+  view?: InstanceCardView;
   isLoading?: boolean;
   isRunning?: boolean;
   class?: string;
@@ -41,13 +42,21 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
     'class',
   );
 
-  const isRow = () => props.view === 'rows';
+  const [{ t }] = useTranslation();
 
-  // In a row the play button has the right edge, so the mark moves to the picture.
+  const isRow = () => props.view === 'rows';
+  const isTile = () => props.view === 'tile';
+  // A tile has no room over its picture: the line under the name says it.
+  const isSaidUnderName = () =>
+    isTile() && props.instance.installStage === 'not_installed';
+
+  // In a row and in a tile the play button has the right edge, so the mark moves to the picture.
   const markClass = () =>
     cn('size-2.5 absolute rounded-full', {
-      'top-2 right-2': !isRow(),
+      'top-2 right-2': !isRow() && !isTile(),
       'top-1 left-9': isRow(),
+      'top-1.5 left-10 min-[900px]:left-12 min-[1500px]:top-2 min-[1500px]:left-15':
+        isTile(),
     });
 
   return (
@@ -61,16 +70,23 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
         {...getInstanceIconProps(props.instance)}
       />
       <InstanceTitle
-        class='select-none'
+        class={cn('select-none', { 'min-w-0 flex-1': isTile() })}
         isRow={isRow()}
+        isCompact={isTile()}
         name={props.instance.name}
-        loader={MOD_LOADER_NAMES[props.instance.loader]}
-        gameVersion={props.instance.gameVersion}
+        loader={
+          isSaidUnderName()
+            ? t('instance.notInstalled')
+            : MOD_LOADER_NAMES[props.instance.loader]
+        }
+        gameVersion={isSaidUnderName() ? undefined : props.instance.gameVersion}
       />
       <Show
         when={isRow()}
         fallback={
-          <Show when={props.instance.installStage === 'not_installed'}>
+          <Show
+            when={!isTile() && props.instance.installStage === 'not_installed'}
+          >
             <InstanceNotInstalledBadge />
           </Show>
         }

@@ -7,7 +7,7 @@ import {
   BrokenInstanceTile,
   useBrokenInstanceActions,
   type BrokenInstance,
-  type InstanceView,
+  type InstanceCardView,
 } from '@/features/instance';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 import { isNil } from '@/shared/utils';
@@ -17,7 +17,7 @@ import { BrokenInstanceDetailsDialog } from './BrokenInstanceDetailsDialog';
 
 export type BrokenInstanceCardProps = {
   instance: BrokenInstance;
-  view?: InstanceView;
+  view?: InstanceCardView;
   /** Its menu and dialogs live inside the card. */
   onMenuOpenChange?: (isOpen: boolean) => void;
   onDialogOpenChange?: (isOpen: boolean) => void;
