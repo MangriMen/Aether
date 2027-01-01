@@ -1,4 +1,4 @@
-import { createEffect, createMemo, untrack } from 'solid-js';
+import { createEffect, createMemo, createSignal, untrack } from 'solid-js';
 
 import {
   useRunningInstancesContext,
@@ -16,9 +16,9 @@ import {
 } from '../model/instanceFilter';
 import {
   createFiltersPreference,
-  hasHiddenNewcomer,
   searchQuery,
   setSearchQuery,
+  takeNewcomers,
 } from '../model/instanceFilterStore';
 import { getListMode } from '../model/listMode';
 import { useHeldIds } from './useHeldIds';
@@ -94,18 +94,31 @@ export const useInstanceFiltering = (
     setSearchQuery('');
   };
 
+  const [newcomerIds, setNewcomerIds] = createSignal<readonly string[]>([]);
+
   // A new instance that the search or the filters would hide clears them, so it is seen.
   createEffect(
     () => (instances.data() ? targets() : undefined),
     (current) => {
       // What hides is only looked at: a change of it is no newcomer.
       untrack(() => {
+        const newcomers = current ? takeNewcomers(current) : [];
+
+        if (newcomers.length === 0) {
+          return;
+        }
+
+        const now = Date.now();
+
         if (
-          current &&
-          hasHiddenNewcomer(current, filters(), searchQuery(), Date.now())
+          newcomers.some(
+            (target) => !matchesFilters(target, filters(), searchQuery(), now),
+          )
         ) {
           reset();
         }
+
+        setNewcomerIds(newcomers.map(({ id }) => id));
       });
     },
   );
@@ -120,6 +133,7 @@ export const useInstanceFiltering = (
     hasBar,
     isSearching,
     shownIds,
+    newcomerIds,
     reset,
     /** Whether the card has its menu or its dialog open: it is not to be hidden then. */
     isHeld,

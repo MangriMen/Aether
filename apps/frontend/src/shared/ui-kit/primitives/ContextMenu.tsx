@@ -37,8 +37,9 @@ const ContextMenuContent = <T extends ValidComponent = 'div'>(
         class={cn(
           `
             min-w-32 rounded-md bg-popover p-1 text-popover-foreground shadow-md
-            animate-in z-50 origin-(--kb-menu-content-transform-origin)
-            overflow-hidden border
+            animate-in z-50 max-h-(--kb-popper-content-available-height)
+            origin-(--kb-menu-content-transform-origin) overflow-x-hidden
+            overflow-y-auto border
           `,
           props.class,
         )}

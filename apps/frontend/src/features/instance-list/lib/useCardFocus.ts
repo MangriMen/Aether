@@ -2,6 +2,8 @@ import { createEffect } from 'solid-js';
 
 import { ARROW_NAV_ITEM_ATTRIBUTE } from '@/shared/ui-kit';
 
+import { GROUP_HEADING_ATTRIBUTE } from './useGroupActions';
+
 const CARD_SELECTOR = `[${ARROW_NAV_ITEM_ATTRIBUTE}]`;
 
 const LAYER_ROLES = ['menu', 'dialog', 'alertdialog'];
@@ -84,6 +86,24 @@ export const useCardFocus = (
     });
   };
 
+  /** The heading over a card that went into its collapsed group. */
+  const collapsedOver = (element: Element) => {
+    let slot = [...(grid?.children ?? [])].find((child) =>
+      child.contains(element),
+    );
+    let heading: HTMLElement | null = null;
+
+    while (slot && !heading) {
+      heading = slot.querySelector(`[${GROUP_HEADING_ATTRIBUTE}]`);
+      slot = slot.previousElementSibling ?? undefined;
+    }
+
+    return heading?.getAttribute('aria-expanded') === 'false' &&
+      !isGone(heading)
+      ? heading
+      : undefined;
+  };
+
   const restoreFocus = () => {
     const active = document.activeElement;
 
@@ -100,7 +120,10 @@ export const useCardFocus = (
     }
 
     const left = cards();
-    const next = left[Math.min(focusedCard.index, left.length - 1)];
+    // Its index is of the list as it was found, which says nothing about a collapsed one.
+    const next =
+      collapsedOver(focusedCard.element) ??
+      left[Math.min(focusedCard.index, left.length - 1)];
 
     focusedCard = undefined;
     (next ?? getFallback())?.focus();
