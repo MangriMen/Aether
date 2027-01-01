@@ -93,7 +93,7 @@ export const LinkSourcesResult: Component<LinkSourcesResultProps> = (props) => {
         })}
       </p>
       <Show when={groups().length > 0}>
-        <DialogScrollArea>
+        <DialogScrollArea label={t('instance.linkSources.resultList')}>
           <For each={groups()} keyed={(group) => group.kind}>
             {(group) => <LinkSourcesResultGroup group={group()} />}
           </For>

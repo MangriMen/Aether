@@ -1,4 +1,4 @@
-import { type Component, omit } from 'solid-js';
+import type { Component } from 'solid-js';
 
 import type { PluginCardBaseProps } from '@/features/plugins';
 
@@ -12,15 +12,14 @@ import { ContextMenuTrigger } from '@/shared/ui-kit';
 
 import { useRemovePluginWithConfirmation } from '../lib/useRemovePluginWithConfirmation';
 
-export type PluginControlledCardProps = {
-  class?: string;
-} & PluginCardBaseProps;
+export type PluginControlledCardProps = PluginCardBaseProps & {
+  /** The card was pressed: its plugin is the one to show. */
+  onSelect: () => void;
+};
 
 export const PluginControlledCard: Component<PluginControlledCardProps> = (
   props,
 ) => {
-  const others = omit(props, 'plugin');
-
   const { isDisabled, isLoading, isEnabled } = usePluginStates(
     () => props.plugin.state,
   );
@@ -41,12 +40,24 @@ export const PluginControlledCard: Component<PluginControlledCardProps> = (
       isBusy={isBusy()}
       isEnabled={isEnabled()}
     >
+      {/* The button is the trigger: Shift+F10 and the menu key go to what has the focus. */}
       <ContextMenuTrigger
-        as={PluginCard}
+        as='button'
+        class='group w-full shrink-0 text-left focus-visible:outline-none'
         data-context-menu-safe='true'
-        plugin={props.plugin}
-        {...others}
-      />
+        data-plugin-id={props.plugin.manifest.metadata.id}
+        aria-pressed={props.isSelected ? 'true' : 'false'}
+        onClick={() => props.onSelect()}
+      >
+        <PluginCard
+          class='
+            group-focus-visible:ring-ring group-focus-visible:ring-2
+            group-focus-visible:ring-inset
+          '
+          plugin={props.plugin}
+          isSelected={props.isSelected}
+        />
+      </ContextMenuTrigger>
     </PluginContextMenu>
   );
 };

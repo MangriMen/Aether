@@ -59,7 +59,7 @@ const play = async (accounts: AccountDto[]) => {
       <AccountSelectButton />
     </RunningInstancesContext>
   ));
-  const playButton = button(container, 'Play')!;
+  const playButton = button(container, 'Play: Alpha')!;
 
   playButton.click();
 

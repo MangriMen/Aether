@@ -46,7 +46,6 @@ export const PluginContextMenu: Component<PluginContextMenuProps> = (props) => {
         onCloseAutoFocus={chosen.onMenuClosed}
         onClick={stopPropagation}
         onMouseDown={stopPropagation}
-        onKeyDown={stopPropagation}
       >
         <ContextMenuItem
           class='

@@ -8,6 +8,7 @@ import { useTranslation } from '@/shared/i18n';
 import { Button, FieldLabel } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
+import { useFocusAfterRevoke } from '../lib/useFocusAfterRevoke';
 import { getApprovalMark } from '../model/unagreedAccess';
 import { ApprovalDetails } from './ApprovalDetails';
 
@@ -20,6 +21,8 @@ export type PluginCommandApprovalsSectionProps = ComponentProps<'div'> & {
   /** Takes one back: the plugin is asked about it again next time. */
   onRevoke: (approval: CommandApproval) => void;
   disabled?: boolean;
+  /** Takes the focus when the last run is taken back and the section goes. */
+  returnFocusTo?: () => HTMLElement | undefined;
 };
 
 /** The runs of programs the user always allows a plugin, each with a way to take it back. */
@@ -33,12 +36,33 @@ export const PluginCommandApprovalsSection: Component<
     'withheld',
     'onRevoke',
     'disabled',
+    'returnFocusTo',
     'class',
   );
   const [{ t }] = useTranslation();
 
+  const focus = useFocusAfterRevoke(
+    () => props.disabled,
+    () => props.returnFocusTo?.(),
+  );
+
   return (
-    <div class={cn('gap-2 flex flex-col', props.class)} {...others}>
+    <div
+      ref={focus.setSection}
+      class={cn(
+        `
+          gap-2 rounded-lg flex flex-col
+          focus-visible:ring-ring focus-visible:ring-2
+          focus-visible:outline-none focus-visible:ring-inset
+        `,
+        props.class,
+      )}
+      // Holds the focus while a run is taken back.
+      tabindex={-1}
+      role='group'
+      aria-label={t('pluginSettings.commandApprovals.title')}
+      {...others}
+    >
       <FieldLabel>{t('pluginSettings.commandApprovals.title')}</FieldLabel>
       <span class='text-sm text-muted-foreground'>
         {t('pluginSettings.commandApprovals.description')}
@@ -55,7 +79,11 @@ export const PluginCommandApprovalsSection: Component<
                 size='sm'
                 variant='outline'
                 disabled={props.disabled}
-                onClick={() => props.onRevoke(approval)}
+                data-revoke=''
+                onClick={(event: MouseEvent) => {
+                  focus.holdFocus(event.currentTarget as HTMLElement);
+                  props.onRevoke(approval);
+                }}
               >
                 {t('pluginSettings.commandApprovals.revoke')}
               </Button>
