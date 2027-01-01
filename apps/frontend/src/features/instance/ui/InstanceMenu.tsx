@@ -8,6 +8,7 @@ import { logError } from '@/shared/log';
 
 import type { Instance } from '../model/instance';
 
+import { useSetInstancePinned } from '../api/pinnedInstance';
 import { useRevealInstanceDir } from '../api/revealInExplorer';
 import { useAfterMenuClosed } from '../lib/useAfterMenuClosed';
 import { useInstanceActions } from '../lib/useInstanceActions';
@@ -70,7 +71,16 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     void revealInstanceDir(props.instance.id);
   };
 
-  const settings = useAfterMenuClosed();
+  const afterMenu = useAfterMenuClosed();
+
+  // A dropdown is still on screen as it closes. A context menu never tells that it has.
+  const whenMenuGone = (action: () => void) => {
+    if (props.isDropdown) {
+      afterMenu.defer(action);
+    } else {
+      action();
+    }
+  };
 
   // The item leaves with its menu: the accounts menu takes what the menu gives the focus back to.
   const handlePlay = () => launch(() => undefined);
@@ -79,18 +89,22 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
     // Of the instance as chosen: the menu may be another one's by the time it has gone.
     const href =
       props.settingsHref ?? INSTANCE_ROUTES.INSTANCE_DIALOG(props.instance.id);
-    const open = () => navigate(href, { state: OPENED_IN_APP_STATE });
 
-    if (props.isDropdown) {
-      settings.defer(open);
-    } else {
-      open();
-    }
+    whenMenuGone(() => navigate(href, { state: OPENED_IN_APP_STATE }));
+  };
+
+  const { mutate: setPinned } = useSetInstancePinned();
+
+  // A dropdown pins after it has gone, or the item would change its text while it closes.
+  const handleTogglePin = (isPinned: boolean) => {
+    const { id } = props.instance;
+
+    whenMenuGone(() => setPinned({ id, isPinned }));
   };
 
   const handleMenuClosed = () => {
     removal.onMenuClosed();
-    settings.onMenuClosed();
+    afterMenu.onMenuClosed();
   };
 
   const [, { get }] = useRunningInstancesContext();
@@ -107,6 +121,8 @@ export const InstanceMenu: ParentComponent<InstanceMenuProps> = (props) => {
         onOpenChange={props.onOpenChange}
         onClosed={handleMenuClosed}
         closeKey={props.instance.id}
+        instanceId={props.instance.id}
+        onTogglePin={handleTogglePin}
         isLoading={runningInstance()?.isLoading}
         isLaunching={runningInstance()?.isLaunching}
         launchControl={control()}

@@ -4,6 +4,7 @@ export * from './api/instanceQueries';
 export * from './api/instanceQueryKeys';
 export * from './api/packUpdate';
 export * from './api/pickInstanceIcon';
+export { usePinnedInstanceId } from './api/pinnedInstance';
 export * from './api/revealInExplorer';
 export * from './api/useInstanceEventsListener';
 export * from './api/useInstanceName';

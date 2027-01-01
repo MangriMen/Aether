@@ -3,10 +3,12 @@ mod sql_pack_info;
 mod sqlite_delivered_file_storage;
 mod sqlite_instance_storage;
 mod sqlite_pack_storage;
+mod sqlite_pinned_instance_storage;
 
 pub use sqlite_delivered_file_storage::SqliteDeliveredFileStorage;
 pub use sqlite_instance_storage::SqliteInstanceStorage;
 pub use sqlite_pack_storage::SqlitePackStorage;
+pub use sqlite_pinned_instance_storage::SqlitePinnedInstanceStorage;
 
 impl From<sqlx::Error> for crate::features::instance::StorageError {
     fn from(err: sqlx::Error) -> Self {

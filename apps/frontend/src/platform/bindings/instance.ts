@@ -17,6 +17,12 @@ export const commands = {
 	list: (options?: InvokeOptions) => __TAURI_INVOKE<InstanceDto[]>("plugin:instance|list", undefined, options),
 	/** The instances that are stored but cannot be read, with why. */
 	listBroken: (options?: InvokeOptions) => __TAURI_INVOKE<BrokenInstanceDto[]>("plugin:instance|list_broken", undefined, options),
+	/** The instance the user keeps at the top of the home page. */
+	getPinned: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("plugin:instance|get_pinned", undefined, options),
+	/** Pins this instance instead of the one pinned before. */
+	pin: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|pin", { id, requestId }, options),
+	/** Removes the pin of this instance; that of another one stays. */
+	unpin: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|unpin", { id, requestId }, options),
 	get: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<InstanceDto>("plugin:instance|get", { id }, options),
 	getDir: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("plugin:instance|get_dir", { id }, options),
 	/** Removes a broken instance by the id `list_broken` gave. Not an instance that is readable. */
