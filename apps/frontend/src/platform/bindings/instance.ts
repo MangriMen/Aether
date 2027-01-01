@@ -51,6 +51,8 @@ export const commands = {
 	 * contents cannot be listed is left out of the answer, the others are not held back by it.
 	 */
 	listContents: (ids: string[], options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: { [key in string]: ContentFileDto } }>("plugin:instance|list_contents", { ids }, options),
+	/** Where the file of `content_path` is on disk, for the file manager to show. */
+	getContentFilePath: (id: string, contentPath: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("plugin:instance|get_content_file_path", { id, contentPath }, options),
 	installContent: (payload: ContentInstallParamsDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<ContentTypeDto | null>("plugin:instance|install_content", { payload, requestId }, options),
 	/**
 	 * What `install_content` would do with the same payload. Asks the provider about every
@@ -251,7 +253,7 @@ export type ContentDependencyStatusDto =
 
 /**  Which contents of an instance need the files asked about. */
 export type ContentDependentsDto = {
-	/**  The files that stay and need one of those asked about. */
+	/**  The files that stay and need one of those asked about, directly or through one another. */
 	contentPaths: string[],
 	/**  Whether every file could be checked: without it an empty list says nothing. */
 	isComplete: boolean,

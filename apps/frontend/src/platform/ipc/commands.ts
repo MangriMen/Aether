@@ -145,6 +145,7 @@ export const instanceCommands = {
   importContents: withIdempotency(instanceRawCommands.importContents),
   listContent: instanceRawCommands.listContent,
   listContents: instanceRawCommands.listContents,
+  getContentFilePath: instanceRawCommands.getContentFilePath,
   installContent: withIdempotency(instanceRawCommands.installContent),
   previewContentInstall: instanceRawCommands.previewContentInstall,
   enableContents: withIdempotency(instanceRawCommands.enableContents),

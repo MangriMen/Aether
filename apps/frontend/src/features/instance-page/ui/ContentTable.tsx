@@ -15,7 +15,6 @@ export type ContentTableProps = {
   searchQuery?: string;
   refetch?: () => void;
   instanceId: string;
-  instancePath?: string;
 };
 
 export const ContentTable: Component<ContentTableProps> = (props) => {
@@ -24,11 +23,7 @@ export const ContentTable: Component<ContentTableProps> = (props) => {
   const table = createContentTable({
     headerActions: (localProps) => <HeaderActions {...localProps} />,
     contentActions: (localProps) => (
-      <ContentActions
-        instanceId={props.instanceId}
-        instancePath={props.instancePath}
-        content={localProps.file}
-      />
+      <ContentActions instanceId={props.instanceId} content={localProps.file} />
     ),
     data: () => props.data,
     refetch: () => props.refetch?.(),

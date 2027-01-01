@@ -39,7 +39,7 @@ pub struct VersionRequirements {
     pub required: Vec<ContentVersionDependency>,
 }
 
-/// Which contents of an instance need some of its files.
+/// Which contents of an instance need some of its files, directly or through one another.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ContentDependents {
     /// By the path of their enabled state, sorted.
