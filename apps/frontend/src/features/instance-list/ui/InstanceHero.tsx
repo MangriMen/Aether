@@ -24,13 +24,15 @@ export type InstanceHeroProps = InstanceHeroActionsProps & {
   ref?: (element: HTMLElement) => void;
   /** With only a few instances the block has more of the page. */
   isLarge?: boolean;
+  /** The instance is here because it is pinned. */
+  isPinned?: boolean;
 };
 
 // The share of the block the words stand in; a long name takes a wider one.
 const WORDS_SHARES = [0.44, 0.5, 0.56, 0.6, 0.63] as const;
 
 /**
- * The last instance, at the top of the page: its name in large type and what can be done, in the
+ * The pinned or the last instance, at the top of the page: its name in large type and what can be done, in the
  * middle of the height with the island to their right.
  *
  * Over a list the block is a part of the window, with a few instances it is what their cards
@@ -66,7 +68,9 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
         setBlock(element);
         props.ref?.(element);
       }}
-      aria-label={t('home.hero.label')}
+      aria-label={
+        props.isPinned ? t('home.hero.pinnedLabel') : t('home.hero.label')
+      }
       data-flight-scope={props.instance.id}
       // No scroll anchor in it: its words move as the name is measured, and the list would be
       // scrolled after them, away from the place Back has brought it to.

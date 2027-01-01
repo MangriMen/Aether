@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   brokenFailed: false,
   brokenRetrying: false,
   hasBlock: false,
+  pinnedId: (() => null) as () => string | null | undefined,
+  isPinLoading: (() => false) as () => boolean,
   refetch: vi.fn(),
   create: vi.fn(),
   openCatalog: vi.fn(),
@@ -46,6 +48,10 @@ vi.mock('@/features/instance', async (importOriginal) => ({
     refetch: mocks.refetch,
   }),
   useRunningInstancesContext: () => runningInstancesValue(),
+  usePinnedInstanceId: () => ({
+    data: () => mocks.pinnedId(),
+    isLoading: () => mocks.isPinLoading(),
+  }),
 }));
 
 vi.mock('../BrokenInstanceCard', () => ({
@@ -83,8 +89,8 @@ vi.mock('../../lib/useHeroInstance', async (importOriginal) => {
 });
 
 vi.mock('../InstanceHero', () => ({
-  InstanceHero: (props: { instance: { id: string } }) => (
-    <div data-hero={props.instance.id} />
+  InstanceHero: (props: { instance: { id: string }; isPinned?: boolean }) => (
+    <div data-hero={props.instance.id} data-pinned={String(props.isPinned)} />
   ),
 }));
 
@@ -158,6 +164,8 @@ afterEach(() => {
   mocks.brokenFailed = false;
   mocks.brokenRetrying = false;
   mocks.hasBlock = false;
+  mocks.pinnedId = () => null;
+  mocks.isPinLoading = () => false;
 });
 
 const cards = (container: HTMLElement) =>
@@ -794,6 +802,88 @@ describe('InstancesPanel search and filters', () => {
     expect(button(container, NEW_INSTANCE)).toBeUndefined();
     expect(container.querySelector('[data-hero]')).toBe(block);
     expect((document.activeElement as HTMLElement).dataset.card).toBeDefined();
+  });
+
+  it('should keep the pinned instance in the block and out of the list when it is pinned', () => {
+    mocks.hasBlock = true;
+    mocks.instances = () => FOUR;
+    mocks.pinnedId = () => 'gamma';
+
+    const container = mount();
+
+    expect(hero(container)).toBe('gamma');
+    expect(cards(container)).toEqual(['alpha', 'beta', 'delta']);
+    expect(container.querySelector('[data-pinned="true"]')).not.toBeNull();
+  });
+
+  it('should not call the block pinned when the pinned instance cannot be read', () => {
+    mocks.hasBlock = true;
+    mocks.instances = () => FOUR;
+    mocks.broken = () => [{ id: 'broken', reason: {} }];
+    mocks.pinnedId = () => 'broken';
+
+    const container = mount();
+
+    expect(hero(container)).toBe('alpha');
+    expect(container.querySelector('[data-pinned="true"]')).toBeNull();
+  });
+
+  it('should keep the block when the pin is read again after a failed read', () => {
+    mocks.hasBlock = true;
+    mocks.instances = () => FOUR;
+    const [isLoading, setLoading] = createSignal(true);
+    mocks.isPinLoading = isLoading;
+    mocks.pinnedId = () => undefined;
+
+    const container = mount();
+    // Not before the pin has answered: the block would change its instance on screen.
+    expect(hero(container)).toBeUndefined();
+
+    setLoading(false);
+    flush();
+    expect(hero(container)).toBe('alpha');
+
+    setLoading(true);
+    flush();
+    expect(hero(container)).toBe('alpha');
+  });
+
+  it('should give the focus to the neighbour when the focused card is pinned', async () => {
+    mocks.hasBlock = true;
+    mocks.instances = () => FOUR;
+    const [pinnedId, setPinnedId] = createSignal<string | null>(null);
+    mocks.pinnedId = pinnedId;
+
+    const container = mount();
+    const card = (id: string) =>
+      container.querySelector<HTMLElement>(`[data-card="${id}"]`)!;
+    card('gamma').focus();
+    setPinnedId('gamma');
+    flush();
+
+    expect(hero(container)).toBe('gamma');
+    // `alpha` has come back to the list: the place the card had is now that of `beta`.
+    await waitUntil(() => expect(document.activeElement).toBe(card('beta')));
+  });
+
+  it('should put the last one played in the block when the pin is taken off', () => {
+    mocks.hasBlock = true;
+    const [instances, setInstances] = createSignal(FOUR);
+    mocks.instances = instances;
+    const [pinnedId, setPinnedId] = createSignal<string | null>('beta');
+    mocks.pinnedId = pinnedId;
+
+    const container = mount();
+    // Played while another one holds the block.
+    setInstances([
+      ...FOUR.slice(0, 3),
+      { ...FOUR[3]!, lastPlayed: '2026-05-01' },
+    ]);
+    flush();
+    setPinnedId(null);
+    flush();
+
+    expect(hero(container)).toBe('delta');
   });
 
   it('leaves typing outside of the page where it is', () => {

@@ -3,7 +3,11 @@ import type { Component } from 'solid-js';
 
 import { flush, omit, Show } from 'solid-js';
 
-import { useBrokenInstances, useInstances } from '@/features/instance';
+import {
+  useBrokenInstances,
+  useInstances,
+  usePinnedInstanceId,
+} from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
@@ -33,6 +37,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   const instances = useInstances();
   const brokenInstances = useBrokenInstances();
   const filtering = useInstanceFiltering(instances, brokenInstances);
+  const pinned = usePinnedInstanceId();
 
   let root: HTMLDivElement | undefined;
   let search: HTMLInputElement | undefined;
@@ -54,11 +59,14 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
   const { arrangement, applied, setArrangement, view, items, stampOf } =
     // By the count alone: the cards are drawn before both lists have answered, and a few are
     // not to be grouped or in rows until then.
-    useInstanceArrangement(instances, brokenInstances, () =>
-      isFewCount(filtering.targets().length),
+    useInstanceArrangement(
+      instances,
+      brokenInstances,
+      () => isFewCount(filtering.targets().length),
+      pinned.data,
     );
 
-  const block = useHeroBlock(instances, filtering, applied, stampOf);
+  const block = useHeroBlock(instances, filtering, applied, stampOf, pinned);
 
   // A change of what is searched for is seen from its first result: the block above is left.
   // Scrolled within the change, so the cards move from where they were seen.
@@ -106,6 +114,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
           <InstanceHero
             ref={block.setElement}
             isLarge={isFew()}
+            // By its id: another one may be held in the block by its menu.
+            isPinned={instance().id === pinned.data()}
             instance={instance()}
             onMenuOpenChange={block.holdMenu(instance().id)}
             onDialogOpenChange={block.holdDialog(instance().id)}

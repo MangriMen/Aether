@@ -15,6 +15,7 @@ export const useHeroInstance = (
   instances: ReturnType<typeof useInstances>,
   stampOf: StampOf,
   isShown: () => boolean,
+  pinnedId: () => string | null | undefined,
 ) => {
   const { menuId, dialogId, holdMenu, holdDialog } = useHeldIds();
 
@@ -23,7 +24,8 @@ export const useHeroInstance = (
     const heldId = dialogId() ?? menuId();
 
     return (
-      list.find(({ id }) => id === heldId) ?? pickHeroInstance(list, stampOf)
+      list.find(({ id }) => id === heldId) ??
+      pickHeroInstance(list, stampOf, pinnedId())
     );
   });
 

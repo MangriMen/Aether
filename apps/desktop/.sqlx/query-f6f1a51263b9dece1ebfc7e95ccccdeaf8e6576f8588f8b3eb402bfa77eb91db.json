@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM pinned_instance WHERE instance_id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "f6f1a51263b9dece1ebfc7e95ccccdeaf8e6576f8588f8b3eb402bfa77eb91db"
+}

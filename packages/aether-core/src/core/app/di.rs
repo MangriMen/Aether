@@ -28,7 +28,8 @@ use crate::features::{
         EditInstanceIconUseCasePort, EditInstanceUseCase, EditInstanceUseCasePort,
         FindContentDependentsUseCase, FindContentDependentsUseCasePort, GetContentUseCase,
         GetContentUseCasePort, GetContentVersionUseCase, GetContentVersionUseCasePort,
-        GetInstanceUseCase, GetInstanceUseCasePort, GetSearchCapabilitiesUseCase,
+        GetInstanceUseCase, GetInstanceUseCasePort, GetPinnedInstanceUseCase,
+        GetPinnedInstanceUseCasePort, GetSearchCapabilitiesUseCase,
         GetSearchCapabilitiesUseCasePort, IconAssetReaper, ImportContentUseCase,
         ImportContentUseCasePort, ImportInstanceUseCase, ImportInstanceUseCasePort, Importer,
         InstallCancellations, InstallContentUseCase, InstallContentUseCasePort,
@@ -41,12 +42,13 @@ use crate::features::{
         ListImportersUseCase, ListImportersUseCasePort, ListInstancesUseCase,
         ListInstancesUseCasePort, ListPackFilesUseCase, ListPackFilesUseCasePort,
         ListProvidersUseCase, ListProvidersUseCasePort, PackCopyService, PackStorage,
+        PinInstanceUseCase, PinInstanceUseCasePort, PinnedInstanceStorage,
         PreviewContentInstallUseCase, PreviewContentInstallUseCasePort,
         RemoveBrokenInstanceUseCase, RemoveBrokenInstanceUseCasePort, RemoveContentUseCase,
         RemoveContentUseCasePort, RemoveInstanceUseCase, RemoveInstanceUseCasePort,
         SearchContentUseCase, SearchContentUseCasePort, StopInstanceUseCase,
-        StopInstanceUseCasePort, TrackedContentInstall, UpdateInstanceUseCase,
-        UpdateInstanceUseCasePort, Updater,
+        StopInstanceUseCasePort, TrackedContentInstall, UnpinInstanceUseCase,
+        UnpinInstanceUseCasePort, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
     },
     java::{
         DiscoverJavaUseCase, DiscoverJavaUseCasePort, EditJavaUseCase, EditJavaUseCasePort,
@@ -190,6 +192,7 @@ pub struct StorageParams {
     pub instance_storage: Arc<dyn InstanceStorage>,
     /// The records of `instance_storage` that cannot be read.
     pub broken_instances: Arc<dyn crate::features::instance::BrokenInstanceSource>,
+    pub pinned_instance_storage: Arc<dyn PinnedInstanceStorage>,
     /// The legacy folders that hold an instance file the launcher does not use.
     pub legacy_instances: Arc<dyn crate::features::instance::LegacyInstanceSource>,
     pub pack_storage: Arc<dyn PackStorage>,
@@ -868,6 +871,21 @@ impl InstanceCrudPort for AetherContainer {
                 ))
             })
             .clone()
+    }
+    fn get_pinned_instance_use_case(&self) -> Arc<dyn GetPinnedInstanceUseCasePort> {
+        Arc::new(GetPinnedInstanceUseCase::new(
+            self.storage().pinned_instance_storage.clone(),
+        ))
+    }
+    fn pin_instance_use_case(&self) -> Arc<dyn PinInstanceUseCasePort> {
+        Arc::new(PinInstanceUseCase::new(
+            self.storage().pinned_instance_storage.clone(),
+        ))
+    }
+    fn unpin_instance_use_case(&self) -> Arc<dyn UnpinInstanceUseCasePort> {
+        Arc::new(UnpinInstanceUseCase::new(
+            self.storage().pinned_instance_storage.clone(),
+        ))
     }
     // Not cached: nothing in them to keep.
     fn list_broken_instances_use_case(&self) -> Arc<dyn ListBrokenInstancesUseCasePort> {

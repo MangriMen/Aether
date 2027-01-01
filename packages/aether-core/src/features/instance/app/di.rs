@@ -5,15 +5,16 @@ use crate::features::instance::app::ports::{
     CheckPackUpdateUseCasePort, ChoosePackFilesUseCasePort, ContentFileService,
     CreateInstanceUseCasePort, CreateInstanceWithContentUseCasePort, EditInstanceIconUseCasePort,
     EditInstanceUseCasePort, FindContentDependentsUseCasePort, GetContentUseCasePort,
-    GetContentVersionUseCasePort, GetInstanceUseCasePort, GetSearchCapabilitiesUseCasePort,
-    ImportContentUseCasePort, ImportInstanceUseCasePort, InstallContentUseCasePort,
-    InstallPlanExecutorPort, InstanceFileService, InstanceInstallService, InstanceLaunchService,
-    InstanceWatcherService, LaunchInstanceWithActiveAccountUseCasePort,
-    ListBrokenInstancesUseCasePort, ListContentUseCasePort, ListContentVersionsUseCasePort,
-    ListImportersUseCasePort, ListInstancesUseCasePort, ListPackFilesUseCasePort,
-    ListProvidersUseCasePort, PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCasePort,
+    GetContentVersionUseCasePort, GetInstanceUseCasePort, GetPinnedInstanceUseCasePort,
+    GetSearchCapabilitiesUseCasePort, ImportContentUseCasePort, ImportInstanceUseCasePort,
+    InstallContentUseCasePort, InstallPlanExecutorPort, InstanceFileService,
+    InstanceInstallService, InstanceLaunchService, InstanceWatcherService,
+    LaunchInstanceWithActiveAccountUseCasePort, ListBrokenInstancesUseCasePort,
+    ListContentUseCasePort, ListContentVersionsUseCasePort, ListImportersUseCasePort,
+    ListInstancesUseCasePort, ListPackFilesUseCasePort, ListProvidersUseCasePort,
+    PinInstanceUseCasePort, PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCasePort,
     RemoveContentUseCasePort, RemoveInstanceUseCasePort, SearchContentUseCasePort,
-    StopInstanceUseCasePort, UpdateInstanceUseCasePort,
+    StopInstanceUseCasePort, UnpinInstanceUseCasePort, UpdateInstanceUseCasePort,
 };
 use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
@@ -24,6 +25,9 @@ pub trait InstanceCrudPort {
     ) -> Arc<dyn CreateInstanceWithContentUseCasePort>;
     fn get_instance_use_case(&self) -> Arc<dyn GetInstanceUseCasePort>;
     fn list_instances_use_case(&self) -> Arc<dyn ListInstancesUseCasePort>;
+    fn get_pinned_instance_use_case(&self) -> Arc<dyn GetPinnedInstanceUseCasePort>;
+    fn pin_instance_use_case(&self) -> Arc<dyn PinInstanceUseCasePort>;
+    fn unpin_instance_use_case(&self) -> Arc<dyn UnpinInstanceUseCasePort>;
     fn list_broken_instances_use_case(&self) -> Arc<dyn ListBrokenInstancesUseCasePort>;
     fn remove_broken_instance_use_case(&self) -> Arc<dyn RemoveBrokenInstanceUseCasePort>;
     fn edit_instance_use_case(&self) -> Arc<dyn EditInstanceUseCasePort>;
