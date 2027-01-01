@@ -21,6 +21,7 @@ const commands = vi.hoisted(() => ({
   listContentProviders: vi.fn(),
   searchContent: vi.fn(),
   getSearchCapabilities: vi.fn(),
+  remove: vi.fn(),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => ({
@@ -35,6 +36,7 @@ import {
   useContentHrefParams,
 } from '@/features/content';
 import { ContentBrowserWrapper } from '@/features/content-browser';
+import { useInstances, useRemoveInstance } from '@/features/instance';
 
 import { ContentPageLayout } from '../ContentPageLayout';
 
@@ -314,6 +316,70 @@ describe('ContentPageLayout', () => {
     await waitForText(page.container, 'not found');
     expect(hasSkeleton(page.container)).toBe(false);
     expect(page.container.querySelector('button')).toBeNull();
+  });
+
+  it('should_go_back_past_the_catalog_of_a_removed_instance_when_it_was_removed_elsewhere', async () => {
+    // The router reads the navigation entry, which the test environment does not provide.
+    Object.defineProperty(performance, 'getEntriesByType', {
+      configurable: true,
+      value: () => [],
+    });
+    window.history.replaceState(null, '', '/');
+    commands.list.mockResolvedValue([
+      { ...instance('1.20.1', 'forge'), id: 'gone' },
+    ]);
+    commands.remove.mockResolvedValue(null);
+    let navigate!: ReturnType<typeof useNavigate>;
+    let remove!: ReturnType<typeof useRemoveInstance>;
+
+    const Probe = () => {
+      navigate = useNavigate();
+      remove = useRemoveInstance();
+      // The sidebar keeps the list read on every screen.
+      useInstances();
+
+      return null;
+    };
+
+    const Router = createRouter({
+      routes: [
+        { path: '/' },
+        { path: '/content', component: ContentPageLayout },
+      ],
+    });
+    const { container } = queryTest.mount(() => (
+      <WithRunningInstances>
+        <Router>
+          {(props) => (
+            <>
+              <Probe />
+              {props.children}
+            </>
+          )}
+        </Router>
+      </WithRunningInstances>
+    ));
+    const address = () => window.location.pathname + window.location.search;
+
+    navigate('/content');
+    await waitUntil(() => expect(address()).toBe('/content'));
+    navigate('/content?instance=gone');
+    await waitForText(container, 'Survival');
+    navigate('/');
+    await waitUntil(() => expect(address()).toBe('/'));
+
+    commands.list.mockResolvedValue([]);
+    commands.get.mockRejectedValue({
+      type: 'instance',
+      payload: { code: 'NOT_FOUND' },
+    });
+    void remove.mutate('gone');
+    await waitUntil(() => expect(remove.isSuccess).toBe(true));
+
+    window.history.back();
+
+    await waitUntil(() => expect(address()).toBe('/content'));
+    expect(container.textContent).not.toContain('not found');
   });
 
   it('should_offer_a_retry_when_the_instance_fails_to_load', async () => {
