@@ -40,9 +40,12 @@ export const ContentPageLayout: Component<ContentPageProps> = (props) => {
 
   const isInstancePage = createMemo(() => Boolean(params().instanceId));
 
-  // The last instance the catalog has had on screen.
+  // The instance of the address, once the catalog has had it on screen. A visit to another
+  // catalog forgets it: the layout stays mounted between them.
   const shownId = createMemo<string | undefined>(
-    (previous) => instance.data()?.id ?? previous,
+    (previous) =>
+      instance.data()?.id ??
+      (previous === params().instanceId ? previous : undefined),
   );
 
   const contentPageState = createMemo(() => {

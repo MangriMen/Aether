@@ -365,8 +365,9 @@ describe('ContentPageLayout', () => {
     await waitUntil(() => expect(address()).toBe('/content'));
     navigate('/content?instance=gone');
     await waitForText(container, 'Survival');
-    navigate('/');
-    await waitUntil(() => expect(address()).toBe('/'));
+    // Another catalog, in the same layout.
+    navigate('/content?query=map');
+    await waitUntil(() => expect(address()).toBe('/content?query=map'));
 
     commands.list.mockResolvedValue([]);
     commands.get.mockRejectedValue({
