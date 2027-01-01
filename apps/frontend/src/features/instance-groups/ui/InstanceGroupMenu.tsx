@@ -17,6 +17,13 @@ export type InstanceGroupMenuProps = {
   name: string;
   onEdit: () => void;
   onRemove: () => void;
+  /**
+   * What the group is put before to go up or down; `null` is the end. Without one the item is
+   * off: the group is at that end, or the neighbours are not seen.
+   */
+  upBeforeId?: string;
+  downBeforeId?: string | null;
+  onMove: (beforeId: string | null) => void;
 };
 
 /** The "…" of the header of a group. */
@@ -44,6 +51,18 @@ export const InstanceGroupMenu: Component<InstanceGroupMenuProps> = (props) => {
       <DropdownMenuContent onCloseAutoFocus={chosen.onMenuClosed}>
         <DropdownMenuItem onSelect={() => chosen.defer(props.onEdit)}>
           {t('home.groups.edit')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={props.upBeforeId === undefined}
+          onSelect={() => props.onMove(props.upBeforeId!)}
+        >
+          {t('home.groups.moveUp')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={props.downBeforeId === undefined}
+          onSelect={() => props.onMove(props.downBeforeId!)}
+        >
+          {t('home.groups.moveDown')}
         </DropdownMenuItem>
         <DropdownMenuItem
           class='focus:bg-destructive focus:text-destructive-foreground'

@@ -66,6 +66,21 @@ export const useEditInstanceGroup = () => {
   }));
 };
 
+/** Puts a group before another one; `null` is the end. */
+export const useMoveInstanceGroup = () => {
+  const [{ t }] = useTranslation();
+  const refresh = useRefreshGroups();
+
+  return useMutation(() => ({
+    mutationFn: ({ id, beforeId }: { id: string; beforeId: string | null }) =>
+      instanceCommands.moveGroup(id, beforeId),
+    onSettled: refresh,
+    onError: (err) => {
+      showError({ title: t('home.groups.moveError'), err, t });
+    },
+  }));
+};
+
 export const useRemoveInstanceGroup = () => {
   const [{ t }] = useTranslation();
   const refresh = useRefreshGroups();

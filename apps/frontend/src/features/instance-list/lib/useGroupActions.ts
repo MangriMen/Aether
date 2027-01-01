@@ -3,6 +3,7 @@ import { flush } from 'solid-js';
 import {
   showInstanceGroupDialog,
   useAskToRemoveGroup,
+  useMoveInstanceGroup,
   type InstanceGroup,
 } from '@/features/instance-groups';
 
@@ -15,6 +16,7 @@ export const useGroupActions = (
   getFallback: () => HTMLElement | undefined,
 ) => {
   const askToRemove = useAskToRemoveGroup();
+  const moveGroup = useMoveInstanceGroup();
 
   const headings = () =>
     [
@@ -61,5 +63,14 @@ export const useGroupActions = (
     (headings()[place] ?? getFallback())?.focus();
   };
 
-  return { edit, remove };
+  // The menu that was chosen in gives the focus back to its button, which moves with the group.
+  const move = async ({ id }: InstanceGroup, beforeId: string | null) => {
+    try {
+      await moveGroup.mutate({ id, beforeId });
+    } catch {
+      // Told by the mutation.
+    }
+  };
+
+  return { edit, remove, move };
 };
