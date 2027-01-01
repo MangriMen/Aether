@@ -14,7 +14,7 @@ pub struct PendingCommandApprovalDto {
     /// The Java launcher the command starts.
     pub java: String,
     pub current_dir: String,
-    /// The JVM options before the jar, as the core builds the approval key from them.
+    /// The JVM options before the jar.
     pub options: Vec<String>,
     /// The jar as the plugin wrote it; `None` when the command is not a plain `-jar` launch.
     pub target: Option<String>,
@@ -51,6 +51,8 @@ pub enum OnceOnlyReasonDto {
     JarHasClassPath,
     JarUnreadable,
     JarTooLarge,
+    UncheckedArgument,
+    UncheckedFiles,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
@@ -105,6 +107,8 @@ impl From<OnceOnlyReason> for OnceOnlyReasonDto {
             OnceOnlyReason::JarHasClassPath => Self::JarHasClassPath,
             OnceOnlyReason::JarUnreadable => Self::JarUnreadable,
             OnceOnlyReason::JarTooLarge => Self::JarTooLarge,
+            OnceOnlyReason::UncheckedArgument => Self::UncheckedArgument,
+            OnceOnlyReason::UncheckedFiles => Self::UncheckedFiles,
         }
     }
 }

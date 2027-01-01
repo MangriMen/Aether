@@ -169,9 +169,12 @@ mod tests {
                 identity: CommandIdentity {
                     jar_sha256: "jar".to_owned(),
                     jvm_options: vec![],
+                    command_sha256: "command".to_owned(),
+                    files_sha256: "files".to_owned(),
                 },
                 plugin_sha256: plugin_sha256.to_owned(),
                 jar: "/cache/tool.jar".to_owned(),
+                current_dir: "C:/pack".to_owned(),
                 approved_at: chrono::Utc::now(),
             }],
             ..Default::default()

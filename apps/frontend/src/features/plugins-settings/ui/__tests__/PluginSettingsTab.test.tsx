@@ -208,25 +208,26 @@ describe('PluginSettingsTab', () => {
   });
 
   it('should_revoke_exactly_the_command_approval_pressed', async () => {
-    const approval = (jar: string, jarSha256: string) => ({
-      jar,
-      jarSha256,
+    // One program in two folders: only the command tells the two apart.
+    const approval = (currentDir: string, commandSha256: string) => ({
+      jar: '/cache/tool.jar',
+      currentDir,
+      commandSha256,
+      jarSha256: 'a'.repeat(64),
       jvmOptions: ['-Xmx2G'],
       approvedAt: '2026-11-16T10:00:00Z',
     });
     saved.commandApprovals = [
-      approval('/cache/first.jar', 'a'.repeat(64)),
-      approval('/cache/second.jar', 'b'.repeat(64)),
+      approval('C:/first', 'b'.repeat(64)),
+      approval('C:/second', 'c'.repeat(64)),
     ];
     const container = await mount();
 
-    click(revokeButton(container, '/cache/second.jar'));
+    click(revokeButton(container, 'C:/second'));
     await vi.waitFor(() => expect(edits.count).toBe(1));
 
     expect(commands.editSettings).toHaveBeenCalledExactlyOnceWith('a', {
-      revokeCommandApprovals: [
-        { jarSha256: 'b'.repeat(64), jvmOptions: ['-Xmx2G'] },
-      ],
+      revokeCommandApprovals: ['c'.repeat(64)],
     });
   });
 

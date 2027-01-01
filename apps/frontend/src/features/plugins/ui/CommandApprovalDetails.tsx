@@ -28,10 +28,6 @@ export const CommandApprovalDetails: Component<{
           label={t('plugin.commandApproval.java')}
           values={[props.approval.java]}
         />
-        <CommandDetail
-          label={t('plugin.commandApproval.folder')}
-          values={[props.approval.currentDir]}
-        />
         <Show when={props.approval.options.length > 0}>
           <CommandDetail
             label={t('plugin.commandApproval.options')}

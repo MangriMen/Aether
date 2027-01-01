@@ -88,12 +88,7 @@ export const PluginSettingsBody: Component<PluginSettingsBodyProps> = (
             editPluginSettings.mutate({
               id: pluginId(),
               editSettings: {
-                revokeCommandApprovals: [
-                  {
-                    jarSha256: approval.jarSha256,
-                    jvmOptions: approval.jvmOptions,
-                  },
-                ],
+                revokeCommandApprovals: [approval.commandSha256],
               },
             })
           }
