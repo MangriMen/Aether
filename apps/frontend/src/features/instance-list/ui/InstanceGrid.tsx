@@ -59,6 +59,8 @@ export type InstanceGridProps = {
   isGrouping?: boolean;
   /** Reads the groups again; only when the list is to be by them and they failed to load. */
   onRetryGroups?: () => void;
+  /** A group was created from the menu of a card. */
+  onNewGroupSaved?: () => void;
 };
 
 /** The cards of the instances, and what stands in their place. */
@@ -186,6 +188,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
               hidden={!shownKeys().has(first.key)}
               holdMenu={props.holdMenu}
               holdDialog={props.holdDialog}
+              onNewGroupSaved={props.onNewGroupSaved}
             />
           );
         }}

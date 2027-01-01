@@ -101,6 +101,10 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     });
   };
 
+  /** After "New group…": the new one is to be seen. */
+  const showMyGroups = () =>
+    flip(() => changeArrangement({ grouping: 'custom' }));
+
   const changeQuery = (query: string) =>
     changeFound(() => setSearchQuery(query));
 
@@ -142,6 +146,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             instance={instance()}
             onMenuOpenChange={block.holdMenu(instance().id)}
             onDialogOpenChange={block.holdDialog(instance().id)}
+            onNewGroupSaved={showMyGroups}
           />
         )}
       </Show>
@@ -168,10 +173,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
               onChange={(change) => flip(() => changeArrangement(change))}
               hasGroups={!!groups.data()?.length}
               onNewGroup={() =>
-                showInstanceGroupDialog({
-                  onSaved: () =>
-                    flip(() => changeArrangement({ grouping: 'custom' })),
-                })
+                showInstanceGroupDialog({ onSaved: showMyGroups })
               }
             />
           </InstanceFilters>
@@ -206,6 +208,7 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         onReset={resetAndFocus}
         holdMenu={filtering.holdMenu}
         holdDialog={filtering.holdDialog}
+        onNewGroupSaved={showMyGroups}
         getFocusFallback={() => search}
         isGrouping={isGrouping()}
         onRetryGroups={isGroupingFailed() ? groups.refetch : undefined}
