@@ -15,17 +15,17 @@ use tokio::sync::Notify;
 
 use crate::features::{
     events::test_support::NoOpEmitter,
-    instance::PluginId,
+    instance::{CapabilityId, CapabilityMetadata, PluginId, UpdaterCapabilityMetadata},
     plugins::{
         ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin, Plugin, PluginConsent,
         PluginConsentRecords, PluginConsentStorage, PluginConsents, PluginError, PluginHandle,
         PluginInstallRecords, PluginInstallStorage, PluginInstalls, PluginInstance,
         PluginInternalEvent, PluginLoader, PluginManifest, PluginRegistry, PluginSettings,
         PluginSettingsStorage, PluginStorage, PluginSyncService, PluginUpdatePreview,
-        ReplacementReader, WritableFolderStorage, WritableFolders,
+        PluginUpdaterCapability, ReplacementReader, WritableFolderStorage, WritableFolders,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
-            FsPluginVerificationStorage,
+            FsPluginVerificationStorage, PluginUpdaterProxy,
         },
     },
     settings::{LocationInfo, Settings, SettingsError, SettingsStorage},
@@ -86,6 +86,51 @@ impl PluginInstance for InertPlugin {
     fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<(), PluginError> {
         Ok(())
     }
+}
+
+struct CallingPlugin<F>(PluginId, F);
+
+impl<F: FnMut() + Send + Sync> PluginInstance for CallingPlugin<F> {
+    fn get_id(&self) -> PluginId {
+        self.0.clone()
+    }
+    fn supports(&self, _: &str) -> bool {
+        true
+    }
+    fn call_bytes<'b>(&'b mut self, _: &str, _: &[u8]) -> Result<&'b [u8], PluginError> {
+        (self.1)();
+        Ok(&[])
+    }
+    fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<(), PluginError> {
+        (self.1)();
+        Ok(())
+    }
+}
+
+/// A plugin that runs `call` whenever it is called, on the thread a host function would run on.
+pub(crate) fn calling_plugin(
+    id: &PluginId,
+    call: impl FnMut() + Send + Sync + 'static,
+) -> PluginHandle {
+    PluginHandle::new(CallingPlugin(id.clone(), call))
+}
+
+/// The updater `plugin` offers, by its export `update`.
+pub(crate) fn updater_of(plugin: PluginHandle) -> PluginUpdaterProxy {
+    PluginUpdaterProxy::new(
+        plugin,
+        PluginUpdaterCapability {
+            metadata: UpdaterCapabilityMetadata {
+                base: CapabilityMetadata {
+                    id: CapabilityId::from_static("packwiz"),
+                    name: "Packwiz".into(),
+                    description: None,
+                    icon: None,
+                },
+            },
+            handler: "update".into(),
+        },
+    )
 }
 
 /// Loads every plugin, as one that does nothing, and offers it these host functions.

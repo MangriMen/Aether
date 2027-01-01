@@ -5,7 +5,10 @@ use async_trait::async_trait;
 use crate::features::instance::app::ports::ChangeContentStateUseCasePort;
 use crate::features::{
     events::{EventEmitterExt, InstanceEvent, InstanceEventType, SharedEventEmitter},
-    instance::{ContentPath, InstanceError, InstanceId, InstanceLocks, app::ContentFileService},
+    instance::{
+        ContentPath, InstanceError, InstanceId, InstanceLockGuard, InstanceLocks,
+        app::ContentFileService,
+    },
 };
 
 /// How long a toggle waits for the instance's lock before the instance counts as busy.
@@ -20,6 +23,8 @@ pub struct ChangeContentState {
     pub instance_id: InstanceId,
     pub content_paths: Vec<ContentPath>,
     pub action: ContentStateAction,
+    /// The instance's lock, when the caller runs under it already.
+    lent_lock: Option<InstanceLockGuard>,
 }
 
 impl ChangeContentState {
@@ -32,6 +37,7 @@ impl ChangeContentState {
             instance_id,
             content_paths: vec![content_path],
             action,
+            lent_lock: None,
         }
     }
 
@@ -44,7 +50,16 @@ impl ChangeContentState {
             instance_id,
             content_paths,
             action,
+            lent_lock: None,
         }
+    }
+
+    /// Make the change under `lock`, if there is one and it is of this instance, rather than wait
+    /// for it: the core lends it to a plugin it calls under it.
+    #[must_use]
+    pub(crate) fn under(mut self, lock: Option<InstanceLockGuard>) -> Self {
+        self.lent_lock = lock;
+        self
     }
 }
 
@@ -53,8 +68,10 @@ impl ChangeContentState {
 ///
 /// It waits for the lock only for [`LOCK_WAIT`]: a toggle behind another toggle is let through,
 /// one behind a plan is refused as the instance still installing. A plugin reaches this use case
-/// through a host function while the core may be calling it under that very lock (an updater, an
-/// event handler of a launch), and the lock is not reentrant: waiting for good would hang it.
+/// through a host function. One the core calls as the updater of the instance, or tells of its
+/// launch, was [lent](ChangeContentState::under) the lock and does not wait; one called for
+/// something else may be what the holder of the lock waits for, and waiting for good would hang
+/// both.
 pub struct ChangeContentStateUseCase {
     event_emitter: SharedEventEmitter,
     content_file_service: Arc<dyn ContentFileService>,
@@ -88,11 +105,12 @@ impl ChangeContentStateUseCase {
             instance_id,
             content_paths,
             action,
+            lent_lock,
         } = input;
 
         let Some(_lock) = self
             .instance_locks
-            .lock_within(&instance_id, self.lock_wait)
+            .lent_or_within(lent_lock, &instance_id, self.lock_wait)
             .await
         else {
             return Err(InstanceError::InstanceStillInstalling {
