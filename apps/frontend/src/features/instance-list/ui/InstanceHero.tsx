@@ -19,8 +19,12 @@ import {
   type InstanceHeroActionsProps,
 } from './InstanceHeroActions';
 import { InstanceHeroName } from './InstanceHeroName';
+import { InstanceHeroPinMark } from './InstanceHeroPinMark';
 
-export type InstanceHeroProps = InstanceHeroActionsProps & {
+export type InstanceHeroProps = Omit<
+  InstanceHeroActionsProps,
+  'hasGroupsMenu'
+> & {
   ref?: (element: HTMLElement) => void;
   /** With only a few instances the block has more of the page. */
   isLarge?: boolean;
@@ -123,13 +127,18 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
           />
           <div
             ref={setActions}
-            class='col-span-2 row-start-3 mt-3 w-max min-[900px]:mt-5 min-[1500px]:roomy-block:mt-7 tall-block:row-start-4'
+            class='col-span-2 row-start-3 mt-3 flex w-max items-center gap-2 min-[900px]:mt-5 min-[1500px]:roomy-block:mt-7 tall-block:row-start-4'
           >
             <InstanceHeroActions
               instance={props.instance}
               onMenuOpenChange={props.onMenuOpenChange}
               onDialogOpenChange={props.onDialogOpenChange}
+              hasGroupsMenu={!props.isLarge}
+              onNewGroupSaved={props.onNewGroupSaved}
             />
+            <Show when={props.isPinned}>
+              <InstanceHeroPinMark />
+            </Show>
           </div>
         </div>
       </div>
