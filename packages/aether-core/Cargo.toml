@@ -27,7 +27,7 @@ reqwest-middleware = "0.5.2"
 http = "1.6.0"
 # The proxy rules reqwest applies by default (env, then OS settings), read the same way to decide
 # per redirect hop whether a plugin request goes through a proxy.
-hyper-util = { version = "0.1.22", features = ["client-proxy", "client-proxy-system"] }
+hyper-util = { version = "0.1.23", features = ["client-proxy", "client-proxy-system"] }
 # Retries for host-side plugin downloads, which cannot use the application's shared
 # client: that one follows redirects. Same version the desktop app builds its client with.
 reqwest-retry = "0.9.1"

@@ -252,9 +252,15 @@ impl ProxySource {
         match self {
             Self::System => ProxyMatcher::from_system(),
             #[cfg(test)]
-            Self::Direct => ProxyMatcher::builder().build(),
+            Self::Direct => ProxyMatcher::builder()
+                .build_strict()
+                .expect("a matcher without proxies should build"),
+            // Strict, as reqwest is with the explicit proxy of `configure`.
             #[cfg(test)]
-            Self::Fixed(proxy) => ProxyMatcher::builder().all(proxy.as_str()).build(),
+            Self::Fixed(proxy) => ProxyMatcher::builder()
+                .all(proxy.as_str())
+                .build_strict()
+                .expect("test proxy URL should parse"),
         }
     }
 
