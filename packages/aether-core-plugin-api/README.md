@@ -301,7 +301,8 @@ does an answer the launcher cannot read. At a launch the game starts whatever th
 user is told of it.
 
 Either way the user reads the message of the failure as the plugin wrote it, so say in it what
-they can do. It is shown on one line: control characters, a newline too, are escaped.
+they can do. Keep it to one short line: control characters, a newline too, are shown escaped, and
+what is past 4 KiB is cut.
 
 ## Search filters
 

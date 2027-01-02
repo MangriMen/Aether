@@ -254,6 +254,7 @@ struct Fixture {
     install: Arc<Install>,
     commands: Arc<Commands>,
     told: Arc<Mutex<Vec<InstanceGame>>>,
+    plugin: PluginHandle,
     events: mpsc::UnboundedReceiver<Event>,
     use_case: LaunchInstanceUseCase,
 }
@@ -311,7 +312,7 @@ impl Fixture {
         ));
         let use_case = LaunchInstanceUseCase::new(
             Arc::new(ChannelEmitter(sender)),
-            registry_of(plugin),
+            registry_of(plugin.clone()),
             storage.clone(),
             Arc::new(NoDefaults),
             Arc::new(LocationInfo::new(
@@ -335,6 +336,7 @@ impl Fixture {
             install,
             commands,
             told,
+            plugin,
             events,
             use_case,
         }
@@ -554,4 +556,16 @@ async fn should_launch_the_game_as_it_is_and_tell_why_when_the_plugin_fails() {
         matches!(&failures[..], [failure] if failure.ends_with("no network")),
         "{failures:?}"
     );
+}
+
+/// The user stopped it: that is not a failure to tell them of.
+#[tokio::test]
+async fn should_launch_and_tell_nothing_when_the_plugin_has_been_stopped() {
+    let mut fixture = Fixture::telling(moved()).await;
+    fixture.plugin.retire(|_| ()).await.unwrap();
+
+    fixture.launch().await.unwrap();
+
+    assert_eq!(fixture.launched(), [old_game()]);
+    assert_eq!(fixture.notices(), (vec![], vec![]));
 }

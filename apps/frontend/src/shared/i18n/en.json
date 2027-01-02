@@ -1111,7 +1111,7 @@
     "stop": "Stop",
     "stopError": "Failed to stop instance",
     "updateError": "Failed to update instance {{name}}",
-    "updateBeforeLaunchError": "Failed to update the modpack {{name}} before the launch",
+    "updateBeforeLaunchError": "Failed to update the modpack of {{name}} before the launch",
     "packGame": {
       "waiting": "The modpack has moved to {{game}}",
       "waitingDescription": "{{name}} stays on the old version. Close the game to update the modpack."
