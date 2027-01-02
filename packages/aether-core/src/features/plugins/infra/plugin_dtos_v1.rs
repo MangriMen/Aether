@@ -34,6 +34,7 @@ pub struct PluginImporterCapabilityV1 {
     #[serde(default)]
     pub pick_folder: bool,
     pub handler: String,
+    pub list_optional_files: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -44,6 +45,7 @@ pub struct PluginUpdaterCapabilityV1 {
     pub description: Option<String>,
     pub icon: Option<String>,
     pub handler: String,
+    pub list_optional_files: Option<String>,
 }
 
 /// A content provider entry of `capabilities.json`.
@@ -257,6 +259,7 @@ impl TryFrom<PluginCapabilitiesV1> for PluginCapabilities {
                             pick_folder: i.pick_folder,
                         },
                         handler: i.handler,
+                        list_optional_files: i.list_optional_files,
                     })
                 })
                 .collect::<Result<_, ManifestError>>()?,
@@ -275,6 +278,7 @@ impl TryFrom<PluginCapabilitiesV1> for PluginCapabilities {
                             },
                         },
                         handler: u.handler,
+                        list_optional_files: u.list_optional_files,
                     })
                 })
                 .collect::<Result<_, ManifestError>>()?,
@@ -407,6 +411,7 @@ impl From<PluginCapabilities> for PluginCapabilitiesV1 {
                         supported_extensions: i.metadata.supported_extensions.clone(),
                         pick_folder: i.metadata.pick_folder,
                         handler: i.handler,
+                        list_optional_files: i.list_optional_files,
                     })
                     .collect(),
             ),
@@ -419,6 +424,7 @@ impl From<PluginCapabilities> for PluginCapabilitiesV1 {
                         description: u.metadata.base.description.clone(),
                         icon: u.metadata.base.icon.clone(),
                         handler: u.handler,
+                        list_optional_files: u.list_optional_files,
                     })
                     .collect(),
             ),

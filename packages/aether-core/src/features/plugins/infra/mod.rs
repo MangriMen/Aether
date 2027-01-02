@@ -5,6 +5,7 @@ mod fs_plugin_source_storage;
 mod fs_plugin_storage;
 mod fs_plugin_verification_storage;
 mod github_plugin;
+mod optional_pack_files;
 pub(crate) mod pack_instances;
 mod plugin_content_downloader;
 mod plugin_content_provider_proxy;

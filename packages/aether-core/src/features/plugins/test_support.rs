@@ -10,6 +10,7 @@ use std::{
     time::Duration,
 };
 
+use aether_core_plugin_api::v0::{OptionalPackFileDto, OptionalPackFilesDto};
 use async_trait::async_trait;
 use tokio::sync::Notify;
 
@@ -116,6 +117,60 @@ pub(crate) fn calling_plugin(
     PluginHandle::new(CallingPlugin(id.clone(), call))
 }
 
+/// The calls a plugin got: the function and its input.
+pub(crate) type RecordedCalls = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
+
+struct AnsweringPlugin {
+    id: PluginId,
+    answer: Vec<u8>,
+    calls: RecordedCalls,
+}
+
+impl PluginInstance for AnsweringPlugin {
+    fn get_id(&self) -> PluginId {
+        self.id.clone()
+    }
+    fn supports(&self, _: &str) -> bool {
+        true
+    }
+    fn call_bytes<'b>(&'b mut self, name: &str, args: &[u8]) -> Result<&'b [u8], PluginError> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push((name.to_owned(), args.to_vec()));
+        Ok(&self.answer)
+    }
+    fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<PackReport, PluginError> {
+        Ok(PackReport::default())
+    }
+}
+
+/// A plugin that answers every call with `answer`, and what it was called with.
+pub(crate) fn answering_plugin(id: &PluginId, answer: Vec<u8>) -> (PluginHandle, RecordedCalls) {
+    let calls = RecordedCalls::default();
+    let plugin = PluginHandle::new(AnsweringPlugin {
+        id: id.clone(),
+        answer,
+        calls: calls.clone(),
+    });
+    (plugin, calls)
+}
+
+/// What a plugin answers about a pack with the optional file `map`.
+pub(crate) fn one_optional_file() -> OptionalPackFilesDto {
+    OptionalPackFilesDto {
+        game: None,
+        files: vec![OptionalPackFileDto {
+            id: "map".to_owned(),
+            name: "Map".to_owned(),
+            description: None,
+            default_enabled: true,
+            selected: None,
+            is_new: true,
+        }],
+    }
+}
+
 /// A registry with `plugin` alone, loaded.
 pub(crate) fn registry_of(plugin: PluginHandle) -> Arc<PluginRegistry> {
     let id = plugin.id().clone();
@@ -170,6 +225,7 @@ pub(crate) fn updater_of(plugin: PluginHandle) -> PluginUpdaterProxy {
                 },
             },
             handler: "update".into(),
+            list_optional_files: Some("list_optional_files".into()),
         },
     )
 }

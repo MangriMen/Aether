@@ -254,8 +254,9 @@ the `handler` values of the capabilities; the properties are those of `schemas/p
 | Export | Input | Answer |
 | --- | --- | --- |
 | an event handler | `internalEvent` | `packReport` or none for `beforeInstanceLaunch` (see "The game of a pack"), else none |
-| an importer | `importInstance` (`{importerId, source}`; `source` is `{"type": "url", "data": {"url": …}}` or `{"type": "file", "data": {"path": …}}`) | none |
+| an importer | `importInstance` (`{importerId, source, optionalFiles?}`; `source` is `{"type": "url", "data": {"url": …}}` or `{"type": "file", "data": {"path": …}}`) | none |
 | an updater | `updateInstanceParams` | `packReport` or none (see "The game of a pack") |
+| `listOptionalFiles` of an importer or an updater | `listOptionalFilesParams` | `optionalPackFiles` (see "The optional files of a pack") |
 | `search` | `contentSearchParams` | `contentSearchResult` |
 | `getSearchCapabilities` | `getSearchCapabilitiesParams` | `searchCapabilities` |
 | `getContent` | `getContentParams` | `contentItem` |
@@ -293,6 +294,9 @@ what the instance runs now, and both may be answered with a `packReport`:
   to another Minecraft version on a launch: worlds cannot be taken back. A new version of the same
   loader is fine to install at once.
 * **`versionId`** is the label of the version that is installed now.
+* **`optionalToChoose`** is for `beforeInstanceLaunch` alone: how many optional files new to the
+  instance went by what the pack has, as nobody is asked before a launch. The user is told that
+  there is a choice.
 
 An updater that fails after it began to change files sets `filesChanged` in its failure envelope
 when what is left cannot be played, as with the mods of another game: the instance then waits for
@@ -304,6 +308,43 @@ user is told of it.
 Either way the user reads the message of the failure as the plugin wrote it, so say in it what
 they can do. Keep it to one short line: control characters, a newline too, are shown escaped, and
 what is past 4 KiB is cut.
+
+## The optional files of a pack
+
+An importer and an updater may each name an export in `listOptionalFiles` that tells what of a
+pack the user may leave out. The choice is made between two calls, so neither the plugin nor the
+instance is held while the user thinks:
+
+1. The launcher calls `listOptionalFiles`: of an importer with `{"type": "source", "data":
+   {importerId, source}}`, of an updater with `{"type": "instance", "data": {instanceId}}`. The
+   export changes nothing, and with no lock held the instance may be running. An empty list means
+   there is nothing to choose.
+2. The import or the update gets the choice in `optionalFiles`, a map from the `id` of a file to
+   whether the user takes it.
+
+The answer is `{game?, files}`, where each file is `{id, name, description?, defaultEnabled,
+selected?, isNew}`:
+
+* **`id`** must stay the same in every version of the pack, as the choice is kept under it. At most
+  512 bytes; a file with a longer or blank id, or one listed already, is left out.
+* **`name`** is cut to 256 characters, **`description`** to 2000. At most 1000 files are taken.
+* **`defaultEnabled`** is whether the pack takes the file unless the user changes that,
+  **`selected`** what they chose before.
+* **`isNew`** is for a file the instance has not had to choose yet: an update asks the user only
+  when there is one. In a pack that is not imported every file is new.
+* **`game`** is the game this version of the pack is for. The choice is applied by an update, so the
+  user is warned when that also moves the instance to another Minecraft.
+
+A pack whose content provider resolves install plans is updated by the plan, all of it: an updater
+with the same capability id is not called for it, so give that one no `listOptionalFiles`.
+
+Without `optionalFiles` the user was not asked. Then, and for every file the map does not name,
+keep what was chosen before, and take a new file as the pack has it (`defaultEnabled`). The pack
+may have changed between the two calls, so the map may also name files that are gone: ignore them.
+
+`listOptionalFiles` is often the first call of an import that goes to the network. Pass a refusal
+of a host back in the failure envelope, as from the import itself (see "Reporting a typed
+failure"), and the user is offered to allow the host.
 
 ## Search filters
 

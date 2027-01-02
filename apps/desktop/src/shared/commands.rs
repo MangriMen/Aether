@@ -58,6 +58,8 @@ macro_rules! instance_commands {
             create_with_content,
             import,
             list_importers,
+            list_optional_files_of_source,
+            list_optional_files_of_instance,
             list,
             list_broken,
             get_pinned,

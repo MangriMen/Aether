@@ -307,6 +307,7 @@ mod tests {
                 pick_folder: false,
             },
             handler: "import".to_owned(),
+            list_optional_files: None,
         }
     }
 
@@ -316,6 +317,7 @@ mod tests {
                 base: base(id, &format!("{id} updater")),
             },
             handler: "update".to_owned(),
+            list_optional_files: None,
         }
     }
 

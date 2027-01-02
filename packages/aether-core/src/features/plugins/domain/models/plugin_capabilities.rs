@@ -43,12 +43,16 @@ impl PluginCapabilities {
 pub struct PluginImporterCapability {
     pub metadata: ImporterCapabilityMetadata,
     pub handler: String,
+    /// Without it the user is not asked which files of a pack to take.
+    pub list_optional_files: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PluginUpdaterCapability {
     pub metadata: UpdaterCapabilityMetadata,
     pub handler: String,
+    /// Without it the user is not asked which files of a pack to take.
+    pub list_optional_files: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,6 +142,7 @@ mod tests {
                 pick_folder: false,
             },
             handler: "import".to_owned(),
+            list_optional_files: None,
         }
     }
 
@@ -145,6 +150,7 @@ mod tests {
         PluginUpdaterCapability {
             metadata: UpdaterCapabilityMetadata { base: base(id) },
             handler: "update".to_owned(),
+            list_optional_files: None,
         }
     }
 

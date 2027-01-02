@@ -17,7 +17,8 @@ use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentVersion, CreatedInstance,
     ImporterCapabilityMetadata, InstallPlan, Instance, InstanceError, InstanceGame, InstanceGroup,
     InstanceGroupEdit, InstanceGroupId, InstanceGroupName, InstanceId, NewInstance,
-    NewInstanceContent, PendingPack, PlanOrigin, ResolveTarget,
+    NewInstanceContent, OptionalFilesChoice, OptionalPackFiles, PendingPack, PlanOrigin,
+    ResolveTarget,
 };
 use crate::features::instance::{
     ContentDependents, ContentId, ContentInstallOutcome, ContentInstallParams,
@@ -25,7 +26,7 @@ use crate::features::instance::{
     ContentVersionId,
 };
 use crate::features::process::MinecraftProcessMetadata;
-use crate::shared::capability::CapabilityEntry;
+use crate::shared::capability::{CapabilityEntry, CapabilityId, PluginId};
 
 /// `parent_bar`: the bar of whatever the instance is created for (a pack being installed into
 /// it), which the bar of the install of its game goes under; at the top without one.
@@ -185,6 +186,9 @@ pub trait UpdateInstanceUseCasePort: Send + Sync {
     /// `None` — the one still [pending](crate::features::instance::PendingPack), otherwise the
     /// one the update picks. A plugin that updates its packs itself ignores it.
     ///
+    /// `optional_files` — what the user chose of what [`ListOptionalPackFilesUseCasePort`] listed,
+    /// for a plugin that updates its packs itself; `None` — they were not asked.
+    ///
     /// Returns in how many files this update left the user a choice, each of them listed by
     /// [`ListPackFilesUseCasePort`]: that list also has the files of the updates before it. After
     /// an update that went on with one cut short, all of the list.
@@ -192,7 +196,28 @@ pub trait UpdateInstanceUseCasePort: Send + Sync {
         &self,
         instance_id: InstanceId,
         version: Option<ContentVersionId>,
+        optional_files: Option<OptionalFilesChoice>,
     ) -> Result<usize, InstanceError>;
+}
+
+/// What of a pack a plugin delivers itself the user may leave out, asked before an import or an
+/// update so that no lock is held while they choose. Empty when there is nothing to choose, or
+/// whoever delivers the pack does not tell.
+#[async_trait]
+pub trait ListOptionalPackFilesUseCasePort: Send + Sync {
+    /// Of the pack at `path`, which `importer_id` of the plugin would import.
+    async fn of_source(
+        &self,
+        plugin_id: PluginId,
+        importer_id: CapabilityId,
+        path: String,
+    ) -> Result<OptionalPackFiles, InstanceError>;
+
+    /// Of the pack of an instance, as an update would bring it.
+    async fn of_instance(
+        &self,
+        instance_id: InstanceId,
+    ) -> Result<OptionalPackFiles, InstanceError>;
 }
 
 /// The files of an instance the user can choose between theirs and the pack's of, and the changed

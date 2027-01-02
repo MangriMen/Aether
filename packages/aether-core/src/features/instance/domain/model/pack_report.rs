@@ -10,4 +10,6 @@ pub struct PackReport {
     pub game: Option<InstanceGame>,
     /// The game the pack has moved to, when the plugin left the instance as it was for that.
     pub waiting_game: Option<InstanceGame>,
+    /// How many optional files new to the pack went by what the pack has, without the user asked.
+    pub optional_to_choose: u32,
 }

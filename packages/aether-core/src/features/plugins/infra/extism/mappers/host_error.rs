@@ -142,6 +142,7 @@ fn instance(value: &InstanceError) -> HostError {
         // for it: as `http` / `hostNotAllowed` it would read as the caller's own refusal.
         InstanceError::ImportFailed { .. }
         | InstanceError::UpdateFailed { .. }
+        | InstanceError::OptionalFilesNotListed { .. }
         | InstanceError::PluginHostNotAllowed { .. }
         | InstanceError::PluginAddressBlocked { .. } => Kind::PluginCallFailed,
 

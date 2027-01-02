@@ -31,6 +31,7 @@ pub(crate) fn read_pack_report(bytes: &[u8]) -> Result<PackReport, InvalidPackRe
                 })
                 .ok()
         }),
+        optional_to_choose: report.optional_to_choose,
     })
 }
 
@@ -61,6 +62,7 @@ mod tests {
                 "loaderVersion": "21.4.1",
             },
             "waitingGame": { "gameVersion": "../1.22", "modLoader": "fabric" },
+            "optionalToChoose": 2,
         }))
         .unwrap();
 
@@ -76,6 +78,7 @@ mod tests {
                     )),
                 }),
                 waiting_game: None,
+                optional_to_choose: 2,
             }
         );
     }

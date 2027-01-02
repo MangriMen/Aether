@@ -1146,7 +1146,7 @@ mod tests {
 
         let lock = locks.lock(&instance_id).await;
         let game = InstanceGame::of(&OneInstance.execute(instance_id.clone()).await.unwrap());
-        updater_of(plugin).update(&lock, game).await.unwrap();
+        updater_of(plugin).update(&lock, game, None).await.unwrap();
 
         assert_eq!(
             steps.recv().unwrap(),

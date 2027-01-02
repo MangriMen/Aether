@@ -21,7 +21,7 @@ export const useUpdateInstance = () => {
   return useMutation(() => ({
     // Without a version, the update picks one itself.
     mutationFn: ({ id, version }: { id: string; version?: string }) =>
-      instanceCommands.update(id, version ?? null),
+      instanceCommands.update(id, version ?? null, null),
     // Wherever it was started from, a second one is not to be offered meanwhile, and how the
     // last one failed is out of date.
     onMutate: ({ id }) => {

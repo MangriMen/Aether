@@ -31,6 +31,7 @@ impl From<PluginImporterCapability> for PluginImporterCapabilityDto {
         Self {
             metadata: v.metadata.into(),
             handler: v.handler,
+            list_optional_files: v.list_optional_files,
         }
     }
 }
@@ -40,6 +41,7 @@ impl From<PluginUpdaterCapability> for PluginUpdaterCapabilityDto {
         Self {
             metadata: v.metadata.into(),
             handler: v.handler,
+            list_optional_files: v.list_optional_files,
         }
     }
 }

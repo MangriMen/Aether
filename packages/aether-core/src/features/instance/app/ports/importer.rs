@@ -1,6 +1,8 @@
 use async_trait::async_trait;
 
-use crate::features::instance::domain::{ImporterCapabilityMetadata, InstanceError, InstanceId};
+use crate::features::instance::domain::{
+    ImporterCapabilityMetadata, InstanceError, InstanceId, OptionalFilesChoice, OptionalPackFiles,
+};
 
 /// How an import went.
 #[derive(Debug)]
@@ -15,6 +17,13 @@ pub struct ImportOutcome {
 pub trait Importer: Send + Sync {
     fn metadata(&self) -> &ImporterCapabilityMetadata;
 
-    /// Import the instance at `path`.
-    async fn import(&self, path: &str) -> ImportOutcome;
+    /// What of the pack at `path` the user may leave out. Empty when the importer does not tell.
+    async fn list_optional_files(&self, path: &str) -> Result<OptionalPackFiles, InstanceError>;
+
+    /// Import the instance at `path`. `optional_files` is `None` when the user was not asked.
+    async fn import(
+        &self,
+        path: &str,
+        optional_files: Option<OptionalFilesChoice>,
+    ) -> ImportOutcome;
 }

@@ -110,6 +110,9 @@
     "listContentResult": {
       "$ref": "#/$defs/ListContentResultDto"
     },
+    "listOptionalFilesParams": {
+      "$ref": "#/$defs/ListOptionalFilesParamsDto"
+    },
     "listVersionsParams": {
       "$ref": "#/$defs/ListVersionsParamsDto"
     },
@@ -121,6 +124,9 @@
     },
     "newInstance": {
       "$ref": "#/$defs/NewInstanceDto"
+    },
+    "optionalPackFiles": {
+      "$ref": "#/$defs/OptionalPackFilesDto"
     },
     "output": {
       "$ref": "#/$defs/OutputDto"
@@ -182,6 +188,7 @@
     "internalEvent",
     "importInstance",
     "updateInstanceParams",
+    "listOptionalFilesParams",
     "contentSearchParams",
     "getSearchCapabilitiesParams",
     "getContentParams",
@@ -195,6 +202,7 @@
     "getAuthorsParams",
     "checkCompatibilityParams",
     "packReport",
+    "optionalPackFiles",
     "contentSearchResult",
     "searchCapabilities",
     "contentItem",
@@ -2628,6 +2636,65 @@
         "files"
       ]
     },
+    "ListOptionalFilesParamsDto": {
+      "description": "The input of `listOptionalFiles`: the optional files of which pack are asked for.",
+      "oneOf": [
+        {
+          "description": "A pack that is not imported yet; asked of an importer.",
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "importerId": {
+                  "type": "string"
+                },
+                "source": {
+                  "$ref": "#/$defs/ImportSourceDto"
+                }
+              },
+              "required": [
+                "importerId",
+                "source"
+              ]
+            },
+            "type": {
+              "type": "string",
+              "const": "source"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        },
+        {
+          "description": "The pack of an instance, in the version an update would bring now; asked of an updater.\nThe launcher holds nothing for the call: the instance may be played or changed meanwhile.",
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "object",
+              "properties": {
+                "instanceId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "instanceId"
+              ]
+            },
+            "type": {
+              "type": "string",
+              "const": "instance"
+            }
+          },
+          "required": [
+            "type",
+            "data"
+          ]
+        }
+      ]
+    },
     "ListVersionsParamsDto": {
       "description": "The input of `listVersion`.",
       "type": "object",
@@ -2785,6 +2852,78 @@
       },
       "required": [
         "defaultEnabled"
+      ]
+    },
+    "OptionalPackFileDto": {
+      "description": "A file of a pack the user may leave out.",
+      "type": "object",
+      "properties": {
+        "defaultEnabled": {
+          "description": "Whether the pack takes it unless the user changes that.",
+          "type": "boolean"
+        },
+        "description": {
+          "description": "What the pack says of it, cut to 2000 characters.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "id": {
+          "description": "The plugin's own name of the file, the same in every version of the pack: the choice comes\nback under it in `optionalFiles`. At most 512 bytes; a file with a longer id, a blank one,\nor one listed already is left out.",
+          "type": "string"
+        },
+        "isNew": {
+          "description": "The instance has not had this file to choose yet: an update asks the user only when there\nis one. In a pack that is not imported, every file is new.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "What to show for it, cut to 256 characters. The `id` is shown for a blank one.",
+          "type": "string"
+        },
+        "selected": {
+          "description": "What the user chose before. Absent when they have not.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "defaultEnabled",
+        "isNew"
+      ]
+    },
+    "OptionalPackFilesDto": {
+      "description": "The answer of `listOptionalFiles`: what of a pack the user may leave out.",
+      "type": "object",
+      "properties": {
+        "files": {
+          "description": "In the order to show them. The launcher takes the first 1000.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptionalPackFileDto"
+          }
+        },
+        "game": {
+          "description": "The game this version of the pack is for. A choice is applied by an update, so the\nlauncher warns the user when that also moves the instance to another Minecraft.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstanceGameDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "files"
       ]
     },
     "OutputDto": {
@@ -3005,6 +3144,13 @@
           ],
           "default": null
         },
+        "optionalToChoose": {
+          "description": "How many optional files new to the pack the plugin took or left by their `defaultEnabled`,\nas the user was not asked: the launcher tells them there is a choice. Read only in the answer to\n`beforeInstanceLaunch`.",
+          "type": "integer",
+          "format": "uint32",
+          "default": 0,
+          "minimum": 0
+        },
         "versionId": {
           "description": "The pack's own label of the version that is in the instance now; shown to the user in\nplace of the one recorded before. Absent — it stays.",
           "type": [
@@ -3145,6 +3291,16 @@
       "properties": {
         "importerId": {
           "type": "string"
+        },
+        "optionalFiles": {
+          "description": "What the user chose of the optional files `listOptionalFiles` named, by their ids: `true`\nto take the file. One that is not here goes by its `defaultEnabled`. Absent — the user was\nnot asked.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "boolean"
+          }
         },
         "source": {
           "$ref": "#/$defs/ImportSourceDto"
@@ -3524,6 +3680,16 @@
         },
         "instanceId": {
           "type": "string"
+        },
+        "optionalFiles": {
+          "description": "What the user chose of the optional files `listOptionalFiles` named, by their ids: `true`\nto take the file. One that is not here stays as chosen before, or goes by its\n`defaultEnabled` when it never was. Absent — the user was not asked.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "boolean"
+          }
         }
       },
       "required": [

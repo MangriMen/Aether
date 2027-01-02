@@ -9,6 +9,7 @@ mod instance_;
 mod loader_version_preference;
 mod mod_loader;
 mod new_instance;
+mod optional_pack_files;
 mod pack_info;
 mod pack_report;
 mod resolve;

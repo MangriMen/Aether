@@ -395,7 +395,7 @@ fn moved() -> PackReport {
     PackReport {
         version_id: Some("2.0".to_owned()),
         game: Some(new_game()),
-        waiting_game: None,
+        ..PackReport::default()
     }
 }
 
@@ -533,7 +533,7 @@ async fn should_launch_the_old_game_and_tell_of_the_new_one_when_the_pack_waits_
     let mut fixture = Fixture::telling(PackReport {
         game: Some(old_game()),
         waiting_game: Some(waited_for.clone()),
-        version_id: None,
+        ..PackReport::default()
     })
     .await;
 
@@ -556,6 +556,25 @@ async fn should_launch_the_game_as_it_is_and_tell_why_when_the_plugin_fails() {
         matches!(&failures[..], [failure] if failure.ends_with("no network")),
         "{failures:?}"
     );
+}
+
+#[tokio::test]
+async fn should_tell_of_the_choice_when_the_plugin_took_new_optional_files_itself() {
+    let mut fixture = Fixture::telling(PackReport {
+        optional_to_choose: 2,
+        ..PackReport::default()
+    })
+    .await;
+
+    fixture.launch().await.unwrap();
+
+    let mut counts = Vec::new();
+    while let Ok(event) = fixture.events.try_recv() {
+        if let Event::PackOptionalFiles(event) = event {
+            counts.push((event.instance_id, event.count));
+        }
+    }
+    assert_eq!(counts, [(instance_id(), 2)]);
 }
 
 /// The user stopped it: that is not a failure to tell them of.

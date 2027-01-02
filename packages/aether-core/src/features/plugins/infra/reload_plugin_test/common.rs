@@ -204,6 +204,7 @@ pub(super) fn importer_capability() -> PluginImporterCapability {
             pick_folder: false,
         },
         handler: "import".into(),
+        list_optional_files: None,
     }
 }
 

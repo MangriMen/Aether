@@ -6,7 +6,8 @@ use crate::features::{
     events::infra::{CacheEventDto, ProgressEventDto, WarningEventDto, WithSeq},
     game_log::infra::GameLogEventDto,
     instance::infra::{
-        ContentInstallEventDto, InstanceEventDto, PackGameWaitingEventDto, PackUpdateFailedEventDto,
+        ContentInstallEventDto, InstanceEventDto, PackGameWaitingEventDto,
+        PackOptionalFilesEventDto, PackUpdateFailedEventDto,
     },
     java::JavaEventDto,
     plugins::infra::PluginEventDto,
@@ -41,6 +42,9 @@ impl CoreEventExt for CoreEvent {
                 .with_seq(seq)
                 .emit(handle),
             CoreEvent::PackUpdateFailed(e) => PackUpdateFailedEventDto::from(e.clone())
+                .with_seq(seq)
+                .emit(handle),
+            CoreEvent::PackOptionalFiles(e) => PackOptionalFilesEventDto::from(e.clone())
                 .with_seq(seq)
                 .emit(handle),
             CoreEvent::ContentInstall(e) => ContentInstallEventDto::from(e.clone())

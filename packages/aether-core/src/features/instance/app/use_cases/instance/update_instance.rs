@@ -16,8 +16,9 @@ use crate::{
             ApplyPackReport, ContentProvider, ContentProviderRejection, ContentVersionId,
             DeliveredFileStorage, Instance, InstanceError, InstanceGame, InstanceId,
             InstanceInstallStage, InstanceLockGuard, InstanceLocks, InstanceStorage,
-            InstanceStorageExt, PackCopyService, PackCopySide, PackInfo, PendingPack, PlanOrigin,
-            ResolveInstallPlanParams, ResolveTarget, Updater, UpdaterFailure,
+            InstanceStorageExt, OptionalFilesChoice, PackCopyService, PackCopySide, PackInfo,
+            PendingPack, PlanOrigin, ResolveInstallPlanParams, ResolveTarget, Updater,
+            UpdaterFailure,
         },
         minecraft::ModLoader,
         plugins::UserAction,
@@ -150,6 +151,7 @@ impl UpdateInstanceUseCase {
         lock: &InstanceLockGuard,
         instance: &Instance,
         pack_info: &PackInfo,
+        optional_files: Option<OptionalFilesChoice>,
     ) -> Result<(), Failed> {
         let instance_id = lock.instance_id();
         let updater = self
@@ -176,7 +178,7 @@ impl UpdateInstanceUseCase {
         self.delivered_files.forget_delivered(instance_id).await?;
         let report = updater
             .capability
-            .update(lock, InstanceGame::of(instance))
+            .update(lock, InstanceGame::of(instance), optional_files)
             .await?;
 
         // Of the version before, but the pack is updated already: one left is only a choice more.
@@ -205,6 +207,7 @@ impl UpdateInstanceUseCase {
         instance: &Instance,
         pack_info: &PackInfo,
         version: Option<ContentVersionId>,
+        optional_files: Option<OptionalFilesChoice>,
     ) -> Result<Updated, Failed> {
         let provider = self
             .provider_registry
@@ -214,7 +217,8 @@ impl UpdateInstanceUseCase {
             )
             .await;
         let Ok(provider) = provider else {
-            self.update_by_plugin(lock, instance, pack_info).await?;
+            self.update_by_plugin(lock, instance, pack_info, optional_files)
+                .await?;
             return Ok(Updated::Updater);
         };
         let provider = provider.capability;
@@ -245,6 +249,7 @@ impl UpdateInstanceUseCase {
                 provider.as_ref(),
                 version_id,
                 requested,
+                optional_files,
                 &progress,
             )
             .await;
@@ -267,6 +272,7 @@ impl UpdateInstanceUseCase {
         provider: &dyn ContentProvider,
         version_id: Option<ContentVersionId>,
         requested: ResolveTarget,
+        optional_files: Option<OptionalFilesChoice>,
         progress: &PlanProgress,
     ) -> Result<Updated, InstanceError> {
         let plan = match progress
@@ -289,7 +295,10 @@ impl UpdateInstanceUseCase {
                 ..
             }) => {
                 progress.hand_over_to_plugin().await;
-                return match self.update_by_plugin(lock, instance, pack_info).await {
+                return match self
+                    .update_by_plugin(lock, instance, pack_info, optional_files)
+                    .await
+                {
                     Ok(()) => Ok(Updated::Updater),
                     Err(failed) => {
                         if !failed.put_back {
@@ -338,6 +347,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
         &self,
         instance_id: InstanceId,
         version: Option<ContentVersionId>,
+        optional_files: Option<OptionalFilesChoice>,
     ) -> Result<usize, InstanceError> {
         // Before the wait for the lock: what the user answers during it, they answer to this too.
         let asked_at = Instant::now();
@@ -391,7 +401,7 @@ impl UpdateInstanceUseCasePort for UpdateInstanceUseCase {
             asked_at,
             Some(instance_id.clone()),
         )
-        .run(self.update(&lock, &instance, &pack_info, version))
+        .run(self.update(&lock, &instance, &pack_info, version, optional_files))
         .await;
         let had_game = original_stage == InstanceInstallStage::Installed;
 

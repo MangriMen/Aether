@@ -1,11 +1,11 @@
 use crate::features::plugins::infra::extism::{Wire, read_pack_report};
-use aether_core_plugin_api::v0::UpdateInstanceParamsDto;
+use aether_core_plugin_api::v0::{ListOptionalFilesParamsDto, UpdateInstanceParamsDto};
 use async_trait::async_trait;
 
 use crate::features::{
     instance::{
-        InstanceError, InstanceGame, InstanceLockGuard, PackReport, Updater,
-        UpdaterCapabilityMetadata, UpdaterFailure,
+        InstanceError, InstanceGame, InstanceId, InstanceLockGuard, OptionalFilesChoice,
+        OptionalPackFiles, PackReport, Updater, UpdaterCapabilityMetadata, UpdaterFailure,
     },
     plugins::{
         PluginCallError, PluginError, PluginHandle, PluginUpdaterCapability, lending_instance_lock,
@@ -13,6 +13,7 @@ use crate::features::{
 };
 
 use crate::features::plugins::infra::extism::models::PluginInstanceExt;
+use crate::features::plugins::infra::optional_pack_files::list_optional_files;
 use crate::features::plugins::infra::refusal::refusal;
 
 pub struct PluginUpdaterProxy {
@@ -35,10 +36,25 @@ impl Updater for PluginUpdaterProxy {
         &self.capability
     }
 
+    async fn list_optional_files(
+        &self,
+        instance_id: &InstanceId,
+    ) -> Result<OptionalPackFiles, InstanceError> {
+        list_optional_files(
+            &self.instance,
+            self.capability.list_optional_files.as_deref(),
+            ListOptionalFilesParamsDto::Instance {
+                instance_id: instance_id.to_string(),
+            },
+        )
+        .await
+    }
+
     async fn update(
         &self,
         lock: &InstanceLockGuard,
         game: InstanceGame,
+        optional_files: Option<OptionalFilesChoice>,
     ) -> Result<PackReport, UpdaterFailure> {
         let plugin_id = self.instance.id();
         let failed = |source: PluginError| InstanceError::UpdateFailed {
@@ -57,6 +73,7 @@ impl Updater for PluginUpdaterProxy {
         let params = UpdateInstanceParamsDto {
             instance_id: lock.instance_id().as_str().to_owned(),
             game: game.into(),
+            optional_files,
         };
         let called = plugin_id.clone();
         let lock = lock.share();
@@ -126,6 +143,7 @@ fn may_have_changed_files(err: &PluginError) -> bool {
 mod tests {
     use std::{sync::mpsc, time::Duration};
 
+    use aether_core_plugin_api::v0::wire;
     use extism::{Manifest, PluginBuilder, Wasm};
 
     use super::*;
@@ -137,7 +155,7 @@ mod tests {
     };
     use crate::features::plugins::{
         CommandApprovalRefusal,
-        test_support::{calling_plugin, updater_of},
+        test_support::{answering_plugin, calling_plugin, one_optional_file, updater_of},
     };
 
     fn failing_updater(message: &str) -> PluginUpdaterProxy {
@@ -165,7 +183,7 @@ mod tests {
     }
 
     async fn failure(updater: PluginUpdaterProxy) -> UpdaterFailure {
-        updater.update(&instance(), game()).await.unwrap_err()
+        updater.update(&instance(), game(), None).await.unwrap_err()
     }
 
     /// A plugin whose `update` answers the one byte `answer`.
@@ -193,6 +211,38 @@ mod tests {
         updater_of(PluginHandle::new(ExtismPluginInstance::new(plugin, id)))
     }
 
+    #[tokio::test]
+    async fn should_ask_for_the_optional_files_and_pass_the_choice_on_when_updating() {
+        let id = PluginId::from_static("packwiz");
+        let (plugin, calls) = answering_plugin(&id, wire::encode(&one_optional_file()).unwrap());
+        let updater = updater_of(plugin);
+        let choice = OptionalFilesChoice::from([("map".to_owned(), false)]);
+
+        let listed = updater.list_optional_files(&pack()).await.unwrap();
+        updater
+            .update(&instance(), game(), Some(choice.clone()))
+            .await
+            .unwrap();
+
+        assert_eq!(listed.files[0].id, "map");
+        let calls = calls.lock().unwrap();
+        let [(list, asked), (update, input)] = &calls[..] else {
+            panic!("{calls:?}");
+        };
+        assert_eq!(
+            (list.as_str(), update.as_str()),
+            ("list_optional_files", "update")
+        );
+        assert_eq!(
+            wire::decode::<ListOptionalFilesParamsDto>(asked).unwrap(),
+            ListOptionalFilesParamsDto::Instance {
+                instance_id: "pack".to_owned(),
+            }
+        );
+        let params: UpdateInstanceParamsDto = wire::decode(input).unwrap();
+        assert_eq!(params.optional_files, Some(choice));
+    }
+
     /// The mods are in by then, and may be for another game.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_count_the_files_as_changed_when_the_answer_cannot_be_read() {
@@ -204,7 +254,10 @@ mod tests {
         assert!(failure.files_changed);
         assert!(matches!(failure.error, InstanceError::UpdateFailed { .. }));
         assert_eq!(
-            answering(NIL).update(&instance(), game()).await.unwrap(),
+            answering(NIL)
+                .update(&instance(), game(), None)
+                .await
+                .unwrap(),
             PackReport::default()
         );
     }
@@ -253,7 +306,7 @@ mod tests {
         let locks = InstanceLocks::new();
         let lock = locks.try_lock(&pack()).unwrap();
 
-        let caller = tokio::spawn(async move { updater.update(&lock, game()).await });
+        let caller = tokio::spawn(async move { updater.update(&lock, game(), None).await });
         call_started.await.unwrap();
         caller.abort();
         assert!(caller.await.unwrap_err().is_cancelled());

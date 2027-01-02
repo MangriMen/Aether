@@ -44,6 +44,12 @@ pub struct PluginImporterCapabilityDto {
 
     /// Plugin function name to handle this capability call.
     pub handler: String,
+
+    /// Optional function telling which files of a pack the user may leave out, asked before the
+    /// import. Takes `ListOptionalFilesParamsDto` of a `source`, returns `OptionalPackFilesDto`.
+    /// Without it the user is not asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list_optional_files: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -55,6 +61,12 @@ pub struct PluginUpdaterCapabilityDto {
 
     /// Plugin function name to handle this capability call.
     pub handler: String,
+
+    /// Optional function telling which files of an instance's pack the user may leave out. Takes
+    /// `ListOptionalFilesParamsDto` of an `instance`, returns `OptionalPackFilesDto`. Without it
+    /// the user is not asked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list_optional_files: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

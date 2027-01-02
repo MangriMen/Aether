@@ -25,4 +25,9 @@ pub struct PackReportDto {
     /// in the answer to `beforeInstanceLaunch`.
     #[serde(default)]
     pub waiting_game: Option<InstanceGameDto>,
+    /// How many optional files new to the pack the plugin took or left by their `defaultEnabled`,
+    /// as the user was not asked: the launcher tells them there is a choice. Read only in the answer to
+    /// `beforeInstanceLaunch`.
+    #[serde(default)]
+    pub optional_to_choose: u32,
 }

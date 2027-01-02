@@ -99,7 +99,12 @@ const needFolder = () =>
       }),
   );
 
-const imported = { pluginId: 'packwiz', importerId: 'toml', path: FILE };
+const imported = {
+  pluginId: 'packwiz',
+  importerId: 'toml',
+  path: FILE,
+  optionalFiles: null,
+};
 
 beforeEach(() => {
   commands.import.mockReset().mockResolvedValue(undefined);
