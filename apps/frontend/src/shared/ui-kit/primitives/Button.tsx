@@ -44,8 +44,8 @@ const buttonVariants = cva(
 
         secondary: `
           bg-secondary/secondary text-secondary-foreground
-          enabled:hover:bg-secondary/hover
-          enabled:active:bg-secondary/active
+          enabled:hover:bg-secondary/secondary-hover
+          enabled:active:bg-secondary/secondary-active
           enabled:active:text-secondary-foreground/solid-text-active
           border
         `,
@@ -63,20 +63,20 @@ const buttonVariants = cva(
           bg-transparent
         `,
 
+        // A dark fill hardly changes when it lets the page through, so these two get lighter
+        // under the pointer and darker on press. Red clips sooner, so it is lightened less.
         success: `
           ${FILLED_RING}
           bg-success text-success-foreground
-          enabled:hover:bg-success/solid-hover
-          enabled:active:bg-success/solid-active
-          enabled:active:text-success-foreground/solid-text-active
+          enabled:hover:brightness-115
+          enabled:active:brightness-90
         `,
 
         destructive: `
           ${FILLED_RING}
           bg-destructive text-destructive-foreground
-          enabled:hover:bg-destructive/solid-hover
-          enabled:active:bg-destructive/solid-active
-          enabled:active:text-destructive-foreground/solid-text-active
+          enabled:hover:brightness-110
+          enabled:active:brightness-90
         `,
 
         link: `
