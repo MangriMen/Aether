@@ -42,7 +42,7 @@ describe('getTranslatedStateReason', () => {
     });
 
     expect(getTranslatedStateReason(reason, tRu)).toBe(
-      'Манифест плагина не прошёл проверку: Id плагина зарезервирован для источников, встроенных в Aether',
+      'Манифест плагина не прошёл проверку: ID плагина зарезервирован для источников, встроенных в Aether',
     );
   });
 

@@ -1,45 +1,14 @@
-import type { DialogFilter } from '@tauri-apps/plugin-dialog';
-
 import type { AtomicContentType } from '@/features/content';
 
 import { ContentType } from '@/features/content';
 
-const ALL_FILTER: DialogFilter = {
-  name: 'All',
-  extensions: ['*'],
-};
-
-export const OPEN_FILTERS_BY_CONTENT_TYPE: Record<
+/** The extensions a file of each type may have, for the file dialog. */
+export const OPEN_EXTENSIONS_BY_CONTENT_TYPE: Record<
   AtomicContentType,
-  DialogFilter[] | undefined
+  string[]
 > = {
-  [ContentType.Mod]: [
-    {
-      name: 'Mod',
-      extensions: ['jar'],
-    },
-    ALL_FILTER,
-  ],
-  [ContentType.DataPack]: [
-    {
-      name: 'Data Pack',
-      extensions: ['zip'],
-    },
-    ALL_FILTER,
-  ],
-  [ContentType.ResourcePack]: [
-    {
-      name: 'Resource Pack',
-      extensions: ['zip'],
-    },
-    ALL_FILTER,
-  ],
-
-  [ContentType.ShaderPack]: [
-    {
-      name: 'Shader Pack',
-      extensions: ['zip'],
-    },
-    ALL_FILTER,
-  ],
+  [ContentType.Mod]: ['jar'],
+  [ContentType.DataPack]: ['zip'],
+  [ContentType.ResourcePack]: ['zip'],
+  [ContentType.ShaderPack]: ['zip'],
 };

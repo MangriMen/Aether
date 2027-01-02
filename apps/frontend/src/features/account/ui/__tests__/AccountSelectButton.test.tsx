@@ -75,7 +75,7 @@ const reopenMenu = async (container: HTMLElement, name: string) => {
 };
 
 const askToRemove = async (name: string) => {
-  button(row(name)!, 'Remove Account')!.click();
+  button(row(name)!, 'Remove account')!.click();
   await waitUntil(() =>
     expect(document.body.textContent).toContain(
       `Remove the account “${name}”?`,
@@ -202,7 +202,7 @@ describe('AccountSelectButton', () => {
     await waitUntil(() =>
       expect(mocks.showError).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
-          title: 'Failed to logout from account',
+          title: 'Failed to sign out of the account',
           err,
         }),
       ),

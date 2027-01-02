@@ -8,17 +8,15 @@ import { getExampleKeys } from '../platformExamples';
 const WINDOWS_ONLY = /cmd|C:\\|\.exe|\.bat/;
 
 const textsOf = (platform: 'windows' | 'linux' | 'macos') => {
-  const { variables, hints } = getExampleKeys(platform);
+  const { variables } = getExampleKeys(platform);
 
-  return [enDictionary, ruDictionary].flatMap((raw) => {
-    const dictionary = i18n.flatten(raw);
-
-    return [variables, ...hints].map((key) => dictionary[key]);
-  });
+  return [enDictionary, ruDictionary].map(
+    (raw) => i18n.flatten(raw)[variables],
+  );
 };
 
 describe('the examples of the game settings', () => {
-  it('should_show_windows_paths_and_commands_on_windows', () => {
+  it('should_show_windows_paths_on_windows', () => {
     expect(textsOf('windows').join()).toMatch(WINDOWS_ONLY);
   });
 

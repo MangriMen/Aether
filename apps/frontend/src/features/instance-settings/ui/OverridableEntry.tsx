@@ -16,8 +16,8 @@ export type OverridableEntryProps = {
   /** `undefined` until the stored value is known: the checkbox waits for it. */
   isOverridden?: boolean;
   onOverrideChange?: (value: boolean) => void;
-  /** The control, on a line of its own. */
-  children: JSX.Element;
+  /** The control, on a line of its own; the heading of a group of fields has none. */
+  children?: JSX.Element;
 };
 
 export const OverridableEntry: Component<OverridableEntryProps> = (props) => {
@@ -39,7 +39,10 @@ export const OverridableEntry: Component<OverridableEntryProps> = (props) => {
           onChange={props.onOverrideChange}
         />
       </Show>
-      <div class='gap-2 flex w-full flex-col'>{props.children}</div>
+      {/* Asked by name: reading the children would make them a second time. */}
+      <Show when={'children' in props}>
+        <div class='gap-2 flex w-full flex-col'>{props.children}</div>
+      </Show>
     </SettingsEntry>
   );
 };

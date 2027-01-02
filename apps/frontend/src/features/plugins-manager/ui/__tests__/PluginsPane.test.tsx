@@ -395,7 +395,7 @@ describe('PluginsPane', () => {
       container.querySelector('button[aria-label="Back to plugins"]'),
     ).not.toBeNull();
     expect(container.querySelector('[role="status"]')?.textContent).toBe(
-      'Loading...',
+      'Loading…',
     );
 
     await providers.fail(0);

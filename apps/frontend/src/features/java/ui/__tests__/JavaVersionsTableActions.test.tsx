@@ -185,7 +185,7 @@ describe('JavaVersionsTable path', () => {
 
     await waitUntil(() =>
       expect(mocks.showError).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ title: 'Failed to remove java', err }),
+        expect.objectContaining({ title: 'Failed to remove Java', err }),
       ),
     );
     await showsPath(17, 'C:/jdk-17/javaw.exe');
@@ -255,7 +255,7 @@ describe('JavaVersionsTable actions', () => {
       expect(dialog()?.textContent).toContain('D:/other-17/javaw.exe'),
     );
 
-    expect(dialog()!.textContent).toContain('Select java 17 installation');
+    expect(dialog()!.textContent).toContain('Select a Java 17 installation');
     expect(dialog()!.textContent).not.toContain('D:/jdk-21/javaw.exe');
     // The saved installation cannot be chosen again.
     expect(button(dialog()!, 'Selected')!.disabled).toBe(true);
@@ -277,7 +277,7 @@ describe('JavaVersionsTable actions', () => {
 
     await waitUntil(() =>
       expect(mocks.showError).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Failed to edit java' }),
+        expect.objectContaining({ title: 'Failed to edit Java' }),
       ),
     );
     expect(dialog()!.textContent).toContain('D:/other-17/javaw.exe');

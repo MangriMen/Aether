@@ -27,7 +27,7 @@ const render = () => {
     host: () => field('Enter host path'),
     plugin: () => field('Enter plugin path'),
     submit: () => {
-      button(container, 'Ok')!.click();
+      button(container, 'OK')!.click();
       flush();
     },
   };

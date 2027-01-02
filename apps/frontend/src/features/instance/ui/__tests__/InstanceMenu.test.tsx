@@ -153,7 +153,7 @@ describe('InstanceMenu removal', () => {
     await askToRemove('installed');
 
     await vi.waitFor(() =>
-      expect(document.body.textContent).toContain('permanently erased'),
+      expect(document.body.textContent).toContain('permanently deleted'),
     );
     expect(document.body.textContent).not.toContain(UNFINISHED);
   });
@@ -161,7 +161,7 @@ describe('InstanceMenu removal', () => {
   it('closes the confirmation before the removal is over', async () => {
     await askToRemove('installed');
     await vi.waitFor(() =>
-      expect(document.body.textContent).toContain('permanently erased'),
+      expect(document.body.textContent).toContain('permanently deleted'),
     );
 
     buttonsByText('Remove').at(-1)?.click();
@@ -169,7 +169,7 @@ describe('InstanceMenu removal', () => {
 
     expect(mocks.remove).toHaveBeenCalledOnce();
     await vi.waitFor(() =>
-      expect(document.body.textContent).not.toContain('permanently erased'),
+      expect(document.body.textContent).not.toContain('permanently deleted'),
     );
   });
 });
