@@ -5,6 +5,7 @@ import { createMemo, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
+import { textFieldLabelVariants } from '../primitives/TextField';
 import { FieldLabel } from './FieldLabel';
 
 export type FieldProps = ComponentProps<'div'> & {
@@ -16,14 +17,23 @@ export const LabeledField: Component<FieldProps> = (props) => {
 
   const labelElement = createMemo(() =>
     typeof props.label === 'string' ? (
-      <FieldLabel>{props.label}</FieldLabel>
+      // As the label of a text field.
+      <FieldLabel class={textFieldLabelVariants()}>{props.label}</FieldLabel>
     ) : (
       props.label
     ),
   );
 
   return (
-    <div class={cn('gap-1 flex flex-col', props.class)} {...others}>
+    <div
+      class={cn(
+        'gap-1 flex flex-col',
+        // A label of its own keeps the closer spacing.
+        { 'gap-2': typeof props.label === 'string' },
+        props.class,
+      )}
+      {...others}
+    >
       {labelElement()}
       {props.children}
     </div>

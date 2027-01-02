@@ -54,11 +54,12 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
   return (
     <Dialog {...others}>
       {/* As large as a page, so it takes the page tone rather than the popover one. The title
-          and the tabs stay: only the pane of the chosen tab scrolls. */}
+          and the tabs stay: only the pane of the chosen tab scrolls. With pt-5 the middle of the
+          title row is level with the close button. */}
       <DialogContent
         onOpenAutoFocus={focusSelectedTab}
         class='
-          bg-background/hard w-225 p-0 pt-6 flex max-w-[calc(100%-80px)] flex-col
+          bg-background/hard w-225 p-0 pt-5 flex max-w-[calc(100%-80px)] flex-col
           overflow-clip
         '
       >

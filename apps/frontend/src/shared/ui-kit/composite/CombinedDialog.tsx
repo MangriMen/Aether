@@ -123,7 +123,7 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
           {/* The height is limited: a heading can carry a name from outside, and an endless
               one would leave the description no room. */}
           <DialogHeader class='max-h-24 pr-8 shrink-0 overflow-y-auto text-lg'>
-            <DialogTitle class='text-lg/snug wrap-anywhere'>
+            <DialogTitle class='wrap-anywhere'>
               {mergedProps.header}
             </DialogTitle>
           </DialogHeader>
