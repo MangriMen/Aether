@@ -70,6 +70,18 @@ describe('useAltScroll', () => {
     expect(list.scrollTop).toBe(0);
   });
 
+  // The lock of a menu or a dialog comes up long after the app and listens on the document.
+  it('should_leave_the_wheel_alone_when_a_later_document_listener_prevents_it', () => {
+    const lock = (event: Event) => event.preventDefault();
+    document.addEventListener('wheel', lock, { passive: false });
+    const list = area();
+
+    wheel(list, { deltaY: 100 });
+    document.removeEventListener('wheel', lock);
+
+    expect(list.scrollTop).toBe(0);
+  });
+
   it.each([
     ['pixels', WheelEvent.DOM_DELTA_PIXEL, 100, 500],
     ['lines', WheelEvent.DOM_DELTA_LINE, 1, 200],
