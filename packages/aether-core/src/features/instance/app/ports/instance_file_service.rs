@@ -39,9 +39,8 @@ pub trait InstanceFileService: Send + Sync {
 
     /// Read `relative_path` from inside the instance directory.
     ///
-    /// Path rules of [`InstanceFileService::write_instance_file`], and stricter on links: one
-    /// anywhere on the path below the instance directory is refused, wherever it leads, so the
-    /// bytes are those of the file the path names. Which files a plugin may name is for the
+    /// A link anywhere on the path below the instance directory is refused, wherever it leads, so
+    /// the bytes are those of the file the path names. Which files a plugin may name is for the
     /// caller to check. A file over `max_bytes`, or over the limit for writing, is refused
     /// without being read whole.
     async fn read_instance_file(

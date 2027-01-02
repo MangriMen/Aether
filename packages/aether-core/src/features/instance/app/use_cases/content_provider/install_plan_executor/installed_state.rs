@@ -205,7 +205,7 @@ pub(in super::super) fn in_content_folder(path: &ContentPath) -> bool {
         return false;
     };
 
-    ContentType::iterator().any(|content_type| content_type.get_folder() == folder)
+    ContentType::from_folder(folder).is_some()
 }
 
 /// What to download, keep and remove for the plan's `entries` given what the instance has.

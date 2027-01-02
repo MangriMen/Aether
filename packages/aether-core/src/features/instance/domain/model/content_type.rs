@@ -56,6 +56,11 @@ impl ContentType {
         }
     }
 
+    /// The type whose files are kept in the instance's folder `folder`, spelled exactly so.
+    pub fn from_folder(folder: &str) -> Option<ContentType> {
+        ContentType::iterator().find(|content_type| content_type.get_folder() == folder)
+    }
+
     pub fn get_loaders(&self) -> &'static [&'static str] {
         match self {
             ContentType::Modpack => &[],

@@ -48,6 +48,8 @@ pub enum PathRejection {
     NotSingleSegment,
     #[error("path is not a regular file")]
     NotRegularFile,
+    #[error("path goes through a link")]
+    Link,
     #[error("path belongs to the launcher, not to content")]
     LauncherFolder,
     #[error("path reaches the launcher folder under another name")]

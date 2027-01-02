@@ -183,6 +183,7 @@
           "NOT_UTF8": "a name in it is not valid text",
           "NOT_SINGLE_SEGMENT": "the file name must not contain separators",
           "NOT_REGULAR_FILE": "it is not a regular file",
+          "LINK": "it goes through a link",
           "LAUNCHER_FOLDER": "it belongs to the launcher",
           "LAUNCHER_FOLDER_ALIAS": "it reaches the launcher folder under another name",
           "PLUGIN_OWN_FOLDER_ONLY": "a plugin may only write under its own folder inside the launcher folder"

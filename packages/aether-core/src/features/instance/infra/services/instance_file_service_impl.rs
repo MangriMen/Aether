@@ -215,12 +215,11 @@ impl InstanceFileService for FsInstanceFileService {
         max_bytes: u64,
     ) -> Result<Vec<u8>, InstanceError> {
         let instance_dir = self.location_info.instance_dir(instance_id);
-        let instance_id = instance_id.clone();
         let relative_path = relative_path.clone();
         let limit = self.max_file_bytes.min(max_bytes);
 
         tokio::task::spawn_blocking(move || {
-            read_file_nofollow(&instance_id, &instance_dir, &relative_path, limit)
+            read_file_nofollow(&instance_dir, &relative_path, limit)
         })
         .await
         .map_err(|err| InstanceError::storage(StorageError::other(err)))?
@@ -228,34 +227,30 @@ impl InstanceFileService for FsInstanceFileService {
 }
 
 fn read_file_nofollow(
-    instance_id: &InstanceId,
     instance_dir: &Path,
     relative_path: &InstanceRelativePath,
     limit: u64,
 ) -> Result<Vec<u8>, InstanceError> {
-    // Tells a path that leaves the instance from a link inside it. The path may change right
-    // after, so what is read comes only from the handle opened below.
-    let target = resolve_instance_file_path(instance_id, instance_dir, relative_path)?;
-    let storage_error = |err| InstanceError::storage(IoError::with_path(err, &target));
+    let relative = relative_path.to_path_buf();
+    let refused = |reason| InstanceError::InvalidRelativePath {
+        path: relative_path.as_str().to_owned(),
+        reason,
+    };
+    let storage_error =
+        |err| InstanceError::storage(IoError::with_path(err, instance_dir.join(&relative)));
 
     let root = open_trusted_dir(instance_dir).map_err(storage_error)?;
-    let file =
-        open_file_nofollow_in(&root, &relative_path.to_path_buf()).map_err(|err| match err {
-            NoFollowError::Link => InstanceError::PluginReadNotAllowed {
-                path: relative_path.as_str().to_owned(),
-            },
-            NoFollowError::NotRegularFile => InstanceError::InvalidRelativePath {
-                path: relative_path.as_str().to_owned(),
-                reason: PathRejection::NotRegularFile,
-            },
-            NoFollowError::Io(err) => storage_error(err),
-        })?;
+    let file = open_file_nofollow_in(&root, &relative).map_err(|err| match err {
+        NoFollowError::Link => refused(PathRejection::Link),
+        NoFollowError::NotRegularFile => refused(PathRejection::NotRegularFile),
+        NoFollowError::Io(err) => storage_error(err),
+    })?;
 
     let size = file.metadata().map_err(storage_error)?.len();
     check_size(relative_path.as_str(), size, limit)?;
 
     // The file may grow while it is read: one byte over the limit is enough to tell.
-    let mut bytes = Vec::new();
+    let mut bytes = Vec::with_capacity(usize::try_from(size).unwrap_or_default());
     file.take(limit.saturating_add(1))
         .read_to_end(&mut bytes)
         .map_err(storage_error)?;

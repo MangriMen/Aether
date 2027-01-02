@@ -1,8 +1,8 @@
 //! Resolving a plugin-supplied relative path inside an instance directory.
 //!
 //! `write_instance_file` / `read_instance_file` are the single audited way into an instance, so
-//! everything they are handed goes through here. Two separate checks are needed, and neither
-//! replaces the other:
+//! everything they are handed is checked. A write needs two separate checks, and neither
+//! replaces the other (a read opens its file without following any link instead of the second):
 //!
 //! * [`InstanceRelativePath`] (parsed in the domain) is pure string work. It refuses anything
 //!   that is not a plain chain of name segments — absolute paths, drive letters, `..`, empty
@@ -169,9 +169,7 @@ pub fn check_plugin_read_allowed(
 
     let allowed = match segments.as_slice() {
         [file] => file.strip_suffix(".json") == Some(plugin_id),
-        [folder, _file] => {
-            ContentType::iterator().any(|content_type| content_type.get_folder() == *folder)
-        }
+        [folder, _file] => ContentType::from_folder(folder).is_some(),
         _ => is_in_own_folder(plugin_id, relative_path),
     };
 

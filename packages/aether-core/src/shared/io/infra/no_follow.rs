@@ -1,9 +1,7 @@
 //! Opening what lies under a trusted folder without following a link on the way.
 //!
 //! Every component is opened from a handle on the one before it, so one swapped for a symlink (a
-//! junction on Windows) at any time fails the open instead of leading elsewhere. Looking at a
-//! component before it is opened only tells what is wrong with it; the no-follow open is what
-//! keeps the promise.
+//! junction on Windows) at any time fails the open instead of leading elsewhere.
 
 use std::{
     ffi::OsStr,
@@ -13,7 +11,10 @@ use std::{
 };
 
 use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt, OpenOptionsSyncExt};
-use cap_std::{ambient_authority, fs::Dir};
+use cap_std::{
+    ambient_authority,
+    fs::{Dir, FileType},
+};
 
 /// Why a path could not be opened without following a link.
 #[derive(Debug, thiserror::Error)]
@@ -59,18 +60,17 @@ pub(crate) fn open_file_nofollow_in(root: &Dir, path: &Path) -> Result<File, NoF
     let parent = open_dirs(root, parents)?;
     let parent = parent.as_ref().unwrap_or(root);
 
-    let file_type = parent.symlink_metadata(name)?.file_type();
-    if file_type.is_symlink() {
-        return Err(NoFollowError::Link);
-    }
-    if !file_type.is_file() {
-        return Err(NoFollowError::NotRegularFile);
-    }
-
     let mut options = cap_std::fs::OpenOptions::new();
-    // Non-blocking, as a named pipe put in the file's place since would hang the open on Unix.
+    // Non-blocking: opening a named pipe nobody writes to would hang on Unix.
     options.read(true).follow(FollowSymlinks::No).nonblock(true);
-    let file = parent.open_with(name, &options)?;
+    let file =
+        parent
+            .open_with(name, &options)
+            .map_err(|err| match file_type_of(parent, name) {
+                Some(file_type) if file_type.is_symlink() => NoFollowError::Link,
+                Some(file_type) if !file_type.is_file() => NoFollowError::NotRegularFile,
+                _ => NoFollowError::Io(err),
+            })?;
     if !file.metadata()?.is_file() {
         return Err(NoFollowError::NotRegularFile);
     }
@@ -83,20 +83,27 @@ fn open_dirs(root: &Dir, names: &[&OsStr]) -> Result<Option<Dir>, NoFollowError>
     let mut opened: Option<Dir> = None;
     for name in names {
         let parent = opened.as_ref().unwrap_or(root);
-
-        let file_type = parent.symlink_metadata(name)?.file_type();
-        if file_type.is_symlink() {
-            return Err(NoFollowError::Link);
-        }
-        if !file_type.is_dir() {
-            // Nothing can be under a file. The OS names this differently on each platform.
-            return Err(io::Error::from(io::ErrorKind::NotFound).into());
-        }
-
-        opened = Some(parent.open_dir_nofollow(name)?);
+        let next =
+            parent
+                .open_dir_nofollow(name)
+                .map_err(|err| match file_type_of(parent, name) {
+                    Some(file_type) if file_type.is_symlink() => NoFollowError::Link,
+                    // Nothing can be under a file. The OS names this differently on each platform.
+                    Some(file_type) if !file_type.is_dir() => {
+                        io::Error::from(io::ErrorKind::NotFound).into()
+                    }
+                    _ => NoFollowError::Io(err),
+                })?;
+        opened = Some(next);
     }
 
     Ok(opened)
+}
+
+/// What `name` is, itself and not what it leads to: tells why it could not be opened, as the OS
+/// errors for that differ by platform.
+fn file_type_of(parent: &Dir, name: &OsStr) -> Option<FileType> {
+    Some(parent.symlink_metadata(name).ok()?.file_type())
 }
 
 /// The names `path` is made of, refused unless each is a plain name.

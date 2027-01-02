@@ -23,7 +23,7 @@ use crate::{
         },
         settings::SettingsError,
     },
-    shared::{io::IoError, request_client::RequestError},
+    shared::{io::IoError, request_client::RequestError, safe_path::PathRejection},
 };
 
 /// The kinds of [`HostError`] that carry nothing but the message.
@@ -88,6 +88,14 @@ impl From<&ErrorKind> for HostError {
 
 fn instance(value: &InstanceError) -> HostError {
     let kind = match value {
+        // The path is well formed; where it leads is not the plugin's to read.
+        InstanceError::InvalidRelativePath {
+            reason: PathRejection::Link,
+            ..
+        }
+        | InstanceError::PathEscapesInstance { .. }
+        | InstanceError::PluginReadNotAllowed { .. } => Kind::AccessDenied,
+
         InstanceError::ValidationError { .. }
         | InstanceError::InvalidRelativePath { .. }
         | InstanceError::InvalidContentId { .. }
@@ -112,10 +120,6 @@ fn instance(value: &InstanceError) -> HostError {
         | InstanceError::PackFileNotFound { .. }
         | InstanceError::ContentForGameVersionNotFound { .. }
         | InstanceError::PlatformProviderNotFound { .. } => Kind::NotFound,
-
-        InstanceError::PathEscapesInstance { .. } | InstanceError::PluginReadNotAllowed { .. } => {
-            Kind::AccessDenied
-        }
 
         InstanceError::FileTooLarge { .. } | InstanceError::IconTooLarge { .. } => Kind::TooLarge,
 

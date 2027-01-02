@@ -834,10 +834,18 @@ mod tests {
         service: &FsInstanceFileService,
         relative_path: &str,
     ) -> Result<Vec<u8>, HostError> {
+        read_answer_in(INSTANCE_ID, service, relative_path).await
+    }
+
+    async fn read_answer_in(
+        instance_id: &str,
+        service: &FsInstanceFileService,
+        relative_path: &str,
+    ) -> Result<Vec<u8>, HostError> {
         read_instance_file_with(
             &plugin_id(),
             MAX_FILE_BYTES,
-            read_params(INSTANCE_ID, relative_path),
+            read_params(instance_id, relative_path),
             &OneInstance,
             service,
         )
@@ -870,23 +878,11 @@ mod tests {
     async fn should_deny_a_forbidden_read_by_its_path_when_the_instance_is_unknown() {
         let (_temp_dir, _location_info, service) = setup().await;
 
-        let err = read_instance_file_with(
-            &plugin_id(),
-            MAX_FILE_BYTES,
-            read_params("no-such-instance", "logs/latest.log"),
-            &OneInstance,
-            &service,
-        )
-        .await
-        .expect_err("the path is refused before the instance is looked up");
+        let err = read_answer_in("no-such-instance", &service, "logs/latest.log")
+            .await
+            .expect_err("the path is refused before the instance is looked up");
 
-        assert!(
-            matches!(
-                HostError::from(err.raw.as_ref()),
-                HostError::AccessDenied { .. }
-            ),
-            "{err:?}"
-        );
+        assert!(matches!(err, HostError::AccessDenied { .. }), "{err:?}");
     }
 
     #[tokio::test]

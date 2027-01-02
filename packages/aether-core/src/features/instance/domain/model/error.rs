@@ -465,7 +465,7 @@ pub enum InstanceError {
 
     #[error(
         "A plugin may not read \"{path}\" of an instance: only its own files and the files right \
-         in the content folders, and none of them through a link"
+         in the content folders"
     )]
     PluginReadNotAllowed { path: String },
 

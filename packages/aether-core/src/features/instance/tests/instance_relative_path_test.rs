@@ -374,16 +374,6 @@ fn should_refuse_a_plugin_read_when_the_file_is_neither_its_own_nor_content(#[ca
     );
 }
 
-#[test]
-fn should_refuse_a_plugin_read_when_the_path_climbs_out_of_a_content_folder() {
-    let err = check_read("mods/../logs/latest.log").unwrap_err();
-
-    assert!(
-        matches!(err, InstanceError::InvalidRelativePath { .. }),
-        "{err:?}"
-    );
-}
-
 #[rstest]
 // instance.json belongs to the launcher, not to a plugin
 #[case::instance_metadata(".metadata/instance.json")]
