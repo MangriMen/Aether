@@ -70,6 +70,7 @@ impl LegacyInstanceScanner {
                 id: id.to_string(),
                 origin: BrokenInstanceOrigin::LegacyFile,
                 reason,
+                cube_seed: None,
             });
         }
         found.sort_by(|a, b| a.id.cmp(&b.id));

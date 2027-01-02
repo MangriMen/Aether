@@ -44,6 +44,8 @@ pub struct BrokenInstanceDto {
     pub dir: Option<String>,
     pub origin: BrokenInstanceOriginDto,
     pub reason: BrokenInstanceReasonDto,
+    /// The number the cube is drawn from, 0 included; without one it is drawn from the id.
+    pub cube_seed: Option<u32>,
 }
 
 impl From<BrokenInstance> for BrokenInstanceDto {
@@ -62,6 +64,7 @@ impl From<BrokenInstance> for BrokenInstanceDto {
                 BrokenInstanceOrigin::LegacyFile => BrokenInstanceOriginDto::LegacyFile,
             },
             reason: value.reason.into(),
+            cube_seed: value.cube_seed,
         }
     }
 }
@@ -102,6 +105,7 @@ mod tests {
             reason: BrokenInstanceReason::InvalidGameVersion {
                 value: "x".to_owned(),
             },
+            cube_seed: None,
         });
 
         let value = serde_json::to_value(dto).unwrap();
@@ -118,6 +122,7 @@ mod tests {
             dir: None,
             origin: BrokenInstanceOrigin::Database,
             reason: BrokenInstanceReason::InvalidId,
+            cube_seed: None,
         });
 
         let value = serde_json::to_value(dto).unwrap();
@@ -135,6 +140,7 @@ mod tests {
             dir: Some(PathBuf::from(r"C:/data\instances").join("a")),
             origin: BrokenInstanceOrigin::Database,
             reason: BrokenInstanceReason::InvalidId,
+            cube_seed: None,
         });
 
         assert_eq!(dto.dir.as_deref(), Some(r"C:\data\instances\a"));

@@ -391,6 +391,41 @@ mod tests {
         assert_eq!(instance.pack_info.unwrap().modpack_id.as_str(), "pack");
     }
 
+    /// An instance from before the column keeps the cube of its id, and what hangs off it stays.
+    #[tokio::test]
+    async fn should_leave_the_cube_unset_when_the_instance_is_of_an_older_build() {
+        let options = SqliteConnectOptions::new()
+            .filename(":memory:")
+            .foreign_keys(true);
+        let pool = sqlx::pool::PoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap();
+        sqlx::migrate!("./migrations")
+            .run_to(20_270_102_130_000, &pool)
+            .await
+            .unwrap();
+        sqlx::raw_sql(
+            "INSERT INTO instances
+                (id, name, install_stage, game_version, loader, created_at, modified_at)
+             VALUES ('i', 'n', 'installed', '1.21.1', 'fabric',
+                '2026-01-01T00:00:00+00:00', '2026-01-01T00:00:00+00:00');
+             INSERT INTO pinned_instance (slot, instance_id) VALUES (1, 'i');",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        run_migrations(&pool).await.unwrap();
+
+        let id = InstanceId::try_from("i").unwrap();
+        let pins = SqlitePinnedInstanceStorage::new(pool.clone());
+        assert_eq!(pins.get().await.unwrap(), Some(id.clone()));
+        let instance = SqliteInstanceStorage::new(pool).get(&id).await.unwrap();
+        assert_eq!(instance.cube_seed(), None);
+    }
+
     /// Nothing tells whether the user chose a file recorded before the reason was kept.
     #[tokio::test]
     async fn should_keep_the_records_and_tell_no_reason_when_they_are_of_an_older_build() {

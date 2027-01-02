@@ -100,6 +100,7 @@ async fn should_caption_the_bar_with_the_instance_name_when_the_plan_runs() {
         mod_loader: ModLoader::Vanilla,
         loader_version: None,
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(true),
         pack_info: None,
     };

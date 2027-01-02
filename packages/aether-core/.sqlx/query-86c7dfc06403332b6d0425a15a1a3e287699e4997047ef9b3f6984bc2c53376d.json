@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n            SELECT \n                i.id, i.name, i.icon_path, i.install_stage, i.game_version, i.loader, \n                i.loader_version_json, \n                i.override_java_path, i.java_path,\n                i.override_launch_args, i.launch_args_json,\n                i.override_env_vars, i.env_vars_json, \n                i.override_memory, i.memory_maximum, \n                i.override_window_settings, i.force_fullscreen, i.window_width, i.window_height, \n                i.created_at as \"created_at: chrono::DateTime<chrono::Utc>\", \n                i.modified_at as \"modified_at: chrono::DateTime<chrono::Utc>\", \n                i.last_played_at as \"last_played_at?: chrono::DateTime<chrono::Utc>\", \n                i.time_played, i.recent_time_played, \n                i.override_hooks, i.hook_pre_launch, i.hook_wrapper, i.hook_post_exit,\n                p.provider_id as \"pack_provider_id?\", \n                p.modpack_id as \"pack_modpack_id?\", \n                p.version_id as \"pack_version_id?\",\n                p.delivery_pending as \"pack_delivery_pending?\",\n                p.pending_version_id as \"pack_pending_version_id?\"\n            FROM instances i\n            LEFT JOIN instance_pack_info p ON i.id = p.instance_id\n            WHERE i.id = ?\n            ",
+  "query": "\n            SELECT\n                i.id, i.name, i.icon_path, i.cube_seed, i.install_stage, i.game_version, i.loader,\n                i.loader_version_json,\n                i.override_java_path, i.java_path,\n                i.override_launch_args, i.launch_args_json,\n                i.override_env_vars, i.env_vars_json,\n                i.override_memory, i.memory_maximum, \n                i.override_window_settings, i.force_fullscreen, i.window_width, i.window_height, \n                i.created_at as \"created_at: String\", \n                i.modified_at as \"modified_at: String\", \n                i.last_played_at as \"last_played_at?: String\", \n                i.time_played, i.recent_time_played, \n                i.override_hooks, i.hook_pre_launch, i.hook_wrapper, i.hook_post_exit,\n                p.provider_id as \"pack_provider_id?\", \n                p.modpack_id as \"pack_modpack_id?\", \n                p.version_id as \"pack_version_id?\",\n                p.delivery_pending as \"pack_delivery_pending?\",\n                p.pending_version_id as \"pack_pending_version_id?\"\n            FROM instances i\n            LEFT JOIN instance_pack_info p ON i.id = p.instance_id\n            ORDER BY i.modified_at DESC\n            ",
   "describe": {
     "columns": [
       {
@@ -37,8 +37,19 @@
         }
       },
       {
-        "name": "install_stage",
+        "name": "cube_seed",
         "ordinal": 3,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "instances",
+            "name": "cube_seed"
+          }
+        }
+      },
+      {
+        "name": "install_stage",
+        "ordinal": 4,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -49,7 +60,7 @@
       },
       {
         "name": "game_version",
-        "ordinal": 4,
+        "ordinal": 5,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -60,7 +71,7 @@
       },
       {
         "name": "loader",
-        "ordinal": 5,
+        "ordinal": 6,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -71,7 +82,7 @@
       },
       {
         "name": "loader_version_json",
-        "ordinal": 6,
+        "ordinal": 7,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -82,7 +93,7 @@
       },
       {
         "name": "override_java_path",
-        "ordinal": 7,
+        "ordinal": 8,
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -93,7 +104,7 @@
       },
       {
         "name": "java_path",
-        "ordinal": 8,
+        "ordinal": 9,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -104,7 +115,7 @@
       },
       {
         "name": "override_launch_args",
-        "ordinal": 9,
+        "ordinal": 10,
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -115,7 +126,7 @@
       },
       {
         "name": "launch_args_json",
-        "ordinal": 10,
+        "ordinal": 11,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -126,7 +137,7 @@
       },
       {
         "name": "override_env_vars",
-        "ordinal": 11,
+        "ordinal": 12,
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -137,7 +148,7 @@
       },
       {
         "name": "env_vars_json",
-        "ordinal": 12,
+        "ordinal": 13,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -148,7 +159,7 @@
       },
       {
         "name": "override_memory",
-        "ordinal": 13,
+        "ordinal": 14,
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -159,7 +170,7 @@
       },
       {
         "name": "memory_maximum",
-        "ordinal": 14,
+        "ordinal": 15,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -170,7 +181,7 @@
       },
       {
         "name": "override_window_settings",
-        "ordinal": 15,
+        "ordinal": 16,
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -181,7 +192,7 @@
       },
       {
         "name": "force_fullscreen",
-        "ordinal": 16,
+        "ordinal": 17,
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -192,7 +203,7 @@
       },
       {
         "name": "window_width",
-        "ordinal": 17,
+        "ordinal": 18,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -203,7 +214,7 @@
       },
       {
         "name": "window_height",
-        "ordinal": 18,
+        "ordinal": 19,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -213,8 +224,8 @@
         }
       },
       {
-        "name": "created_at: chrono::DateTime<chrono::Utc>",
-        "ordinal": 19,
+        "name": "created_at: String",
+        "ordinal": 20,
         "type_info": "Datetime",
         "origin": {
           "Table": {
@@ -224,8 +235,8 @@
         }
       },
       {
-        "name": "modified_at: chrono::DateTime<chrono::Utc>",
-        "ordinal": 20,
+        "name": "modified_at: String",
+        "ordinal": 21,
         "type_info": "Datetime",
         "origin": {
           "Table": {
@@ -235,8 +246,8 @@
         }
       },
       {
-        "name": "last_played_at?: chrono::DateTime<chrono::Utc>",
-        "ordinal": 21,
+        "name": "last_played_at?: String",
+        "ordinal": 22,
         "type_info": "Datetime",
         "origin": {
           "Table": {
@@ -247,7 +258,7 @@
       },
       {
         "name": "time_played",
-        "ordinal": 22,
+        "ordinal": 23,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -258,7 +269,7 @@
       },
       {
         "name": "recent_time_played",
-        "ordinal": 23,
+        "ordinal": 24,
         "type_info": "Integer",
         "origin": {
           "Table": {
@@ -269,7 +280,7 @@
       },
       {
         "name": "override_hooks",
-        "ordinal": 24,
+        "ordinal": 25,
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -280,7 +291,7 @@
       },
       {
         "name": "hook_pre_launch",
-        "ordinal": 25,
+        "ordinal": 26,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -291,7 +302,7 @@
       },
       {
         "name": "hook_wrapper",
-        "ordinal": 26,
+        "ordinal": 27,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -302,7 +313,7 @@
       },
       {
         "name": "hook_post_exit",
-        "ordinal": 27,
+        "ordinal": 28,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -313,7 +324,7 @@
       },
       {
         "name": "pack_provider_id?",
-        "ordinal": 28,
+        "ordinal": 29,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -324,7 +335,7 @@
       },
       {
         "name": "pack_modpack_id?",
-        "ordinal": 29,
+        "ordinal": 30,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -335,7 +346,7 @@
       },
       {
         "name": "pack_version_id?",
-        "ordinal": 30,
+        "ordinal": 31,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -346,7 +357,7 @@
       },
       {
         "name": "pack_delivery_pending?",
-        "ordinal": 31,
+        "ordinal": 32,
         "type_info": "Bool",
         "origin": {
           "Table": {
@@ -357,7 +368,7 @@
       },
       {
         "name": "pack_pending_version_id?",
-        "ordinal": 32,
+        "ordinal": 33,
         "type_info": "Text",
         "origin": {
           "Table": {
@@ -368,11 +379,12 @@
       }
     ],
     "parameters": {
-      "Right": 1
+      "Right": 0
     },
     "nullable": [
       false,
       false,
+      true,
       true,
       false,
       false,
@@ -406,5 +418,5 @@
       true
     ]
   },
-  "hash": "539885b87d17b4c05ce90adea7d95dc376b2ceccf369fc00fbcc672e42c9b670"
+  "hash": "86c7dfc06403332b6d0425a15a1a3e287699e4997047ef9b3f6984bc2c53376d"
 }

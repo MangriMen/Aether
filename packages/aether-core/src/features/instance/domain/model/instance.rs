@@ -18,6 +18,8 @@ pub struct Instance {
 
     name: InstanceName,
     icon_path: Option<String>,
+    /// The number its cube is drawn from; `None` when that is the id.
+    cube_seed: Option<u32>,
 
     pub install_stage: InstanceInstallStage,
 
@@ -73,6 +75,10 @@ impl Instance {
         self.icon_path.as_deref()
     }
 
+    pub fn cube_seed(&self) -> Option<u32> {
+        self.cube_seed
+    }
+
     pub fn rename(&mut self, new_name: InstanceName) -> bool {
         if self.name == new_name {
             return false;
@@ -87,6 +93,17 @@ impl Instance {
     pub fn set_icon(&mut self, icon_id: Option<String>) {
         self.icon_path = icon_id;
         self.mark_modified();
+    }
+
+    pub fn set_cube_seed(&mut self, cube_seed: u32) -> bool {
+        if self.cube_seed == Some(cube_seed) {
+            return false;
+        }
+
+        self.cube_seed = Some(cube_seed);
+        self.mark_modified();
+
+        true
     }
 
     fn mark_modified(&mut self) {
@@ -221,6 +238,7 @@ impl Instance {
             name: snapshot.name,
 
             icon_path: snapshot.icon_path,
+            cube_seed: snapshot.cube_seed,
 
             install_stage: snapshot.install_stage,
 
@@ -257,6 +275,7 @@ impl Instance {
             name: self.name.clone(),
 
             icon_path: self.icon_path.clone(),
+            cube_seed: self.cube_seed,
 
             install_stage: self.install_stage,
 
@@ -296,6 +315,7 @@ pub struct InstanceBuilder {
     loader_version: Option<LoaderVersionPreference>,
 
     icon_path: Option<String>,
+    cube_seed: Option<u32>,
 
     pack_info: Option<PackInfo>,
 }
@@ -313,6 +333,7 @@ impl InstanceBuilder {
             game_version,
             loader,
             icon_path: None,
+            cube_seed: None,
             loader_version: None,
             pack_info: None,
         }
@@ -331,6 +352,12 @@ impl InstanceBuilder {
     }
 
     #[must_use]
+    pub fn with_cube_seed(mut self, cube_seed: Option<u32>) -> Self {
+        self.cube_seed = cube_seed;
+        self
+    }
+
+    #[must_use]
     pub fn with_pack_info(mut self, info: Option<PackInfo>) -> Self {
         self.pack_info = info;
         self
@@ -345,6 +372,7 @@ impl InstanceBuilder {
             name: self.name,
 
             icon_path: self.icon_path,
+            cube_seed: self.cube_seed,
 
             game_version: self.game_version,
             loader: self.loader,
@@ -401,6 +429,7 @@ mod tests {
             id: id.clone(),
             name: InstanceName::parse(name).unwrap(),
             icon_path: Some("icon.png".into()),
+            cube_seed: Some(7),
             install_stage: InstanceInstallStage::Installed,
             game_version: GameVersion::from_static("1.20.1"),
             loader: ModLoader::Fabric,
@@ -491,6 +520,7 @@ mod tests {
         assert_eq!(original.id(), restored.id());
         assert_eq!(original.name(), restored.name());
         assert_eq!(original.icon_path(), restored.icon_path());
+        assert_eq!(original.cube_seed(), restored.cube_seed());
         assert_eq!(original.install_stage, restored.install_stage);
         assert_eq!(original.game_version, restored.game_version);
         assert_eq!(original.loader, restored.loader);

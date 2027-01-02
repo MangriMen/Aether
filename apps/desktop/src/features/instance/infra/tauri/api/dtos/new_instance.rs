@@ -25,6 +25,10 @@ pub struct NewInstanceDto {
     #[specta(optional)]
     pub icon_path: Option<String>,
 
+    /// The number the cube is drawn from; without one it is drawn from the id.
+    #[specta(optional)]
+    pub cube_seed: Option<u32>,
+
     #[specta(optional)]
     pub skip_install_instance: Option<bool>,
 
@@ -42,6 +46,7 @@ impl TryFrom<NewInstanceDto> for NewInstance {
             mod_loader: value.mod_loader.into(),
             loader_version: value.loader_version.map(TryInto::try_into).transpose()?,
             icon_path: value.icon_path,
+            cube_seed: value.cube_seed,
             skip_install_instance: value.skip_install_instance,
             pack_info: value.pack_info.map(TryInto::try_into).transpose()?,
         })
@@ -59,6 +64,7 @@ mod tests {
             mod_loader: ModLoaderDto::Vanilla,
             loader_version: None,
             icon_path: None,
+            cube_seed: None,
             skip_install_instance: None,
             pack_info: None,
         }

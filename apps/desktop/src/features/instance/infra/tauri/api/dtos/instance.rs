@@ -24,6 +24,8 @@ pub struct InstanceDto {
 
     pub name: String,
     pub icon_path: Option<String>,
+    /// The number the cube is drawn from, 0 included; without one it is drawn from the id.
+    pub cube_seed: Option<u32>,
 
     pub install_stage: InstanceInstallStageDto,
 
@@ -72,6 +74,7 @@ impl From<Instance> for InstanceDto {
             name: value.name().to_string(),
 
             icon_path: value.icon_path().map(format_asset_url),
+            cube_seed: value.cube_seed(),
 
             install_stage: value.install_stage.into(),
 

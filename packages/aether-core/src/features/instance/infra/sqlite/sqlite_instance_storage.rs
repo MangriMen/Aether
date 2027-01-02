@@ -7,7 +7,10 @@ use chrono::{DateTime, NaiveDateTime, Utc};
 use sqlx::{Acquire, Sqlite, SqliteConnection, SqlitePool, Transaction};
 use tracing::warn;
 
-use super::{sql_instance::SqlInstance, sql_pack_info::SqlPackInfo};
+use super::{
+    sql_instance::{SqlInstance, cube_seed_from_stored},
+    sql_pack_info::SqlPackInfo,
+};
 
 pub struct SqliteInstanceStorage {
     pool: SqlitePool,
@@ -77,7 +80,7 @@ impl SqliteInstanceStorage {
 #[derive(Default)]
 struct Scan {
     healthy: Vec<Instance>,
-    broken: Vec<(String, BrokenInstanceReason)>,
+    broken: Vec<BrokenRecord>,
 }
 
 /// The timestamps are read as text and parsed per row: one that does not parse makes its
@@ -123,9 +126,9 @@ impl SqliteInstanceStorage {
     async fn scan(&self) -> Result<Scan, InstanceError> {
         let rows = sqlx::query!(
             r#"
-            SELECT 
-                i.id, i.name, i.icon_path, i.install_stage, i.game_version, i.loader, 
-                i.loader_version_json, 
+            SELECT
+                i.id, i.name, i.icon_path, i.cube_seed, i.install_stage, i.game_version, i.loader,
+                i.loader_version_json,
                 i.override_java_path, i.java_path,
                 i.override_launch_args, i.launch_args_json,
                 i.override_env_vars, i.env_vars_json,
@@ -153,6 +156,14 @@ impl SqliteInstanceStorage {
         let mut scan = Scan::default();
         for row in rows {
             let row_id = row.id.clone();
+            let broken = |reason: BrokenInstanceReason| {
+                warn!("Failed to read instance {row_id:?}: {reason}");
+                BrokenRecord {
+                    cube_seed: cube_seed_from_stored(row.cube_seed, &row_id),
+                    id: row_id.clone(),
+                    reason,
+                }
+            };
             let timestamps = parse_timestamps(
                 &row.created_at,
                 &row.modified_at,
@@ -161,8 +172,7 @@ impl SqliteInstanceStorage {
             let (created_at, modified_at, last_played_at) = match timestamps {
                 Ok(parsed) => parsed,
                 Err(reason) => {
-                    warn!("Failed to read instance {row_id:?}: {reason}");
-                    scan.broken.push((row_id, reason));
+                    scan.broken.push(broken(reason));
                     continue;
                 }
             };
@@ -171,6 +181,7 @@ impl SqliteInstanceStorage {
                 id: row.id,
                 name: row.name,
                 icon_path: row.icon_path,
+                cube_seed: row.cube_seed,
                 install_stage: row.install_stage,
                 game_version: row.game_version,
                 loader: row.loader,
@@ -201,8 +212,7 @@ impl SqliteInstanceStorage {
             let mut instance = match sql_instance.into_instance() {
                 Ok(instance) => instance,
                 Err(reason) => {
-                    warn!("Failed to read instance {row_id:?}: {reason}");
-                    scan.broken.push((row_id, reason));
+                    scan.broken.push(broken(reason));
                     continue;
                 }
             };
@@ -283,7 +293,7 @@ async fn read_instance(
     let row = sqlx::query!(
         r#"
             SELECT 
-                i.id, i.name, i.icon_path, i.install_stage, i.game_version, i.loader, 
+                i.id, i.name, i.icon_path, i.cube_seed, i.install_stage, i.game_version, i.loader,
                 i.loader_version_json, 
                 i.override_java_path, i.java_path,
                 i.override_launch_args, i.launch_args_json,
@@ -320,6 +330,7 @@ async fn read_instance(
         name: row.name,
 
         icon_path: row.icon_path,
+        cube_seed: row.cube_seed,
 
         install_stage: row.install_stage,
 
@@ -387,7 +398,7 @@ async fn write_instance(
     sqlx::query!(
             r#"
             INSERT INTO instances (
-                id, name, icon_path, install_stage, game_version, loader, 
+                id, name, icon_path, cube_seed, install_stage, game_version, loader,
                 loader_version_json, 
                 override_java_path, java_path, 
                 override_launch_args, launch_args_json, 
@@ -396,11 +407,12 @@ async fn write_instance(
                 override_window_settings, force_fullscreen, window_width, window_height, 
                 created_at, modified_at, last_played_at, time_played, 
                 recent_time_played, override_hooks, hook_pre_launch, hook_wrapper, hook_post_exit
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 name = excluded.name, 
                 
-                icon_path = excluded.icon_path, 
+                icon_path = excluded.icon_path,
+                cube_seed = excluded.cube_seed,
                 
                 install_stage = excluded.install_stage,
                 
@@ -439,6 +451,7 @@ async fn write_instance(
             sql.id,
             sql.name,
             sql.icon_path,
+            sql.cube_seed,
             sql.install_stage,
             sql.game_version,
             sql.loader,
@@ -515,13 +528,7 @@ async fn write_instance(
 #[async_trait]
 impl BrokenInstanceSource for SqliteInstanceStorage {
     async fn list_broken(&self) -> Result<Vec<BrokenRecord>, InstanceError> {
-        Ok(self
-            .scan()
-            .await?
-            .broken
-            .into_iter()
-            .map(|(id, reason)| BrokenRecord { id, reason })
-            .collect())
+        Ok(self.scan().await?.broken)
     }
 
     async fn remove_record(&self, id: &str) -> Result<(), InstanceError> {
@@ -655,6 +662,69 @@ mod tests {
                 stored_pending_pack(&storage).await,
                 Some(PendingPack { version: None })
             );
+        }
+    }
+
+    async fn stored_cube(storage: &SqliteInstanceStorage) -> Option<u32> {
+        let read = storage
+            .get(&InstanceId::try_from("a").unwrap())
+            .await
+            .unwrap()
+            .cube_seed();
+        // The list is read by a query of its own.
+        assert_eq!(storage.list().await.unwrap()[0].cube_seed(), read);
+        read
+    }
+
+    fn cube_instance(cube_seed: Option<u32>) -> Instance {
+        let mut snapshot = instance(ModLoader::Fabric).snapshot();
+        snapshot.cube_seed = cube_seed;
+        Instance::from_snapshot(snapshot)
+    }
+
+    #[tokio::test]
+    async fn should_keep_the_cube_when_an_instance_is_stored_and_read() {
+        let storage = SqliteInstanceStorage::in_memory().await;
+
+        // Written over the same row, so each step is also a change of a stored number.
+        for cube_seed in [None, Some(0), Some(u32::MAX), None] {
+            storage.upsert(&cube_instance(cube_seed)).await.unwrap();
+
+            assert_eq!(stored_cube(&storage).await, cube_seed);
+        }
+    }
+
+    #[tokio::test]
+    async fn should_keep_the_cube_when_another_field_is_updated() {
+        for cube_seed in [None, Some(0), Some(u32::MAX)] {
+            let storage = SqliteInstanceStorage::in_memory().await;
+            storage.upsert(&cube_instance(cube_seed)).await.unwrap();
+
+            storage
+                .update(
+                    &InstanceId::try_from("a").unwrap(),
+                    Box::new(|instance| Ok(instance.rename(InstanceName::parse("b").unwrap()))),
+                )
+                .await
+                .unwrap();
+
+            assert_eq!(stored_cube(&storage).await, cube_seed);
+        }
+    }
+
+    #[tokio::test]
+    async fn should_read_no_cube_when_the_stored_number_is_out_of_range() {
+        let storage = SqliteInstanceStorage::in_memory().await;
+        storage.upsert(&cube_instance(Some(7))).await.unwrap();
+
+        for stored in [-1, i64::from(u32::MAX) + 1] {
+            sqlx::query("UPDATE instances SET cube_seed = ?")
+                .bind(stored)
+                .execute(storage.pool())
+                .await
+                .unwrap();
+
+            assert_eq!(stored_cube(&storage).await, None, "{stored}");
         }
     }
 

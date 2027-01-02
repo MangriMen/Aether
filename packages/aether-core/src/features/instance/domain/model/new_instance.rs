@@ -16,6 +16,9 @@ pub struct NewInstance {
     pub mod_loader: ModLoader,
     pub loader_version: Option<LoaderVersionPreference>,
     pub icon_path: Option<String>,
+    /// The number the cube is drawn from, when the user was shown one; `None` draws it from the
+    /// id the instance gets.
+    pub cube_seed: Option<u32>,
     pub skip_install_instance: Option<bool>,
     pub pack_info: Option<PackInfo>,
 }
