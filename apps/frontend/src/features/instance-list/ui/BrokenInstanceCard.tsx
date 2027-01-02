@@ -88,7 +88,6 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
         >
           <ContextMenuTrigger
             as={BrokenInstanceTile}
-            data-context-menu-safe='true'
             data-arrow-nav-item=''
             aria-haspopup={selection.isMode() ? undefined : 'dialog'}
             {...selectionProps}

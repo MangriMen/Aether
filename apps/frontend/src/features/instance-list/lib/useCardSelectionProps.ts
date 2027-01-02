@@ -16,6 +16,15 @@ export const useCardSelectionProps = (
   const selection = useCardSelection();
 
   return {
+    // No context menu while something is selected, by a right click or a long press:
+    // "Remove" in it would remove one instance and not the selected ones.
+    get disabled() {
+      return selection.isMode();
+    },
+    // Nor the menu of the webview, which the app lets through on what has one of its own.
+    get 'data-context-menu-safe'() {
+      return selection.isMode() ? 'false' : 'true';
+    },
     get [SELECT_PLACE_ATTRIBUTE]() {
       return place();
     },

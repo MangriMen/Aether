@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as InstanceModule from '@/features/instance';
 
-import { RunningInstancesContext } from '@/features/instance';
+import { InstanceMenu, RunningInstancesContext } from '@/features/instance';
+import { ContextMenuTrigger } from '@/shared/ui-kit';
 import { button } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 import { runningInstancesValue } from '@/test/runningInstances';
@@ -201,6 +202,37 @@ describe('selection of instances on the home page', () => {
     ]);
   });
 
+  it('should_start_no_range_at_a_press_of_an_ended_selection', async () => {
+    const { container } = await show();
+
+    click(card(container, 'beta'), { ctrlKey: true });
+    keyDown(card(container, 'beta'), { key: 'Escape' });
+    click(card(container, 'delta'), { shiftKey: true });
+
+    expect(pressed(container)).toEqual(['card:delta']);
+  });
+
+  it('should_add_a_range_when_the_checkbox_of_the_block_is_pressed_with_shift', async () => {
+    const { container } = await show();
+
+    click(card(container, 'gamma'), { ctrlKey: true });
+    heroCheckbox(container)
+      .closest('[data-select-mark]')!
+      .dispatchEvent(
+        new MouseEvent('pointerdown', { bubbles: true, shiftKey: true }),
+      );
+    click(heroCheckbox(container));
+
+    expect(heroCheckbox(container).checked).toBe(true);
+    expect(summary(container)).toBe('Selected: 3');
+
+    // A range only adds.
+    click(heroCheckbox(container));
+
+    expect(heroCheckbox(container).checked).toBe(true);
+    expect(summary(container)).toBe('Selected: 3');
+  });
+
   it('should_toggle_once_when_ctrl_space_is_pressed_on_a_card', async () => {
     const { container } = await show();
 
@@ -323,6 +355,45 @@ describe('selection of instances on the home page', () => {
     openMenu();
 
     expect(document.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('should_focus_a_marked_card_when_the_last_press_took_a_mark_off', async () => {
+    const { container } = await show();
+
+    click(card(container, 'beta'), { ctrlKey: true });
+    click(card(container, 'gamma'));
+    click(card(container, 'gamma'));
+    const close = button(bar(container)!, 'Clear selection')!;
+    close.focus();
+    click(close);
+
+    expect(document.activeElement).toBe(card(container, 'beta'));
+  });
+
+  it('should_have_no_select_in_the_menu_of_an_instance_outside_of_the_page', async () => {
+    const { container } = mount(() => (
+      <RunningInstancesContext value={runningInstancesValue()}>
+        <InstanceMenu instance={FIVE[0] as never}>
+          <ContextMenuTrigger as='button' data-testid='sidebar'>
+            alpha
+          </ContextMenuTrigger>
+        </InstanceMenu>
+      </RunningInstancesContext>
+    ));
+
+    container
+      .querySelector('[data-testid="sidebar"]')!
+      .dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+      );
+    flush();
+
+    await waitUntil(() =>
+      expect(document.querySelector('[role="menuitem"]')).not.toBeNull(),
+    );
+    expect(document.querySelector('[role="menu"]')!.textContent).not.toContain(
+      'Select',
+    );
   });
 
   it('should_forget_an_instance_when_it_is_gone', async () => {

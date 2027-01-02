@@ -75,7 +75,7 @@ export const useSelectionPanel = (options: {
   /** Ends the selection; the focus does not go with the bar. */
   const leave = () => {
     const wasInBar = !!bar?.contains(document.activeElement);
-    const place = selection.lastPlace();
+    const place = selection.returnPlace();
 
     selection.clear();
 

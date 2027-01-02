@@ -133,9 +133,20 @@ export const useInstanceSelection = (
     selectableCount: () => selectable().length,
     canSelectMore: () => !selectable().every(isSelected),
     selectAll: () => setSelected((was) => addInstances(was, selectable())),
-    clear: () => setSelected(NONE),
-    /** The place of the last press, for the focus to come back to. */
-    lastPlace: () => anchor,
+    clear: () => {
+      // A range is not to start at a press of a selection that is over.
+      anchor = undefined;
+      setSelected(NONE);
+    },
+    /**
+     * Where the focus comes back to: the last pressed place when it is marked, else the first
+     * marked one on the screen.
+     */
+    returnPlace: () => {
+      const marked = places().filter(({ instance }) => isSelected(instance));
+
+      return (marked.find(({ place }) => place === anchor) ?? marked[0])?.place;
+    },
   };
 };
 

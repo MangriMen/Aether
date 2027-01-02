@@ -22,9 +22,19 @@ export const InstanceHeroSelectMark: Component<{ instance: Instance }> = (
   const [{ t }] = useTranslation();
   const selection = useCardSelection();
 
+  // The change of a checkbox does not tell of Shift: it is read from what led to it.
+  let isShift = false;
+
+  const noteShift = (event: MouseEvent | KeyboardEvent) => {
+    isShift = event.shiftKey;
+  };
+
   return (
     <div
       {...{ [SELECT_PLACE_ATTRIBUTE]: HERO_PLACE }}
+      onPointerDown={noteShift}
+      onKeyDown={noteShift}
+      role='presentation'
       data-select-mark=''
       class={cn(
         `
@@ -36,7 +46,17 @@ export const InstanceHeroSelectMark: Component<{ instance: Instance }> = (
     >
       <Checkbox
         checked={selection.isSelected(props.instance)}
-        onChange={() => selection.toggle(props.instance, HERO_PLACE)}
+        onChange={() => {
+          if (isShift) {
+            selection.press(props.instance, HERO_PLACE, {
+              shiftKey: true,
+              ctrlKey: false,
+              metaKey: false,
+            });
+          } else {
+            selection.toggle(props.instance, HERO_PLACE);
+          }
+        }}
         label={
           <span class='sr-only'>
             {t('home.selection.selectNamed', { name: props.instance.name })}

@@ -120,7 +120,6 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
       >
         <ContextMenuTrigger
           as={InstanceCard}
-          data-context-menu-safe='true'
           data-arrow-nav-item=''
           {...selectionProps}
           isLoading={runningInstanceData()?.isLoading}
