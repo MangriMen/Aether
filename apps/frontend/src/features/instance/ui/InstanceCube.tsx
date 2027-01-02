@@ -12,7 +12,14 @@ export type InstanceCubeProps = Omit<ComponentProps<'div'>, 'id'> &
 
 /** The cube of an instance, in the state the instance is in. */
 export const InstanceCube: Component<InstanceCubeProps> = (props) => {
-  const others = omit(props, 'id', 'installStage', 'timePlayed', 'isBroken');
+  const others = omit(
+    props,
+    'id',
+    'cubeSeed',
+    'installStage',
+    'timePlayed',
+    'isBroken',
+  );
 
   const look = useWorldLook(props);
 

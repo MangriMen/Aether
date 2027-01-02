@@ -28,7 +28,10 @@ export const ProgressDetailsDialog = (props: ProgressDetailsDialogProps) => {
     <Dialog {...props}>
       <DialogContent
         // A height of its own: rows that come and go do not move the window.
-        class='p-4 flex h-[min(35rem,calc(100%-64px))] flex-col overflow-hidden'
+        class='
+          [--dialog-inset:1rem] p-(--dialog-inset) flex h-[min(35rem,calc(100%-64px))]
+          flex-col overflow-hidden
+        '
         resizable
         resizeStorageKey={WIDTH_KEY}
         defaultWidth={680}

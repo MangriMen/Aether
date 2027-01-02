@@ -774,6 +774,8 @@
   },
   "createInstance": {
     "custom": "С нуля",
+    "fromFile": "Инстанс из файла",
+    "fromFileHint": "Название и версию возьмём из него",
     "gameVersionPlaceholder": "Выберите версию игры",
     "import": "Импорт",
     "importPathFile": "https://… или путь к файлу",
@@ -788,6 +790,7 @@
     "noImportConfigs": "Нет вариантов импорта.\nИх добавляют плагины.",
     "noMods": "Без модов",
     "openPlugins": "Открыть плагины",
+    "otherCube": "Другой куб",
     "ownPicture": "Своя картинка",
     "removePicture": "Убрать картинку",
     "renameLater": "Название можно сменить потом",

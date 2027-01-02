@@ -26,6 +26,7 @@ export const InstanceIcon: Component<InstanceIconProps> = (props) => {
     'alt',
     'imgClass',
     'id',
+    'cubeSeed',
     'installStage',
     'timePlayed',
     'isBroken',
@@ -51,6 +52,7 @@ export const InstanceIcon: Component<InstanceIconProps> = (props) => {
       {(id) => (
         <InstanceCube
           id={id()}
+          cubeSeed={props.cubeSeed}
           installStage={props.installStage}
           timePlayed={props.timePlayed}
           isBroken={props.isBroken}

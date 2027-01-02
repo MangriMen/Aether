@@ -180,6 +180,7 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
           'max-w-[45%]': props.isLarge,
         })}
         id={props.instance.id}
+        cubeSeed={props.instance.cubeSeed}
         installStage={props.instance.installStage}
         timePlayed={props.instance.timePlayed}
         isPlaying={get(props.instance.id)?.isRunning}

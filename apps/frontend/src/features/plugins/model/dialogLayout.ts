@@ -7,4 +7,4 @@ export const PLUGIN_DIALOG_CLASS =
 
 /** The title beside the close button: a long name wraps and cannot take the whole window. */
 export const PLUGIN_DIALOG_TITLE_CLASS =
-  'pr-8 max-h-24 overflow-y-auto wrap-anywhere leading-snug';
+  'pr-8 max-h-24 overflow-y-auto wrap-anywhere';

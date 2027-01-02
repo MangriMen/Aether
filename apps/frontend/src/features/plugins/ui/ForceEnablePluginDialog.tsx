@@ -35,9 +35,7 @@ export const ForceEnablePluginDialog: Component<
     <Dialog {...others}>
       <DialogContent variant='warning' class='grid-cols-[minmax(0,1fr)]'>
         <DialogHeader>
-          <DialogTitle class='pr-8 leading-snug'>
-            {t('plugin.forceEnableTitle')}
-          </DialogTitle>
+          <DialogTitle class='pr-8'>{t('plugin.forceEnableTitle')}</DialogTitle>
           {/* Who asks: the label keeps the id beside the name. */}
           <p class='text-sm font-medium wrap-anywhere max-h-20 overflow-y-auto'>
             {props.pluginName}

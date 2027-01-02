@@ -30,8 +30,9 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
       {/* The form of a new instance barely fits a low window: everything around it is tighter there. */}
       <DialogContent
         class='
-          gap-2 [@media(min-height:600px)]:gap-3 p-4 [@media(min-height:600px)]:p-6 h-130
-          flex flex-col overflow-hidden sm:max-w-2xl
+          gap-2 [@media(min-height:600px)]:gap-3 [--dialog-inset:1rem]
+          [@media(min-height:600px)]:[--dialog-inset:1.5rem] p-(--dialog-inset) h-130 flex
+          flex-col overflow-hidden sm:max-w-2xl
         '
       >
         <DialogHeader
@@ -42,7 +43,7 @@ export const InstallContentDialog: Component<InstallContentDialogProps> = (
         >
           <DialogTitle
             class='
-              line-clamp-1 [@media(min-height:600px)]:line-clamp-2 leading-6 wrap-break-word
+              line-clamp-1 [@media(min-height:600px)]:line-clamp-2 wrap-break-word
             '
           >
             {t('content.target.title', { name: props.item.name })}

@@ -23,7 +23,8 @@ export const ModpackCatalogLink: Component<ModpackCatalogLinkProps> = (
     <Show when={props.onClick}>
       <Button
         variant='link'
-        class='px-1 sm:mr-auto text-muted-foreground'
+        // Out by its own padding: the text is on the line of the fields above.
+        class='px-1 sm:mr-auto sm:-ml-1 text-muted-foreground'
         onClick={() => props.onClick?.()}
       >
         {t('createInstance.modpacksInCatalog')}

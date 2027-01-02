@@ -8,7 +8,7 @@ import { cn } from '@/shared/utils';
 
 import type { WorldState } from '../model/world';
 
-import { getPalette } from '../model/color';
+import { getWorldColor } from '../model/color';
 
 export type WorldFallbackProps = ComponentProps<'div'> & {
   seed: number;
@@ -19,8 +19,6 @@ export type WorldFallbackProps = ComponentProps<'div'> & {
 export const WorldFallback: Component<WorldFallbackProps> = (props) => {
   const others = omit(props, 'seed', 'state', 'class');
 
-  const color = () => `rgb(${getPalette(props.seed)[0].join(' ')})`;
-
   // Nothing but the color and the paleness tells an instance apart here.
   const isPale = () => props.state === 'absent' || props.state === 'broken';
 
@@ -28,7 +26,7 @@ export const WorldFallback: Component<WorldFallbackProps> = (props) => {
     <Image
       aria-hidden='true'
       class={cn(props.class, { 'opacity-50': isPale() })}
-      style={{ 'background-color': color() }}
+      style={{ 'background-color': getWorldColor(props.seed) }}
       data-world-fallback=''
       {...others}
     />

@@ -36,7 +36,17 @@ vi.mock('@/features/instance', async (importOriginal) => ({
   useInstances: () => ({ data: () => [] }),
 }));
 
+import { createInstanceDraft } from '../../lib/createInstanceDraft';
+import { createLoaderChoices } from '../../lib/createLoaderChoices';
 import { CreateCustomInstance } from '../CreateCustomInstance';
+
+/** The tab with what the dialog hands it. */
+const Tab = () => {
+  const choices = createLoaderChoices();
+  const draft = createInstanceDraft(() => choices);
+
+  return <CreateCustomInstance draft={draft} />;
+};
 
 const versions = deferredCalls(commands.getMinecraftVersionManifest);
 // Forge, Fabric, Quilt and NeoForge, asked in this order.
@@ -45,7 +55,7 @@ const queryTest = setupQueryTest();
 
 const manifest = { versions: [{ id: '1.21', type: 'release' }] };
 
-const mount = () => queryTest.mount(() => <CreateCustomInstance />);
+const mount = () => queryTest.mount(() => <Tab />);
 
 const submit = (container: HTMLElement) =>
   container.querySelector<HTMLButtonElement>('button[type="submit"]')!;
@@ -201,6 +211,7 @@ describe('CreateCustomInstance submit', () => {
       gameVersion: '1.21',
       modLoader: 'vanilla',
       loaderVersion: undefined,
+      cubeSeed: expect.any(Number),
     });
   });
 
@@ -214,6 +225,7 @@ describe('CreateCustomInstance submit', () => {
       gameVersion: '1.21',
       modLoader: 'forge',
       loaderVersion: '51.0.1',
+      cubeSeed: expect.any(Number),
     });
     queryTest.expectNothingLeaked();
   });

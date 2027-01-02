@@ -1,5 +1,6 @@
 import type { Component } from 'solid-js';
 
+import { Form } from '@formisch/solid/v2';
 import { onFlush } from 'solid-js';
 
 import type { NewInstance } from '@/features/instance';
@@ -8,18 +9,25 @@ import { useCreateInstance } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
 import { prepareDialogFlight } from '@/shared/page-flight';
 import { Button, DialogFooter } from '@/shared/ui-kit';
+import { cn } from '@/shared/utils';
 
+import type { InstanceDraft } from '../lib/createInstanceDraft';
 import type { TabContentProps } from '../model/tabs';
 
-import { createLoaderChoices } from '../lib/createLoaderChoices';
 import { useNewInstanceFlight } from '../lib/useNewInstanceFlight';
-import { CreateInstanceForm } from './CreateInstanceForm';
+import { CreateInstanceFields } from './CreateInstanceFields';
 import { ModpackCatalogLink } from './ModpackCatalogLink';
 
-export const CreateCustomInstance: Component<TabContentProps> = (props) => {
+export type CreateCustomInstanceProps = TabContentProps & {
+  /** Shared with the panel beside the tab. */
+  draft: InstanceDraft;
+};
+
+export const CreateCustomInstance: Component<CreateCustomInstanceProps> = (
+  props,
+) => {
   const [{ t }] = useTranslation();
 
-  const choices = createLoaderChoices();
   const createInstance = useCreateInstance();
   const flyToNewInstance = useNewInstanceFlight();
   let footer: HTMLElement | undefined;
@@ -48,7 +56,7 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
       fly,
       name: instance.name,
       create: () => create(instance),
-      form: () => footer?.closest('form'),
+      picture: () => props.draft.picture(),
       close: () => {
         // A second close would step back a second time, off the page. Back closes the dialog
         // without telling it.
@@ -64,14 +72,19 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
   };
 
   return (
-    <CreateInstanceForm
-      class={props.class}
-      choices={choices}
-      onSubmit={handleSubmit}
-      footer={(canSubmit) => (
+    <Form
+      of={props.draft.form}
+      class={cn(
+        'gap-2 [@media(min-height:600px)]:gap-3 flex min-w-0 flex-col',
+        props.class,
+      )}
+      onSubmit={props.draft.submitTo(handleSubmit)}
+    >
+      <CreateInstanceFields draft={props.draft} />
+      <div class='mt-auto'>
         <DialogFooter ref={(element: HTMLDivElement) => (footer = element)}>
           <ModpackCatalogLink onClick={props.onOpenModpacks} />
-          <Button type='submit' disabled={!canSubmit()}>
+          <Button type='submit' disabled={!props.draft.canSubmit()}>
             {t('common.create')}
           </Button>
           <Button
@@ -81,7 +94,7 @@ export const CreateCustomInstance: Component<TabContentProps> = (props) => {
             {t('common.cancel')}
           </Button>
         </DialogFooter>
-      )}
-    />
+      </div>
+    </Form>
   );
 };
