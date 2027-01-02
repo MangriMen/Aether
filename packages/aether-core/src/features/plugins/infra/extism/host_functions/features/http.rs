@@ -36,11 +36,13 @@ use futures::future::BoxFuture;
 use hyper_util::client::proxy::matcher::Matcher as ProxyMatcher;
 use reqwest::redirect;
 use reqwest_middleware::{ClientWithMiddleware, Middleware};
-use url::Url;
+use url::{Origin, Url};
 
 use super::super::{super::mappers::to_extism_res, PluginContext, block_on};
 use super::core::sanitize_log_message;
-use policy::{PinnedResolver, VettedHops};
+pub use batch::http_get_many;
+use budget::{ByteBudget, ByteShare};
+use policy::{PinnedResolver, Route, SharedOrigin, VettedHops};
 pub(super) use policy::{find_policy_refusal, policy_error};
 // The allowlist match and the address policy are the domain's: giving a host to a plugin
 // (`GrantPluginHostAccessUseCase`) is decided by the same rules its requests are held to.
@@ -55,6 +57,8 @@ use crate::shared::limits::{
     PluginSandboxLimits,
 };
 
+mod batch;
+mod budget;
 mod policy;
 
 /// The only headers `http_post_json` honours. Everything else is dropped, and
@@ -184,14 +188,12 @@ fn send_error(url: &Url, err: reqwest_middleware::Error) -> PluginHttpError {
 
 async fn read_limited_body(
     mut response: reqwest::Response,
-    max_bytes: usize,
+    share: &mut ByteShare<'_>,
 ) -> Result<Vec<u8>, PluginHttpError> {
     let url = response.url().to_string();
 
-    if let Some(length) = response.content_length()
-        && length > max_bytes as u64
-    {
-        return Err(PluginHttpError::ResponseTooLarge { limit: max_bytes });
+    if let Some(length) = response.content_length() {
+        share.expect(length)?;
     }
 
     let mut body = Vec::new();
@@ -203,9 +205,7 @@ async fn read_limited_body(
             reason: e.to_string(),
         })?
     {
-        if body.len() + chunk.len() > max_bytes {
-            return Err(PluginHttpError::ResponseTooLarge { limit: max_bytes });
-        }
+        share.take(chunk.len())?;
         body.extend_from_slice(&chunk);
     }
 
@@ -235,6 +235,7 @@ pub(super) fn port_of(url: &Url) -> u16 {
 }
 
 /// Where the proxy settings of a plugin's requests come from.
+#[derive(Clone)]
 pub(crate) enum ProxySource {
     /// What the application's shared client uses: the proxy environment variables, else the
     /// OS settings. reqwest's default and [`ProxyMatcher::from_system`] read the same source.
@@ -278,27 +279,94 @@ impl ProxySource {
     }
 }
 
+/// What a request made for a plugin is held to.
+#[derive(Clone, Copy)]
+pub(super) struct RequestPolicy<'a> {
+    pub hosts: &'a PluginHosts,
+    /// [`system_lookup`] in production.
+    pub lookup: HostLookup,
+    /// [`is_blocked_ip`] in production.
+    pub is_blocked: AddressFilter,
+    /// A hop sent through a proxy is vetted the relaxed way described in the module docs.
+    pub proxy: &'a ProxySource,
+    /// Most redirects a GET follows.
+    pub max_redirects: usize,
+    /// Bounds one whole chain of hops, body included.
+    pub total_timeout: Duration,
+}
+
 /// Shared second step: the client every host-side request a plugin causes goes out through,
 /// so the address policy and the redirect policy cannot drift between host functions.
 ///
-/// `total_timeout` bounds one whole chain of hops, body included. `outer` (a retry policy, say)
-/// wraps the hop loop, so a retry starts over from the first URL and vets it all again. A hop
-/// sent through a proxy is vetted the relaxed way described in the module docs.
+/// `outer` (a retry policy, say) wraps the hop loop, so a retry starts over from the first URL
+/// and vets it all again.
 pub(super) fn vetted_client(
-    hosts: &PluginHosts,
-    lookup: HostLookup,
-    is_blocked: AddressFilter,
-    proxy: &ProxySource,
-    total_timeout: Duration,
+    policy: &RequestPolicy<'_>,
     outer: Option<Arc<dyn Middleware>>,
-    max_redirects: usize,
 ) -> Result<ClientWithMiddleware, PluginHttpError> {
-    let resolver = Arc::new(PinnedResolver::default());
-    let build_failed = |e: reqwest::Error| PluginHttpError::RequestFailed {
-        url: String::new(),
-        reason: e.to_string(),
+    client_with_hops(policy, outer, None)
+}
+
+/// A [`vetted_client`] for requests to `origin` made at once, so that they share its connections.
+///
+/// The addresses that passed the check are pinned to a name without its port, and a local host is
+/// granted on one port: were the same name asked for on two ports at once, a request could take the
+/// address checked for the other. So whatever is for another origin, a redirect or a request, goes
+/// through a client of its own.
+fn shared_client(
+    policy: &RequestPolicy<'_>,
+    origin: Origin,
+) -> Result<ClientWithMiddleware, PluginHttpError> {
+    let shared = SharedOrigin {
+        origin,
+        proxy: policy.proxy.clone(),
+    };
+    client_with_hops(policy, None, Some(shared))
+}
+
+fn client_with_hops(
+    policy: &RequestPolicy<'_>,
+    outer: Option<Arc<dyn Middleware>>,
+    shared: Option<SharedOrigin>,
+) -> Result<ClientWithMiddleware, PluginHttpError> {
+    let (client, route) = pinned_client(policy.proxy, policy.total_timeout)?;
+
+    Ok(with_hops(policy, outer, shared, client, route))
+}
+
+/// `client` with the hop loop over it. `route` is the one it was built with.
+fn with_hops(
+    policy: &RequestPolicy<'_>,
+    outer: Option<Arc<dyn Middleware>>,
+    shared: Option<SharedOrigin>,
+    client: reqwest::Client,
+    route: Route,
+) -> ClientWithMiddleware {
+    let hops = VettedHops {
+        hosts: policy.hosts.clone(),
+        lookup: policy.lookup,
+        is_blocked: policy.is_blocked,
+        route,
+        shared,
+        total_timeout: policy.total_timeout,
+        max_redirects: policy.max_redirects,
     };
 
+    let mut builder = reqwest_middleware::ClientBuilder::new(client);
+    if let Some(outer) = outer {
+        builder = builder.with_arc(outer);
+    }
+
+    builder.with(hops).build()
+}
+
+/// A client that connects only to what is pinned in the [`Route`] next to it. It vets nothing by
+/// itself: that is [`VettedHops`]'s.
+fn pinned_client(
+    proxy: &ProxySource,
+    total_timeout: Duration,
+) -> Result<(reqwest::Client, Route), PluginHttpError> {
+    let resolver = Arc::new(PinnedResolver::default());
     let builder = reqwest::Client::builder()
         // Redirects are followed only by `VettedHops`, one checked hop at a time.
         .redirect(redirect::Policy::none())
@@ -307,24 +375,21 @@ pub(super) fn vetted_client(
         .connect_timeout(PLUGIN_HTTP_CONNECT_TIMEOUT)
         .read_timeout(PLUGIN_HTTP_READ_TIMEOUT)
         .timeout(total_timeout);
-    let client = proxy.configure(builder).build().map_err(build_failed)?;
+    let client = proxy
+        .configure(builder)
+        .build()
+        .map_err(|e| PluginHttpError::RequestFailed {
+            url: String::new(),
+            reason: e.to_string(),
+        })?;
 
-    let hops = VettedHops {
-        hosts: hosts.clone(),
-        lookup,
-        is_blocked,
-        proxies: proxy.matcher(),
-        resolver,
-        total_timeout,
-        max_redirects,
-    };
-
-    let mut builder = reqwest_middleware::ClientBuilder::new(client);
-    if let Some(outer) = outer {
-        builder = builder.with_arc(outer);
-    }
-
-    Ok(builder.with(hops).build())
+    Ok((
+        client,
+        Route {
+            proxies: proxy.matcher(),
+            resolver,
+        },
+    ))
 }
 
 /// The whole `http_get` pipeline, parameterised by the address filter and the proxy source so
@@ -336,20 +401,45 @@ async fn perform_get(
     proxy: &ProxySource,
     limits: PluginSandboxLimits,
 ) -> Result<HttpResponseDto, PluginHttpError> {
+    let (url, headers) = check_get(request, hosts)?;
+    let client = single_client(hosts, is_blocked, proxy, limits)?;
+
+    send_checked(
+        client.get(url.clone()).headers(headers),
+        &url,
+        &ByteBudget::new(limits.max_response_bytes),
+    )
+    .await
+}
+
+/// What a GET asks for, checked without touching the network.
+fn check_get(
+    request: &HttpRequestDto,
+    hosts: &PluginHosts,
+) -> Result<(Url, reqwest::header::HeaderMap), PluginHttpError> {
     let (url, _) = check_target(&request.url, hosts)?;
     let headers = build_headers(&request.headers)?;
 
-    send_checked(
-        reqwest::Method::GET,
-        url,
-        headers,
-        None,
+    Ok((url, headers))
+}
+
+/// The client of one `http_get` or `http_post_json`.
+fn single_client(
+    hosts: &PluginHosts,
+    is_blocked: AddressFilter,
+    proxy: &ProxySource,
+    limits: PluginSandboxLimits,
+) -> Result<ClientWithMiddleware, PluginHttpError> {
+    let policy = RequestPolicy {
         hosts,
+        lookup: system_lookup,
         is_blocked,
         proxy,
-        limits,
-    )
-    .await
+        max_redirects: limits.max_redirects,
+        total_timeout: PLUGIN_HTTP_REQUEST_TIMEOUT,
+    };
+
+    vetted_client(&policy, None)
 }
 
 /// Keep only [`POST_ALLOWED_HEADERS`]; everything else is dropped.
@@ -394,54 +484,28 @@ async fn perform_post_json(
         reqwest::header::HeaderValue::from_static("application/json"),
     );
 
+    let client = single_client(hosts, is_blocked, proxy, limits)?;
+
     send_checked(
-        reqwest::Method::POST,
-        url,
-        headers,
-        Some(request.body.clone()),
-        hosts,
-        is_blocked,
-        proxy,
-        limits,
+        client
+            .post(url.clone())
+            .headers(headers)
+            .body(request.body.clone()),
+        &url,
+        &ByteBudget::new(limits.max_response_bytes),
     )
     .await
 }
 
-/// Send through a [`vetted_client`] and read a size-limited response. Shared by `http_get` and
-/// `http_post_json`, so the network policy cannot drift between them. `url` must come from
-/// [`check_target`].
-// Every argument is a distinct part of the one request policy; grouping them would add a type
-// used only here.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "each argument is a distinct part of the one request policy"
-)]
+/// Send a request of a [`vetted_client`] or a [`shared_client`] and read a size-limited response.
+/// Shared by every host function that answers one, so that they cannot drift apart. `url` is the
+/// one of the request and must come from [`check_target`].
 async fn send_checked(
-    method: reqwest::Method,
-    url: Url,
-    headers: reqwest::header::HeaderMap,
-    body: Option<String>,
-    hosts: &PluginHosts,
-    is_blocked: AddressFilter,
-    proxy: &ProxySource,
-    limits: PluginSandboxLimits,
+    request: reqwest_middleware::RequestBuilder,
+    url: &Url,
+    budget: &ByteBudget,
 ) -> Result<HttpResponseDto, PluginHttpError> {
-    let client = vetted_client(
-        hosts,
-        system_lookup,
-        is_blocked,
-        proxy,
-        PLUGIN_HTTP_REQUEST_TIMEOUT,
-        None,
-        limits.max_redirects,
-    )?;
-
-    let mut builder = client.request(method, url.clone()).headers(headers);
-    if let Some(body) = body {
-        builder = builder.body(body);
-    }
-
-    let response = builder.send().await.map_err(|err| send_error(&url, err))?;
+    let response = request.send().await.map_err(|err| send_error(url, err))?;
 
     // A 3xx that reaches this point was not followed: any 3xx to a POST, or one a GET does not
     // follow (`304`, …). It is not a response the plugin can use.
@@ -453,6 +517,15 @@ async fn send_checked(
         });
     }
 
+    let mut share = budget.share();
+    // Many small answers may be mostly headers.
+    share.take(
+        response
+            .headers()
+            .iter()
+            .map(|(name, value)| name.as_str().len() + value.len())
+            .sum(),
+    )?;
     let response_headers = response
         .headers()
         .iter()
@@ -464,7 +537,8 @@ async fn send_checked(
         })
         .collect();
 
-    let body = read_limited_body(response, limits.max_response_bytes).await?;
+    let body = read_limited_body(response, &mut share).await?;
+    share.keep();
 
     Ok(HttpResponseDto {
         status: status.as_u16(),

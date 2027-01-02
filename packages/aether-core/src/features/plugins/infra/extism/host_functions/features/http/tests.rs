@@ -25,6 +25,18 @@ fn hosts(values: &[&str]) -> PluginHosts {
         .into()
 }
 
+/// The policy of `http_get`, without a proxy.
+fn policy(hosts: &PluginHosts, lookup: HostLookup, is_blocked: AddressFilter) -> RequestPolicy<'_> {
+    RequestPolicy {
+        hosts,
+        lookup,
+        is_blocked,
+        proxy: &ProxySource::Direct,
+        max_redirects: limits().max_redirects,
+        total_timeout: PLUGIN_HTTP_REQUEST_TIMEOUT,
+    }
+}
+
 // ── is_host_allowed ──
 
 #[rstest]
@@ -874,7 +886,14 @@ fn should_refuse_a_redirect_when_the_location_is_not_a_url() {
     for location in [
         HeaderValue::from_bytes(b"\xff\xfe").unwrap(),
         HeaderValue::from_static("http://[not a host/"),
+        // The error must not carry what the server wrote: the message is checked below.
+        HeaderValue::from_str(&format!("https://{}/", "a".repeat(300_000))).unwrap(),
+        HeaderValue::from_str(&format!("/{}", "a".repeat(300_000))).unwrap(),
     ] {
+        let message = redirect_target(&from, StatusCode::FOUND, Some(&location))
+            .unwrap_err()
+            .to_string();
+        assert!(message.len() < 1000, "{} bytes", message.len());
         assert!(
             matches!(
                 redirect_target(&from, StatusCode::FOUND, Some(&location)),
@@ -1118,13 +1137,11 @@ fn fake_ip_dns(_host: String, port: u16) -> BoxFuture<'static, std::io::Result<V
 async fn get_with_fake_ip_dns(url: &str, proxy: &ProxySource) -> Result<Vec<u8>, PluginHttpError> {
     let url = Url::parse(url).unwrap();
     let client = vetted_client(
-        &hosts(&["github.com"]),
-        fake_ip_dns,
-        is_blocked_ip,
-        proxy,
-        PLUGIN_HTTP_REQUEST_TIMEOUT,
+        &RequestPolicy {
+            proxy,
+            ..policy(&hosts(&["github.com"]), fake_ip_dns, is_blocked_ip)
+        },
         None,
-        limits().max_redirects,
     )?;
     let response = client
         .get(url.clone())
@@ -1191,13 +1208,12 @@ async fn should_refuse_a_name_when_it_rebinds_to_a_private_address() {
     .await;
     let port = Url::parse(&server.url("")).unwrap().port().unwrap();
     let client = vetted_client(
-        &hosts(&[REBINDING_HOST]),
-        rebinding_dns,
-        production_filter_except_first,
-        &ProxySource::Direct,
-        PLUGIN_HTTP_REQUEST_TIMEOUT,
+        &policy(
+            &hosts(&[REBINDING_HOST]),
+            rebinding_dns,
+            production_filter_except_first,
+        ),
         None,
-        limits().max_redirects,
     )
     .unwrap();
     let get = |path: &str| {
@@ -1264,15 +1280,7 @@ async fn get_granted(
     lookup: HostLookup,
 ) -> Result<Vec<u8>, PluginHttpError> {
     let url = Url::parse(url).unwrap();
-    let client = vetted_client(
-        hosts,
-        lookup,
-        is_blocked_ip,
-        &ProxySource::Direct,
-        PLUGIN_HTTP_REQUEST_TIMEOUT,
-        None,
-        limits().max_redirects,
-    )?;
+    let client = vetted_client(&policy(hosts, lookup, is_blocked_ip), None)?;
     let response = client
         .get(url.clone())
         .send()

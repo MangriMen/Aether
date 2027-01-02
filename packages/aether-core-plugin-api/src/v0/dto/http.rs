@@ -4,6 +4,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_with::{Bytes, serde_as};
 
+use super::HostResult;
+
 /// A plain HTTP GET request issued by a plugin through the `http_get` host function.
 ///
 /// Unlike Extism's built-in `http_request`, the host checks **every** redirect hop as if it
@@ -18,6 +20,24 @@ pub struct HttpRequestDto {
     /// by the host (see `HttpRequestDto` documentation in the plugin API README).
     #[serde(default)]
     pub headers: HashMap<String, String>,
+}
+
+/// The input of `http_get_many`: GET requests the host makes side by side, each under the same
+/// rules as one of `http_get`.
+#[derive(Serialize, JsonSchema, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct HttpGetManyRequestDto {
+    /// At most 1000.
+    pub requests: Vec<HttpRequestDto>,
+}
+
+/// The answer of `http_get_many`.
+#[derive(Serialize, JsonSchema, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct HttpGetManyResponseDto {
+    /// What each request ended with, in the order of the requests: what `http_get` would have
+    /// answered to it.
+    pub responses: Vec<HostResult<HttpResponseDto>>,
 }
 
 /// A JSON POST request issued by a plugin through the `http_post_json` host function.
@@ -39,7 +59,7 @@ pub struct HttpPostJsonRequestDto {
     pub body: String,
 }
 
-/// Response returned by the `http_get` and `http_post_json` host functions.
+/// Response returned by the `http_get`, `http_get_many` and `http_post_json` host functions.
 ///
 /// The body travels as a msgpack `bin`, not as an array of numbers: a plugin decodes it with a
 /// copy instead of an instruction per byte, which is what keeps a megabyte-sized body within
@@ -53,7 +73,7 @@ pub struct HttpResponseDto {
     /// Response headers, lowercased. Repeated headers are collapsed to the last value.
     pub headers: HashMap<String, String>,
     /// Response body. Truncation never happens silently: a body over the host limit
-    /// fails the whole call.
+    /// fails the request.
     #[serde_as(as = "Bytes")]
     #[schemars(schema_with = "crate::v0::schema::bytes")]
     pub body: Vec<u8>,

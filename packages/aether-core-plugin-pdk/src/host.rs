@@ -24,10 +24,10 @@
 
 use aether_core_plugin_api::v0::{
     CachedFileDto, ChangeContentsParamsDto, CommandDto, DownloadToCacheParamsDto,
-    HttpPostJsonRequestDto, HttpRequestDto, HttpResponseDto, InstanceCreatedDto, InstanceDirDto,
-    InstanceFileBytesDto, InstanceIdParamsDto, JavaDto, JavaVersionParamsDto, ListContentResultDto,
-    LogLevelDto, LogParamsDto, NewInstanceDto, OutputDto, ReadInstanceFileParamsDto,
-    WriteInstanceFileParamsDto,
+    HttpGetManyRequestDto, HttpGetManyResponseDto, HttpPostJsonRequestDto, HttpRequestDto,
+    HttpResponseDto, InstanceCreatedDto, InstanceDirDto, InstanceFileBytesDto, InstanceIdParamsDto,
+    JavaDto, JavaVersionParamsDto, ListContentResultDto, LogLevelDto, LogParamsDto, NewInstanceDto,
+    OutputDto, ReadInstanceFileParamsDto, WriteInstanceFileParamsDto,
 };
 
 use crate::{Error, HostReply, Result, Wire};
@@ -59,10 +59,10 @@ macro_rules! imports {
 mod raw {
     use super::{
         CachedFileDto, ChangeContentsParamsDto, CommandDto, DownloadToCacheParamsDto, HostReply,
-        HttpPostJsonRequestDto, HttpRequestDto, HttpResponseDto, InstanceCreatedDto,
-        InstanceDirDto, InstanceFileBytesDto, InstanceIdParamsDto, JavaDto, JavaVersionParamsDto,
-        ListContentResultDto, LogParamsDto, NewInstanceDto, OutputDto, ReadInstanceFileParamsDto,
-        Wire, WriteInstanceFileParamsDto,
+        HttpGetManyRequestDto, HttpGetManyResponseDto, HttpPostJsonRequestDto, HttpRequestDto,
+        HttpResponseDto, InstanceCreatedDto, InstanceDirDto, InstanceFileBytesDto,
+        InstanceIdParamsDto, JavaDto, JavaVersionParamsDto, ListContentResultDto, LogParamsDto,
+        NewInstanceDto, OutputDto, ReadInstanceFileParamsDto, Wire, WriteInstanceFileParamsDto,
     };
 
     imports! {
@@ -79,6 +79,7 @@ mod raw {
         write_instance_file(WriteInstanceFileParamsDto) -> ();
         read_instance_file(ReadInstanceFileParamsDto) -> InstanceFileBytesDto;
         http_get(HttpRequestDto) -> HttpResponseDto;
+        http_get_many(HttpGetManyRequestDto) -> HttpGetManyResponseDto;
         http_post_json(HttpPostJsonRequestDto) -> HttpResponseDto;
         download_to_cache(DownloadToCacheParamsDto) -> CachedFileDto;
     }
@@ -185,6 +186,19 @@ pub fn read_instance_file(params: ReadInstanceFileParamsDto) -> Result<Vec<u8>> 
 /// plugin" in the API README). Any non-3xx status is an answer, not a failure.
 pub fn http_get(request: HttpRequestDto) -> Result<HttpResponseDto> {
     call!(http_get(request))
+}
+
+/// `http_get_many`: up to 1000 GETs, eight at a time, each under the same policy as [`http_get`].
+/// What each ended with comes in the order of the requests; the call itself fails only when none
+/// was made. The answers share one size limit (see "`http_get_many`" in the API README).
+pub fn http_get_many(requests: Vec<HttpRequestDto>) -> Result<Vec<Result<HttpResponseDto>>> {
+    call!(http_get_many(HttpGetManyRequestDto { requests })).map(|answer| {
+        answer
+            .responses
+            .into_iter()
+            .map(|response| response.into_result().map_err(Error::from))
+            .collect()
+    })
 }
 
 /// `http_post_json`: a JSON POST under the same policy as [`http_get`], following no redirect.

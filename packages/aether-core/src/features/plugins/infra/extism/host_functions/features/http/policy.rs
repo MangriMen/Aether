@@ -15,9 +15,12 @@ use reqwest::{
     header::{HeaderValue, LOCATION},
 };
 use reqwest_middleware::{Middleware, Next};
-use url::Url;
+use url::{Origin, Url};
 
-use super::{AddressFilter, HostLookup, PluginHosts, PluginHttpError, check_target, port_of};
+use super::{
+    AddressFilter, HostLookup, PluginHosts, PluginHttpError, ProxySource, check_target,
+    pinned_client, port_of,
+};
 use crate::shared::public_address::is_refused_for_local_grant;
 
 /// The redirect statuses a GET follows. Any other 3xx (`300`, `304`, …) is not a hop: it is
@@ -29,6 +32,10 @@ const FOLLOWED_REDIRECTS: &[StatusCode] = &[
     StatusCode::TEMPORARY_REDIRECT,
     StatusCode::PERMANENT_REDIRECT,
 ];
+
+/// Longest address a redirect may lead to. The server writes it, and the error of a hop that fails
+/// repeats it: no limit on the size of the responses covers that text.
+const MAX_REDIRECT_URL_BYTES: usize = 8 * 1024;
 
 /// Resolve `host:port` and make sure **every** returned address passes `is_blocked`: is public,
 /// unless the host is a granted local one.
@@ -108,7 +115,7 @@ impl Resolve for PinnedResolver {
 
 /// Where a redirect leads: its `Location`, resolved against the URL that answered.
 ///
-/// Refuses a missing or unparseable `Location` and a downgrade from `https` to `http`. The
+/// Refuses a missing, unparseable or overlong `Location` and a downgrade from `https` to `http`. The
 /// target still has to pass [`VettedHops::vet`], like a first request.
 pub(super) fn redirect_target(
     from: &Url,
@@ -126,6 +133,11 @@ pub(super) fn redirect_target(
         .to_str()
         .map_err(|e| invalid(e.to_string()))?;
     let target = from.join(location).map_err(|e| invalid(e.to_string()))?;
+    if target.as_str().len() > MAX_REDIRECT_URL_BYTES {
+        return Err(invalid(format!(
+            "the address is longer than {MAX_REDIRECT_URL_BYTES} bytes"
+        )));
+    }
 
     if from.scheme() == "https" && target.scheme() == "http" {
         return Err(PluginHttpError::SchemeDowngrade {
@@ -140,6 +152,31 @@ pub(super) fn redirect_target(
 /// Logs, once per process, that plugin requests go through a proxy.
 static PROXY_NOTICE: Once = Once::new();
 
+/// How one client connects: a hop is vetted for the client that will send it.
+pub(super) struct Route {
+    /// Whether the client sends a hop through a proxy: the settings the client was built with.
+    pub(super) proxies: ProxyMatcher,
+    /// The client's only DNS.
+    pub(super) resolver: Arc<PinnedResolver>,
+}
+
+impl Route {
+    /// The proxy the client will send `url` through, if any. A URL the proxy rules cannot even
+    /// read is taken as direct, which is vetted the strict way.
+    fn proxy_for(&self, url: &Url) -> Option<Intercept> {
+        let uri: http::Uri = url.as_str().parse().ok()?;
+        self.proxies.intercept(&uri)
+    }
+}
+
+/// The one origin a shared client connects to. A chain goes on through a client of its own from
+/// the first hop, the request itself included, that is to another.
+pub(super) struct SharedOrigin {
+    pub(super) origin: Origin,
+    /// What the client of such a chain is built with.
+    pub(super) proxy: ProxySource,
+}
+
 /// The hop loop of every host-side request a plugin causes.
 ///
 /// Each hop, the first included, is vetted before it is sent. A GET follows
@@ -150,31 +187,32 @@ pub(super) struct VettedHops {
     pub(super) lookup: HostLookup,
     /// The address policy of a host that is not a granted local one.
     pub(super) is_blocked: AddressFilter,
-    /// Whether the client sends a hop through a proxy: the settings the client was built with.
-    pub(super) proxies: ProxyMatcher,
-    pub(super) resolver: Arc<PinnedResolver>,
+    /// Of the client these hops belong to.
+    pub(super) route: Route,
+    /// Set when requests made at once share the client (see `shared_client`).
+    pub(super) shared: Option<SharedOrigin>,
     pub(super) total_timeout: Duration,
     /// Most redirects a GET follows. Being redirected once more is an error.
     pub(super) max_redirects: usize,
 }
 
 impl VettedHops {
-    /// Check `url` exactly like a first request and pin the addresses that passed. Nothing is
-    /// sent to the host before this succeeds.
-    async fn vet(&self, url: &Url) -> Result<(), PluginHttpError> {
+    /// Check `url` exactly like a first request and pin the addresses that passed for the client
+    /// of `route`. Nothing is sent to the host before this succeeds.
+    async fn vet(&self, url: &Url, route: &Route) -> Result<(), PluginHttpError> {
         let (url, host) = check_target(url.as_str(), &self.hosts)?;
         let port = port_of(&url);
         let is_blocked = self.address_policy(&host, port);
 
-        if let Some(proxy) = self.proxy_for(&url) {
+        if let Some(proxy) = route.proxy_for(&url) {
             return self
-                .vet_proxied(&url, &host, port, is_blocked, &proxy)
+                .vet_proxied(&url, &host, port, is_blocked, &proxy, route)
                 .await;
         }
 
         let addrs = resolve_public_addrs(&host, port, self.lookup, is_blocked).await?;
 
-        self.resolver.pin(host, addrs);
+        route.resolver.pin(host, addrs);
         Ok(())
     }
 
@@ -191,13 +229,6 @@ impl VettedHops {
         }
     }
 
-    /// The proxy the client will send `url` through, if any. A URL the proxy rules cannot even
-    /// read is taken as direct, which is vetted the strict way.
-    fn proxy_for(&self, url: &Url) -> Option<Intercept> {
-        let uri: http::Uri = url.as_str().parse().ok()?;
-        self.proxies.intercept(&uri)
-    }
-
     /// A hop through a proxy, which resolves `host` itself: its addresses are neither checked
     /// nor pinned, but an IP-literal host is still filtered. The proxy is not filtered (the user
     /// configured it, not the plugin), only pinned so the client's resolver accepts it.
@@ -208,6 +239,7 @@ impl VettedHops {
         port: u16,
         is_blocked: AddressFilter,
         proxy: &Intercept,
+        route: &Route,
     ) -> Result<(), PluginHttpError> {
         let literal = match url.host() {
             Some(url::Host::Ipv4(ip)) => Some(IpAddr::V4(ip)),
@@ -251,7 +283,7 @@ impl VettedHops {
                     host: proxy_host.to_owned(),
                     reason: e.to_string(),
                 })?;
-            self.resolver.pin(proxy_host.to_owned(), addrs);
+            route.resolver.pin(proxy_host.to_owned(), addrs);
         }
 
         Ok(())
@@ -269,9 +301,18 @@ impl Middleware for VettedHops {
         let deadline = Instant::now() + self.total_timeout;
         let follows = request.method() == reqwest::Method::GET;
         let mut redirects = 0;
+        let mut apart: Option<(reqwest::Client, Route)> = None;
 
         loop {
-            self.vet(request.url())
+            if let (Some(shared), None) = (&self.shared, &apart)
+                && shared.origin != request.url().origin()
+            {
+                let client = pinned_client(&shared.proxy, self.total_timeout)
+                    .map_err(reqwest_middleware::Error::middleware)?;
+                apart = Some(client);
+            }
+            let route = apart.as_ref().map_or(&self.route, |(_, route)| route);
+            self.vet(request.url(), route)
                 .await
                 .map_err(reqwest_middleware::Error::middleware)?;
 
@@ -288,7 +329,10 @@ impl Middleware for VettedHops {
 
             let url = request.url().clone();
             let headers = request.headers().clone();
-            let response = next.clone().run(request, extensions).await?;
+            let response = match &apart {
+                Some((client, _)) => client.execute(request).await?,
+                None => next.clone().run(request, extensions).await?,
+            };
 
             let status = response.status();
             if !follows || !FOLLOWED_REDIRECTS.contains(&status) {

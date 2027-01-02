@@ -111,6 +111,12 @@ pub(crate) const HOST_FUNCTIONS: &[HostFunctionSpec] = &[
         handler: features::http_get,
     },
     HostFunctionSpec {
+        name: "http_get_many",
+        params: &[PTR],
+        results: &[PTR],
+        handler: features::http_get_many,
+    },
+    HostFunctionSpec {
         name: "http_post_json",
         params: &[PTR],
         results: &[PTR],

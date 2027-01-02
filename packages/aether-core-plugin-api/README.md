@@ -244,6 +244,7 @@ argument and the `data` of an `ok` answer:
 | `write_instance_file` | `writeInstanceFile` | none |
 | `read_instance_file` | `readInstanceFile` | `instanceFileBytes` |
 | `http_get` | `httpRequest` | `httpResponse` |
+| `http_get_many` | `httpGetManyRequest` | `httpGetManyResponse` |
 | `http_post_json` | `httpPostJsonRequest` | `httpResponse` |
 | `download_to_cache` | `downloadToCache` | `cachedFile` |
 
@@ -386,7 +387,7 @@ the log or the user, not something to match on. The kinds:
 | `cancelled` | The work was called off before it finished. | The user called off an install. |
 | `timedOut` | The work did not finish in its time. | A command of `run_command` ran past 15 minutes and was killed; Java did not report its properties in time. |
 | `pluginCallFailed` | A call into another plugin failed. | The other plugin crashed, hit a limit or reported an error. |
-| `http` | A network request failed; `data` also has its `error`, which tells how (below). | `http_get`, `http_post_json` or `download_to_cache` failed, or a request the launcher made for the call (a Java download, a content provider). |
+| `http` | A network request failed; `data` also has its `error`, which tells how (below). | `http_get`, one request of `http_get_many`, `http_post_json` or `download_to_cache` failed, or a request the launcher made for the call (a Java download, a content provider). |
 | `internal` | The launcher failed on its own; nothing the plugin can change. | Storage, the file system, and every failure the launcher has no kind for yet. |
 | `unknown` | A kind this version of the API does not know: a newer launcher sent it. | Never written by the launcher of a plugin's own API version; read it like `internal`. |
 
@@ -396,10 +397,10 @@ The `error` of `http` is `{"type": <kind>, "data": …}` (`data` absent for `has
 | --- | --- | --- |
 | `hostNotAllowed` | `host` | The host is not in the plugin's `allowedHosts`: the URL's, or a redirect's. The user can add it in the plugin's settings. Passed back in a failure envelope from an importer or updater call, or a content provider call during an install or an update, it makes the launcher offer the user to allow that host (see "Reporting a typed failure"). |
 | `addressBlocked` | `host`, `port` | The host resolves to an address a plugin may not reach (loopback, private, link-local, …), and the user has not let the plugin reach that host on that port (the port the request was for) as a local address. Passed back in a failure envelope the way `hostNotAllowed` is, it makes the launcher offer the user to allow that address (see "Local addresses the user allows"). A host that resolves to no address at all is `network`. |
-| `invalidRequest` | `reason` | The request is refused before anything is sent: a malformed URL, a scheme other than `http`/`https`, no host, a forbidden or invalid header, a body that is not JSON or is over 4 MiB, a malformed expected hash of a download. Sending it again fails again. |
+| `invalidRequest` | `reason` | The request is refused before anything is sent: a malformed URL, a scheme other than `http`/`https`, no host, a forbidden or invalid header, a body that is not JSON or is over 4 MiB, a malformed expected hash of a download, more than 1000 requests in one `http_get_many`. Sending it again fails again. |
 | `redirect` | `reason` | A redirect is not followed: `https` → `http`, no usable `Location`, more than 5, or any 3xx where none is followed by `http_post_json`. (A redirect to a scheme other than `http`/`https` arrives as `invalidRequest`.) |
-| `responseTooLarge` | `limit` | The answer is over the limit, in bytes: 16 MiB for `http_get` and `http_post_json` (or a third of the plugin's `load.memoryLimit` when that is less, see "Networking from a plugin"), 1 GiB for a download. |
-| `status` | `status` | A final answer that is not 2xx and not handed back as an answer: a download's (a final `304` is one too), a provider's API. `http_get` and `http_post_json` hand any non-3xx status back as an answer instead. |
+| `responseTooLarge` | `limit` | The answer is over the limit, in bytes: 16 MiB for `http_get` and `http_post_json`, and for all the answers of one `http_get_many` together (or a third of the plugin's `load.memoryLimit` when that is less, see "Networking from a plugin"), 1 GiB for a download. |
+| `status` | `status` | A final answer that is not 2xx and not handed back as an answer: a download's (a final `304` is one too), a provider's API. `http_get`, `http_get_many` and `http_post_json` hand any non-3xx status back as an answer instead. |
 | `hashMismatch` | none | A downloaded file is not the one its hash names. |
 | `invalidResponse` | `reason` | An answer the launcher reads itself (a content provider's, say) is not the JSON, TOML or text it expects. |
 | `network` | `reason` | No usable answer came: the host could not be resolved (or resolved to no address) or reached, the connection or TLS failed, the request timed out or broke off, a download ran out of time. It may succeed later. |
@@ -595,7 +596,7 @@ The host performs the request itself and applies, in this order:
    `release-assets.githubusercontent.com` in `allowedHosts`; without the second, the call fails
    at that hop as `http` / `hostNotAllowed` with that host.
 7. **Limits** — 30 s total for the whole chain of hops, 10 s to connect, 16 MiB of response
-   body, or a third of the plugin's `load.memoryLimit` when that is less (the body is in the
+   (the body with the headers), or a third of the plugin's `load.memoryLimit` when that is less (the body is in the
    plugin's memory three times while it passes; without a `memoryLimit` the plugin gets
    256 MiB, so 16 MiB). An oversized body fails the call as `http` / `responseTooLarge`; it is
    never silently truncated.
@@ -650,6 +651,36 @@ holds for the bytes of `write_instance_file`/`read_instance_file` and for the st
 `download_to_cache`, which keeps the body out of the plugin's memory.
 Repeated response headers collapse to the last value.
 
+### `http_get_many` — many requests at once
+
+`http_get_many(HttpGetManyRequestDto { requests }) -> HostResult<HttpGetManyResponseDto>` is for
+many small files, such as the file a pack keeps for each of its mods: asked for one by one they
+take as long as all the round trips together.
+
+```rust
+// plugin side
+// in a function that returns `aether_core_plugin_pdk::Result`
+for (path, answer) in paths.iter().zip(pdk::host::http_get_many(requests)?) {
+    let response = answer.context(format!("reading {path}"))?;
+    // …
+}
+```
+
+Each request goes through every step of `http_get`, redirects included. What differs:
+
+* **Each request ends on its own** — `responses` has one result per request, in their order, each
+  what `http_get` would have answered. The call itself fails only when no request was made: more
+  than 1000 of them, or to more than 32 servers (scheme, host and port), is `http` /
+  `invalidRequest`.
+* **Eight at a time**, over shared connections to each server. A redirect to another server goes
+  over a connection of its own, so ask for the final address when you know it. Nothing is asked
+  for twice by the host: a request that failed with `network` is yours to send again.
+* **One size limit for all** — the 16 MiB (or a third of `memoryLimit`) are for all the answers
+  together. Those that did not fit fail as `responseTooLarge`; ask for them in another call. One
+  that fails so when asked for alone is too large by itself: do not repeat it.
+* **5 minutes for the call**, on top of the 30 s of each request. What has not finished by then
+  fails as `network`; what has is answered.
+
 ### `http_post_json` — JSON POST
 
 `http_post_json(HttpPostJsonRequestDto { url, headers, body }) -> HostResult<HttpResponseDto>`
@@ -703,11 +734,11 @@ let file: CachedFileDto = pdk::host::download_to_cache(DownloadToCacheParamsDto 
 
 ### `http_request` — Extism's built-in (disabled)
 
-The network is reachable only through the host functions above (`http_get`, `http_post_json`,
-`download_to_cache`). Extism's own `http_request` (`extism_pdk::http::request`) is switched off:
+The network is reachable only through the host functions above (`http_get`, `http_get_many`,
+`http_post_json`, `download_to_cache`). Extism's own `http_request` (`extism_pdk::http::request`) is switched off:
 the core gives Extism no host list, so it refuses every call. It would check only the initial
 URL and follow redirects unchecked, so a permitted host could send the plugin anywhere.
 
 The hosts a plugin may reach are read on every host function call, from the manifest plus the
 user's current plugin settings, so a host added or removed in the settings applies to the very
-next request without reloading the plugin.
+next call without reloading the plugin.
