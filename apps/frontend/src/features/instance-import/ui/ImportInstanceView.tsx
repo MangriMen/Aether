@@ -44,8 +44,18 @@ export const ImportInstanceView: Component<ImportInstanceViewProps> = (
         </For>
       }
     >
-      <Tabs class='gap-4 flex grow' orientation='vertical' {...others}>
-        <TabsList class='max-h-max'>
+      {/* A grid the form shares: its fields stand beside the list, its footer under both,
+          from the same edge as in a form without a list. */}
+      <Tabs
+        class='
+          gap-x-6 gap-y-4 grow grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto]
+          data-[orientation=vertical]:grid
+        '
+        orientation='vertical'
+        {...others}
+      >
+        {/* Above the form, which spans the whole grid. */}
+        <TabsList class='z-10 col-start-1 row-start-1 max-h-max'>
           <For each={tabs()}>
             {(tab) => <TabsTrigger value={tab.value}>{tab.label}</TabsTrigger>}
           </For>
@@ -53,11 +63,12 @@ export const ImportInstanceView: Component<ImportInstanceViewProps> = (
         <For each={tabs()}>
           {(tab) => (
             <TabsContent
-              class='flex-1 overflow-hidden'
+              class='data-[orientation=vertical]:ml-0'
               value={tab.value}
               as={tab.component}
               footerButtons={props.footerButtons}
               onSubmit={props.onSubmit}
+              isBesideList
             />
           )}
         </For>

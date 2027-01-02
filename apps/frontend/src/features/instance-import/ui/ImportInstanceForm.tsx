@@ -27,6 +27,8 @@ export type ImportInstanceFormProps = {
   importer: ImporterCapabilityMetadata;
   footerButtons: (isSubmitting: Accessor<boolean>) => JSX.Element;
   onSubmit?: () => void;
+  /** The list of importers stands beside the fields, in a grid the form shares. */
+  isBesideList?: boolean;
   class?: string;
 };
 
@@ -39,6 +41,7 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
     'importer',
     'footerButtons',
     'onSubmit',
+    'isBesideList',
     'class',
   );
 
@@ -102,32 +105,45 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
   return (
     <Form
       of={form}
-      class={cn('gap-4 flex h-full grow flex-col', props.class)}
+      class={cn('gap-4 flex h-full grow flex-col', props.class, {
+        'col-span-full row-span-full grid grid-cols-subgrid grid-rows-subgrid gap-x-6':
+          props.isBesideList,
+      })}
       onSubmit={handleSubmit}
       {...others}
     >
-      <Field of={form} path={['path']}>
-        {(field) => (
-          <CombinedTextField
-            label={props.importer.fieldLabel}
-            name='path'
-            value={field.input}
-            errorMessage={translateFormError(t, field.errors?.[0])}
-            inputProps={{
-              type: 'text',
-              class: 'pr-9',
-              placeholder: t(
-                props.importer.pickFolder
-                  ? 'createInstance.importPathFolder'
-                  : 'createInstance.importPathFile',
-              ),
-              ...field.props,
-            }}
-            trailingIcons={<BrowseTrailingIcon onBrowse={handleBrowse} />}
-          />
-        )}
-      </Field>
-      <div class='mt-auto'>{props.footerButtons(() => form.isSubmitting)}</div>
+      <div
+        class={cn('min-w-0', { 'col-start-2 row-start-1': props.isBesideList })}
+      >
+        <Field of={form} path={['path']}>
+          {(field) => (
+            <CombinedTextField
+              label={props.importer.fieldLabel}
+              name='path'
+              value={field.input}
+              errorMessage={translateFormError(t, field.errors?.[0])}
+              inputProps={{
+                type: 'text',
+                class: 'pr-9',
+                placeholder: t(
+                  props.importer.pickFolder
+                    ? 'createInstance.importPathFolder'
+                    : 'createInstance.importPathFile',
+                ),
+                ...field.props,
+              }}
+              trailingIcons={<BrowseTrailingIcon onBrowse={handleBrowse} />}
+            />
+          )}
+        </Field>
+      </div>
+      <div
+        class={cn('mt-auto', {
+          'col-span-full row-start-2': props.isBesideList,
+        })}
+      >
+        {props.footerButtons(() => form.isSubmitting)}
+      </div>
     </Form>
   );
 };
