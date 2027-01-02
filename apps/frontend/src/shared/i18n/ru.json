@@ -1114,8 +1114,8 @@
     "updateError": "Не удалось обновить инстанс {{name}}",
     "updateBeforeLaunchError": "Не удалось обновить модпак инстанса {{name}} перед запуском",
     "packGame": {
-      "waiting": "Модпак перешёл на {{game}}",
-      "waitingDescription": "{{name}} остаётся на прежней версии. Чтобы обновить модпак, закройте игру."
+      "waiting": "Модпаку нужен {{game}}",
+      "waitingDescription": "У {{name}} другая версия игры или другой загрузчик. Чтобы обновить модпак, закройте игру."
     },
     "updatePackTitle": "Обновить модпак инстанса {{name}}?",
     "optionalFiles": {

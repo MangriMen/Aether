@@ -10,7 +10,7 @@ import {
   showPackGameWaiting,
 } from '../ui/showPackGameWaiting';
 
-/** Offers the update of a pack that has moved to another game, which a launch does not install. */
+/** Offers the update of a pack for another game than its instance has: a launch does not install it. */
 export const usePackGameWaitingListener = () => {
   const [{ t }] = useTranslation();
   const nameOf = useInstanceName();

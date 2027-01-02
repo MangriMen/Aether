@@ -5,7 +5,7 @@ import type { TFunction } from '@/shared/i18n';
 
 import { MOD_LOADER_NAMES, type ModLoader } from '@/features/minecraft';
 
-/** The game a pack has moved to while its instance stays on the old one. */
+/** The game a pack is for while its instance has another: the pack or the user changed it. */
 export type WaitingGame = { gameVersion: string; modLoader: ModLoader };
 
 const [waiting, setWaiting] = createRoot(() =>
