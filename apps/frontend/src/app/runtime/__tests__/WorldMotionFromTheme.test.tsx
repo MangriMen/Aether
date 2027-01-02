@@ -34,12 +34,13 @@ const startWith = (stored: {
   isIslandMotionChosen?: boolean;
 }) => {
   localStorage.setItem('theme-state', JSON.stringify(stored));
-  let isMoving: boolean | undefined;
-  let isAnimated: boolean | undefined;
+  let isMoving!: () => boolean;
+  let install!: () => { isAnimated: boolean };
 
+  // Takes the accessors only: read in the body of a component, their values would not follow.
   const Probe = () => {
-    isMoving = useContext(WorldMotionContext)();
-    isAnimated = useContext(WorldInstallContext)().isAnimated;
+    isMoving = useContext(WorldMotionContext);
+    install = useContext(WorldInstallContext);
 
     return null;
   };
@@ -54,7 +55,7 @@ const startWith = (stored: {
     </ColorModeProvider>
   ));
 
-  return { isMoving, isAnimated };
+  return { isMoving: isMoving(), isAnimated: install().isAnimated };
 };
 
 describe('WorldMotionFromTheme', () => {

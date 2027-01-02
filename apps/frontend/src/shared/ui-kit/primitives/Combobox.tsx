@@ -6,7 +6,7 @@ import type { Component } from 'solid-js';
 import * as ComboboxPrimitive from '@kobalte/core/combobox';
 import { Dynamic } from '@solidjs/web';
 import IconMdiCheck from '~icons/mdi/check';
-import { For, Show, omit } from 'solid-js';
+import { For, Show, omit, untrack } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
@@ -298,13 +298,15 @@ const ComboboxListboxVirtualized = <Option,>(
           estimateSize: () => ESTIMATED_ROW_HEIGHT,
         });
 
-        scrollToKey = (key) => {
-          const index = keys().indexOf(key);
+        // Kobalte calls this from an effect to move the list now: nothing is to follow the keys.
+        scrollToKey = (key) =>
+          untrack(() => {
+            const index = keys().indexOf(key);
 
-          if (index !== -1) {
-            virtualizer.scrollToIndex(index);
-          }
-        };
+            if (index !== -1) {
+              virtualizer.scrollToIndex(index);
+            }
+          });
 
         return (
           <div

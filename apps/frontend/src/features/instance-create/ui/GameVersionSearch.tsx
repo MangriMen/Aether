@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createEffect, onSettled, Show } from 'solid-js';
+import { createEffect, onSettled, Show, untrack } from 'solid-js';
 
 import type { Version } from '@/features/minecraft';
 
@@ -46,7 +46,10 @@ export const GameVersionSearch: Component<GameVersionSearchProps> = (props) => {
         !!previous && previous.includesSnapshots !== next.includesSnapshots;
 
       if (next.query || isSwitched) {
-        combobox.listState().selectionManager().setFocusedKey(next.first);
+        // Kobalte reads its list here: the key is set once, for the list as it is now.
+        untrack(() =>
+          combobox.listState().selectionManager().setFocusedKey(next.first),
+        );
       }
     },
   );

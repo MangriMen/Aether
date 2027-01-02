@@ -92,7 +92,7 @@ export const InstanceMenuItems: Component<InstanceMenuItemsProps> = (props) => {
         disabled={isRemoving()}
         onSelect={props.onTogglePin}
       />
-      <Show when={props.extraItems}>{(items) => items()(isRemoving)}</Show>
+      {props.extraItems?.(isRemoving)}
       <ContextMenuItem
         class='w-full'
         onSelect={props.onOpenFolder}
