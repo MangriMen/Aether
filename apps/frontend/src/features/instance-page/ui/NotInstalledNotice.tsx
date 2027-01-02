@@ -21,7 +21,7 @@ export const NotInstalledNotice: Component<NotInstalledNoticeProps> = (
   const update = useAskedPackUpdate();
 
   // Of both: the stage hides the notice only once the backend reports it.
-  const isBusy = () => install.isPending || update.isPending();
+  const isBusy = () => install.isPending || update.isPending(props.instance.id);
 
   const handleInstall = () => {
     if (!isBusy()) {

@@ -47,7 +47,7 @@ export const usePackGameWaitingListener = () => {
         instanceName,
         game,
         isBlocked: () => isGameOn(instanceId),
-        isListing: () => listingFor() !== undefined,
+        isListing: () => listingFor(instanceId) !== undefined,
         onUpdate: () => void updatePack(instanceId, isStillWaiting),
         t,
       });

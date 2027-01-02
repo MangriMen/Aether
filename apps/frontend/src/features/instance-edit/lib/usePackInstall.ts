@@ -118,7 +118,7 @@ export const usePackInstall = (pack: {
     isChoosingVersion,
     setIsChoosingVersion,
     /** What the plugin that updates the pack is asked about it for, while it is. */
-    listingFor: askedUpdate.listingFor,
+    listingFor: () => askedUpdate.listingFor(pack.instance().id),
     handleUpdate,
     handleChoose,
     handleChooseOptionalFiles: () =>

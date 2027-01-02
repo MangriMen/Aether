@@ -1,9 +1,10 @@
-import { onCleanup, onFlush } from 'solid-js';
+import { onFlush } from 'solid-js';
 
 import type { ImportInstance } from '@/features/instance';
 
 import { showOptionalFiles } from '@/features/instance-pack';
 import { useTranslation } from '@/shared/i18n';
+import { createIsDisposed } from '@/shared/utils';
 
 import {
   useImportInstance,
@@ -24,12 +25,7 @@ export const useImportPack = (onStart: () => void) => {
   const listOptionalFiles = useListSourceOptionalFiles();
   const importInstance = useImportInstance();
 
-  // Plain: read by an import that waits, where a signal write would be held.
-  let isClosed = false;
-
-  onCleanup(() => {
-    isClosed = true;
-  });
+  const isClosed = createIsDisposed();
 
   /** `null` when there is nothing to choose, `undefined` when there is to be no import. */
   const askForOptionalFiles = async (
@@ -39,7 +35,7 @@ export const useImportPack = (onStart: () => void) => {
     const files = await listOptionalFiles.mutate(source).catch(() => undefined);
 
     // The list takes a while, and whoever closed the form meanwhile has called the import off.
-    if (!files || isClosed) {
+    if (!files || isClosed()) {
       return undefined;
     }
 

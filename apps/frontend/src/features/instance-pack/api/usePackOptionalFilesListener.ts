@@ -33,7 +33,7 @@ export const usePackOptionalFilesListener = () => {
         instanceName,
         count,
         isBlocked: () => isGameOn(instanceId),
-        isListing: () => listingFor() !== undefined,
+        isListing: () => listingFor(instanceId) !== undefined,
         onChoose: () => void chooseOptionalFiles(instanceId),
         t,
       });

@@ -26,13 +26,11 @@ export const useImportInstance = () => {
 
       // Without an instance there is nowhere to put the files, and nothing to go on with.
       if (downloads && id) {
-        void askForDownloads(id, downloads).then((isContinued) => {
-          if (isContinued) {
-            void updateInstance({
-              id,
-              optionalFiles: optionalFiles ?? undefined,
-            });
-          }
+        void askForDownloads(id, downloads, () => {
+          void updateInstance({
+            id,
+            optionalFiles: optionalFiles ?? undefined,
+          });
         });
 
         return;
@@ -66,6 +64,10 @@ export const useListSourceOptionalFiles = () => {
       return files;
     },
     onError: (err) => {
+      if (isCancelledError(err)) {
+        return;
+      }
+
       showError({ title: t('instance.importError'), err, t });
     },
   }));

@@ -6,7 +6,7 @@ import { useTranslation } from '@/shared/i18n';
 
 import { instanceQueries } from './instanceCache';
 
-const useShowRevealError = () => {
+export const useShowRevealError = () => {
   const [{ t }] = useTranslation();
 
   return (err: unknown) => {

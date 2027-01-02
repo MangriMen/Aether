@@ -6,6 +6,7 @@ import { showToast } from '@/shared/ui-kit';
 
 import {
   useListOptionalFiles,
+  useOptionalFilesListing,
   type ListedOptionalFiles,
   type OptionalFilesPurpose,
 } from '../api/optionalFiles';
@@ -27,6 +28,7 @@ export const useAskedPackUpdate = () => {
   const isGameOn = useIsGameOn();
 
   const list = useListOptionalFiles();
+  const listingFor = useOptionalFilesListing();
   const update = useUpdateInstance();
 
   const run = async (
@@ -35,6 +37,11 @@ export const useAskedPackUpdate = () => {
     ask: (listed: ListedOptionalFiles) => Promise<Agreed | undefined>,
     isWanted: () => boolean = () => true,
   ) => {
+    // The card, a toast and the notice can each start it: one question is enough.
+    if (listingFor(id)) {
+      return;
+    }
+
     // Both the list and the answer take a while: a launch may have begun meanwhile.
     const canGoOn = () => !isGameOn(id) && isWanted();
 
@@ -53,11 +60,20 @@ export const useAskedPackUpdate = () => {
   };
 
   const askForChoice = async (
+    question: Parameters<typeof showOptionalFiles>[0],
+  ): Promise<Agreed | undefined> => {
+    const optionalFiles = await showOptionalFiles(question);
+
+    return optionalFiles && { optionalFiles };
+  };
+
+  /** The choice together with the agreement to the update that applies it. */
+  const askForChoiceAndUpdate = (
     { files, newGame }: ListedOptionalFiles,
     header: string | undefined,
     reason: string | undefined,
-  ): Promise<Agreed | undefined> => {
-    const optionalFiles = await showOptionalFiles({
+  ) =>
+    askForChoice({
       files,
       header,
       description: `${reason}\n\n${describePluginUpdate(t, newGame)}`,
@@ -65,16 +81,13 @@ export const useAskedPackUpdate = () => {
       destructive: true,
     });
 
-    return optionalFiles && { optionalFiles };
-  };
-
   const askToUpdate = async (
     listed: ListedOptionalFiles,
   ): Promise<Agreed | undefined> => {
     const header = t('instance.instanceSettings.updateTitle');
 
     if (hasNewFiles(listed.files)) {
-      return askForChoice(
+      return askForChoiceAndUpdate(
         listed,
         header,
         t('instance.optionalFiles.newDescription'),
@@ -100,7 +113,7 @@ export const useAskedPackUpdate = () => {
       return;
     }
 
-    return askForChoice(
+    return askForChoiceAndUpdate(
       listed,
       t('instance.optionalFiles.title'),
       t('instance.optionalFiles.chooseDescription'),
@@ -115,20 +128,19 @@ export const useAskedPackUpdate = () => {
       return {};
     }
 
-    const optionalFiles = await showOptionalFiles({
+    return askForChoice({
       files,
       header: t('instance.optionalFiles.title'),
       description: t('instance.optionalFiles.newDescription'),
       allow: t('instance.packInterruptedContinue'),
     });
-
-    return optionalFiles && { optionalFiles };
   };
 
   return {
     /** What the files are being listed for, while they are. */
-    listingFor: () => (list.isPending ? list.variables?.purpose : undefined),
-    isPending: () => list.isPending || update.isPending,
+    listingFor,
+    isPending: (id: Instance['id']) =>
+      listingFor(id) !== undefined || update.isPending,
     /** `isWanted` is asked again after each wait. */
     updatePack: (id: Instance['id'], isWanted?: () => boolean) =>
       run(id, 'update', askToUpdate, isWanted),

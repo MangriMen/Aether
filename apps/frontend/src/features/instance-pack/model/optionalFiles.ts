@@ -15,10 +15,6 @@ export const getInitialChoice = (files: OptionalFile[]): OptionalFilesChoice =>
 export const hasNewFiles = (files: OptionalFile[]) =>
   files.some((file) => file.isNew);
 
-/** Whether new files have to be told from the others: in a pack not imported yet all are new. */
-export const hasOldAndNewFiles = (files: OptionalFile[]) =>
-  hasNewFiles(files) && files.some((file) => !file.isNew);
-
 /** The new files, which the user is asked about, before those they have chosen about. */
 export const putNewFirst = (files: OptionalFile[]) => [
   ...files.filter((file) => file.isNew),

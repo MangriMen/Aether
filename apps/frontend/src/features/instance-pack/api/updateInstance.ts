@@ -83,11 +83,7 @@ export const useUpdateInstance = () => {
       const downloads = getManualDownloads(err);
 
       if (downloads) {
-        void askForDownloads(params.id, downloads).then((isContinued) => {
-          if (isContinued) {
-            updateAgain(params);
-          }
-        });
+        void askForDownloads(params.id, downloads, () => updateAgain(params));
 
         return;
       }

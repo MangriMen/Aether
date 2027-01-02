@@ -1,12 +1,9 @@
-import { useInstanceName, type Instance } from '@/features/instance';
+import { useInstanceName } from '@/features/instance';
 import { instanceEvents, useEventListener } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
 import { useAskForDownloads } from '../lib/useAskForDownloads';
-import {
-  getManualDownloads,
-  type ManualDownloads,
-} from '../model/manualDownloads';
+import { getManualDownloads } from '../model/manualDownloads';
 import {
   closePackUpdateFailed,
   showPackUpdateFailed,
@@ -19,15 +16,6 @@ export const usePackUpdateFailedListener = () => {
   const nameOf = useInstanceName();
   const askForDownloads = useAskForDownloads();
   const { mutate: updateInstance } = useUpdateInstance();
-
-  const updateOnceDownloaded = async (
-    id: Instance['id'],
-    downloads: ManualDownloads,
-  ) => {
-    if (await askForDownloads(id, downloads)) {
-      void updateInstance({ id });
-    }
-  };
 
   useEventListener(instanceEvents.instanceEventDto, (e) => {
     const { event, instanceId } = e.payload;
@@ -47,7 +35,11 @@ export const usePackUpdateFailedListener = () => {
         instanceName,
         err: error,
         onShowDownloads:
-          downloads && (() => void updateOnceDownloaded(instanceId, downloads)),
+          downloads &&
+          (() =>
+            void askForDownloads(instanceId, downloads, () => {
+              void updateInstance({ id: instanceId });
+            })),
         t,
       });
     });

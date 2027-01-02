@@ -1,6 +1,13 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 
-import { createSignal, For, omit, untrack, type Component } from 'solid-js';
+import {
+  createMemo,
+  createSignal,
+  For,
+  omit,
+  untrack,
+  type Component,
+} from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -16,7 +23,6 @@ import {
 
 import {
   getInitialChoice,
-  hasOldAndNewFiles,
   putNewFirst,
   type OptionalFile,
   type OptionalFilesChoice,
@@ -55,6 +61,9 @@ export const OptionalFilesDialog: Component<OptionalFilesDialogProps> = (
     untrack(() => getInitialChoice(props.files)),
   );
 
+  // In a pack not imported yet all are new, and the mark would tell nothing.
+  const hasOldFiles = createMemo(() => props.files.some((file) => !file.isNew));
+
   const variant = () => (props.destructive ? 'destructive' : 'default');
 
   return (
@@ -73,7 +82,7 @@ export const OptionalFilesDialog: Component<OptionalFilesDialogProps> = (
                 <OptionalFileRow
                   file={file}
                   isTaken={choice()[file.id] ?? false}
-                  isMarkedNew={file.isNew && hasOldAndNewFiles(props.files)}
+                  isMarkedNew={file.isNew && hasOldFiles()}
                   onTake={(isTaken) =>
                     setChoice((current) => ({ ...current, [file.id]: isTaken }))
                   }

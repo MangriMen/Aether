@@ -171,7 +171,7 @@ describe('useAskedPackUpdate', () => {
     const { asked, startGame } = mount();
 
     const run = asked.updatePack('a');
-    await waitUntil(() => expect(asked.listingFor()).toBe('update'));
+    await waitUntil(() => expect(asked.listingFor('a')).toBe('update'));
     startGame();
     list.resolve({ game: null, files: [SHADERS] });
     await run;
@@ -179,6 +179,22 @@ describe('useAskedPackUpdate', () => {
 
     expect(dialog()).toBeNull();
     expect(commands.update).not.toHaveBeenCalled();
+  });
+
+  it('should_ask_once_when_it_is_started_again_while_the_files_are_listed', async () => {
+    const list = deferred<unknown>();
+    commands.listOptionalFilesOfInstance.mockReturnValue(list.promise);
+    const { asked } = mount();
+
+    const run = asked.updatePack('a');
+    await waitUntil(() => expect(asked.listingFor('a')).toBe('update'));
+    expect(asked.listingFor('b')).toBeUndefined();
+    await asked.chooseOptionalFiles('a');
+
+    expect(commands.listOptionalFilesOfInstance).toHaveBeenCalledOnce();
+    list.resolve({ game: null, files: [MAP] });
+    await answer('Cancel');
+    await run;
   });
 
   it('should_not_update_when_the_files_cannot_be_listed', async () => {
