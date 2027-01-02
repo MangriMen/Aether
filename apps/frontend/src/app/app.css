@@ -94,6 +94,8 @@
 
   --opacity-card: var(--opacity-card-val);
   --opacity-secondary: var(--opacity-secondary-val);
+  --opacity-secondary-hover: var(--opacity-secondary-hover-val);
+  --opacity-secondary-active: var(--opacity-secondary-active-val);
   --opacity-hard: var(--opacity-hard-val);
   --opacity-control: var(--opacity-control-val);
   --opacity-hover: var(--opacity-hover-val);
@@ -311,6 +313,8 @@
     --opacity-border-base: 0.09;
     --opacity-card-val: 3%;
     --opacity-secondary-val: 8%;
+    --opacity-secondary-hover-val: 14%;
+    --opacity-secondary-active-val: 19%;
     --opacity-hard-val: 97%;
     --opacity-control-val: 6.05%;
     --opacity-hover-val: 9.03%;
@@ -369,12 +373,16 @@
     --opacity-border-base: 0.075;
     --opacity-card-val: 3%;
     --opacity-secondary-val: 8%;
+    --opacity-secondary-hover-val: 14%;
+    --opacity-secondary-active-val: 3.02%;
     --opacity-hard-val: 97%;
     --opacity-control-val: 6.05%;
     --opacity-hover-val: 9.03%;
     --opacity-active-val: 3.02%;
-    --opacity-solid-hover-val: 90%;
-    --opacity-solid-active-val: 80%;
+    /* The accent of WinUI is light in the dark theme, where 90% shows well. The green, red and
+       blue fills here are dark, so they let more of the page through. */
+    --opacity-solid-hover-val: 80%;
+    --opacity-solid-active-val: 65%;
     --opacity-solid-text-active-val: 70%;
 
     --release: 25.82% 0.0584 151.91;

@@ -44,8 +44,8 @@ const buttonVariants = cva(
 
         secondary: `
           bg-secondary/secondary text-secondary-foreground
-          enabled:hover:bg-secondary/hover
-          enabled:active:bg-secondary/active
+          enabled:hover:bg-secondary/secondary-hover
+          enabled:active:bg-secondary/secondary-active
           enabled:active:text-secondary-foreground/solid-text-active
           border
         `,
