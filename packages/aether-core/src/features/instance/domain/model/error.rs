@@ -463,6 +463,12 @@ pub enum InstanceError {
     #[error("Path \"{path}\" resolves outside instance \"{instance_id}\"")]
     PathEscapesInstance { path: String, instance_id: String },
 
+    #[error(
+        "A plugin may not read \"{path}\" of an instance: only its own files and the files right \
+         in the content folders"
+    )]
+    PluginReadNotAllowed { path: String },
+
     #[error("File \"{path}\" is {size} bytes, over the {limit} byte limit")]
     FileTooLarge { path: String, size: u64, limit: u64 },
 

@@ -14,13 +14,13 @@ use crate::{
         ContentStateAction, GetInstanceUseCasePort, InstanceCrudPort, InstanceError,
         InstanceFileService, InstanceId, InstanceRelativePath, InstanceServicesPort,
         ListContentUseCasePort, NewInstance, PluginId,
-        infra::{check_plugin_write_allowed, check_size},
+        infra::{check_plugin_read_allowed, check_plugin_write_allowed, check_size},
     },
     features::plugins::infra::{
         pack_instances::{is_deploying_packs, record_pack_instance},
         plugin_utils::{MountSet, parse_plugin_path, resolve_plugin_path},
     },
-    features::plugins::{LoadConfig, PluginError, UserAction, lent_instance_lock},
+    features::plugins::{PluginError, UserAction, lent_instance_lock},
     features::settings::LocationInfo,
 };
 
@@ -239,39 +239,22 @@ pub(crate) async fn read_instance_file_with(
         super::core::sanitize_log_message(&params.relative_path)
     );
 
+    let to_logged_error = |err: InstanceError| {
+        tracing::warn!(target: "plugin", "[{plugin_id}]: read_instance_file failed: {}", super::core::sanitize_log_message(&err.to_string()));
+        crate::Error::from(err)
+    };
+
     let relative_path =
         InstanceRelativePath::parse(&params.relative_path).map_err(InstanceError::from)?;
+    // Before the instance and the disk are looked at: a refusal tells nothing about either.
+    check_plugin_read_allowed(plugin_id, &relative_path).map_err(to_logged_error)?;
 
     let instance_id = require_instance(&params.instance_id, get_instance).await?;
 
-    let bytes = file_service
-        .read_instance_file(&instance_id, &relative_path)
+    file_service
+        .read_instance_file(&instance_id, &relative_path, max_file_bytes)
         .await
-        .map_err(|err| {
-            tracing::warn!(target: "plugin", "[{plugin_id}]: read_instance_file failed: {}", super::core::sanitize_log_message(&err.to_string()));
-            crate::Error::from(err)
-        })?;
-
-    // The file service bounds a file by the sandbox cap; a plugin with less memory than that
-    // would still be run out of it by the copies of the bytes the call makes.
-    check_size(&params.relative_path, bytes.len() as u64, max_file_bytes)?;
-
-    Ok(bytes)
-}
-
-/// What a file passing through this plugin's memory may weigh at most: its manifest's
-/// `memoryLimit`, or the default one, shared by the copies the call makes.
-fn max_file_bytes_of(plugin_id: &PluginId, container: &AetherContainer) -> crate::Result<u64> {
-    let manifest = container
-        .plugins()
-        .registry
-        .get_manifest(plugin_id)
-        .map_err(|err| crate::ErrorKind::from(err).as_error())?;
-    let LoadConfig::Extism { memory_limit, .. } = &manifest.load;
-
-    Ok(container
-        .sandbox_limits()
-        .max_instance_file_bytes_within(*memory_limit))
+        .map_err(to_logged_error)
 }
 
 /// Handle `write_instance_file` — the only way a plugin can put a file into an instance.
@@ -280,13 +263,13 @@ fn max_file_bytes_of(plugin_id: &PluginId, container: &AetherContainer) -> crate
 /// The path rules, symlink check and size cap live in the file service the rest of the core
 /// writes through too.
 pub(crate) async fn handle_write_instance_file(
-    plugin_id: &PluginId,
+    context: &PluginContext,
     params: WriteInstanceFileParamsDto,
     container: &AetherContainer,
 ) -> crate::Result<()> {
     write_instance_file_with(
-        plugin_id,
-        max_file_bytes_of(plugin_id, container)?,
+        &context.id,
+        context.limits.max_instance_file_bytes,
         params,
         &*container.get_instance_use_case(),
         &*container.instance_file_service(),
@@ -296,13 +279,13 @@ pub(crate) async fn handle_write_instance_file(
 
 /// Handle `read_instance_file` — read a file back out of an instance.
 pub(crate) async fn handle_read_instance_file(
-    plugin_id: &PluginId,
+    context: &PluginContext,
     params: ReadInstanceFileParamsDto,
     container: &AetherContainer,
 ) -> crate::Result<Vec<u8>> {
     read_instance_file_with(
-        plugin_id,
-        max_file_bytes_of(plugin_id, container)?,
+        &context.id,
+        context.limits.max_instance_file_bytes,
         params,
         &*container.get_instance_use_case(),
         &*container.instance_file_service(),
@@ -425,7 +408,7 @@ pub write_instance_file(user_data: PluginContext; params: Wire<WriteInstanceFile
     let container = context.upgrade_container()?;
 
     Ok(to_extism_res::<()>(
-        block_on(handle_write_instance_file(&context.id, params.0, &container))
+        block_on(handle_write_instance_file(&context, params.0, &container))
     ))
 });
 
@@ -435,7 +418,7 @@ pub read_instance_file(user_data: PluginContext; params: Wire<ReadInstanceFilePa
     let container = context.upgrade_container()?;
 
     Ok(to_extism_res::<InstanceFileBytesDto>(
-        block_on(handle_read_instance_file(&context.id, params.0, &container)).map(InstanceFileBytesDto)
+        block_on(handle_read_instance_file(&context, params.0, &container)).map(InstanceFileBytesDto)
     ))
 });
 
@@ -450,7 +433,7 @@ mod tests {
         time::Duration,
     };
 
-    use aether_core_plugin_api::v0::ModLoaderDto;
+    use aether_core_plugin_api::v0::{HostError, ModLoaderDto};
     use async_trait::async_trait;
     use dashmap::DashMap;
     use tempfile::TempDir;
@@ -464,6 +447,7 @@ mod tests {
     use crate::features::minecraft::ModLoader;
     use crate::features::plugins::test_support::{calling_plugin, updater_of};
     use crate::features::settings::LocationInfo;
+    use crate::test_support::{link_dir, link_file};
 
     use super::*;
     use crate::features::instance::InstanceName;
@@ -569,7 +553,7 @@ mod tests {
         write_instance_file_with(
             &plugin_id(),
             MAX_FILE_BYTES,
-            write_params(INSTANCE_ID, "pack.toml", b"name = \"test\""),
+            write_params(INSTANCE_ID, "mods/a.jar", b"jar bytes"),
             &OneInstance,
             &service,
         )
@@ -579,14 +563,14 @@ mod tests {
         let bytes = read_instance_file_with(
             &plugin_id(),
             MAX_FILE_BYTES,
-            read_params(INSTANCE_ID, "pack.toml"),
+            read_params(INSTANCE_ID, "mods/a.jar"),
             &OneInstance,
             &service,
         )
         .await
         .expect("read_instance_file should succeed");
 
-        assert_eq!(bytes, b"name = \"test\"");
+        assert_eq!(bytes, b"jar bytes");
     }
 
     #[tokio::test]
@@ -654,7 +638,7 @@ mod tests {
         write_instance_file_with(
             &plugin_id(),
             MAX_FILE_BYTES,
-            write_params(INSTANCE_ID, "big.bin", b"12345"),
+            write_params(INSTANCE_ID, "mods/big.jar", b"12345"),
             &OneInstance,
             &service,
         )
@@ -664,7 +648,7 @@ mod tests {
         let err = read_instance_file_with(
             &plugin_id(),
             4,
-            read_params(INSTANCE_ID, "big.bin"),
+            read_params(INSTANCE_ID, "mods/big.jar"),
             &OneInstance,
             &service,
         )
@@ -747,7 +731,7 @@ mod tests {
         let err = read_instance_file_with(
             &plugin_id(),
             MAX_FILE_BYTES,
-            read_params("no-such-instance", "pack.toml"),
+            read_params("no-such-instance", "mods/a.jar"),
             &OneInstance,
             &service,
         )
@@ -845,32 +829,136 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn should_allow_a_read_when_the_path_is_in_instance_metadata() {
-        let (_temp_dir, location_info, service) = setup().await;
+    /// What the plugin is answered when it reads `relative_path` of the known instance.
+    async fn read_answer(
+        service: &FsInstanceFileService,
+        relative_path: &str,
+    ) -> Result<Vec<u8>, HostError> {
+        read_answer_in(INSTANCE_ID, service, relative_path).await
+    }
 
-        // Only writing is narrowed: the instances directory is mounted into the sandbox and
-        // stays readable, so refusing the read here would buy nothing.
-        let metadata_file =
-            location_info.instance_metadata_file(&InstanceId::try_from(INSTANCE_ID).unwrap());
-        tokio::fs::create_dir_all(metadata_file.parent().unwrap())
-            .await
-            .unwrap();
-        tokio::fs::write(&metadata_file, b"real metadata")
-            .await
-            .unwrap();
-
-        let bytes = read_instance_file_with(
+    async fn read_answer_in(
+        instance_id: &str,
+        service: &FsInstanceFileService,
+        relative_path: &str,
+    ) -> Result<Vec<u8>, HostError> {
+        read_instance_file_with(
             &plugin_id(),
             MAX_FILE_BYTES,
-            read_params(INSTANCE_ID, ".metadata/instance.json"),
+            read_params(instance_id, relative_path),
             &OneInstance,
-            &service,
+            service,
         )
         .await
-        .expect("reading is not narrowed");
+        .map_err(|err| HostError::from(err.raw.as_ref()))
+    }
 
-        assert_eq!(bytes, b"real metadata");
+    #[tokio::test]
+    async fn should_answer_a_forbidden_read_the_same_when_the_file_exists_and_when_it_does_not() {
+        let (_temp_dir, location_info, service) = setup().await;
+        let instance_dir = location_info.instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap());
+
+        for path in ["logs/latest.log", ".metadata/instance.json"] {
+            let missing = read_answer(&service, path).await.expect_err(path);
+
+            let file = instance_dir.join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, b"secret").unwrap();
+            let present = read_answer(&service, path).await.expect_err(path);
+
+            assert!(
+                matches!(missing, HostError::AccessDenied { .. }),
+                "{path}: {missing:?}"
+            );
+            assert_eq!(missing, present);
+        }
+    }
+
+    #[tokio::test]
+    async fn should_deny_a_forbidden_read_by_its_path_when_the_instance_is_unknown() {
+        let (_temp_dir, _location_info, service) = setup().await;
+
+        let err = read_answer_in("no-such-instance", &service, "logs/latest.log")
+            .await
+            .expect_err("the path is refused before the instance is looked up");
+
+        assert!(matches!(err, HostError::AccessDenied { .. }), "{err:?}");
+    }
+
+    #[tokio::test]
+    async fn should_tell_not_found_when_an_allowed_file_does_not_exist() {
+        let (_temp_dir, _location_info, service) = setup().await;
+
+        for path in ["mods/a.jar", ".metadata/plugins/test-plugin/settings.toml"] {
+            let err = read_answer(&service, path).await.expect_err(path);
+            assert!(matches!(err, HostError::NotFound { .. }), "{path}: {err:?}");
+        }
+    }
+
+    /// An allowed path that leads to a log or out of the instance is refused, and the answer
+    /// names no path of the host.
+    #[tokio::test]
+    async fn should_deny_a_read_without_the_host_path_when_a_link_is_on_the_path() {
+        let (temp_dir, location_info, service) = setup().await;
+        let instance_dir = location_info.instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap());
+        let logs = instance_dir.join("logs");
+        let outside = temp_dir.path().join("outside");
+        for dir in [&logs, &outside] {
+            std::fs::create_dir_all(dir).unwrap();
+            std::fs::write(dir.join("latest.log"), b"secret").unwrap();
+        }
+        std::fs::create_dir_all(instance_dir.join("shaderpacks")).unwrap();
+        std::fs::create_dir_all(instance_dir.join(".metadata").join("plugins")).unwrap();
+        // Relative: an absolute target is refused even where links are followed.
+        link_dir(Path::new("logs"), &instance_dir.join("mods"));
+        link_dir(&outside, &instance_dir.join("resourcepacks"));
+        link_dir(
+            &logs,
+            &instance_dir
+                .join(".metadata")
+                .join("plugins")
+                .join(PLUGIN_ID),
+        );
+        link_file(
+            &logs.join("latest.log"),
+            &instance_dir.join("shaderpacks").join("in.zip"),
+        );
+        link_file(
+            &outside.join("latest.log"),
+            &instance_dir.join("shaderpacks").join("out.zip"),
+        );
+
+        for path in [
+            "mods/latest.log",
+            "resourcepacks/latest.log",
+            ".metadata/plugins/test-plugin/latest.log",
+            "shaderpacks/in.zip",
+            "shaderpacks/out.zip",
+        ] {
+            let err = read_answer(&service, path).await.expect_err(path);
+
+            let HostError::AccessDenied { message } = &err else {
+                panic!("{path}: {err:?}");
+            };
+            let host_dir = temp_dir.path().file_name().unwrap().to_string_lossy();
+            assert!(!message.contains(&*host_dir), "{path}: {message}");
+        }
+    }
+
+    /// The user may keep an instance on another disk: its own directory is trusted.
+    #[tokio::test]
+    async fn should_read_the_file_when_the_instance_directory_itself_is_a_link() {
+        let (temp_dir, location_info, service) = setup().await;
+        let instance_dir = location_info.instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap());
+        let moved = temp_dir.path().join("moved");
+        std::fs::create_dir_all(moved.join("mods")).unwrap();
+        std::fs::write(moved.join("mods").join("a.jar"), b"jar bytes").unwrap();
+        std::fs::remove_dir(&instance_dir).unwrap();
+        link_dir(&moved, &instance_dir);
+
+        let bytes = read_answer(&service, "mods/a.jar").await;
+
+        assert_eq!(bytes.unwrap(), b"jar bytes");
     }
 
     /// Stands in for a storage that would find an instance under any id, as one planted outside

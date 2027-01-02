@@ -3129,7 +3129,7 @@
       ]
     },
     "ReadInstanceFileParamsDto": {
-      "description": "Parameters of the `read_instance_file` host function.\n\nSame path rules as [`WriteInstanceFileParamsDto`].",
+      "description": "Parameters of the `read_instance_file` host function.\n\nSame path rules as [`WriteInstanceFileParamsDto`], and only some files may be read: the\nplugin's own and the content files of the instance (see \"Instance files\" in the README).",
       "type": "object",
       "properties": {
         "instanceId": {

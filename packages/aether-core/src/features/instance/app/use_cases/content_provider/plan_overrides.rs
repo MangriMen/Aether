@@ -18,14 +18,13 @@
 //! as staged, so a lying header does not help.
 
 use std::{
-    ffi::OsStr,
     fs::File,
     io::{Read, copy},
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
 };
 
-use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
-use cap_std::{ambient_authority, fs::Dir};
+use cap_fs_ext::DirExt;
+use cap_std::fs::Dir;
 
 use crate::features::instance::{
     AnchoredPath, ContentProviderRejection, FileSide, InstanceError, OverrideLocation, StorageError,
@@ -33,7 +32,10 @@ use crate::features::instance::{
 use crate::shared::{
     archive::infra::zip_entries::declared_entries,
     hash::{FileHash, HashAlgorithm, infra::hash_file_hex},
-    io::IoError,
+    io::{
+        IoError,
+        infra::{open_dir_nofollow_in, open_file_nofollow_in, open_trusted_dir},
+    },
     limits::MAX_ARCHIVE_ENTRIES,
 };
 
@@ -285,10 +287,8 @@ fn list_directory(
 
 /// A handle on a directory source, reached from its root without following a symlink.
 fn open_source_dir(path: &AnchoredPath) -> Result<Dir, InstanceError> {
-    let opened = open_root(path.root()).and_then(|root| {
-        let names = plain_components(path.relative())?;
-        Ok(open_dirs_nofollow(&root, &names)?.unwrap_or(root))
-    });
+    let opened = open_trusted_dir(path.root())
+        .and_then(|root| Ok(open_dir_nofollow_in(root, path.relative())?));
 
     opened.map_err(|err| {
         InstanceError::storage(IoError::with_path(err, path.root().join(path.relative())))
@@ -303,8 +303,8 @@ fn open_archive(archive_path: &AnchoredPath) -> Result<zip::ZipArchive<File>, In
             archive_path.root().join(archive_path.relative()),
         ))
     };
-    let mut file = open_root(archive_path.root())
-        .and_then(|root| open_file_nofollow_in(&root, archive_path.relative()))
+    let mut file = open_trusted_dir(archive_path.root())
+        .and_then(|root| Ok(open_file_nofollow_in(&root, archive_path.relative())?))
         .map_err(storage_error)?;
 
     // Before the central directory is read whole, which costs per entry.
@@ -319,66 +319,19 @@ fn open_archive(archive_path: &AnchoredPath) -> Result<zip::ZipArchive<File>, In
     zip::ZipArchive::new(file).map_err(invalid_archive)
 }
 
-/// The root of an [`AnchoredPath`], opened by its path: the core trusts it, links and all.
-fn open_root(root: &Path) -> std::io::Result<Dir> {
-    Dir::open_ambient_dir(root, ambient_authority())
-}
-
 /// Open the regular file at `relative_path` (`/`-separated, as listed) under `root`.
 fn open_in(root: &Dir, relative_path: &str) -> std::io::Result<File> {
     if relative_path
         .split('/')
         .any(|component| matches!(component, "" | "." | ".."))
     {
-        return Err(invalid_input("not a plain relative path"));
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "not a plain relative path",
+        ));
     }
 
-    open_file_nofollow_in(root, Path::new(relative_path))
-}
-
-/// Open the regular file at `path` under `dir`, every component opened from a handle on the one
-/// before it without following a symlink: a symlink anywhere on the way (a junction on Windows)
-/// fails the open instead of leading elsewhere.
-fn open_file_nofollow_in(dir: &Dir, path: &Path) -> std::io::Result<File> {
-    let names = plain_components(path)?;
-    let (name, parents) = names
-        .split_last()
-        .ok_or_else(|| invalid_input("not a file path"))?;
-
-    let parent = open_dirs_nofollow(dir, parents)?;
-    let mut options = cap_std::fs::OpenOptions::new();
-    options.read(true).follow(FollowSymlinks::No);
-    let file = parent.as_ref().unwrap_or(dir).open_with(name, &options)?;
-    if !file.metadata()?.is_file() {
-        return Err(invalid_input("not a regular file"));
-    }
-
-    Ok(file.into_std())
-}
-
-/// The directory at `names` under `dir`, each opened from the one before without following a
-/// symlink; `None` for no names, `dir` itself.
-fn open_dirs_nofollow(dir: &Dir, names: &[&OsStr]) -> std::io::Result<Option<Dir>> {
-    let mut opened: Option<Dir> = None;
-    for name in names {
-        let next = opened.as_ref().unwrap_or(dir).open_dir_nofollow(name)?;
-        opened = Some(next);
-    }
-    Ok(opened)
-}
-
-/// The names `path` is made of, refused unless each is a plain name.
-fn plain_components(path: &Path) -> std::io::Result<Vec<&OsStr>> {
-    path.components()
-        .map(|component| match component {
-            Component::Normal(name) => Ok(name),
-            _ => Err(invalid_input("not a plain relative path")),
-        })
-        .collect()
-}
-
-fn invalid_input(reason: &str) -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::InvalidInput, reason.to_owned())
+    Ok(open_file_nofollow_in(root, Path::new(relative_path))?)
 }
 
 /// Whether an archive entry's name is rooted or starts with a drive or other prefix, read with

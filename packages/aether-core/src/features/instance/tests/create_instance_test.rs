@@ -195,6 +195,7 @@ impl InstanceFileService for MemInstanceFileService {
         &self,
         _instance_id: &InstanceId,
         _relative_path: &crate::features::instance::InstanceRelativePath,
+        _max_bytes: u64,
     ) -> Result<Vec<u8>, InstanceError> {
         unimplemented!("create_instance does not read instance files")
     }

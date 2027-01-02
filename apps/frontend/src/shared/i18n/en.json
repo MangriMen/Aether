@@ -141,6 +141,7 @@
       "INVALID_PAGINATION": "Invalid {{field}} value {{value}}: {{reason}}",
       "INVALID_LOADER_VERSION": "Invalid loader version {{value}}: {{reason}}",
       "PATH_ESCAPES_INSTANCE": "Path {{path}} points outside instance {{instanceId}}",
+      "PLUGIN_READ_NOT_ALLOWED": "A plugin may not read {{path}}: only its own files and content files are open to it",
       "FILE_TOO_LARGE": "File {{path}} is too large ({{size}} bytes, limit {{limit}})",
       "CONTENT_DOWNLOAD_ERROR": "Failed to download instance content: {{reason}}",
       "CONTENT_PROVIDER_ERROR": "Content source error: {{reason}}",
@@ -182,6 +183,7 @@
           "NOT_UTF8": "a name in it is not valid text",
           "NOT_SINGLE_SEGMENT": "the file name must not contain separators",
           "NOT_REGULAR_FILE": "it is not a regular file",
+          "LINK": "it goes through a link",
           "LAUNCHER_FOLDER": "it belongs to the launcher",
           "LAUNCHER_FOLDER_ALIAS": "it reaches the launcher folder under another name",
           "PLUGIN_OWN_FOLDER_ONLY": "a plugin may only write under its own folder inside the launcher folder"

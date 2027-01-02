@@ -269,6 +269,8 @@ export type InstanceErrorDto = { code: "STORAGE"; payload: {
 } } | { code: "PATH_ESCAPES_INSTANCE"; payload: {
 	path: string,
 	instanceId: string,
+} } | { code: "PLUGIN_READ_NOT_ALLOWED"; payload: {
+	path: string,
 } } | { code: "FILE_TOO_LARGE"; payload: {
 	path: string,
 	size: string,
@@ -400,7 +402,7 @@ export type PaginationReasonDto = { code: "TOO_SMALL" } | { code: "TOO_LARGE"; p
 } };
 
 /**  Why a path is not a path inside an instance. */
-export type PathRejectionDto = { code: "EMPTY" } | { code: "NUL_BYTE" } | { code: "BACKSLASH" } | { code: "ABSOLUTE" } | { code: "EMPTY_SEGMENT" } | { code: "DOT_SEGMENT" } | { code: "COLON" } | { code: "TRAILING_DOT_OR_SPACE" } | { code: "RESERVED_NAME" } | { code: "NOT_PLAIN" } | { code: "ESCAPES_ROOT" } | { code: "NOT_UTF8" } | { code: "NOT_SINGLE_SEGMENT" } | { code: "NOT_REGULAR_FILE" } | { code: "LAUNCHER_FOLDER" } | { code: "LAUNCHER_FOLDER_ALIAS" } | { code: "PLUGIN_OWN_FOLDER_ONLY" };
+export type PathRejectionDto = { code: "EMPTY" } | { code: "NUL_BYTE" } | { code: "BACKSLASH" } | { code: "ABSOLUTE" } | { code: "EMPTY_SEGMENT" } | { code: "DOT_SEGMENT" } | { code: "COLON" } | { code: "TRAILING_DOT_OR_SPACE" } | { code: "RESERVED_NAME" } | { code: "NOT_PLAIN" } | { code: "ESCAPES_ROOT" } | { code: "NOT_UTF8" } | { code: "NOT_SINGLE_SEGMENT" } | { code: "NOT_REGULAR_FILE" } | { code: "LINK" } | { code: "LAUNCHER_FOLDER" } | { code: "LAUNCHER_FOLDER_ALIAS" } | { code: "PLUGIN_OWN_FOLDER_ONLY" };
 
 /**  Why a call into a plugin failed. */
 export type PluginCallReasonDto = { code: "MISSING_FUNCTION" } | { code: "TIMEOUT" } | { code: "OUT_OF_FUEL" } | { code: "OUT_OF_MEMORY" } | { code: "TRAP"; payload: {

@@ -38,7 +38,8 @@ pub struct InstanceFileBytesDto(
 
 /// Parameters of the `read_instance_file` host function.
 ///
-/// Same path rules as [`WriteInstanceFileParamsDto`].
+/// Same path rules as [`WriteInstanceFileParamsDto`], and only some files may be read: the
+/// plugin's own and the content files of the instance (see "Instance files" in the README).
 #[derive(Serialize, JsonSchema, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadInstanceFileParamsDto {

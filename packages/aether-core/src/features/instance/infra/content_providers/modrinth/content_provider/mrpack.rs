@@ -233,10 +233,7 @@ fn allowed_download(url: &str) -> Option<HttpsUrl> {
 fn content_type_of(relative_path: &str) -> ContentType {
     let folder = relative_path.split(['/', '\\']).next().unwrap_or_default();
 
-    ContentType::iterator()
-        .filter(|content_type| *content_type != ContentType::Modpack)
-        .find(|content_type| content_type.get_folder() == folder)
-        .unwrap_or(ContentType::Mod)
+    ContentType::from_folder(folder).unwrap_or(ContentType::Mod)
 }
 
 /// The side a file is for and, for the client, whether it is optional. `env` values are

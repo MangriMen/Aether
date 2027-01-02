@@ -48,11 +48,13 @@ pub enum PathRejection {
     NotSingleSegment,
     #[error("path is not a regular file")]
     NotRegularFile,
+    #[error("path goes through a link")]
+    Link,
     #[error("path belongs to the launcher, not to content")]
     LauncherFolder,
     #[error("path reaches the launcher folder under another name")]
     LauncherFolderAlias,
-    #[error("a plugin may only write under `.aether/plugins/<its id>/`")]
+    #[error("a plugin may only write under `.metadata/plugins/<its id>/`")]
     PluginOwnFolderOnly,
 }
 

@@ -141,6 +141,7 @@
       "INVALID_PAGINATION": "Недопустимое значение параметра «{{field}}» ({{value}}): {{reason}}",
       "INVALID_LOADER_VERSION": "Недопустимая версия загрузчика {{value}}: {{reason}}",
       "PATH_ESCAPES_INSTANCE": "Путь {{path}} выходит за пределы инстанса {{instanceId}}",
+      "PLUGIN_READ_NOT_ALLOWED": "Плагину нельзя читать {{path}}: ему доступны только свои файлы и файлы контента",
       "FILE_TOO_LARGE": "Файл {{path}} слишком большой ({{size}} байт, лимит {{limit}})",
       "CONTENT_DOWNLOAD_ERROR": "Не удалось загрузить содержимое инстанса: {{reason}}",
       "CONTENT_PROVIDER_ERROR": "Ошибка источника контента: {{reason}}",
@@ -182,6 +183,7 @@
           "NOT_UTF8": "имя в нём не является корректным текстом",
           "NOT_SINGLE_SEGMENT": "имя файла не должно содержать разделителей",
           "NOT_REGULAR_FILE": "это не обычный файл",
+          "LINK": "он проходит через ссылку",
           "LAUNCHER_FOLDER": "он принадлежит лаунчеру",
           "LAUNCHER_FOLDER_ALIAS": "он ведёт в папку лаунчера под другим именем",
           "PLUGIN_OWN_FOLDER_ONLY": "плагин может писать только в свою папку внутри папки лаунчера"
