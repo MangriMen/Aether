@@ -37,7 +37,7 @@ export const CreateInstanceDialogBody: Component<
 
   // The top is the same in any window: its buttons and the title line up with the close button.
   const panelClass =
-    'px-3 pt-4 pb-3 [@media(min-height:600px)]:px-4 [@media(min-height:600px)]:pb-4';
+    'px-3 pt-4.5 pb-3 [@media(min-height:600px)]:px-4 [@media(min-height:600px)]:pb-4';
   const pictureClass = 'size-28 [@media(min-height:600px)]:size-40';
 
   return (
@@ -59,7 +59,7 @@ export const CreateInstanceDialogBody: Component<
         />
       </Show>
       <Tabs
-        class='min-h-0 min-w-0 px-6 py-4 flex flex-col overflow-y-auto'
+        class='min-h-0 min-w-0 px-6 pt-4.5 pb-4 flex flex-col overflow-y-auto'
         value={tab()}
         onChange={(value: string) => setTab(value as TabKey)}
       >
@@ -76,10 +76,12 @@ export const CreateInstanceDialogBody: Component<
             </For>
           </TabsList>
         </DialogHeader>
-        <div class='animate-tab-content-wrapper grow'>
+        {/* The tabs clip what leaves them: the room at the sides is for the catalog link, which
+            reaches out to put its text on the line of the fields. */}
+        <div class='animate-tab-content-wrapper -mx-1 grow'>
           <TabsContent
             forceMount
-            class='animate-tab-content flex flex-col'
+            class='animate-tab-content px-1 flex flex-col'
             value={TABS.Custom}
             tabindex={-1}
           >
@@ -87,7 +89,7 @@ export const CreateInstanceDialogBody: Component<
           </TabsContent>
           <TabsContent
             forceMount
-            class='animate-tab-content flex flex-col'
+            class='animate-tab-content px-1 flex flex-col'
             value={TABS.Import}
             tabindex={-1}
           >

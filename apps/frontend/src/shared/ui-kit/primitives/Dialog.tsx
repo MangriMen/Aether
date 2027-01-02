@@ -271,7 +271,14 @@ const DialogContent = <T extends ValidComponent = 'div'>(
         </Show>
         {props.children}
         <Show when={props.showActions ?? true}>
-          <div class='top-5.5 right-6 absolute flex'>
+          {/* In the corner of the padding, level with the first line of the title: both are as
+              high. A dialog with another padding than p-6 says it in --dialog-inset. */}
+          <div
+            class='
+              top-(--dialog-inset,1.5rem) right-(--dialog-inset,1.5rem) absolute
+              flex
+            '
+          >
             {props.actions}
             {/* No tooltip: the dialog may focus it, and the tooltip would open
                 by itself and take the first Escape. */}
@@ -343,7 +350,8 @@ const DialogTitle = <T extends ValidComponent = 'h2'>(
   return (
     <DialogPrimitive.Title
       class={cn(
-        'text-lg font-semibold tracking-tight leading-none',
+        // The line is as high as the close button beside it.
+        'text-lg/6 font-semibold tracking-tight',
         props.class,
       )}
       {...rest}
