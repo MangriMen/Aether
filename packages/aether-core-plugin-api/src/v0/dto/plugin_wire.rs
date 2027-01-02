@@ -7,13 +7,14 @@ use super::{
     DownloadToCacheParamsDto, GetAuthorsParamsDto, GetAuthorsResultDto, GetContentParamsDto,
     GetContentsMetadataParamsDto, GetContentsMetadataResultDto, GetSearchCapabilitiesParamsDto,
     GetVersionParamsDto, GetVersionsMetadataParamsDto, GetVersionsMetadataResultDto, HostError,
-    HttpPostJsonRequestDto, HttpRequestDto, HttpResponseDto, InstallPlanDto, InstanceCreatedDto,
-    InstanceDirDto, InstanceFileBytesDto, InstanceIdParamsDto, JavaDto, JavaVersionParamsDto,
-    ListContentResultDto, ListVersionsParamsDto, ListVersionsResultDto, LogParamsDto,
-    NewInstanceDto, OutputDto, PackMetadataDto, PackReportDto, PackSourceDto,
-    PluginCheckCompatibilityParamsDto, PluginImportInstanceDto, PluginInternalEventDto,
-    ReadInstanceFileParamsDto, ResolveFileParamsDto, ResolveInstallPlanParamsDto, ResolvedFileDto,
-    SearchCapabilitiesDto, UpdateInstanceParamsDto, WriteInstanceFileParamsDto,
+    HttpGetManyRequestDto, HttpGetManyResponseDto, HttpPostJsonRequestDto, HttpRequestDto,
+    HttpResponseDto, InstallPlanDto, InstanceCreatedDto, InstanceDirDto, InstanceFileBytesDto,
+    InstanceIdParamsDto, JavaDto, JavaVersionParamsDto, ListContentResultDto,
+    ListVersionsParamsDto, ListVersionsResultDto, LogParamsDto, NewInstanceDto, OutputDto,
+    PackMetadataDto, PackReportDto, PackSourceDto, PluginCheckCompatibilityParamsDto,
+    PluginImportInstanceDto, PluginInternalEventDto, ReadInstanceFileParamsDto,
+    ResolveFileParamsDto, ResolveInstallPlanParamsDto, ResolvedFileDto, SearchCapabilitiesDto,
+    UpdateInstanceParamsDto, WriteInstanceFileParamsDto,
 };
 
 /// Every structured value that crosses the plugin boundary, in one schema: the properties only
@@ -40,6 +41,7 @@ pub struct PluginWireDto {
     pub write_instance_file: WriteInstanceFileParamsDto,
     pub read_instance_file: ReadInstanceFileParamsDto,
     pub http_request: HttpRequestDto,
+    pub http_get_many_request: HttpGetManyRequestDto,
     pub http_post_json_request: HttpPostJsonRequestDto,
     pub download_to_cache: DownloadToCacheParamsDto,
 
@@ -51,6 +53,7 @@ pub struct PluginWireDto {
     pub list_content_result: ListContentResultDto,
     pub instance_file_bytes: InstanceFileBytesDto,
     pub http_response: HttpResponseDto,
+    pub http_get_many_response: HttpGetManyResponseDto,
     pub cached_file: CachedFileDto,
 
     // Exports the host calls: what it sends.

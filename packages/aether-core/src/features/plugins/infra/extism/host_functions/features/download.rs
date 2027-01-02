@@ -47,8 +47,8 @@ use crate::{
 use super::{
     super::{super::mappers::to_extism_res, PluginContext, block_on},
     http::{
-        AddressFilter, PluginHosts, ProxySource, check_target, find_policy_refusal, is_blocked_ip,
-        system_lookup, vetted_client,
+        AddressFilter, PluginHosts, ProxySource, RequestPolicy, check_target, find_policy_refusal,
+        is_blocked_ip, system_lookup, vetted_client,
     },
 };
 
@@ -261,15 +261,15 @@ pub(crate) fn vetted_download_client(
             .build_with_max_retries(DOWNLOAD_MAX_RETRIES),
         RetryUnresolved,
     );
-    let client = vetted_client(
-        network.hosts,
-        system_lookup,
-        network.is_blocked,
-        network.proxy,
-        DOWNLOAD_TIMEOUT,
-        Some(Arc::new(retries)),
-        network.limits.max_redirects,
-    )?;
+    let policy = RequestPolicy {
+        hosts: network.hosts,
+        lookup: system_lookup,
+        is_blocked: network.is_blocked,
+        proxy: network.proxy,
+        max_redirects: network.limits.max_redirects,
+        total_timeout: DOWNLOAD_TIMEOUT,
+    };
+    let client = vetted_client(&policy, Some(Arc::new(retries)))?;
 
     Ok(ReqwestClient::<dyn ProgressService>::for_downloads(
         network.progress_service.clone(),

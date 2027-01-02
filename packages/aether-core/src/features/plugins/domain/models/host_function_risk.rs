@@ -44,6 +44,7 @@ pub(crate) fn classify_host_function(name: &str) -> Option<HostFunctionClass> {
         | "disable_contents"
         | "read_instance_file"
         | "http_get"
+        | "http_get_many"
         | "http_post_json"
         | "download_to_cache" => Plain,
         _ => return None,

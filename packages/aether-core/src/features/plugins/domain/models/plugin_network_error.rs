@@ -1,5 +1,5 @@
-//! Why a request the host makes for a plugin failed: `http_get`, `http_post_json`,
-//! `download_to_cache` and the downloads of an install plan. Typed all the way to the plugin, so
+//! Why a request the host makes for a plugin failed: `http_get`, `http_get_many`,
+//! `http_post_json`, `download_to_cache` and the downloads of an install plan. Typed all the way to the plugin, so
 //! that it can tell a refused host from a network that is down.
 
 use std::{net::IpAddr, path::PathBuf, time::Duration};
@@ -60,6 +60,9 @@ pub enum PluginHttpError {
 
     #[error("Response body exceeds the {limit} byte limit")]
     ResponseTooLarge { limit: usize },
+
+    #[error("{count} requests in one call, at most {limit} are allowed")]
+    TooManyRequests { count: usize, limit: usize },
 
     #[error("Request to `{url}` failed: {reason}")]
     RequestFailed { url: String, reason: String },

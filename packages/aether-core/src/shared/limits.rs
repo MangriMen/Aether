@@ -68,8 +68,8 @@ pub(crate) const IDENTIFY_FILES_TIMEOUT: Duration = Duration::from_secs(30);
 /// Limits on what a plugin may do through the host.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PluginSandboxLimits {
-    /// Hard cap on the response body a plugin may receive in one `http_get` /
-    /// `http_post_json` call; for a plugin with a memory limit of its own see
+    /// Hard cap on the response, headers included, a plugin may receive in one `http_get` /
+    /// `http_post_json` call, and on all those of one `http_get_many` together; for a plugin with a memory limit of its own see
     /// [`Self::max_response_bytes_within`].
     pub max_response_bytes: usize,
     /// Hard cap on the JSON body a plugin may send in one `http_post_json` call.
@@ -112,7 +112,7 @@ impl Default for PluginSandboxLimits {
 
 /// How many copies of the bytes a plugin's linear memory holds at once while they pass through
 /// `read_instance_file` / `write_instance_file`, or come back from `http_get` /
-/// `http_post_json`: the plugin's buffer, the encoded message and the decoded one.
+/// `http_get_many` / `http_post_json`: the plugin's buffer, the encoded message and the decoded one.
 pub const PLUGIN_MEMORY_COPIES: u64 = 3;
 
 /// Fallback execution timeout for a single plugin call (30 minutes).
@@ -147,6 +147,17 @@ pub(crate) const DOWNLOAD_MAX_RETRIES: u32 = 5;
 
 /// Total time budget for one `http_get`, including connect and body download.
 pub(crate) const PLUGIN_HTTP_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Most requests one `http_get_many` may ask for. A pack keeps a small file per mod, so this is
+/// above what real packs need in one call.
+pub(crate) const MAX_PLUGIN_HTTP_BATCH: usize = 1_000;
+
+/// How many requests of one `http_get_many` run at once.
+pub(crate) const PLUGIN_HTTP_BATCH_CONCURRENCY: usize = 8;
+
+/// Time budget for one whole `http_get_many`; each of its requests also has
+/// [`PLUGIN_HTTP_REQUEST_TIMEOUT`].
+pub(crate) const PLUGIN_HTTP_BATCH_TIMEOUT: Duration = Duration::from_mins(5);
 
 /// Time budget for establishing the connection alone.
 pub(crate) const PLUGIN_HTTP_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -188,10 +199,9 @@ impl PluginSandboxLimits {
             .min(memory_limit as u64 / PLUGIN_MEMORY_COPIES)
     }
 
-    /// The largest response body `http_get` / `http_post_json` hand a plugin given the memory
-    /// limit its manifest declares (`None`: the default one): [`Self::max_response_bytes`], or
-    /// less when the plugin's memory could not hold the copies of it. A body over it fails the
-    /// call as too large instead of running the plugin out of memory.
+    /// [`Self::max_response_bytes`] for a plugin given the memory limit its manifest declares
+    /// (`None`: the default one), or less when the plugin's memory could not hold the copies of
+    /// so much. A response over it fails its request as too large instead of running the plugin out of memory.
     pub fn max_response_bytes_within(&self, declared_memory_limit: Option<usize>) -> usize {
         let memory_limit = declared_memory_limit.unwrap_or(self.default_memory_limit_bytes);
         let per_copy = memory_limit as u64 / PLUGIN_MEMORY_COPIES;
