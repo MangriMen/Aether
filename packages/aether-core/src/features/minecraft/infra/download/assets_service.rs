@@ -19,7 +19,7 @@ use crate::{
         hash::{FileHash, HashAlgorithm},
         io::{
             domain::IoError,
-            infra::{REPLACING_TEMP_PREFIX, write_replacing_async},
+            infra::{copy_new, write_replacing_async},
         },
         keyed_locks::KeyedLocks,
         request_client::{Request, RequestClient, RequestClientExt},
@@ -37,24 +37,6 @@ fn unsafe_asset(value: &str) -> MinecraftDomainError {
         entity_type: GamePathKind::Asset,
         value: value.to_owned(),
     }
-}
-
-/// Copy `from` to `to`, where there is no file yet, whole or not at all: half a copy would be
-/// taken for a file of the player's the next time.
-fn copy_new(from: &Path, to: &Path) -> Result<(), IoError> {
-    let parent = to.parent().unwrap_or(Path::new("."));
-    std::fs::create_dir_all(parent).map_err(|err| IoError::with_path(err, parent))?;
-
-    let mut source = std::fs::File::open(from).map_err(|err| IoError::with_path(err, from))?;
-    let mut copy = tempfile::Builder::new()
-        .prefix(REPLACING_TEMP_PREFIX)
-        .suffix(".tmp")
-        .tempfile_in(parent)
-        .map_err(|err| IoError::with_path(err, parent))?;
-    std::io::copy(&mut source, &mut copy).map_err(|err| IoError::with_path(err, copy.path()))?;
-    copy.persist_noclobber(to)
-        .map_err(|err| IoError::with_path(err.error, to))?;
-    Ok(())
 }
 
 /// Assets are shared by every game version that lists them; one of them is written by one
@@ -208,7 +190,8 @@ impl<RC: RequestClient, C: Cache> AssetsService<RC, C> {
     }
 
     /// Copy the downloaded assets of `index` into `dir` under their names, leaving alone the
-    /// files that are there. An asset that is not downloaded is skipped.
+    /// files that are there. An asset that is not downloaded is skipped; one that fails does not
+    /// hold back the rest, and the first failure is returned.
     pub(crate) async fn copy_missing_under_names(
         &self,
         index: &vanilla::AssetsIndex,
@@ -226,12 +209,13 @@ impl<RC: RequestClient, C: Cache> AssetsService<RC, C> {
             .collect::<Result<Vec<_>, MinecraftDomainError>>()?;
 
         tokio::task::spawn_blocking(move || {
+            let mut result = Ok(());
             for (object, target) in copies {
                 if !target.exists() && object.exists() {
-                    copy_new(&object, &target)?;
+                    result = result.and(copy_new(&object, &target));
                 }
             }
-            Ok::<(), IoError>(())
+            result
         })
         .await
         .map_err(|err| IoError::from(std::io::Error::other(err)))??;
