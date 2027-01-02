@@ -1,7 +1,10 @@
 //! `http_get_many`: GETs made side by side, each under the whole policy of `http_get`. They share
 //! the connections to their origin, the room for the responses and the time of the call.
 
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    time::Duration,
+};
 
 use aether_core_plugin_api::v0::{
     HostError, HostResult, HttpGetManyRequestDto, HttpGetManyResponseDto, HttpRequestDto,
@@ -23,8 +26,8 @@ use super::{
 use crate::{
     features::instance::PluginId,
     shared::limits::{
-        MAX_PLUGIN_HTTP_BATCH, PLUGIN_HTTP_BATCH_CONCURRENCY, PLUGIN_HTTP_BATCH_TIMEOUT,
-        PLUGIN_HTTP_REQUEST_TIMEOUT, PluginSandboxLimits,
+        MAX_PLUGIN_HTTP_BATCH, MAX_PLUGIN_HTTP_BATCH_ORIGINS, PLUGIN_HTTP_BATCH_CONCURRENCY,
+        PLUGIN_HTTP_BATCH_TIMEOUT, PLUGIN_HTTP_REQUEST_TIMEOUT, PluginSandboxLimits,
     },
 };
 
@@ -47,20 +50,45 @@ async fn perform_get_many(
 
     let deadline = Instant::now() + time_limit;
     let budget = ByteBudget::new(max_bytes);
-    let mut clients = HashMap::<Origin, _>::new();
 
-    let prepared: Vec<_> = requests
+    let checked: Vec<_> = requests
         .iter()
-        .map(|request| {
-            let (url, headers) = check_get(request, policy.hosts)?;
-            let client = clients
-                .entry(url.origin())
-                .or_insert_with(|| shared_client(policy))
-                .clone()?;
+        .map(|request| check_get(request, policy.hosts))
+        .collect();
+    let origins: HashSet<Origin> = checked
+        .iter()
+        .flatten()
+        .map(|(url, _)| url.origin())
+        .collect();
+    if origins.len() > MAX_PLUGIN_HTTP_BATCH_ORIGINS {
+        return Err(PluginHttpError::TooManyOrigins {
+            count: origins.len(),
+            limit: MAX_PLUGIN_HTTP_BATCH_ORIGINS,
+        });
+    }
+    for origin in &origins {
+        tracing::debug!(
+            target: "plugin",
+            "http_get_many asks {}",
+            sanitize_log_message(&origin.ascii_serialization())
+        );
+    }
+
+    let clients: HashMap<Origin, _> = origins
+        .into_iter()
+        .map(|origin| (origin.clone(), shared_client(policy, origin)))
+        .collect();
+    let prepared: Vec<_> = checked
+        .into_iter()
+        .map(|checked| {
+            let (url, headers) = checked?;
+            let client = clients[&url.origin()].as_ref().map_err(Clone::clone)?;
 
             Ok((client.get(url.clone()).headers(headers), url))
         })
         .collect();
+    // Each client is now held by its requests alone: its connections close after the last of them.
+    drop(clients);
 
     let mut answers: Vec<_> = stream::iter(prepared.into_iter().enumerate())
         .map(async |(index, prepared)| {
@@ -124,7 +152,10 @@ async fn handle_http_get_many(
         PLUGIN_HTTP_BATCH_TIMEOUT,
     )
     .await
-    .map_err(|err| crate::ErrorKind::from(err).as_error())?;
+    .map_err(|err| {
+        tracing::warn!(target: "plugin", "[{plugin_id}]: http_get_many refused: {err}");
+        crate::ErrorKind::from(err).as_error()
+    })?;
 
     // One line for the call: without the network every request of a pack fails the same way.
     let mut failures = answers.iter().filter_map(|answer| answer.as_ref().err());

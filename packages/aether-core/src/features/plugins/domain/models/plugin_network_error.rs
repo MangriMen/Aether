@@ -64,6 +64,9 @@ pub enum PluginHttpError {
     #[error("{count} requests in one call, at most {limit} are allowed")]
     TooManyRequests { count: usize, limit: usize },
 
+    #[error("Requests to {count} servers in one call, at most {limit} are allowed")]
+    TooManyOrigins { count: usize, limit: usize },
+
     #[error("Request to `{url}` failed: {reason}")]
     RequestFailed { url: String, reason: String },
 }

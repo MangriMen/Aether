@@ -152,6 +152,10 @@ pub(crate) const PLUGIN_HTTP_REQUEST_TIMEOUT: Duration = Duration::from_secs(30)
 /// above what real packs need in one call.
 pub(crate) const MAX_PLUGIN_HTTP_BATCH: usize = 1_000;
 
+/// Most servers (scheme, host and port) one `http_get_many` may ask. Each has a client and keeps
+/// its connections until the requests to it are over, and a process may open only so many.
+pub(crate) const MAX_PLUGIN_HTTP_BATCH_ORIGINS: usize = 32;
+
 /// How many requests of one `http_get_many` run at once.
 pub(crate) const PLUGIN_HTTP_BATCH_CONCURRENCY: usize = 8;
 

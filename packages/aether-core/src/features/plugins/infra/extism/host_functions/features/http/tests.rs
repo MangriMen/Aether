@@ -886,7 +886,14 @@ fn should_refuse_a_redirect_when_the_location_is_not_a_url() {
     for location in [
         HeaderValue::from_bytes(b"\xff\xfe").unwrap(),
         HeaderValue::from_static("http://[not a host/"),
+        // The error must not carry what the server wrote: the message is checked below.
+        HeaderValue::from_str(&format!("https://{}/", "a".repeat(300_000))).unwrap(),
+        HeaderValue::from_str(&format!("/{}", "a".repeat(300_000))).unwrap(),
     ] {
+        let message = redirect_target(&from, StatusCode::FOUND, Some(&location))
+            .unwrap_err()
+            .to_string();
+        assert!(message.len() < 1000, "{} bytes", message.len());
         assert!(
             matches!(
                 redirect_target(&from, StatusCode::FOUND, Some(&location)),

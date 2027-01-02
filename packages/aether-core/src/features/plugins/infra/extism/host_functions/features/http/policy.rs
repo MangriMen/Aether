@@ -15,7 +15,7 @@ use reqwest::{
     header::{HeaderValue, LOCATION},
 };
 use reqwest_middleware::{Middleware, Next};
-use url::Url;
+use url::{Origin, Url};
 
 use super::{
     AddressFilter, HostLookup, PluginHosts, PluginHttpError, ProxySource, check_target,
@@ -32,6 +32,10 @@ const FOLLOWED_REDIRECTS: &[StatusCode] = &[
     StatusCode::TEMPORARY_REDIRECT,
     StatusCode::PERMANENT_REDIRECT,
 ];
+
+/// Longest address a redirect may lead to. The server writes it, and the error of a hop that fails
+/// repeats it: no limit on the size of the responses covers that text.
+const MAX_REDIRECT_URL_BYTES: usize = 8 * 1024;
 
 /// Resolve `host:port` and make sure **every** returned address passes `is_blocked`: is public,
 /// unless the host is a granted local one.
@@ -111,7 +115,7 @@ impl Resolve for PinnedResolver {
 
 /// Where a redirect leads: its `Location`, resolved against the URL that answered.
 ///
-/// Refuses a missing or unparseable `Location` and a downgrade from `https` to `http`. The
+/// Refuses a missing, unparseable or overlong `Location` and a downgrade from `https` to `http`. The
 /// target still has to pass [`VettedHops::vet`], like a first request.
 pub(super) fn redirect_target(
     from: &Url,
@@ -129,6 +133,11 @@ pub(super) fn redirect_target(
         .to_str()
         .map_err(|e| invalid(e.to_string()))?;
     let target = from.join(location).map_err(|e| invalid(e.to_string()))?;
+    if target.as_str().len() > MAX_REDIRECT_URL_BYTES {
+        return Err(invalid(format!(
+            "the address is longer than {MAX_REDIRECT_URL_BYTES} bytes"
+        )));
+    }
 
     if from.scheme() == "https" && target.scheme() == "http" {
         return Err(PluginHttpError::SchemeDowngrade {
@@ -160,6 +169,14 @@ impl Route {
     }
 }
 
+/// The one origin a shared client connects to. A chain goes on through a client of its own from
+/// the first hop, the request itself included, that is to another.
+pub(super) struct SharedOrigin {
+    pub(super) origin: Origin,
+    /// What the client of such a chain is built with.
+    pub(super) proxy: ProxySource,
+}
+
 /// The hop loop of every host-side request a plugin causes.
 ///
 /// Each hop, the first included, is vetted before it is sent. A GET follows
@@ -172,9 +189,8 @@ pub(super) struct VettedHops {
     pub(super) is_blocked: AddressFilter,
     /// Of the client these hops belong to.
     pub(super) route: Route,
-    /// Set when requests to one origin share the client: a chain that leaves the origin goes on
-    /// through a client of its own, built with this (see `shared_client`).
-    pub(super) apart_through: Option<ProxySource>,
+    /// Set when requests made at once share the client (see `shared_client`).
+    pub(super) shared: Option<SharedOrigin>,
     pub(super) total_timeout: Duration,
     /// Most redirects a GET follows. Being redirected once more is an error.
     pub(super) max_redirects: usize,
@@ -288,6 +304,13 @@ impl Middleware for VettedHops {
         let mut apart: Option<(reqwest::Client, Route)> = None;
 
         loop {
+            if let (Some(shared), None) = (&self.shared, &apart)
+                && shared.origin != request.url().origin()
+            {
+                let client = pinned_client(&shared.proxy, self.total_timeout)
+                    .map_err(reqwest_middleware::Error::middleware)?;
+                apart = Some(client);
+            }
             let route = apart.as_ref().map_or(&self.route, |(_, route)| route);
             self.vet(request.url(), route)
                 .await
@@ -334,10 +357,6 @@ impl Middleware for VettedHops {
             request = reqwest::Request::new(reqwest::Method::GET, target);
             if same_origin {
                 *request.headers_mut() = headers;
-            } else if let (Some(proxy), None) = (&self.apart_through, &apart) {
-                let client = pinned_client(proxy, self.total_timeout)
-                    .map_err(reqwest_middleware::Error::middleware)?;
-                apart = Some(client);
             }
             redirects += 1;
         }

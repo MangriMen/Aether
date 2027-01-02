@@ -18,7 +18,7 @@ use crate::{
 ///
 /// The hosts are deliberately not copied into the context when the plugin loads: the user can
 /// change a plugin's hosts in its settings while it is running, and the change must apply to
-/// its very next request without a reload.
+/// its very next call without a reload.
 #[async_trait]
 pub(crate) trait AllowedHostsSource: Send + Sync {
     async fn current(&self, plugin_id: &PluginId) -> crate::Result<PluginHosts>;

@@ -36,13 +36,13 @@ use futures::future::BoxFuture;
 use hyper_util::client::proxy::matcher::Matcher as ProxyMatcher;
 use reqwest::redirect;
 use reqwest_middleware::{ClientWithMiddleware, Middleware};
-use url::Url;
+use url::{Origin, Url};
 
 use super::super::{super::mappers::to_extism_res, PluginContext, block_on};
 use super::core::sanitize_log_message;
 pub use batch::http_get_many;
 use budget::{ByteBudget, ByteShare};
-use policy::{PinnedResolver, Route, VettedHops};
+use policy::{PinnedResolver, Route, SharedOrigin, VettedHops};
 pub(super) use policy::{find_policy_refusal, policy_error};
 // The allowlist match and the address policy are the domain's: giving a host to a plugin
 // (`GrantPluginHostAccessUseCase`) is decided by the same rules its requests are held to.
@@ -307,29 +307,47 @@ pub(super) fn vetted_client(
     client_with_hops(policy, outer, None)
 }
 
-/// A [`vetted_client`] for requests made at once, all of them to **one origin**, so that they
-/// share its connections.
+/// A [`vetted_client`] for requests to `origin` made at once, so that they share its connections.
 ///
 /// The addresses that passed the check are pinned to a name without its port, and a local host is
 /// granted on one port: were the same name asked for on two ports at once, a request could take the
-/// address checked for the other. So a chain that leaves the origin goes on through a client of
-/// its own.
-fn shared_client(policy: &RequestPolicy<'_>) -> Result<ClientWithMiddleware, PluginHttpError> {
-    client_with_hops(policy, None, Some(policy.proxy.clone()))
+/// address checked for the other. So whatever is for another origin, a redirect or a request, goes
+/// through a client of its own.
+fn shared_client(
+    policy: &RequestPolicy<'_>,
+    origin: Origin,
+) -> Result<ClientWithMiddleware, PluginHttpError> {
+    let shared = SharedOrigin {
+        origin,
+        proxy: policy.proxy.clone(),
+    };
+    client_with_hops(policy, None, Some(shared))
 }
 
 fn client_with_hops(
     policy: &RequestPolicy<'_>,
     outer: Option<Arc<dyn Middleware>>,
-    apart_through: Option<ProxySource>,
+    shared: Option<SharedOrigin>,
 ) -> Result<ClientWithMiddleware, PluginHttpError> {
     let (client, route) = pinned_client(policy.proxy, policy.total_timeout)?;
+
+    Ok(with_hops(policy, outer, shared, client, route))
+}
+
+/// `client` with the hop loop over it. `route` is the one it was built with.
+fn with_hops(
+    policy: &RequestPolicy<'_>,
+    outer: Option<Arc<dyn Middleware>>,
+    shared: Option<SharedOrigin>,
+    client: reqwest::Client,
+    route: Route,
+) -> ClientWithMiddleware {
     let hops = VettedHops {
         hosts: policy.hosts.clone(),
         lookup: policy.lookup,
         is_blocked: policy.is_blocked,
         route,
-        apart_through,
+        shared,
         total_timeout: policy.total_timeout,
         max_redirects: policy.max_redirects,
     };
@@ -339,7 +357,7 @@ fn client_with_hops(
         builder = builder.with_arc(outer);
     }
 
-    Ok(builder.with(hops).build())
+    builder.with(hops).build()
 }
 
 /// A client that connects only to what is pinned in the [`Route`] next to it. It vets nothing by

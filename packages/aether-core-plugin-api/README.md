@@ -670,11 +670,14 @@ Each request goes through every step of `http_get`, redirects included. What dif
 
 * **Each request ends on its own** — `responses` has one result per request, in their order, each
   what `http_get` would have answered. The call itself fails only when no request was made: more
-  than 1000 of them is `http` / `invalidRequest`.
-* **Eight at a time**, over shared connections to the same origin. Nothing is asked for twice by
-  the host: a request that failed with `network` is yours to send again.
+  than 1000 of them, or to more than 32 servers (scheme, host and port), is `http` /
+  `invalidRequest`.
+* **Eight at a time**, over shared connections to each server. A redirect to another server goes
+  over a connection of its own, so ask for the final address when you know it. Nothing is asked
+  for twice by the host: a request that failed with `network` is yours to send again.
 * **One size limit for all** — the 16 MiB (or a third of `memoryLimit`) are for all the answers
-  together. Those that did not fit fail as `responseTooLarge`; ask for them in another call.
+  together. Those that did not fit fail as `responseTooLarge`; ask for them in another call. One
+  that fails so when asked for alone is too large by itself: do not repeat it.
 * **5 minutes for the call**, on top of the 30 s of each request. What has not finished by then
   fails as `network`; what has is answered.
 
@@ -738,4 +741,4 @@ URL and follow redirects unchecked, so a permitted host could send the plugin an
 
 The hosts a plugin may reach are read on every host function call, from the manifest plus the
 user's current plugin settings, so a host added or removed in the settings applies to the very
-next request without reloading the plugin.
+next call without reloading the plugin.

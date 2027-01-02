@@ -34,7 +34,7 @@ pub(crate) fn effective_allowed_hosts(
 /// the local hosts the user granted it, whose non-public addresses it may then connect to.
 ///
 /// What the network host functions and the downloads of an install plan hold every request
-/// to, read anew for each one.
+/// to, read anew for each call of the plugin and each plan.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct PluginHosts {
     pub allowed: Vec<String>,

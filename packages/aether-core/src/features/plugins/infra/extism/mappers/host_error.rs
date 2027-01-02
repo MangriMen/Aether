@@ -515,7 +515,8 @@ fn plugin_http(value: &PluginHttpError) -> HttpErrorDto {
         | PluginHttpError::RequestBodyTooLarge { .. }
         | PluginHttpError::ForbiddenHeader { .. }
         | PluginHttpError::InvalidHeader { .. }
-        | PluginHttpError::TooManyRequests { .. } => {
+        | PluginHttpError::TooManyRequests { .. }
+        | PluginHttpError::TooManyOrigins { .. } => {
             HttpErrorDto::InvalidRequest { reason: reason() }
         }
         PluginHttpError::RedirectNotAllowed { .. }
