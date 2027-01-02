@@ -110,10 +110,13 @@ pub async fn build_container(
     // ── HTTP client ─────────────────────────────────────────────────
     // Timeouts and retries are the same for every client; only the redirect policy differs.
     let build_http_client = |builder: reqwest::ClientBuilder| -> Arc<ClientWithMiddleware> {
-        let client =
-            with_default_timeouts(builder.tcp_keepalive(Some(std::time::Duration::from_secs(10))))
-                .build()
-                .expect("Failed to build reqwest client");
+        let builder = builder
+            // A `Referer` set on one redirect hop is carried to the next, even to plain `http`.
+            .referer(false)
+            .tcp_keepalive(Some(std::time::Duration::from_secs(10)));
+        let client = with_default_timeouts(builder)
+            .build()
+            .expect("Failed to build reqwest client");
         Arc::new(
             reqwest_middleware::ClientBuilder::new(client)
                 .with(retry_middleware())
