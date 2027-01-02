@@ -1,4 +1,4 @@
-import { createEffect, createSignal } from 'solid-js';
+import { createEffect, createSignal, untrack } from 'solid-js';
 
 import { useAfterMenuClosed } from '@/shared/ui-kit';
 
@@ -20,7 +20,8 @@ export const useRemovalQuestion = (
   createEffect(getInstanceId, (id, previous) => {
     if (previous !== undefined && id !== previous) {
       later.cancel();
-      setOpen(false);
+      // The handler of the caller may be made for the instance it shows now.
+      untrack(() => setOpen(false));
     }
   });
 
