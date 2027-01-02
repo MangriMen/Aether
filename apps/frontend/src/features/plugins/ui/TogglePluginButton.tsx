@@ -4,6 +4,7 @@ import type { KobalteDomProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
+import { cn } from '@/shared/utils';
 
 import { usePluginStates } from '../lib/usePluginStates';
 import { useTogglePlugin } from '../lib/useTogglePlugin';
@@ -28,8 +29,12 @@ export const TogglePluginButton: Component<TogglePluginButtonProps> = (
   return (
     <Button
       size='sm'
-      disabled={isBusy()}
-      loading={isLoading()}
+      // Not `disabled` or `loading`, which drop the focus: the question the enabling may ask
+      // has to give it back here. `toggle` does nothing while busy or loading.
+      aria-disabled={isBusy() || isLoading() ? 'true' : undefined}
+      class={cn('aria-disabled:pointer-events-none aria-disabled:opacity-50', {
+        'animate-pulse-border delay-200': isLoading(),
+      })}
       onClick={toggle}
       {...others}
     >

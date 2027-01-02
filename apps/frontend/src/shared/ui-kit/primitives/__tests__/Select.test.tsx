@@ -1,9 +1,10 @@
 import { render } from '@solidjs/web';
 import { createSignal } from 'solid-js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
 import { rowHeight } from '@/test/virtualRows';
+import { waitUntil } from '@/test/waitUntil';
 
 import { Select, SelectContent, SelectItem, SelectTrigger } from '../Select';
 
@@ -131,5 +132,43 @@ describe('virtualized SelectContent', () => {
     await tick();
 
     expect(firstIndex()).toBeGreaterThan(50);
+  });
+});
+
+describe('SelectContent', () => {
+  it('should_close_and_focus_the_trigger_when_tab_is_pressed', async () => {
+    const onChange = vi.fn();
+    dispose = render(
+      () => (
+        <Select<string>
+          defaultOpen
+          options={['a', 'b']}
+          onChange={onChange}
+          itemComponent={(props) => (
+            <SelectItem item={props.item}>{props.item.textValue}</SelectItem>
+          )}
+        >
+          <SelectTrigger aria-label='Letter'>x</SelectTrigger>
+          <SelectContent />
+        </Select>
+      ),
+      document.body,
+    );
+    await waitUntil(() => expect(listbox()).not.toBeNull());
+    const option = document.querySelector<HTMLElement>('[role="option"]')!;
+    option.focus();
+
+    option.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Tab',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+
+    const trigger = document.querySelector('[aria-haspopup="listbox"]');
+    await waitUntil(() => expect(listbox()).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

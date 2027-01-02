@@ -10,7 +10,50 @@ import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
-const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
+// Kobalte opens the menu with the focus on the menu itself, however it was asked for. From
+// the keyboard that shows nothing to act on. Only one context menu opens at a time.
+let isAskedByKeyboard = false;
+
+// A `contextmenu` is a pointer event. The mouse asks with its right button, a finger and a pen
+// say what they are.
+const trackHowAsked = (e: MouseEvent) => {
+  const { button, pointerType } = e as PointerEvent;
+  isAskedByKeyboard =
+    button !== 2 && pointerType !== 'touch' && pointerType !== 'pen';
+};
+
+type ContextMenuTriggerProps<T extends ValidComponent = 'div'> =
+  ContextMenuPrimitive.ContextMenuTriggerProps<T> & {
+    /** Taken by the menu itself, to tell the keyboard from the mouse. */
+    onContextMenu?: never;
+  };
+
+const ContextMenuTrigger = <T extends ValidComponent = 'div'>(
+  props: PolymorphicProps<T, ContextMenuTriggerProps<T>>,
+) => (
+  <ContextMenuPrimitive.Trigger
+    {...(props as ContextMenuPrimitive.ContextMenuTriggerProps)}
+    onContextMenu={trackHowAsked}
+  />
+);
+
+const focusFirstItem = (e: FocusEvent & { currentTarget: HTMLElement }) => {
+  const menu = e.currentTarget;
+
+  if (!isAskedByKeyboard || e.target !== menu) {
+    return;
+  }
+
+  isAskedByKeyboard = false;
+
+  // A task later: Kobalte focuses the menu once more, from a timer set as it was mounted.
+  setTimeout(() =>
+    menu
+      .querySelector<HTMLElement>('[role^="menuitem"]:not([data-disabled])')
+      ?.focus(),
+  );
+};
+
 const ContextMenuPortal = ContextMenuPrimitive.Portal;
 const ContextMenuSub = ContextMenuPrimitive.Sub;
 const ContextMenuGroup = ContextMenuPrimitive.Group;
@@ -34,6 +77,7 @@ const ContextMenuContent = <T extends ValidComponent = 'div'>(
   return (
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Content
+        onFocusIn={focusFirstItem}
         class={cn(
           `
             min-w-32 rounded-md bg-popover p-1 text-popover-foreground shadow-md
