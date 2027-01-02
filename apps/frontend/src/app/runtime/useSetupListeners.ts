@@ -12,7 +12,10 @@ import {
   usePostExitHookFailedListener,
   useProcessCrashListener,
 } from '@/features/instance';
-import { usePackGameWaitingListener } from '@/features/instance-pack';
+import {
+  usePackGameWaitingListener,
+  usePackUpdateFailedListener,
+} from '@/features/instance-pack';
 import { useJavaEventsListener } from '@/features/java';
 import {
   useAllowBlockedAddress,
@@ -26,6 +29,7 @@ import { useUpdateSync } from '@/features/update';
 export const useSetupListeners = () => {
   useInstanceEventsListener();
   usePackGameWaitingListener();
+  usePackUpdateFailedListener();
   useWarningEventsListener();
   useProgressEventsListener();
   usePluginEventListener();

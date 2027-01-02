@@ -22,11 +22,20 @@ export const isCancelledError = (error: unknown): boolean =>
   (error.type === 'instance' || error.type === 'java') &&
   error.payload.code === 'CANCELLED';
 
-/** Nothing categorized the failure, so its raw text is the only thing there is to show. */
-export const isInternalError = (error: unknown): boolean =>
-  isLauncherError(error) &&
-  error.type === 'application' &&
-  error.payload.code === 'INTERNAL';
+/**
+ * Only the raw text tells what happened, so it is shown open: nothing categorized the failure,
+ * or a plugin explains it in its own words.
+ */
+export const isToldByDetails = (error: unknown): boolean => {
+  if (!isLauncherError(error)) {
+    return false;
+  }
+
+  return error.type === 'plugin'
+    ? error.payload.code === 'FUNCTION_CALL_FAILED' &&
+        error.payload.payload.reason.code === 'PLUGIN'
+    : error.type === 'application' && error.payload.code === 'INTERNAL';
+};
 
 /** The provider does not do what was asked of it (an optional operation it lacks). */
 export const isUnsupportedOperationError = (error: unknown): boolean =>

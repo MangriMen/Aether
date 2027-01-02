@@ -10,8 +10,8 @@ import { describeError } from '../model/describeError';
 import { findErrorAction } from '../model/errorActions';
 import {
   getErrorDetails,
-  isInternalError,
   isLauncherError,
+  isToldByDetails,
 } from '../model/launcherError';
 import { shortenUrls } from '../model/shortenUrls';
 import { getTranslatedError } from '../model/translateError';
@@ -62,7 +62,7 @@ export const showError = ({
     ? () => (
         <ErrorDetails
           details={details}
-          defaultOpen={isInternalError(err)}
+          defaultOpen={isToldByDetails(err)}
           t={t}
         />
       )

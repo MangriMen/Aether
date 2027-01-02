@@ -141,6 +141,7 @@ fn instance(value: &InstanceError) -> HostError {
         // The host was refused to the plugin behind the capability, not to the one that asked
         // for it: as `http` / `hostNotAllowed` it would read as the caller's own refusal.
         InstanceError::ImportFailed { .. }
+        | InstanceError::UpdateFailed { .. }
         | InstanceError::PluginHostNotAllowed { .. }
         | InstanceError::PluginAddressBlocked { .. } => Kind::PluginCallFailed,
 
@@ -164,7 +165,6 @@ fn instance(value: &InstanceError) -> HostError {
         | InstanceError::CapabilityOperationError
         | InstanceError::PrelaunchCommandError { .. }
         | InstanceError::Hook(_)
-        | InstanceError::UpdateFailed { .. }
         | InstanceError::CredentialsError(_) => Kind::Internal,
 
         // As a refused command of a plugin call: the reason, and the words of the plugin that

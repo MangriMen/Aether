@@ -9,7 +9,7 @@ import {
   ErrorDetails,
   getErrorDetails,
   getTranslatedError,
-  isInternalError,
+  isToldByDetails,
 } from '@/features/errors';
 import { useTranslation } from '@/shared/i18n';
 import {
@@ -81,15 +81,14 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
       ? props.index().othersWaitingOn(props.payload.progressBarId)
       : 0,
   );
-  // The raw text of the bar's own failure; an INTERNAL one has nothing else to tell, so it
-  // is shown open.
+  // The raw text of the bar's own failure.
   const ownFailure = createMemo(() => {
     const { status } = props.payload;
     const details =
       status.type === 'failed' ? getErrorDetails(status.error) : undefined;
 
     return status.type === 'failed' && details
-      ? { details, isOpen: isInternalError(status.error) }
+      ? { details, isOpen: isToldByDetails(status.error) }
       : undefined;
   });
   const failure = createMemo(() => {
@@ -116,7 +115,7 @@ const ProgressNode: Component<ProgressNodeProps> = (props) => {
       ? {
           text: newText,
           details: newDetails,
-          isOpen: isInternalError(status.error),
+          isOpen: isToldByDetails(status.error),
         }
       : undefined;
   });

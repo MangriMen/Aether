@@ -14,7 +14,7 @@ use crate::features::{
         GameVersionRejection, InvalidGameVersion, InvalidLoaderVersionId, LoaderVersionIdRejection,
         MinecraftApplicationError,
     },
-    plugins::CommandApprovalRefusal,
+    plugins::{CommandApprovalRefusal, PluginError},
     process::ProcessError,
     settings::SettingsError,
 };
@@ -394,8 +394,12 @@ pub enum InstanceError {
     #[error("Not found updater for modpack {modpack_id}")]
     UpdaterNotFound { modpack_id: String },
 
-    #[error("Failed to update instance with modpack {modpack_id}")]
-    UpdateFailed { modpack_id: String },
+    /// The plugin that updates the pack failed at it.
+    #[error("Failed to update instance with modpack {modpack_id}: {source}")]
+    UpdateFailed {
+        modpack_id: String,
+        source: Box<PluginError>,
+    },
 
     /// A removal of a broken instance for one that is not (any more): it may have been repaired.
     #[error("Instance \"{instance_id}\" is not broken")]

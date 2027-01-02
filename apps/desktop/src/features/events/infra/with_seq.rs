@@ -1,7 +1,9 @@
 use crate::features::{
     events::infra::{CacheEventDto, ProgressEventDto, WarningEventDto},
     game_log::infra::GameLogEventDto,
-    instance::infra::{ContentInstallEventDto, InstanceEventDto, PackGameWaitingEventDto},
+    instance::infra::{
+        ContentInstallEventDto, InstanceEventDto, PackGameWaitingEventDto, PackUpdateFailedEventDto,
+    },
     java::JavaEventDto,
     plugins::infra::PluginEventDto,
     process::infra::ProcessEventDto,
@@ -31,6 +33,7 @@ impl_with_seq!(
     InstanceEventDto,
     JavaEventDto,
     PackGameWaitingEventDto,
+    PackUpdateFailedEventDto,
     PluginEventDto,
     ProcessEventDto,
     ProgressEventDto,

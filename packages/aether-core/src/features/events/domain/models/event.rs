@@ -1,6 +1,6 @@
 use crate::features::events::{
     CacheEvent, ContentInstallEvent, GameLogEvent, InstanceEvent, JavaEvent, PackGameWaitingEvent,
-    PluginEvent, ProcessEvent, ProgressEvent, WarningEvent,
+    PackUpdateFailedEvent, PluginEvent, ProcessEvent, ProgressEvent, WarningEvent,
 };
 
 // Progress events are throttled and short-lived, so their size is not worth a box on every match.
@@ -16,6 +16,13 @@ pub enum Event {
     Java(JavaEvent),
     ContentInstall(ContentInstallEvent),
     PackGameWaiting(PackGameWaitingEvent),
+    PackUpdateFailed(PackUpdateFailedEvent),
+}
+
+impl From<PackUpdateFailedEvent> for Event {
+    fn from(value: PackUpdateFailedEvent) -> Self {
+        Self::PackUpdateFailed(value)
+    }
 }
 
 impl From<PackGameWaitingEvent> for Event {

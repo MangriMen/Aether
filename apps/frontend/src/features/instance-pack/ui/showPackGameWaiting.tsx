@@ -1,7 +1,7 @@
 import type { Instance } from '@/features/instance';
 import type { TFunction } from '@/shared/i18n';
 
-import { Button } from '@/shared/ui-kit';
+import { Button, showToast } from '@/shared/ui-kit';
 
 import { createInstanceToasts } from '../lib/createInstanceToasts';
 import {
@@ -11,7 +11,7 @@ import {
 } from '../model/waitingGame';
 
 /** The next launch and the update make a toast out of date. */
-const toasts = createInstanceToasts();
+const toasts = createInstanceToasts(showToast);
 
 export const closePackGameWaiting = toasts.close;
 

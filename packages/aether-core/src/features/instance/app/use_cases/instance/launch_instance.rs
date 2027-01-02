@@ -11,7 +11,7 @@ use crate::{
         auth::Credential,
         events::{
             EventEmitterExt, InstanceEvent, InstanceEventType, PackGameWaitingEvent,
-            SharedEventEmitter,
+            PackUpdateFailedEvent, SharedEventEmitter,
         },
         instance::{
             ApplyPackReport, Instance, InstanceError, InstanceGame, InstanceId,
@@ -111,15 +111,15 @@ impl LaunchInstanceUseCase {
         }
     }
 
-    /// Returns what the plugin told of the pack: nothing when there is no plugin to tell, or it
-    /// failed.
+    /// Returns what the plugin told of the pack: nothing when there is no plugin to tell. A
+    /// failure of the plugin is logged here.
     async fn notify_plugin_event(
         &self,
         lock: &InstanceLockGuard,
         instance: &Instance,
         event: PluginInternalEvent,
         event_name: &str,
-    ) -> PackReport {
+    ) -> Result<PackReport, PluginError> {
         // The handle is cloned out of the registry: holding the entry over the call would block
         // a disable or restart of the plugin, which writes it, on the runtime thread. A plugin
         // that is not loaded, or stops while it is called, only misses the event.
@@ -134,29 +134,30 @@ impl LaunchInstanceUseCase {
             }
         });
         let Some(handle) = handle else {
-            return PackReport::default();
+            return Ok(PackReport::default());
         };
-        deliver_event(&handle, lock, event)
-            .await
-            .unwrap_or_else(|e| {
-                tracing::warn!(
-                    "Plugin '{}' failed to handle {}: {}",
-                    handle.id(),
-                    event_name,
-                    e
-                );
-                PackReport::default()
-            })
+        let report = deliver_event(&handle, lock, event).await;
+        if let Err(err) = &report {
+            tracing::warn!(
+                "Plugin '{}' failed to handle {event_name}: {err}",
+                handle.id()
+            );
+        }
+        match report {
+            Err(PluginError::Stopped { .. }) => Ok(PackReport::default()),
+            report => report,
+        }
     }
 
     /// Tells the plugin that delivers the pack of the launch: it may update the pack. Returns
-    /// the instance as it is to be launched, moved to the game the pack is for now.
+    /// the instance as it is to be launched, moved to the game the pack is for now. A failure of
+    /// the plugin does not stop the launch: the user is told of it.
     async fn prepare_pack(
         &self,
         lock: &InstanceLockGuard,
         instance: &Instance,
     ) -> Result<Instance, InstanceError> {
-        let report = self
+        let told = self
             .notify_plugin_event(
                 lock,
                 instance,
@@ -167,6 +168,18 @@ impl LaunchInstanceUseCase {
                 "BeforeInstanceLaunch",
             )
             .await;
+        let report = match told {
+            Ok(report) => report,
+            Err(error) => {
+                self.event_emitter
+                    .emit_safe(PackUpdateFailedEvent {
+                        instance_id: instance.id().clone(),
+                        error: Arc::new(error),
+                    })
+                    .await;
+                PackReport::default()
+            }
+        };
 
         if let Some(game) = report.waiting_game.clone()
             && !game.is_run_by(instance)
@@ -354,15 +367,17 @@ impl LaunchInstanceUseCase {
             tracing::warn!("Failed to save the last played time: {err}");
         }
 
-        self.notify_plugin_event(
-            lock,
-            &instance,
-            PluginInternalEvent::AfterInstanceLaunch {
-                instance_id: instance.id().clone(),
-            },
-            "AfterInstanceLaunch",
-        )
-        .await;
+        // The pack is not updated on this event, so a failure is not worth telling the user.
+        let _ = self
+            .notify_plugin_event(
+                lock,
+                &instance,
+                PluginInternalEvent::AfterInstanceLaunch {
+                    instance_id: instance.id().clone(),
+                },
+                "AfterInstanceLaunch",
+            )
+            .await;
 
         metadata
     }

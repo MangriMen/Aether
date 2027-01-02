@@ -1,9 +1,19 @@
 import type { Instance } from '@/features/instance';
 
-import { closeToast, showToast } from '@/shared/ui-kit';
+import { closeToast } from '@/shared/ui-kit';
 
-/** Toasts of one kind that stay until closed, one for an instance: a new one replaces it. */
-export const createInstanceToasts = () => {
+interface StayingToast {
+  persistent: boolean;
+  onDismiss: () => void;
+}
+
+/**
+ * Toasts of one kind that stay until closed, one for an instance: a new one replaces it.
+ * `showOne` shows one and returns its id.
+ */
+export const createInstanceToasts = <P extends object>(
+  showOne: (props: P & StayingToast) => number,
+) => {
   const toasts = new Map<Instance['id'], number>();
 
   const close = (instanceId: Instance['id']) => {
@@ -15,13 +25,10 @@ export const createInstanceToasts = () => {
     }
   };
 
-  const show = (
-    instanceId: Instance['id'],
-    props: Omit<Parameters<typeof showToast>[0], 'persistent' | 'onDismiss'>,
-  ) => {
+  const show = (instanceId: Instance['id'], props: P) => {
     close(instanceId);
 
-    const id = showToast({
+    const id = showOne({
       ...props,
       persistent: true,
       onDismiss: () => toasts.delete(instanceId),

@@ -123,6 +123,7 @@ export const events = {
 	contentInstallEventDto: makeEvent<ContentInstallEventDto, ContentInstallEventDto>("plugin:instance:content-install-event-dto"),
 	instanceEventDto: makeEvent<InstanceEventDto, InstanceEventDto>("plugin:instance:instance-event-dto"),
 	packGameWaitingEventDto: makeEvent<PackGameWaitingEventDto, PackGameWaitingEventDto>("plugin:instance:pack-game-waiting-event-dto"),
+	packUpdateFailedEventDto: makeEvent<PackUpdateFailedEventDto, PackUpdateFailedEventDto>("plugin:instance:pack-update-failed-event-dto"),
 };
 
 /** Built-in Tauri events */
@@ -825,6 +826,17 @@ export type PackInfoDto = {
 };
 
 export type PackUpdateDto = { status: "up_to_date"; versionId: string } | { status: "available"; versionId: string; versionName?: string | null; gameVersion: string; modLoader: ModLoaderDto } | { status: "unknown" };
+
+/**  The plugin of an instance's pack failed before a launch, which went on without the update. */
+export type PackUpdateFailedEventDto = {
+	/**
+	 *  The number of the event, from one counter for all the events the backend sends: the
+	 *  frontend drops what it has seen already.
+	 */
+	seq: number,
+	instanceId: string,
+	error: FrontendError,
+};
 
 export type ProviderIdDto = {
 	pluginId: string,

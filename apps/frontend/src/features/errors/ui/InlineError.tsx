@@ -5,7 +5,7 @@ import { Show, type Component } from 'solid-js';
 import { useTranslation } from '@/shared/i18n';
 
 import { describeError } from '../model/describeError';
-import { getErrorDetails, isInternalError } from '../model/launcherError';
+import { getErrorDetails, isToldByDetails } from '../model/launcherError';
 import { ErrorDetails } from './ErrorDetails';
 
 export interface InlineErrorProps {
@@ -28,7 +28,7 @@ export const InlineError: Component<InlineErrorProps> = (props) => {
         {(details) => (
           <ErrorDetails
             details={details()}
-            defaultOpen={isInternalError(props.error)}
+            defaultOpen={isToldByDetails(props.error)}
           />
         )}
       </Show>

@@ -23,6 +23,7 @@ pub(crate) mod pack_file;
 pub(crate) mod pack_game;
 pub(crate) mod pack_info;
 pub(crate) mod pack_update;
+pub(crate) mod pack_update_failed;
 
 pub(crate) use broken_instance::*;
 pub(crate) use capabilities::*;
@@ -49,3 +50,4 @@ pub(crate) use pack_file::*;
 pub(crate) use pack_game::*;
 pub(crate) use pack_info::*;
 pub(crate) use pack_update::*;
+pub(crate) use pack_update_failed::*;

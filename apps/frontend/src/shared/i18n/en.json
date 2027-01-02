@@ -156,7 +156,6 @@
       "PLUGIN_NOT_RUNNING": "Plugin {{pluginId}} is not running: it was unloaded or is restarting. Try again once it is loaded",
       "PACK_INFO_NOT_FOUND": "Modpack info not found in instance",
       "UPDATER_NOT_FOUND": "Updater for modpack {{modpackId}} not found",
-      "UPDATE_FAILED": "Failed to update instance with modpack {{modpackId}}",
       "NOT_FOUND": "Instance with id {{instanceId}} not found",
       "GROUP_NOT_FOUND": "Group not found",
       "GROUP_NAME_TAKEN": "There is already a group named “{{name}}”",
@@ -1112,6 +1111,7 @@
     "stop": "Stop",
     "stopError": "Failed to stop instance",
     "updateError": "Failed to update instance {{name}}",
+    "updateBeforeLaunchError": "Failed to update the modpack of {{name}} before the launch",
     "packGame": {
       "waiting": "The modpack has moved to {{game}}",
       "waitingDescription": "{{name}} stays on the old version. Close the game to update the modpack."

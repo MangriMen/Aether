@@ -91,9 +91,6 @@ pub enum InstanceErrorDto {
     UpdaterNotFound {
         modpack_id: String,
     },
-    UpdateFailed {
-        modpack_id: String,
-    },
     NotBroken {
         instance_id: String,
     },
@@ -294,9 +291,6 @@ impl InstanceErrorDto {
             InstanceError::UpdaterNotFound { modpack_id } => Self::UpdaterNotFound {
                 modpack_id: modpack_id.clone(),
             },
-            InstanceError::UpdateFailed { modpack_id } => Self::UpdateFailed {
-                modpack_id: modpack_id.clone(),
-            },
             InstanceError::NotBroken { instance_id } => Self::NotBroken {
                 instance_id: instance_id.clone(),
             },
@@ -427,6 +421,10 @@ impl InstanceErrorDto {
             }
             InstanceError::CredentialsError(err) => {
                 return Err(Box::new(FrontendError::Auth(err.into())));
+            }
+            // The caller says what was updated; why it failed is the plugin's to tell.
+            InstanceError::UpdateFailed { source, .. } => {
+                return Err(Box::new(source.as_ref().into()));
             }
             // The same error as a plugin call the host was refused in: one code for the frontend,
             // which offers to allow the host.
@@ -686,9 +684,11 @@ impl From<InstanceValidationErrorReason> for InstanceValidationErrorReasonDto {
 mod tests {
     use super::*;
     use aether_core::features::auth::{AuthApplicationError, AuthDomainError};
-    use aether_core::features::instance::{BrokenInstanceReason, ContentFileFailure, ContentPath};
+    use aether_core::features::instance::{
+        BrokenInstanceReason, ContentFileFailure, ContentPath, PluginId,
+    };
     use aether_core::features::minecraft::MinecraftApplicationError;
-    use aether_core::features::plugins::CommandApprovalRefusal;
+    use aether_core::features::plugins::{CommandApprovalRefusal, PluginCallError, PluginError};
     use aether_core::features::process::ProcessError;
     use aether_core::features::settings::SettingsError;
     use aether_core::shared::error::DatabaseError;
@@ -764,6 +764,30 @@ mod tests {
                 }}})
             );
         }
+    }
+
+    #[test]
+    fn should_report_a_failed_update_as_the_plugin_error_that_tells_why() {
+        let err = InstanceError::UpdateFailed {
+            modpack_id: "packwiz".to_owned(),
+            source: Box::new(PluginError::FunctionCallFailed {
+                function_name: "update".to_owned(),
+                plugin_id: PluginId::from_static("packwiz"),
+                error: PluginCallError::Plugin("move packwiz.json".to_owned()),
+            }),
+        };
+
+        assert_eq!(
+            serde_json::to_value(FrontendError::from(&err)).unwrap(),
+            json!({"type": "plugin", "payload": {"code": "FUNCTION_CALL_FAILED", "payload": {
+                "functionName": "update",
+                "pluginId": "packwiz",
+                "reason": {
+                    "code": "PLUGIN",
+                    "payload": {"cause": {"type": "unknown", "details": "move packwiz.json"}},
+                },
+            }}})
+        );
     }
 
     #[test]
