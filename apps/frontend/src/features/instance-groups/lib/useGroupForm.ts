@@ -39,7 +39,7 @@ export const useGroupForm = ({
 
   const form = createForm({
     schema: GroupFormSchema,
-    initialInput: { name: group?.name ?? '' },
+    initialInput: { name: untrack(() => group?.name) ?? '' },
   });
 
   // The initial checks only: a later change of the store must not overwrite the user's.

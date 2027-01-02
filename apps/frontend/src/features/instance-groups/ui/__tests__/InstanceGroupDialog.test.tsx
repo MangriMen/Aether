@@ -1,4 +1,4 @@
-import { flush } from 'solid-js';
+import { createStore, flush } from 'solid-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { button } from '@/test/dom';
@@ -77,7 +77,10 @@ describe('InstanceGroupDialog', () => {
   });
 
   it('should_send_the_difference_when_a_group_is_edited', async () => {
-    const onOpenChange = await open({ group: GROUP }, 3);
+    // As the app hands it over: the props of a shown dialog are kept in a store.
+    // Only the proxy of the store is wanted, nothing is written.
+    // eslint-disable-next-line solid/reactivity
+    const onOpenChange = await open({ group: createStore(GROUP)[0] }, 3);
 
     options()[0]!.click();
     options()[1]!.click();
