@@ -6,7 +6,9 @@ use rstest::rstest;
 use tempfile::TempDir;
 
 use crate::features::instance::domain::{InstanceError, InstanceId, InstanceRelativePath};
-use crate::features::instance::infra::{check_plugin_write_allowed, resolve_instance_file_path};
+use crate::features::instance::infra::{
+    check_plugin_read_allowed, check_plugin_write_allowed, resolve_instance_file_path,
+};
 use crate::test_support::{link_dir, link_file};
 
 const INSTANCE_ID: &str = "inst-1";
@@ -321,6 +323,65 @@ fn should_refuse_a_plugin_write_when_the_path_is_not_permitted(
     #[case] reason: &str,
 ) {
     assert!(check(path).is_err(), "{path}: {reason}");
+}
+
+// ── check_plugin_read_allowed ──
+
+fn check_read(relative_path: &str) -> Result<(), InstanceError> {
+    check_plugin_read_allowed(PLUGIN_ID, &InstanceRelativePath::parse(relative_path)?)
+}
+
+#[rstest]
+#[case::mod_file("mods/a.jar")]
+#[case::disabled_mod("mods/a.jar.disabled")]
+#[case::resource_pack("resourcepacks/a.zip")]
+#[case::shader_pack("shaderpacks/a.zip")]
+#[case::data_pack("datapacks/a.zip")]
+#[case::own_file(".metadata/plugins/packwiz/packwiz.toml")]
+#[case::own_file_nested(".metadata/plugins/packwiz/a/b.toml")]
+#[case::own_json_in_the_root("packwiz.json")]
+fn should_allow_a_plugin_read_when_the_file_is_its_own_or_content(#[case] path: &str) {
+    assert!(check_read(path).is_ok(), "{path} should be allowed");
+}
+
+#[rstest]
+#[case::log("logs/latest.log")]
+#[case::server_list("servers.dat")]
+#[case::options("options.txt")]
+#[case::mod_settings("config/x.toml")]
+#[case::world("saves/w/level.dat")]
+#[case::folder_inside_mods("mods/sub/a.txt")]
+#[case::content_folder_itself("mods")]
+#[case::content_folder_by_case("Mods/a.jar")]
+#[case::content_folder_deeper("config/mods/a.jar")]
+#[case::instance_record(".metadata/instance.json")]
+#[case::another_plugins_file(".metadata/plugins/curseforge/x")]
+#[case::another_plugins_file_by_case(".metadata/plugins/Packwiz/x")]
+#[case::own_folder_itself(".metadata/plugins/packwiz")]
+#[case::metadata_by_case(".METADATA/plugins/packwiz/x")]
+#[case::metadata_by_short_name("METADA~1/plugins/packwiz/x")]
+#[case::own_name_in_the_root_with_another_extension("packwiz.toml")]
+#[case::own_name_in_the_root_without_extension("packwiz")]
+#[case::own_json_by_case("Packwiz.json")]
+#[case::another_json_in_the_root("other.json")]
+#[case::own_json_in_another_folder("config/packwiz.json")]
+fn should_refuse_a_plugin_read_when_the_file_is_neither_its_own_nor_content(#[case] path: &str) {
+    let err = check_read(path).expect_err(path);
+
+    assert!(
+        matches!(err, InstanceError::PluginReadNotAllowed { .. }),
+        "{path}: {err:?}"
+    );
+}
+
+#[test]
+fn should_refuse_a_plugin_read_when_the_path_climbs_out_of_a_content_folder() {
+    let err = check_read("mods/../logs/latest.log").unwrap_err();
+
+    assert!(
+        matches!(err, InstanceError::InvalidRelativePath { .. }),
+        "{err:?}"
+    );
 }
 
 #[rstest]

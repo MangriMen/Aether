@@ -1,4 +1,8 @@
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    io::Read,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use async_trait::async_trait;
 use tokio::fs;
@@ -8,13 +12,19 @@ use crate::{
     features::{
         instance::{
             app::InstanceFileService,
-            domain::{InstanceError, InstanceId, InstanceRelativePath},
+            domain::{InstanceError, InstanceId, InstanceRelativePath, StorageError},
         },
         settings::LocationInfo,
     },
-    shared::io::{
-        domain::IoError,
-        infra::{create_dir_all, remove_dir_all, rename, write_replacing_async},
+    shared::{
+        io::{
+            domain::IoError,
+            infra::{
+                NoFollowError, create_dir_all, open_file_nofollow_in, open_trusted_dir,
+                remove_dir_all, rename, write_replacing_async,
+            },
+        },
+        safe_path::PathRejection,
     },
 };
 
@@ -202,29 +212,56 @@ impl InstanceFileService for FsInstanceFileService {
         &self,
         instance_id: &InstanceId,
         relative_path: &InstanceRelativePath,
+        max_bytes: u64,
     ) -> Result<Vec<u8>, InstanceError> {
         let instance_dir = self.location_info.instance_dir(instance_id);
-        let target = resolve_instance_file_path(instance_id, &instance_dir, relative_path)?;
+        let instance_id = instance_id.clone();
+        let relative_path = relative_path.clone();
+        let limit = self.max_file_bytes.min(max_bytes);
 
-        let metadata = fs::metadata(&target)
-            .await
-            .map_err(|err| InstanceError::storage(IoError::with_path(err, &target)))?;
-
-        if !metadata.is_file() {
-            return Err(InstanceError::InvalidRelativePath {
-                path: relative_path.as_str().to_owned(),
-                reason: crate::shared::safe_path::PathRejection::NotRegularFile,
-            });
-        }
-
-        // Checked from the metadata rather than after reading, so an oversized file is never
-        // pulled into memory at all.
-        check_size(relative_path.as_str(), metadata.len(), self.max_file_bytes)?;
-
-        fs::read(&target)
-            .await
-            .map_err(|err| InstanceError::storage(IoError::with_path(err, &target)))
+        tokio::task::spawn_blocking(move || {
+            read_file_nofollow(&instance_id, &instance_dir, &relative_path, limit)
+        })
+        .await
+        .map_err(|err| InstanceError::storage(StorageError::other(err)))?
     }
+}
+
+fn read_file_nofollow(
+    instance_id: &InstanceId,
+    instance_dir: &Path,
+    relative_path: &InstanceRelativePath,
+    limit: u64,
+) -> Result<Vec<u8>, InstanceError> {
+    // Tells a path that leaves the instance from a link inside it. The path may change right
+    // after, so what is read comes only from the handle opened below.
+    let target = resolve_instance_file_path(instance_id, instance_dir, relative_path)?;
+    let storage_error = |err| InstanceError::storage(IoError::with_path(err, &target));
+
+    let root = open_trusted_dir(instance_dir).map_err(storage_error)?;
+    let file =
+        open_file_nofollow_in(&root, &relative_path.to_path_buf()).map_err(|err| match err {
+            NoFollowError::Link => InstanceError::PluginReadNotAllowed {
+                path: relative_path.as_str().to_owned(),
+            },
+            NoFollowError::NotRegularFile => InstanceError::InvalidRelativePath {
+                path: relative_path.as_str().to_owned(),
+                reason: PathRejection::NotRegularFile,
+            },
+            NoFollowError::Io(err) => storage_error(err),
+        })?;
+
+    let size = file.metadata().map_err(storage_error)?.len();
+    check_size(relative_path.as_str(), size, limit)?;
+
+    // The file may grow while it is read: one byte over the limit is enough to tell.
+    let mut bytes = Vec::new();
+    file.take(limit.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(storage_error)?;
+    check_size(relative_path.as_str(), bytes.len() as u64, limit)?;
+
+    Ok(bytes)
 }
 
 #[cfg(test)]

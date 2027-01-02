@@ -141,6 +141,7 @@
       "INVALID_PAGINATION": "Invalid {{field}} value {{value}}: {{reason}}",
       "INVALID_LOADER_VERSION": "Invalid loader version {{value}}: {{reason}}",
       "PATH_ESCAPES_INSTANCE": "Path {{path}} points outside instance {{instanceId}}",
+      "PLUGIN_READ_NOT_ALLOWED": "A plugin may not read {{path}}: only its own files and content files are open to it",
       "FILE_TOO_LARGE": "File {{path}} is too large ({{size}} bytes, limit {{limit}})",
       "CONTENT_DOWNLOAD_ERROR": "Failed to download instance content: {{reason}}",
       "CONTENT_PROVIDER_ERROR": "Content source error: {{reason}}",

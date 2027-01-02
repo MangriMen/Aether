@@ -146,6 +146,9 @@ pub enum InstanceErrorDto {
         path: String,
         instance_id: String,
     },
+    PluginReadNotAllowed {
+        path: String,
+    },
     FileTooLarge {
         // Specta refuses to export `u64` to TypeScript, and these two only ever end up in an
         // error message, so they cross the boundary already formatted.
@@ -329,6 +332,9 @@ impl InstanceErrorDto {
                 path: path.clone(),
                 instance_id: instance_id.clone(),
             },
+            InstanceError::PluginReadNotAllowed { path } => {
+                Self::PluginReadNotAllowed { path: path.clone() }
+            }
             InstanceError::FileTooLarge { path, size, limit } => Self::FileTooLarge {
                 path: path.clone(),
                 size: size.to_string(),

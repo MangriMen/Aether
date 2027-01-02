@@ -458,11 +458,21 @@ only through `write_instance_file` (a command it runs there may write too).
   `instance_plugin_get_dir` that of the plugin's own folder in it,
   `/instances/<id>/.metadata/plugins/<plugin id>`: paths to open through WASI, not host paths.
 * `write_instance_file` and `read_instance_file` take the instance id and a path relative to the
-  instance, `/`-separated plain names (`config/pack.toml`); a sandbox path such as
+  instance, `/`-separated plain names (`mods/example.jar`); a sandbox path such as
   `/instances/<id>/…` or `/mnt/…` is refused. A write replaces the whole file.
 * `.metadata` is the launcher's: a write anywhere in it (in any case) is refused as
   `invalidArgument`, except into the plugin's own `.metadata/plugins/<plugin id>/`, spelled
-  exactly so. Reading it is allowed.
+  exactly so.
+* `read_instance_file` reads only these files, each name spelled exactly so; any other path fails
+  the call as `accessDenied`, whether or not the file exists:
+  * the plugin's own, at any depth of `.metadata/plugins/<plugin id>/`;
+  * content files right in `mods`, `resourcepacks`, `shaderpacks` or `datapacks`
+    (`mods/example.jar`, `mods/example.jar.disabled`), not in their subfolders;
+  * `<plugin id>.json` in the root of the instance, where a tool the plugin runs may keep its
+    state.
+
+  A link (a symlink, or a junction on Windows) anywhere on the path inside the instance fails the
+  call the same way, wherever it leads.
 * One file read or written in one call is at most 64 MiB, or a third of the plugin's
   `load.memoryLimit` when that is less (the bytes are in the plugin's memory three times while
   they pass; without a `memoryLimit` the plugin gets 256 MiB, so 64 MiB). A bigger file fails

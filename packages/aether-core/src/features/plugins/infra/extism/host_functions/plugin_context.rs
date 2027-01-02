@@ -53,9 +53,10 @@ pub(crate) struct PluginContext {
     /// `http_request` refuses everything.
     pub hosts: Arc<dyn AllowedHostsSource>,
     /// The sandbox limits the container was built with, taken once here so a host function
-    /// does not have to reach back into the container for them. The response cap is already
-    /// narrowed to what the plugin's memory holds
-    /// ([`PluginSandboxLimits::max_response_bytes_within`]).
+    /// does not have to reach back into the container for them. The caps on a response and on an
+    /// instance file are already narrowed to what the plugin's memory holds
+    /// ([`PluginSandboxLimits::max_response_bytes_within`],
+    /// [`PluginSandboxLimits::max_instance_file_bytes_within`]).
     pub limits: PluginSandboxLimits,
     /// Sha256 of the wasm this instance was built from. What the user approves for a command is
     /// bound to it: the file on disk may already be another build (an update waiting for the
@@ -83,6 +84,7 @@ impl PluginContext {
             }),
             limits: PluginSandboxLimits {
                 max_response_bytes: limits.max_response_bytes_within(memory_limit),
+                max_instance_file_bytes: limits.max_instance_file_bytes_within(memory_limit),
                 ..limits
             },
             wasm_sha256,

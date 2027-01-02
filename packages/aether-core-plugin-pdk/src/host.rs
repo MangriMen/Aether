@@ -173,7 +173,8 @@ pub fn write_instance_file(params: WriteInstanceFileParamsDto) -> Result<()> {
 }
 
 /// `read_instance_file`: the bytes of a file of the instance, by a path relative to the
-/// instance.
+/// instance. Only the plugin's own files and content files may be read (see "Instance files" in
+/// the API README).
 pub fn read_instance_file(params: ReadInstanceFileParamsDto) -> Result<Vec<u8>> {
     call!(read_instance_file(params)).map(|InstanceFileBytesDto(bytes)| bytes)
 }

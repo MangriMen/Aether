@@ -190,7 +190,7 @@ async fn should_return_what_was_written_when_the_file_is_read() {
         .unwrap();
 
     let read = service
-        .read_instance_file(instance_id, &rel("config/a.json"))
+        .read_instance_file(instance_id, &rel("config/a.json"), u64::MAX)
         .await
         .expect("read_instance_file should succeed");
     assert_eq!(read, b"{}");
@@ -302,7 +302,7 @@ async fn should_reject_a_read_when_the_path_is_a_directory() {
         .unwrap();
 
     let err = service
-        .read_instance_file(instance_id, &rel("mods"))
+        .read_instance_file(instance_id, &rel("mods"), u64::MAX)
         .await
         .expect_err("a directory is not a readable file");
     assert!(
@@ -312,12 +312,32 @@ async fn should_reject_a_read_when_the_path_is_a_directory() {
 }
 
 #[tokio::test]
+async fn should_reject_a_read_when_the_file_is_over_the_lower_of_the_two_limits() {
+    let instance_id = &InstanceId::try_from("read-too-large").unwrap();
+    let (_temp_dir, location_info, _service) = setup_instance(instance_id).await;
+    let file = location_info.instance_dir(instance_id).join("a.bin");
+    std::fs::write(&file, b"12345").unwrap();
+
+    for (own_limit, max_bytes) in [(4, 100), (100, 4)] {
+        let err = FsInstanceFileService::new(location_info.clone(), own_limit)
+            .read_instance_file(instance_id, &rel("a.bin"), max_bytes)
+            .await
+            .unwrap_err();
+
+        assert!(
+            matches!(err, InstanceError::FileTooLarge { limit: 4, .. }),
+            "{err:?}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn should_fail_a_read_when_the_file_is_missing() {
     let instance_id = &InstanceId::try_from("read-missing").unwrap();
     let (_temp_dir, _location_info, service) = setup_instance(instance_id).await;
 
     let err = service
-        .read_instance_file(instance_id, &rel("nope.txt"))
+        .read_instance_file(instance_id, &rel("nope.txt"), u64::MAX)
         .await
         .unwrap_err();
 

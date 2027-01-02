@@ -113,7 +113,9 @@ fn instance(value: &InstanceError) -> HostError {
         | InstanceError::ContentForGameVersionNotFound { .. }
         | InstanceError::PlatformProviderNotFound { .. } => Kind::NotFound,
 
-        InstanceError::PathEscapesInstance { .. } => Kind::AccessDenied,
+        InstanceError::PathEscapesInstance { .. } | InstanceError::PluginReadNotAllowed { .. } => {
+            Kind::AccessDenied
+        }
 
         InstanceError::FileTooLarge { .. } | InstanceError::IconTooLarge { .. } => Kind::TooLarge,
 

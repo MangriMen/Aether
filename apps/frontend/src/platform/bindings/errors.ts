@@ -269,6 +269,8 @@ export type InstanceErrorDto = { code: "STORAGE"; payload: {
 } } | { code: "PATH_ESCAPES_INSTANCE"; payload: {
 	path: string,
 	instanceId: string,
+} } | { code: "PLUGIN_READ_NOT_ALLOWED"; payload: {
+	path: string,
 } } | { code: "FILE_TOO_LARGE"; payload: {
 	path: string,
 	size: string,

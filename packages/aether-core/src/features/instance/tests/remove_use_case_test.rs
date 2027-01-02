@@ -364,6 +364,7 @@ impl crate::features::instance::InstanceFileService for FailingRemoveFileService
         &self,
         _id: &InstanceId,
         _relative_path: &crate::features::instance::InstanceRelativePath,
+        _max_bytes: u64,
     ) -> Result<Vec<u8>, InstanceError> {
         unimplemented!()
     }

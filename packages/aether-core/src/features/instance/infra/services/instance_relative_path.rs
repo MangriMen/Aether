@@ -13,13 +13,13 @@
 //!   out of the instance. A path can pass the first check and fail this one.
 //!
 //! The policy rules that need the filesystem or the plugin's identity live here as well:
-//! [`check_plugin_write_allowed`] for `.metadata`, and the 8.3 alias check inside
-//! [`resolve_instance_file_path`].
+//! [`check_plugin_write_allowed`] for `.metadata`, [`check_plugin_read_allowed`] for what a
+//! plugin may read, and the 8.3 alias check inside [`resolve_instance_file_path`].
 
 use std::path::{Path, PathBuf};
 
 use crate::features::instance::domain::{
-    INSTANCE_METADATA_FOLDER_NAME, InstanceError, InstanceId, InstanceRelativePath,
+    ContentType, INSTANCE_METADATA_FOLDER_NAME, InstanceError, InstanceId, InstanceRelativePath,
 };
 use crate::features::settings::PLUGINS_FOLDER_NAME;
 use crate::shared::safe_path::PathRejection;
@@ -127,7 +127,7 @@ fn reaches_metadata_by_alias(
 ///
 /// `.metadata` is the core's state (`instance.json` holds the install stage, the loader and
 /// `pack_info`): a plugin that could rewrite it could tell the launcher an instance is something
-/// it is not. Writes only: the instances directory is readable from the sandbox anyway.
+/// it is not. Reading has rules of its own ([`check_plugin_read_allowed`]).
 ///
 /// `.metadata` is recognised case-insensitively (on Windows `.METADATA` is the same directory),
 /// but permission is granted only for the exact spelling, and `plugin_id` is compared exactly:
@@ -136,24 +136,11 @@ pub fn check_plugin_write_allowed(
     plugin_id: &str,
     relative_path: &InstanceRelativePath,
 ) -> Result<(), InstanceError> {
-    // The segment rules already ran when the path was parsed, so `..` and the rest are gone.
-    let mut segments = relative_path.segments();
+    let in_metadata = relative_path
+        .first_segment()
+        .eq_ignore_ascii_case(INSTANCE_METADATA_FOLDER_NAME);
 
-    let Some(first) = segments.next() else {
-        return Ok(());
-    };
-
-    if !first.eq_ignore_ascii_case(INSTANCE_METADATA_FOLDER_NAME) {
-        return Ok(());
-    }
-
-    let own_subtree = first == INSTANCE_METADATA_FOLDER_NAME
-        && segments.next() == Some(PLUGINS_FOLDER_NAME)
-        && segments.next() == Some(plugin_id)
-        // A path that stops at the directory itself is not a file in it.
-        && segments.next().is_some();
-
-    if own_subtree {
+    if !in_metadata || is_in_own_folder(plugin_id, relative_path) {
         return Ok(());
     }
 
@@ -161,6 +148,52 @@ pub fn check_plugin_write_allowed(
         relative_path.as_str(),
         PathRejection::PluginOwnFolderOnly,
     ))
+}
+
+/// Refuse a plugin reading anything of an instance but what it has a reason to:
+///
+/// * its own files, in `.metadata/plugins/<plugin_id>/` at any depth;
+/// * content files, right in a content folder: what `list_content` names. Deeper is the mods' own
+///   data;
+/// * `<plugin_id>.json` in the root, where a tool the plugin runs may keep its state: packwiz's
+///   installer writes `packwiz.json` there.
+///
+/// The rest of an instance is the user's: logs with chat, the server list, worlds, mod settings
+/// with tokens. Every name is compared exactly, for the reason [`check_plugin_write_allowed`]
+/// gives. The path alone decides, so the answer does not tell whether a refused file exists.
+pub fn check_plugin_read_allowed(
+    plugin_id: &str,
+    relative_path: &InstanceRelativePath,
+) -> Result<(), InstanceError> {
+    let segments: Vec<&str> = relative_path.segments().collect();
+
+    let allowed = match segments.as_slice() {
+        [file] => file.strip_suffix(".json") == Some(plugin_id),
+        [folder, _file] => {
+            ContentType::iterator().any(|content_type| content_type.get_folder() == *folder)
+        }
+        _ => is_in_own_folder(plugin_id, relative_path),
+    };
+
+    if allowed {
+        return Ok(());
+    }
+
+    Err(InstanceError::PluginReadNotAllowed {
+        path: relative_path.as_str().to_owned(),
+    })
+}
+
+/// Whether the path is a file in `.metadata/plugins/<plugin_id>/`, spelled exactly so.
+fn is_in_own_folder(plugin_id: &str, relative_path: &InstanceRelativePath) -> bool {
+    // The segment rules already ran when the path was parsed, so `..` and the rest are gone.
+    let mut segments = relative_path.segments();
+
+    segments.next() == Some(INSTANCE_METADATA_FOLDER_NAME)
+        && segments.next() == Some(PLUGINS_FOLDER_NAME)
+        && segments.next() == Some(plugin_id)
+        // A path that stops at the directory itself is not a file in it.
+        && segments.next().is_some()
 }
 
 /// Refuse a payload over `limit` before it is written or read.
