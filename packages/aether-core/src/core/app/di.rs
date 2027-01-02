@@ -43,19 +43,19 @@ use crate::features::{
         ListBrokenInstancesUseCasePort, ListContentUseCase, ListContentUseCasePort,
         ListContentVersionsUseCase, ListContentVersionsUseCasePort, ListImportersUseCase,
         ListImportersUseCasePort, ListInstanceGroupsUseCase, ListInstanceGroupsUseCasePort,
-        ListInstancesUseCase, ListInstancesUseCasePort, ListPackFilesUseCase,
-        ListPackFilesUseCasePort, ListProvidersUseCase, ListProvidersUseCasePort,
-        LocateContentFileUseCase, LocateContentFileUseCasePort, MoveInstanceGroupUseCase,
-        MoveInstanceGroupUseCasePort, PackCopyService, PackStorage, PinInstanceUseCase,
-        PinInstanceUseCasePort, PinnedInstanceStorage, PlatformProviderSelection,
-        PreviewContentInstallUseCase, PreviewContentInstallUseCasePort,
-        RemoveBrokenInstanceUseCase, RemoveBrokenInstanceUseCasePort, RemoveContentUseCase,
-        RemoveContentUseCasePort, RemoveInstanceGroupUseCase, RemoveInstanceGroupUseCasePort,
-        RemoveInstanceUseCase, RemoveInstanceUseCasePort, SearchContentUseCase,
-        SearchContentUseCasePort, StopInstanceUseCase, StopInstanceUseCasePort,
-        TrackedContentInstall, UnlinkContentSourceUseCase, UnlinkContentSourceUseCasePort,
-        UnpinInstanceUseCase, UnpinInstanceUseCasePort, UpdateInstanceUseCase,
-        UpdateInstanceUseCasePort, Updater,
+        ListInstancesUseCase, ListInstancesUseCasePort, ListOptionalPackFilesUseCase,
+        ListOptionalPackFilesUseCasePort, ListPackFilesUseCase, ListPackFilesUseCasePort,
+        ListProvidersUseCase, ListProvidersUseCasePort, LocateContentFileUseCase,
+        LocateContentFileUseCasePort, MoveInstanceGroupUseCase, MoveInstanceGroupUseCasePort,
+        PackCopyService, PackStorage, PinInstanceUseCase, PinInstanceUseCasePort,
+        PinnedInstanceStorage, PlatformProviderSelection, PreviewContentInstallUseCase,
+        PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCase,
+        RemoveBrokenInstanceUseCasePort, RemoveContentUseCase, RemoveContentUseCasePort,
+        RemoveInstanceGroupUseCase, RemoveInstanceGroupUseCasePort, RemoveInstanceUseCase,
+        RemoveInstanceUseCasePort, SearchContentUseCase, SearchContentUseCasePort,
+        StopInstanceUseCase, StopInstanceUseCasePort, TrackedContentInstall,
+        UnlinkContentSourceUseCase, UnlinkContentSourceUseCasePort, UnpinInstanceUseCase,
+        UnpinInstanceUseCasePort, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
     },
     java::{
         DiscoverJavaUseCase, DiscoverJavaUseCasePort, EditJavaUseCase, EditJavaUseCasePort,
@@ -1053,6 +1053,14 @@ impl InstanceLifecyclePort for AetherContainer {
     }
     fn list_importers_use_case(&self) -> Arc<dyn ListImportersUseCasePort> {
         Arc::new(ListImportersUseCase::new(self.importers_registry().clone()))
+    }
+    fn list_optional_pack_files_use_case(&self) -> Arc<dyn ListOptionalPackFilesUseCasePort> {
+        Arc::new(ListOptionalPackFilesUseCase::new(
+            self.storage().instance_storage.clone(),
+            self.importers_registry().clone(),
+            self.updaters_registry().clone(),
+            self.content_provider_registry().clone(),
+        ))
     }
     fn launch_cancellations(&self) -> Arc<LaunchCancellations> {
         self.launch_cancellations.clone()

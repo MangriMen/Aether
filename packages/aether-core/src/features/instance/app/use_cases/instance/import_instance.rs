@@ -8,7 +8,7 @@ use crate::{
     features::{
         instance::{
             CapabilityId, ImportOutcome, Importer, InstanceError, InstanceId, InstanceInstallStage,
-            InstanceStorage, PluginId,
+            InstanceStorage, OptionalFilesChoice, PluginId,
         },
         plugins::UserAction,
     },
@@ -21,6 +21,9 @@ pub struct ImportInstance {
     pub plugin_id: PluginId,
     pub importer_id: CapabilityId,
     pub path: String,
+    /// What the user chose of the optional files; `None` when they were not asked.
+    #[serde(default)]
+    pub optional_files: Option<OptionalFilesChoice>,
 }
 
 /// Imports an instance through a plugin. Only for the user to ask for: it is a `UserAction`.
@@ -51,6 +54,7 @@ impl ImportInstanceUseCase {
             plugin_id,
             importer_id,
             path,
+            optional_files,
         } = import_instance;
         let action = UserAction::new(plugin_id.clone(), Instant::now(), None);
 
@@ -65,7 +69,9 @@ impl ImportInstanceUseCase {
         let ImportOutcome {
             pack_instances,
             mut result,
-        } = action.run(importer.capability.import(&path)).await;
+        } = action
+            .run(importer.capability.import(&path, optional_files))
+            .await;
 
         let is_delivered = result.is_ok();
         for instance_id in pack_instances {

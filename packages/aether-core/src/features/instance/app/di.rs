@@ -13,11 +13,12 @@ use crate::features::instance::app::ports::{
     LaunchInstanceWithActiveAccountUseCasePort, LinkContentSourcesUseCasePort,
     ListBrokenInstancesUseCasePort, ListContentUseCasePort, ListContentVersionsUseCasePort,
     ListImportersUseCasePort, ListInstanceGroupsUseCasePort, ListInstancesUseCasePort,
-    ListPackFilesUseCasePort, ListProvidersUseCasePort, LocateContentFileUseCasePort,
-    MoveInstanceGroupUseCasePort, PinInstanceUseCasePort, PreviewContentInstallUseCasePort,
-    RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort, RemoveInstanceGroupUseCasePort,
-    RemoveInstanceUseCasePort, SearchContentUseCasePort, StopInstanceUseCasePort,
-    UnlinkContentSourceUseCasePort, UnpinInstanceUseCasePort, UpdateInstanceUseCasePort,
+    ListOptionalPackFilesUseCasePort, ListPackFilesUseCasePort, ListProvidersUseCasePort,
+    LocateContentFileUseCasePort, MoveInstanceGroupUseCasePort, PinInstanceUseCasePort,
+    PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort,
+    RemoveInstanceGroupUseCasePort, RemoveInstanceUseCasePort, SearchContentUseCasePort,
+    StopInstanceUseCasePort, UnlinkContentSourceUseCasePort, UnpinInstanceUseCasePort,
+    UpdateInstanceUseCasePort,
 };
 use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
@@ -54,6 +55,7 @@ pub trait InstanceGroupsPort {
 pub trait InstanceLifecyclePort {
     fn import_instance_use_case(&self) -> Arc<dyn ImportInstanceUseCasePort>;
     fn list_importers_use_case(&self) -> Arc<dyn ListImportersUseCasePort>;
+    fn list_optional_pack_files_use_case(&self) -> Arc<dyn ListOptionalPackFilesUseCasePort>;
     /// The launches in progress.
     fn launch_cancellations(&self) -> Arc<LaunchCancellations>;
     fn stop_instance_use_case(&self) -> Arc<dyn StopInstanceUseCasePort>;

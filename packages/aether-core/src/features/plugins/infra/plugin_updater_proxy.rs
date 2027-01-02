@@ -1,11 +1,11 @@
 use crate::features::plugins::infra::extism::{Wire, read_pack_report};
-use aether_core_plugin_api::v0::UpdateInstanceParamsDto;
+use aether_core_plugin_api::v0::{ListOptionalFilesParamsDto, UpdateInstanceParamsDto};
 use async_trait::async_trait;
 
 use crate::features::{
     instance::{
-        InstanceError, InstanceGame, InstanceLockGuard, PackReport, Updater,
-        UpdaterCapabilityMetadata, UpdaterFailure,
+        InstanceError, InstanceGame, InstanceId, InstanceLockGuard, OptionalFilesChoice,
+        OptionalPackFiles, PackReport, Updater, UpdaterCapabilityMetadata, UpdaterFailure,
     },
     plugins::{
         PluginCallError, PluginError, PluginHandle, PluginUpdaterCapability, lending_instance_lock,
@@ -13,6 +13,7 @@ use crate::features::{
 };
 
 use crate::features::plugins::infra::extism::models::PluginInstanceExt;
+use crate::features::plugins::infra::optional_pack_files::list_optional_files;
 use crate::features::plugins::infra::refusal::refusal;
 
 pub struct PluginUpdaterProxy {
@@ -35,10 +36,25 @@ impl Updater for PluginUpdaterProxy {
         &self.capability
     }
 
+    async fn list_optional_files(
+        &self,
+        instance_id: &InstanceId,
+    ) -> Result<OptionalPackFiles, InstanceError> {
+        list_optional_files(
+            &self.instance,
+            self.capability.list_optional_files.as_deref(),
+            ListOptionalFilesParamsDto::Instance {
+                instance_id: instance_id.to_string(),
+            },
+        )
+        .await
+    }
+
     async fn update(
         &self,
         lock: &InstanceLockGuard,
         game: InstanceGame,
+        optional_files: Option<OptionalFilesChoice>,
     ) -> Result<PackReport, UpdaterFailure> {
         let plugin_id = self.instance.id();
         let failed = |source: PluginError| InstanceError::UpdateFailed {
@@ -57,6 +73,7 @@ impl Updater for PluginUpdaterProxy {
         let params = UpdateInstanceParamsDto {
             instance_id: lock.instance_id().as_str().to_owned(),
             game: game.into(),
+            optional_files,
         };
         let called = plugin_id.clone();
         let lock = lock.share();
@@ -165,7 +182,7 @@ mod tests {
     }
 
     async fn failure(updater: PluginUpdaterProxy) -> UpdaterFailure {
-        updater.update(&instance(), game()).await.unwrap_err()
+        updater.update(&instance(), game(), None).await.unwrap_err()
     }
 
     /// A plugin whose `update` answers the one byte `answer`.
@@ -204,7 +221,10 @@ mod tests {
         assert!(failure.files_changed);
         assert!(matches!(failure.error, InstanceError::UpdateFailed { .. }));
         assert_eq!(
-            answering(NIL).update(&instance(), game()).await.unwrap(),
+            answering(NIL)
+                .update(&instance(), game(), None)
+                .await
+                .unwrap(),
             PackReport::default()
         );
     }
@@ -253,7 +273,7 @@ mod tests {
         let locks = InstanceLocks::new();
         let lock = locks.try_lock(&pack()).unwrap();
 
-        let caller = tokio::spawn(async move { updater.update(&lock, game()).await });
+        let caller = tokio::spawn(async move { updater.update(&lock, game(), None).await });
         call_started.await.unwrap();
         caller.abort();
         assert!(caller.await.unwrap_err().is_cancelled());

@@ -299,6 +299,15 @@ pub(crate) const MAX_PLUGIN_AUTHOR_NAME_CHARS: usize = 128;
 pub(crate) const MAX_PLUGIN_CATEGORY_GROUPS: usize = 32;
 pub(crate) const MAX_PLUGIN_CATEGORIES: usize = 512;
 
+/// The most optional files of a pack the host takes from a plugin: the UI shows a checkbox for each.
+pub(crate) const MAX_OPTIONAL_PACK_FILES: usize = 1_000;
+
+/// The longest id of an optional file the host takes from a plugin. A longer one is dropped, not
+/// cut: the plugin would not know the choice made under it.
+pub(crate) const MAX_OPTIONAL_PACK_FILE_ID_LEN: usize = 512;
+pub(crate) const MAX_OPTIONAL_PACK_FILE_NAME_CHARS: usize = 256;
+pub(crate) const MAX_OPTIONAL_PACK_FILE_DESCRIPTION_CHARS: usize = 2_000;
+
 /// The longest id of a category or of a group of them the host takes from a plugin. A longer one
 /// is dropped, not cut: a search by a part of an id finds nothing.
 pub(crate) const MAX_PLUGIN_CATEGORY_ID_LEN: usize = 256;

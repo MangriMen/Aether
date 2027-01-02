@@ -170,6 +170,7 @@ pub(crate) fn updater_of(plugin: PluginHandle) -> PluginUpdaterProxy {
                 },
             },
             handler: "update".into(),
+            list_optional_files: Some("list_optional_files".into()),
         },
     )
 }

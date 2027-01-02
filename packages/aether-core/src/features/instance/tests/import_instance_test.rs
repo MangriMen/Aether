@@ -15,7 +15,8 @@ use crate::{
         instance::{
             CapabilityMetadata, ImportInstance, ImportInstanceUseCase, ImportOutcome, Importer,
             ImporterCapabilityMetadata, Instance, InstanceBuilder, InstanceError, InstanceId,
-            InstanceInstallStage, InstanceStorage, PackInfo, PendingPack, StorageError,
+            InstanceInstallStage, InstanceStorage, OptionalFilesChoice, OptionalPackFiles,
+            PackInfo, PendingPack, StorageError,
         },
         minecraft::ModLoader,
         plugins::UserAction,
@@ -126,7 +127,11 @@ impl Importer for PackImporter {
         &self.metadata
     }
 
-    async fn import(&self, _: &str) -> ImportOutcome {
+    async fn list_optional_files(&self, _: &str) -> Result<OptionalPackFiles, InstanceError> {
+        unimplemented!()
+    }
+
+    async fn import(&self, _: &str, _: Option<OptionalFilesChoice>) -> ImportOutcome {
         let action = UserAction::current().expect("the import is the user's");
         assert!(action.is_for(&self.plugin));
         ImportOutcome {
@@ -184,6 +189,7 @@ pub(super) async fn import_by(
             plugin_id: PluginId::from_static(plugin),
             importer_id: CapabilityId::from_static(IMPORTER),
             path: "pack.toml".into(),
+            optional_files: None,
         })
         .await
 }

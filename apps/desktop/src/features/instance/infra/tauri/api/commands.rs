@@ -29,8 +29,9 @@ use crate::{
             CreatedInstanceDto, EditInstanceDto, EditInstanceGroupDto, EditInstanceIconDto,
             ImportInstanceDto, ImporterCapabilityMetadataDto, InstanceDto, InstanceEventDto,
             InstanceGroupDto, LinkedContentSourcesDto, NewInstanceContentDto, NewInstanceDto,
-            PackCopyDto, PackFileChoiceDto, PackGameWaitingEventDto, PackUpdateDto,
-            PackUpdateFailedEventDto, ProviderIdDto, parse_instance_ids,
+            OptionalPackFilesDto, PackCopyDto, PackFileChoiceDto, PackGameWaitingEventDto,
+            PackOptionalFilesEventDto, PackUpdateDto, PackUpdateFailedEventDto, ProviderIdDto,
+            parse_instance_ids,
         },
         process::MinecraftProcessMetadataDto,
     },
@@ -58,6 +59,7 @@ pub fn get_specta_events() -> tauri_specta::Events {
         InstanceEventDto,
         ContentInstallEventDto,
         PackGameWaitingEventDto,
+        PackOptionalFilesEventDto,
         PackUpdateFailedEventDto
     ]
 }
@@ -141,6 +143,51 @@ async fn list_importers(
         .into_iter()
         .map(Into::into)
         .collect())
+}
+
+/// What of the pack at `path` the user may leave out of its import. Empty when there is nothing to
+/// choose.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn list_optional_files_of_source(
+    plugin_id: String,
+    importer_id: String,
+    path: String,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<OptionalPackFilesDto> {
+    // The same source as of an import, so read the same way.
+    let source = ImportInstance::try_from(ImportInstanceDto {
+        plugin_id,
+        importer_id,
+        path,
+        optional_files: None,
+    })
+    .map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .list_optional_pack_files_use_case()
+        .of_source(source.plugin_id, source.importer_id, source.path)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
+}
+
+/// What of the pack of an instance, as an update would bring it, the user may leave out. Empty when
+/// there is nothing to choose.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn list_optional_files_of_instance(
+    id: String,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<OptionalPackFilesDto> {
+    let id = InstanceId::try_from(id).map_err(aether_core::Error::from)?;
+    let container = container.0.clone();
+    Ok(container
+        .list_optional_pack_files_use_case()
+        .of_instance(id)
+        .await
+        .map_err(aether_core::Error::from)?
+        .into())
 }
 
 #[tauri::command]
@@ -402,6 +449,7 @@ async fn install(
 async fn update(
     id: String,
     version: Option<String>,
+    optional_files: Option<HashMap<String, bool>>,
     request_id: RequestId,
     idempotency: State<'_, IdempotencyManager>,
     container: State<'_, ContainerState>,
@@ -417,7 +465,7 @@ async fn update(
     let container = container.0.clone();
     let files_to_choose = container
         .update_instance_use_case()
-        .execute(id, version)
+        .execute(id, version, optional_files)
         .await
         .map_err(aether_core::Error::from)?;
     Ok(u32::try_from(files_to_choose).unwrap_or(u32::MAX))

@@ -10,11 +10,11 @@ use super::{
     HttpGetManyRequestDto, HttpGetManyResponseDto, HttpPostJsonRequestDto, HttpRequestDto,
     HttpResponseDto, InstallPlanDto, InstanceCreatedDto, InstanceDirDto, InstanceFileBytesDto,
     InstanceIdParamsDto, JavaDto, JavaVersionParamsDto, ListContentResultDto,
-    ListVersionsParamsDto, ListVersionsResultDto, LogParamsDto, NewInstanceDto, OutputDto,
-    PackMetadataDto, PackReportDto, PackSourceDto, PluginCheckCompatibilityParamsDto,
-    PluginImportInstanceDto, PluginInternalEventDto, ReadInstanceFileParamsDto,
-    ResolveFileParamsDto, ResolveInstallPlanParamsDto, ResolvedFileDto, SearchCapabilitiesDto,
-    UpdateInstanceParamsDto, WriteInstanceFileParamsDto,
+    ListOptionalFilesParamsDto, ListVersionsParamsDto, ListVersionsResultDto, LogParamsDto,
+    NewInstanceDto, OptionalPackFilesDto, OutputDto, PackMetadataDto, PackReportDto, PackSourceDto,
+    PluginCheckCompatibilityParamsDto, PluginImportInstanceDto, PluginInternalEventDto,
+    ReadInstanceFileParamsDto, ResolveFileParamsDto, ResolveInstallPlanParamsDto, ResolvedFileDto,
+    SearchCapabilitiesDto, UpdateInstanceParamsDto, WriteInstanceFileParamsDto,
 };
 
 /// Every structured value that crosses the plugin boundary, in one schema: the properties only
@@ -60,6 +60,7 @@ pub struct PluginWireDto {
     pub internal_event: PluginInternalEventDto,
     pub import_instance: PluginImportInstanceDto,
     pub update_instance_params: UpdateInstanceParamsDto,
+    pub list_optional_files_params: ListOptionalFilesParamsDto,
     pub content_search_params: ContentSearchParamsDto,
     pub get_search_capabilities_params: GetSearchCapabilitiesParamsDto,
     pub get_content_params: GetContentParamsDto,
@@ -75,6 +76,7 @@ pub struct PluginWireDto {
 
     // Exports the host calls: what they answer.
     pub pack_report: PackReportDto,
+    pub optional_pack_files: OptionalPackFilesDto,
     pub content_search_result: ContentSearchResultDto,
     pub search_capabilities: SearchCapabilitiesDto,
     pub content_item: ContentItemDto,

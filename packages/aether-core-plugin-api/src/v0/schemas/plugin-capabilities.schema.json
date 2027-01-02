@@ -107,6 +107,13 @@
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_\\-]*$"
         },
+        "listOptionalFiles": {
+          "description": "Optional function telling which files of a pack the user may leave out, asked before the\nimport. Takes `ListOptionalFilesParamsDto` of a `source`, returns `OptionalPackFilesDto`.\nWithout it the user is not asked.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "name": {
           "description": "Display name of the capability.",
           "type": "string"
@@ -157,6 +164,13 @@
           "description": "Identifier for the capability (lowercase, kebab/underscore allowed).",
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9_\\-]*$"
+        },
+        "listOptionalFiles": {
+          "description": "Optional function telling which files of an instance's pack the user may leave out. Takes\n`ListOptionalFilesParamsDto` of an `instance`, returns `OptionalPackFilesDto`. Without it\nthe user is not asked.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "name": {
           "description": "Display name of the capability.",

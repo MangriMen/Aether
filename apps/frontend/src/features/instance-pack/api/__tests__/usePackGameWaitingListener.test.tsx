@@ -129,7 +129,7 @@ describe('usePackGameWaitingListener', () => {
     updateButton(dialog()).click();
 
     await waitUntil(() =>
-      expect(ipc.update).toHaveBeenCalledExactlyOnceWith('a', null),
+      expect(ipc.update).toHaveBeenCalledExactlyOnceWith('a', null, null),
     );
     await waitUntil(() => {
       expect(toast()).toBeNull();

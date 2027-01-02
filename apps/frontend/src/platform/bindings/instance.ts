@@ -14,6 +14,16 @@ export const commands = {
 	createWithContent: (newInstance: NewInstanceDto, content: NewInstanceContentDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<CreatedInstanceDto>("plugin:instance|create_with_content", { newInstance, content, requestId }, options),
 	import: (importInstance: ImportInstanceDto, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|import", { importInstance, requestId }, options),
 	listImporters: (options?: InvokeOptions) => __TAURI_INVOKE<CapabilityEntryDto<ImporterCapabilityMetadataDto>[]>("plugin:instance|list_importers", undefined, options),
+	/**
+	 * What of the pack at `path` the user may leave out of its import. Empty when there is nothing to
+	 * choose.
+	 */
+	listOptionalFilesOfSource: (pluginId: string, importerId: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<OptionalPackFilesDto>("plugin:instance|list_optional_files_of_source", { pluginId, importerId, path }, options),
+	/**
+	 * What of the pack of an instance, as an update would bring it, the user may leave out. Empty when
+	 * there is nothing to choose.
+	 */
+	listOptionalFilesOfInstance: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<OptionalPackFilesDto>("plugin:instance|list_optional_files_of_instance", { id }, options),
 	list: (options?: InvokeOptions) => __TAURI_INVOKE<InstanceDto[]>("plugin:instance|list", undefined, options),
 	/** The instances that are stored but cannot be read, with why. */
 	listBroken: (options?: InvokeOptions) => __TAURI_INVOKE<BrokenInstanceDto[]>("plugin:instance|list_broken", undefined, options),
@@ -39,7 +49,7 @@ export const commands = {
 	removeBroken: (id: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_broken", { id, requestId }, options),
 	install: (id: string, force: boolean, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|install", { id, force, requestId }, options),
 	/** Returns how many files the update left the user a choice in, for `list_pack_files`. */
-	update: (id: string, version: string | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<number>("plugin:instance|update", { id, version, requestId }, options),
+	update: (id: string, version: string | null, optionalFiles: { [key in string]: boolean } | null, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<number>("plugin:instance|update", { id, version, optionalFiles, requestId }, options),
 	checkPackUpdate: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PackUpdateDto>("plugin:instance|check_pack_update", { id }, options),
 	/** The files of the instance the user can choose between theirs and the pack's of. */
 	listPackFiles: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PackFileChoiceDto[]>("plugin:instance|list_pack_files", { id }, options),
@@ -123,6 +133,7 @@ export const events = {
 	contentInstallEventDto: makeEvent<ContentInstallEventDto, ContentInstallEventDto>("plugin:instance:content-install-event-dto"),
 	instanceEventDto: makeEvent<InstanceEventDto, InstanceEventDto>("plugin:instance:instance-event-dto"),
 	packGameWaitingEventDto: makeEvent<PackGameWaitingEventDto, PackGameWaitingEventDto>("plugin:instance:pack-game-waiting-event-dto"),
+	packOptionalFilesEventDto: makeEvent<PackOptionalFilesEventDto, PackOptionalFilesEventDto>("plugin:instance:pack-optional-files-event-dto"),
 	packUpdateFailedEventDto: makeEvent<PackUpdateFailedEventDto, PackUpdateFailedEventDto>("plugin:instance:pack-update-failed-event-dto"),
 };
 
@@ -641,6 +652,11 @@ export type ImportInstanceDto = {
 	pluginId: string,
 	importerId: string,
 	path: string,
+	/**
+	 *  What the user chose of the optional files of the pack, by their ids; `null` when they were
+	 *  not asked.
+	 */
+	optionalFiles?: { [key in string]: boolean } | null,
 };
 
 export type ImporterCapabilityMetadataDto = {
@@ -770,6 +786,25 @@ export type NewInstanceDto = {
 	packInfo?: PackInfoDto | null,
 };
 
+export type OptionalPackFileDto = {
+	id: string,
+	name: string,
+	description?: string | null,
+	/**  Whether the pack takes it unless the user changes that. */
+	defaultEnabled: boolean,
+	/**  What the user chose before; `null` — nothing yet. */
+	selected?: boolean | null,
+	/**  The instance has not had this file to choose yet. */
+	isNew: boolean,
+};
+
+/**  What of a pack a plugin delivers itself the user may leave out. */
+export type OptionalPackFilesDto = {
+	/**  The game this version of the pack is for, when the plugin tells it. */
+	game?: PackGameDto | null,
+	files: OptionalPackFileDto[],
+};
+
 export type OverridableDto<T> = {
 	isActive: boolean,
 	data: T,
@@ -804,6 +839,11 @@ export type PackFileVersionDto = {
 	location: string,
 };
 
+export type PackGameDto = {
+	gameVersion: string,
+	modLoader: ModLoaderDto,
+};
+
 /**
  *  The pack of an instance has moved to another game, which its launch did not install: the
  *  user is offered the update.
@@ -823,6 +863,20 @@ export type PackInfoDto = {
 	providerId: ProviderIdDto,
 	modpackId: string,
 	version: string,
+};
+
+/**
+ *  A launch brought an instance optional files new to its pack, taken or left as the pack has it:
+ *  the user is told that there is a choice.
+ */
+export type PackOptionalFilesEventDto = {
+	/**
+	 *  The number of the event, from one counter for all the events the backend sends: the
+	 *  frontend drops what it has seen already.
+	 */
+	seq: number,
+	instanceId: string,
+	count: number,
 };
 
 export type PackUpdateDto = { status: "up_to_date"; versionId: string } | { status: "available"; versionId: string; versionName?: string | null; gameVersion: string; modLoader: ModLoaderDto } | { status: "unknown" };

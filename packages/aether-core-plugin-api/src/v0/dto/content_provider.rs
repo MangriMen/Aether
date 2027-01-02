@@ -13,6 +13,11 @@ use crate::v0::{
 pub struct PluginImportInstanceDto {
     pub importer_id: String,
     pub source: ImportSourceDto,
+    /// What the user chose of the optional files `listOptionalFiles` named, by their ids: `true`
+    /// to take the file. One that is not here goes by its `defaultEnabled`. Absent — the user was
+    /// not asked.
+    #[serde(default)]
+    pub optional_files: Option<HashMap<String, bool>>,
 }
 
 /// What an importer reads an instance from: the input of `importInstance` names it.
@@ -104,6 +109,11 @@ pub struct UpdateInstanceParamsDto {
     pub instance_id: String,
     /// The game the instance runs now.
     pub game: InstanceGameDto,
+    /// What the user chose of the optional files `listOptionalFiles` named, by their ids: `true`
+    /// to take the file. One that is not here stays as chosen before, or goes by its
+    /// `defaultEnabled` when it never was. Absent — the user was not asked.
+    #[serde(default)]
+    pub optional_files: Option<HashMap<String, bool>>,
 }
 
 #[cfg(test)]

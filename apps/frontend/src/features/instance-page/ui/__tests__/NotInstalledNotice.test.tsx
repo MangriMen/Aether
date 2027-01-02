@@ -80,7 +80,7 @@ describe('NotInstalledNotice', () => {
     gameOnly.click();
     flush();
 
-    expect(commands.update).toHaveBeenCalledExactlyOnceWith('b', null);
+    expect(commands.update).toHaveBeenCalledExactlyOnceWith('b', null, null);
     expect(commands.install).not.toHaveBeenCalled();
   });
 

@@ -1,13 +1,19 @@
 use crate::features::plugins::infra::extism::Wire;
-use aether_core_plugin_api::v0::{ImportSourceDto, PluginImportInstanceDto};
+use aether_core_plugin_api::v0::{
+    ImportSourceDto, ListOptionalFilesParamsDto, PluginImportInstanceDto,
+};
 use async_trait::async_trait;
 
 use crate::features::{
-    instance::{ImportOutcome, Importer, ImporterCapabilityMetadata, InstanceError},
+    instance::{
+        ImportOutcome, Importer, ImporterCapabilityMetadata, InstanceError, OptionalFilesChoice,
+        OptionalPackFiles,
+    },
     plugins::{PluginError, PluginHandle, PluginImporterCapability},
 };
 
 use crate::features::plugins::infra::extism::models::PluginInstanceExt;
+use crate::features::plugins::infra::optional_pack_files::list_optional_files;
 use crate::features::plugins::infra::pack_instances::deploying_packs;
 use crate::features::plugins::infra::plugin_utils::to_wasi_path;
 use crate::features::plugins::infra::refusal::refusal;
@@ -50,6 +56,14 @@ impl PluginImporterProxy {
             capability,
         }
     }
+
+    fn failed(&self, reason: String) -> InstanceError {
+        InstanceError::ImportFailed {
+            plugin_id: self.instance.id().to_string(),
+            capability_id: self.capability.id.to_string(),
+            reason,
+        }
+    }
 }
 
 #[async_trait]
@@ -58,13 +72,27 @@ impl Importer for PluginImporterProxy {
         &self.capability
     }
 
-    async fn import(&self, path: &str) -> ImportOutcome {
+    async fn list_optional_files(&self, path: &str) -> Result<OptionalPackFiles, InstanceError> {
+        let source = import_source(path).map_err(|err| self.failed(err.to_string()))?;
+
+        list_optional_files(
+            &self.instance,
+            self.capability.list_optional_files.as_deref(),
+            ListOptionalFilesParamsDto::Source {
+                importer_id: self.capability.id.to_string(),
+                source,
+            },
+        )
+        .await
+    }
+
+    async fn import(
+        &self,
+        path: &str,
+        optional_files: Option<OptionalFilesChoice>,
+    ) -> ImportOutcome {
         let plugin_id = self.instance.id();
-        let failed = |reason: String| InstanceError::ImportFailed {
-            plugin_id: plugin_id.to_string(),
-            capability_id: self.capability.id.to_string(),
-            reason,
-        };
+        let failed = |reason| self.failed(reason);
 
         // Normalize Windows paths to WASI-compatible /mnt/<letter>/... format; a URL is not a
         // path and goes to the plugin as is
@@ -80,6 +108,7 @@ impl Importer for PluginImporterProxy {
         let params = PluginImportInstanceDto {
             importer_id: self.capability.id.to_string(),
             source,
+            optional_files,
         };
         let handler = self.capability.handler.clone();
         let deploying = plugin_id.to_owned();
@@ -251,6 +280,7 @@ mod tests {
                     pick_folder: false,
                 },
                 handler: "import".into(),
+                list_optional_files: None,
             },
         )
     }
@@ -272,7 +302,7 @@ mod tests {
     /// deployment is seen across the plugin's call, on the blocking pool.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_give_back_the_pack_instances_when_they_were_created_during_the_import() {
-        let outcome = importer().import("pack.toml").await;
+        let outcome = importer().import("pack.toml", None).await;
 
         outcome.result.unwrap();
         assert_eq!(
@@ -283,7 +313,9 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_give_back_the_pack_instances_when_the_import_fails_after_creating_them() {
-        let outcome = importer_ending("(unreachable)").import("pack.toml").await;
+        let outcome = importer_ending("(unreachable)")
+            .import("pack.toml", None)
+            .await;
 
         assert!(
             matches!(&outcome.result, Err(InstanceError::ImportFailed { .. })),
@@ -300,7 +332,7 @@ mod tests {
         let mut proxy = importer();
         proxy.capability.handler = "missing".into();
 
-        let err = proxy.import("pack.toml").await.result.unwrap_err();
+        let err = proxy.import("pack.toml", None).await.result.unwrap_err();
 
         assert!(
             matches!(&err, InstanceError::ImportFailed { reason, .. } if reason.contains("missing")),
@@ -320,7 +352,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_name_the_refused_host_when_the_importer_reports_one() {
         let err = failing_importer(HOST_REFUSED)
-            .import("pack.toml")
+            .import("pack.toml", None)
             .await
             .result
             .unwrap_err();
@@ -335,7 +367,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_tell_why_the_command_did_not_run_when_the_importer_reports_a_refused_one() {
         let err = failing_importer(COMMAND_DENIED)
-            .import("pack.toml")
+            .import("pack.toml", None)
             .await
             .result
             .unwrap_err();
@@ -352,7 +384,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_keep_the_text_of_any_other_failure_of_the_importer() {
         let err = failing_importer(NOT_FOUND)
-            .import("pack.toml")
+            .import("pack.toml", None)
             .await
             .result
             .unwrap_err();

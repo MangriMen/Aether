@@ -401,6 +401,10 @@ pub enum InstanceError {
         source: Box<PluginError>,
     },
 
+    /// The plugin that delivers a pack could not tell which of its files are optional.
+    #[error("Failed to list the optional files of a pack: {source}")]
+    OptionalFilesNotListed { source: Box<PluginError> },
+
     /// A removal of a broken instance for one that is not (any more): it may have been repaired.
     #[error("Instance \"{instance_id}\" is not broken")]
     NotBroken { instance_id: String },

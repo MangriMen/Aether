@@ -42,12 +42,13 @@ use crate::{
             DroppedPackFiles, FileSide, InstallFileEntry, InstallPlan, InstallPlanExecutor,
             InstallTarget, Instance, InstanceBuilder, InstanceError, InstanceGame, InstanceId,
             InstanceInstallService, InstanceInstallStage, InstanceLockGuard, InstanceLocks,
-            InstanceStorage, ListPackFilesUseCase, NewInstance, OverrideLocation, OverrideSource,
-            PackFile, PackFileDelivery, PackInfo, PackMetadata, PackReport, PackSource,
-            PackStorage, PackUpdate, PendingPack, PlanOrigin, ProviderId,
-            RemoveInstanceUseCasePort, ResolveInstallPlanParams, ResolveTarget,
-            UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
-            UpdaterFailure,
+            InstanceStorage, ListOptionalPackFilesUseCase, ListOptionalPackFilesUseCasePort,
+            ListPackFilesUseCase, NewInstance, OptionalFilesChoice, OptionalPackFile,
+            OptionalPackFiles, OverrideLocation, OverrideSource, PackFile, PackFileDelivery,
+            PackInfo, PackMetadata, PackReport, PackSource, PackStorage, PackUpdate, PendingPack,
+            PlanOrigin, ProviderId, RemoveInstanceUseCasePort, ResolveInstallPlanParams,
+            ResolveTarget, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
+            UpdaterCapabilityMetadata, UpdaterFailure,
             infra::{
                 FsContentFileService, FsPackCopyService, NoPlatformProviderSelection,
                 SqliteDeliveredFileStorage, SqlitePackStorage,
@@ -447,6 +448,25 @@ impl ContentDownloader for UrlDownloader {
     }
 }
 
+/// What the user chose, in every update of these tests.
+fn choice() -> OptionalFilesChoice {
+    OptionalFilesChoice::from([("mods/map.pw.toml".to_owned(), false)])
+}
+
+fn optional_files() -> OptionalPackFiles {
+    OptionalPackFiles {
+        game: None,
+        files: vec![OptionalPackFile {
+            id: "mods/map.pw.toml".to_owned(),
+            name: "Map".to_owned(),
+            description: None,
+            default_enabled: true,
+            selected: None,
+            is_new: true,
+        }],
+    }
+}
+
 #[derive(Default)]
 struct RecordingUpdater {
     updated: Mutex<Vec<String>>,
@@ -456,6 +476,8 @@ struct RecordingUpdater {
     changes_files: AtomicBool,
     /// The games it was told the instance runs.
     told: Mutex<Vec<InstanceGame>>,
+    /// What it was last told the user chose.
+    chosen: Mutex<Option<OptionalFilesChoice>>,
     report: Mutex<PackReport>,
 }
 
@@ -465,12 +487,21 @@ impl Updater for RecordingUpdater {
         unimplemented!()
     }
 
+    async fn list_optional_files(
+        &self,
+        _: &InstanceId,
+    ) -> Result<OptionalPackFiles, InstanceError> {
+        Ok(optional_files())
+    }
+
     async fn update(
         &self,
         lock: &InstanceLockGuard,
         game: InstanceGame,
+        optional_files: Option<OptionalFilesChoice>,
     ) -> Result<PackReport, UpdaterFailure> {
         users_update();
+        *self.chosen.lock().unwrap() = optional_files;
         self.told.lock().unwrap().push(game);
         self.updated
             .lock()
@@ -724,6 +755,8 @@ struct Fixture {
     games: Arc<Games>,
     use_case: UpdateInstanceUseCase,
     check: CheckPackUpdateUseCase,
+    providers: Arc<MemoryCapabilityRegistry<Arc<dyn ContentProvider>>>,
+    updaters: Arc<MemoryCapabilityRegistry<Arc<dyn Updater>>>,
 }
 
 impl Fixture {
@@ -834,8 +867,8 @@ impl Fixture {
         let check = CheckPackUpdateUseCase::new(storage.clone(), providers.clone());
         let use_case = UpdateInstanceUseCase::new(
             storage.clone(),
-            updaters,
-            providers,
+            updaters.clone(),
+            providers.clone(),
             executor,
             install.clone(),
             locks.clone(),
@@ -866,7 +899,24 @@ impl Fixture {
             games,
             use_case,
             check,
+            providers,
+            updaters,
         }
+    }
+
+    /// What of its pack the user may leave out, as told by `updaters`.
+    async fn optional_files(
+        &self,
+        updaters: Arc<MemoryCapabilityRegistry<Arc<dyn Updater>>>,
+    ) -> Result<OptionalPackFiles, InstanceError> {
+        ListOptionalPackFilesUseCase::new(
+            self.storage.clone(),
+            Arc::new(MemoryCapabilityRegistry::default()),
+            updaters,
+            self.providers.clone(),
+        )
+        .of_instance(InstanceId::try_from(INSTANCE_ID).unwrap())
+        .await
     }
 
     /// The launcher is killed at `point` of the update and started again.
@@ -952,6 +1002,7 @@ impl Fixture {
             .execute(
                 InstanceId::try_from(INSTANCE_ID).unwrap(),
                 version.map(|id| ContentVersionId::try_from(id).unwrap()),
+                Some(choice()),
             )
             .await
     }
@@ -1965,8 +2016,42 @@ fn report_of(game: InstanceGame) -> PackReport {
     PackReport {
         version_id: Some("v2".to_owned()),
         game: Some(game),
-        waiting_game: None,
+        ..PackReport::default()
     }
+}
+
+#[tokio::test]
+async fn should_give_the_updater_the_choice_of_the_user_when_it_updates_the_pack() {
+    for fixture in updater_fixtures().await {
+        fixture.update().await.unwrap();
+
+        assert_eq!(*fixture.updater.chosen.lock().unwrap(), Some(choice()));
+    }
+}
+
+#[tokio::test]
+async fn should_list_the_optional_files_by_the_updater_when_the_pack_has_one() {
+    let fixture = Fixture::new(None).await;
+
+    let files = fixture.optional_files(fixture.updaters.clone()).await;
+
+    assert_eq!(files.unwrap(), optional_files());
+}
+
+#[tokio::test]
+async fn should_list_no_optional_files_when_the_pack_is_installed_by_a_plan() {
+    let planned = Fixture::new(Some(Arc::new(PackProvider::v1_and_v2(None)))).await;
+    let orphan = Fixture::new(None).await;
+    let no_updaters = Arc::new(MemoryCapabilityRegistry::<Arc<dyn Updater>>::default());
+
+    assert_eq!(
+        planned.optional_files(no_updaters.clone()).await.unwrap(),
+        OptionalPackFiles::default()
+    );
+    assert!(matches!(
+        orphan.optional_files(no_updaters).await,
+        Err(InstanceError::UpdaterNotFound { modpack_id }) if modpack_id == PACK_ID
+    ));
 }
 
 #[tokio::test]

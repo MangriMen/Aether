@@ -68,6 +68,7 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
       pluginId: props.pluginId,
       importerId: props.importer.id,
       path: values.path,
+      optionalFiles: null,
     };
 
     // `mutate` holds writes queued before it: without onFlush the form closes only once the import ends.

@@ -11,7 +11,7 @@ use crate::{
         auth::Credential,
         events::{
             EventEmitterExt, InstanceEvent, InstanceEventType, PackGameWaitingEvent,
-            PackUpdateFailedEvent, SharedEventEmitter,
+            PackOptionalFilesEvent, PackUpdateFailedEvent, SharedEventEmitter,
         },
         instance::{
             ApplyPackReport, Instance, InstanceError, InstanceGame, InstanceId,
@@ -188,6 +188,14 @@ impl LaunchInstanceUseCase {
                 .emit_safe(PackGameWaitingEvent {
                     instance_id: instance.id().clone(),
                     game,
+                })
+                .await;
+        }
+        if report.optional_to_choose > 0 {
+            self.event_emitter
+                .emit_safe(PackOptionalFilesEvent {
+                    instance_id: instance.id().clone(),
+                    count: report.optional_to_choose,
                 })
                 .await;
         }

@@ -422,8 +422,9 @@ impl InstanceErrorDto {
             InstanceError::CredentialsError(err) => {
                 return Err(Box::new(FrontendError::Auth(err.into())));
             }
-            // The caller says what was updated; why it failed is the plugin's to tell.
-            InstanceError::UpdateFailed { source, .. } => {
+            // The caller says what was asked for; why it failed is the plugin's to tell.
+            InstanceError::UpdateFailed { source, .. }
+            | InstanceError::OptionalFilesNotListed { source } => {
                 return Err(Box::new(source.as_ref().into()));
             }
             // The same error as a plugin call the host was refused in: one code for the frontend,
