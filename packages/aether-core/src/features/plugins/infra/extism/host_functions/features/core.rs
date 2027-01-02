@@ -5,7 +5,7 @@
 //!
 //! * only a program next to a Java runtime the core knows about, by canonical path
 //!   ([`plugin_utils::plugin_command_to_host`]);
-//! * the working directory is mandatory and must sit inside a directory mounted for the plugin;
+//! * the working directory is mandatory and must sit inside the plugin's cache or the instances;
 //! * the child gets an explicit minimal environment rather than the launcher's own;
 //! * the run is capped in both wall-clock time and captured output, and what it started is
 //!   stopped as a whole process tree when it runs out of time or its call is cancelled.

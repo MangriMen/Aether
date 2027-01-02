@@ -75,7 +75,7 @@ pub(crate) fn from_wasi_path(input: &str) -> String {
 ///
 /// It sits on the host side of the mapping and belongs only in the string handed to the Extism
 /// manifest, never in the host↔plugin resolution of this module.
-pub(crate) const READ_ONLY_MOUNT_PREFIX: &str = "ro:";
+const READ_ONLY_MOUNT_PREFIX: &str = "ro:";
 
 /// The host-side key to hand Extism for one mount, read-only ones carrying [`READ_ONLY_MOUNT_PREFIX`].
 pub(crate) fn to_extism_mount_key(host: &str, read_only: bool) -> String {
@@ -299,23 +299,23 @@ fn is_java_launcher(path: &Path) -> bool {
     }
 }
 
-/// How `run_command` reads a value the plugin wrote: `#<mount path>` resolves through
-/// [`resolve_plugin_path`] into either mount, `/mnt/<drive>/…` is turned back into the host path
-/// it spells, and anything else is kept as written.
+/// How `run_command` reads a value the plugin wrote: `#<plugin path>` resolves through
+/// [`resolve_plugin_path`] into any [`CoreMount`], `/mnt/<drive>/…` is turned back into the host
+/// path it spells, and anything else is kept as written.
 ///
 /// Deliberately not a containment check, and the one place a plugin's string reaches the host
 /// unresolved: an argument is opaque to the core (a flag, a URL, a path the program reads), so
 /// there is nothing to hold it to. What fences `run_command` in is the program allowlist and the
-/// mounted working directory, both checked on the result; this must not be reused where a path
-/// is opened by the core itself.
+/// working directory, both checked on the result; this must not be reused where a path is opened
+/// by the core itself.
 fn command_value_to_host(
     id: &PluginId,
     value: &str,
     location_info: &LocationInfo,
 ) -> Result<String, PluginError> {
-    if let Some(mount_path) = value.strip_prefix('#') {
-        let mount_path = parse_plugin_path(id, mount_path)?;
-        return resolve_plugin_path(location_info, id, &mount_path, MountSet::ALL)
+    if let Some(plugin_path) = value.strip_prefix('#') {
+        let plugin_path = parse_plugin_path(id, plugin_path)?;
+        return resolve_plugin_path(location_info, id, &plugin_path, MountSet::ALL)
             .map(|path| path.to_string_lossy().into_owned());
     }
 
@@ -394,15 +394,15 @@ fn resolve_required_current_dir(
 
     let resolved = PathBuf::from(command_value_to_host(id, current_dir, location_info)?);
 
-    let mount_roots: Vec<PathBuf> = CoreMount::ALL
+    let core_roots: Vec<PathBuf> = CoreMount::ALL
         .into_iter()
         .map(|mount| mount.host_root(location_info, id))
         .collect();
-    refuse_untrusted_share(id, &resolved, current_dir, &mount_roots)?;
+    refuse_untrusted_share(id, &resolved, current_dir, &core_roots)?;
 
     let canonical = canonicalize_or_deny(id, &resolved, current_dir)?;
 
-    let is_inside = mount_roots
+    let is_inside = core_roots
         .iter()
         .filter_map(|root| crate::shared::io::infra::canonicalize(root).ok())
         .any(|root| canonical.starts_with(&root));
@@ -572,7 +572,7 @@ mod tests {
     }
 
     /// The shape packwiz actually sends: an absolute Java path from `get_java`, `#`-prefixed
-    /// paths for everything that lives in a mounted directory.
+    /// paths for everything in the cache or an instance.
     fn packwiz_command(program: &str) -> CommandDto {
         CommandDto {
             program: program.to_owned(),
