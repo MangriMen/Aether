@@ -125,9 +125,24 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
     'class',
   );
 
+  const context = SelectPrimitive.useSelectContext();
+
+  // Kobalte leaves Tab to the browser, and the list is at the end of the page: the focus
+  // would drop out of it, and then behind a modal dialog.
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Tab') {
+      return;
+    }
+
+    e.preventDefault();
+    context.triggerRef()?.focus();
+    context.close();
+  };
+
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
+        onKeyDown={handleKeyDown}
         class={cn(
           `
             min-w-32 animate-content-hide rounded-md bg-popover/hard
