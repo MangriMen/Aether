@@ -23,7 +23,14 @@ pub(crate) fn read_pack_report(bytes: &[u8]) -> Result<PackReport, InvalidPackRe
     Ok(PackReport {
         version_id: report.version_id,
         game: report.game.map(TryInto::try_into).transpose()?,
-        waiting_game: report.waiting_game.map(TryInto::try_into).transpose()?,
+        // Only offers an update: not worth losing the game the mods are for.
+        waiting_game: report.waiting_game.and_then(|game| {
+            game.try_into()
+                .inspect_err(|err: &InvalidInstanceDescription| {
+                    tracing::warn!("Ignoring the game a pack waits on: {err}");
+                })
+                .ok()
+        }),
     })
 }
 
@@ -45,7 +52,7 @@ mod tests {
     }
 
     #[test]
-    fn should_read_what_is_told_and_leave_the_rest_absent() {
+    fn should_read_what_is_told_when_the_game_it_waits_on_is_invalid() {
         let bytes = wire::encode(&json!({
             "versionId": "2.0",
             "game": {
@@ -53,6 +60,7 @@ mod tests {
                 "modLoader": "neoforge",
                 "loaderVersion": "21.4.1",
             },
+            "waitingGame": { "gameVersion": "../1.22", "modLoader": "fabric" },
         }))
         .unwrap();
 

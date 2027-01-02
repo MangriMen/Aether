@@ -294,9 +294,10 @@ what the instance runs now, and both may be answered with a `packReport`:
 
 An updater that fails after it began to change files sets `filesChanged` in its failure envelope
 when what is left cannot be played, as with the mods of another game: the instance then waits for
-an update that succeeds. Without it a failed update leaves the instance playable. An answer the
-launcher cannot read counts as changed files. At a launch a failure of the plugin is only logged,
-and the game starts.
+an update that succeeds. Without it a failed update leaves the instance playable. An updater that
+crashes or runs into a limit (time, fuel, memory) cannot say, so that counts as changed files, as
+does an answer the launcher cannot read. At a launch a failure of the plugin is only logged, and
+the game starts.
 
 ## Search filters
 

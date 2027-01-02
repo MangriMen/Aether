@@ -63,14 +63,18 @@ vi.mock('@/shared/i18n', async (importOriginal) => ({
   ],
 }));
 
-import { getWaitingGame } from '../../model/waitingGame';
+import { getWaitingGame, setWaitingGame } from '../../model/waitingGame';
 import { usePackGameWaitingListener } from '../usePackGameWaitingListener';
 
 const queryTest = setupQueryTest();
 
 const GAME = 'Minecraft 1.21.4 (NeoForge)';
 
-const toast = () => document.querySelector('[role="status"]');
+/** The toasts are global: the one about an error may be up beside it. */
+const toast = () =>
+  [...document.querySelectorAll('[role="status"]')].find((element) =>
+    element.textContent.includes(GAME),
+  ) ?? null;
 const dialog = () =>
   document.querySelector('[role="dialog"], [role="alertdialog"]');
 
@@ -90,20 +94,24 @@ const mountWaiting = async () => {
   flush();
   ipc.instances.register();
   ipc.waiting.register();
+  // Sent until the listener is there to hear it, and once more would be another toast.
   await waitUntil(() => {
     ipc.waiting.send({
       instanceId: 'a',
       gameVersion: '1.21.4',
       modLoader: 'neoforge',
     });
-    expect(toast()?.textContent).toContain(GAME);
+    flush();
+    expect(getWaitingGame('a')).toBeDefined();
   });
+  await waitUntil(() => expect(toast()).not.toBeNull());
 };
 
 describe('usePackGameWaitingListener', () => {
   beforeEach(() => {
     ipc.update.mockClear();
     setIsRunning(false);
+    setWaitingGame('a', undefined);
     flush();
   });
 
@@ -127,6 +135,19 @@ describe('usePackGameWaitingListener', () => {
       expect(toast()).toBeNull();
       expect(getWaitingGame('a')).toBeUndefined();
     });
+  });
+
+  it('should_keep_the_game_but_no_toast_when_the_update_fails', async () => {
+    ipc.update.mockRejectedValueOnce(new Error('failed'));
+    await mountWaiting();
+
+    updateButton(toast()).click();
+    await waitUntil(() => expect(dialog()).not.toBeNull());
+    updateButton(dialog()).click();
+
+    await waitUntil(() => expect(ipc.update).toHaveBeenCalledOnce());
+    await waitUntil(() => expect(toast()).toBeNull());
+    expect(getWaitingGame('a')?.gameVersion).toBe('1.21.4');
   });
 
   it('should_forget_the_game_when_the_instance_is_launched_again', async () => {

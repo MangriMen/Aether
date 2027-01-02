@@ -15,7 +15,6 @@ import {
   type WaitingGame,
 } from '../model/waitingGame';
 import {
-  closePackGameWaiting,
   forgetPackGameWaiting,
   showPackGameWaiting,
 } from '../ui/showPackGameWaiting';
@@ -28,6 +27,7 @@ export const usePackGameWaitingListener = () => {
   const nameOf = useInstanceName();
   const { mutate: updateInstance } = useUpdateInstance();
 
+  // An install is left to the backend, which refuses the update then.
   const isBlocked = (id: Instance['id']) =>
     getLaunchControl('installed', getRunning(id)) !== 'play';
 
@@ -41,13 +41,10 @@ export const usePackGameWaitingListener = () => {
       hasParagraphs: true,
     });
 
-    // A game or an install may have started while the question was open.
-    if (!allowed || isBlocked(id)) {
-      return;
+    // While the question was open, a launch may have begun, or an update have ended.
+    if (allowed && !isBlocked(id) && getWaitingGame(id) === game) {
+      void updateInstance({ id });
     }
-
-    closePackGameWaiting(id);
-    void updateInstance({ id });
   };
 
   useEventListener(instanceEvents.instanceEventDto, (e) => {

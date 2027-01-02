@@ -82,13 +82,7 @@ impl Updater for PluginUpdaterProxy {
                 tracing::error!("Error updating instance by plugin '{plugin_id}': {err:?}");
                 Err(UpdaterFailure {
                     error: refusal(&err).unwrap_or_else(failed),
-                    files_changed: matches!(
-                        err,
-                        PluginError::FunctionCallFailed {
-                            error: PluginCallError::FilesChanged(_),
-                            ..
-                        }
-                    ),
+                    files_changed: may_have_changed_files(&err),
                 })
             }
             Ok(None) => {
@@ -102,6 +96,22 @@ impl Updater for PluginUpdaterProxy {
             }
         }
     }
+}
+
+/// Whether the plugin says so, or was cut off and could not say: a crash or a limit may have come
+/// halfway through the files.
+fn may_have_changed_files(err: &PluginError) -> bool {
+    matches!(
+        err,
+        PluginError::FunctionCallFailed {
+            error: PluginCallError::FilesChanged(_)
+                | PluginCallError::Trap(_)
+                | PluginCallError::Timeout
+                | PluginCallError::OutOfFuel
+                | PluginCallError::OutOfMemory,
+            ..
+        }
+    )
 }
 
 #[cfg(test)]
@@ -164,6 +174,10 @@ mod tests {
                 (call $output_set (local.get $offset) (i64.const 1))
                 (i32.const 0)))"#
         );
+        updater_in(wat)
+    }
+
+    fn updater_in(wat: String) -> PluginUpdaterProxy {
         let id = PluginId::from_static("packwiz");
         let plugin = PluginBuilder::new(Manifest::new([Wasm::data(wat.into_bytes())]))
             .build()
@@ -185,6 +199,16 @@ mod tests {
             answering(NIL).update(&instance(), game()).await.unwrap(),
             PackReport::default()
         );
+    }
+
+    /// A crashed plugin cannot tell how far it got.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn should_count_the_files_as_changed_when_the_updater_crashes() {
+        let crashing =
+            updater_in(r#"(module (func (export "update") (result i32) unreachable))"#.to_owned());
+
+        assert!(failure(crashing).await.files_changed);
+        assert!(!failure(failing_updater(NOT_FOUND)).await.files_changed);
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -25,7 +25,7 @@ export interface ShowPackGameWaitingParams {
   instanceId: Instance['id'];
   instanceName: string;
   game: WaitingGame;
-  /** The game runs or something is installed: no update can begin. */
+  /** The game runs or is launched: no update can begin. */
   isBlocked: () => boolean;
   onUpdate: () => void;
   t: TFunction;

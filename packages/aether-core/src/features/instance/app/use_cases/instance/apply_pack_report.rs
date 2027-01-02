@@ -27,6 +27,33 @@ impl ApplyPackReport {
     pub async fn in_update(
         &self,
         instance_id: &InstanceId,
+        mut report: PackReport,
+    ) -> Result<(), InstanceError> {
+        self.keep_only_a_move(instance_id, &mut report).await?;
+        self.apply(instance_id, report).await
+    }
+
+    /// Before a launch. A game that cannot be installed leaves the pack pending, as an update cut
+    /// short does: its mods are for that game already, so the old one is not to be started.
+    ///
+    /// Returns the instance as it is to be launched.
+    pub async fn before_launch(
+        &self,
+        instance_id: &InstanceId,
+        mut report: PackReport,
+    ) -> Result<Instance, InstanceError> {
+        self.keep_only_a_move(instance_id, &mut report).await?;
+        if report.game.is_some() {
+            self.move_before_launch(instance_id, report).await?;
+        } else {
+            self.apply(instance_id, report).await?;
+        }
+        self.instance_storage.get(instance_id).await
+    }
+
+    async fn apply(
+        &self,
+        instance_id: &InstanceId,
         report: PackReport,
     ) -> Result<(), InstanceError> {
         if let Some(game) = report.game {
@@ -40,25 +67,17 @@ impl ApplyPackReport {
         Ok(())
     }
 
-    /// Before a launch. A game that cannot be installed leaves the pack pending, as an update cut
-    /// short does: its mods are for that game already, so the old one is not to be started.
-    ///
-    /// Returns the instance as it is to be launched.
-    pub async fn before_launch(
+    /// Takes the game out of `report` when the instance is not to be moved to it.
+    async fn keep_only_a_move(
         &self,
         instance_id: &InstanceId,
-        mut report: PackReport,
-    ) -> Result<Instance, InstanceError> {
-        let instance = self.instance_storage.get(instance_id).await?;
+        report: &mut PackReport,
+    ) -> Result<(), InstanceError> {
         if let Some(game) = report.game.take() {
+            let instance = self.instance_storage.get(instance_id).await?;
             report.game = self.find_move(&instance, game).await;
         }
-        if report.game.is_some() {
-            self.move_before_launch(instance_id, report).await?;
-        } else {
-            self.in_update(instance_id, report).await?;
-        }
-        self.instance_storage.get(instance_id).await
+        Ok(())
     }
 
     /// The game `instance` is to be moved to, if it is.
@@ -98,7 +117,7 @@ impl ApplyPackReport {
             })
             .await?;
 
-        let result = self.in_update(instance_id, report).await;
+        let result = self.apply(instance_id, report).await;
 
         let installed = result.is_ok();
         let settled = self

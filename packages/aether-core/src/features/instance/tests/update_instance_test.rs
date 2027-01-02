@@ -608,7 +608,10 @@ impl InstanceInstallService for StageKeepingInstall {
     }
 }
 
-struct AnyLoaderVersion;
+#[derive(Default)]
+struct AnyLoaderVersion {
+    unreachable: AtomicBool,
+}
 
 #[async_trait]
 impl LoaderVersionService for AnyLoaderVersion {
@@ -618,6 +621,9 @@ impl LoaderVersionService for AnyLoaderVersion {
         _: &ModLoader,
         _: Option<&LoaderVersionPreference>,
     ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
+        if self.unreachable.load(Ordering::SeqCst) {
+            return Err(MinecraftDomainError::DefaultLoaderNotFound);
+        }
         Ok(None)
     }
 
@@ -709,6 +715,7 @@ struct Fixture {
     storage: Arc<MemInstanceStorage>,
     pack_storage: Arc<SqlitePackStorage>,
     delivered_files: Arc<SqliteDeliveredFileStorage>,
+    loader_versions: Arc<AnyLoaderVersion>,
     install: Arc<StageKeepingInstall>,
     updater: Arc<RecordingUpdater>,
     crash: Arc<Crash>,
@@ -797,9 +804,10 @@ impl Fixture {
         let delivered_files =
             Arc::new(SqliteDeliveredFileStorage::new(pack_storage.pool().clone()));
         let pack_copies = Arc::new(FsPackCopyService::new(location_info.clone()));
+        let loader_versions = Arc::new(AnyLoaderVersion::default());
         let change_game = Arc::new(ChangeInstanceGameUseCase::new(
             storage.clone(),
-            Arc::new(AnyLoaderVersion),
+            loader_versions.clone(),
             install.clone(),
         ));
         let executor = Arc::new(InstallPlanExecutor::new(
@@ -849,6 +857,7 @@ impl Fixture {
             storage,
             pack_storage,
             delivered_files,
+            loader_versions,
             install,
             updater,
             crash,
@@ -1990,6 +1999,37 @@ async fn should_install_no_game_when_the_updater_tells_the_one_the_instance_has(
 
         assert!(fixture.install.stages.lock().unwrap().is_empty());
         assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+        assert_eq!(fixture.version_id(), "v2");
+    }
+}
+
+/// The source of loader versions is away, and any version of the loader will do.
+#[tokio::test]
+async fn should_keep_the_loader_version_when_the_one_the_updater_tells_cannot_be_looked_up() {
+    for fixture in updater_fixtures().await {
+        let mut instance = fixture.storage.instance();
+        instance.loader = ModLoader::Fabric;
+        instance.loader_version = Some(LoaderVersionPreference::Exact(
+            LoaderVersionId::from_static("0.16.9"),
+        ));
+        fixture.storage.upsert(&instance).await.unwrap();
+        fixture
+            .loader_versions
+            .unreachable
+            .store(true, Ordering::SeqCst);
+        *fixture.updater.report.lock().unwrap() = report_of(InstanceGame {
+            loader_version: Some(LoaderVersionPreference::Stable),
+            ..InstanceGame::of(&instance)
+        });
+
+        fixture.update().await.unwrap();
+
+        assert!(fixture.install.stages.lock().unwrap().is_empty());
+        assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+        assert_eq!(
+            fixture.storage.instance().loader_version,
+            instance.loader_version
+        );
         assert_eq!(fixture.version_id(), "v2");
     }
 }
