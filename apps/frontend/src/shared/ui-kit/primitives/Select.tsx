@@ -149,7 +149,7 @@ const SelectContent = <Option, OptGroup, T extends ValidComponent = 'div'>(
         <Show
           when={props.virtualized && !!props.options}
           fallback={
-            <SelectPrimitive.Listbox class='m-0 p-1 min-h-0 overflow-y-auto' />
+            <SelectPrimitive.Listbox class='m-0 p-1 min-h-0 overflow-y-auto outline-none' />
           }
         >
           <SelectListboxVirtualized
@@ -293,7 +293,7 @@ const SelectListboxVirtualized = <
 
   return (
     <SelectPrimitive.Listbox
-      class={cn('overflow-x-hidden overflow-y-auto', props.class)}
+      class={cn('overflow-x-hidden overflow-y-auto outline-none', props.class)}
       ref={listboxRef}
       scrollToItem={scrollToItem}
     >
