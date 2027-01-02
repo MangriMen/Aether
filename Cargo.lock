@@ -158,7 +158,7 @@ dependencies = [
 
 [[package]]
 name = "aether-core-plugin-api"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "jsonschema",
  "register-schema",
@@ -173,7 +173,7 @@ dependencies = [
 
 [[package]]
 name = "aether-core-plugin-pdk"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aether-core-plugin-api",
  "anyhow",

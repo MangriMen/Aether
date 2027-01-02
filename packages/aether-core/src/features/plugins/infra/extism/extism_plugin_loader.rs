@@ -417,14 +417,11 @@ fn resolve_allowed_paths<'a>(
     let mut user_folders = Vec::new();
 
     if let Some(default_allowed_paths) = default_allowed_paths {
-        // `/instances` gets Extism's `ro:` prefix, so WASI can only read it. The map itself
-        // stays unprefixed: directories are created and host files named back through it.
-        allowed_paths.extend(default_allowed_paths.iter().map(|(host, mount)| {
-            PathMapping(
-                to_extism_mount_key(host, mount.is_read_only()),
-                PathBuf::from(mount.plugin_root()),
-            )
-        }));
+        allowed_paths.extend(
+            default_allowed_paths
+                .iter()
+                .map(|(host, mount)| PathMapping(host.clone(), PathBuf::from(mount.plugin_root()))),
+        );
     }
 
     if let Some(settings) = settings {
@@ -517,6 +514,7 @@ mod tests {
             runtime: RuntimeConfig {
                 allowed_hosts: vec![],
                 allowed_paths: vec![],
+                permissions: vec![],
             },
             load: LoadConfig::Extism {
                 file: PathBuf::from("plugin.wasm").try_into().unwrap(),
@@ -593,36 +591,22 @@ mod tests {
         );
     }
 
-    /// WASI may only read the instance tree: writes go through `write_instance_file`. The
-    /// plugin cache stays read-write.
+    /// The instances are never mounted: a plugin gets at their files through the host functions.
     #[test]
-    fn should_mount_instances_read_only_and_the_cache_read_write_when_loading() {
+    fn should_mount_only_the_cache_when_the_user_gave_no_folder() {
         let manifest = manifest_with_memory_limit(None);
         let location_info = LocationInfo::new(PathBuf::from("settings"), PathBuf::from("config"));
         let defaults = get_default_allowed_paths(&location_info, &manifest.metadata.id);
 
         let (allowed_paths, _) = resolve_allowed_paths(&manifest, None, Some(&defaults), &[], &[]);
 
-        let host_for = |plugin: &str| {
-            let Some(mapping) = allowed_paths
-                .iter()
-                .find(|mapping| mapping.1 == Path::new(plugin))
-            else {
-                panic!("`{plugin}` must be mounted");
-            };
-
-            mapping.0.clone()
-        };
-
+        let cache = location_info.plugin_cache_dir(&manifest.metadata.id);
         assert_eq!(
-            host_for("/instances"),
-            format!("ro:{}", location_info.instances_dir().to_string_lossy())
-        );
-        assert_eq!(
-            host_for("/cache"),
-            location_info
-                .plugin_cache_dir(&manifest.metadata.id)
-                .to_string_lossy()
+            allowed_paths,
+            [PathMapping(
+                cache.to_string_lossy().into_owned(),
+                PathBuf::from("/cache")
+            )]
         );
     }
 
@@ -707,9 +691,8 @@ mod tests {
 
         let plugin_paths: Vec<_> = mounted.iter().map(|m| m.1.clone()).collect();
         assert!(plugin_paths.contains(&PathBuf::from("/cache")));
-        assert!(plugin_paths.contains(&PathBuf::from("/instances")));
         assert!(plugin_paths.contains(&PathBuf::from("/mnt/d/packs")));
-        assert_eq!(mounted.len(), 3, "{plugin_paths:?}");
+        assert_eq!(mounted.len(), 2, "{plugin_paths:?}");
     }
 
     /// Saved folders are checked again on load: a relative host would be opened against the
@@ -742,7 +725,7 @@ mod tests {
 
         let mut user_mounts: Vec<_> = mounted
             .iter()
-            .filter(|m| m.1 != Path::new("/cache") && m.1 != Path::new("/instances"))
+            .filter(|m| m.1 != Path::new("/cache"))
             .collect();
         assert_eq!(
             user_mounts.pop(),
@@ -752,13 +735,15 @@ mod tests {
 
         let core_hosts: Vec<_> = mounted
             .iter()
-            .filter(|m| m.1 == Path::new("/cache") || m.1 == Path::new("/instances"))
-            .map(|m| m.0.clone())
+            .filter(|m| m.1 == Path::new("/cache"))
+            .map(|m| m.0.as_str())
             .collect();
-        assert_eq!(core_hosts.len(), 2, "the core mounts stay the core's");
-        assert!(
-            core_hosts.iter().all(|host| !host.contains("evil")),
-            "{core_hosts:?}"
+        assert_eq!(
+            core_hosts,
+            [location_info
+                .plugin_cache_dir(&manifest.metadata.id)
+                .to_string_lossy()],
+            "the core mount stays the core's"
         );
     }
 

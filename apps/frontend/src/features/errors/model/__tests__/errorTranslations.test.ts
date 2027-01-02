@@ -559,17 +559,17 @@ describe('plugin manifest errors', () => {
     );
   });
 
-  it('should_quote_every_unknown_host_function_in_the_text', () => {
-    expect(
-      getTranslatedError(
-        manifestError({
-          code: 'UNKNOWN_HOST_FUNCTIONS',
-          payload: { names: ['a', 'b'] },
-        }),
-        tEn,
-      ),
-    ).toContain('`a`, `b`');
-  });
+  it.each(['UNKNOWN_HOST_FUNCTIONS', 'UNKNOWN_PERMISSIONS'])(
+    'should_quote_every_unknown_name_in_the_text_of_%s',
+    (code) => {
+      expect(
+        getTranslatedError(
+          manifestError({ code, payload: { names: ['a', 'b'] } }),
+          tEn,
+        ),
+      ).toContain('`a`, `b`');
+    },
+  );
 });
 
 describe('plugin load failure', () => {

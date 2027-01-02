@@ -360,6 +360,7 @@ fn manifest(allowed_hosts: &[&str]) -> PluginManifest {
         runtime: RuntimeConfig {
             allowed_hosts: allowed_hosts.iter().map(|&host| host.into()).collect(),
             allowed_paths: vec![],
+            permissions: vec![],
         },
         load: LoadConfig::Extism {
             file: "plugin.wasm".try_into().unwrap(),

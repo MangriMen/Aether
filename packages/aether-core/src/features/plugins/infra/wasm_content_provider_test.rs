@@ -1,7 +1,7 @@
 //! A content provider plugin on real Extism, built from WAT in the test: registration from a
 //! `capabilities.json` of the new format and the `resolve_*` round trip through the wasm
 //! boundary, the errors a looping or crashing plugin gives the user, a busy plugin next to the
-//! others, and what WASI may do in the read-only `/instances`.
+//! others, and that WASI does not reach the instances.
 use crate::features::events::test_support::NoOpEmitter;
 use crate::features::minecraft::GameVersion;
 
@@ -24,6 +24,7 @@ use aether_core_plugin_api::v0::{
     ModLoaderDto, PackMetadataDto, ProviderIdDto, ResolvedFileDto,
 };
 use extism::{Function, Manifest, PluginBuilder, UserData, Wasm};
+use path_slash::PathExt;
 use serde::Serialize;
 
 use crate::features::instance::{CapabilityId, PluginId};
@@ -42,7 +43,7 @@ use crate::{
             infra::{
                 PluginCapabilitiesV1, PluginContentProviderProxy, PluginInfrastructureListener,
                 extism::models::ExtismPluginInstance,
-                plugin_utils::{get_default_allowed_paths, to_extism_mount_key},
+                plugin_utils::get_default_allowed_paths,
                 refusal::failing_plugin::{COMMAND_DENIED, HOST_REFUSED, NOT_FOUND, failing},
             },
         },
@@ -225,7 +226,7 @@ fn provider_capability() -> PluginContentProviderCapability {
 }
 
 struct Sandbox {
-    _root: tempfile::TempDir,
+    root: tempfile::TempDir,
     location_info: Arc<LocationInfo>,
 }
 
@@ -236,7 +237,7 @@ fn sandbox() -> Sandbox {
         root.path().join("config"),
     ));
     Sandbox {
-        _root: root,
+        root,
         location_info,
     }
 }
@@ -333,6 +334,7 @@ fn manifest() -> PluginManifest {
         runtime: RuntimeConfig {
             allowed_hosts: vec![],
             allowed_paths: vec![],
+            permissions: vec![],
         },
         load: LoadConfig::Extism {
             file: "plugin.wasm".try_into().unwrap(),
@@ -672,95 +674,38 @@ async fn should_search_elsewhere_and_queue_its_own_search_when_a_plugin_is_busy(
     );
 }
 
-// ─── `/instances` through WASI ─────────────────────────────────
+// ─── Instances through WASI ────────────────────────────────────
 
-/// Talks WASI to the one folder mounted (fd 3). Each export returns the WASI errno of the
-/// step that failed, 0 on success.
-const WASI_PLUGIN: &str = r#"(module
-    (import "wasi_snapshot_preview1" "path_open"
-        (func $path_open (param i32 i32 i32 i32 i32 i64 i64 i32 i32) (result i32)))
-    (import "wasi_snapshot_preview1" "fd_write"
-        (func $fd_write (param i32 i32 i32 i32) (result i32)))
-    (import "wasi_snapshot_preview1" "fd_read"
-        (func $fd_read (param i32 i32 i32 i32) (result i32)))
-    (import "wasi_snapshot_preview1" "fd_close" (func $fd_close (param i32) (result i32)))
-    (memory (export "memory") 1)
-    (data (i32.const 0) "inst/pack.toml")
-    (data (i32.const 16) "inst/new.toml")
-    (data (i32.const 32) "written")
-
-    ;; fd lands at 80; iovec at 64; byte count at 84; read buffer at 128.
-    (func $open (param $path i32) (param $len i32) (param $oflags i32) (param $rights i64)
-        (result i32)
-        (call $path_open (i32.const 3) (i32.const 0) (local.get $path) (local.get $len)
-            (local.get $oflags) (local.get $rights) (i64.const 0) (i32.const 0)
-            (i32.const 80)))
-
-    (func (export "write") (result i32)
-        (local $rc i32)
-        (local.set $rc (call $open (i32.const 0) (i32.const 14) (i32.const 0) (i64.const 64)))
-        (if (local.get $rc) (then (return (local.get $rc))))
-        (i32.store (i32.const 64) (i32.const 32))
-        (i32.store (i32.const 68) (i32.const 7))
-        (local.set $rc (call $fd_write (i32.load (i32.const 80)) (i32.const 64) (i32.const 1)
-            (i32.const 84)))
-        (drop (call $fd_close (i32.load (i32.const 80))))
-        (local.get $rc))
-
-    ;; 200 if the file is not the 8 bytes expected.
-    (func (export "read") (result i32)
-        (local $rc i32)
-        (local.set $rc (call $open (i32.const 0) (i32.const 14) (i32.const 0) (i64.const 2)))
-        (if (local.get $rc) (then (return (local.get $rc))))
-        (i32.store (i32.const 64) (i32.const 128))
-        (i32.store (i32.const 68) (i32.const 64))
-        (local.set $rc (call $fd_read (i32.load (i32.const 80)) (i32.const 64) (i32.const 1)
-            (i32.const 84)))
-        (drop (call $fd_close (i32.load (i32.const 80))))
-        (if (local.get $rc) (then (return (local.get $rc))))
-        (if (i32.ne (i32.load (i32.const 84)) (i32.const 8)) (then (return (i32.const 200))))
-        (i32.const 0))
-
-    ;; O_CREAT with FD_READ only.
-    (func (export "create") (result i32)
-        (local $rc i32)
-        (local.set $rc (call $open (i32.const 16) (i32.const 13) (i32.const 1) (i64.const 2)))
-        (if (local.get $rc) (then (return (local.get $rc))))
-        (drop (call $fd_close (i32.load (i32.const 80))))
-        (i32.const 0)))"#;
-
-const PACK: &[u8] = b"original";
-
-/// The plugin with the core's `/instances` mount — the default mount, keyed as the loader keys
-/// it — and an instance holding `pack.toml`.
-fn instances_plugin(sandbox: &Sandbox) -> (PathBuf, extism::Plugin) {
-    let instance = sandbox
-        .location_info
-        .instance_dir(&InstanceId::try_from("inst").unwrap());
-    std::fs::create_dir_all(&instance).unwrap();
-    std::fs::write(instance.join("pack.toml"), PACK).unwrap();
+/// A plugin that opens files for reading through WASI, with the folders the core mounts for it.
+/// Each of `files` is an export's name, the fd of a mounted folder (the first is 3) and a path in
+/// it; the export returns the WASI errno, 0 on success.
+fn wasi_reader(sandbox: &Sandbox, files: &[(&str, u32, &str)]) -> extism::Plugin {
+    let mut wat = r#"(module
+        (import "wasi_snapshot_preview1" "path_open"
+            (func $path_open (param i32 i32 i32 i32 i32 i64 i64 i32 i32) (result i32)))
+        (memory (export "memory") 1)"#
+        .to_owned();
+    for (index, (export, fd, path)) in files.iter().enumerate() {
+        let (at, len) = (1024 * (index + 1), path.len());
+        write!(
+            wat,
+            r#"(data (i32.const {at}) "{path}")
+            (func (export "{export}") (result i32)
+                (call $path_open (i32.const {fd}) (i32.const 0) (i32.const {at}) (i32.const {len})
+                    (i32.const 0) (i64.const 2) (i64.const 0) (i32.const 0) (i32.const 0)))"#
+        )
+        .unwrap();
+    }
+    wat.push(')');
 
     let mounts = get_default_allowed_paths(&sandbox.location_info, &plugin_id())
         .into_iter()
-        .filter(|(_, mount)| mount.plugin_root() == "/instances")
-        .map(|(host, mount)| {
-            (
-                to_extism_mount_key(&host, mount.is_read_only()),
-                PathBuf::from(mount.plugin_root()),
-            )
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(mounts.len(), 1, "the core mounts `/instances`");
+        .map(|(host, mount)| (host, PathBuf::from(mount.plugin_root())));
 
-    let plugin = PluginBuilder::new(
-        Manifest::new([Wasm::data(WASI_PLUGIN.as_bytes().to_vec())])
-            .with_allowed_paths(mounts.into_iter()),
-    )
-    .with_wasi(true)
-    .build()
-    .expect("the WASI plugin should load");
-
-    (instance, plugin)
+    PluginBuilder::new(Manifest::new([Wasm::data(wat.into_bytes())]).with_allowed_paths(mounts))
+        .with_wasi(true)
+        .build()
+        .expect("the WASI plugin should load")
 }
 
 /// The export's return value, which `call` reports only in its message.
@@ -779,28 +724,48 @@ fn errno(plugin: &mut extism::Plugin, function: &str) -> i32 {
     }
 }
 
-/// A write into an instance goes through the checked host function only: opening a file of
-/// `/instances` for writing is refused, reading it works. Creating a file is refused too
-/// (older Extism let it through), pinned so a change either way is noticed.
+/// The files of an instance are reached through the host functions, which check every path: the
+/// sandbox has the plugin's cache and no way from it to the instances.
 #[test]
-fn should_refuse_a_wasi_write_into_instances_but_allow_a_read_when_the_mount_is_read_only() {
+fn should_open_its_cache_but_no_instance_when_the_plugin_reads_through_wasi() {
+    /// WASI's `badf`: no such folder is mounted.
+    const BAD_FD: i32 = 8;
+
     let sandbox = sandbox();
-    let (instance, mut plugin) = instances_plugin(&sandbox);
+    let instance = sandbox
+        .location_info
+        .instance_dir(&InstanceId::try_from("inst").unwrap());
+    let cache = sandbox.location_info.plugin_cache_dir(&plugin_id());
+    for dir in [&instance, &cache] {
+        std::fs::create_dir_all(dir).unwrap();
+        std::fs::write(dir.join("pack.toml"), b"original").unwrap();
+    }
 
-    assert_ne!(
-        errno(&mut plugin, "write"),
-        0,
-        "opening for write is refused"
+    let root = sandbox.root.path();
+    let climb = format!(
+        "{}{}/pack.toml",
+        "../".repeat(cache.strip_prefix(root).unwrap().components().count()),
+        instance.strip_prefix(root).unwrap().to_slash_lossy()
     );
-    assert_eq!(std::fs::read(instance.join("pack.toml")).unwrap(), PACK);
-    assert_eq!(errno(&mut plugin, "read"), 0, "reading the same file works");
+    assert!(
+        cache.join(&climb).exists(),
+        "the path does lead to the instance"
+    );
 
-    assert_ne!(
-        errno(&mut plugin, "create"),
-        0,
-        "creating a file is refused"
+    let mut plugin = wasi_reader(
+        &sandbox,
+        &[
+            ("second_folder", 4, "inst/pack.toml"),
+            ("climb", 3, &climb),
+            ("absolute", 3, "/instances/inst/pack.toml"),
+            ("cache", 3, "pack.toml"),
+        ],
     );
-    assert!(!instance.join("new.toml").exists());
+
+    assert_eq!(errno(&mut plugin, "second_folder"), BAD_FD);
+    assert_ne!(errno(&mut plugin, "climb"), 0);
+    assert_ne!(errno(&mut plugin, "absolute"), 0);
+    assert_eq!(errno(&mut plugin, "cache"), 0);
 }
 
 // ─── What a plugin may not say ─────────────────────────────────

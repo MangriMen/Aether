@@ -129,15 +129,17 @@ pub fn install_java(version: u32) -> Result<JavaDto> {
     call!(install_java(JavaVersionParamsDto { version }))
 }
 
-/// `instance_get_dir`: the sandbox path of the instance, `/instances/<id>`.
+/// `instance_get_dir`: the name `run_command` knows the instance by, `/instances/<id>`. The
+/// plugin cannot open it.
 pub fn instance_get_dir(instance_id: impl Into<String>) -> Result<InstanceDirDto> {
     call!(instance_get_dir(InstanceIdParamsDto {
         instance_id: instance_id.into(),
     }))
 }
 
-/// `instance_plugin_get_dir`: the sandbox path of the plugin's own folder in the instance,
-/// `/instances/<id>/.metadata/plugins/<plugin id>`.
+/// `instance_plugin_get_dir`: the same for the plugin's own folder in the instance,
+/// `/instances/<id>/.metadata/plugins/<plugin id>`. Its files are read with
+/// [`read_instance_file`].
 pub fn instance_plugin_get_dir(instance_id: impl Into<String>) -> Result<InstanceDirDto> {
     call!(instance_plugin_get_dir(InstanceIdParamsDto {
         instance_id: instance_id.into(),

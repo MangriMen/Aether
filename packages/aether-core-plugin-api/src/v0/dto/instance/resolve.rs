@@ -111,7 +111,7 @@ pub enum PackSourceDto {
     },
     /// A pack file to download (a `.mrpack`, a packwiz `pack.toml`).
     Url { url: String },
-    /// A pack file the plugin can read: a plugin-side path under `/cache` or `/instances`.
+    /// A pack file the plugin can read: a plugin-side path under `/cache`.
     File { path: String },
 }
 

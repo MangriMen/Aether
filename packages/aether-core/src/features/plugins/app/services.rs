@@ -414,6 +414,7 @@ mod tests {
             runtime: RuntimeConfig {
                 allowed_hosts: vec![],
                 allowed_paths: vec![],
+                permissions: vec![],
             },
             load: LoadConfig::Extism {
                 file: "plugin.wasm".try_into().unwrap(),

@@ -117,10 +117,13 @@ export const getTranslatedManifestError = (
   error: ManifestErrorDto,
   t: TFunction,
 ): string => {
-  if (error.code === 'UNKNOWN_HOST_FUNCTIONS') {
+  if (
+    error.code === 'UNKNOWN_HOST_FUNCTIONS' ||
+    error.code === 'UNKNOWN_PERMISSIONS'
+  ) {
     const names = error.payload.names.map((name) => `\`${name}\``).join(', ');
 
-    return t('errors.plugin.manifest.UNKNOWN_HOST_FUNCTIONS', { names }) ?? '';
+    return t(`errors.plugin.manifest.${error.code}`, { names }) ?? '';
   }
 
   const args = 'payload' in error ? error.payload : undefined;
