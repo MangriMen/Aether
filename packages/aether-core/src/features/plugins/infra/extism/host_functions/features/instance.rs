@@ -913,7 +913,12 @@ mod tests {
         }
         std::fs::create_dir_all(instance_dir.join("shaderpacks")).unwrap();
         std::fs::create_dir_all(instance_dir.join(".metadata").join("plugins")).unwrap();
-        link_dir(&logs, &instance_dir.join("mods"));
+        // Relative: an absolute target is refused even where links are followed.
+        link_dir(Path::new("logs"), &instance_dir.join("mods"));
+        link_file(
+            &Path::new("logs").join("latest.log"),
+            &instance_dir.join(format!("{PLUGIN_ID}.json")),
+        );
         link_dir(&outside, &instance_dir.join("resourcepacks"));
         link_dir(
             &logs,
@@ -933,6 +938,7 @@ mod tests {
 
         for path in [
             "mods/latest.log",
+            "test-plugin.json",
             "resourcepacks/latest.log",
             ".metadata/plugins/test-plugin/latest.log",
             "shaderpacks/in.zip",

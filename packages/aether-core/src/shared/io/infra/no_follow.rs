@@ -161,7 +161,8 @@ mod tests {
     fn should_tell_a_link_when_a_directory_on_the_path_is_one() {
         let (temp, root) = setup();
         link_dir(&temp.path().join("secret"), &temp.path().join("root/out"));
-        link_dir(&temp.path().join("root/dir"), &temp.path().join("root/in"));
+        // Relative: cap-std refuses an absolute target even where it follows links.
+        link_dir(Path::new("dir"), &temp.path().join("root/in"));
 
         for path in ["out/file.txt", "in/file.txt"] {
             let err = open(&root, path).unwrap_err();
@@ -172,8 +173,9 @@ mod tests {
     #[test]
     fn should_tell_a_link_when_the_file_is_one() {
         let (temp, root) = setup();
+        // Relative: cap-std refuses an absolute target even where it follows links.
         link_file(
-            &temp.path().join("root/dir/file.txt"),
+            &Path::new("dir").join("file.txt"),
             &temp.path().join("root/link.txt"),
         );
 
