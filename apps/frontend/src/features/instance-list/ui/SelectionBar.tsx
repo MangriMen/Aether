@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 
 import IconMdiClose from '~icons/mdi/close';
-import { onSettled, Show } from 'solid-js';
+import { Show } from 'solid-js';
 
 import { isBrokenItem } from '@/features/instance';
 import { AddToGroupButton } from '@/features/instance-groups';
@@ -10,14 +10,18 @@ import { Button, CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
 import type { InstanceSelection } from '../lib/useInstanceSelection';
 
-/** How far the toasts of the app stand from the bottom of the window. */
-const TOAST_LIFT = '--toast-lift';
+import { useToastLift } from '../lib/useToastLift';
+import {
+  BOTTOM_BAR_CLASS,
+  BOTTOM_BAR_PLACE_CLASS,
+} from '../model/bottomBarClass';
 
 export type SelectionBarProps = {
   ref?: (element: HTMLDivElement) => void;
   selection: InstanceSelection;
   /** What the selection is said to be, here and to a screen reader. */
   summary: string | undefined;
+  onRemove: () => void;
   onClose: () => void;
   /** The selected ones are in a group of the user now. */
   onAddedToGroup: () => void;
@@ -33,14 +37,7 @@ export const SelectionBar: Component<SelectionBarProps> = (props) => {
 
   let bar: HTMLDivElement | undefined;
 
-  // Toasts come from the bottom too, and would lie over the bar: they are raised above it.
-  onSettled(() => {
-    const { style } = document.documentElement;
-
-    style.setProperty(TOAST_LIFT, '3.5rem');
-
-    return () => style.removeProperty(TOAST_LIFT);
-  });
+  useToastLift();
 
   /** A damaged one is not put into a group. */
   const groupableIds = () =>
@@ -56,7 +53,7 @@ export const SelectionBar: Component<SelectionBarProps> = (props) => {
   };
 
   return (
-    <div class='bottom-0 pt-2 sticky z-20 mt-auto flex shrink-0 justify-center'>
+    <div class={BOTTOM_BAR_PLACE_CLASS}>
       <div
         ref={(element: HTMLDivElement) => {
           bar = element;
@@ -64,11 +61,7 @@ export const SelectionBar: Component<SelectionBarProps> = (props) => {
         }}
         role='group'
         aria-label={t('home.selection.label')}
-        class='
-          gap-2 rounded-md bg-popover py-1.5 pr-1.5 pl-3 text-sm
-          text-popover-foreground shadow-md flex items-center border
-          whitespace-nowrap
-        '
+        class={BOTTOM_BAR_CLASS}
       >
         <span class='mr-1 font-medium'>{props.summary}</span>
         <Show when={props.selection.canSelectMore()}>
@@ -84,6 +77,15 @@ export const SelectionBar: Component<SelectionBarProps> = (props) => {
           onAdded={props.onAddedToGroup}
           onNewGroupSaved={props.onNewGroupSaved}
         />
+        <Button
+          variant='destructive'
+          size='sm'
+          // Nothing in sight: a hidden one is not removed.
+          disabled={props.selection.visible().length === 0}
+          onClick={() => props.onRemove()}
+        >
+          {t('home.selection.remove')}
+        </Button>
         <CombinedTooltip
           data-selection-close=''
           label={t('home.selection.clear')}

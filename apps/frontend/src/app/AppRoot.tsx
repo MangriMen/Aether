@@ -22,7 +22,10 @@ import {
 } from '@/app/shell';
 import { ColorModeProvider, ThemeProvider } from '@/features/appearance';
 import { isCancelledError } from '@/features/errors';
-import { RunningInstancesProvider } from '@/features/instance';
+import {
+  RemovalQueueProvider,
+  RunningInstancesProvider,
+} from '@/features/instance';
 import { CommandApprovalDialog } from '@/features/plugins';
 import { DeveloperModeProvider } from '@/features/settings';
 import { UpdateNotificationStyleProvider } from '@/features/update';
@@ -50,32 +53,35 @@ export const AppRoot: Component<RouteSectionProps> = (props) => {
                   <QueryClientProvider client={queryClient}>
                     {/* Above the globals: the update toast is made by them and reads the running games. */}
                     <RunningInstancesProvider>
-                      {/* Above the globals: their update sync reads the notification style. */}
-                      <UpdateNotificationStyleProvider>
-                        <DeveloperModeProvider>
-                          <AppGlobals>
-                            <SidebarProvider>
-                              {/* Above the pages and the dialogs: both draw cubes. */}
-                              <WorldMotionFromTheme>
-                                <AppLayout titleBar={AppTitleBar}>
-                                  {/* Last resort: the page and the sidebar have their own boundaries inside. The title bar stays outside, so the window can be moved and closed while the first data loads. */}
-                                  <Loading>
-                                    <MainLayout>{props.children}</MainLayout>
-                                  </Loading>
-                                  {/* Each dialog has its own boundary, inside the renderer. */}
-                                  <GlobalDialogRenderer />
-                                  <Loading>
-                                    <CommandApprovalDialog />
-                                  </Loading>
-                                  <DialogUrlBridge />
-                                  <PageTransitions />
-                                </AppLayout>
-                              </WorldMotionFromTheme>
-                            </SidebarProvider>
-                            <Toaster />
-                          </AppGlobals>
-                        </DeveloperModeProvider>
-                      </UpdateNotificationStyleProvider>
+                      {/* Above the pages: a removal of several goes on while they change. */}
+                      <RemovalQueueProvider>
+                        {/* Above the globals: their update sync reads the notification style. */}
+                        <UpdateNotificationStyleProvider>
+                          <DeveloperModeProvider>
+                            <AppGlobals>
+                              <SidebarProvider>
+                                {/* Above the pages and the dialogs: both draw cubes. */}
+                                <WorldMotionFromTheme>
+                                  <AppLayout titleBar={AppTitleBar}>
+                                    {/* Last resort: the page and the sidebar have their own boundaries inside. The title bar stays outside, so the window can be moved and closed while the first data loads. */}
+                                    <Loading>
+                                      <MainLayout>{props.children}</MainLayout>
+                                    </Loading>
+                                    {/* Each dialog has its own boundary, inside the renderer. */}
+                                    <GlobalDialogRenderer />
+                                    <Loading>
+                                      <CommandApprovalDialog />
+                                    </Loading>
+                                    <DialogUrlBridge />
+                                    <PageTransitions />
+                                  </AppLayout>
+                                </WorldMotionFromTheme>
+                              </SidebarProvider>
+                              <Toaster />
+                            </AppGlobals>
+                          </DeveloperModeProvider>
+                        </UpdateNotificationStyleProvider>
+                      </RemovalQueueProvider>
                     </RunningInstancesProvider>
                   </QueryClientProvider>
                 </ShowWindowGate>
