@@ -73,7 +73,7 @@ export const ImportInstance: Component<ImportInstanceProps> = (props) => {
                 <DialogFooter>
                   <ModpackCatalogLink onClick={props.onOpenModpacks} />
                   <Button type='submit' loading={isSubmitting()}>
-                    {t('createInstance.import')}
+                    {t('createInstance.importSubmit')}
                   </Button>
                   <Button
                     variant='secondary'

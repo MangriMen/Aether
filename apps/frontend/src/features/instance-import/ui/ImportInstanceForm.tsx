@@ -116,6 +116,11 @@ export const ImportInstanceForm: Component<ImportInstanceFormProps> = (
             inputProps={{
               type: 'text',
               class: 'pr-9',
+              placeholder: t(
+                props.importer.pickFolder
+                  ? 'createInstance.importPathFolder'
+                  : 'createInstance.importPathFile',
+              ),
               ...field.props,
             }}
             trailingIcons={<BrowseTrailingIcon onBrowse={handleBrowse} />}

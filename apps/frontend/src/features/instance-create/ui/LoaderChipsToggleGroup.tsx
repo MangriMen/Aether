@@ -34,7 +34,8 @@ export const LoaderChipsToggleGroup: Component<LoaderChipsToggleGroupProps> = (
 
   return (
     <ToggleGroup
-      class='flex-wrap justify-start'
+      // A tray under the chips: they are one choice.
+      class='bg-accent/control rounded-md flex-wrap justify-start p-0.5'
       value={props.value}
       onChange={handleChange}
     >
@@ -52,7 +53,9 @@ export const LoaderChipsToggleGroup: Component<LoaderChipsToggleGroupProps> = (
               // Not `disabled`, which takes the focus and the hover that show the reason.
               aria-disabled={reason() ? 'true' : undefined}
               aria-description={reason()}
+              // With the padding of the tray, as high as a field.
               class='
+                h-8
                 aria-disabled:cursor-not-allowed aria-disabled:opacity-50
                 aria-disabled:hover:bg-transparent
               '
