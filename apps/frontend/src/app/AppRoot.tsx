@@ -8,6 +8,7 @@ import {
   exposeWindowMethods,
   ShowWindowGate,
   UiKitLabelsFromI18n,
+  useAltScroll,
   useBlockContextMenu,
   WorldMotionFromTheme,
 } from '@/app/runtime';
@@ -37,6 +38,7 @@ const queryClient = createQueryClient({ isExpected: isCancelledError });
 export const AppRoot: Component<RouteSectionProps> = (props) => {
   exposeWindowMethods();
   useBlockContextMenu();
+  useAltScroll();
 
   return (
     // Above the error boundary: its fallback shows the window controls too.
