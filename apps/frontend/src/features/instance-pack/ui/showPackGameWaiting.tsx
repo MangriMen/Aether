@@ -27,6 +27,8 @@ export interface ShowPackGameWaitingParams {
   game: WaitingGame;
   /** The game runs or is launched: no update can begin. */
   isBlocked: () => boolean;
+  /** What the update would bring is being read. */
+  isListing: () => boolean;
   onUpdate: () => void;
   t: TFunction;
 }
@@ -37,6 +39,7 @@ export const showPackGameWaiting = ({
   instanceName,
   game,
   isBlocked,
+  isListing,
   onUpdate,
   t,
 }: ShowPackGameWaitingParams) => {
@@ -50,6 +53,7 @@ export const showPackGameWaiting = ({
         variant='secondary'
         class='w-fit'
         disabled={isBlocked()}
+        busy={isListing()}
         onClick={onUpdate}
       >
         {t('common.update')}

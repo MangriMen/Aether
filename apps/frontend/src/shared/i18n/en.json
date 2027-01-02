@@ -1117,6 +1117,27 @@
       "waiting": "The modpack has moved to {{game}}",
       "waitingDescription": "{{name}} stays on the old version. Close the game to update the modpack."
     },
+    "updatePackTitle": "Update the modpack of {{name}}?",
+    "optionalFiles": {
+      "title": "Optional mods",
+      "titleOf": "Optional mods of {{name}}",
+      "new": "new",
+      "choose": "Choose",
+      "importDescription": "Choose which of them to install. The choice can be changed later in the settings of the instance.",
+      "newDescription": "The modpack has new optional mods. Choose which of them to install.",
+      "chooseDescription": "Choose which of them to have. The choice is applied by an update of the modpack.",
+      "taken": "New optional mods in the modpack: {{count}}",
+      "takenDescription": "{{name}}: the choice was made by the author of the modpack. To make your own, close the game.",
+      "empty": "The modpack has no optional mods",
+      "listError": "Failed to read the optional mods of {{name}}"
+    },
+    "manualDownloads": {
+      "title": "Some files have to be downloaded by hand",
+      "description": "The authors of these files do not let programs download them. Download each one from its page for {{name}}, put it in the instance folder at the path shown under its name, and press “Continue”.",
+      "gameRunning": "Close the game to go on with the modpack.",
+      "list": "Files to download",
+      "show": "Show the files"
+    },
     "packFiles": {
       "differ": "Files that differ from the pack: {{count}}",
       "choose": "Choose",

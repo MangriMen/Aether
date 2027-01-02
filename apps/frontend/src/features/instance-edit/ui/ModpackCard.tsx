@@ -18,6 +18,7 @@ import { Button, Image } from '@/shared/ui-kit';
 
 import { usePackInstall } from '../lib/usePackInstall';
 import { ModpackSummary } from './ModpackSummary';
+import { ModpackSummaryAction } from './ModpackSummaryAction';
 import { PackVersionsDialog } from './PackVersionsDialog';
 
 export type ModpackCardProps = {
@@ -103,7 +104,18 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
             onRetryCheck={check.refetch}
             packFilesCount={packFiles.data()?.length}
             onShowPackFiles={() => showPackFiles(props.instance.id)}
-          />
+          >
+            {/* Whether there are any, the plugin tells only when the user asks. */}
+            <Show when={check.data()?.status === 'unknown'}>
+              <ModpackSummaryAction
+                disabled={isBlocked() || install.listingFor() === 'update'}
+                busy={install.listingFor() === 'choice'}
+                onClick={install.handleChooseOptionalFiles}
+              >
+                {t('instance.optionalFiles.title')}
+              </ModpackSummaryAction>
+            </Show>
+          </ModpackSummary>
           <div class='gap-1 ml-auto flex shrink-0 items-center'>
             <Show when={canChooseVersion()}>
               <Button
@@ -120,7 +132,12 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
               variant='ghost'
               onClick={install.handleUpdate}
               // Until the answer comes there is no version to ask about.
-              disabled={isBlocked() || check.isPending()}
+              disabled={
+                isBlocked() ||
+                check.isPending() ||
+                install.listingFor() === 'choice'
+              }
+              busy={install.listingFor() === 'update'}
             >
               {isUpToDate()
                 ? t('instance.instanceSettings.reinstall')

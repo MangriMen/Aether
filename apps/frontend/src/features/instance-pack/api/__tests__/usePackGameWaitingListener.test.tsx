@@ -37,6 +37,10 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
     instanceCommands: {
       ...original.instanceCommands,
       list: () => Promise.resolve([{ id: 'a', name: 'Cool Pack' }]),
+      get: () =>
+        Promise.resolve({ id: 'a', gameVersion: '1.20.1', loader: 'forge' }),
+      listOptionalFilesOfInstance: () =>
+        Promise.resolve({ game: null, files: [] }),
       update: ipc.update,
     },
   };

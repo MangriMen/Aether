@@ -3,9 +3,13 @@ import { createSignal, type Accessor } from 'solid-js';
 import type { ContentVersion } from '@/features/content';
 import type { Instance, PackUpdate } from '@/features/instance';
 
-import { getWaitingGame, useUpdateInstance } from '@/features/instance-pack';
+import {
+  useAskedPackUpdate,
+  useUpdateInstance,
+} from '@/features/instance-pack';
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
+import { createIsDisposed } from '@/shared/utils';
 
 import {
   describeInstall,
@@ -27,7 +31,16 @@ export const usePackInstall = (pack: {
   const [{ t }] = useTranslation();
 
   const { mutate: updateInstance } = useUpdateInstance();
+  const askedUpdate = useAskedPackUpdate();
   const [isChoosingVersion, setIsChoosingVersion] = createSignal(false);
+
+  const isDisposed = createIsDisposed();
+
+  const canInstall = () => !pack.isBlocked();
+
+  /** Whoever has left the card while the plugin answered has called the update off. */
+  const createIsWanted = (id: Instance['id']) => () =>
+    !isDisposed() && pack.instance().id === id && canInstall();
 
   /** Installs the version, `undefined` for one the update picks, once the user agrees. */
   const installOnceAllowed = async (
@@ -43,7 +56,7 @@ export const usePackInstall = (pack: {
     });
 
     // A game or an install may have started while the question was open.
-    if (!allowed || pack.isBlocked()) {
+    if (!allowed || !canInstall()) {
       return;
     }
 
@@ -59,12 +72,18 @@ export const usePackInstall = (pack: {
 
   const handleUpdate = () => {
     const found = pack.found();
-    // The very version the question is about, not whatever is newest by the answer.
-    const version =
-      found && found.status !== 'unknown' ? found.versionId : undefined;
+
+    if (found?.status === 'unknown') {
+      const { id } = pack.instance();
+
+      void askedUpdate.updatePack(id, createIsWanted(id));
+
+      return;
+    }
 
     void installOnceAllowed(
-      version,
+      // The very version the question is about, not whatever is newest by the answer.
+      found?.versionId,
       found?.status === 'up_to_date'
         ? reinstallQuestion()
         : {
@@ -74,7 +93,6 @@ export const usePackInstall = (pack: {
               pack.instance(),
               found,
               pack.findVersion,
-              getWaitingGame(pack.instance().id),
             ),
             allow: t('common.update'),
           },
@@ -105,10 +123,19 @@ export const usePackInstall = (pack: {
     });
   };
 
+  const handleChooseOptionalFiles = () => {
+    const { id } = pack.instance();
+
+    void askedUpdate.chooseOptionalFiles(id, createIsWanted(id));
+  };
+
   return {
     isChoosingVersion,
     setIsChoosingVersion,
+    /** What the plugin that updates the pack is asked about it for, while it is. */
+    listingFor: () => askedUpdate.listingFor(pack.instance().id),
     handleUpdate,
     handleChoose,
+    handleChooseOptionalFiles,
   };
 };
