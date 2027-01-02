@@ -51,6 +51,11 @@ pub enum PluginCallError {
         details: String,
     },
 
+    /// Any failure the plugin reported, in an update that had begun to change the instance's
+    /// files and left what is not to be played.
+    #[error(transparent)]
+    FilesChanged(Box<Self>),
+
     /// The call input did not serialize or the plugin's output did not deserialize.
     #[error("the plugin exchanged malformed data: {0}")]
     Codec(String),

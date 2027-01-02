@@ -1,6 +1,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::v0::InstanceGameDto;
+
 #[derive(Serialize, JsonSchema, Deserialize, Clone, Debug)]
 #[serde(
     tag = "type",
@@ -11,6 +13,13 @@ use serde::{Deserialize, Serialize};
 pub enum PluginInternalEventDto {
     Loaded,
     Unloaded,
-    BeforeInstanceLaunch { instance_id: String },
-    AfterInstanceLaunch { instance_id: String },
+    /// Answered with a `PackReportDto`, or with nothing.
+    BeforeInstanceLaunch {
+        instance_id: String,
+        /// The game the instance is about to start.
+        game: InstanceGameDto,
+    },
+    AfterInstanceLaunch {
+        instance_id: String,
+    },
 }

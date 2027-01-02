@@ -31,7 +31,13 @@ pub(super) fn classify_call_error(error: &extism::Error, code: i32) -> PluginCal
         _ if cause.starts_with(WASI_EXIT_PREFIX) => PluginCallError::NonZeroExit(code),
         // What the plugin reported in a failure envelope. Extism keeps the plugin's message as the
         // cause even when it traps after setting it, so this is not hidden behind the trap code.
-        _ if let Some(failure) = PluginFailureDto::parse(&cause) => reported_failure(failure),
+        _ if let Some(failure) = PluginFailureDto::parse(&cause) => {
+            if failure.files_changed {
+                PluginCallError::FilesChanged(Box::new(reported_failure(failure)))
+            } else {
+                reported_failure(failure)
+            }
+        }
         _ if code == TRAP_CODE => PluginCallError::Trap(sanitize_log_message(&cause)),
         _ => PluginCallError::Plugin(sanitize_log_message(&cause)),
     }

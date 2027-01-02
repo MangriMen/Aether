@@ -55,6 +55,16 @@ impl TryFrom<InstanceGameDto> for InstanceGame {
     }
 }
 
+impl From<InstanceGame> for InstanceGameDto {
+    fn from(value: InstanceGame) -> Self {
+        Self {
+            game_version: value.game_version.to_string(),
+            mod_loader: value.mod_loader.into(),
+            loader_version: value.loader_version.map(Into::into),
+        }
+    }
+}
+
 /// What is wrong with a file a plugin put in its plan.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum InvalidPlanFile {

@@ -29,7 +29,8 @@ use crate::{
             CreatedInstanceDto, EditInstanceDto, EditInstanceGroupDto, EditInstanceIconDto,
             ImportInstanceDto, ImporterCapabilityMetadataDto, InstanceDto, InstanceEventDto,
             InstanceGroupDto, LinkedContentSourcesDto, NewInstanceContentDto, NewInstanceDto,
-            PackCopyDto, PackFileChoiceDto, PackUpdateDto, ProviderIdDto, parse_instance_ids,
+            PackCopyDto, PackFileChoiceDto, PackGameWaitingEventDto, PackUpdateDto, ProviderIdDto,
+            parse_instance_ids,
         },
         process::MinecraftProcessMetadataDto,
     },
@@ -53,7 +54,11 @@ pub fn get_specta_commands<R: tauri::Runtime>() -> tauri_specta::Commands<R> {
 
 #[must_use]
 pub fn get_specta_events() -> tauri_specta::Events {
-    tauri_specta::collect_events![InstanceEventDto, ContentInstallEventDto]
+    tauri_specta::collect_events![
+        InstanceEventDto,
+        ContentInstallEventDto,
+        PackGameWaitingEventDto
+    ]
 }
 
 #[tauri::command]

@@ -15,14 +15,15 @@ use tokio::sync::Notify;
 
 use crate::features::{
     events::test_support::NoOpEmitter,
-    instance::{CapabilityId, CapabilityMetadata, PluginId, UpdaterCapabilityMetadata},
+    instance::{CapabilityId, CapabilityMetadata, PackReport, PluginId, UpdaterCapabilityMetadata},
     plugins::{
-        ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin, Plugin, PluginConsent,
-        PluginConsentRecords, PluginConsentStorage, PluginConsents, PluginError, PluginHandle,
-        PluginInstallRecords, PluginInstallStorage, PluginInstalls, PluginInstance,
-        PluginInternalEvent, PluginLoader, PluginManifest, PluginRegistry, PluginSettings,
-        PluginSettingsStorage, PluginStorage, PluginSyncService, PluginUpdatePreview,
-        PluginUpdaterCapability, ReplacementReader, WritableFolderStorage, WritableFolders,
+        ApiConfig, ConfirmedPluginUpdate, DeliveredPlugin, ExtractedPlugin, LoadConfig, Plugin,
+        PluginConsent, PluginConsentRecords, PluginConsentStorage, PluginConsents, PluginError,
+        PluginHandle, PluginInstallRecords, PluginInstallStorage, PluginInstalls, PluginInstance,
+        PluginInternalEvent, PluginLoader, PluginManifest, PluginMetadata, PluginRegistry,
+        PluginSettings, PluginSettingsStorage, PluginState, PluginStorage, PluginSyncService,
+        PluginUpdatePreview, PluginUpdaterCapability, ReplacementReader, RuntimeConfig,
+        WritableFolderStorage, WritableFolders,
         infra::{
             FsPluginSettingsStorage, FsPluginSourceStorage, FsPluginStorage,
             FsPluginVerificationStorage, PluginUpdaterProxy,
@@ -83,8 +84,8 @@ impl PluginInstance for InertPlugin {
     fn call_bytes<'b>(&'b mut self, _: &str, _: &[u8]) -> Result<&'b [u8], PluginError> {
         Ok(&[])
     }
-    fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<(), PluginError> {
-        Ok(())
+    fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<PackReport, PluginError> {
+        Ok(PackReport::default())
     }
 }
 
@@ -101,9 +102,9 @@ impl<F: FnMut() + Send + Sync> PluginInstance for CallingPlugin<F> {
         (self.1)();
         Ok(&[])
     }
-    fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<(), PluginError> {
+    fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<PackReport, PluginError> {
         (self.1)();
-        Ok(())
+        Ok(PackReport::default())
     }
 }
 
@@ -113,6 +114,46 @@ pub(crate) fn calling_plugin(
     call: impl FnMut() + Send + Sync + 'static,
 ) -> PluginHandle {
     PluginHandle::new(CallingPlugin(id.clone(), call))
+}
+
+/// A registry with `plugin` alone, loaded.
+pub(crate) fn registry_of(plugin: PluginHandle) -> Arc<PluginRegistry> {
+    let id = plugin.id().clone();
+    let manifest = PluginManifest {
+        metadata: PluginMetadata {
+            id: id.clone(),
+            name: "Packwiz".into(),
+            version: semver::Version::new(0, 1, 0),
+            description: None,
+            authors: vec![],
+            license: None,
+        },
+        runtime: RuntimeConfig {
+            allowed_hosts: vec![],
+            allowed_paths: vec![],
+            permissions: vec![],
+        },
+        load: LoadConfig::Extism {
+            file: "plugin.wasm".try_into().unwrap(),
+            memory_limit: None,
+        },
+        api: ApiConfig {
+            version: semver::VersionReq::STAR,
+            host_functions: Some(vec![]),
+        },
+    };
+    let registry = PluginRegistry::new(Arc::new(NoOpEmitter));
+    registry.insert(
+        id,
+        Plugin {
+            manifest,
+            capabilities: None,
+            hash: "hash".into(),
+            verified: false,
+            state: PluginState::Loaded(plugin),
+        },
+    );
+    Arc::new(registry)
 }
 
 /// The updater `plugin` offers, by its export `update`.

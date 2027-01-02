@@ -1,6 +1,6 @@
 //! Putting an instance back as it was when a run fails halfway.
 
-use std::{collections::HashMap, sync::atomic::Ordering};
+use std::collections::HashMap;
 
 use super::{InstallPlanExecutor, PlanProgress, Undo};
 use crate::features::instance::{
@@ -23,7 +23,7 @@ impl InstallPlanExecutor {
         tracing::info!("Failed to update instance \"{instance_id}\": {err}. Rolling back");
         let failed = |what: &str, err: &InstanceError| {
             tracing::error!("Rolling back \"{instance_id}\": failed to {what}: {err}");
-            progress.left_changed.store(true, Ordering::Release);
+            progress.leave_changed();
         };
 
         self.files_of(instance_id).undo(&undo.files, failed).await;

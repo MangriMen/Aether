@@ -1,3 +1,4 @@
+mod apply_pack_report;
 mod broken_instances;
 mod change_instance_game;
 mod check_pack_update;
@@ -18,6 +19,7 @@ mod reset_stuck_install_stages;
 mod stop_instance;
 mod update_instance;
 
+pub use apply_pack_report::*;
 pub use broken_instances::*;
 pub use change_instance_game::*;
 pub use check_pack_update::CheckPackUpdateUseCase;

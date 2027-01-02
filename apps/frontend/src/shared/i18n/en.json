@@ -1112,6 +1112,10 @@
     "stop": "Stop",
     "stopError": "Failed to stop instance",
     "updateError": "Failed to update instance {{name}}",
+    "packGame": {
+      "waiting": "The modpack has moved to {{game}}",
+      "waitingDescription": "{{name}} stays on the old version. Close the game to update the modpack."
+    },
     "packFiles": {
       "differ": "Files that differ from the pack: {{count}}",
       "choose": "Choose",

@@ -6,6 +6,7 @@ import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
 import { showPackFilesLeft } from '../ui/showPackFiles';
+import { forgetPackGameWaiting } from '../ui/showPackGameWaiting';
 
 export const useUpdateInstance = () => {
   const [{ t }] = useTranslation();
@@ -18,6 +19,8 @@ export const useUpdateInstance = () => {
     mutationFn: ({ id, version }: { id: string; version?: string }) =>
       instanceCommands.update(id, version ?? null),
     onSuccess: (filesToChoose, { id }) => {
+      forgetPackGameWaiting(id);
+
       if (filesToChoose === 0) {
         return;
       }

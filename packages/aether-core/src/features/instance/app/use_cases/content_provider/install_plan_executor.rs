@@ -240,6 +240,12 @@ impl PlanProgress {
         !self.left_changed.load(Ordering::Acquire)
     }
 
+    /// The existing instance is not as it was before the run, for all the run knows: the plugin
+    /// it was handed over to left it changed.
+    pub fn leave_changed(&self) {
+        self.left_changed.store(true, Ordering::Release);
+    }
+
     /// In how many files the run, delivering a pack, left the user a choice between theirs and
     /// the pack's.
     pub fn files_to_choose(&self) -> usize {

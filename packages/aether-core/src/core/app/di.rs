@@ -18,43 +18,44 @@ use crate::features::{
         infra::{FsGameLogStore, FsGameLogTail, FsGameOutputCapture},
     },
     instance::{
-        ChangeContentStateUseCase, ChangeContentStateUseCasePort, ChangeInstanceGameUseCase,
-        CheckContentCompatibilityUseCase, CheckContentCompatibilityUseCasePort,
-        CheckPackUpdateUseCase, CheckPackUpdateUseCasePort, ChoosePackFilesUseCase,
-        ChoosePackFilesUseCasePort, ContentDependencies, ContentFileService, ContentIconCache,
-        ContentInstalls, ContentMetadataCache, ContentMetadataService, ContentProvider,
-        CreateInstanceGroupUseCase, CreateInstanceGroupUseCasePort, CreateInstanceUseCase,
-        CreateInstanceUseCasePort, CreateInstanceWithContentUseCase,
-        CreateInstanceWithContentUseCasePort, DeliveredFileStorage, EditInstanceGroupUseCase,
-        EditInstanceGroupUseCasePort, EditInstanceIconUseCase, EditInstanceIconUseCasePort,
-        EditInstanceUseCase, EditInstanceUseCasePort, FindContentDependentsUseCase,
-        FindContentDependentsUseCasePort, GetContentUseCase, GetContentUseCasePort,
-        GetContentVersionUseCase, GetContentVersionUseCasePort, GetInstanceUseCase,
-        GetInstanceUseCasePort, GetPinnedInstanceUseCase, GetPinnedInstanceUseCasePort,
-        GetSearchCapabilitiesUseCase, GetSearchCapabilitiesUseCasePort, IconAssetReaper,
-        ImportContentUseCase, ImportContentUseCasePort, ImportInstanceUseCase,
-        ImportInstanceUseCasePort, Importer, InstallCancellations, InstallContentUseCase,
-        InstallContentUseCasePort, InstallInstanceUseCase, InstallPlanExecutor,
-        InstallPlanExecutorPort, InstanceFileService, InstanceGroupStorage, InstanceInstallService,
-        InstanceLaunchService, InstanceLocks, InstanceStorage, InstanceWatcherService,
-        LaunchCancellations, LaunchInstanceUseCase, LaunchInstanceWithActiveAccountUseCase,
-        LaunchInstanceWithActiveAccountUseCasePort, LinkContentSourcesUseCase,
-        LinkContentSourcesUseCasePort, ListBrokenInstancesUseCase, ListBrokenInstancesUseCasePort,
-        ListContentUseCase, ListContentUseCasePort, ListContentVersionsUseCase,
-        ListContentVersionsUseCasePort, ListImportersUseCase, ListImportersUseCasePort,
-        ListInstanceGroupsUseCase, ListInstanceGroupsUseCasePort, ListInstancesUseCase,
-        ListInstancesUseCasePort, ListPackFilesUseCase, ListPackFilesUseCasePort,
-        ListProvidersUseCase, ListProvidersUseCasePort, LocateContentFileUseCase,
-        LocateContentFileUseCasePort, MoveInstanceGroupUseCase, MoveInstanceGroupUseCasePort,
-        PackCopyService, PackStorage, PinInstanceUseCase, PinInstanceUseCasePort,
-        PinnedInstanceStorage, PlatformProviderSelection, PreviewContentInstallUseCase,
-        PreviewContentInstallUseCasePort, RemoveBrokenInstanceUseCase,
-        RemoveBrokenInstanceUseCasePort, RemoveContentUseCase, RemoveContentUseCasePort,
-        RemoveInstanceGroupUseCase, RemoveInstanceGroupUseCasePort, RemoveInstanceUseCase,
-        RemoveInstanceUseCasePort, SearchContentUseCase, SearchContentUseCasePort,
-        StopInstanceUseCase, StopInstanceUseCasePort, TrackedContentInstall,
-        UnlinkContentSourceUseCase, UnlinkContentSourceUseCasePort, UnpinInstanceUseCase,
-        UnpinInstanceUseCasePort, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
+        ApplyPackReport, ChangeContentStateUseCase, ChangeContentStateUseCasePort,
+        ChangeInstanceGameUseCase, ChangeInstanceGameUseCasePort, CheckContentCompatibilityUseCase,
+        CheckContentCompatibilityUseCasePort, CheckPackUpdateUseCase, CheckPackUpdateUseCasePort,
+        ChoosePackFilesUseCase, ChoosePackFilesUseCasePort, ContentDependencies,
+        ContentFileService, ContentIconCache, ContentInstalls, ContentMetadataCache,
+        ContentMetadataService, ContentProvider, CreateInstanceGroupUseCase,
+        CreateInstanceGroupUseCasePort, CreateInstanceUseCase, CreateInstanceUseCasePort,
+        CreateInstanceWithContentUseCase, CreateInstanceWithContentUseCasePort,
+        DeliveredFileStorage, EditInstanceGroupUseCase, EditInstanceGroupUseCasePort,
+        EditInstanceIconUseCase, EditInstanceIconUseCasePort, EditInstanceUseCase,
+        EditInstanceUseCasePort, FindContentDependentsUseCase, FindContentDependentsUseCasePort,
+        GetContentUseCase, GetContentUseCasePort, GetContentVersionUseCase,
+        GetContentVersionUseCasePort, GetInstanceUseCase, GetInstanceUseCasePort,
+        GetPinnedInstanceUseCase, GetPinnedInstanceUseCasePort, GetSearchCapabilitiesUseCase,
+        GetSearchCapabilitiesUseCasePort, IconAssetReaper, ImportContentUseCase,
+        ImportContentUseCasePort, ImportInstanceUseCase, ImportInstanceUseCasePort, Importer,
+        InstallCancellations, InstallContentUseCase, InstallContentUseCasePort,
+        InstallInstanceUseCase, InstallPlanExecutor, InstallPlanExecutorPort, InstanceFileService,
+        InstanceGroupStorage, InstanceInstallService, InstanceLaunchService, InstanceLocks,
+        InstanceStorage, InstanceWatcherService, LaunchCancellations, LaunchInstanceUseCase,
+        LaunchInstanceWithActiveAccountUseCase, LaunchInstanceWithActiveAccountUseCasePort,
+        LinkContentSourcesUseCase, LinkContentSourcesUseCasePort, ListBrokenInstancesUseCase,
+        ListBrokenInstancesUseCasePort, ListContentUseCase, ListContentUseCasePort,
+        ListContentVersionsUseCase, ListContentVersionsUseCasePort, ListImportersUseCase,
+        ListImportersUseCasePort, ListInstanceGroupsUseCase, ListInstanceGroupsUseCasePort,
+        ListInstancesUseCase, ListInstancesUseCasePort, ListPackFilesUseCase,
+        ListPackFilesUseCasePort, ListProvidersUseCase, ListProvidersUseCasePort,
+        LocateContentFileUseCase, LocateContentFileUseCasePort, MoveInstanceGroupUseCase,
+        MoveInstanceGroupUseCasePort, PackCopyService, PackStorage, PinInstanceUseCase,
+        PinInstanceUseCasePort, PinnedInstanceStorage, PlatformProviderSelection,
+        PreviewContentInstallUseCase, PreviewContentInstallUseCasePort,
+        RemoveBrokenInstanceUseCase, RemoveBrokenInstanceUseCasePort, RemoveContentUseCase,
+        RemoveContentUseCasePort, RemoveInstanceGroupUseCase, RemoveInstanceGroupUseCasePort,
+        RemoveInstanceUseCase, RemoveInstanceUseCasePort, SearchContentUseCase,
+        SearchContentUseCasePort, StopInstanceUseCase, StopInstanceUseCasePort,
+        TrackedContentInstall, UnlinkContentSourceUseCase, UnlinkContentSourceUseCasePort,
+        UnpinInstanceUseCase, UnpinInstanceUseCasePort, UpdateInstanceUseCase,
+        UpdateInstanceUseCasePort, Updater,
     },
     java::{
         DiscoverJavaUseCase, DiscoverJavaUseCasePort, EditJavaUseCase, EditJavaUseCasePort,
@@ -519,6 +520,21 @@ impl AetherContainer {
             .clone()
     }
 
+    fn change_instance_game_use_case(&self) -> Arc<dyn ChangeInstanceGameUseCasePort> {
+        Arc::new(ChangeInstanceGameUseCase::new(
+            self.storage().instance_storage.clone(),
+            self.loader_version_resolver(),
+            self.instance_install_service(),
+        ))
+    }
+
+    fn apply_pack_report(&self) -> Arc<ApplyPackReport> {
+        Arc::new(ApplyPackReport::new(
+            self.storage().instance_storage.clone(),
+            self.change_instance_game_use_case(),
+        ))
+    }
+
     fn launch_instance_use_case(&self) -> Arc<dyn InstanceLaunchService> {
         self.cache
             .launch_instance_uc
@@ -538,6 +554,7 @@ impl AetherContainer {
                     self.instance_locks.clone(),
                     self.launch_cancellations.clone(),
                     self.launch_gate.clone(),
+                    self.apply_pack_report(),
                 ))
             })
             .clone()
@@ -998,6 +1015,7 @@ impl InstanceCrudPort for AetherContainer {
             self.storage().delivered_file_storage.clone(),
             self.storage().pack_copy_service.clone(),
             self.list_pack_files_use_case(),
+            self.apply_pack_report(),
         ))
     }
     fn check_pack_update_use_case(&self) -> Arc<dyn CheckPackUpdateUseCasePort> {
@@ -1173,11 +1191,7 @@ impl ContentProviderPort for AetherContainer {
                 self.platform_selection(),
                 self.storage().instance_storage.clone(),
                 self.create_instance_use_case(),
-                Arc::new(ChangeInstanceGameUseCase::new(
-                    self.storage().instance_storage.clone(),
-                    self.loader_version_resolver(),
-                    self.instance_install_service(),
-                )),
+                self.change_instance_game_use_case(),
                 self.minecraft_install_use_case(),
                 Arc::new(ProviderContentDownloader::new(
                     self.params.request_client.clone(),

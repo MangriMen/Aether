@@ -5,7 +5,7 @@ use tauri_specta::Event;
 use crate::features::{
     events::infra::{CacheEventDto, ProgressEventDto, WarningEventDto, WithSeq},
     game_log::infra::GameLogEventDto,
-    instance::infra::{ContentInstallEventDto, InstanceEventDto},
+    instance::infra::{ContentInstallEventDto, InstanceEventDto, PackGameWaitingEventDto},
     java::JavaEventDto,
     plugins::infra::PluginEventDto,
     process::infra::ProcessEventDto,
@@ -35,6 +35,9 @@ impl CoreEventExt for CoreEvent {
             CoreEvent::Cache(e) => CacheEventDto::from(e.clone()).with_seq(seq).emit(handle),
             CoreEvent::GameLog(e) => GameLogEventDto::from(e.clone()).with_seq(seq).emit(handle),
             CoreEvent::Java(e) => JavaEventDto::from(e.clone()).with_seq(seq).emit(handle),
+            CoreEvent::PackGameWaiting(e) => PackGameWaitingEventDto::from(e.clone())
+                .with_seq(seq)
+                .emit(handle),
             CoreEvent::ContentInstall(e) => ContentInstallEventDto::from(e.clone())
                 .with_seq(seq)
                 .emit(handle),

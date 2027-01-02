@@ -364,6 +364,7 @@ mod tests {
     use super::*;
     use crate::features::{
         events::test_support::NoOpEmitter,
+        instance::PackReport,
         plugins::{
             ApiConfig, CommandApprovalAnswer, CommandApprovalRefusal, CommandApprovalRequest,
             CommandGrant, LoadConfig, PluginInstance, PluginInternalEvent, PluginMetadata,
@@ -392,8 +393,8 @@ mod tests {
             Ok(&[])
         }
 
-        fn handle_event(&mut self, _event: &PluginInternalEvent) -> Result<(), PluginError> {
-            Ok(())
+        fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<PackReport, PluginError> {
+            Ok(PackReport::default())
         }
     }
 

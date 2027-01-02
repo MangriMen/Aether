@@ -3,7 +3,7 @@ import { createSignal, type Accessor } from 'solid-js';
 import type { ContentVersion } from '@/features/content';
 import type { Instance, PackUpdate } from '@/features/instance';
 
-import { useUpdateInstance } from '@/features/instance-pack';
+import { getWaitingGame, useUpdateInstance } from '@/features/instance-pack';
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 
@@ -74,6 +74,7 @@ export const usePackInstall = (pack: {
               pack.instance(),
               found,
               pack.findVersion,
+              getWaitingGame(pack.instance().id),
             ),
             allow: t('common.update'),
           },

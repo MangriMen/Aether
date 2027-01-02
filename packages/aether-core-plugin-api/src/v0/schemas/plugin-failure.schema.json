@@ -4,6 +4,10 @@
   "description": "A failure a plugin reports to the host with more than text.\n\nTo report it, a plugin sets the error of its call (`error_set`) to the marker\n`aether-plugin-failure:` directly followed by this value as one line of JSON, and returns a\nnon-zero code. The host looks for the marker anywhere in the string, so a prefix added by a\nplugin framework does no harm, and ignores whatever follows the JSON. A string with no valid\nenvelope is an ordinary failure with that text as its cause.",
   "type": "object",
   "properties": {
+    "filesChanged": {
+      "description": "For an updater: the update failed when files of the instance may have been changed\nalready, and what is left is not to be played. The launcher then does not start the\ninstance until an update of it succeeds. Set it only then: without it the instance counts\nas it was before the update, and can be played.",
+      "type": "boolean"
+    },
     "host": {
       "description": "The error a host function returned to the plugin, passed back untouched. Absent when the\nfailure is the plugin's own. A value the host does not understand is ignored, the\n`message` still counts.",
       "anyOf": [

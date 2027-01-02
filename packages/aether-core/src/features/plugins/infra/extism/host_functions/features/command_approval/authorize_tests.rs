@@ -15,7 +15,8 @@ use super::super::command_files::write_archive;
 use super::*;
 use crate::features::{
     events::test_support::NoOpEmitter,
-    instance::InstanceId,
+    instance::{InstanceGame, InstanceId},
+    minecraft::{GameVersion, ModLoader},
     plugins::{
         CommandApprovalAnswer, PendingCommandApproval, PendingCommandApprovals,
         PluginInternalEvent, PluginSettingsStorage as SettingsStorage, infra::PluginSettingsV1,
@@ -1041,6 +1042,11 @@ async fn should_ask_once_per_update_when_the_plugin_goes_on_with_a_denied_comman
     });
     let launch = PluginInternalEvent::BeforeInstanceLaunch {
         instance_id: InstanceId::try_from("pack").unwrap(),
+        game: InstanceGame {
+            game_version: GameVersion::from_static("1.21.1"),
+            mod_loader: ModLoader::Vanilla,
+            loader_version: None,
+        },
     };
     let call = || async {
         let event = launch.clone();

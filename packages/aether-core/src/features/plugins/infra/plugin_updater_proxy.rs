@@ -1,10 +1,15 @@
-use crate::features::plugins::infra::extism::Wire;
+use crate::features::plugins::infra::extism::{Wire, read_pack_report};
 use aether_core_plugin_api::v0::UpdateInstanceParamsDto;
 use async_trait::async_trait;
 
 use crate::features::{
-    instance::{InstanceError, InstanceLockGuard, Updater, UpdaterCapabilityMetadata},
-    plugins::{PluginError, PluginHandle, PluginUpdaterCapability, lending_instance_lock},
+    instance::{
+        InstanceError, InstanceGame, InstanceLockGuard, PackReport, Updater,
+        UpdaterCapabilityMetadata, UpdaterFailure,
+    },
+    plugins::{
+        PluginCallError, PluginError, PluginHandle, PluginUpdaterCapability, lending_instance_lock,
+    },
 };
 
 use crate::features::plugins::infra::extism::models::PluginInstanceExt;
@@ -30,7 +35,11 @@ impl Updater for PluginUpdaterProxy {
         &self.capability
     }
 
-    async fn update(&self, lock: &InstanceLockGuard) -> Result<(), InstanceError> {
+    async fn update(
+        &self,
+        lock: &InstanceLockGuard,
+        game: InstanceGame,
+    ) -> Result<PackReport, UpdaterFailure> {
         let plugin_id = self.instance.id();
         let failed = || InstanceError::UpdateFailed {
             modpack_id: self.capability.id.to_string(),
@@ -39,6 +48,7 @@ impl Updater for PluginUpdaterProxy {
         let handler = self.capability.handler.clone();
         let params = UpdateInstanceParamsDto {
             instance_id: lock.instance_id().as_str().to_owned(),
+            game: game.into(),
         };
         let called = plugin_id.clone();
         let lock = lock.share();
@@ -48,7 +58,7 @@ impl Updater for PluginUpdaterProxy {
             .run(&self.capability.handler, move |plugin| {
                 plugin.supports(&handler).then(|| {
                     lending_instance_lock(&called, lock, || {
-                        plugin.call::<_, ()>(&handler, Wire(params))
+                        plugin.call::<_, Vec<u8>>(&handler, Wire(params))
                     })
                 })
             })
@@ -56,13 +66,30 @@ impl Updater for PluginUpdaterProxy {
             .and_then(Option::transpose);
 
         match result {
-            Ok(Some(())) => Ok(()),
+            // The plugin did update the files: which game they are for is not known now.
+            Ok(Some(answer)) => read_pack_report(&answer).map_err(|err| {
+                tracing::error!("Could not read the answer of updater '{plugin_id}': {err}");
+                UpdaterFailure {
+                    error: failed(),
+                    files_changed: true,
+                }
+            }),
             Err(PluginError::Stopped { plugin_id }) => Err(InstanceError::PluginNotRunning {
                 plugin_id: plugin_id.into(),
-            }),
+            }
+            .into()),
             Err(err) => {
                 tracing::error!("Error updating instance by plugin '{plugin_id}': {err:?}");
-                Err(refusal(&err).unwrap_or_else(failed))
+                Err(UpdaterFailure {
+                    error: refusal(&err).unwrap_or_else(failed),
+                    files_changed: matches!(
+                        err,
+                        PluginError::FunctionCallFailed {
+                            error: PluginCallError::FilesChanged(_),
+                            ..
+                        }
+                    ),
+                })
             }
             Ok(None) => {
                 tracing::error!(
@@ -71,7 +98,7 @@ impl Updater for PluginUpdaterProxy {
                     self.capability.handler,
                     self.capability.id
                 );
-                Err(failed())
+                Err(failed().into())
             }
         }
     }
@@ -81,10 +108,14 @@ impl Updater for PluginUpdaterProxy {
 mod tests {
     use std::{sync::mpsc, time::Duration};
 
+    use extism::{Manifest, PluginBuilder, Wasm};
+
     use super::*;
     use crate::features::instance::{InstanceId, InstanceLocks, PluginId};
+    use crate::features::minecraft::{GameVersion, ModLoader};
+    use crate::features::plugins::infra::extism::models::ExtismPluginInstance;
     use crate::features::plugins::infra::refusal::failing_plugin::{
-        COMMAND_DENIED, HOST_REFUSED, NOT_FOUND, failing,
+        COMMAND_DENIED, COMMAND_DENIED_HALFWAY, HOST_REFUSED, NOT_FOUND, failing,
     };
     use crate::features::plugins::{
         CommandApprovalRefusal,
@@ -105,6 +136,67 @@ mod tests {
 
     fn pack() -> InstanceId {
         InstanceId::try_from("pack").unwrap()
+    }
+
+    fn game() -> InstanceGame {
+        InstanceGame {
+            game_version: GameVersion::from_static("1.21.1"),
+            mod_loader: ModLoader::Fabric,
+            loader_version: None,
+        }
+    }
+
+    async fn failure(updater: PluginUpdaterProxy) -> UpdaterFailure {
+        updater.update(&instance(), game()).await.unwrap_err()
+    }
+
+    /// A plugin whose `update` answers the one byte `answer`.
+    fn answering(answer: u8) -> PluginUpdaterProxy {
+        let wat = format!(
+            r#"(module
+            (import "extism:host/env" "alloc" (func $alloc (param i64) (result i64)))
+            (import "extism:host/env" "store_u8" (func $store_u8 (param i64 i32)))
+            (import "extism:host/env" "output_set" (func $output_set (param i64 i64)))
+            (func (export "update") (result i32)
+                (local $offset i64)
+                (local.set $offset (call $alloc (i64.const 1)))
+                (call $store_u8 (local.get $offset) (i32.const {answer}))
+                (call $output_set (local.get $offset) (i64.const 1))
+                (i32.const 0)))"#
+        );
+        let id = PluginId::from_static("packwiz");
+        let plugin = PluginBuilder::new(Manifest::new([Wasm::data(wat.into_bytes())]))
+            .build()
+            .unwrap();
+        updater_of(PluginHandle::new(ExtismPluginInstance::new(plugin, id)))
+    }
+
+    /// The mods are in by then, and may be for another game.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn should_count_the_files_as_changed_when_the_answer_cannot_be_read() {
+        const TRUE: u8 = 0xc3;
+        const NIL: u8 = 0xc0;
+
+        let failure = failure(answering(TRUE)).await;
+
+        assert!(failure.files_changed);
+        assert!(matches!(failure.error, InstanceError::UpdateFailed { .. }));
+        assert_eq!(
+            answering(NIL).update(&instance(), game()).await.unwrap(),
+            PackReport::default()
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn should_keep_the_refusal_when_the_updater_had_changed_files() {
+        let halfway = failure(failing_updater(COMMAND_DENIED_HALFWAY)).await;
+
+        assert!(halfway.files_changed);
+        assert!(matches!(
+            halfway.error,
+            InstanceError::PluginCommandNotApproved { .. }
+        ));
+        assert!(!failure(failing_updater(COMMAND_DENIED)).await.files_changed);
     }
 
     /// The plugin still changes the instance's files then: nobody else may.
@@ -129,7 +221,7 @@ mod tests {
         let locks = InstanceLocks::new();
         let lock = locks.try_lock(&pack()).unwrap();
 
-        let caller = tokio::spawn(async move { updater.update(&lock).await });
+        let caller = tokio::spawn(async move { updater.update(&lock, game()).await });
         call_started.await.unwrap();
         caller.abort();
         assert!(caller.await.unwrap_err().is_cancelled());
@@ -146,10 +238,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_name_the_refused_host_when_the_updater_reports_one() {
-        let err = failing_updater(HOST_REFUSED)
-            .update(&instance())
-            .await
-            .unwrap_err();
+        let err = failure(failing_updater(HOST_REFUSED)).await.error;
 
         assert!(
             matches!(&err, InstanceError::PluginHostNotAllowed { plugin_id, host, details }
@@ -160,10 +249,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_tell_why_the_command_did_not_run_when_the_updater_reports_a_refused_one() {
-        let err = failing_updater(COMMAND_DENIED)
-            .update(&instance())
-            .await
-            .unwrap_err();
+        let err = failure(failing_updater(COMMAND_DENIED)).await.error;
 
         assert!(
             matches!(&err, InstanceError::PluginCommandNotApproved { plugin_id, reason, details }
@@ -176,10 +262,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn should_report_a_failed_update_when_the_updater_fails_another_way() {
-        let err = failing_updater(NOT_FOUND)
-            .update(&instance())
-            .await
-            .unwrap_err();
+        let err = failure(failing_updater(NOT_FOUND)).await.error;
 
         assert!(
             matches!(&err, InstanceError::UpdateFailed { modpack_id } if modpack_id == "packwiz"),

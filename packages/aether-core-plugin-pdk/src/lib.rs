@@ -74,6 +74,9 @@ pub enum Error {
     },
     /// The plugin's own failure.
     Message(String),
+    /// Any of the above, in an update that had begun to change the instance's files
+    /// ([`Error::with_files_changed`]).
+    FilesChanged(Box<Self>),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -100,6 +103,17 @@ impl Error {
                 context: Some(format!("{context}: {inner}")),
             },
             Self::Message(message) => Self::Message(format!("{context}: {message}")),
+            Self::FilesChanged(error) => Self::FilesChanged(Box::new(error.context(context))),
+        }
+    }
+
+    /// The error of an update that may have changed files of the instance already, so that the
+    /// instance is not to be played until an update succeeds (`filesChanged` of the envelope).
+    #[must_use]
+    pub fn with_files_changed(self) -> Self {
+        match self {
+            Self::FilesChanged(_) => self,
+            other => Self::FilesChanged(Box::new(other)),
         }
     }
 
@@ -109,6 +123,7 @@ impl Error {
         match self {
             Self::Host { error, .. } => Some(error),
             Self::Message(_) => None,
+            Self::FilesChanged(error) => error.host_error(),
         }
     }
 }
@@ -176,6 +191,11 @@ impl From<anyhow::Error> for Error {
             }
             None => Self::Message(failure.message),
         };
+        let error = if failure.files_changed {
+            error.with_files_changed()
+        } else {
+            error
+        };
 
         match outer {
             Some(outer) => error.context(outer),
@@ -208,6 +228,7 @@ impl fmt::Display for Error {
                 context: Some(context),
             } => write!(f, "{context}: {error}"),
             Self::Message(message) => f.write_str(message),
+            Self::FilesChanged(error) => error.fmt(f),
         }
     }
 }
@@ -219,10 +240,8 @@ impl From<Error> for anyhow::Error {
     fn from(value: Error) -> Self {
         let failure = PluginFailureDto {
             message: value.to_string(),
-            host: match value {
-                Error::Host { error, .. } => Some(error),
-                Error::Message(_) => None,
-            },
+            host: value.host_error().cloned(),
+            files_changed: matches!(value, Error::FilesChanged(_)),
         };
 
         anyhow::Error::msg(failure.encode())
@@ -376,6 +395,23 @@ mod tests {
             failure.message,
             "updating: downloading the pack: Host `cdn.example` is not listed"
         );
+    }
+
+    #[test]
+    fn changed_files_survive_a_trip_through_anyhow_and_back() {
+        let error = Error::from(refused_host()).with_files_changed();
+        let back = Error::from(anyhow::Error::from(error)).context("updating");
+
+        assert_eq!(back.host_error(), Some(&refused_host()));
+
+        let failure = envelope(back);
+        assert!(failure.files_changed);
+        assert_eq!(failure.host, Some(refused_host()));
+        assert_eq!(
+            failure.message,
+            "updating: Host `cdn.example` is not listed"
+        );
+        assert!(!envelope(Error::from("boom")).files_changed);
     }
 
     #[test]

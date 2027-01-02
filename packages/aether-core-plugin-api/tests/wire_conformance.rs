@@ -413,6 +413,7 @@ conforms! {
     internal_event: "internalEvent" => v0::PluginInternalEventDto,
     import_instance: "importInstance" => v0::PluginImportInstanceDto,
     update_instance_params: "updateInstanceParams" => v0::UpdateInstanceParamsDto,
+    pack_report: "packReport" => v0::PackReportDto,
     get_content_params: "getContentParams" => v0::GetContentParamsDto,
     list_versions_params: "listVersionsParams" => v0::ListVersionsParamsDto,
     get_version_params: "getVersionParams" => v0::GetVersionParamsDto,

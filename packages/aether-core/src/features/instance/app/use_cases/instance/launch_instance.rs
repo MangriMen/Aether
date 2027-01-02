@@ -9,11 +9,15 @@ use crate::shared::limits::PRELAUNCH_HOOK_TIMEOUT;
 use crate::{
     features::{
         auth::Credential,
-        events::{EventEmitterExt, InstanceEvent, InstanceEventType, SharedEventEmitter},
+        events::{
+            EventEmitterExt, InstanceEvent, InstanceEventType, PackGameWaitingEvent,
+            SharedEventEmitter,
+        },
         instance::{
-            Instance, InstanceError, InstanceId, InstanceInstallService, InstanceInstallStage,
-            InstanceLaunchService, InstanceLockGuard, InstanceLocks, InstanceStorage,
-            InstanceStorageExt, LaunchCancellations, LockRefused, RegisteredLaunch,
+            ApplyPackReport, Instance, InstanceError, InstanceGame, InstanceId,
+            InstanceInstallService, InstanceInstallStage, InstanceLaunchService, InstanceLockGuard,
+            InstanceLocks, InstanceStorage, InstanceStorageExt, LaunchCancellations, LockRefused,
+            PackReport, RegisteredLaunch,
         },
         minecraft::{
             GetMinecraftLaunchCommandParams, LaunchSettings, MinecraftHealthParams,
@@ -52,6 +56,7 @@ pub struct LaunchInstanceUseCase {
     instance_locks: Arc<InstanceLocks>,
     cancellations: Arc<LaunchCancellations>,
     launch_gate: Arc<LaunchGate>,
+    pack_report: Arc<ApplyPackReport>,
 }
 
 impl LaunchInstanceUseCase {
@@ -73,6 +78,7 @@ impl LaunchInstanceUseCase {
         instance_locks: Arc<InstanceLocks>,
         cancellations: Arc<LaunchCancellations>,
         launch_gate: Arc<LaunchGate>,
+        pack_report: Arc<ApplyPackReport>,
     ) -> Self {
         Self {
             event_emitter,
@@ -88,6 +94,7 @@ impl LaunchInstanceUseCase {
             instance_locks,
             cancellations,
             launch_gate,
+            pack_report,
         }
     }
 
@@ -104,13 +111,15 @@ impl LaunchInstanceUseCase {
         }
     }
 
+    /// Returns what the plugin told of the pack: nothing when there is no plugin to tell, or it
+    /// failed.
     async fn notify_plugin_event(
         &self,
         lock: &InstanceLockGuard,
         instance: &Instance,
         event: PluginInternalEvent,
         event_name: &str,
-    ) {
+    ) -> PackReport {
         // The handle is cloned out of the registry: holding the entry over the call would block
         // a disable or restart of the plugin, which writes it, on the runtime thread. A plugin
         // that is not loaded, or stops while it is called, only misses the event.
@@ -124,17 +133,52 @@ impl LaunchInstanceUseCase {
                 _ => None,
             }
         });
-        if let Some(pack_info) = &instance.pack_info
-            && let Some(handle) = handle
-            && let Err(e) = deliver_event(&handle, lock, event).await
+        let Some(handle) = handle else {
+            return PackReport::default();
+        };
+        deliver_event(&handle, lock, event)
+            .await
+            .unwrap_or_else(|e| {
+                tracing::warn!(
+                    "Plugin '{}' failed to handle {}: {}",
+                    handle.id(),
+                    event_name,
+                    e
+                );
+                PackReport::default()
+            })
+    }
+
+    /// Tells the plugin that delivers the pack of the launch: it may update the pack. Returns
+    /// the instance as it is to be launched, moved to the game the pack is for now.
+    async fn prepare_pack(
+        &self,
+        lock: &InstanceLockGuard,
+        instance: &Instance,
+    ) -> Result<Instance, InstanceError> {
+        let report = self
+            .notify_plugin_event(
+                lock,
+                instance,
+                PluginInternalEvent::BeforeInstanceLaunch {
+                    instance_id: instance.id().clone(),
+                    game: InstanceGame::of(instance),
+                },
+                "BeforeInstanceLaunch",
+            )
+            .await;
+
+        if let Some(game) = report.waiting_game.clone()
+            && !game.is_run_by(instance)
         {
-            tracing::warn!(
-                "Plugin '{}' failed to handle {}: {}",
-                pack_info.provider_id.plugin_id,
-                event_name,
-                e
-            );
+            self.event_emitter
+                .emit_safe(PackGameWaitingEvent {
+                    instance_id: instance.id().clone(),
+                    game,
+                })
+                .await;
         }
+        self.pack_report.before_launch(instance.id(), report).await
     }
 
     pub async fn execute(
@@ -250,15 +294,8 @@ impl LaunchInstanceUseCase {
         .await?;
         ensure_not_cancelled(cancel)?;
 
-        self.notify_plugin_event(
-            lock,
-            &instance,
-            PluginInternalEvent::BeforeInstanceLaunch {
-                instance_id: instance.id().clone(),
-            },
-            "BeforeInstanceLaunch",
-        )
-        .await;
+        // Before a call off is looked at: the files the plugin changed are for the game it told.
+        let instance = self.prepare_pack(lock, &instance).await?;
         ensure_not_cancelled(cancel)?;
 
         let launch_command = self
@@ -348,7 +385,7 @@ async fn deliver_event(
     handle: &PluginHandle,
     lock: &InstanceLockGuard,
     event: PluginInternalEvent,
-) -> Result<(), PluginError> {
+) -> Result<PackReport, PluginError> {
     let plugin_id = handle.id().clone();
     let lock = lock.share();
     handle
@@ -559,7 +596,7 @@ mod tests {
             }
         });
 
-        let event = PluginInternalEvent::BeforeInstanceLaunch {
+        let event = PluginInternalEvent::AfterInstanceLaunch {
             instance_id: instance_id.clone(),
         };
         deliver_event(&plugin, &lock, event).await.unwrap();

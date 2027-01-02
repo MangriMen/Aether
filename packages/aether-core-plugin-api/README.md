@@ -251,9 +251,9 @@ the `handler` values of the capabilities; the properties are those of `schemas/p
 
 | Export | Input | Answer |
 | --- | --- | --- |
-| an event handler | `internalEvent` | none |
+| an event handler | `internalEvent` | `packReport` or none for `beforeInstanceLaunch` (see "The game of a pack"), else none |
 | an importer | `importInstance` (`{importerId, source}`; `source` is `{"type": "url", "data": {"url": …}}` or `{"type": "file", "data": {"path": …}}`) | none |
-| an updater | `updateInstanceParams` | none |
+| an updater | `updateInstanceParams` | `packReport` or none (see "The game of a pack") |
 | `search` | `contentSearchParams` | `contentSearchResult` |
 | `getSearchCapabilities` | `getSearchCapabilitiesParams` | `searchCapabilities` |
 | `getContent` | `getContentParams` | `contentItem` |
@@ -274,6 +274,29 @@ test checks that what the codec writes is listed in it.
 
 **With Rust**, `aether_core_plugin_api::v0::wire` is the codec and `aether-core-plugin-pdk` has
 `Wire<T>` for Extism in place of `Msgpack<T>` (and re-exports this crate as its `api`).
+
+## The game of a pack
+
+A plugin that delivers a pack itself is asked to update it by the user, through its updater, and
+is told of every launch of the instance with `beforeInstanceLaunch`. Both inputs carry `game`,
+what the instance runs now, and both may be answered with a `packReport`:
+
+* **`game`** is the game the mods in the instance are for now. When the instance runs another one,
+  the launcher installs it: after an update asked for by the user, or before the launch goes on.
+  If that fails, the instance cannot be played until its update is gone on with. Put it in every
+  answer, also when there was nothing to update, and name the exact loader version.
+* **`waitingGame`** is for `beforeInstanceLaunch` alone: the pack has moved to another Minecraft
+  version or another loader, and the plugin **changed nothing** for that reason. The launch goes
+  on with the old game, and the user is offered the update. A plugin should not move an instance
+  to another Minecraft version on a launch: worlds cannot be taken back. A new version of the same
+  loader is fine to install at once.
+* **`versionId`** is the label of the version that is installed now.
+
+An updater that fails after it began to change files sets `filesChanged` in its failure envelope
+when what is left cannot be played, as with the mods of another game: the instance then waits for
+an update that succeeds. Without it a failed update leaves the instance playable. An answer the
+launcher cannot read counts as changed files. At a launch a failure of the plugin is only logged,
+and the game starts.
 
 ## Search filters
 
@@ -397,6 +420,9 @@ The marker, directly followed by one line of JSON that follows
 whole string given to `error_set`; return a non-zero code after it. The host finds the marker
 anywhere in the string, so a prefix a framework adds is fine, and it ignores what follows the
 JSON. A string without a valid envelope is an ordinary failure with that text as its cause.
+
+An updater may add `"filesChanged": true` (see "The game of a pack"; `Error::with_files_changed`
+of the pdk).
 
 `host` is the `HostError` a host function returned to the plugin, passed back untouched.
 

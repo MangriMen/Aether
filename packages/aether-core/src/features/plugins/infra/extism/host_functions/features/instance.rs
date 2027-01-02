@@ -441,7 +441,7 @@ mod tests {
     use crate::features::events::test_support::NoOpEmitter;
     use crate::features::instance::{
         ChangeContentStateUseCase, ContentFileView, Instance, InstanceBuilder, InstanceError,
-        InstanceLocks, Updater,
+        InstanceGame, InstanceLocks, Updater,
         infra::{FsContentFileService, FsInstanceFileService},
     };
     use crate::features::minecraft::ModLoader;
@@ -1145,7 +1145,8 @@ mod tests {
         });
 
         let lock = locks.lock(&instance_id).await;
-        updater_of(plugin).update(&lock).await.unwrap();
+        let game = InstanceGame::of(&OneInstance.execute(instance_id.clone()).await.unwrap());
+        updater_of(plugin).update(&lock, game).await.unwrap();
 
         assert_eq!(
             steps.recv().unwrap(),

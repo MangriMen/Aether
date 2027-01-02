@@ -201,6 +201,7 @@ impl From<&PluginCallError> for PluginCallReasonDto {
             | PluginCallError::AddressBlocked { details, .. } => Self::Plugin {
                 cause: CauseDto::unknown(details),
             },
+            PluginCallError::FilesChanged(error) => error.as_ref().into(),
             PluginCallError::Codec(details) => Self::Codec {
                 cause: CauseDto::unknown(details),
             },
