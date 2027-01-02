@@ -87,6 +87,11 @@ export const commands = {
 	 * a bar, from which it may be called off; an error means that no file was linked.
 	 */
 	linkContentSources: (id: string, providerId: ProviderIdDto, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<LinkedContentSourcesDto>("plugin:instance|link_content_sources", { id, providerId, contentPaths, requestId }, options),
+	/**
+	 * Takes the source away from the file of `content_path`: from then on it counts as added by hand.
+	 * The file is not changed.
+	 */
+	unlinkContentSource: (id: string, contentPath: string, requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|unlink_content_source", { id, contentPath, requestId }, options),
 	removeContents: (id: string, contentPaths: string[], requestId: string & { readonly __brand: "RequestId" }, options?: InvokeOptions) => __TAURI_INVOKE<null>("plugin:instance|remove_contents", { id, contentPaths, requestId }, options),
 	listContentProviders: (options?: InvokeOptions) => __TAURI_INVOKE<ContentProviderEntryDto[]>("plugin:instance|list_content_providers", undefined, options),
 	searchContent: (payload: ContentSearchParamsDto, options?: InvokeOptions) => __TAURI_INVOKE<ContentSearchResultDto>("plugin:instance|search_content", { payload }, options),

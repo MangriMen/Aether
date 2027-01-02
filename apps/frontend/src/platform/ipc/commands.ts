@@ -160,6 +160,7 @@ export const instanceCommands = {
   disableContents: withIdempotency(instanceRawCommands.disableContents),
   findContentDependents: instanceRawCommands.findContentDependents,
   linkContentSources: withIdempotency(instanceRawCommands.linkContentSources),
+  unlinkContentSource: withIdempotency(instanceRawCommands.unlinkContentSource),
   removeContents: withIdempotency(instanceRawCommands.removeContents),
   listContentProviders: instanceRawCommands.listContentProviders,
   searchContent: instanceRawCommands.searchContent,

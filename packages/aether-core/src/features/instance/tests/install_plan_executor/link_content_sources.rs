@@ -36,8 +36,8 @@ use crate::{
     shared::limits::IDENTIFY_FILES_TIMEOUT,
 };
 
-const MOD: &str = "mods/modmenu-v7.jar";
-const BYTES: &str = "modmenu 7";
+pub(super) const MOD: &str = "mods/modmenu-v7.jar";
+pub(super) const BYTES: &str = "modmenu 7";
 
 /// Holds every look at a file until it is opened.
 struct Gate {
@@ -71,8 +71,8 @@ impl MoveInHook for Arc<Gate> {
 }
 
 /// The search in the instance of a fixture, with Modrinth registered.
-struct Linker {
-    catalog: Arc<Catalog>,
+pub(super) struct Linker {
+    pub(super) catalog: Arc<Catalog>,
     /// Open, unless a test closes it.
     gate: Arc<Gate>,
     locks: Arc<InstanceLocks>,
@@ -81,7 +81,7 @@ struct Linker {
 }
 
 impl Linker {
-    async fn new(fixture: &Fixture) -> Self {
+    pub(super) async fn new(fixture: &Fixture) -> Self {
         let linker = Self::gated(fixture).await;
         linker.gate.open();
         linker
@@ -120,7 +120,10 @@ impl Linker {
         }
     }
 
-    async fn link(&self, content_paths: &[&str]) -> Result<LinkedContentSources, InstanceError> {
+    pub(super) async fn link(
+        &self,
+        content_paths: &[&str],
+    ) -> Result<LinkedContentSources, InstanceError> {
         self.use_case
             .execute(LinkContentSources {
                 instance_id: instance_id(),
@@ -131,18 +134,18 @@ impl Linker {
     }
 }
 
-fn instance_id() -> InstanceId {
+pub(super) fn instance_id() -> InstanceId {
     InstanceId::try_from(INSTANCE_ID).unwrap()
 }
 
-fn paths(content_paths: &[&str]) -> Vec<ContentPath> {
+pub(super) fn paths(content_paths: &[&str]) -> Vec<ContentPath> {
     content_paths
         .iter()
         .map(|path| ContentPath::parse(path).unwrap())
         .collect()
 }
 
-fn linked(content_paths: &[&str]) -> LinkedContentSources {
+pub(super) fn linked(content_paths: &[&str]) -> LinkedContentSources {
     LinkedContentSources {
         linked: paths(content_paths),
         ..LinkedContentSources::default()
@@ -154,7 +157,7 @@ fn without_source(path: &str, bytes: &str) -> PackFile {
     PackFile::from_hash(file_name(path), sha1_hash(bytes))
 }
 
-fn others() -> PlanOrigin {
+pub(super) fn others() -> PlanOrigin {
     PlanOrigin {
         provider_id: plugin("other"),
         content_id: "mod-menu".try_into().unwrap(),

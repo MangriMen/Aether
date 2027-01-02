@@ -17,7 +17,7 @@ use crate::features::instance::app::ports::{
     MoveInstanceGroupUseCasePort, PinInstanceUseCasePort, PreviewContentInstallUseCasePort,
     RemoveBrokenInstanceUseCasePort, RemoveContentUseCasePort, RemoveInstanceGroupUseCasePort,
     RemoveInstanceUseCasePort, SearchContentUseCasePort, StopInstanceUseCasePort,
-    UnpinInstanceUseCasePort, UpdateInstanceUseCasePort,
+    UnlinkContentSourceUseCasePort, UnpinInstanceUseCasePort, UpdateInstanceUseCasePort,
 };
 use crate::features::instance::app::{ContentInstalls, LaunchCancellations};
 
@@ -80,6 +80,7 @@ pub trait ContentProviderPort {
     fn preview_content_install_use_case(&self) -> Arc<dyn PreviewContentInstallUseCasePort>;
     fn find_content_dependents_use_case(&self) -> Arc<dyn FindContentDependentsUseCasePort>;
     fn link_content_sources_use_case(&self) -> Arc<dyn LinkContentSourcesUseCasePort>;
+    fn unlink_content_source_use_case(&self) -> Arc<dyn UnlinkContentSourceUseCasePort>;
     fn install_plan_executor(&self) -> Arc<dyn InstallPlanExecutorPort>;
     fn check_content_compatibility_use_case(&self)
     -> Arc<dyn CheckContentCompatibilityUseCasePort>;

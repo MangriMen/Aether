@@ -28,9 +28,9 @@ pub struct PackFile {
     pub update_provider_id: Option<ProviderId>,
     pub update: Option<HashMap<ProviderId, ContentFileUpdateInfo>>,
     /// The install plan that put this file into the instance; the next plan of the same origin
-    /// may replace or remove it. `None` — the file was found on disk (added by hand) or installed
-    /// some other way: a plan removes it only if its `update` names the plan's own content (see
-    /// `InstallPlanExecutor`).
+    /// may replace or remove it. `None` — the file was found on disk (added by hand), installed
+    /// some other way, or unlinked from its source: a plan removes it only if its `update` names
+    /// the plan's own content (see `InstallPlanExecutor`).
     pub installed_by: Option<PlanOrigin>,
     /// Why the file is there. `None` — nothing tells: it was recorded before this was kept, found
     /// on disk, or brought by a pack.

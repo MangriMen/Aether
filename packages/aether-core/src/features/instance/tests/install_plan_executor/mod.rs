@@ -21,3 +21,4 @@ mod pack_edits;
 mod progress_tree;
 mod resolve;
 mod rollback;
+mod unlink_content_source;

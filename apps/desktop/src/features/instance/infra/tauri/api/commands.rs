@@ -5,7 +5,7 @@ use aether_core::features::instance::{
     EditInstanceIcon, ImportContent, ImportInstance, InstanceCrudPort, InstanceError,
     InstanceGroupEdit, InstanceGroupId, InstanceGroupName, InstanceGroupsPort, InstanceId,
     InstanceLifecyclePort, InstanceServicesPort, LinkContentSources, NewInstance,
-    NewInstanceContent, PackCopy, ProviderId, RemoveContent,
+    NewInstanceContent, PackCopy, ProviderId, RemoveContent, UnlinkContentSource,
 };
 use aether_core::shared::cache::infra::AssetPreview;
 use std::{
@@ -856,6 +856,33 @@ async fn link_content_sources(
         .await
         .map_err(aether_core::Error::from)?
         .into())
+}
+
+/// Takes the source away from the file of `content_path`: from then on it counts as added by hand.
+/// The file is not changed.
+#[tauri::command]
+#[tracing::instrument(level = "debug", skip_all)]
+async fn unlink_content_source(
+    id: String,
+    content_path: String,
+    request_id: RequestId,
+    idempotency: State<'_, IdempotencyManager>,
+    container: State<'_, ContainerState>,
+) -> FrontendResult<()> {
+    let _guard = idempotency.lock_cmd(request_id)?;
+
+    let input = UnlinkContentSource {
+        instance_id: InstanceId::try_from(id).map_err(aether_core::Error::from)?,
+        content_path: ContentPath::parse(&content_path)
+            .map_err(InstanceError::from)
+            .map_err(aether_core::Error::from)?,
+    };
+    let container = container.0.clone();
+    Ok(container
+        .unlink_content_source_use_case()
+        .execute(input)
+        .await
+        .map_err(aether_core::Error::from)?)
 }
 
 #[tauri::command]
